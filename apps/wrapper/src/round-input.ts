@@ -199,6 +199,12 @@ export type RoundCheck = {
   /** The cash-out control is offered (W-24). */
   readonly cashOutOffered: boolean;
   /**
+   * What the round staked: the bet the shell sent in its start (the shell's
+   * `RoundState.bet`), base units compared only as a `bigint` (W-34). A result
+   * is worded from its payout against it (W-31); without it, from its status.
+   */
+  readonly bet?: { readonly value: string; readonly unit: string };
+  /**
    * The required cancel's progress (W-25, W-33, W-35): `none` until it is
    * reached; `settling` and `check-later` are read again; `ended` is a neutral
    * "round ended"; `sent` with `canceled` is the round failed verification and

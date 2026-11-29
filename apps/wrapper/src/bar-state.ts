@@ -2,12 +2,14 @@
 // replaces a state's own (a pending move's waiting detail, W-16; the slow
 // notice, W-35; a run of autoplay, W-61), and the state edge (W-60), a 2 px
 // line that mirrors the status line: it sweeps while a round is starting,
-// checked, or resolving (or a start is in flight), flashes once on a win, and
-// takes the problem colour while a connection problem or an error shows. The
-// edge is decoration (`aria-hidden`): the status line carries the meaning.
+// checked, or resolving (or a start is in flight), flashes once on a win (a
+// payout above the stake, as the status line words it), and takes the problem
+// colour while a connection problem or an error shows. The edge is decoration
+// (`aria-hidden`): the status line carries the meaning.
 
 import { withCount } from "./bar-messages.ts";
 import type { Messages } from "./messages.ts";
+import { resultOf } from "./round-amounts.ts";
 import type { ViewOptions } from "./view-options.ts";
 import type { WrapperState } from "./wrapper-state.ts";
 
@@ -74,5 +76,9 @@ export const edgeOf = (state: WrapperState, options: ViewOptions): Edge => {
   ) {
     return "sweep";
   }
-  return snapshot?.status === "won" ? "won" : "none";
+  // A win is the result the status line words as one (W-31): the payout above
+  // the stake, never the bet or part of it returned.
+  return snapshot !== undefined && resultOf(snapshot, check?.bet) === "won"
+    ? "won"
+    : "none";
 };

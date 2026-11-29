@@ -1,10 +1,69 @@
 // What the round shows of its amounts and display values (W-31, W-34): the
-// payout a result shows, the cash-out value the cash-out control shows, and the
+// payout a result shows, the result's words from that payout against the
+// round's stake (#246), the cash-out value the cash-out control shows, and the
 // multiplier's display form. Money is the Snapshot's `formatted`; a decision
 // compares `value` as a `bigint`; nothing is ever computed from a multiplier.
 
 import { unitsOf } from "./bet-options.ts";
-import type { ShownAmount, SnapshotInput } from "./round-input.ts";
+import type { IconName } from "./icons.ts";
+import type { MessageKey } from "./messages.ts";
+import type { RoundCheck, ShownAmount, SnapshotInput } from "./round-input.ts";
+
+/** A win, the bet returned, part of the bet returned, or a loss. */
+export type Result = "won" | "bet-returned" | "part-returned" | "lost";
+
+/**
+ * The result of a `won` or `lost` round (W-31): its `payout` against `stake`,
+ * the bet the shell sent in its start. A win only when the payout is above the
+ * stake; the bet returned when it equals it; part of the bet returned when it
+ * is above 0 and below it; a loss at 0. When either amount is unknown (a round
+ * the shell does not hold, an absent `payout`, a value that is not base units)
+ * or their units differ, the status words it. `undefined` on any other status.
+ */
+export const resultOf = (
+  snapshot: Pick<SnapshotInput, "status" | "payout">,
+  stake?: RoundCheck["bet"],
+): Result | undefined => {
+  const { payout, status } = snapshot;
+  if (status !== "won" && status !== "lost") return undefined;
+  if (payout === undefined || stake === undefined) return status;
+  const paid = unitsOf(payout);
+  const staked = unitsOf(stake);
+  if (
+    paid === undefined ||
+    staked === undefined ||
+    payout.unit !== stake.unit
+  ) {
+    return status;
+  }
+  if (paid > staked) return "won";
+  if (paid === staked) return "bet-returned";
+  return paid > 0n ? "part-returned" : "lost";
+};
+
+/** A result's status heading and icon (W-47, W-57's result row). */
+export type ResultWords = {
+  readonly heading: MessageKey;
+  readonly icon: IconName;
+};
+
+// The bet returned is neither a win nor a loss; part of it returned is a loss,
+// said in its own words.
+const RESULT_WORDS: Readonly<Record<Result, ResultWords>> = {
+  won: { heading: "status.won", icon: "win" },
+  "bet-returned": { heading: "status.betReturned", icon: "info" },
+  "part-returned": { heading: "status.partReturned", icon: "loss" },
+  lost: { heading: "status.lost", icon: "loss" },
+};
+
+/** The heading and icon of a `won` or `lost` round's result (`resultOf`). */
+export const resultWords = (
+  snapshot: Pick<SnapshotInput, "status" | "payout">,
+  stake?: RoundCheck["bet"],
+): ResultWords | undefined => {
+  const result = resultOf(snapshot, stake);
+  return result === undefined ? undefined : RESULT_WORDS[result];
+};
 
 /**
  * The payout a result shows (W-31): a `won` round's, and a `lost` round's only

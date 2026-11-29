@@ -17,10 +17,11 @@
 // is the Snapshot's `formatted`; a choice compares `value` as a `bigint`
 // (bet-options.ts). A `won` round shows its `payout` as `formatted`, and a
 // `lost` one only when `payout.value` is above 0 (compared as a `bigint`); an
-// absent `payout` shows nothing. None is ever computed (W-31, W-34). A book
-// round (`playback`, W-54) shows its mode's return to player in the round
-// line, from `config.rtp.decimal` by string operations (W-56); never an amount
-// from the draw's `payoutMultiplier`, the bet, or the RTP.
+// absent `payout` shows nothing. None is ever computed (W-31, W-34). A result's
+// heading and icon are its net outcome's (round-amounts.ts). A book round
+// (`playback`, W-54) shows its mode's return to player in the round line, from
+// `config.rtp.decimal` by string operations (W-56); never an amount from the
+// draw's `payoutMultiplier`, the bet, or the RTP.
 
 import { endedView } from "./cancel-views.ts";
 import {
@@ -33,7 +34,7 @@ import {
 } from "./dom.ts";
 import type { IconName } from "./icons.ts";
 import type { Localized, MessageKey } from "./messages.ts";
-import { formatMultiplier, shownPayout } from "./round-amounts.ts";
+import { formatMultiplier, resultWords, shownPayout } from "./round-amounts.ts";
 import {
   type BarContext,
   cashOutButton,
@@ -52,8 +53,6 @@ import type { Intents } from "./view-options.ts";
 export type { BarContext };
 
 const STATUS_ICON: Partial<Record<SnapshotInput["status"], IconName>> = {
-  won: "win",
-  lost: "loss",
   canceled: "info",
   starting: "progress",
   resolving: "progress",
@@ -238,13 +237,14 @@ export const roundView = (
     );
   }
   const shownStatus = verifying ? "starting" : snapshot.status;
-  const iconName = STATUS_ICON[shownStatus];
+  const words = resultWords(snapshot, check?.bet);
+  const iconName = words?.icon ?? STATUS_ICON[shownStatus];
   const title = heading(
     el,
     doc,
     "h1",
     STATUS_HEADING_ID,
-    m[`status.${shownStatus}` as const],
+    m[words?.heading ?? `status.${shownStatus}`],
     iconName,
     iconName === undefined ? "" : m[ICON_LABEL[iconName]],
   );

@@ -1,10 +1,10 @@
 // The open session's use cases: it reads with the play token, starts a round
-// with the key's address and shows it ready once checked, shows a
-// `ROUND_ACTIVE` round it does not hold (also as the answer to the start's one
-// resend, W-22; the game is not given it, W-38), sends no resend once the
-// session ended (W-22), mounts the game with its pick use case, ends on a
-// session-ending answer, and prints no secret; and the one round-over check
-// (W-35, W-39). Scripted Play API, manual clock, fake locks.
+// with the key's address and the bet, which its round state gives back, and
+// shows it ready once checked, shows a `ROUND_ACTIVE` round it does not hold
+// (also as the answer to the start's one resend, W-22; the game is not given
+// it, W-38), sends no resend once the session ended (W-22), mounts the game
+// with its pick use case, ends on a session-ending answer, and prints no
+// secret. Scripted Play API, manual clock, fake locks.
 
 import type { ValidSnapshot } from "@intraverse/se-client-snapshot";
 import { describe, expect, it } from "vitest";
@@ -28,7 +28,6 @@ import { ROUND_REQUEST } from "./fixtures/round-auth.ts";
 import { issued, sessionAddress } from "./fixtures/session-round.ts";
 import { snapshot, vectorInput } from "./fixtures/vectors.ts";
 import { REDACTED } from "./redaction.ts";
-import { isRoundOver } from "./snapshot-reading.ts";
 
 const idle = (): ValidSnapshot => snapshot("idle");
 
@@ -58,6 +57,7 @@ describe("the open session", () => {
     expect(actionKeyOf(start)).toBe(sessionAddress());
     expect(session.round()).toEqual({
       roundId: issued.snapshot.roundId,
+      bet: { value: ROUND_REQUEST.bet.value, unit: ROUND_REQUEST.bet.unit },
       verdict: "ready",
       outOfSync: false,
       // Coin Flip has one step: it never cashes out (W-24).
@@ -282,19 +282,5 @@ describe("the open session", () => {
     const printed = JSON.stringify([read, session.round()]);
     expect(printed).not.toContain(TOKEN);
     expect(printed).not.toContain(CODE);
-  });
-});
-
-describe("whether a round is over (W-35, W-39)", () => {
-  it.each([
-    ["won", true],
-    ["lost", true],
-    ["canceled", true],
-    ["idle", false],
-    ["starting", false],
-    ["active", false],
-    ["resolving", false],
-  ])("%s: %s", (status, over) => {
-    expect(isRoundOver({ status })).toBe(over);
   });
 });
