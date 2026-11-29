@@ -1,9 +1,9 @@
 // T-52 (#246): a finished round's result is worded from its net outcome (W-31,
 // W-57's result row, W-47, W-60): its `payout` against the bet the round
 // staked, both in base units compared as a `bigint`, never from a multiplier.
-// "You won" only when the payout is above the stake; "Bet returned" when it
-// equals it; "Part of your bet returned" when it is above 0 and below it; "You
-// lost" at 0. Each with its icon and text alternative, the payout as its
+// "You lost" at 0, whatever the stake; otherwise "You won" only when the payout
+// is above the stake, "Bet returned" when it equals it, and "Part of your bet
+// returned" when it is below it. Each with its icon and text alternative, the payout as its
 // `formatted`, and the state edge's flash only on a win. Without the stake (a
 // round the shell does not hold) or the payout, the status words it. Wired to
 // a scripted session, the stake is the shell's `RoundState.bet`.
@@ -71,6 +71,8 @@ describe("resultOf (W-31): the payout against the stake, as bigints", () => {
     ["zero", "won", "0", "20", "lost"],
     ["below the stake on lost", "lost", "97", "100", "part-returned"],
     ["zero on lost", "lost", "0", "100", "lost"],
+    ["zero on a zero stake", "won", "0", "0", "lost"],
+    ["above a zero stake", "won", "1", "0", "won"],
     [
       "above 2^53, one base unit above the stake",
       "won",

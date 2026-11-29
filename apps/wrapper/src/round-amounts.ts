@@ -14,11 +14,12 @@ export type Result = "won" | "bet-returned" | "part-returned" | "lost";
 
 /**
  * The result of a `won` or `lost` round (W-31): its `payout` against `stake`,
- * the bet the shell sent in its start. A win only when the payout is above the
- * stake; the bet returned when it equals it; part of the bet returned when it
- * is above 0 and below it; a loss at 0. When either amount is unknown (a round
- * the shell does not hold, an absent `payout`, a value that is not base units)
- * or their units differ, the status words it. `undefined` on any other status.
+ * the bet the shell sent in its start. A loss at 0, whatever the stake (a zero
+ * bet included); otherwise a win only when the payout is above the stake, the
+ * bet returned when it equals it, and part of the bet returned below it. When
+ * either amount is unknown (a round the shell does not hold, an absent
+ * `payout`, a value that is not base units) or their units differ, the status
+ * words it. `undefined` on any other status.
  */
 export const resultOf = (
   snapshot: Pick<SnapshotInput, "status" | "payout">,
@@ -36,9 +37,9 @@ export const resultOf = (
   ) {
     return status;
   }
+  if (paid === 0n) return "lost";
   if (paid > staked) return "won";
-  if (paid === staked) return "bet-returned";
-  return paid > 0n ? "part-returned" : "lost";
+  return paid === staked ? "bet-returned" : "part-returned";
 };
 
 /** A result's status heading and icon (W-47, W-57's result row). */

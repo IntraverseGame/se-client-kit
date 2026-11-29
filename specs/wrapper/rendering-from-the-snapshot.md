@@ -144,22 +144,22 @@ Part of the [Wrapper spec](../wrapper.md), section
   round's net outcome, its `payout` against what the round staked, never from a
   multiplier: the stake is the bet the shell sent in the round's start (the
   shell's `RoundState.bet`), and the two are compared as `bigint` base units of
-  the same unit (W-34). The status heading reads "You won" only when the payout
-  is above the stake; "Bet returned" when it equals it, neither a win nor a
-  loss; "Part of your bet returned" when it is above 0 and below the stake (a
-  book row whose multiplier is below 1, an expiry cash-out below the bet); and
-  "You lost" at 0. So a book round that pays ×0.5 on a €0.20 stake reads "Part
-  of your bet returned" with "€0.10", never "You won", although its `status` is
-  `won`. The status words the result ("You won" on `won`, "You lost" on `lost`)
-  only when the stake or the payout is not known: a round the shell does not
-  hold (a `ROUND_ACTIVE` resume, or the ended round a new page reads), an absent
-  `payout`, or a stake in another unit. The payout shows by the rule above, so
-  "Bet returned" and "Part of your bet returned" show it too. Each wording has
-  its icon with its text alternative (W-47): "You won" the win icon; "Part of
-  your bet returned" and "You lost" the loss icon, as the round lost money; "Bet
-  returned" the information icon. The state edge flashes only on "You won"
-  (W-60). The copy of the two returns was decided by the human on 2026-11-28
-  (#246).
+  the same unit (W-34). The status heading reads "You lost" when the payout is
+  0, whatever the stake (a zero bet included); otherwise "You won" only when the
+  payout is above the stake; "Bet returned" when it equals it, neither a win nor
+  a loss; and "Part of your bet returned" when it is below the stake (a book row
+  whose multiplier is below 1, an expiry cash-out below the bet). So a book
+  round that pays ×0.5 on a €0.20 stake reads "Part of your bet returned" with
+  "€0.10", never "You won", although its `status` is `won`. The status words the
+  result ("You won" on `won`, "You lost" on `lost`) only when the stake or the
+  payout is not known: a round the shell does not hold (a `ROUND_ACTIVE` resume,
+  or the ended round a new page reads), an absent `payout`, or a stake in
+  another unit. The payout shows by the rule above, so "Bet returned" and "Part
+  of your bet returned" show it too. Each wording has its icon with its text
+  alternative (W-47): "You won" the win icon; "Part of your bet returned" and
+  "You lost" the loss icon, as the round lost money; "Bet returned" the
+  information icon. The state edge flashes only on "You won" (W-60). The copy of
+  the two returns was decided by the human on 2026-11-28 (#246).
 
   **The cash-out value.** The Snapshot schema's `cashOutValue` field, in
   `se.snapshot/1`, is an `Amount` the server computes that says what
