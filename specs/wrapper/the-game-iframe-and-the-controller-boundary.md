@@ -440,3 +440,27 @@ Part of the [Wrapper spec](../wrapper.md), section
   autoplay (W-61) the player's start of the run is that act for every round of
   the run: each round's id and link replace the last one's without a new act
   (RFC-005 section 7).
+- **W-40a.** An earlier session's round after a relaunch (OQ-9, decided by the
+  TPO, 2026-11-30; #247). **Built, as interim wording:** a session that was open
+  and ended (a refresh or a call answered `SESSION_EXPIRED`, `SESSION_REVOKED`,
+  or `UNAUTHENTICATED`, a token that reached its deadline, or a read that finds
+  the session ended: W-7, W-42) shows the session-ended state with a detail that
+  says, after the relaunch instruction, that a round still in play ends by its
+  rules and that its result reaches the player's balance. It is its own state
+  (`session-lapsed`) with its own message. A launch that never opened a session
+  (no launch code, a rejected code, a key that could not be drawn: W-1a, W-2,
+  W-9) shows the session-ended state with the relaunch instruction alone, as
+  before. The notice does not cover the reload case of #247: a reload is a
+  launch with no code and shows the relaunch line without it; the A-view covers
+  that. The notice names no round, shows no round id and no verify link, and
+  gives no verdict about the round. It is plain text in the cover, which is
+  already the one alert (W-46); it starts no timer, writes no storage (W-11,
+  W-12), and makes no call. **Decided, not built:** the Play API will answer a
+  new session with the player's latest round of the same game from an earlier
+  session, while it is not final and for 24 hours after it ends (its round id,
+  its status, and on `won` or `lost` its payout), scoped to the session's
+  operator, player, and game; the Wrapper will show it with its round id and
+  verify link (W-39). The Wrapper keeps nothing for this: `localStorage` for the
+  last round id was considered and rejected (OQ-9), and OQ-1, W-11, and W-12
+  stand.
+  <!-- TODO(play-api, #247): deferred to #247 (owner: the client kit; waits for the backend's contract change, which the TPO is opening as a backend issue). Re-vendor the Play API document, show the earlier round's state, id, and verify link, and add the e2e reload case. Reason: the Play API answers only for the presented token's session today (W-2). -->

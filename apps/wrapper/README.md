@@ -36,7 +36,10 @@ operator page the least height its content needs (a minimum for the iframe's
 box), and offers the operator's lobby and deposit as the player's own links
 between rounds, in the bar's menu, and the lobby alone when the session ended
 (then in the bar itself) or the round cannot go on (it failed verification or is
-out of sync, for example).
+out of sync, for example). When a session that was open ends, the screen also
+says that a round still in play ends by its rules and its result reaches the
+player's balance; it names no round (W-40a); a launch with no code or a rejected
+code does not say it.
 
 The control bar is one dark line: a menu (the lobby, the deposit, and this
 session's time and rounds), the balance, a bet stepper over the Snapshot's own

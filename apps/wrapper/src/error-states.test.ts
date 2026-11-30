@@ -71,6 +71,7 @@ describe("typed errors (W-42, T-16)", () => {
     code => {
       const ui = idleWith(problem(code, false));
       expect(coverHeading(ui.host)).toBe(m["state.sessionEnded"]);
+      expect(allText(ui.host)).toContain(m["state.sessionLapsedDetail"]);
       expect(
         linkNamed(ui.host, m["action.relaunch"])?.getAttribute("href"),
       ).toBe("https://luckybet.example.com/lobby");
@@ -198,7 +199,10 @@ describe("degraded states, each distinct (W-44)", () => {
   // A changed session (W-53) is shown as "this round failed verification" by
   // the spec, so it shares that heading; it is tested in book-round.test.ts.
   const HEADINGS: Readonly<
-    Record<Exclude<BlockingState, "loading" | "session-changed">, string>
+    Record<
+      Exclude<BlockingState, "loading" | "session-changed" | "session-lapsed">,
+      string
+    >
   > = {
     "configuration-error": m["state.configuration"],
     "session-ended": m["state.sessionEnded"],

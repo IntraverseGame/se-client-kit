@@ -51,7 +51,10 @@ const CANCEL_PENDING: ReadonlySet<string> = new Set([
  * not list (loading, the configuration error, and any later one included).
  */
 export const offerOf = (state: WrapperState): Offer => {
-  if (state.blocking === "session-ended") {
+  if (
+    state.blocking === "session-ended" ||
+    state.blocking === "session-lapsed"
+  ) {
     return { lobby: "relaunch", deposit: false };
   }
   if (state.blocking !== undefined) {
