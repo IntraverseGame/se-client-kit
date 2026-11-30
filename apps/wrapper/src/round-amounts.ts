@@ -22,7 +22,9 @@ export type Result =
 
 /**
  * The result of a `won` or `lost` round (W-31): its `payout` against `stake`,
- * the bet the shell sent in its start. A loss at 0, whatever the stake (a zero
+ * the bet the shell sent in its start, which sends no `grantId`, so the round
+ * was paid from the balance (a free bet's `payout` is its credit alone and is
+ * never compared with a stake, #278). A loss at 0, whatever the stake (a zero
  * bet included); otherwise a win only when the payout is above the stake, the
  * bet returned when it equals it, and part of the bet returned below it. When
  * either amount is unknown (a round the shell does not hold, an absent

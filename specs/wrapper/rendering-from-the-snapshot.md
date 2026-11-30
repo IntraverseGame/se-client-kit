@@ -165,6 +165,28 @@ Part of the [Wrapper spec](../wrapper.md), section
   on "You won" (W-60). The copy of the two returns was decided by the human on
   2026-11-28 (#246).
 
+  **A free bet's result** (#278). The comparison with the stake applies to a
+  round paid from the balance only, whose `payout` includes the stake returned.
+  On a free bet the round's `payout` is its credit, the winnings only: the
+  payout less the stake, never below 0 (the Play API document's `rounds:start`;
+  the same as `cashOutValue` below). Compared with the stake, a ×2 free-bet win
+  would read "Bet returned" and a ×1.45 one "Part of your bet returned". A
+  free-bet round is therefore worded from its credit alone: "You won" when the
+  `payout` is above 0 and "You lost" at 0, never "Bet returned" or "Part of your
+  bet returned", with the same icons and the flash on a win only. What makes a
+  round a free bet is the `grantId` its start sends; the Snapshot carries no
+  free-bet marker (`valid/cashorcrash-active-cash-out-value-free-bet`), so the
+  Wrapper can tell a free bet only from the start the shell sent, as it knows
+  the stake. The kit sends no `grantId` (free bets are out of scope;
+  [How the kit gets its contracts](../client-kit/how-the-kit-gets-its-contracts.md),
+  rule 4), so every round whose stake the Wrapper knows was paid from the
+  balance and the comparison above applies; a free-bet round started by another
+  client is a round the shell does not hold, and its status words it. The
+  credit-alone wording is built with the change that starts free bets from the
+  kit (#280), whose `RoundState` then says beside `bet` that the start carried a
+  grant. Until the Snapshot marks a free bet and carries the stake, a round the
+  shell does not hold cannot be told free or paid.
+
   **The cash-out value.** The Snapshot schema's `cashOutValue` field, in
   `se.snapshot/1`, is an `Amount` the server computes that says what
   `rounds:cashOut` would credit if the player cashed out now (on a free bet, the

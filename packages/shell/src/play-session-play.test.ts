@@ -1,5 +1,6 @@
 // The open session's use cases: it reads with the play token, starts a round
-// with the key's address and the bet, which its round state gives back, and
+// with the key's address and the bet and no grant (a round paid from the
+// balance, W-31), which its round state gives back, and
 // shows it ready once checked, shows a `ROUND_ACTIVE` round it does not hold
 // (also as the answer to the start's one resend, W-22; the game is not given
 // it, W-38), sends no resend once the session ended (W-22), mounts the game
@@ -54,6 +55,9 @@ describe("the open session", () => {
       actionKey: expect.stringMatching(/^0x[0-9a-fA-F]{40}$/u),
       bet: { value: ROUND_REQUEST.bet.value, unit: ROUND_REQUEST.bet.unit },
     });
+    // No `grantId`: the round is paid from the balance, so its stake is what
+    // the Wrapper words the result against (W-31, #278).
+    expect(start?.body).not.toHaveProperty("grantId");
     expect(actionKeyOf(start)).toBe(sessionAddress());
     expect(session.round()).toEqual({
       roundId: issued.snapshot.roundId,

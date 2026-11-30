@@ -84,10 +84,12 @@ Q8).
        You won €1.94", the "Payout" label read, not shown), then the receipt,
        whose label is the shortened round id. The heading words the net outcome
        ([W-31](./rendering-from-the-snapshot.md)'s result words, #246): "You
-       lost" when the payout is 0, whatever the stake; otherwise "You won" only
-       when the payout is above the stake, "Bet returned" when it equals it, and
-       "Part of your bet returned" when it is below it; and "Round over" (the
-       information icon, no verdict) for a `won` round whose stake is not known;
+       lost" when the payout is 0, whatever the stake (a round paid from the
+       balance; a free bet is worded from its credit, W-31); otherwise "You won"
+       only when the payout is above the stake, "Bet returned" when it equals
+       it, and "Part of your bet returned" when it is below it; and "Round over"
+       (the information icon, no verdict) for a `won` round whose stake is not
+       known;
      - the **alert line**: the `role="alert"` region for an error that does not
        stop the round, one at a time, the first of: a refused delegated start
        (W-71), a typed error, the generic error, a failed wallet delegation
