@@ -165,32 +165,33 @@ Part of the [Wrapper spec](../wrapper.md), section
   on "You won" (W-60). The copy of the two returns was decided by the human on
   2026-11-28 (#246).
 
-  **A free bet's result** (#278). The comparison with the stake applies to a
-  round paid from the balance only, whose `payout` includes the stake returned.
-  On a free bet the round's `payout` is its credit, the winnings only: the
-  payout less the stake, never below 0 (the Play API document's `rounds:start`;
-  the same as `cashOutValue` below). Compared with the stake, a ×2 free-bet win
-  would read "Bet returned" and a ×1.45 one "Part of your bet returned". A
-  free-bet round is therefore to be worded from its credit alone: "You won" when
-  the `payout` is above 0 and "You lost" at 0, never "Bet returned" or "Part of
-  your bet returned", with the same icons and the flash on a win only. This is
-  the rule the Wrapper will follow, not what it does yet: nothing implements it
-  until #280 (below). What makes a round a free bet is the `grantId` its start
-  sends; the Snapshot carries no free-bet marker
-  (`valid/cashorcrash-active-cash-out-value-free-bet`), so the Wrapper can tell
-  a free bet only from the start the shell sent, as it knows the stake. The kit
-  sends no `grantId` (free bets are out of scope;
-  [How the kit gets its contracts](../client-kit/how-the-kit-gets-its-contracts.md),
-  rule 4), so every round whose stake the Wrapper knows was paid from the
-  balance and the comparison above applies; a free-bet round started by another
-  client is a round the shell does not hold, so it is worded from its status
-  alone (above): "You lost" when it lost or its payout is 0, and "Round over"
-  without a verdict when it won. The credit-alone wording is built with the
-  change that starts free bets from the kit (#280), whose `RoundState` then says
-  beside `bet` that the start carried a grant. Until the Snapshot marks a free
-  bet and carries the stake, a round the shell does not hold cannot be told free
-  or paid.
-  <!-- TODO(#280): word a free-bet round from its credit alone in `resultOf`, once the shell's start can carry a `grantId`. -->
+  **A free bet's result** (#278, #280). The comparison with the stake applies to
+  a round paid from the balance only, whose `payout` includes the stake
+  returned. On a free bet the round's `payout` is its credit, the winnings only:
+  the payout less the stake, never below 0 (the Play API document's
+  `rounds:start`; the same as `cashOutValue` below). Compared with the stake, a
+  ×2 free-bet win would read "Bet returned" and a ×1.45 one "Part of your bet
+  returned". A free-bet round is therefore worded from its credit alone: "You
+  won" when the `payout` is above 0 and "You lost" at 0, whatever the stake and
+  whatever the `status` (a `won` round whose credit is 0 reads "You lost"),
+  never "Bet returned" or "Part of your bet returned", with the same icons and
+  the flash on a win only. The payout shows by the rule above. What makes a
+  round a free bet is the `grantId` its start sends; the Snapshot carries no
+  free-bet marker (`valid/cashorcrash-active-cash-out-value-free-bet`), so the
+  Wrapper tells a free bet only from the start the shell sent: the shell's start
+  takes a `grantId` (a free-bet grant's, whose stake is the bet; W-22) and its
+  `RoundState` records it as `grantId` beside `bet`, which the Wrapper reads as
+  the round's marker (`RoundCheck.grantId`). A round the shell does not hold (a
+  `ROUND_ACTIVE` resume, the ended round a new page reads, a free bet started by
+  another client) is worded from its status, free or paid alike ("You lost" when
+  it lost or its payout is 0, "Round over" without a verdict when it won), until
+  the Snapshot marks a free bet and carries the stake. The Wrapper's own screens
+  do not yet list grants or offer a free bet (the kit has no `listGrants` call,
+  [The Play client request layer](../client-kit/the-play-client-request-layer.md));
+  the shell's start is the entry the Wrapper's wording is built for. The
+  reference game's book screen words its result for itself (#279); the
+  controller protocol carries neither the stake nor a free-bet marker, and this
+  change does not alter it.
 
   **The cash-out value.** The Snapshot schema's `cashOutValue` field, in
   `se.snapshot/1`, is an `Amount` the server computes that says what

@@ -233,7 +233,7 @@ export const CASES: readonly Case[] = [
     PROBLEMS.getSnapshot,
     snapshotAnswer,
   ),
-  // The kit has no `listGrants` call (free bets are out of scope): the case
+  // The kit has no `listGrants` call (a free bet's `grantId` comes from the caller, #280): the case
   // sends the document's route through the transport, as `getSnapshot` does.
   operation(
     "listGrants",

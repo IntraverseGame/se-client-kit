@@ -235,15 +235,16 @@ else.
   vendored in this repository (all in whole hundredths) have no row within ×0.04
   of ×0 or ×1, so at 20 base units or more they agree for them (the controller
   boundary, where the rule is stated). A free bet, whose `payout` is the credit
-  (#278), is not told apart in the copy; the kit sends no `grantId` yet, so none
-  reaches the game. A `data` object may hold numbers for display; the page shows
-  them as text and never treats one as money. The page names no event type and
-  no `data` shape of any package: generic text, shown at once with no animation.
-  The page's parser holds a `data` to the bounds of the Wrapper's copy too (at
-  most 32 levels and 10 000 values over the Snapshot; decided by the human,
-  2026-10-28), so a cycle or a deep value never reaches it. When a book copy
-  hides the board while a tile holds focus, the heading takes it, under the rule
-  of `document.hasFocus()` (book views only).
+  (#278), is not told apart in the copy: the controller protocol carries neither
+  the stake nor a free-bet marker (#279), although the shell's start can now
+  carry a `grantId` (#280). A `data` object may hold numbers for display; the
+  page shows them as text and never treats one as money. The page names no event
+  type and no `data` shape of any package: generic text, shown at once with no
+  animation. The page's parser holds a `data` to the bounds of the Wrapper's
+  copy too (at most 32 levels and 10 000 values over the Snapshot; decided by
+  the human, 2026-10-28), so a cycle or a deep value never reaches it. When a
+  book copy hides the board while a tile holds focus, the heading takes it,
+  under the rule of `document.hasFocus()` (book views only).
 - **Statuses.** Every status the bridge forwards is shown: `idle` (place a bet
   in the Wrapper), `starting`, `active` (the two calls), `resolving`, `won`,
   `lost`, and `canceled` (with `closeReason: expired` said, and the reveal when

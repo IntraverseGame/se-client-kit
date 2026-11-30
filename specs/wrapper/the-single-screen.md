@@ -84,12 +84,13 @@ Q8).
        You won €1.94", the "Payout" label read, not shown), then the receipt,
        whose label is the shortened round id. The heading words the net outcome
        ([W-31](./rendering-from-the-snapshot.md)'s result words, #246): "You
-       lost" when the payout is 0, whatever the stake (a round paid from the
-       balance; a free bet is to be worded from its credit, W-31, #280);
-       otherwise "You won" only when the payout is above the stake, "Bet
-       returned" when it equals it, and "Part of your bet returned" when it is
-       below it; and "Round over" (the information icon, no verdict) for a `won`
-       round whose stake is not known;
+       lost" when the payout is 0, whatever the stake; a free bet the shell
+       holds is worded from its credit alone, "You won" above 0 and "You lost"
+       at 0 (W-31, #280); for a round paid from the balance, otherwise "You won"
+       only when the payout is above the stake, "Bet returned" when it equals
+       it, and "Part of your bet returned" when it is below it; and "Round over"
+       (the information icon, no verdict) for a `won` round whose stake is not
+       known;
      - the **alert line**: the `role="alert"` region for an error that does not
        stop the round, one at a time, the first of: a refused delegated start
        (W-71), a typed error, the generic error, a failed wallet delegation
@@ -542,11 +543,11 @@ second action is signed at the sequence.
   (RFC-005 section 4): a short accent segment sweeps across it while a round is
   starting, being checked, or resolving, or a start is in flight; the whole line
   flashes the accent once when the result is a win (W-31's words: the payout
-  above the stake, never the bet or part of it returned); it is the problem
-  colour while a connection problem, a typed error, the generic error, or a
-  state on the cover shows. It is decoration (`aria-hidden`): the status line
-  carries the meaning in text (W-47). With reduced motion it does not move (the
-  sweep is a still line).
+  above the stake, or on a free bet above 0, never the bet or part of it
+  returned); it is the problem colour while a connection problem, a typed error,
+  the generic error, or a state on the cover shows. It is decoration
+  (`aria-hidden`): the status line carries the meaning in text (W-47). With
+  reduced motion it does not move (the sweep is a still line).
 
 ## Autoplay
 
@@ -556,7 +557,9 @@ second action is signed at the sequence.
   - **Which rounds.** Book rounds only (W-50, W-51): an autoplay round is W-22's
     start with a fresh `idempotencyKey`, the same bet, the signer lock (W-14),
     and W-22's single resend, unchanged, and nothing more. It is never offered
-    for a config round.
+    for a config round. Autoplay always starts rounds paid from the balance (the
+    run's start is `start(bet)`, never with a `grantId`); a free bet is a single
+    start (#280).
   - **Off unless configured.** The environment configuration's optional field
     `autoplay` (`counts`, `minIntervalMs`;
     [Configuration](../wrapper.md#configuration)) turns it on for the

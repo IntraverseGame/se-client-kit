@@ -55,9 +55,9 @@ describe("the open session", () => {
       actionKey: expect.stringMatching(/^0x[0-9a-fA-F]{40}$/u),
       bet: { value: ROUND_REQUEST.bet.value, unit: ROUND_REQUEST.bet.unit },
     });
-    // No `grantId`: the round is paid from the balance, so its stake is what
-    // the Wrapper words the result against (W-31, #278).
+    // No `grantId` without a grant: the field is absent, never `null`.
     expect(start?.body).not.toHaveProperty("grantId");
+    expect(session.round()).not.toHaveProperty("grantId");
     expect(actionKeyOf(start)).toBe(sessionAddress());
     expect(session.round()).toEqual({
       roundId: issued.snapshot.roundId,

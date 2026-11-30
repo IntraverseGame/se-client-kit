@@ -107,6 +107,30 @@ describe("resultOf (W-31): the payout against the stake, as bigints", () => {
     ).toBe("settled");
   });
 
+  it("a free bet is worded from its credit alone, never against the stake (W-31, #280)", () => {
+    const stake = { value: "100", unit: "EUR" };
+    const free = (status: "won" | "lost", payout: string): Result | undefined =>
+      resultOf({ status, payout: eur(payout, "") }, stake, true);
+    expect(free("won", "200")).toBe("won");
+    expect(free("won", "145")).toBe("won");
+    expect(free("won", "45")).toBe("won");
+    expect(free("won", "100")).toBe("won");
+    expect(free("won", "1")).toBe("won");
+    expect(free("won", "0")).toBe("lost");
+    expect(free("lost", "0")).toBe("lost");
+    expect(free("lost", "45")).toBe("won");
+    // The stake and its unit play no part.
+    expect(
+      resultOf({ status: "won", payout: eur("45", "") }, undefined, true),
+    ).toBe("won");
+    // Without a payout, or one that is not base units, the status words it
+    // (a `won` one without a verdict).
+    expect(resultOf({ status: "won" }, stake, true)).toBe("settled");
+    expect(
+      resultOf({ status: "lost", payout: eur("-1", "") }, stake, true),
+    ).toBe("lost");
+  });
+
   it("has no result on any other status", () => {
     for (const status of [
       "idle",
@@ -201,5 +225,67 @@ describe("the stake from the session (W-31, `RoundState.bet`)", () => {
     expect(statusHeading(ui.host)).toBe(m["status.partReturned"]);
     expect(iconLabel(ui.host)).toBe(m["icon.loss"]);
     expect(edge(ui.host)).toBe("none");
+  });
+});
+
+describe("a free bet's result row (W-31, W-47, W-60, #280)", () => {
+  /** A free bet's check: the grant's stake is the bet, 100 EUR base units. */
+  const free: RoundCheck = { ...staked("100"), grantId: "grant-1" };
+
+  it("a win above the stake: You won, the win icon, the credit, and the edge's flash", () => {
+    const ui = shown(book("won", eur("200", "€2.00")), free);
+    expect(statusHeading(ui.host)).toBe(m["status.won"]);
+    expect(iconLabel(ui.host)).toBe(m["icon.win"]);
+    expect(allText(ui.host)).toContain(`${m["label.payout"]} €2.00`);
+    expect(edge(ui.host)).toBe("won");
+  });
+
+  it("a credit below the stake: You won, not Part of your bet returned", () => {
+    const ui = shown(book("won", eur("45", "€0.45")), free);
+    expect(statusHeading(ui.host)).toBe(m["status.won"]);
+    expect(iconLabel(ui.host)).toBe(m["icon.win"]);
+    expect(allText(ui.host)).toContain(`${m["label.payout"]} €0.45`);
+    expect(allText(ui.host)).not.toContain(m["status.partReturned"]);
+    expect(edge(ui.host)).toBe("won");
+  });
+
+  it("a credit equal to the stake: You won, not Bet returned", () => {
+    const ui = shown(book("won", eur("100", "€1.00")), free);
+    expect(statusHeading(ui.host)).toBe(m["status.won"]);
+    expect(allText(ui.host)).not.toContain(m["status.betReturned"]);
+    expect(edge(ui.host)).toBe("won");
+  });
+
+  it("a loss: You lost, the loss icon, no payout, no flash", () => {
+    const ui = shown(book("lost", eur("0", "€0.00")), free);
+    expect(statusHeading(ui.host)).toBe(m["status.lost"]);
+    expect(iconLabel(ui.host)).toBe(m["icon.loss"]);
+    expect(allText(ui.host)).not.toContain(m["label.payout"]);
+    expect(edge(ui.host)).toBe("none");
+  });
+
+  it("a `won` round whose credit is 0: You lost, no flash", () => {
+    const ui = shown(book("won", eur("0", "€0.00")), free);
+    expect(statusHeading(ui.host)).toBe(m["status.lost"]);
+    expect(iconLabel(ui.host)).toBe(m["icon.loss"]);
+    expect(edge(ui.host)).toBe("none");
+  });
+
+  it("words a held round from the grant the shell's round state gives", async () => {
+    const snapshot = Object.assign(validSnapshot("book-playback-won-rtp"), {
+      payout: { ...eur("45", "€0.45"), normalized: 0.45 },
+    });
+    const ui = await wired(fake => {
+      fake.reads.push({ kind: "snapshot", snapshot });
+      fake.setRound(
+        round({
+          roundId: String(snapshot.roundId),
+          bet: { value: "100", unit: "EUR" },
+          grantId: "grant-1",
+        }),
+      );
+    });
+    expect(statusHeading(ui.host)).toBe(m["status.won"]);
+    expect(edge(ui.host)).toBe("won");
   });
 });

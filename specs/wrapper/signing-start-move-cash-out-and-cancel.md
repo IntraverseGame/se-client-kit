@@ -40,7 +40,9 @@ Part of the [Wrapper spec](../wrapper.md), section
   verb, a fresh `idempotencyKey` (within the Play API's length limits), the bet
   as an `AmountRequest` (`value`, `unit`, copied from the Snapshot's own
   `Amount` fields, never typed or computed from a float), the action key's
-  address, and, while a wallet's delegation is registered for the session, its
+  address, a `grantId` only when the caller starts a free bet (a free-bet
+  grant's id, whose `stake` is then the bet; absent otherwise, never `null`;
+  #280), and, while a wallet's delegation is registered for the session, its
   `keyDelegation` (`wallet`, `expiry`, `noticeHash`, `signature`; W-70). A
   player-signed `PlayerStart` is **deferred** (a config round's bind needs no
   signed start), so the first release has no signed start. "Sign start" is read
@@ -52,28 +54,29 @@ Part of the [Wrapper spec](../wrapper.md), section
   own repeats, got no response, a 503 `UNAVAILABLE` (whatever its `retryable`),
   a 503 with no problem body, or a 500 `INTERNAL`, the shell sends it again
   right away, once, with the same `idempotencyKey` and the same body (W-36), its
-  `keyDelegation` included, so the resend never causes a 409 `CONFLICT` (W-70).
-  The signer lock is checked again before the resend, as before the first send:
-  a page that lost it sends nothing more (`lock-not-held`), and a session that
-  ended sends nothing more either. The Play API document (since se-backend
-  `075b850`) says that after a lost response, `UNAVAILABLE`, or `INTERNAL` the
-  round may already have been started, that the same key and body answer it
-  (even when it has ended), so sending them again is safe, and that a resend may
-  fail the same way, with `GET /play/v1/snapshot` showing the round either way.
-  A 503 with no problem body is the kit's own reading of a lost response.
-  Without the resend the round could exist while the shell holds nothing, and
-  the player's next start (a new key) would be answered `ROUND_ACTIVE` with a
-  round the shell cannot sign in. The resend's answer is read as a first answer
-  is (the round it answers, an ended one included, is the round the shell
-  holds), and a failure of the resend is handled as a first failure is (a
-  `ROUND_ACTIVE` answer shows that round, which the shell does not hold, W-42);
-  the shell never sends the start a third time (the transport's own repeats
-  aside: `start` is a call it repeats with the same bytes). Nothing else earns
-  the resend: a 500 with another code, a 400, a 409 (`ROUND_ACTIVE` and
-  `CONFLICT` included), a 422, an answer that is not a Snapshot of a round, or a
-  start voided before any money moved (a 503 of another code, such as
-  `FUNDING_UNCONFIRMED` or `ENTROPY_UNAVAILABLE`), which the document says to
-  retry with a new key: that is the player's next start, never the shell's.
+  `grantId` and `keyDelegation` included, so the resend never causes a 409
+  `CONFLICT` (W-70). The signer lock is checked again before the resend, as
+  before the first send: a page that lost it sends nothing more
+  (`lock-not-held`), and a session that ended sends nothing more either. The
+  Play API document (since se-backend `075b850`) says that after a lost
+  response, `UNAVAILABLE`, or `INTERNAL` the round may already have been
+  started, that the same key and body answer it (even when it has ended), so
+  sending them again is safe, and that a resend may fail the same way, with
+  `GET /play/v1/snapshot` showing the round either way. A 503 with no problem
+  body is the kit's own reading of a lost response. Without the resend the round
+  could exist while the shell holds nothing, and the player's next start (a new
+  key) would be answered `ROUND_ACTIVE` with a round the shell cannot sign in.
+  The resend's answer is read as a first answer is (the round it answers, an
+  ended one included, is the round the shell holds), and a failure of the resend
+  is handled as a first failure is (a `ROUND_ACTIVE` answer shows that round,
+  which the shell does not hold, W-42); the shell never sends the start a third
+  time (the transport's own repeats aside: `start` is a call it repeats with the
+  same bytes). Nothing else earns the resend: a 500 with another code, a 400, a
+  409 (`ROUND_ACTIVE` and `CONFLICT` included), a 422, an answer that is not a
+  Snapshot of a round, or a start voided before any money moved (a 503 of
+  another code, such as `FUNDING_UNCONFIRMED` or `ENTROPY_UNAVAILABLE`), which
+  the document says to retry with a new key: that is the player's next start,
+  never the shell's.
 - **W-23.** **Move.** The game sends a validated pick request (W-38); the shell
   checks it is legal in the Snapshot it holds (the step exists, the option is in
   range, the status is `active`), builds the canonical action, signs

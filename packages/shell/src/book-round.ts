@@ -186,6 +186,7 @@ export const createBookRound = (
   return redacting({
     roundId,
     bet: request.bet,
+    grantId: request.grantId,
     verdict: (): FlowVerdict => (changes.length > 0 ? CHANGED : READY),
     // A book round never opens transcript state: it signs nothing.
     phase: (): "unopened" => "unopened",
