@@ -5,6 +5,12 @@
 // maps the document's fields to them. Amounts are `bigint` (base units), never
 // a `number`.
 
+import type {
+  CloseAuthorizationEvidence,
+  ReceivedStartEvidence,
+  SignedStartEvidence,
+} from "./round-evidence-start.ts";
+
 export type RoundStatus =
   | "idle"
   | "starting"
@@ -169,6 +175,13 @@ export type BookEvidence = {
    * with `drawn` for consistency only (check 8).
    */
   readonly apiDraw?: DrawnRowEvidence | undefined;
+  /** `book.actionKey`, `resultHash`, `createdHash`, `registry`: unchecked. */
+  readonly actionKey?: string | undefined;
+  readonly resultHash?: string | undefined;
+  readonly createdHash?: string | undefined;
+  readonly registry?:
+    | { readonly chainId: string; readonly verifyingContract: string }
+    | undefined;
   /** `entropy.chainId`, compared with the pinned chain id (check 6). */
   readonly entropyChainId?: number | undefined;
   /**
@@ -258,6 +271,11 @@ export type RoundEvidence = {
   readonly book?: BookEvidence | undefined;
   /** Set for a config round started with a key delegation only (V-22). */
   readonly keyDelegation?: KeyDelegationEvidence | undefined;
+  /** Carried as the document gives them; no check uses them yet (V-23/24). */
+  readonly closeAuthorization?: CloseAuthorizationEvidence | undefined;
+  readonly signedStart?: SignedStartEvidence | undefined;
+  readonly receivedStarts?: readonly ReceivedStartEvidence[] | undefined;
+  readonly startRefusal?: string | undefined;
 };
 
 /**

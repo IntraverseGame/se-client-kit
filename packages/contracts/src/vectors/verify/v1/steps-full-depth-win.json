@@ -1,0 +1,220 @@
+{
+  "actions": [
+    {
+      "action": "pick row 0 tile 0",
+      "kind": "action",
+      "path": [
+        0
+      ],
+      "previous": "0x7691cb6db5619e8954d89680df71e63ab48d6ee85b7b25c5ed4f5fff78db4d2a",
+      "sequence": 1,
+      "signature": "0x9ae34a1b8a997d492b31f3c460182c84a672524c0d1b48a7720358e49ea7c82f697247580db5b46090010155618a5015894c3bebc169461931c5fad5a412d75c1c"
+    },
+    {
+      "action": "pick row 1 tile 0",
+      "kind": "action",
+      "path": [
+        0,
+        1
+      ],
+      "previous": "0xcc4e6c969640bf6c3f9b9396df11a25b428a5925e5303d5fb35d790739c0c14e",
+      "sequence": 2,
+      "signature": "0x3b9a31912aa07d1bd924e9fe58dc297ac025c09a4e8038b71b19ce0f8943cabd6710aa930541b6dcd4036e671ca9a52e3c4fe30e88d051c2ce082604ee0818eb1b"
+    },
+    {
+      "action": "pick row 2 tile 0",
+      "kind": "action",
+      "path": [
+        0,
+        1,
+        2
+      ],
+      "previous": "0x1eb0f686088917ef0e68b4738e28b4f95e8ffc5871f239fb13a7cd733bd34856",
+      "sequence": 3,
+      "signature": "0xbdfdc663c91bd838344484b5cb70f6510b288b07dfa9220df035807f2fe11f4f43b81f1049331bd62792c34589063ac2847ba30decd2b2221762dd473a959a261b"
+    }
+  ],
+  "bet": {
+    "amount": "10",
+    "currency": "USD",
+    "decimals": 2
+  },
+  "checks": [
+    {
+      "name": "secret_commitment",
+      "result": "passed"
+    },
+    {
+      "name": "randomness_target",
+      "result": "passed"
+    },
+    {
+      "name": "seed",
+      "result": "passed"
+    },
+    {
+      "name": "seed_commitment",
+      "result": "passed"
+    },
+    {
+      "name": "ready_hash",
+      "result": "passed"
+    },
+    {
+      "name": "transcript",
+      "result": "passed"
+    },
+    {
+      "name": "action_signatures",
+      "result": "passed"
+    },
+    {
+      "name": "configuration",
+      "result": "passed"
+    },
+    {
+      "name": "payout",
+      "result": "passed"
+    },
+    {
+      "detail": "the round has no on-chain record yet: on-chain anchoring is not live",
+      "name": "onchain_record",
+      "result": "not_applicable"
+    },
+    {
+      "detail": "no proof is generated for the round yet",
+      "name": "proofs",
+      "result": "not_applicable"
+    }
+  ],
+  "closeAuthorization": {
+    "expired": false,
+    "expiry": 1796056561,
+    "lastActionHash": "0x60e48513224fcc51f2ba893624481aeeff6465eb5892843350f56615c73a2a41",
+    "payout": {
+      "amount": "28",
+      "currency": "USD",
+      "decimals": 2
+    },
+    "resultHash": "0xfdeae1434fdca6c763e3e1b56e4dda67d5fa83b64ef786c3d5ff2017be738efc",
+    "signature": "0x36728fcf9f17abfb997f27b9330263c2f4b41449e003306727608eb0be6db3df4c492cb67ed0c5dadbae3e3acae3e74758481942ac950bb2690a39b62dab7f2f1c"
+  },
+  "closed": true,
+  "commitment": {
+    "adminSigner": "0xc2f6b5947787581e2972131e0849641e3a81842d",
+    "commitmentRef": "stub:v1:01a22d42-7d36-7ac0-b1bc-0086c36e18a0:b406dfe7218a37a33d7f44905ca565d03824af72a6c33aa29ee07d19df4add15",
+    "createRoundAuth": {
+      "expiryUnix": 1796077261,
+      "newRound": "0x01a22d427d367ac0b1bc0086c36e18a000000000000000000000000000000000894111332fa84e1f33fd796292e5b0085031ff68c19c74c08fc089f9e82e57525553440000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000f3e4c97d45b116aa2496dec6261feffe582ec0e57978af8b4d9ca37cce668d35260b1b23aeb92d64e9210a3150824881bc45376733aa4cdb939629547fd60af8000000000000000000000000ee158692cfb8ab4da611a287f2c9d9e310188b84038811916a2f3dd77450c181aa7041c328bad016eb69284438a1cf8e6bdabb0e",
+      "prepareWindow": 45,
+      "signature": "0x1f0eef5130238516b967762bfcc233d995b7f56062c4adcd2904b887fcd6ba4e439899100c3a10f2f1669a6612c49150e33a489c9b51371ba0c1292ff48e5b2f1c"
+    },
+    "registryAddress": "0x5fbdb2315678afecb367f032d93f642f64180aa3",
+    "registryChainId": 31337,
+    "roundSecretHash": "0xf3e4c97d45b116aa2496dec6261feffe582ec0e57978af8b4d9ca37cce668d35"
+  },
+  "entropy": {
+    "block": 1,
+    "chainId": 31337,
+    "source": "fake",
+    "value": "0xc1bdf60b6bf756fac7a5827206d1ad3f55ab8eddf5fee45c5aa0db15505dfb5e"
+  },
+  "game": {
+    "gameCode": "vv-long-11887e0eb346ee59",
+    "gameId": 2,
+    "gameVersion": 1,
+    "packageHash": "0xb975799e2a1ceea8fe0301a079151f8e46dcf7ba582689c40ebe75cfecc5c50a",
+    "terms": {
+      "houseEdgeWad": "30000000000000000",
+      "maxMultiplierMilli": 4294967295,
+      "nodes": [
+        {
+          "losers": 1,
+          "next": [
+            1
+          ],
+          "options": 3
+        },
+        {
+          "losers": 1,
+          "next": [
+            2
+          ],
+          "options": 3
+        },
+        {
+          "losers": 1,
+          "next": [],
+          "options": 4
+        }
+      ]
+    }
+  },
+  "kernel": {
+    "name": "the SuperEngine fairness kernel",
+    "vectorSets": [
+      "kernel/public/v1/seed",
+      "kernel/public/v1/shuffle-draw",
+      "kernel/public/v1/steps-derive",
+      "kernel/public/v1/derive",
+      "kernel/public/v1/round-secret-hash",
+      "kernel/public/v1/coin-flip-payout",
+      "kernel/public/v1/weighted-draw",
+      "kernel/public/v1/book-draw",
+      "kernel/public/v1/book-table-commitment",
+      "kernel/public/v1/book-seed"
+    ],
+    "version": 1
+  },
+  "payout": {
+    "amount": "28",
+    "currency": "USD",
+    "decimals": 2
+  },
+  "readyHash": "0x7691cb6db5619e8954d89680df71e63ab48d6ee85b7b25c5ed4f5fff78db4d2a",
+  "recomputed": {
+    "kind": "won",
+    "payout": {
+      "amount": "28",
+      "currency": "USD",
+      "decimals": 2
+    },
+    "steps": [
+      {
+        "losers": [
+          1
+        ],
+        "node": 0,
+        "option": 0,
+        "survived": true
+      },
+      {
+        "losers": [
+          1
+        ],
+        "node": 1,
+        "option": 0,
+        "survived": true
+      },
+      {
+        "losers": [
+          1
+        ],
+        "node": 2,
+        "option": 0,
+        "survived": true
+      }
+    ]
+  },
+  "reveal": {
+    "configuration": "0x53454346010001b975799e2a1ceea8fe0301a079151f8e46dcf7ba582689c40ebe75cfecc5c50a0003000001010101000101010200010101",
+    "roundSecret": "0x84ec03e7d2151af30e1849157f54ab899af635cd669f0bab062ca4f1bc81f91e",
+    "seed": "0x36a403a82b206245e0fd81bb296f9752558bd2b85ae734d835a0ee965d1769c8"
+  },
+  "roundId": "01a22d42-7d36-7ac0-b1bc-0086c36e18a0",
+  "seedHash": "0x9cdf8c064f3c6d483446d93e98cbfb3c8d46a32684d4e220e0c9e914d8c2fdad",
+  "shape": [],
+  "status": "won",
+  "transcriptHash": "0x60e48513224fcc51f2ba893624481aeeff6465eb5892843350f56615c73a2a41"
+}
+

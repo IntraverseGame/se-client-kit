@@ -8,11 +8,13 @@ below follow from documents the kit already holds (the verify API document, the
 signing spec, the vendored signing vectors), from the decisions of 2026-11-30
 ([Decisions](#decisions-2026-11-30): OQ-SA1, OQ-SA4, OQ-SA7, OQ-SA8, OQ-SA10,
 and OQ-SA12), and from what the backend stated that day (the path reading and
-the closing rules; its document text is **not yet vendored**). Ten questions
-stay [open](#open-questions), none blocking, each with a recommended answer the
-build follows until it is answered. What still waits is the re-vendor of the
-backend's text (item 8), the close authorization, and recorded multi-step
-bodies, the last two accepted and not dated ([Hand-off](#hand-off)). **Built
+the closing rules; its document text is **vendored at `a849e7ee`**). Ten
+questions stay [open](#open-questions), none blocking, each with a recommended
+answer the build follows until it is answered. The re-vendor has landed
+(`a849e7ee`): the verify API document carries the path reading, the closing
+rules, and `closeAuthorization` (read and kept, used by no check), and the five
+recorded steps bodies are vendored. What still waits is building item 8 over the
+closing rules and using the close authorization ([Hand-off](#hand-off)). **Built
 (#292, items 1 to 4):** the order, the chain from the recomputed `T_0`, the
 signatures under the registry pair check 3 selected, and the transcript head, in
 `apps/verify/src/signed-actions-check.ts` (wired by `later-checks.ts`, shown by
@@ -82,12 +84,12 @@ land ([The verdict](#the-verdict)).
   only in the text. The kit's own rule is that a path entry is the Snapshot's
   `config.steps[].index` and is a node id (`round-legality.ts`, `grammar.ts`,
   the `kernel/public/v1/derive` vectors' `path` of node ids).
-- **What the backend stated on 2026-11-30 (to be vendored, #292).** The backend
-  settled two asks and said it has written them into its verify API document
+- **What the backend stated on 2026-11-30 (vendored at `a849e7ee`, #292).** The
+  backend settled two asks and wrote them into its verify API document
   (`SignedAction.path` and `RoundVerification.status` descriptions). **That text
-  is not yet in the vendored document**; the kit re-vendors when the backend
-  commits it, and until then this spec says "the backend stated". (1) **The
-  path:** a path entry is a node id; for a pick, `path[j]` equals
+  is in the vendored document** since the re-vendor at `a849e7ee`; this spec
+  keeps "the backend stated" for the engine's rules the document restates. (1)
+  **The path:** a path entry is a node id; for a pick, `path[j]` equals
   `recomputed.steps[j].node`; a pick signs the node ids survived and then the
   node picked, so its last entry is the node picked now; the tile is not in the
   path but in the action text `pick row <r> tile <o>` with `r = len(path) − 1`,
@@ -174,7 +176,7 @@ body's `actions`, `transcriptHash`, `commitment`, `seedHash`, `game.terms`, and
    `node_{r−1}` ([OQ-SA4](#decisions-2026-11-30); the document's `TermsNode`);
    `option_r` is below that node's `options`.
 8. **The closing rules** (the engine's acceptance rules, as the backend stated
-   them on 2026-11-30; to be vendored, see
+   them on 2026-11-30; vendored at `a849e7ee`, see
    [What the documents settle](#what-the-documents-settle)). Against the losers
    the page derives for the signed path (check 7's StepsDerive, once the seed
    matched), a violation is a **mismatch** naming the sequence:
@@ -190,17 +192,18 @@ body's `actions`, `transcriptHash`, `commitment`, `seedHash`, `game.terms`, and
 
    An expired round has no closing action, so a list that stops at a surviving
    pick is not a violation (it was closed by its time limit, the engine's
-   statement; with no action it was refunded). **Until the verify API document
-   with this statement is vendored, item 8 is shown "not checked: the closing
-   rules are not yet in the vendored verify document", is never a mismatch, and
-   does not change the check's result** (as check 9's item 5 does not). It is
-   "not checked" too when check 7 derived no losers (check 6 failed, a path too
-   long, V-12 item 7). It is **not** run as an engine sequence over the vendored
-   `closes` vectors: `cashout-max-depth` is a `closeRound` signing vector
-   (schedule `deep-25-to-1`) that fixes a payout and the signing bytes, not a
-   sequence the engine accepts, and item 8 may call its cash-out at full depth a
-   mismatch.
-   <!-- TODO(verify page, #292): a later increment (owner: the kit; waits for the backend's commit of the verify API document's text, which the kit then re-vendors). Turn item 8 from "not checked" into the mismatch check above. Reason: the statement is not yet in the vendored document. -->
+   statement; with no action it was refunded). **The verify API document with
+   this statement is vendored (`a849e7ee`), but item 8 is not built yet: it is
+   shown "not checked", is never a mismatch, and does not change the check's
+   result** (as check 9's item 5 does not; the text it shows today, "the closing
+   rules are not yet in the vendored verify document", is no longer true and is
+   replaced by the build of item 8). It is "not checked" too when check 7
+   derived no losers (check 6 failed, a path too long, V-12 item 7). It is
+   **not** run as an engine sequence over the vendored `closes` vectors:
+   `cashout-max-depth` is a `closeRound` signing vector (schedule
+   `deep-25-to-1`) that fixes a payout and the signing bytes, not a sequence the
+   engine accepts, and item 8 may call its cash-out at full depth a mismatch.
+   <!-- TODO(verify page, #292): a later increment (owner: the kit). Build item 8 (the closing rules) now that the vendored document carries them: turn item 8 from "not checked" into the mismatch check above, and replace its shown reason. Reason: the statement is vendored (`a849e7ee`), and the page does not check it yet. -->
 
 9. **The replay agrees.** `recomputed.steps` has as many steps as the page's
    played steps, and step r's `node` and `option` equal `node_r` and `option_r`.
@@ -208,10 +211,10 @@ body's `actions`, `transcriptHash`, `commitment`, `seedHash`, `game.terms`, and
    validated and unused, [OQ-SA9](#open-questions).) A body with no `recomputed`
    leaves item 9 "not checked".
 
-The check is a mismatch if any of items 1 to 7 and 9 mismatches (and, once the
-statement is vendored, item 8); otherwise "not checked" if any of them is (the
-items that ran are listed, as check 9 lists its own); otherwise it matches, with
-item 8 shown "not checked" beside the items that matched until then. It depends
+The check is a mismatch if any of items 1 to 7 and 9 mismatches (and, once item
+8 is built, item 8); otherwise "not checked" if any of them is (the items that
+ran are listed, as check 9 lists its own); otherwise it matches, with item 8
+shown "not checked" beside the items that matched until it is built. It depends
 on neither the kernel version nor the round's shape, so it runs for a round the
 page cannot otherwise recompute (V-8), like check 9. A round that has not ended
 shows check 10 as "not checked: the signed actions are published at the round's
@@ -232,10 +235,10 @@ and 9 have nothing to compare, and nothing signed is checked: check 10 is "not
 checked" and the round's verdict reason is `actions-not-checked` (V-8; a voided
 or refused round is that reason first, as the precedence below says). An empty
 list is a legitimate shape, not a mismatch: the backend stated that an expired
-round with no action is refunded (to be vendored). This holds for a `canceled`
-round (decided) and, until the backend states that a result needs a signed move,
-for a `won` or `lost` round (OQ-SA16: it then becomes a mismatch). A `canceled`
-round with a signed `cancel` is checked as any list.
+round with no action is refunded (vendored: the closing rules above). This holds
+for a `canceled` round (decided) and, until the backend states that a result
+needs a signed move, for a `won` or `lost` round (OQ-SA16: it then becomes a
+mismatch). A `canceled` round with a signed `cancel` is checked as any list.
 
 **Limits.** A body of more than 1000 actions is not authenticated: check 10 is
 "not checked" with the limit named, the page-side bound that V-12 item 7 sets
@@ -360,12 +363,14 @@ shown in all of these cases.
   reordering inside the list, and `transcriptHash` equals the list's own last
   hash, but both come from the same answer: a last action the API leaves out
   leaves a valid shorter list. What fixes the last action is the close's
-  authorization, which the verify API does not carry
-  ([OQ-SA1](#decisions-2026-11-30)); the on-chain record (#155) would too. V-6,
-  V-8, and V-13 say so.
+  authorization. The verify API carries it now (`closeAuthorization`, vendored
+  at `a849e7ee`), but the page does not check it; the label lifts with the
+  completeness build ([OQ-SA1](#decisions-2026-11-30)); the on-chain record
+  (#155) would fix it too. V-6, V-8, and V-13 say so.
 - **Not the closing rules, until item 8 is built.** Item 8 is "not checked"
-  until the backend's statement is vendored (OQ-SA7): the page shows what the
-  actions end with and claims nothing about whether that ending was legal.
+  until item 8 is built; the statement is vendored at `a849e7ee` (OQ-SA7): the
+  page shows what the actions end with and claims nothing about whether that
+  ending was legal.
 - **Not when.** The evidence has no signing time and no deadline, so a
   `closeReason` of `expired` is the engine's statement
   ([OQ-SA2](#open-questions)).
@@ -491,45 +496,52 @@ file; no `index.ts`), its tests and fixtures, `messages.ts`, the e2e harness
 rows (including the canned `canceled` round's signed cancel), the README table,
 and a note in the Wrapper's changesets (D-9). No change to `signing`,
 `contracts`, or a dependency. The build of items 1 to 4 waits for nothing; items
-5 to 7 and 9 apply the path reading the backend stated; item 8 stays "not
-checked" until the re-vendor carries the backend's text (the `TODO(#292)` at
-item 8).
+5 to 7 and 9 apply the path reading the backend stated; item 8 is built after
+the re-vendor of `a849e7ee`, which carries the backend's text (the `TODO(#292)`
+at item 8).
 
 **What is asked of the backend** (listed once; named contracts only). The
-backend answered on 2026-11-30 (recorded on issue #292). Until each lands in the
-vendored documents, the kit keeps check 10 "completeness not checked" and item 8
-(the closing rules) "not checked".
+backend answered on 2026-11-30 (recorded on issue #292). Landed in the vendored
+documents at `a849e7ee`: the close authorization (ask 1), the path reading (ask
+2), the closing rules (ask 3), and the recorded bodies (ask 4); the kit keeps
+check 10 "completeness not checked" and item 8 (the closing rules) "not checked"
+until the builds that use them.
 
 1. **The close authorization** (OQ-SA1): in the verify API document (or the
    on-chain record, #155), the signed statement the registry takes at the close
    (`payoutAmount`, `expired`, `resultHash`, `lastActionHash`, its expiry and
    signature under the pinned signer), so the page can fix the last action, the
-   payout, and the expiry. **Accepted by the backend 2026-11-30, not dated**, as
-   an additive change to `RoundVerification`.
+   payout, and the expiry. **Vendored at `a849e7ee`** as the optional
+   `closeAuthorization` of `RoundVerification` (`CloseAuthorization`: `payout`,
+   `expired`, `resultHash`, `lastActionHash`, `expiry`, `signature`; absent for
+   a canceled round): the page validates and keeps it, and no check uses it yet.
 2. **What a signed path entry means** (OQ-SA4): **settled by the backend
-   2026-11-30, document text not yet vendored** (`SignedAction.path`): the
-   reading in [What the documents settle](#what-the-documents-settle). The
-   re-vendor waits for the backend's commit of the text.
+   2026-11-30, document text vendored at `a849e7ee`** (`SignedAction.path`): the
+   reading in [What the documents settle](#what-the-documents-settle).
 3. **The closing rules** (OQ-SA7): **settled by the backend 2026-11-30, document
-   text not yet vendored** (`RoundVerification.status`): the rules in
+   text vendored at `a849e7ee`** (`RoundVerification.status`): the rules in
    [What the documents settle](#what-the-documents-settle). The status table
    (#290) is separate and still awaited.
 4. **Recorded multi-step verify bodies** (OQ-SA6): a cash-out, a loss, and a
-   time-limit close, as e2e fixtures like the recorded Coin Flip rounds (not
-   `contracts` vectors). **Accepted by the backend 2026-11-30, not dated.**
+   time-limit close (and a cancel, and a full-depth win). **Vendored at
+   `a849e7ee`** as the five bodies `verify/v1/<case>` in `contracts`' test-only
+   entry (`verifyBodies.v1`), like a vector; their `randomness_target` and
+   `onchain_record` checks come from a local test stack and cannot be reproduced
+   against a cluster, so a test uses them only where a check's inputs are in the
+   body.
 
 ## Decisions (2026-11-30)
 
 Decided 2026-11-30 (TPO); the rules above are written to them. OQ-SA4 and OQ-SA7
 were then **settled by the backend** the same day (the document text is
-[not yet vendored](#what-the-documents-settle)); OQ-SA7 was first decided as the
-recommended option, revised, and then settled as below.
+[vendored at `a849e7ee`](#what-the-documents-settle)); OQ-SA7 was first decided
+as the recommended option, revised, and then settled as below.
 
 - **OQ-SA1. Completeness.** Check 10 ships labelled "completeness not checked"
-  (V-6, V-8, and V-13 say so), and the backend is asked to publish the close
-  authorization (ask 1). When it is published, a later increment verifies it
-  under the pinned signer, which fixes the last action, the payout, and
-  `expired`. Rejected: waiting for it.
+  (V-6, V-8, and V-13 say so), and the backend was asked to publish the close
+  authorization (ask 1; done at `a849e7ee`). Now that it is published, a later
+  increment verifies it under the pinned signer, which fixes the last action,
+  the payout, and `expired`. Rejected: waiting for it.
 - **OQ-SA4. The path reading (settled by the backend, corrected).** A path entry
   is a node id; for a pick, `path[j]` equals `recomputed.steps[j].node`; the
   last entry is the node picked now; the tile is not in the path but in the text
@@ -543,11 +555,11 @@ recommended option, revised, and then settled as below.
   is not terminal; a cash-out never has no step left; a losing move, a last
   pick, and a cash-out are final; a cancel is the only action of its round; an
   expired round has no closing action. **A violation is a mismatch, but only
-  once the verify API document in `contracts` carries the statement**; until
-  then item 8 is "not checked" (the `TODO(#292)` at item 8). W-23 to W-25 are
-  the shell's signing rules and are not the source. The vendored
-  `cashout-max-depth` vector is a `closeRound` signing vector, not an engine
-  sequence, so VT-17 does not run item 8 over `closes`.
+  once the verify API document in `contracts` carries the statement** (it does,
+  since `a849e7ee`); until item 8 is built it is "not checked" (the `TODO(#292)`
+  at item 8). W-23 to W-25 are the shell's signing rules and are not the source.
+  The vendored `cashout-max-depth` vector is a `closeRound` signing vector, not
+  an engine sequence, so VT-17 does not run item 8 over `closes`.
 - **OQ-SA8. A `canceled` round with no action.** It is "not checked" (nothing
   signed to check) and ends at `actions-not-checked`; it is not a mismatch (the
   backend stated that an expired round with no action is refunded). A `won` or

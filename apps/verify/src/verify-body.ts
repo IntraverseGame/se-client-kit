@@ -20,6 +20,7 @@ import {
   contradictsBook,
   hasNoRoundKind,
 } from "./verify-book.ts";
+import { closeAuthorization } from "./verify-close-authorization.ts";
 import { keyDelegation } from "./verify-delegation.ts";
 import { game } from "./verify-game.ts";
 import {
@@ -44,6 +45,7 @@ import {
   shape,
   text,
 } from "./verify-readers.ts";
+import { receivedStarts, signedStart } from "./verify-signed-start.ts";
 
 type Wire = VerifyApiComponents["schemas"];
 
@@ -111,9 +113,13 @@ export const ROUND_VERIFICATION_FIELDS = {
   reveal: (v: unknown) => optional(v, reveal),
   actions: list(signedAction),
   transcriptHash: (v: unknown) => optional(v, x => text(x, PATTERN.hex32)),
+  closeAuthorization: (v: unknown) => optional(v, closeAuthorization),
   recomputed: (v: unknown) => optional(v, recomputed),
   book: (v: unknown) => optional(v, book),
   keyDelegation: (v: unknown) => optional(v, keyDelegation),
+  signedStart: (v: unknown) => optional(v, signedStart),
+  receivedStarts: (v: unknown) => optional(v, receivedStarts),
+  startRefusal: (v: unknown) => optional(v, x => text(x)),
   checks: list(check),
 };
 
@@ -209,5 +215,15 @@ export const parseEvidence = (body: unknown): RoundEvidence | undefined => {
     ...(top.keyDelegation === undefined
       ? {}
       : { keyDelegation: top.keyDelegation }),
+    ...(top.closeAuthorization === undefined
+      ? {}
+      : { closeAuthorization: top.closeAuthorization }),
+    ...(top.signedStart === undefined ? {} : { signedStart: top.signedStart }),
+    ...(top.receivedStarts === undefined
+      ? {}
+      : { receivedStarts: top.receivedStarts }),
+    ...(top.startRefusal === undefined
+      ? {}
+      : { startRefusal: top.startRefusal }),
   };
 };

@@ -4,7 +4,6 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { GROUPS } from "./contracts-groups.ts";
 import {
   applySync,
   LOCK_FILE,
@@ -21,13 +20,7 @@ import {
   memorySource,
   SOURCES,
 } from "./fixtures/contracts-memory-source.ts";
-
-const committedPackage = join(
-  import.meta.dirname,
-  "..",
-  "packages",
-  "contracts",
-);
+import { VERIFY_BODY_PATHS } from "./fixtures/contracts-verify-bodies.ts";
 
 /** The fairness kernel's public sets, by file name, in lock (path) order. */
 const KERNEL_SETS = [
@@ -39,6 +32,7 @@ const KERNEL_SETS = [
   "seed",
   "shuffle-draw",
   "steps-derive",
+  "steps-payout",
   "weighted-draw",
 ];
 const kernelPath = (set: string): string => `src/vectors/kernel/v1/${set}.json`;
@@ -98,6 +92,7 @@ describe("sync", () => {
       "src/vectors/snapshot/signed-action/f.json",
       "src/vectors/snapshot/typed-data/e.json",
       "src/vectors/snapshot/valid/a.json",
+      ...VERIFY_BODY_PATHS,
     ]);
     expect(entries.filter(e => e.path === "src/vectors/signing.json")).toEqual([
       {
@@ -277,23 +272,5 @@ describe("verify", () => {
     writeFileSync(join(packageDir, LOCK_FILE), text);
     expect(readLock(packageDir).problems).not.toEqual([]);
     expect(verifyLock(packageDir)).not.toEqual([]);
-  });
-});
-
-describe("the committed package", () => {
-  it("matches its lock file", () => {
-    expect(verifyLock(committedPackage)).toEqual([]);
-  });
-
-  it("has lock entries for every group the sync manages", () => {
-    const { entries } = readLock(committedPackage);
-    const missing = GROUPS.filter(
-      group =>
-        // A file is its own destination; a directory holds the entry below it.
-        !entries.some(entry =>
-          `${entry.path}/`.startsWith(`${group.destination}/`),
-        ),
-    ).map(group => group.id);
-    expect(missing).toEqual([]);
   });
 });

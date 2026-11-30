@@ -1,0 +1,200 @@
+{
+  "actions": [
+    {
+      "action": "pick row 0 tile 0",
+      "kind": "action",
+      "path": [
+        0
+      ],
+      "previous": "0x1f20c9466acde13af45c1a240845707bf85c7f15cd7d1e6626638e4cd4a080d1",
+      "sequence": 1,
+      "signature": "0x976102857eabaff24ececc167894663df4bc3999bc9717c8a6cc265a0cd75f8c7ea1077c271f84efae30c01cc51b2632c9a367b6fc88522ad0a02baa90f779fe1c"
+    },
+    {
+      "action": "pick row 1 tile 0",
+      "kind": "action",
+      "path": [
+        0,
+        1
+      ],
+      "previous": "0xbb30bc4b5acd860b5abc373e3ccc64236bb1aefe5ab3f2c32a6053f7d4fc3add",
+      "sequence": 2,
+      "signature": "0xc4e36821e37a9c0fc8c34f98fb972bd69c5e6c05c08a2f0e15937a750fc1222101ac1454f4875a59552e5fb80da00c814c43b80c13363c7b98797d37a7c36c401c"
+    }
+  ],
+  "bet": {
+    "amount": "10",
+    "currency": "USD",
+    "decimals": 2
+  },
+  "checks": [
+    {
+      "name": "secret_commitment",
+      "result": "passed"
+    },
+    {
+      "name": "randomness_target",
+      "result": "passed"
+    },
+    {
+      "name": "seed",
+      "result": "passed"
+    },
+    {
+      "name": "seed_commitment",
+      "result": "passed"
+    },
+    {
+      "name": "ready_hash",
+      "result": "passed"
+    },
+    {
+      "name": "transcript",
+      "result": "passed"
+    },
+    {
+      "name": "action_signatures",
+      "result": "passed"
+    },
+    {
+      "name": "configuration",
+      "result": "passed"
+    },
+    {
+      "name": "payout",
+      "result": "passed"
+    },
+    {
+      "detail": "the round has no on-chain record yet: on-chain anchoring is not live",
+      "name": "onchain_record",
+      "result": "not_applicable"
+    },
+    {
+      "detail": "no proof is generated for the round yet",
+      "name": "proofs",
+      "result": "not_applicable"
+    }
+  ],
+  "closeAuthorization": {
+    "expired": false,
+    "expiry": 1796056561,
+    "lastActionHash": "0xb915653ce4b115f8032658db6a57ca68586ea1435a2afeef6a9ab4d901ebb3f6",
+    "payout": {
+      "amount": "0",
+      "currency": "USD",
+      "decimals": 2
+    },
+    "resultHash": "0xe6773695b3476aeff0dba9f9b8b6e5f78c685824d5bd441ed34fb2e17df40abc",
+    "signature": "0x3a6e96a6917e3af009f4bc2f45a269276c6f7dd228a06b12fe07f5a0f36c24086b0c5d4d3fcd036e5b09b3dd03b96a816fe0fe331a2147a114e8e7bfbee351a71b"
+  },
+  "closed": true,
+  "commitment": {
+    "adminSigner": "0xc2f6b5947787581e2972131e0849641e3a81842d",
+    "commitmentRef": "stub:v1:01a22d42-7cbd-7456-a67c-f057b7df234a:bcb2421b0ac91f8650d99044474470098973a269bcbe73b113a6189e42be0b99",
+    "createRoundAuth": {
+      "expiryUnix": 1796077261,
+      "newRound": "0x01a22d427cbd7456a67cf057b7df234a00000000000000000000000000000000894111332fa84e1f33fd796292e5b0085031ff68c19c74c08fc089f9e82e57525553440000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000eec6eb62f9a6a5ab1673844696d4adc6999d0d109f24c124f92781c472fb750f260b1b23aeb92d64e9210a3150824881bc45376733aa4cdb939629547fd60af8000000000000000000000000ee158692cfb8ab4da611a287f2c9d9e310188b84038811916a2f3dd77450c181aa7041c328bad016eb69284438a1cf8e6bdabb0e",
+      "prepareWindow": 45,
+      "signature": "0x7391d242bfcd9b46bcb8b59e197e6519aa0041b95714e5165063013c24157ebb360356ca5f2b0dc08c7c3efa4f988e44d9e244282d5fc3aea28218aa9bf0457a1b"
+    },
+    "registryAddress": "0x5fbdb2315678afecb367f032d93f642f64180aa3",
+    "registryChainId": 31337,
+    "roundSecretHash": "0xeec6eb62f9a6a5ab1673844696d4adc6999d0d109f24c124f92781c472fb750f"
+  },
+  "entropy": {
+    "block": 1,
+    "chainId": 31337,
+    "source": "fake",
+    "value": "0xc1bdf60b6bf756fac7a5827206d1ad3f55ab8eddf5fee45c5aa0db15505dfb5e"
+  },
+  "game": {
+    "gameCode": "vv-long-11887e0eb346ee59",
+    "gameId": 2,
+    "gameVersion": 1,
+    "packageHash": "0xb975799e2a1ceea8fe0301a079151f8e46dcf7ba582689c40ebe75cfecc5c50a",
+    "terms": {
+      "houseEdgeWad": "30000000000000000",
+      "maxMultiplierMilli": 4294967295,
+      "nodes": [
+        {
+          "losers": 1,
+          "next": [
+            1
+          ],
+          "options": 3
+        },
+        {
+          "losers": 1,
+          "next": [
+            2
+          ],
+          "options": 3
+        },
+        {
+          "losers": 1,
+          "next": [],
+          "options": 4
+        }
+      ]
+    }
+  },
+  "kernel": {
+    "name": "the SuperEngine fairness kernel",
+    "vectorSets": [
+      "kernel/public/v1/seed",
+      "kernel/public/v1/shuffle-draw",
+      "kernel/public/v1/steps-derive",
+      "kernel/public/v1/derive",
+      "kernel/public/v1/round-secret-hash",
+      "kernel/public/v1/coin-flip-payout",
+      "kernel/public/v1/weighted-draw",
+      "kernel/public/v1/book-draw",
+      "kernel/public/v1/book-table-commitment",
+      "kernel/public/v1/book-seed"
+    ],
+    "version": 1
+  },
+  "payout": {
+    "amount": "0",
+    "currency": "USD",
+    "decimals": 2
+  },
+  "readyHash": "0x1f20c9466acde13af45c1a240845707bf85c7f15cd7d1e6626638e4cd4a080d1",
+  "recomputed": {
+    "kind": "lost",
+    "payout": {
+      "amount": "0",
+      "currency": "USD",
+      "decimals": 2
+    },
+    "steps": [
+      {
+        "losers": [
+          1
+        ],
+        "node": 0,
+        "option": 0,
+        "survived": true
+      },
+      {
+        "losers": [
+          0
+        ],
+        "node": 1,
+        "option": 0,
+        "survived": false
+      }
+    ]
+  },
+  "reveal": {
+    "configuration": "0x53454346010001b975799e2a1ceea8fe0301a079151f8e46dcf7ba582689c40ebe75cfecc5c50a000200000101010100000100",
+    "roundSecret": "0x92864011df9a1795853266a1cb1a2105895669dae275f5b8edbb442e9f6f9fe5",
+    "seed": "0x378e2f2c4cf649a65bcc3f0efa7ea054cfdf282b8c2ff13f089993d065264cbb"
+  },
+  "roundId": "01a22d42-7cbd-7456-a67c-f057b7df234a",
+  "seedHash": "0x0f4f4c07247924e3aa3c02596fbd8b5cdd4327d479dff51c8ae26825dab90ff9",
+  "shape": [],
+  "status": "lost",
+  "transcriptHash": "0xb915653ce4b115f8032658db6a57ca68586ea1435a2afeef6a9ab4d901ebb3f6"
+}
+

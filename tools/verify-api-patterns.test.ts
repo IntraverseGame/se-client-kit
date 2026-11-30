@@ -56,16 +56,22 @@ const patternOf = (name: string, property: string): string | undefined => {
   return patternIn(end < 0 ? rest : rest.slice(0, end + 1));
 };
 
-/** The document's closed list of check names (`Check.name`'s `enum`). */
+/** The document's list of check names (`Check.name`'s `x-extensible-enum`). */
 const checkNames = (): readonly string[] =>
   (
-    /name:\n {10}type: string\n {10}enum:\n((?: {12}- [a-z_]+\n)+)/u.exec(
+    /name:\n {10}type: string\n {10}x-extensible-enum:\n((?: {12}- [a-z_]+\n)+)/u.exec(
       schema("Check"),
     )?.[1] ?? ""
   )
     .split("\n")
     .filter(line => line !== "")
     .map(line => line.replace(/^ {12}- /u, ""));
+
+/** The pattern of a flow-style property `{ type: string, pattern: "..." }`. */
+const inlinePattern = (name: string, property: string): string | undefined =>
+  new RegExp(`\\n {8}${property}: \\{[^\\n]*pattern: "([^"]*)"`, "u").exec(
+    schema(name),
+  )?.[1];
 
 describe("the verify page's reader against the vendored verify API document", () => {
   it.each([
@@ -90,6 +96,20 @@ describe("the verify page's reader against the vendored verify API document", ()
   ] as const)("spells %s as the document's %s.%s (V-21)", (key, name, prop) => {
     expect(patternOf(name, prop)).toBeDefined();
     expect(reader.PATTERNS[key]).toBe(patternOf(name, prop));
+  });
+
+  it.each([
+    ["stake", "PlayerStart", "stake"],
+    ["slot", "PlayerStart", "slot"],
+  ] as const)("spells %s as the document's %s.%s (V-24)", (key, name, prop) => {
+    expect(inlinePattern(name, prop)).toBeDefined();
+    expect(reader.PATTERNS[key]).toBe(inlinePattern(name, prop));
+  });
+
+  it("spells the draw registry's chain id as the document does (V-24)", () => {
+    expect(inlinePattern("DrawRegistryDomain", "chainId")).toBe(
+      reader.PATTERNS["registryChainId"],
+    );
   });
 
   it("holds a book round's int64 fields to integers from their minimum (V-21)", () => {
@@ -146,7 +166,7 @@ describe("the verify page's reader against the vendored verify API document", ()
   });
 
   it("lists the document's check names, and only those (V-10)", () => {
-    expect(checkNames()).toHaveLength(12);
+    expect(checkNames()).toHaveLength(13);
     expect(checkNames()).toEqual(reader.CHECK_NAMES);
   });
 

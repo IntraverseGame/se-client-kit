@@ -18,6 +18,7 @@ const withEntropy = (run: (packageDir: string) => void): void => {
       ["snapshot/signed-action", "e.json"],
       ["kernel/v1", "f.json"],
       ["entropy/v1/solana", "g-h.json"],
+      ["verify/v1", "i-j.json"],
     ] as const) {
       mkdirSync(join(vectors, folder), { recursive: true });
       writeFileSync(join(vectors, folder, file), "{}\n");
@@ -48,6 +49,19 @@ describe("catalogSource, the Solana entropy reads", () => {
       const kernel = /export const kernelVectors[^;]*;/u.exec(source)?.[0];
       expect(kernel).toBeDefined();
       expect(kernel).not.toContain("vector6");
+    });
+  });
+
+  it("exports the verify/v1/ folder as verifyBodies.v1, apart from the other vectors", () => {
+    withEntropy(packageDir => {
+      const source = catalogSource(packageDir);
+      expect(source).toContain(
+        'import vector7 from "./verify/v1/i-j.json" with { type: "json" };',
+      );
+      expect(source).toContain(
+        'export const verifyBodies: VerifyBodies = {\n  v1: {\n    "i-j": vector7,\n  },\n};',
+      );
+      expect(source).toContain("  readonly v1: VectorSet;");
     });
   });
 });
