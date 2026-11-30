@@ -66,7 +66,7 @@ describe("live regions (W-46)", () => {
       { kind: "snapshot", snapshot: snapshotVector("coinflip-won") },
       "poll",
     );
-    expect(liveText(ui.host)).toBe(m["status.won"]);
+    expect(liveText(ui.host)).toBe(m["status.settled"]);
   });
 
   it("shows an error in the alert panel, not in the live region", () => {
@@ -146,7 +146,7 @@ describe("focus (W-46)", () => {
       { kind: "snapshot", snapshot: snapshotVector("cashorcrash-won-cashout") },
       "player",
     );
-    expect(document.activeElement?.textContent).toBe(m["status.won"]);
+    expect(document.activeElement?.textContent).toBe(m["status.settled"]);
     expect(document.activeElement?.tagName).toBe("H1");
   });
 
@@ -167,7 +167,7 @@ describe("focus (W-46)", () => {
 
 describe("text and an icon beside colour (W-47)", () => {
   it.each([
-    ["coinflip-won", "win", m["icon.win"], m["status.won"]],
+    ["coinflip-won", "info", m["icon.info"], m["status.settled"]],
     ["coinflip-lost", "loss", m["icon.loss"], m["status.lost"]],
   ])(
     "%s has its icon with a text alternative and its text",

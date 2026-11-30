@@ -119,11 +119,11 @@ describe("a move or cash-out not confirmed (W-16)", () => {
     ui.fake.reads.push(wonRead());
     buttonNamed(ui.host, m["action.checkAgain"])?.click();
     await ui.settle();
-    expect(statusHeading(ui.host)).toBe(m["status.won"]);
+    expect(statusHeading(ui.host)).toBe(m["status.settled"]);
     expect(allText(ui.host)).not.toContain(m["state.unconfirmedDetail"]);
     const focused = globalThis.document.activeElement;
     expect(focused?.id).toBe(STATUS_HEADING_ID);
-    expect(focused?.textContent).toContain(m["status.won"]);
+    expect(focused?.textContent).toContain(m["status.settled"]);
   });
 
   it("clears on a background read that settles the round, with no focus move", async () => {
@@ -135,7 +135,7 @@ describe("a move or cash-out not confirmed (W-16)", () => {
     ui.fake.reads.length = 0;
     ui.fake.reads.push(wonRead());
     expect(await readsOver(ui, 30_100)).toBe(1);
-    expect(statusHeading(ui.host)).toBe(m["status.won"]);
+    expect(statusHeading(ui.host)).toBe(m["status.settled"]);
     expect(globalThis.document.activeElement).toBe(outside);
     outside.remove();
   });

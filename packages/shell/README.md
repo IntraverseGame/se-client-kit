@@ -297,13 +297,15 @@ else showGenericError(); // rejected: not rendered
       `config.kind`, or `config.model`: it was not read in, and until the page
       is reloaded the session reads, signs, starts, and forwards nothing).
     - `round()` gives the read-only `RoundState`, when there is a round:
-      `roundId`, `verdict`, `outOfSync`, `cashOutOffered`, `cancel`, and, when
-      set, `shown` (what a `failed` verdict tells the player), `failure`,
-      `tipFailure`, and `delegationFailure` (which check refused the round, as a
-      machine code a UI labels: `RoundFailure`, `RoundTipFailure`,
-      `DelegationFailure`), `unconfirmed` (a lost resend, settled only by a
-      read) and `pending` (the move or cash-out signed and not yet seen applied,
-      with no signature, key, or bytes in it).
+      `roundId`, `bet` (the bet the round's start sent: `value` in base units
+      and `unit`, for a config and a book round), `verdict`, `outOfSync`,
+      `cashOutOffered`, `cancel`, and, when set, `shown` (what a `failed`
+      verdict tells the player), `failure`, `tipFailure`, and
+      `delegationFailure` (which check refused the round, as a machine code a UI
+      labels: `RoundFailure`, `RoundTipFailure`, `DelegationFailure`),
+      `unconfirmed` (a lost resend, settled only by a read) and `pending` (the
+      move or cash-out signed and not yet seen applied, with no signature, key,
+      or bytes in it).
     - `mountGame({ frame, listen, onIncompatible, onCopy?, onCapabilities?, insetBottom? })`
       mounts the bridge with the session's own game origin, allow-list,
       environment, and pick use case. It answers

@@ -87,8 +87,8 @@ Part of the [Wrapper spec](../wrapper.md), section
   | `active`                                   | the game, ready, only after W-26 passed; the multiplier; cash-out when allowed, its control showing the Snapshot's `cashOutValue` as `formatted` when it carries one (below), else the multiplier                                                                                                                           | game picks, cash-out, cancel (if the game offers it, W-25)                 |
   | `active`, a move or cash-out not confirmed | "your move hasn't been confirmed" (or "your cash-out hasn't been confirmed"), "if it never arrives, the round ends by its time limit", the round id, and "check again" in place of the round; the game stays shown, waiting (W-16)                                                                                          | "check again" (a read only); no pick, no cash-out                          |
   | `resolving`                                | the game with inputs disabled, "resolving"                                                                                                                                                                                                                                                                                  | none                                                                       |
-  | `won`                                      | the result, the payout as `formatted`, the round id and verify link (W-39)                                                                                                                                                                                                                                                  | the next bet: the bet stepper and start, from this Snapshot's `bet` (W-40) |
-  | `lost`                                     | the result, the payout as `formatted` when `payout.value` is above 0, the round id and verify link                                                                                                                                                                                                                          | the next bet: the bet stepper and start, from this Snapshot's `bet` (W-40) |
+  | `won`                                      | the result, in its words (below), the payout as `formatted` when `payout.value` is above 0, the round id and verify link (W-39)                                                                                                                                                                                             | the next bet: the bet stepper and start, from this Snapshot's `bet` (W-40) |
+  | `lost`                                     | the result, in its words (below), the payout as `formatted` when `payout.value` is above 0, the round id and verify link                                                                                                                                                                                                    | the next bet: the bet stepper and start, from this Snapshot's `bet` (W-40) |
   | `canceled`                                 | "round canceled, your bet was returned", the round id and verify link, and with `closeReason: "expired"` the words "the time limit ended this round". `canceled` is final, also after the shell's own cancel; until the cancel is answered the round is `resolving` and the cancel `settling` or `check-later` (W-25, W-33) | the next bet: the bet stepper and start, from this Snapshot's `bet` (W-40) |
   | typed error                                | per [error and degraded states](../wrapper.md#error-and-degraded-states)                                                                                                                                                                                                                                                    | per code                                                                   |
 
@@ -131,14 +131,39 @@ Part of the [Wrapper spec](../wrapper.md), section
   an `Amount` the server computes that says what the finished round credits the
   player: the schema allows it on `won` and `lost` only, `0` included, and
   forbids it on every other status. The Wrapper shows it beside the result as
-  "Payout" with its `formatted`, before the balance: on `won` whenever it is
-  present, and on `lost` only when `payout.value` is above 0, compared as a
-  `bigint` (W-34; `valid/steps-lost-expired-payout` has one,
-  `valid/coinflip-lost-payout-zero` none). It shows the same after the shell's
-  own cancel, beside that closure's note (W-33). An absent `payout` shows
-  nothing, with no error. The Wrapper never computes an amount from
+  "Payout" with its `formatted`, before the balance: on `won` and on `lost`
+  alike, only when `payout.value` is above 0, compared as a `bigint` (W-34), so
+  a zero payout never shows beside "You lost" (`valid/steps-lost-expired-payout`
+  has one, `valid/coinflip-lost-payout-zero` none). It shows the same after the
+  shell's own cancel, beside that closure's note (W-33). An absent `payout`
+  shows nothing, with no error. The Wrapper never computes an amount from
   `currentMultiplier` or anything else (W-34). `bankedAmount` is reserved for
   partial cash-out, is not served, and is not used.
+
+  **The result's words** (#246). A `won` or `lost` result is worded from the
+  round's net outcome, its `payout` against what the round staked, never from a
+  multiplier: the stake is the bet the shell sent in the round's start (the
+  shell's `RoundState.bet`), and the two are compared as `bigint` base units of
+  the same unit (W-34). The status heading reads "You lost" when the payout is
+  0, whatever the stake (a zero bet included); otherwise "You won" only when the
+  payout is above the stake; "Bet returned" when it equals it, neither a win nor
+  a loss; and "Part of your bet returned" when it is below the stake (a book row
+  whose multiplier is below 1, an expiry cash-out below the bet). So a book
+  round that pays ×0.5 on a €0.20 stake reads "Part of your bet returned" with
+  "€0.10", never "You won", although its `status` is `won`. The status words the
+  result only when the stake or the payout is not known: a round the shell does
+  not hold (a `ROUND_ACTIVE` resume, or the ended round a new page reads), an
+  absent `payout`, or a stake in another unit. Then a `lost` status reads "You
+  lost", and a `won` one reads "Round over" with the information icon: without
+  the stake a payout below it (×0.5 of €0.20, €0.10) cannot be told from a win,
+  so no verdict is worded (a payout of 0 still reads "You lost", whatever the
+  stake). The payout shows by the rule above, so "Bet returned", "Part of your
+  bet returned", and "Round over" show it too. Each wording has its icon with
+  its text alternative (W-47): "You won" the win icon; "Part of your bet
+  returned" and "You lost" the loss icon, as the round lost money; "Bet
+  returned" and "Round over" the information icon. The state edge flashes only
+  on "You won" (W-60). The copy of the two returns was decided by the human on
+  2026-11-28 (#246).
 
   **The cash-out value.** The Snapshot schema's `cashOutValue` field, in
   `se.snapshot/1`, is an `Amount` the server computes that says what

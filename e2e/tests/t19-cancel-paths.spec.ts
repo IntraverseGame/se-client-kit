@@ -148,7 +148,7 @@ test.describe("T-19: the required cancel", () => {
     fakeRpc,
   }) => {
     fakeRpc.behave("p2", "other-hash");
-    scriptCancel(fakePlayApi, [snapshotAnswer("coinflip-won")]);
+    scriptCancel(fakePlayApi, [snapshotAnswer("coinflip-won-payout")]);
     await launchAndStart(page, fakePlayApi);
     await expect(statusHeading(page)).toHaveText(TEXT.won, {
       timeout: 15_000,

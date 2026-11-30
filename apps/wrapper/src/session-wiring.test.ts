@@ -156,7 +156,7 @@ describe("the intents (W-22, W-24)", () => {
     buttonNamed(ui.host, m["action.cashOut"])?.click();
     await ui.settle();
     expect(ui.fake.cashOuts()).toBe(1);
-    expect(statusHeading(ui.host)).toBe(m["status.won"]);
+    expect(statusHeading(ui.host)).toBe(m["status.settled"]);
   });
 
   it("a second cash-out while one is in flight does nothing", async () => {

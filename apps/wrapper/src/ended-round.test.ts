@@ -99,10 +99,16 @@ describe("the round id and the verify link (W-39, W-40)", () => {
   );
 
   it("offers the next bet beside the result, from the ended round's Snapshot (W-31)", () => {
-    for (const name of ["coinflip-won", "coinflip-lost", "coinflip-canceled"]) {
+    // No stake is held here: a won round words no verdict (#246).
+    const headings = {
+      "coinflip-won": m["status.settled"],
+      "coinflip-lost": m["status.lost"],
+      "coinflip-canceled": m["status.canceled"],
+    } as const;
+    for (const [name, heading] of Object.entries(headings)) {
       const snapshot = snapshotVector(name);
       const ui = startable(snapshot);
-      expect(statusHeading(ui.host)).toBe(m[`status.${snapshot.status}`]);
+      expect(statusHeading(ui.host)).toBe(heading);
       expect(fullRoundId(ui.host)).toBe(snapshot.roundId);
       expect(
         ui.host.querySelectorAll(".se-bet-slot .se-rail__mark"),
@@ -117,7 +123,7 @@ describe("the round id and the verify link (W-39, W-40)", () => {
     // The read keeps showing the ended round, later with a newer balance.
     const reread = withFields(won, { version: won.version + 1 });
     ui.app.accept({ kind: "snapshot", snapshot: reread }, "poll");
-    expect(statusHeading(ui.host)).toBe(m["status.won"]);
+    expect(statusHeading(ui.host)).toBe(m["status.settled"]);
     expect(fullRoundId(ui.host)).toBe(won.roundId);
     // A round that shows before the player starts does not replace them.
     const elsewhere = withFields(snapshotVector("coinflip-starting"), {

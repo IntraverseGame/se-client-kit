@@ -87,6 +87,12 @@ export type ChangeSource = "pick" | "autoplay";
 export type RoundState = {
   readonly roundId: string;
   /**
+   * The bet the shell sent in the round's start, as its `AmountRequest` (base
+   * units as a decimal string, and the unit): what the round staked, so the
+   * Wrapper words a result from its payout against it (W-31). Not a secret.
+   */
+  readonly bet: { readonly value: string; readonly unit: string };
+  /**
    * `checking` until W-26 has decided; `ready` once every check passed (the
    * game may be shown as ready); `failed` with what the player is shown. A book
    * round, which W-26 does not apply to, is `ready` from its start unless it

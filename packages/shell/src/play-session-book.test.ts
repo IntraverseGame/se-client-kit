@@ -83,6 +83,7 @@ describe("a book round's start (W-51)", () => {
     // No W-26 verdict to wait for, no tip check, no RPC call (W-52).
     expect(session.round()).toEqual({
       roundId: bookSnapshot("starting").roundId,
+      bet: { value: ROUND_REQUEST.bet.value, unit: ROUND_REQUEST.bet.unit },
       verdict: "ready",
       outOfSync: false,
       cashOutOffered: false,

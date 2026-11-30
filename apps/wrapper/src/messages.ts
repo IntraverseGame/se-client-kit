@@ -20,7 +20,10 @@ export type MessageKey =
   | "status.active"
   | "status.resolving"
   | "status.won"
+  | "status.betReturned"
+  | "status.partReturned"
   | "status.lost"
+  | "status.settled"
   | "status.canceled"
   | "status.ended"
   | "detail.starting"
@@ -116,7 +119,10 @@ const EN: Messages = {
   "status.active": "Your round is in play",
   "status.resolving": "Resolving",
   "status.won": "You won",
+  "status.betReturned": "Bet returned",
+  "status.partReturned": "Part of your bet returned",
   "status.lost": "You lost",
+  "status.settled": "Round over",
   "status.canceled": "Round canceled",
   "status.ended": "Round ended",
   "detail.starting": "The round is being prepared and checked.",
