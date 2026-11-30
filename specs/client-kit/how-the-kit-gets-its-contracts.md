@@ -574,8 +574,9 @@ Rules:
    vendored yet**: the shell does not check a Solana round's `createRoundAuth`
    target (RFC-007, T-42 stays pending), so its replay of them fails, and they
    come with that work. The `signature/` lock entries keep their old commits on
-   purpose (deferred until the shell's Solana check lands). The
-   `contracts-drift` job will warn of them as files not vendored until then.
+   purpose (deferred until the shell's Solana check lands). Once the
+   `contracts-drift` job is built (#138), it will warn of them as files not
+   vendored until then.
 
 5. **Review before publish.** Every file copied into this public repository is
    reviewed as
