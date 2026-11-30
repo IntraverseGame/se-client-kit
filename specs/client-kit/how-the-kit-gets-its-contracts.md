@@ -634,5 +634,5 @@ Rules:
    pre-release exception (rule 4).
 
    Issue #4's drift requirement is met by the `contracts` job verifying the lock
-   against the committed copies and by the `contracts-drift` job comparing the
-   lock with what each environment serves (#138).
+   against the committed copies and, once the job is built (#138), by the
+   `contracts-drift` job comparing the lock with what each environment serves.
