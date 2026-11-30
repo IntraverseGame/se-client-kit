@@ -29,6 +29,11 @@ export type Verdict =
         | "not-ended"
         | "unknown-kernel"
         /**
+         * An ended config round whose check 10, the signed actions, is not
+         * "matches": nothing signed fixes the played path (V-8, V-23).
+         */
+        | "actions-not-checked"
+        /**
          * An ended config round of another shape than one step of two options:
          * its payout and status were not recomputed (V-8, #290).
          */
@@ -82,6 +87,7 @@ export const fromKernel = (id: CheckId, check: KernelCheck): CheckResult => {
   }
   return settled(id, check.comparisons, {
     ...(check.note === undefined ? {} : { note: check.note }),
+    ...(check.losers === undefined ? {} : { losers: check.losers }),
     details: Object.entries(check.values).map(([label, value]) => ({
       label,
       value,

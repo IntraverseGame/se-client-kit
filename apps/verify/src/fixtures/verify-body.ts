@@ -12,6 +12,44 @@ type Json = Record<string, unknown>;
 const ENTROPY_CHAIN_ID = 1;
 
 const ENDED = new Set(["won", "lost", "canceled"]);
+
+type CancelVector = {
+  readonly eip712: { readonly message: Json };
+  readonly signature: { readonly hex: string };
+  readonly structHash: string;
+};
+const cancelVector = snapshotVectors.signedAction[
+  "coinflip-cancel"
+] as unknown as CancelVector;
+
+/**
+ * The signed actions of a canceled copy of the vendored round: the vendored
+ * `signed-action/coinflip-cancel` vector's own signed cancel over its `T_0`
+ * (`readyHash`), which is the round's closing action (V-23). Any other round,
+ * or a round not canceled, has none.
+ */
+const closingActions = (
+  status: string,
+  roundId: unknown,
+  readyHash: unknown,
+): Json =>
+  status === "canceled" &&
+  roundId === cancelVector.eip712.message["round"] &&
+  readyHash === cancelVector.eip712.message["previous"]
+    ? {
+        actions: [
+          {
+            sequence: 1,
+            kind: "cancel",
+            action: "cancel",
+            path: [],
+            previous: cancelVector.eip712.message["previous"],
+            signature: cancelVector.signature.hex,
+          },
+        ],
+        transcriptHash: cancelVector.structHash,
+      }
+    : { actions: [] };
 const word = (hex: string): string => hex.replace(/^0x/u, "").padStart(64, "0");
 export const asRecord = (value: unknown): Json =>
   typeof value === "object" && value !== null && !Array.isArray(value)
@@ -153,7 +191,7 @@ export const verifyBody = (snapshot: Json): Json => {
               : { seed: fairness["seed"] }),
           },
         }),
-    actions: [],
+    ...closingActions(status, newRound["roundId"], fairness["readyHash"]),
     ...(proofs["keyDelegation"] === undefined
       ? {}
       : { keyDelegation: proofs["keyDelegation"] }),

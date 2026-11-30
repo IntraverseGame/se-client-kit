@@ -14,7 +14,8 @@ import { checkCommitments, type EndedStatus } from "./fairness-checks.ts";
 import type { Hash32 } from "./hex.ts";
 import { isOneStepTwoOptions, type RoundEvidence } from "./round-evidence.ts";
 import { fromKernel } from "./round-report.ts";
-import { checkSeedAndOutcome } from "./seed-outcome-check.ts";
+import { checkSeedAndOutcome, type PlayedStep } from "./seed-outcome-check.ts";
+import { playedPathOf } from "./signed-path.ts";
 
 /** Checks 5 and 7 need the reveals; what a round carries decides how. */
 const revealsOf = (evidence: RoundEvidence) => {
@@ -48,7 +49,9 @@ const MAX_PLAYED_STEPS = 1000;
 /**
  * Checks 5 and 7 of an ended config round of a known kernel version, of any
  * shape, with block N's agreed hash (`undefined` when check 6 has none). Check
- * 7's status and payout are recomputed for a one-step, two-option round only.
+ * 7 derives the path the signed actions play when check 10's items 5 to 7
+ * matched, and the API's replay otherwise (V-23, OQ-SA10). Check 7's status and
+ * payout are recomputed for a one-step, two-option round only.
  */
 export const recomputeFairness = async (
   evidence: RoundEvidence,
@@ -81,13 +84,28 @@ export const recomputeFairness = async (
   if (agreed === undefined) {
     return [commitments, notChecked(7, "It needs block N's hash (check 6).")];
   }
-  if (evidence.steps.length > MAX_PLAYED_STEPS) {
+  // The replay's losers are compared either way. A node the terms lack gives a
+  // `k` the kernel refuses, never a guess.
+  const { terms } = evidence;
+  const signed = playedPathOf(evidence);
+  const steps: readonly PlayedStep[] =
+    signed === undefined
+      ? evidence.steps.map(played => ({
+          n: played.optionCount,
+          k: terms[played.node]?.losers ?? -1,
+          losers: played.losers,
+        }))
+      : signed.map((move, j) => ({
+          n: terms[move.node]?.options ?? -1,
+          k: terms[move.node]?.losers ?? -1,
+          losers: evidence.steps[j]?.losers,
+        }));
+  if (steps.length > MAX_PLAYED_STEPS) {
     return [
       commitments,
       notChecked(7, "The played path is too long for this page to derive."),
     ];
   }
-  const [step] = evidence.steps;
   const outcome = fromKernel(
     7,
     await checkSeedAndOutcome(version, {
@@ -95,16 +113,13 @@ export const recomputeFairness = async (
       roundSecret,
       seed,
       status,
-      // The path and the picks are the API's replay (V-13, #292).
-      // A node the terms lack gives a `k` the kernel refuses, never a guess.
-      steps: evidence.steps.map(played => ({
-        n: played.optionCount,
-        k: evidence.terms[played.node]?.losers ?? -1,
-        losers: played.losers,
-      })),
+      steps,
       coinFlip: isOneStepTwoOptions(evidence)
         ? {
-            selectedIndex: step?.selectedIndex,
+            selectedIndex:
+              signed === undefined
+                ? evidence.steps[0]?.selectedIndex
+                : signed[0]?.option,
             bet: evidence.bet,
             payoutTerms: evidence.payoutTerms,
             payout: evidence.payout?.formatted,

@@ -83,6 +83,8 @@ describe("V-8's book reason (V-20)", () => {
     });
     expect(ui.heading()).toContain(M["matches.heading"]);
     expect(ui.text()).toContain(`${M["round.result"]}${M["result.canceled"]}`);
+    // A book round has no signed actions: V-6 says nothing of them (V-18).
+    expect(ui.text()).not.toContain(M["matches.actions"]);
   });
 });
 

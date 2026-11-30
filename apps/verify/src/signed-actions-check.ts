@@ -1,29 +1,24 @@
-// Check 10 (V-23), items 1 to 4: the round's signed actions, authenticated with
-// `signing`. Item 1: action k has sequence k. Item 2: the first action's
-// `previous` is `T_0`, recomputed from `created` and `seedHash` (never the
-// body's `readyHash`), and each later one's is the struct hash the page
-// recomputed for the one before it. Item 3: each action, hashed as its kind's
-// type under the registry pair check 3 selected, recovers (strict
+// Check 10 (V-23): the round's signed actions, authenticated with `signing`
+// and read for the path they play. Item 1: action k has sequence k. Item 2: the
+// first action's `previous` is `T_0`, recomputed from `created` and `seedHash`
+// (never the body's `readyHash`), and each later one's is the struct hash the
+// page recomputed for the one before it. Item 3: each action, hashed as its
+// kind's type under the registry pair check 3 selected, recovers (strict
 // `recoverAddress`) to `newRound`'s action key. Item 4: `transcriptHash` is the
-// last action's struct hash. Items 5 to 9 are not built: they are listed as not
-// checked, and the check's status is then never "matches" (shown with every
-// comparison). Hex values compare as bytes (`sameHex`). A value `signing`
-// refuses is a mismatch naming the action's sequence, never an exception. Pure:
-// no clock, no fetch.
-// A later increment of #292 (owner: the kit) builds items 5 to 9; V-8 then
-// requires check 10 to match.
+// last action's struct hash (`signed-hash.ts` recomputes each action). Items 5 to
+// 7 and 9 (`signed-grammar.ts`, `signed-path.ts`): the texts' grammar, the played
+// path, the picks inside the terms, and the replay's agreement. Item 8, the
+// closing rules, is not built (the TODO(#292) in the spec): it is shown "not
+// checked" and never changes the result. The check "matches" when items 1 to 7
+// and 9 match. Hex values compare as bytes
+// (`sameHex`). A value `signing` refuses is a mismatch naming the action's
+// sequence, never an exception. Pure: no clock, no fetch.
 
 import {
   type Bytes32,
   domainSeparator,
-  hashPlayerAction,
-  hashPlayerCancel,
-  hashPlayerCashOut,
   hashReady,
-  recoverAddress,
-  SigningError,
   sameHex,
-  typedDataDigest,
 } from "@intraverse/se-client-signing";
 
 import {
@@ -36,100 +31,38 @@ import type { Comparison } from "./fairness-checks.ts";
 import { MESSAGES as M } from "./messages.ts";
 import type { PinPair } from "./pin-pairs.ts";
 import type { RoundEvidence, SignedActionEvidence } from "./round-evidence.ts";
+import { firstFailing, isNotChecked } from "./signed-grammar.ts";
+import {
+  byBytes,
+  DOMAIN_NAME,
+  DOMAIN_VERSION,
+  type Recomputed,
+  recompute,
+} from "./signed-hash.ts";
+import { endOf, MAX_ACTIONS, readSignedPath } from "./signed-path.ts";
 
-/** The most actions the page authenticates: each costs a signature recovery. */
-export const MAX_ACTIONS = 1000;
 /** The most action rows the page renders, whatever the body holds (V-23). */
 export const MAX_DISPLAYED_ACTIONS = 100;
 
-const UINT32_MAX = 0xffff_ffff;
-const DOMAIN_NAME = "SuperEngine";
-const DOMAIN_VERSION = "1";
-
-const HASH_OF = {
-  action: hashPlayerAction,
-  cash_out: hashPlayerCashOut,
-  cancel: hashPlayerCancel,
-} as const;
-
-/** What the page recomputed of one action. */
-type Recomputed = {
-  readonly structHash: string | undefined;
-  readonly recovered: string | undefined;
-  /** The refused field, when `signing` refused a value. */
-  readonly refusal: string | undefined;
-};
-
-const recompute = (
-  a: SignedActionEvidence,
-  round: Bytes32,
-  separator: Bytes32,
-): Recomputed => {
-  if (a.sequence > UINT32_MAX) {
-    return { structHash: undefined, recovered: undefined, refusal: "sequence" };
-  }
-  // A lone surrogate: `signing` refuses a text that is not well formed.
-  if (/\p{Surrogate}/u.test(a.action)) {
-    return { structHash: undefined, recovered: undefined, refusal: "action" };
-  }
-  let structHash: Bytes32;
-  try {
-    structHash = HASH_OF[a.kind]({
-      action: a.action,
-      path: a.path,
-      sequence: a.sequence,
-      round,
-      previous: a.previous as Bytes32,
-    });
-  } catch {
-    return { structHash: undefined, recovered: undefined, refusal: "message" };
-  }
-  try {
-    // Refuses a signature that is not canonical and the zero address.
-    const recovered = recoverAddress(
-      typedDataDigest(separator, structHash),
-      a.signature,
-    );
-    return {
-      structHash,
-      recovered: recovered.toLowerCase(),
-      refusal: undefined,
-    };
-  } catch (error) {
-    const code = error instanceof SigningError ? error.code : "invalid";
-    return {
-      structHash,
-      recovered: undefined,
-      refusal: `signature, ${code}`,
-    };
-  }
-};
-
-const byBytes = (
-  name: string,
-  recomputed: string | undefined,
-  evidence: string | undefined,
-): Comparison => ({
-  name,
-  recomputed,
-  evidence,
-  matches: recomputed !== undefined && sameHex(recomputed, evidence),
-});
-
-/** The first comparison that fails, or the last one when every one matches. */
-const firstFailing = (
-  comparisons: readonly Comparison[],
-): Comparison | undefined =>
-  comparisons.find(c => !c.matches) ?? comparisons.at(-1);
-
-const UNCHECKED_ITEMS = [
-  `${M["actions.item5"]}: ${M["actions.notBuilt"]}`,
-  `${M["actions.item6"]}: ${M["actions.notBuilt"]}`,
-  `${M["actions.item7"]}: ${M["actions.notBuilt"]}`,
+/** The items the page did not check, as listed under the check (V-13). */
+const uncheckedItems = (reasons: readonly (string | undefined)[]): string[] => [
+  ...[
+    M["actions.item5"],
+    M["actions.item6"],
+    M["actions.item7"],
+    M["actions.item9"],
+  ].flatMap((item, i) => {
+    const reason = reasons[i];
+    return reason === undefined ? [] : [`${item}: ${reason}`];
+  }),
   `${M["actions.item8"]}: ${M["actions.item8Reason"]}`,
-  `${M["actions.item9"]}: ${M["actions.notBuilt"]}`,
   M["actions.completeness"],
 ];
+
+/** Every item the signed actions give is unread: no list, or one too long. */
+const UNREAD = uncheckedItems(
+  Array.from({ length: 4 }, () => M["actions.notRead"]),
+);
 
 const rowOf = (
   a: SignedActionEvidence,
@@ -150,16 +83,19 @@ const rowOf = (
 
 /**
  * Check 10 of a config round. `pins` is the registry pair check 3 selected;
- * `created` is check 3's recomputed `created`. A round that has not ended waits
- * for its close, whatever `actions` holds; on an ended round a missing input is
- * a mismatch naming it (as checks 2 to 4 do), and an empty list or one over
- * `MAX_ACTIONS` is "not checked".
+ * `created` is check 3's recomputed `created`; `losers` are the losers check 7
+ * derived for each played step, when it derived them (what the actions end with
+ * reads them). A round that has not ended waits for its close, whatever
+ * `actions` holds; on an ended round a missing input is a mismatch naming it
+ * (as checks 2 to 4 do), and an empty list or one over `MAX_ACTIONS` is "not
+ * checked".
  */
 export const checkSignedActions = (
   evidence: RoundEvidence,
   pins: PinPair,
   created: Bytes32 | undefined,
   ended: boolean,
+  losers?: readonly (readonly number[])[],
 ): CheckResult => {
   if (!ended) return notChecked(10, M["actions.waits"]);
   const newRound = evidence.createRoundAuth?.newRound;
@@ -193,7 +129,7 @@ export const checkSignedActions = (
   if (actions.length === 0) {
     return {
       ...notChecked(10, M["actions.none"]),
-      actions: { ...shownBase, rows: [], unchecked: UNCHECKED_ITEMS },
+      actions: { ...shownBase, rows: [], unchecked: UNREAD },
     };
   }
   if (actions.length > MAX_ACTIONS) {
@@ -204,7 +140,7 @@ export const checkSignedActions = (
         rows: actions
           .slice(0, MAX_DISPLAYED_ACTIONS)
           .map(a => rowOf(a, undefined, key)),
-        unchecked: UNCHECKED_ITEMS,
+        unchecked: UNREAD,
       },
     };
   }
@@ -262,6 +198,15 @@ export const checkSignedActions = (
   });
   comparisons.push(transcript);
 
+  const path = readSignedPath(evidence);
+  const items = [path.grammar, path.path, path.terms, path.replay];
+  comparisons.push(
+    ...items.flatMap(item => (isNotChecked(item) ? [] : [item])),
+  );
+  const reasons = items.map(item =>
+    isNotChecked(item) ? item.notChecked : undefined,
+  );
+
   const refused = actions.flatMap((a, i) => {
     const field = done[i]?.refusal;
     return field === undefined
@@ -274,16 +219,25 @@ export const checkSignedActions = (
     refused.length === 0
       ? undefined
       : `${refused[0] as string}${refused.length > 1 ? `; ${String(refused.length - 1)} ${M["actions.refusedMore"]}` : ""}.`;
+  const { played } = path;
+  const end = endOf(evidence, played, losers);
   const shown = {
     ...shownBase,
     rows: actions
       .slice(0, MAX_DISPLAYED_ACTIONS)
       .map((a, i) => rowOf(a, done[i], key)),
-    unchecked: UNCHECKED_ITEMS,
+    unchecked: uncheckedItems(reasons),
+    ...(played === undefined
+      ? {}
+      : {
+          played: played.slice(0, MAX_DISPLAYED_ACTIONS),
+          playedTotal: played.length,
+        }),
+    ...(end === undefined ? {} : { end }),
   };
   const result = settled(10, comparisons, { note, actions: shown });
-  // Items 1 to 4 matched: the check is not "matches" until 5 to 9 are built.
-  return result.status === "mismatch"
-    ? result
-    : { ...result, status: "not-checked" };
+  // Items 5 to 7 and 9 not run (the texts, a missing replay): not "matches".
+  return result.status === "matches" && reasons.some(r => r !== undefined)
+    ? { ...result, status: "not-checked" }
+    : result;
 };

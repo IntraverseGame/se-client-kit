@@ -47,16 +47,18 @@ export const verdictOf = (
   if (!ENDED.has(evidence.status)) {
     return { kind: "not-recomputable", reason: "not-ended" };
   }
+  // V-23: an ended config round whose signed actions were not checked in full
+  // has no path fixed by what the key signed, so it never "matches" and is not
+  // a payout question yet (the path is what its payout would be computed over).
+  if (checks.find(c => c.id === 10)?.status !== "matches") {
+    return { kind: "not-recomputable", reason: "actions-not-checked" };
+  }
   // A-3 (specs/verify-page.md): an ended round of another shape than one step
   // of two options has no recomputed status or payout, so it never "matches".
   // They wait for the backend's multi-step payout schedule and status rule
   // (#290); until then such a round never matches.
   // A won or lost round whose check 5 or 7 did not run (a path too long to
   // derive) has nothing recomputed to match: never "matches" either.
-  // Check 10 (V-23) is "not checked" until its items 5 to 9 are built, so it
-  // does not decide the verdict yet: only a mismatch of it does (the failure
-  // above). A later increment of #292 (owner: the kit) builds items 5 to 9 and
-  // then requires check 10 to match here, as V-8 says.
   const unrun = checks.some(
     c => (c.id === 5 || c.id === 7) && c.status === "not-checked",
   );
@@ -117,7 +119,7 @@ export const verifyRound = async (
   // Checks 9 and 10 (V-22, V-23) follow, each waiting as its own spec says.
   const checks = [
     ...(ended ? all : all.map(check => waitsForEnd(check))),
-    ...laterChecks(evidence, config, signature.created, ended),
+    ...laterChecks(evidence, config, signature.created, ended, outcome.losers),
   ];
   return {
     roundId: asked,

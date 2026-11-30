@@ -255,6 +255,8 @@ export type RoundEvidence = {
   readonly bet?: BetEvidence | undefined;
   /** The steps the kernel's replay played (`recomputed.steps`), by the API. */
   readonly steps: readonly StepEvidence[];
+  /** Whether the body carries `recomputed` (the replay item 9 compares with). */
+  readonly hasReplay: boolean;
   /**
    * The entropy block and the round-secret commitment; absent when the round is
    * not bound to a block yet, or never was.
@@ -287,13 +289,12 @@ export type RoundEvidence = {
  */
 export const isOneStepTwoOptions = (evidence: RoundEvidence): boolean => {
   const [node] = evidence.terms;
-  const [chosen] = evidence.shape;
   return (
     evidence.terms.length === 1 &&
     node?.options === 2 &&
     node.losers === 1 &&
     node.next.length === 0 &&
     (evidence.shape.length === 0 ||
-      (evidence.shape.length === 1 && chosen === 2))
+      (evidence.shape.length === 1 && evidence.shape[0] === 2))
   );
 };

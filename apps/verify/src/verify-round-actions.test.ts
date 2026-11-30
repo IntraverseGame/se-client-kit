@@ -1,9 +1,9 @@
-// VT-17: check 10 in a round's run and verdict (V-23), items 1 to 4 built. The
-// vendored `valid/coinflip-active-ready-hash` round, as `canceled`, carries the
-// vendored `signed-action/coinflip-cancel` vector's own signed cancel over its
-// T_0. While items 5 to 9 are not built, check 10 is "not checked" and does
-// not decide the verdict: a round that matches without actions still matches
-// with them; only a mismatch of items 1 to 4 makes the round V-7's.
+// VT-17: check 10 in a round's run and verdict (V-23). The vendored
+// `valid/coinflip-active-ready-hash` round, as `canceled`, carries the vendored
+// `signed-action/coinflip-cancel` vector's own signed cancel over its T_0. The
+// round reaches V-6 only when check 10 matches (V-8, OQ-SA12): a round with no
+// action is V-8's `actions-not-checked`, and a mismatch of any item makes the
+// round V-7's.
 
 import { snapshotVectors } from "@intraverse/se-client-contracts/testing";
 import { describe, expect, it } from "vitest";
@@ -18,6 +18,7 @@ import {
   signatureVector,
   validSnapshot,
 } from "./fixtures/rounds.ts";
+import { MESSAGES as M } from "./messages.ts";
 import type { RoundEvidence, SignedActionEvidence } from "./round-evidence.ts";
 import type { RoundReport } from "./round-report.ts";
 import { verifyRound } from "./verify-round.ts";
@@ -65,7 +66,7 @@ const check10 = (report: RoundReport): CheckResult | undefined =>
   report.checks.find(c => c.id === 10);
 
 describe("check 10 in a round's run (V-23)", () => {
-  it("authenticates the vector's signed cancel, and the round still matches", async () => {
+  it("authenticates the vector's signed cancel: check 10 matches, and so does the round", async () => {
     const report = await run(
       await roundWith("canceled", {
         actions: [cancel()],
@@ -74,16 +75,43 @@ describe("check 10 in a round's run (V-23)", () => {
     );
     const result = check10(report);
     expect(result?.comparisons.every(c => c.matches)).toBe(true);
-    expect(result?.comparisons).toHaveLength(4);
-    // Items 5 to 9 are not built: not "matches", and not a reason to fail.
-    expect(result?.status).toBe("not-checked");
+    // Items 1 to 4, then 5, 6, 7, and 9; item 8 is shown, never compared.
+    expect(result?.comparisons).toHaveLength(8);
+    expect(result?.status).toBe("matches");
+    expect(result?.actions?.unchecked).toContain(
+      `${M["actions.item8"]}: ${M["actions.item8Reason"]}`,
+    );
     expect(report.verdict).toEqual({ kind: "matches" });
   });
 
-  it("a round with no action still matches today", async () => {
-    const report = await run(await roundWith("canceled"));
+  it("a round with no action is not checked, and V-8's actions-not-checked", async () => {
+    const report = await run(
+      await roundWith("canceled", { actions: [], transcriptHash: undefined }),
+    );
     expect(check10(report)?.status).toBe("not-checked");
-    expect(report.verdict).toEqual({ kind: "matches" });
+    expect(report.verdict).toEqual({
+      kind: "not-recomputable",
+      reason: "actions-not-checked",
+    });
+  });
+
+  it("a replay that disagrees with the signed path makes the round V-7's", async () => {
+    const report = await run(
+      await roundWith("canceled", {
+        steps: [{ node: 0, optionCount: 2, selectedIndex: 0, losers: [1] }],
+      }),
+    );
+    expect(check10(report)?.status).toBe("mismatch");
+    expect(report.verdict).toEqual({ kind: "mismatch", failed: [10] });
+  });
+
+  it("a body with no replay is not checked at item 9: actions-not-checked", async () => {
+    const report = await run(await roundWith("canceled", { hasReplay: false }));
+    expect(check10(report)?.status).toBe("not-checked");
+    expect(report.verdict).toEqual({
+      kind: "not-recomputable",
+      reason: "actions-not-checked",
+    });
   });
 
   it("a bad signature makes the round V-7's, naming check 10", async () => {
