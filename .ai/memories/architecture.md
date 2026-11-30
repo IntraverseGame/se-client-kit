@@ -1,6 +1,6 @@
 ---
 description: Package boundaries, key custody, how contracts and vectors flow, and decisions an agent must not "fix". Read before changing structure or adding packages.
-last-verified: 2026-11-30 (architecture, package map, and contracts sections reviewed against the code)
+last-verified: 2026-11-30 (the verify page's book payout and won or lost label in check 8, #291, OQ-B12; architecture, package map, and contracts sections reviewed against the code)
 ---
 
 # Architecture (agent context)
@@ -438,8 +438,9 @@ structure below.
   `round-secret-hash`, and `coin-flip-payout`, and for a book round the
   weighted draw (`weighted-draw.ts`, `bookDraw`) and the table's commitment
   (`table-commitment.ts`, hashed in blocks of 4,096 with a yield and an abort
-  check between them), replaying `weighted-draw`, `book-draw` (its draw half),
-  and `book-table-commitment` (no book payout is computed: OQ-B2, OQ-B11). The
+  check between them), replaying `weighted-draw`, `book-draw` (its draw and its base-bet
+  payout, `bookPayout`), and `book-table-commitment` (check 8 also compares the
+  payout and the won or lost label, OQ-B12). The
   bundle's path in its source repository never appears here: it lives only in
   the sync's sources file, outside the repository.
 
@@ -586,8 +587,8 @@ structure below.
   round's payout from `game.terms`, `bet`, and its recomputed outcome (a loss
   pays 0) and compares it as V-6's amount text with the body's `payout`
   (OQ-B9; `payoutTermsHash` still taken as signed, not tied to `game.terms`);
-  a book round's payout and won or lost label stay not checked (OQ-B2, OQ-B11,
-  #291). All decided by the human 2026-10-29 (OQ-B11: 2026-11-30). Since
+  a book round's payout and won or lost label are check 8's (OQ-B12, #291).
+  All decided by the human 2026-10-29 (OQ-B11: 2026-11-30). Since
   2026-11-30 check 5 and check 7's seed and each played
   step's losers (StepsDerive over `game.terms.nodes` and the path of
   `recomputed.steps`, the evidence keeping each step's `node` and full `losers`)
@@ -656,8 +657,12 @@ structure below.
   text; `checkBookDraw` in `book-fairness.ts` redraws the row from `reveal.seed`
   and recomputes the table's commitment; no table, check 8 not checked;
   `multiplierMilli` not a multiple of 10 is a mismatch of the commitment),
-  and an ended `won`/`lost` one is V-8's `book-payout` reason, never V-6
-  (the payout and the won or lost label are not checked, #291). The verdict's types and the parts both kinds
+  and check 8 also compares the payout (`floor(baseBet × multiplierMilli /
+  1000)`, `baseBet = bet / book.cost`, `bigint` only; a bet not divisible is a
+  mismatch) and the won or lost label, from the page's own redraw (OQ-B12,
+  #291); an ended `won`/`lost` one with check 8 matching and the rest passing is
+  V-6, and V-8's `book-payout` reason only while check 8 is not checked (no
+  table). The verdict's types and the parts both kinds
   of round share live in `round-report.ts`.
 - **The wallet-delegated action key** (#220; RFC-006 archived and ADR-012
   accepted on 2026-11-20; S3 merged, S2 and S4 to S7 built by #220's pull

@@ -11,7 +11,8 @@
 // RPC endpoints), or another one a test passes (VT-6: the round fixtures' fake
 // RPC). The table's commitments and the mode's cost are made-up values of the right
 // shape: no vector carries them, and the page shows them without checking
-// them. A tampered round is a change of one field of the matching one.
+// them (`bookRoundWithTable` carries a vendored table instead). A tampered round
+// is a change of one field of the matching one.
 
 import { createHash } from "node:crypto";
 
@@ -197,5 +198,30 @@ export const tamperedBookRound = (
     const draw = field(field(round, "recomputed", ending), "draw", ending);
     draw["index"] = Number(draw["index"]) + 1;
   }
+  return round;
+};
+
+/**
+ * The lost ending with a table the page recomputes (#291): the vendored
+ * `kernel/public/v1/book-table-commitment/one-row` (one row, id 10, weight 5,
+ * multiplier 0, its leaf the root), so the seed draws row 0 whatever it is, a
+ * multiplier of 0, a payout of 0 and `lost`. Check 8 recomputes the commitment,
+ * the row, the label and the payout, and the round reaches V-6. `change` alters
+ * one field of the body, to tamper it.
+ */
+export const bookRoundWithTable = (change?: (body: Json) => void): Json => {
+  const round = bookRound("book-lifecycle-lost");
+  const row = { index: 0, multiplierMilli: "0" };
+  round["recomputed"] = { kind: "lost", steps: [], draw: { ...row } };
+  round["book"] = {
+    ...field(round, "book", "book-lifecycle-lost"),
+    drawn: { ...row },
+    table: [{ id: "10", weight: "5", multiplierMilli: "0" }],
+    merkleRoot:
+      "0xb31c5647673c056b4e6c74149dfc00f46564f20e28d082610792db853c6fed68",
+    entryCount: 1,
+    totalWeight: "5",
+  };
+  change?.(round);
   return round;
 };

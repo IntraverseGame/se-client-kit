@@ -93,6 +93,8 @@ const FIELD_OF: Readonly<Record<KernelErrorCode, string>> = {
   "table-empty": "merkleRoot",
   "row-value-out-of-range": "merkleRoot",
   "multiplier-not-hundredths": "merkleRoot",
+  "cost-invalid": "cost",
+  "bet-not-multiple-of-cost": "bet",
 };
 
 class NotHex extends Error {

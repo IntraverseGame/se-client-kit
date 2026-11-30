@@ -88,6 +88,29 @@ describe("V-8's book reason (V-20)", () => {
   });
 });
 
+describe("a won or lost book round at V-6 (#291)", () => {
+  it.each(["won", "lost"] as const)(
+    "shows a %s result and the game's full payout as recomputed, not as reported",
+    status => {
+      const ui = mount();
+      ui.show({
+        kind: "report",
+        report: report(
+          { kind: "matches" },
+          { evidence: bookEvidence({ status }) },
+        ),
+      });
+      expect(ui.heading()).toContain(M["matches.heading"]);
+      expect(ui.text()).toContain(
+        `${M["round.result"]}${M[`result.${status}`]}`,
+      );
+      expect(ui.text()).toContain(`${M["round.payoutFull"]}2 EUR`);
+      expect(ui.text()).not.toContain(M["round.asReported"]);
+      expect(ui.text()).not.toContain(`${M["check.notChecked"]})`);
+    },
+  );
+});
+
 describe("a book round's checks (V-19)", () => {
   it("labels a check that does not apply so, with its reason, never as matching", () => {
     const skipped: CheckResult = {

@@ -68,10 +68,12 @@ export const summary = (
       entries.push({ label: M["round.reason"], value: evidence.closeReason });
     }
     if (evidence.payout !== undefined) {
-      const recomputed =
-        evidence.book === undefined && evidence.status !== "canceled";
+      const recomputed = evidence.status !== "canceled";
       entries.push({
-        label: M["round.payout"],
+        label:
+          evidence.book === undefined
+            ? M["round.payout"]
+            : M["round.payoutFull"],
         value: recomputed
           ? evidence.payout.formatted
           : `${evidence.payout.formatted} (${M["check.notChecked"]})`,

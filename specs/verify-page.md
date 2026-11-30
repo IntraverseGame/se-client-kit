@@ -33,16 +33,16 @@ weighted draw, the book draw and its payout, `roundSecretHash`, and Coin Flip's
 payout are vendored (the contract's source): check 5 replays
 `kernel/public/v1/round-secret-hash`, and check 7 recomputes a Coin Flip round's
 payout, replaying `kernel/public/v1/coin-flip-payout` (OQ-B8 to OQ-B10, decided
-by the human on 2026-10-29). What the kit cannot check yet (a book round's
-payout and its won or lost label, #291) is still shown as not checked. The
-verify API document carries the mode's table (`book.table`, its rows, for a
-table of at most 250,000 rows), and the kernel's
-`kernel/public/v1/book-table-commitment` set is vendored: check 8 redraws the
-row from the seed over the rows and recomputes the table's `merkleRoot`,
-`entryCount`, and `totalWeight` from them, replaying `weighted-draw`,
-`book-draw`, and `book-table-commitment` (OQ-B8, OQ-B11). **The key delegation**
-(slice S7 of #220, [The key delegation](#the-key-delegation-v-22), V-22) is
-specified and built with the wallet delegation: check 9 and its display
+by the human on 2026-10-29). A book round's payout and its won or lost label are
+checked by check 8 from the page's own redraw (#291). The verify API document
+carries the mode's table (`book.table`, its rows, for a table of at most 250,000
+rows), and the kernel's `kernel/public/v1/book-table-commitment` set is
+vendored: check 8 redraws the row from the seed over the rows and recomputes the
+table's `merkleRoot`, `entryCount`, and `totalWeight` from them, replaying
+`weighted-draw`, `book-draw`, and `book-table-commitment` (OQ-B8, OQ-B11). **The
+key delegation** (slice S7 of #220,
+[The key delegation](#the-key-delegation-v-22), V-22) is specified and built
+with the wallet delegation: check 9 and its display
 (`apps/verify/src/key-delegation-check.ts`, `delegation-view.ts`), and the
 body's reading closed to the vendored document, which since that change accepts
 exactly `RoundVerification.keyDelegation` and the check name `key_delegation`
@@ -80,18 +80,19 @@ apply (it has no signed creation authorization and no ready evidence), and check
 `merkleRoot`, `entryCount`, and `totalWeight` from its rows, and the drawn row
 from the seed over their weights. A table of more than 250,000 rows comes with
 its commitments only, and check 8 is then "not checked"; for a canceled round it
-does not apply (no row was drawn). The page does not recompute a book round's
-payout or its won or lost label (#291), so an ended book round never reads
-"matches" (V-8's book reason). Whether a performed check matches depends on the
-round's evidence and outcome. Check 9 for a Coin Flip round is "not checked"
-when its wallet notice is newer than the page's copy. Any public text, the app's
-README included, states this coverage and never says every round is
-independently verifiable; the README carries the table. Decided by the human:
-the public claim is worded to this coverage, and the page is not extended first.
-The follow-ups are whether a book round's won or lost label can be checked
-(#291) and, for the shapes beyond Coin Flip, their payout and status (#290) and
-the closing rules of the signed actions (#292: item 8 of check 10, not built
-until the backend's text is vendored).
+does not apply (no row was drawn). Check 8 also compares the round's payout and
+its won or lost label with what the redrawn row's multiplier gives (#291), so an
+ended `won` or `lost` book round can read "matches" when every check ran and
+matched; without the table (check 8 "not checked") it stays at V-8's book
+reason. Whether a performed check matches depends on the round's evidence and
+outcome. Check 9 for a Coin Flip round is "not checked" when its wallet notice
+is newer than the page's copy. Any public text, the app's README included,
+states this coverage and never says every round is independently verifiable; the
+README carries the table. Decided by the human: the public claim is worded to
+this coverage, and the page is not extended first. The follow-ups are, for the
+shapes beyond Coin Flip, their payout and status (#290) and the closing rules of
+the signed actions (#292: item 8 of check 10, not built until the backend's text
+is vendored).
 
 **The headline says what is not authenticated** (V-6a, from the audit of
 2026-11-30). A canceled book round has no signed action, so its V-6 reads
@@ -109,8 +110,8 @@ In scope, for the first release:
   rounds of any shape (their payout and status stay not checked, #290);
 - book rounds (`playback`, W-50): the checks the kit can recompute from the
   verify API's body, with the draw and the table's commitment recomputed from
-  `book.table`, and the payout and the won or lost label shown as not checked
-  ([Book rounds](#book-rounds-v-18-to-v-21), #156, #291);
+  `book.table`, and the payout and the won or lost label compared with what the
+  redrawn row gives ([Book rounds](#book-rounds-v-18-to-v-21), #156, #291);
 - recomputation with the kit's own code (`signing`, the round id and its
   `bytes32` form, the pinned values of the environment configuration) and a
   quorum read of the entropy chain;
@@ -120,10 +121,10 @@ Out of scope:
 
 - the verify API itself and its response body (the backend's, by name: the
   verify API document);
-- recomputing a book round's payout and its won or lost label: shown, never
-  claimed as checked (#291); the table's `merkleRoot`, `entryCount`, and
-  `totalWeight` are recomputed by check 8 from `book.table` (V-19), and shown as
-  the server reports them;
+- a book round's payout and won or lost label when the body carries no
+  `book.table`: shown, never claimed as checked (V-19); the table's
+  `merkleRoot`, `entryCount`, and `totalWeight` are recomputed by check 8 from
+  `book.table` (V-19), and shown as the server reports them;
 - the on-chain record (`proofs.record`) read against the registry, and ZK proof
   verification: shown when present, never claimed as checked (a later increment,
   like W-27's deferred evidence check);
@@ -335,16 +336,19 @@ what happened, and, where the player can act, one control.
   the round id, its shape ("one step, two options"; the page names no game), the
   result (`won` or `lost`, or `canceled` with its reason), and the payout as the
   evidence's `formatted` string (for `won` and `lost`, the payout check 7
-  recomputed, OQ-B9; a payout on any other round is labeled "not checked"), then
-  the list of checks, each with what was compared and "matches". It says plainly
-  what was **not** checked (V-13). Only a round of one step with two options can
-  reach it, and a `won` or `lost` one only with checks 5 and 7 run: any other
-  shape ends at V-8 (A-3). V-6 also needs check 10 to match (V-23: items 1 to 7
-  and 9), and then says that the round's key signed the actions (the page never
-  says the player did, and shows that statement only when check 10 matches),
-  that the signed list's completeness was not checked, and that the closing
-  rules were not checked (item 8 is not built). A canceled book round has no
-  check 10, so its V-6 is qualified (V-6a).
+  recomputed, OQ-B9, or, for a book round, the payout check 8 recomputed,
+  OQ-B12, labelled as the game's full payout; a payout on any other round is
+  labeled "not checked"), then the list of checks, each with what was compared
+  and "matches". It says plainly what was **not** checked (V-13). Only a round
+  of one step with two options, or a book round whose checks all ran and matched
+  (V-20), can reach it, and a `won` or `lost` config round only with checks 5
+  and 7 run: any other shape ends at V-8 (A-3). A config round's V-6 also needs
+  check 10 to match (V-23: items 1 to 7 and 9; a book round has no check 10),
+  and then says that the round's key signed the actions (the page never says the
+  player did, and shows that statement only when check 10 matches), that the
+  signed list's completeness was not checked, and that the closing rules were
+  not checked (item 8 is not built). A canceled book round has no check 10, so
+  its V-6 is qualified (V-6a).
 - **V-6a. A canceled book round's matches is qualified (the audit of
   2026-11-30).** A book round carries no signed action (V-18), so nothing
   authenticates its cancel. Its V-6 reads "This round matches its evidence, but
@@ -402,12 +406,14 @@ what happened, and, where the player can act, one control.
     no retry. The reason is `payout-not-recomputed`. A round of another shape
     that has not ended, or of an unknown kernel version, is that reason first
     (not ended, unknown kernel), and a failed check still makes the verdict V-7;
-  - the round is a book round that has ended (V-20): the page shows the checks
-    it ran, the result and the payout as the verify API reports them, says the
-    payout and the won or lost result are not checked (and, when check 8 did not
-    run because the body carries no table, the draw and the multiplier too), and
-    offers no retry. A book round never reaches this state with a failed check
-    (that is V-7). The reason is `book-payout`.
+  - the round is a `won` or `lost` book round that has ended (V-20) with check 8
+    "not checked" (a canceled book round has no check 8 and reaches V-6, V-6a),
+    that is, a body without the table (a kernel version the page does not
+    implement is the unknown-kernel reason first): the page shows the checks it
+    ran, the result and the payout as the verify API reports them, says the
+    payout and the won or lost result are not checked (nor the draw and the
+    multiplier), and offers no retry. A book round never reaches this state with
+    a failed check (that is V-7). The reason is `book-payout`.
 
   A **voided** round (`idle` with a `voidReason`) and a **refused** round
   (`idle` with a `rejectCode`, refused before any money moved) will never be
@@ -486,8 +492,9 @@ the list):
   input errors (check 7's payout, OQ-B9; every vector replayed);
 - `kernel/public/v1/weighted-draw` (59 vectors): WeightedDraw, the draw over a
   book table's weights in table order, with its input errors;
-- `kernel/public/v1/book-draw` (38 vectors): a book round's Draw over a table of
-  `(weight, multiplierMilli)` rows, then its payout
+- `kernel/public/v1/book-draw` (38 vectors; check 8's payout of a base bet is
+  replayed from every vector that has one, and its payout errors too): a book
+  round's Draw over a table of `(weight, multiplierMilli)` rows, then its payout
   `floor(bet × multiplierMilli / 1000)`, with the input errors of both;
 - `kernel/public/v1/book-table-commitment` (9 vectors): the commitment to a book
   table's rows in row order (`id`, `weight`, and `payoutMultiplier` in
@@ -495,14 +502,14 @@ the list):
   and `totalWeight`, and the refusal of a table of no rows (`table-empty`).
 
 The page replays all three book sets: `weighted-draw` (every vector, the input
-errors included), `book-draw` (the draw half of every vector: `index`, `r`,
-`acceptedAtCtr`, and `multiplierMilli`, and the draw's input errors; the three
-vectors whose error is the payout's, `bet-out-of-range` and `payout-too-large`,
-are replayed for their draw only, since the page does not recompute a book
-payout, OQ-B2), and `book-table-commitment` (every vector, `table-empty`
-included).
+errors included), `book-draw` (every vector: `index`, `r`, `acceptedAtCtr`,
+`multiplierMilli`, and, for the base bet, `payout`, and the draw's input errors;
+the three vectors whose error is the payout's, `bet-out-of-range` and
+`payout-too-large`, are replayed for their draw, which succeeds, and for the
+payout's refusal, OQ-B12), and `book-table-commitment` (every vector,
+`table-empty` included).
 
-A book round's payout stays shown, not recomputed (OQ-B2); a Coin Flip round's
+A book round's payout is recomputed by check 8 (OQ-B12); a Coin Flip round's
 payout is recomputed by check 7 (OQ-B9).
 
 - **V-12a. Kernel version.** The page keys its derivations (checks 5 and 7) on
@@ -954,13 +961,12 @@ with a round, never with V-10.
 `kernel/public/v1/round-secret-hash` the round secret's commitment (check 5).
 `kernel/public/v1/weighted-draw` and `kernel/public/v1/book-draw` pin the draw
 over a mode's table (check 8) and the payout
-`floor(bet × multiplierMilli / 1000)` of a base bet (not recomputed, OQ-B2), and
+`floor(bet × multiplierMilli / 1000)` of a base bet (check 8, OQ-B12), and
 `kernel/public/v1/book-table-commitment` pins a table's leaves, Merkle root,
 entry count, and total weight from its rows (check 8). The verify API's body
 carries the rows (`book.table`, at most 250,000), and check 8 recomputes the
 draw and the commitment from them. The page shows the table's Merkle root, entry
 count, and total weight as the server reports them, beside what it recomputed.
-<!-- TODO(verify page, #291): whether check 8 may claim the round's won or lost label; until that is settled the page recomputes the drawn row and never the label. -->
 
 - **V-18. A book round is a body that carries `book`.** A body without `book` is
   a config round and is read as before. A body that carries `book` together with
@@ -1040,32 +1046,50 @@ count, and total weight as the server reports them, beside what it recomputed.
        `weight`, or multiplier above 2^64 − 1, a table of no rows, or weights
        the kernel refuses (a total of 0 or above 2^63). A value check 8 needs
        and the body lacks (`reveal.seed`, `book.drawn`, `merkleRoot`,
-       `entryCount`, or `totalWeight`, while the table is present) is a mismatch
-       that says the value is missing, as for checks 5 and 7. The check is **not
-       checked** when the body carries no `book.table` (a table of more than
-       250,000 rows answers its commitments only; the reason says so), when the
-       kernel version is not implemented, and while the round has not ended. The
-       page also compares `book.drawn` with `recomputed.draw` when both are
-       present: these are the API's two values, never trusted and never the
-       page's result. A disagreement fails check 8, naming both rows; agreement
-       is noted as "the verify API's recorded and redrawn rows agree (not
-       recomputed by this page)" and adds nothing to the check. **What check 8
-       does not claim:** the round's `won` or `lost` label and its payout
-       (#291). The drawn row and its multiplier are recomputed; the label is
-       not. **Work and responsiveness.** A table of 250,000 rows takes about
-       500,000 keccak256 hashes (measured on a developer machine at 1.4 s in one
-       block of work, Node 24); the page hashes in blocks of 4,096 and yields to
-       the event loop between them, so the page stays responsive and the run is
-       aborted between blocks when its `signal` aborts. There is no worker
-       (ADR-001's size budget).
+       `entryCount`, `totalWeight`, `book.cost`, `bet`, or `payout`, while the
+       table is present) is a mismatch that says the value is missing, as for
+       checks 5 and 7. The check is **not checked** when the body carries no
+       `book.table` (a table of more than 250,000 rows answers its commitments
+       only; the reason says so), when the kernel version is not implemented,
+       and while the round has not ended. The page also compares `book.drawn`
+       with `recomputed.draw` when both are present: these are the API's two
+       values, never trusted and never the page's result. A disagreement fails
+       check 8, naming both rows; agreement is noted as "the verify API's
+       recorded and redrawn rows agree (not recomputed by this page)" and adds
+       nothing to the check. **What check 8 also compares (#291):** the round's
+       `won` or `lost` label and its payout with what the multiplier of the
+       page's own redraw gives (never `book.drawn` or `recomputed.draw`, the
+       API's values: the redraw is the multiplier source, and a redraw that
+       differs from `book.drawn` already fails the check). The label is `won`
+       when that multiplier is above 0, also when the payout floors to 0, and
+       `lost` only at 0; the comparison is the status the body gives (`won` or
+       `lost`; a `canceled` round drew no row). The payout is below. A round the
+       page cannot settle (a refused bet or cost, below) is a mismatch that
+       names the refusal. **Work and responsiveness.** A table of 250,000 rows
+       takes about 500,000 keccak256 hashes (measured on a developer machine at
+       1.4 s in one block of work, Node 24); the page hashes in blocks of 4,096
+       and yields to the event loop between them, so the page stays responsive
+       and the run is aborted between blocks when its `signal` aborts. There is
+       no worker (ADR-001's size budget).
 
-  **The payout** of a book round is shown, not checked (V-13): the document's
-  rule is `floor(bet / cost × multiplierMilli / 1000)` over the drawn row's
-  multiplier. The drawn row is now recomputed, but the page does not recompute
-  the payout (OQ-B2, kept by OQ-B8 and OQ-B11; #291 for the label). When it is
-  checked, it is computed in `bigint` as
-  `floor(bet × den × multiplierMilli / (num × 1000))` for a `cost` of `num/den`
-  (`den` is 1 when `cost` has no `/`).
+  **The payout** of a book round is recomputed by check 8 (OQ-B12): the
+  document's rule is `floor(baseBet × multiplierMilli / 1000)`, where `baseBet`
+  is `bet` divided by `book.cost`, which the document says is always a whole
+  number. It is computed in `bigint` only: for a `cost` of `num/den` (`den` is 1
+  when `cost` has no `/`), `baseBet = bet × den / num`; a `bet` that is not
+  divisible so (or a `cost` outside the document's pattern) is a refusal and a
+  mismatch of check 8 that says so. The kernel's `Payout` then applies to the
+  base bet, `floor(baseBet × multiplierMilli / 1000)`, with its refusals
+  (`bet-out-of-range` unless the base bet is from 1 to 2^128 − 1,
+  `payout-too-large` above 2^128 − 1), replayed against every payout of
+  `kernel/public/v1/book-draw`. The payout is written as an amount with the
+  bet's decimals and currency (as for Coin Flip, V-6) and compared with the
+  body's `payout` (set on `won` and `lost`; a missing one is a mismatch that
+  names it). The document's payout is the game's full payout, never the credit
+  (the winnings only), and the verify read knows nothing of a free-bet grant, so
+  for a free-bet round it shows more than the Snapshot does; the page says so
+  beside the payout (check 8's note, V-6's label), and does not special-case
+  free bets, which are not offered on book games today.
 
 - **V-20. What the page shows for a book round.** The summary names the kind of
   round, not a game: "a drawn round, mode `<mode>`" (the mode as text).
@@ -1076,15 +1100,17 @@ count, and total weight as the server reports them, beside what it recomputed.
   - **Voided or refused**: V-8 as for a config round (A-5 (b)).
   - **Unknown kernel version**: V-8 as for a config round.
   - **`won` or `lost`**: a failed check is V-7 (V-7's chain wording when check 6
-    is the only one); otherwise V-8's book reason: heading "This round's payout
-    and result were not recomputed"; the text says the page recomputed the round
-    secret's commitment, block N, and the seed, that check 8 below says whether
-    it also redrew the row and the table's commitment, and that the payout and
-    the won or lost result are the verify API's and not checked. It shows the
-    result (`won` or `lost`) and the payout's `formatted` text, each labeled "as
-    the verify API reports it", never as established, and offers no retry. A
-    book round whose checks all pass never reaches V-6: V-6 shows the result and
-    the payout as recomputed, which a book round's are not (OQ-B11).
+    is the only one); when every check ran and matched (check 8 included, so the
+    body carries the table), V-6, which shows the result and the payout as
+    recomputed, the payout labelled as the game's full payout, not the credit
+    (OQ-B12). Otherwise (check 8 "not checked": no table) V-8's book reason:
+    heading "This round's payout and result were not recomputed"; the text says
+    the page recomputed the round secret's commitment, block N, and the seed,
+    that check 8 below says whether it also redrew the row, the table's
+    commitment, the payout, and the label, and that the payout and the won or
+    lost result are the verify API's and not checked. It shows the result (`won`
+    or `lost`) and the payout's `formatted` text, each labeled "as the verify
+    API reports it", never as established, and offers no retry.
   - **`canceled`** (the Snapshot refuses it for a book round; the document does
     not): read, not refused. Checks 1 and 5 to 7 run under V-12's rules for a
     `canceled` round (reveals not guaranteed: without them checks 5 and 7 are
@@ -1327,14 +1353,15 @@ Coin Flip's shape) and their tests (VT-1b's kernel version part, VT-2 for checks
     so).
   - `verifyRound` hands a body with `book` to `verifyBookRound`
     (`book-checks.ts`), which runs V-19's checks and V-20's verdict:
-    `bookVerdictOf`, and the new V-8 reason `book-payout`. Checks 5, 7, and 8
-    use the kernel's code through `book-fairness.ts` (`checkBookCommitments`,
-    `checkSeed`, `checkBookDraw`); check 7 is titled "Seed" for a book round. A
-    check that does not apply has its own status, `not-applicable` ("does not
-    apply"), never shown or counted as passed. Check 5 needs `roundSecretHash`
-    and `roundSecret` (and `reveal.seed` only when the body has a `seedHash`);
-    check 7 needs `roundSecret` and `reveal.seed`; an ended round missing one
-    fails that check with what is missing.
+    `bookVerdictOf`, and V-8's reason `book-payout`, now only for check 8 "not
+    checked". Checks 5, 7, and 8 use the kernel's code through
+    `book-fairness.ts` (`checkBookCommitments`, `checkSeed`, `checkBookDraw`);
+    check 7 is titled "Seed" for a book round. A check that does not apply has
+    its own status, `not-applicable` ("does not apply"), never shown or counted
+    as passed. Check 5 needs `roundSecretHash` and `roundSecret` (and
+    `reveal.seed` only when the body has a `seedHash`); check 7 needs
+    `roundSecret` and `reveal.seed`; an ended round missing one fails that check
+    with what is missing.
   - Check 8's two rows are labelled in the view as the verify API's
     (`recomputed.draw (the verify API's redraw)` and
     `book.drawn (the verify API's record)`), never as "recomputed" and
@@ -1514,7 +1541,9 @@ The page around them is built too:
 | offline, or a request blocked by the policy                                                                                                                          | API unreachable (V-11)                                                             |
 | a read replaced by a newer one (submit, retry, back, forward, the form)                                                                                              | the older API and chain requests are aborted; nothing of it shows                  |
 | two checks fail                                                                                                                                                      | every failed check is listed (V-7)                                                 |
-| a book round that ended, every check it can run passing                                                                                                              | V-8's book reason: the payout and the won or lost result are not recomputed (V-20) |
+| a book round that ended, every check passing, check 8 included                                                                                                       | V-6: the payout and the label are check 8's (OQ-B12)                               |
+| a book round that ended whose body carries no table, every check it can run passing                                                                                  | V-8's book reason: the payout and the won or lost result are not recomputed (V-20) |
+| a book round whose payout is one base unit off, whose label is `won` at multiplier 0 or `lost` above it, or whose bet is not a whole number of base bets             | check 8 fails: mismatch (V-7)                                                      |
 | `book` with `createRoundAuth`, `readyHash`, signed actions, or `game.terms`                                                                                          | body fails validation: API error (V-10, V-18)                                      |
 | neither `book` nor `game.terms`                                                                                                                                      | body fails validation: API error (V-10, V-18)                                      |
 | a config round with `game.terms.maxMultiplierMilli` below 1                                                                                                          | body fails validation: API error (V-10, V-21)                                      |
@@ -1598,13 +1627,13 @@ never reported anywhere.
 | VT-2  | unit                | each check of V-12 against the vendored vectors, each with a passing case and a case per failure: checks 1 to 4 against `created`, `ready`, and the `signature/` Snapshot vectors' `randomnessTarget` and signature verdicts; checks 5 and 7 (SHA-256, the seed, StepsDerive, Coin Flip's outcome) against the fairness kernel's public vectors (the SuperEngine fairness kernel, kernelVersion 1: `kernel/public/v1/seed`, `kernel/public/v1/shuffle-draw`, `kernel/public/v1/steps-derive`, and `kernel/public/v1/derive`, read through the `contracts` test-only entry as `kernelVectors.v1`), and `roundSecretHash` against `kernel/public/v1/round-secret-hash`, its `secret-length` refusals included; check 7's payout against all of `kernel/public/v1/coin-flip-payout`, with a refused term or bet a mismatch and the payout following the recomputed outcome (OQ-B9; `coin-flip-payout.test.ts`, `outcome-payout.test.ts`); checks 5 and 7 of a config round of any shape through the page's own code (`fairness-run-steps.test.ts`: every vector of `kernel/public/v1/derive` replayed as the played path of a round, the seven under the reference seed through `recomputeFairness` with that seed's reveals and the two other seeds through `compareLosers`; a Cash or Crash `[3, 3, 4]` round built from `derive/board-3-3-4`, labelled as glue written by this page, that never reads "matches", with a tampered loser naming check 7)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | VT-3  | unit                | the body's validation: a body that fails the page's validation (The evidence, from the verify API document) is an API error, never a partial result; amounts read as `bigint`; since S7 a field the document does not define fails the body at any level (a top-level `verified` included), and the API's `checks` are validated and unused: a `key_delegation` check is read under each of its three results, while such a check with an unknown result or none, or a check name outside the document's list, fails the body (`verify-body.test.ts`, `verify-body-invalid.test.ts`, `verify-body-closed.test.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | VT-3a | unit                | the abort of a read: the verify API port sends the read's signal, ends the request when it aborts, and answers `aborted` (neither V-10 nor V-11); the controller aborts the earlier read when a newer one starts or the form replaces it, shows nothing for an `aborted` answer, and drops a late answer of a replaced read; it is passed to `fetch` as a signal that is not aborted for the read that stands; the same signal reaches the checks of a found round (`verify`, `verifyRound`, `checkBlock`, the chain read): a newer read or the form ends the chain requests in flight, an aborted run shows nothing and is neither a failed check nor an `api-error`, an aborted chain call is not counted as an endpoint that disagreed or did not answer (it rejects with an `AbortError`, not `too-few` or `hash-mismatch`), a call is not sent when the signal is already aborted, an abort during the recompute of checks 5 and 7 rejects too, the caller's signal keeps no listener after a call resolves, fails, times out, or aborts, and a timeout stays "no answer"                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| VT-4  | component (jsdom)   | every state V-4 to V-11 (V-6's payout shown as recomputed, V-8's voided, refused, and book reasons included, the book reason with the result and payout labeled as the API's) and the configuration error renders its heading, text, and control, with no inline style; values from the body render as text. jsdom component tests; the axe scan is in the browser rows (VT-7), as for the Wrapper                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| VT-5  | e2e, browser        | against the e2e fake of the verify API: paste a round id and see it matched; open a round's URL directly; a tampered field gives a mismatch naming the check; not found; an API error; the API unreachable (the route aborted); a round not yet ended; a round of a kernel version the page does not know (V-8); a book round's `won` and `lost` (V-20, #156) reach V-8's book reason, never V-10, and a tampered copy names check 5, 6, 7, or 8 (built: `verify-page-book.spec.ts`); the backend's recorded `won` and `lost` rounds match with checks 5 and 7 recomputed (the payout included, shown without "not checked"), and a tampered copy of each (its loser, its payout, its round secret) names check 5 or 7; a round of another shape than one step of two options reaches V-8's `payout-not-recomputed` reason (the canned round of one step with three options, A-3)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| VT-4  | component (jsdom)   | every state V-4 to V-11 (V-6's payout shown as recomputed, V-8's voided, refused, and book reasons included, the book reason with the result and payout labeled as the API's, a `won` or `lost` book round at V-6 with its payout labelled as the game's full payout) and the configuration error renders its heading, text, and control, with no inline style; values from the body render as text. jsdom component tests; the axe scan is in the browser rows (VT-7), as for the Wrapper                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| VT-5  | e2e, browser        | against the e2e fake of the verify API: paste a round id and see it matched; open a round's URL directly; a tampered field gives a mismatch naming the check; not found; an API error; the API unreachable (the route aborted); a round not yet ended; a round of a kernel version the page does not know (V-8); a book round's `won` and `lost` (V-20, #156) reach V-8's book reason, never V-10, and a tampered copy names check 5, 6, 7, or 8 (built: `verify-page-book.spec.ts`); with the vendored one-row table (`book-table-commitment/one-row`) the lost book round reaches V-6 and a payout one base unit off or the label `won` at multiplier 0 names check 8 (#291); the backend's recorded `won` and `lost` rounds match with checks 5 and 7 recomputed (the payout included, shown without "not checked"), and a tampered copy of each (its loser, its payout, its round secret) names check 5 or 7; a round of another shape than one step of two options reaches V-8's `payout-not-recomputed` reason (the canned round of one step with three options, A-3)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | VT-6  | e2e, browser        | from the Wrapper: after a round ends, the verify link opens `<verifyBaseUrl>/rounds/{roundId}` in a new page and that page reaches V-6; after a book round ends (T-24's round, #156), the link's page reaches V-8's book reason, never V-10. Built: `verify-link.spec.ts` (a win, and T-24's round won; the configuration points `verifyBaseUrl` at the Wrapper's origin plus `/verify`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | VT-7  | e2e + audit         | accessibility (V-14): axe on every state, keyboard-only use of the form and the retry, focus after a submit, live regions, 200 % zoom. Built: `verify-page-accessibility.spec.ts` (axe in 15 cases), `verify-page-book.spec.ts` (axe on V-8's book reason) and `verify-page-keyboard.spec.ts` (keyboard, focus, live regions, indicator, zoom)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | VT-8  | e2e + build check   | the policy and SRI: the page loads with the `headers.json` policy and no violation, every script and stylesheet carries `integrity`, and no request leaves the configured origins. Built: `verify-page-policy.spec.ts` against the built bundle's own `headers.json` (see the e2e section)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | VT-9  | release dry run     | the page is inside the artifact under `verify/`, two builds give one digest, and its two size measurements are reported and held to their own limits (D-3), apart from the Wrapper's                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| VT-11 | unit                | book rounds (V-18 to V-21, #156; built: `book-body.test.ts`, `book-table.test.ts`, `book-terms.test.ts`, `book-checks.test.ts`, `book-draw-check.test.ts`, `book-verdict.test.ts`, `weighted-draw.test.ts`, `table-commitment.test.ts`, and the book patterns in `tools/verify-api-patterns.test.ts`): a body with `book` is a book round and one with `book` and `createRoundAuth`, `readyHash`, signed actions, or `game.terms` (the empty terms with zeros included) is an API error, as is one with neither `book` nor `game.terms`, or a config round whose `maxMultiplierMilli` is 0; each book field's validation (V-21), a present and malformed one failing the body, an absent one not, `int64` values above 2^53 − 1 failing, and `index`, `entryCount`, and `totalWeight` a `bigint`, and `multiplierMilli` kept as base-10 text, read as `bigint` only where compared (check 8) or formatted (V-20); `multiplierMilli` and `totalWeight` capped at 78 digits; checks 2 to 4 "do not apply" and never counted as passed; check 5 (`roundSecretHash`, against `kernel/public/v1/round-secret-hash`, and `seedHash` only when present) and check 7's seed against `kernel/public/v1/seed`; check 6 with an unlisted source and with another `entropy.chainId`; check 8 "not checked" with its reason, its agreement with `recomputed.draw` leaving it so, and a disagreement failing it; the verdicts of V-20 (not ended, voided, refused, unknown kernel, `won` and `lost` with V-8's book reason, `canceled` at V-6); the result and payout labeled as the API's                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| VT-11 | unit                | book rounds (V-18 to V-21, #156; built: `book-body.test.ts`, `book-table.test.ts`, `book-terms.test.ts`, `book-checks.test.ts`, `book-draw-check.test.ts`, `book-verdict.test.ts`, `weighted-draw.test.ts`, `table-commitment.test.ts`, and the book patterns in `tools/verify-api-patterns.test.ts`): a body with `book` is a book round and one with `book` and `createRoundAuth`, `readyHash`, signed actions, or `game.terms` (the empty terms with zeros included) is an API error, as is one with neither `book` nor `game.terms`, or a config round whose `maxMultiplierMilli` is 0; each book field's validation (V-21), a present and malformed one failing the body, an absent one not, `int64` values above 2^53 − 1 failing, and `index`, `entryCount`, and `totalWeight` a `bigint`, and `multiplierMilli` kept as base-10 text, read as `bigint` only where compared (check 8) or formatted (V-20); `multiplierMilli` and `totalWeight` capped at 78 digits; checks 2 to 4 "do not apply" and never counted as passed; check 5 (`roundSecretHash`, against `kernel/public/v1/round-secret-hash`, and `seedHash` only when present) and check 7's seed against `kernel/public/v1/seed`; check 6 with an unlisted source and with another `entropy.chainId`; check 8 "not checked" with its reason, its agreement with `recomputed.draw` leaving it so, and a disagreement failing it; the verdicts of V-20 (not ended, voided, refused, unknown kernel, `won` and `lost` at V-6 when check 8 matched and at V-8's book reason when it is not checked, `canceled` at V-6); check 8's payout and label (#291) over all of `kernel/public/v1/book-draw`'s payouts and payout errors (`weighted-draw.test.ts`) and through `verifyBookRound` (`book-draw-check.test.ts`): a payout one base unit off, `won` at multiplier 0, `lost` above 0, a payout that floors to 0 still `won`, a bet not divisible by the cost refused, a bet beyond 2^64 and beyond 2^128 − 1, a fractional cost, a missing `payout` or `book.cost`; the result and payout labeled as the API's                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | VT-12 | unit + e2e          | `earlierPins` (V-3b): check 3 under the current pair and each earlier pair, the same verdict, the detail naming the pair; a validly signed mix of two pairs in both directions, a pair not listed, an empty or absent list, and a listed pair whose signature recovers to another signer all fail, with no trust from the answer's own domain and signer; address case (`auth-checks-earlier-pins.test.ts`, `render-earlier-pins.test.ts`), each with the round's verdict (`verify-round-earlier-pins.test.ts`: the same verdict under an earlier pair, and a mismatch naming check 3 for a mix and for a listed pair recovering to another signer); in a browser, from the configuration document to the rendered check (`verify-page-earlier-pins.spec.ts`: "a round under a listed earlier pair matches, and check 3 names the pair", "a round whose pair is not listed does not match"); the page's validator (`environment-config-earlier-pins.test.ts`); the Pages tool writing the list to the verifier's document only and refusing a malformed entry, the current pair, and a repeat (`pages-config-earlier-pins.test.ts`); the page and the tool judging alike, and the Wrapper refusing the field (`tools/config-parity.test.ts`). No backend vectors: the vector's own pair plays the earlier one                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | VT-13 | unit                | base58 (RFC-007 section 5; built: `base58.test.ts`): every vector of RFC-007's table (the three genesis hashes, 32 zero bytes, `…1112`, 32 bytes of `ff`) decoded to its bytes, the 33-byte and 31-byte texts refused by their decoded length, and the refusals without arithmetic: the empty string, 31 and 45 characters, each of `0`, `O`, `I`, `l`, `+`, `/`, a space, and a non-ASCII character in an otherwise valid text, and a value that is not a string; it never throws                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | VT-14 | unit                | the Solana chain read (check 6, RFC-007 section 4; built: `chain-read-solana.test.ts`, `chain-read-solana-value.test.ts`, `chain-read-solana-time.test.ts`, `solana-call.test.ts`, `block-check-solana-read.test.ts`, `block-check-solana-rounds.test.ts`; slice 1's `block-check-solana.test.ts` now holds that an endpoint which does not answer the Solana calls gives no value) against a fake endpoint set and a manual clock (`fixtures/solana-rpc.ts`), with synthetic answers, and the vendored `entropy/v1/solana` reads (a produced slot, -32007, -32009, and a ledger gap; `chain-read-solana-vectors.test.ts`) replayed through the read with the calls the vector records, in order (no vendored read holds a non-32-byte hash, -32004, or a seed, so those stay synthetic): the calls and their exact options, at once, and nothing else; a refused configuration or slot asks nothing; a block at N; N skipped by -32007 and by -32009, with `getBlocksWithLimit` and `getBlock(M)`, the value `M`'s, shown with the skipped slot; a ledger gap by `parentSlot ≥ N`, by `M ≤ N`, and by -32007 or -32009 from `getBlock(M)`; an empty or malformed `getBlocksWithLimit`; -32001, -32004, -32014, and -32019 at N and at M (not available, shown as "this provider does not serve slot N"); a `blockhash` of 31 and 33 bytes, a `previousBlockhash` that is not 32 bytes, a null or missing `blockTime`, a `parentSlot` at or after N; another genesis hash; the failure order (one case per failure, a ledger gap shown even with too few values); two endpoints that disagree on the skip; with three endpoints and a quorum of 2, a fully silent third endpoint (or one with a ledger gap and no genesis hash) not counted as `no-block`, and a third with a value but no genesis hash failing as `no-chain-id`; each failure's Solana note and display detail ("another cluster", the ledger gap, "no answer", the not-served slot, the other value); `entropy.value` equal, different, and absent (absent: "block value (chain)" and its note); a round not ended (`too-few` waits, `ledger-gap` surfaces); an ended round past a provider's history is could not be verified with V-7's chain wording; a timeout at each of the skip path's three calls (each ends the endpoint's answer, no later call starts) and the 45 s worst case; a timeout aborts that call's signal only; the abort during the skip path; no listener left on the caller's signal; the requests' options (no credentials, cache, referrer, or redirect; only an HTTP 200 JSON-RPC 2.0 answer; an error's code kept, never its message; `fetch` called unbound); with an `evm` and a `solana` source in one document, a round of each reads only its own source's endpoints with its own kind's calls; a Solana book round's decoded value through check 7's seed to V-8's book reason, at N and with N skipped; the EVM read's existing tests (VT-1a, VT-3a) unchanged |
@@ -1924,12 +1953,13 @@ the same day, after the kernel's `round-secret-hash`, `coin-flip-payout`,
   it is already that code, and config rounds already check it against its
   definition (V-12). Rejected: "not checked" until a vector exists.
 - **OQ-B2. The payout** (`floor(bet / cost × multiplierMilli / 1000)`, no
-  vector): not checked until a vector exists (V-13, V-19). Its `multiplierMilli`
-  was the API's drawn row, which the page had not recomputed; check 8 now
-  recomputes the row when the body carries the table (OQ-B11), but the rule's
-  rounding for a `cost` other than 1 has no vector, and the won or lost label is
-  not recomputed (#291). Coin Flip's payout is shown, not recomputed, for the
-  same reason. Rejected: recomputing it in `bigint` now.
+  vector; superseded by OQ-B12: the vectors carry the base bet's payout and the
+  document states the rule): not checked until a vector exists (V-13, V-19). Its
+  `multiplierMilli` was the API's drawn row, which the page had not recomputed;
+  check 8 now recomputes the row when the body carries the table (OQ-B11), but
+  the rule's rounding for a `cost` other than 1 has no vector, and the won or
+  lost label is not recomputed (#291). Coin Flip's payout is shown, not
+  recomputed, for the same reason. Rejected: recomputing it in `bigint` now.
 - **OQ-B3. `book.drawn` against `recomputed.draw`**: compared for consistency,
   one-sided: a disagreement fails check 8 (V-7); agreement is only a note and
   adds nothing to the check (V-19; superseded in part by OQ-B11, since check 8
@@ -1956,7 +1986,8 @@ the same day, after the kernel's `round-secret-hash`, `coin-flip-payout`,
   sent, so no separate proof is needed), and
   `kernel/public/v1/book-table-commitment` pins that computation. Rejected: a
   partial check of `r` over the server's `totalWeight`; recomputing the book
-  payout from the API's row. Check 8 is built: see OQ-B11.
+  payout from the API's row. Check 8 is built: see OQ-B11; the payout half is
+  superseded by OQ-B12.
 - **OQ-B11. Check 8's recomputation (decided by the human, 2026-11-30)**: the
   page recomputes the draw and the table's commitment from `book.table` and
   `reveal.seed` (V-19), compares the drawn row and the commitments with the
@@ -1964,12 +1995,11 @@ the same day, after the kernel's `round-secret-hash`, `coin-flip-payout`,
   `multiplierMilli` that is not a multiple of 10 is a mismatch of the
   commitment. A table over 250,000 rows, absent from the body, leaves check 8
   "not checked". A missing needed value is a mismatch that names it. The payout
-  and the won or lost label stay "not checked" (#291), so an ended book round
-  keeps V-8's book reason (OQ-B4), now worded as "payout and result not
-  recomputed": `matches` (V-6) shows the result and the payout as recomputed,
-  which cannot be said of a book round, so it is not reachable for one.
-  Rejected: V-6 for a book round with a "not checked" payout line (it would read
-  as a verified round), a worker for the hashing (ADR-001's size budget).
+  and the won or lost label were then "not checked" (#291), so an ended book
+  round kept V-8's book reason (OQ-B4): superseded by OQ-B12, which compares
+  them in check 8 and lets the round reach V-6. Rejected: V-6 for a book round
+  with a "not checked" payout line (it would read as a verified round), a worker
+  for the hashing (ADR-001's size budget).
 - **OQ-B9. Coin Flip's payout**: recomputed by check 7, as a comparison of that
   check (V-12), from `game.terms`, `bet`, and check 7's recomputed outcome, in
   `bigint`, replaying all of `kernel/public/v1/coin-flip-payout`; a value the
@@ -1988,6 +2018,21 @@ the same day, after the kernel's `round-secret-hash`, `coin-flip-payout`,
 - **OQ-B10. Check 5's commitment** replays `kernel/public/v1/round-secret-hash`
   (its `secret-length` refusals included), for config and book rounds alike;
   OQ-B1's rule and code are unchanged.
+- **OQ-B12. A book round's payout and label (#291, decided by the backend's
+  answers of 2026-11-30 and the vendored document)**: check 8 also compares the
+  round's payout and its won or lost label with what the page's own redraw gives
+  (V-19): the multiplier source is the page's redraw, not `book.drawn`; the base
+  bet is `bet / book.cost`, refused when not a whole number; the payout is the
+  kernel's `floor(baseBet × multiplierMilli / 1000)` in `bigint` (the vendored
+  `kernel/public/v1/book-draw` payouts and payout errors are replayed); `won`
+  when the multiplier is above 0 (a payout of 0 included), `lost` only at 0. All
+  of check 8 matching with the other checks lets a `won` or `lost` book round
+  reach V-6 (V-20); the book reason stays for check 8 "not checked" (a body
+  without the table, whose multiplier would be the API's own), and a `canceled`
+  round drew no row (V-6 as before). The payout is the game's full payout, never
+  the credit, and says so; free bets are not special-cased. Rejected: taking the
+  multiplier from `book.drawn` when the table is absent (it would compare the
+  API with itself); keeping V-8 for every book round.
 
 ### Decisions (signed actions, #292)
 

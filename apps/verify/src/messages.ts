@@ -75,7 +75,7 @@ export const MESSAGES = {
 
   "bookPayout.heading": "This round's payout and result were not recomputed",
   "bookPayout.text":
-    "This page recomputed the round secret's commitment, block N, and the seed; the check called The draw says whether it also redrew the row and the table's commitment. The payout and the won or lost result are the verify API's, and this page did not check them, so the result below is not established.",
+    "This page recomputed the round secret's commitment, block N, and the seed; the check called The draw says whether it also redrew the row, the table's commitment, the payout, and the won or lost label. It could not do so for this round, so the payout and the won or lost result below are the verify API's, and this page did not check them, so the result is not established.",
 
   "notFound.heading": "Round not found",
   "notFound.text": "The verification service has no round with this id:",
@@ -103,6 +103,7 @@ export const MESSAGES = {
   "round.result": "Result",
   "round.reason": "Reason",
   "round.payout": "Payout",
+  "round.payoutFull": "Payout (the game's full payout, not the credit)",
   "round.kernelVersion": "Kernel version",
 
   "result.won": "won",

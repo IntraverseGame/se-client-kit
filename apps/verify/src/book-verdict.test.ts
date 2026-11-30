@@ -32,7 +32,7 @@ const fromVector = async (
 
 describe("the verdicts of a book round (V-20)", () => {
   it.each<BookEnding>(["book-lifecycle-won", "book-lifecycle-lost"])(
-    "%s, every check it can run passing: V-8's book reason",
+    "%s, check 8 not checked (no table): V-8's book reason",
     async ending => {
       const report = await run(await bookBody(ending));
       expect(report.verdict).toEqual({

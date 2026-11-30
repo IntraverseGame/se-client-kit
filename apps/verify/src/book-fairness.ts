@@ -5,6 +5,7 @@
 // outcome is its draw, check 8, recomputed by `checkBookDraw` below).
 
 import {
+  type Comparison,
   compare,
   decode,
   recompute,
@@ -12,7 +13,13 @@ import {
 } from "./fairness-checks.ts";
 import { type Hash32, hashFromBytes } from "./hex.ts";
 import { KernelError } from "./kernel-error.ts";
-import type { DrawnRowEvidence, TableRowEvidence } from "./round-evidence.ts";
+import type { Kernel } from "./kernels.ts";
+import type {
+  BetEvidence,
+  DrawnRowEvidence,
+  TableRowEvidence,
+} from "./round-evidence.ts";
+import { formatAmount } from "./verify-amount.ts";
 
 /** A book round's check 5 evidence (V-19): `seedHash` only when it has one. */
 export type BookCommitmentEvidence = {
@@ -102,6 +109,77 @@ export type DrawEvidence = {
   readonly merkleRoot: string;
   readonly entryCount: bigint;
   readonly totalWeight: bigint;
+  /** What the round settled with: its payout and its label (V-19, #291). */
+  readonly settlement: {
+    /** `bet`. */
+    readonly bet: BetEvidence;
+    /** `book.cost`, as the document's text. */
+    readonly cost: string;
+    /** `payout`, as the page writes it (V-6). */
+    readonly payout: string;
+    /** The round's status, `won` or `lost` (a canceled round drew no row). */
+    readonly status: string;
+  };
+};
+
+/** What the page says of the refusals a book payout can meet (V-19). */
+const REFUSED: Readonly<Partial<Record<string, string>>> = {
+  "cost-invalid": "the mode's cost must be a whole number or a fraction",
+  "bet-not-multiple-of-cost":
+    "the bet must be a whole number of the mode's base bets",
+  "bet-out-of-range": "the base bet must be from 1 to 2^128 - 1 base units",
+  "payout-too-large": "the payout must be at most 2^128 - 1 base units",
+};
+
+const COST = /^([1-9][0-9]*)(?:\/([1-9][0-9]*))?$/u;
+
+/** `bet / cost`, a whole number of base bets, in `bigint`. */
+const baseBetOf = (bet: bigint, cost: string): bigint => {
+  const match = COST.exec(cost);
+  if (match === null) throw new KernelError("cost-invalid");
+  const num = BigInt(match[1] as string);
+  const scaled = bet * BigInt(match[2] ?? "1");
+  if (scaled % num !== 0n) throw new KernelError("bet-not-multiple-of-cost");
+  return scaled / num;
+};
+
+/**
+ * The label and the payout the redrawn multiplier gives, against the round's:
+ * `won` for a multiplier above 0 (also when the payout floors to 0), `lost`
+ * only at 0, and `floor(baseBet x multiplierMilli / 1000)` for the base bet
+ * `bet / cost`. A refused input (a bet that is not a whole number of base bets,
+ * a payout the kernel refuses) is a mismatch that says why.
+ */
+const settle = (
+  kernel: Kernel,
+  multiplierMilli: bigint,
+  { bet, cost, payout, status }: DrawEvidence["settlement"],
+): {
+  comparisons: Comparison[];
+  values: Record<string, string>;
+  note?: string;
+} => {
+  const label = multiplierMilli > 0n ? "won" : "lost";
+  const labelMatch = compare("status", label, status);
+  try {
+    const baseBet = baseBetOf(bet.value, cost);
+    const written = formatAmount(
+      kernel.bookPayout(baseBet, multiplierMilli),
+      bet.decimals,
+      bet.currency,
+    );
+    return {
+      comparisons: [labelMatch, compare("payout", written, payout)],
+      values: { baseBet: baseBet.toString(), status: label, payout: written },
+    };
+  } catch (error) {
+    if (!(error instanceof KernelError)) throw error;
+    return {
+      comparisons: [labelMatch, compare("payout", undefined, payout)],
+      values: { status: label },
+      note: `The payout was refused: ${REFUSED[error.code] ?? error.code}.`,
+    };
+  }
 };
 
 /**
@@ -110,7 +188,9 @@ export type DrawEvidence = {
  * are recomputed from the rows and the seed and compared with the API's. A row
  * whose `multiplierMilli` is not whole hundredths cannot have been committed
  * (`multiplier-not-hundredths`), and the kernel's refusals are the table's:
- * both are refused, a mismatch. The API's `recomputed.draw` is never an input.
+ * both are refused, a mismatch. The label and the payout follow from the
+ * redrawn row's multiplier (`settle`), never from the API's `book.drawn` or
+ * `recomputed.draw`, which are never inputs.
  */
 export const checkBookDraw = (
   kernelVersion: number,
@@ -145,6 +225,7 @@ export const checkBookDraw = (
       entryCount: commitment.entryCount.toString(),
       totalWeight: commitment.totalWeight.toString(),
     };
+    const settled = settle(kernel, drawn.multiplierMilli, evidence.settlement);
     const against: Record<string, string> = {
       "drawn row index": evidence.drawn.index.toString(),
       "drawn row multiplierMilli": BigInt(
@@ -155,9 +236,18 @@ export const checkBookDraw = (
       totalWeight: evidence.totalWeight.toString(),
     };
     return {
-      comparisons: Object.entries(values).map(([name, value]) =>
-        compare(name, value, against[name]),
-      ),
-      values: { ...values, r: drawn.r.toString(), ctr: drawn.ctr.toString() },
+      comparisons: [
+        ...Object.entries(values).map(([name, value]) =>
+          compare(name, value, against[name]),
+        ),
+        ...settled.comparisons,
+      ],
+      values: {
+        ...values,
+        r: drawn.r.toString(),
+        ctr: drawn.ctr.toString(),
+        ...settled.values,
+      },
+      note: settled.note,
     };
   });

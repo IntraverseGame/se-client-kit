@@ -31,6 +31,21 @@ type Table = { id: string; weight: string; multiplierMilli: string }[];
 const bytes = (hex: string): Uint8Array =>
   Uint8Array.from(hex.match(/../gu) ?? [], pair => Number.parseInt(pair, 16));
 
+/**
+ * Sets the body's label and payout to what a drawn multiplier settles with: the
+ * bet over `cost` is the base bet (the body's bet at cost 1).
+ */
+export const settleTo = (body: Json, multiplierMilli: string): void => {
+  const milli = BigInt(multiplierMilli);
+  const status = milli > 0n ? "won" : "lost";
+  body["status"] = status;
+  asRecord(body["recomputed"])["kind"] = status;
+  asRecord(body["payout"])["amount"] = (
+    (BigInt(String(asRecord(body["bet"])["amount"])) * milli) /
+    1000n
+  ).toString();
+};
+
 /** A won book body whose check 8 evidence is `evidence`. */
 export const bodyWith = async (evidence: {
   seed: string;
@@ -50,6 +65,7 @@ export const bodyWith = async (evidence: {
     entryCount: evidence.entryCount,
     totalWeight: evidence.totalWeight,
   });
+  settleTo(body, evidence.drawn.multiplierMilli);
   return body;
 };
 
@@ -124,15 +140,16 @@ export const fixtureB = (): Promise<Json> => {
  * from that seed. Glue only: it lets a whole round reach its verdict with check
  * 8 recomputed to a match.
  */
-export const fixtureC = async (): Promise<Json> => {
+const FOUR_ROWS = [
+  { id: 1n, weight: 5n, milli: 0n },
+  { id: 2n, weight: 3n, milli: 500n },
+  { id: 3n, weight: 1n, milli: 2000n },
+  { id: 4n, weight: 1n, milli: 10_000n },
+];
+
+export const fixtureC = async (rows = FOUR_ROWS): Promise<Json> => {
   const body = await bookBody();
   const seed = String(asRecord(body["reveal"])["seed"]).slice(2);
-  const rows = [
-    { id: 1n, weight: 5n, milli: 0n },
-    { id: 2n, weight: 3n, milli: 500n },
-    { id: 3n, weight: 1n, milli: 2000n },
-    { id: 4n, weight: 1n, milli: 10_000n },
-  ];
   const commitment = await tableCommitment(
     rows.map(r => ({
       id: r.id,
@@ -162,5 +179,6 @@ export const fixtureC = async (): Promise<Json> => {
     entryCount: rows.length,
     totalWeight: commitment.totalWeight.toString(),
   });
+  settleTo(body, drawn.multiplierMilli);
   return body;
 };
