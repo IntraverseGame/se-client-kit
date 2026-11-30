@@ -48,7 +48,7 @@ describe("check 9 in a round's run (V-22)", () => {
     const report = await run(delegated("canceled"));
     expect(ids(report)).toEqual([1, 2, 3, 4, 5, 6, 7, 9, 10]);
     expect(check9(report)?.status).toBe("matches");
-    expect(report.verdict).toEqual({ kind: "matches" });
+    expect(report.verdict).toEqual({ kind: "matches", unsigned: "cancel" });
   });
 
   it("has no check 9 for a round without a delegation", async () => {
@@ -56,7 +56,7 @@ describe("check 9 in a round's run (V-22)", () => {
     snapshot["status"] = "canceled";
     const report = await run(snapshot);
     expect(ids(report)).toEqual([1, 2, 3, 4, 5, 6, 7, 10]);
-    expect(report.verdict).toEqual({ kind: "matches" });
+    expect(report.verdict).toEqual({ kind: "matches", unsigned: "cancel" });
   });
 
   it("makes the round V-7's when it fails", async () => {

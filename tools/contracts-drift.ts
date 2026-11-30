@@ -10,7 +10,7 @@ import { GROUPS } from "./contracts-groups.ts";
 import type { LockEntry } from "./contracts-lock.ts";
 
 /** The `source` of the lock entries the backend publishes. */
-export const BACKEND = "se-backend";
+export const BACKEND = "backend";
 
 // A `name` keeps what is printed from the manifest to characters that cannot
 // open an annotation command, a Markdown or HTML construct, or a new line.

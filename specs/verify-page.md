@@ -30,7 +30,7 @@ on 2026-10-18, and five more on the kernel derivations on 2026-10-19
 questions were decided by the human on 2026-10-29
 ([Decisions](#decisions-book-rounds-156)). The kernel's public vectors for the
 weighted draw, the book draw and its payout, `roundSecretHash`, and Coin Flip's
-payout are vendored (se-backend `bc4f4adf`): check 5 replays
+payout are vendored (the contract's source): check 5 replays
 `kernel/public/v1/round-secret-hash`, and check 7 recomputes a Coin Flip round's
 payout, replaying `kernel/public/v1/coin-flip-payout` (OQ-B8 to OQ-B10, decided
 by the human on 2026-10-29). What the kit cannot check yet (a book round's
@@ -94,6 +94,12 @@ The follow-ups are whether a book round's won or lost label can be checked
 the signed actions behind the played path (#292: items 1 to 4 of check 10 built;
 items 5 to 9, which derive the path from them, specified in V-23, not built).
 
+**The headline says what is not authenticated** (V-6a, from the audit of
+2026-11-30). While check 10's items 5 to 9 are not built, a round that reaches
+V-6 reads "matches" with a stated qualification: a won or lost round's pick is
+the verify API's replay, and a canceled round is unqualified only when a signed
+cancel authenticates it.
+
 ## Scope
 
 In scope, for the first release:
@@ -132,7 +138,7 @@ Out of scope:
 - **The backend owns:** `GET /verify/v1/rounds/{roundId}`, a public,
   unauthenticated read, and its response body (the verify API document). It
   serves no HTML.
-- **The infrastructure owner owns:** the Wrapper's hosting origin, so the page's
+- **The deployment owns:** the Wrapper's hosting origin, so the page's
   production URL; carrying out the edge rules of V-2, which are decided; and the
   RPC providers the configuration lists.
 - **Consumes:** the verify API document (vendored into `contracts` with its
@@ -165,9 +171,9 @@ Out of scope:
   is that origin plus `/verify`, with no trailing slash. In preview the page is
   served next to the built Wrapper, on the Wrapper's origin, and `verifyBaseUrl`
   is the Wrapper's origin plus `/verify` (decided by the backend's TPO,
-  2026-10-18, and recorded in the backend's documentation at b6e1e48, which
-  names `verifyBaseUrl` as this configuration field). On staging the page lives
-  on its own site, the verifier's Pages project (TPO, 2026-10-27;
+  2026-10-18, and recorded in the backend's documentation, which names
+  `verifyBaseUrl` as this configuration field). On staging the page lives on its
+  own site, the verifier's Pages project (TPO, 2026-10-27;
   [client-kit.md](./client-kit.md#how-the-wrapper-reaches-the-superengine-origin)),
   not on the Wrapper's origin: `verifyBaseUrl` is the verifier site's origin
   plus `/verify`, and a round's page is
@@ -175,7 +181,7 @@ Out of scope:
   for every path that is not a file, so this URL loads it; a path outside
   `/verify/` (such as `/rounds/{roundId}`) loads the page too, but it is not
   under `verifyBaseUrl`, so the page shows the empty form.
-  <!-- TODO(hosting, #133): deferred to #133 (owner: infrastructure owner). The production verifier site's origin, so production's `verifyBaseUrl`; a configuration value, never written in this repository. Reason: ADR-008 deploys staging only; production is to come. -->
+  <!-- TODO(hosting, #133): deferred to #133 (owner: the deployment). The production verifier site's origin, so production's `verifyBaseUrl`; a configuration value, never written in this repository. Reason: ADR-008 deploys staging only; production is to come. -->
   A round's page is `<verifyBaseUrl>/rounds/{roundId}`, the round id in the
   path, in its canonical form. The Wrapper's verify link builds exactly this URL
   (W-39).
@@ -184,9 +190,9 @@ Out of scope:
   `<base>`, and a relative path would resolve under `/verify/rounds/`). The host
   serves `verify/index.html` for every path under `/verify/rounds/`, so a
   round's URL needs a rewrite rule, not a file per round.
-  - **The edge rules are decided** (the backend's TPO, 2026-10-18; b6e1e48). On
-    the Wrapper's origin, `/verify/v1/` stays the backend's: the edge routes it
-    to the verify API. The edge rewrites `/verify/rounds/*` to
+  - **The edge rules are decided** (the backend's TPO, 2026-10-18). On the
+    Wrapper's origin, `/verify/v1/` stays the backend's: the edge routes it to
+    the verify API. The edge rewrites `/verify/rounds/*` to
     `/verify/index.html`. The page's files use only other paths under `/verify/`
     and never `/verify/v1/`.
   - On staging's verifier site there is no rewrite rule: Pages serves the same
@@ -200,11 +206,11 @@ Out of scope:
     the TPO, 2026-10-27): it sends no CORS headers on any surface, so
     `verifyApiBaseUrl` is always the page's own origin plus `/verify/v1`, a read
     that needs no CORS. In preview the edge routes `/verify/v1/` on the
-    backend's origin (b6e1e48); on the Pages sites each site's API proxy
-    forwards it ([client-kit.md](./client-kit.md#the-pages-api-proxy)). A
-    cross-origin `verifyApiBaseUrl` is not supported: the configuration's
-    validation refuses it (V-3a).
-  <!-- TODO(hosting, #133): deferred to #133 (owner: infrastructure owner). The same `/verify/v1/` route and `/verify/rounds/*` serving, with the page's headers, on production's sites. Reason: ADR-008 deploys staging only (done there by each site's proxy and Pages' fallback); production is to come. -->
+    backend's origin; on the Pages sites each site's API proxy forwards it
+    ([client-kit.md](./client-kit.md#the-pages-api-proxy)). A cross-origin
+    `verifyApiBaseUrl` is not supported: the configuration's validation refuses
+    it (V-3a).
+  <!-- TODO(hosting, #133): deferred to #133 (owner: the deployment). The same `/verify/v1/` route and `/verify/rounds/*` serving, with the page's headers, on production's sites. Reason: ADR-008 deploys staging only (done there by each site's proxy and Pages' fallback); production is to come. -->
 
 ### Configuration (V-3)
 
@@ -232,19 +238,19 @@ Out of scope:
   pins in code as the shell does (`apps/verify/src/solana-clusters.ts`; check 6
   reads a `solana` source with them, below); and the verify API's base from a
   field of its own, **`verifyApiBaseUrl`** (D-4): an absolute URL under
-  `playApiBaseUrl`'s rule (`https:`, or `http:` on a loopback host, no
-  credentials, query, or fragment) whose path ends with `/verify/v1`, with no
-  trailing slash. The page will read `<verifyApiBaseUrl>/rounds/{roundId}`. The
-  field is required (D-4), never derived or defaulted, and its origin is the
-  page's own (V-3a). The field is part of the one configuration schema: the
-  Wrapper's validator accepts it and does not use it
-  ([wrapper.md](./wrapper.md#configuration)), and refuses a document without it
-  (`invalid-verify-api-base`). Before this change the Wrapper refused it as an
-  unknown field, so **the Wrapper's acceptance of the field ships before, or in
-  the same release as, any configuration document that carries it**; and, the
-  field being required, the configuration document of every environment is
-  updated in that same release, since the Wrapper that accepts the field refuses
-  a document without it.
+  `playApiBaseUrl`'s rule (`https:`, or `http:` on a loopback host in a `local`
+  document only, no credentials, query, or fragment) whose path ends with
+  `/verify/v1`, with no trailing slash. The page will read
+  `<verifyApiBaseUrl>/rounds/{roundId}`. The field is required (D-4), never
+  derived or defaulted, and its origin is the page's own (V-3a). The field is
+  part of the one configuration schema: the Wrapper's validator accepts it and
+  does not use it ([wrapper.md](./wrapper.md#configuration)), and refuses a
+  document without it (`invalid-verify-api-base`). Before this change the
+  Wrapper refused it as an unknown field, so **the Wrapper's acceptance of the
+  field ships before, or in the same release as, any configuration document that
+  carries it**; and, the field being required, the configuration document of
+  every environment is updated in that same release, since the Wrapper that
+  accepts the field refuses a document without it.
 - **V-3a. The verify API base is on the page's own origin.** The verify API
   sends no CORS headers, so a same-origin read is the only one (V-2, D-10). Both
   validators refuse a document whose `verifyApiBaseUrl` has an origin (scheme,
@@ -290,6 +296,18 @@ Out of scope:
     on purpose.
   - The list covers check 3 only. A change of an entropy chain still fails the
     earlier rounds' checks 2 and 6, which read the pinned chain.
+- **V-3c. Loopback `http:` in `local` only, and two rules the page adds.**
+  Loopback `http:` is read in a `local` document only, for every URL field (the
+  RPC endpoints, `playApiBaseUrl`, `verifyBaseUrl`, `verifyApiBaseUrl`, and the
+  origins), as the Wrapper's and the shell's readers do (`preview` and
+  `production` accept `https:` only). The page's readers add two rules. A URL
+  whose text holds a `?` or `#`, even a lone trailing one, is refused, since the
+  parser's serialization keeps it. And `shared-provider` also covers two
+  endpoints of one source with the same origin (scheme, host, and port),
+  whatever their names and paths, besides the same name or the same URL
+  (compared without case), so a provider cannot be counted twice by a second
+  path or key on its host. The Wrapper's validator keeps its own rule for the
+  names and URLs.
 
 ### The page's states (V-4 to V-11)
 
@@ -328,10 +346,36 @@ what happened, and, where the player can act, one control.
   the round's key signed the actions (the page never says the player did, and
   shows that statement only when check 10 matches), that the signed list's
   completeness was not checked, and that the closing rules were not checked.
-  **Until items 5 to 9 are built, V-6 does not need check 10 to match and does
-  not say that** (check 10 cannot match yet; a mismatch of it is V-7's, any
-  other result does not change the verdict: V-23, "Staging while items 5 to 9
-  are not built").
+  **Until items 5 to 9 are built, V-6 does not need check 10 to match** (check
+  10 cannot match yet; a mismatch of it is V-7's, any other result does not
+  change the verdict: V-23, "Staging while items 5 to 9 are not built"), **and
+  does not say the key signed the actions; it carries V-6a's qualification
+  instead.**
+- **V-6a. A matches is qualified while its pick or cancel is not authenticated
+  (the audit of 2026-11-30).** V-6's verdict is "matches" with a qualification,
+  `unsigned`, unless the page authenticated what the round's result rests on:
+  - a `won` or `lost` round's **pick** is the verify API's replay until check 10
+    matches (items 5 to 9 derive it from the signed actions): the heading says
+    "This round matches its evidence, but the player's pick is not
+    authenticated" and the text that the pick is the replay's, not checked
+    against the signed actions, so the page does not establish that the player
+    chose it (`unsigned: "pick"`);
+  - a `canceled` round is unqualified only when check 10 holds a signed cancel
+    that the round's key signed, as the round's only action, with items 1 to 4
+    matching (`hasSignedCancel`). Any other canceled round (no action, a list
+    over the limit, an action that is not a cancel, a cancel beside another
+    action) says "This round matches its evidence, but its cancellation is not
+    authenticated" and that no cancel signed by the round's key was found
+    (`unsigned: "cancel"`). A book round has no check 10, so a canceled book
+    round (V-20) always carries it;
+  - a verdict with no `unsigned` keeps V-6's plain heading, "This round matches
+    its evidence". It is reached once check 10 matches (the pick is then the
+    signed one), and for a canceled round that a signed cancel authenticates.
+
+  The qualification is the headline's own words, never only a note below the
+  checks, and the checks and the summary are shown as for V-6. A failed check is
+  V-7 before any of this, and V-8's reasons stay as they are.
+
 - **V-7. Mismatch.** At least one check failed. The page says "this round does
   not match its evidence", names every failed check with the two values it
   compared, and shows no result as established. A mismatch is a result, not an
@@ -438,8 +482,8 @@ SuperEngine fairness kernel, kernelVersion 1**, part of the public fairness
 contract (decided by the backend's TPO, 2026-10-18); the rules below are written
 in this spec's words, and the kernel's vectors pin them (VT-2).
 
-**The kernel's vectors.** The kernel's public vector bundle (synced from
-se-backend `bc4f4adf`, and `book-table-commitment` later, at the commit
+**The kernel's vectors.** The kernel's public vector bundle (synced from the
+contract's source, and `book-table-commitment` later, at the commit
 `contracts.lock.json` records; the first four sets are byte for byte as first
 vendored) is vendored into `contracts`, on the test-only entry as
 `kernelVectors.v1`, 203 vectors in nine sets. The verify API lists them, in this
@@ -584,8 +628,8 @@ payout is recomputed by check 7 (OQ-B9).
      `chain-read-solana.ts`, `solana-call.ts`, `solana-answers.ts`,
      `base58.ts`). Check 6 picks the read by the source's kind
      (`block-check.ts`): a source of kind `solana` is read as follows, an `evm`
-     one as above, so a document that lists both (staging's Somnia source beside
-     a mainnet-beta one during its switch) reads each round with its own
+     one as above, so a document that lists both (an `evm` source beside a
+     mainnet-beta one during its switch) reads each round with its own
      `entropy.source`'s kind and endpoints only. N is a **slot**.
      - **The calls**, to every configured endpoint of the source, both at once,
        each a JSON-RPC 2.0 POST of one call: `getGenesisHash` with `[]`, and
@@ -598,8 +642,11 @@ payout is recomputed by check 7 (OQ-B9).
        JSON-RPC error keeps its integer `code`, never its message. Each call has
        W-43's 15 s timeout on the injected clock and its own abort; the caller's
        signal ends every request of the read, the skip path's too, and the read
-       rejects with an `AbortError`, as above. The EVM read keeps its own
-       request options (Q13: aligning them is a follow-up).
+       rejects with an `AbortError`, as above. The EVM read sends each call with
+       the same options (no credentials, cache, referrer, or redirect), accepts
+       only an HTTP 200 as an answer, and, as the Solana read does, reads at
+       most 1 MiB of an answer (`rpc-body.ts`): a declared or streamed size past
+       it, or a body that is not JSON, is no answer.
      - **base58** (`base58.ts`, RFC-007 section 5; no library, ADR-013):
        `decodeBase58Bytes32` never throws; Bitcoin's alphabet
        (`123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz`); a text
@@ -705,7 +752,7 @@ payout is recomputed by check 7 (OQ-B9).
        are not recomputed for this shape (#290)." and the round's verdict never
        reads "matches" (V-8). The Coin Flip rule below does not apply to it.
        <!-- TODO(verify page, #290): a later increment (owner: the kit; waits for the backend, which publishes the multi-step payout schedule and status rule as kernel vectors). Recompute the status and the payout of a round of another shape, and let it reach V-6. Reason: the rule is not published, and a lost round of such a shape can credit a payout. -->
-       <!-- TODO(verify page, #292): a later increment (owner: the kit; items 5 to 7 and 9 apply the path reading the backend stated on 2026-11-30, and item 8, the closing rules, is built now that the vendored verify API document (`a849e7ee`) carries them; the close authorization is read and kept and no check uses it yet). Build check 10's items 5 to 9: derive the played path and the picks from the signed actions (items 1 to 4, the authentication, are built), so the path and the picks are the page's own and not the API's replay; then V-8 requires check 10 to match. Reason: the page shows the replay's path and picks as given (V-13); items 1 to 4 do not read the path. -->
+       <!-- TODO(verify page, #292): a later increment (owner: the kit; items 5 to 7 and 9 apply the path reading the backend stated on 2026-11-30, and item 8, the closing rules, is built now that the vendored verify API document (the synced version) carries them; the close authorization is read and kept and no check uses it yet). Build check 10's items 5 to 9: derive the played path and the picks from the signed actions (items 1 to 4, the authentication, are built), so the path and the picks are the page's own and not the API's replay; then V-8 requires check 10 to match. Reason: the page shows the replay's path and picks as given (V-13); items 1 to 4 do not read the path. -->
      - **The payout** (OQ-B9), for `won` and `lost`: it follows from the
        recomputed outcome, not from the status the evidence claims. A pick that
        loses pays 0: the Snapshot schema's `payout` is "0 when nothing is
@@ -732,6 +779,20 @@ payout is recomputed by check 7 (OQ-B9).
        `[0, 2)`), or a value the kernel refuses fails check 7; a refusal is a
        mismatch naming the field, never an exception. `game.terms` is the
        body's: the page does not tie it to the signed `payoutTermsHash` (V-13).
+     - **The bet is the signed one.** The body's `bet` is the verify API's own
+       claim, unauthenticated, while the signed `newRound` (check 3 covers its
+       signature) carries the bet the backend authorised: `betAmount` and
+       `currency`. For a one-step, two-option round that is `won` or `lost`,
+       check 7 compares `bet.amount` (base units, as a `bigint`) with
+       `newRound.betAmount` and `bet.currency` with `newRound.currency` as exact
+       text (comparisons `bet amount` and `bet currency`, each showing both
+       values), and a mismatch fails check 7 and so the verdict is V-7's. The
+       payout is computed from the body's bet only when both are equal; with a
+       mismatch, or a round with no signed `newRound`, no payout is derived (the
+       `payout` comparison has no recomputed value) and check 7 fails closed.
+       The signed bet carries no decimals, and the page has no pinned decimals
+       for a currency: the body's `decimals` only decide how the amounts are
+       written (V-6's text), and are shown as the API gave them.
      - For a `canceled` round that carries its reveals, the seed and the losing
        options are recomputed and shown, with no status to compare them with; a
        step's losers are compared with the replay's only when the replay names
@@ -1049,7 +1110,8 @@ count, and total weight as the server reports them, beside what it recomputed.
     not): read, not refused. Checks 1 and 5 to 7 run under V-12's rules for a
     `canceled` round (reveals not guaranteed: without them checks 5 and 7 are
     "not checked"); check 8 does not apply (no row was drawn); with no failed
-    check it is V-6, showing `canceled`.
+    check it is V-6, showing `canceled`, qualified as V-6a says (a book round
+    has no check 10, so it always is).
   - **Shown, not checked** (V-13), each labeled so: `mode`, the drawn row
     (`index`, and `multiplierMilli` written as a decimal multiplier with three
     places, `1.940×`, by string or `bigint` arithmetic, never a JS `number`),
@@ -1194,9 +1256,9 @@ check 3 selected), derive the played path and the picks from them, and compare
 the verify API's replay with that derivation, so the path check 7 recomputes the
 losers for is the signed one and not the API's claim. It claims "the round's key
 signed these actions", never "the player signed", and not that the list is
-complete (the verify API's `closeAuthorization` is vendored at `a849e7ee` and
-the page does not check it yet). It does not decide a round's status or payout:
-a round of more than one step whose check 10 matches stays V-8's
+complete (the verify API's `closeAuthorization` is vendored at the synced
+version and the page does not check it yet). It does not decide a round's status
+or payout: a round of more than one step whose check 10 matches stays V-8's
 `payout-not-recomputed` until the payout and status recomputation for such a
 round is built (#290; the schedule, `kernel/public/v1/steps-payout`, and the
 status text are vendored). The section holds the rules the documents settle, the
@@ -1228,7 +1290,8 @@ Coin Flip's shape) and their tests (VT-1b's kernel version part, VT-2 for checks
   the one-step, two-option round's `won` and `lost`, the status that the pick
   gives and the payout that outcome gives (OQ-B9: `coinFlipSchedule` in
   `apps/verify/src/coin-flip-payout.ts`, kernel 1's `coinFlipPayout`, over the
-  body's `bet` and `game.terms`, written as V-6's amount text). For another
+  signed `newRound`'s bet, which the body's `bet` must equal (`bet amount` and
+  `bet currency`), and `game.terms`, written as V-6's amount text). For another
   shape the result carries the note "The status and the payout are not
   recomputed for this shape (#290)." A `won` or `lost` Coin Flip round without
   its pick or its replayed losers (a replay that played no step included), or
@@ -1513,7 +1576,8 @@ The page around them is built too:
   images, and fonts, `connect-src 'self' {{verifyConnectOrigins}}` (the origins
   of `verifyApiBaseUrl` and of the configured RPC endpoints),
   `frame-src 'none'`, and `frame-ancestors 'none'` (the page is not embedded),
-  with the Wrapper's `Referrer-Policy: no-referrer`, `Permissions-Policy`, and
+  with the Wrapper's `Referrer-Policy: no-referrer`,
+  `X-Content-Type-Options: nosniff`, `Permissions-Policy`, and
   `Strict-Transport-Security`, and its own
   `Cross-Origin-Opener-Policy: same-origin` (it opens no window). The form is
   handled by script, so `form-action 'none'` holds. No inline script or style;
@@ -1525,6 +1589,14 @@ The page around them is built too:
 - **Untrusted input.** The API's body is untrusted until validated (V-10), and
   every value from it is rendered as text, never as markup (Trusted Types is
   required). Links in it are not followed (V-13).
+- **Text from the network is escaped for display.** Every string the page shows
+  from the verify API (a notice, a signed action's text, `book.mode`, a check's
+  detail, a note, a comparison's value) is a text node, and each Unicode control
+  (Cc) and format (Cf) character in it, the bidirectional controls and the
+  zero-width ones included, is written as `[U+XXXX]` (`display-text.ts`'s
+  `visibleText`), so it cannot reorder or hide what is shown or fake a line. A
+  line feed is kept only in the key delegation's notice, which is shown with its
+  lines (V-22); every other control still escapes.
 - **The signed actions are public values.** Check 10 (V-23) holds no key and
   signs nothing: it recovers signatures with `signing`, says "the round's key
   signed these actions", never "the player signed" and never that the list is
@@ -1558,6 +1630,7 @@ never reported anywhere.
 | VT-15 | e2e, browser        | the verify page against the e2e fake Solana RPC and the fake verify API (RFC-007; `verify-page-solana.spec.ts`, the harness's `verify-solana-page.ts`): a Solana book round (the vendored book round with its entropy on `solana`, cluster 101, the slot and value of the vendored read, and its seed computed by the harness from that value and the round's secret, so checks 5 to 7 hold) reaches V-8's book reason, with the `getGenesisHash` and `getBlock` calls only; the same with N skipped by -32007 and by -32009 (the value the next block's, the page showing the skipped slot and the block it came from); an endpoint answering -32001 makes check 6 "could not be verified" with V-7's chain wording and the "this provider does not serve slot N" detail; another cluster's genesis hash and a ledger gap on one endpoint are shown as check 6 failures; on one document with an `evm` and a `solana` source, a round of each verifies against its own fake endpoints; under the release bundle's `headers.json` policy the page's `connect-src` holds the page's own origin and the fake endpoints' origins only, with no violation; the Solana book reason passes the axe scan. The vendored reads' own -32004 and non-32-byte cases do not exist, so they are VT-14's synthetic ones                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | VT-16 | unit + component    | the key delegation (V-22, slice S7 of #220; built: `key-delegation-check.test.ts` (the items, the refusals, and the list), `key-delegation-check-zero-address.test.ts` (a signature that recovers to the zero address), `key-delegation-vectors.test.ts` (the `key-delegation/v1` vectors replayed, each refused one failing on the comparisons it names), `verify-round-delegation.test.ts` (check 9 in the run and the verdict), `verify-body.test.ts`, `verify-body-closed.test.ts`, and `verify-body-maximal.test.ts` (the reading), `render-delegation.test.ts` (the display), the patterns and check names in `tools/verify-api-patterns.test.ts` and each reader's fields against the document's `properties` in `tools/verify-api-fields.test.ts`, and in a browser `verify-page-key-delegation.spec.ts` (V-6 and V-7 with check 9, each with an axe audit)): the vendored `valid/coinflip-active-key-delegation` vector's object, mapped into a body, passes items 1 to 5 (`en-draft-1`, `pending` in the list); each item fails alone (a changed byte of `notice`, `noticeHash`, `actionKey` against `newRound`, `sessionId`, `expiry`, `wallet`, or `signature`; the signature in its high-`s` or `v` 0 form, which recovers but is not the published canonical form; `expiry` equal to `acceptedAt`; a `noticeId` other than the list's); a notice not in the list with a good hash and signature passes with item 5 "not checked", never V-7; a notice the list holds as `retired` (a test list) still verifies; a round without `keyDelegation` has no check 9; check 9 does not wait for a round not ended, runs for a round of another shape, and waits only for item 3 on a round not bound yet; a body with both `book` and `keyDelegation`, any other unknown field at any level, or a check `name` outside the document's list fails the body (V-10), while `keyDelegation` and `key_delegation` are accepted, and a body with every optional field the document defines is read; a value `signing` refuses is a mismatch whose note names every refused field; the display (the wallet, the notice as text, its status, the dates beside their seconds, each item's comparison) in V-6 and V-7, and an axe audit; the configuration validator judging `signingPageOrigin` and `acceptPendingNotices` as the Wrapper's does (T-46)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | VT-17 | unit + e2e          | the signed actions (V-23, #292; items 1 to 4 built, items 5 to 9 specified, not built: `signed-actions-check.test.ts`, `signed-actions-limits.test.ts`, `verify-round-actions.test.ts`, `render-actions.test.ts`, and the recorded rounds' rows of `verify-page-recorded.spec.ts`; [the section's test plan](./verify-page/the-signed-actions.md#test-plan-vt-17)): items 1 to 9 of check 10 against the vendored signing vectors and the recorded Coin Flip rounds, a case per failure, check 7 reading the signed path, the verdict and V-8's new reason, and the browser rows                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| VT-18 | unit + component    | the audit hardening: check 7's bet against the signed `newRound` (V-12 item 7; `fairness-run-bet.test.ts`, `outcome-payout.test.ts`: a dishonest bet with its payout, another currency, and no signed authorization fail closed), the qualified "matches" (V-6a; `verify-round-qualified.test.ts`, `render-qualified.test.ts`), the EVM read's request options, status, and size cap (`chain-read.test.ts`, `solana-call.test.ts`), the provider origin rule and loopback in `local` only (V-3c; `environment-config-loopback.test.ts`), and the escaping of text from the network (`display-text.test.ts`, `render-qualified.test.ts`, `render-delegation.test.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | VT-10 | unit (source check) | `apps/verify`'s sources never reference `navigator.locks`, `BroadcastChannel`, `localStorage`, `sessionStorage`, `indexedDB`, `caches`, `document.cookie`, `Worker`, `SharedWorker`, or `serviceWorker` (the shared-origin rule), and its `<meta>` policy carries `worker-src 'none'`. Built: `tools/shared-origin.test.ts` scans every non-test source and HTML file of `apps/verify` as text, comments and strings included, for each name as a whole word (`locks`, `cookie`, and `cookieStore` included), with a case per name; the `<meta>` part is checked in `apps/wrapper/src/release-verify.test.ts`, which feeds the page's `index.html` through the release step, and the source HTML itself is checked for no inline script or style and no policy of its own                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
 **The e2e fake of the verify API** joins the fake Play API in the e2e harness: a
@@ -1860,7 +1933,7 @@ invalid one (V-3).
 Decided by the human on 2026-10-29, each the recommended option (asked as OQ-B1
 to OQ-B7; the spec above was written to them). OQ-B8 to OQ-B10 were decided on
 the same day, after the kernel's `round-secret-hash`, `coin-flip-payout`,
-`weighted-draw`, and `book-draw` sets were vendored (se-backend `bc4f4adf`).
+`weighted-draw`, and `book-draw` sets were vendored (the contract's source).
 
 - **OQ-B1. Check 5 for a book round** (`roundSecretHash`, no kernel vector):
   recomputed as plain SHA-256 (V-19). It is the same function on a 32-byte input
@@ -1936,30 +2009,31 @@ the same day, after the kernel's `round-secret-hash`, `coin-flip-payout`,
 ### Decisions (signed actions, #292)
 
 Decided 2026-11-30 (TPO); OQ-SA4 and OQ-SA7 were then settled by the backend the
-same day, in a document text that is now vendored (`a849e7ee`). The rules and
-the backend asks are in
+same day, in a document text that is now vendored (the synced version). The
+rules and the backend asks are in
 [The signed actions](./verify-page/the-signed-actions.md#decisions-2026-11-30).
 
 - **OQ-SA1.** Check 10 ships labelled "completeness not checked" (V-6, V-8, and
   V-13 say so), and the backend was asked to publish the close authorization
-  (answered: vendored at `a849e7ee`, read and kept, not checked yet). Rejected:
-  waiting for it.
+  (answered: vendored at the synced version, read and kept, not checked yet).
+  Rejected: waiting for it.
 - **OQ-SA4 (settled by the backend, corrected).** A path entry is a node id; for
   a pick `path[j]` equals `recomputed.steps[j].node` and the last entry is the
   node picked now; the tile is not in the path but in the text
   `pick row <r> tile <o>` (`r = len(path) − 1`, `o` equal to
   `recomputed.steps[j].option`); the first node is `nodes[0]` and each next node
   is in the previous one's `next`; a `cash_out` path is the survived node ids
-  only; a cancel has no path. The document text is vendored (`a849e7ee`).
+  only; a cancel has no path. The document text is vendored (the synced
+  version).
 - **OQ-SA7 (settled by the backend).** The closing rules are the engine's
   acceptance rules (a cash-out needs a survived pick and a round that is not
   terminal and never has no step left; a losing move, a last pick, and a
   cash-out are final; a cancel is the only action; an expired round has no
   closing action). A violation is a mismatch, but only once the verify API
-  document in `contracts` carries the statement (it does, since `a849e7ee`; item
-  8 of check 10 is "not checked" until it is built). W-23 to W-25 are the
-  shell's signing rules, not the source; `cashout-max-depth` is a `closeRound`
-  signing vector, not an engine sequence.
+  document in `contracts` carries the statement (it does, since the synced
+  version; item 8 of check 10 is "not checked" until it is built). W-23 to W-25
+  are the shell's signing rules, not the source; `cashout-max-depth` is a
+  `closeRound` signing vector, not an engine sequence.
 - **OQ-SA8.** A `canceled` round with no action is "not checked" and ends at
   `actions-not-checked`, not a mismatch (the backend stated that an expired
   round with no action is refunded); a `won` or `lost` round with none is "not

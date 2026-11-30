@@ -1,31 +1,73 @@
 // The checks and small helpers of the request layer (internal).
 
-import type { AbortControllerLike } from "./platform.ts";
+import type {
+  AbortControllerLike,
+  UrlConstructorLike,
+  UrlLike,
+} from "./platform.ts";
 
 const PATH = /^(?:\/[A-Za-z0-9._~\-:@!$&'()*+,;=%]+)+\/?$/u;
-const HTTPS_BASE = /^https:\/\/[^\s/?#@]+(?:\/[^\s?#]*)?$/u;
-const LOOPBACK_HTTP_BASE =
-  /^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?(?:\/[^\s?#]*)?$/u;
+const LOOPBACK_HOSTS: ReadonlySet<string> = new Set([
+  "localhost",
+  "127.0.0.1",
+  "[::1]",
+]);
+/**
+ * A percent-encoded `/` or `\`: never decoded by the parser, read as one by
+ * some servers.
+ */
+const ENCODED_SEPARATOR = /%(?:2f|5c)/iu;
+/** The platform `URL`, which the kit's types do not declare. */
+const parseUrl = (input: string, base?: string): UrlLike => {
+  const { URL } = globalThis as unknown as { readonly URL: UrlConstructorLike };
+  return new URL(input, base);
+};
+
+/** The origin a path is resolved against to see how the URL parser writes it. */
+const PATH_PROBE = "https://probe.invalid";
+
+const BASE_MESSAGE =
+  "the Play API base is an https URL (http only on a loopback host), written as the URL parser writes it, with no credentials, query string, or fragment";
 
 /**
  * Checks the Play API base and returns it without a trailing slash: `https:`,
  * or `http:` on a loopback host only (`localhost`, `127.0.0.1`, `[::1]`); no
- * credentials, query string, or fragment.
+ * credentials, query string, or fragment. The value must already be written the
+ * way the URL parser serializes it (as the Wrapper's configuration reader
+ * demands): a backslash, an encoded dot segment, odd casing, or an encoded host
+ * is refused, never repaired. The path holds no encoded `/` or `\`.
  */
 export const checkBaseUrl = (baseUrl: string): string => {
-  if (!HTTPS_BASE.test(baseUrl) && !LOOPBACK_HTTP_BASE.test(baseUrl)) {
-    throw new TypeError(
-      "the Play API base is an https URL (http only on a loopback host), with no credentials, query string, or fragment",
-    );
+  let url: UrlLike;
+  try {
+    url = parseUrl(baseUrl);
+  } catch {
+    throw new TypeError(BASE_MESSAGE);
+  }
+  const secure =
+    url.protocol === "https:" ||
+    (url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname));
+  const canonical = url.href === baseUrl || url.href === `${baseUrl}/`;
+  // `search` and `hash` are empty for a lone trailing `?` or `#` too, which
+  // `href` keeps, so the text itself must hold neither.
+  const plain =
+    url.username === "" && url.password === "" && !/[?#]/u.test(baseUrl);
+  if (!secure || !canonical || !plain || ENCODED_SEPARATOR.test(url.pathname)) {
+    throw new TypeError(BASE_MESSAGE);
   }
   return baseUrl.replace(/\/+$/u, "");
 };
 
-/** A path is absolute below the base, with no query string or fragment. */
+/**
+ * A path is absolute below the base, with no query string or fragment, written
+ * as the URL parser writes it: no `.` or `..` segment (encoded or not), no
+ * backslash, and no encoded `/` or `\`.
+ */
 export const assertPath = (path: string): void => {
   if (
     !PATH.test(path) ||
-    path.split("/").some(segment => segment === "." || segment === "..")
+    ENCODED_SEPARATOR.test(path) ||
+    parseUrl(path, PATH_PROBE).pathname !== path
   ) {
     throw new TypeError(
       "a Play API path is absolute, with no query string or fragment",

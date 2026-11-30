@@ -14,10 +14,19 @@ import type { KernelCheck } from "./fairness-checks.ts";
 import { kernelFor } from "./kernels.ts";
 import type { RoundEvidence } from "./round-evidence.ts";
 
+/** What a qualified "matches" says is not authenticated by a signed action. */
+export type Unsigned = "pick" | "cancel";
+
 /** What the page concludes from its own checks. */
 export type Verdict =
-  /** Every applicable check passed (V-6). */
-  | { readonly kind: "matches" }
+  /**
+   * Every applicable check passed (V-6). `unsigned` qualifies it (V-6a): the
+   * player's `pick` (a won or lost round's) or `cancel` (a canceled round's) is
+   * not authenticated by a signed action, so the result does not show the
+   * player chose it. Absent when check 10 matched, or a signed cancel was
+   * authenticated.
+   */
+  | { readonly kind: "matches"; readonly unsigned?: Unsigned | undefined }
   /** At least one check failed; the page names each (V-7). */
   | { readonly kind: "mismatch"; readonly failed: readonly CheckId[] }
   /** Only check 6 failed: the chain could not be read well enough (V-7). */
@@ -144,4 +153,36 @@ export const failureVerdict = (
     };
   }
   return unverified.length > 0 ? { kind: "chain-unverified" } : undefined;
+};
+
+/**
+ * Whether check 10 authenticated a signed cancel (V-6a): the round's only
+ * action is a `cancel` that the round's key signed, inside the chain from `T_0`
+ * (items 1 to 4 matched: a mismatch is the failed verdict, never here). A list
+ * over the page's limit, an empty one, or a missing check has none.
+ */
+export const hasSignedCancel = (check: CheckResult | undefined): boolean => {
+  if (check === undefined || check.status === "mismatch") return false;
+  const shown = check.actions;
+  const [only] = shown?.rows ?? [];
+  return (
+    shown?.total === 1 && only?.kind === "cancel" && only.signedBy === "key"
+  );
+};
+
+/**
+ * What a "matches" of an ended round does not authenticate (V-6a): a won or
+ * lost round's pick, and a canceled round's cancel, unless check 10 matched
+ * (the path and the picks are then the signed ones) or, for a canceled round,
+ * it authenticated a signed cancel. Items 5 to 9 of check 10 are not built, so
+ * a pick is never authenticated yet.
+ */
+export const unsignedOf = (
+  evidence: RoundEvidence,
+  checks: readonly CheckResult[],
+): Unsigned | undefined => {
+  const actions = checks.find(c => c.id === 10);
+  if (actions?.status === "matches") return undefined;
+  if (evidence.status !== "canceled") return "pick";
+  return hasSignedCancel(actions) ? undefined : "cancel";
 };

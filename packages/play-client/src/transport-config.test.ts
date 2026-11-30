@@ -37,6 +37,22 @@ describe("the Play API base", () => {
     "http://10.0.0.1/play/v1",
     "https://user:secret@se.example.test/play/v1",
     "HTTPS://se.example.test",
+    // Not written the way the URL parser writes it, or a path that climbs.
+    "https://se.example.test\\.attacker.example/play/v1",
+    "https://se.example.test/play\\v1",
+    "https://se.example.test/play/%2e%2e/v1",
+    "https://se.example.test/play/%2E./v1",
+    "https://se.example.test/play/../v1",
+    "https://se.example.test/play/./v1",
+    "https://se.example.test/play%2Fv1",
+    "https://se.example.test/play%5cv1",
+    "https://se%2eexample.test/play/v1",
+    "https://se.example.test:443/play/v1",
+    "https://se.example.test/play/v1?",
+    "https://se.example.test/play/v1#",
+    "http://localhost\\.example.test/play/v1",
+    "https://",
+    "",
   ])("refuses %s", baseUrl => {
     expect(() => createTransport({ ...base(), baseUrl })).toThrow(TypeError);
   });

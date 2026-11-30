@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ChainReadDeps } from "./chain-read.ts";
+import { MAX_RPC_BODY_BYTES } from "./rpc-body.ts";
 import { solanaCall } from "./solana-call.ts";
 
 const URL_A = "https://sol-a.example/";
@@ -23,10 +24,9 @@ const answering = (status: number, body: unknown) => {
   const deps: ChainReadDeps = {
     fetch: ((input: string | URL | Request, init?: RequestInit) => {
       sent.push({ url: String(input), init });
-      return Promise.resolve({
-        status,
-        json: () => Promise.resolve(body),
-      } as Response);
+      return Promise.resolve(
+        new Response(status === 204 ? null : JSON.stringify(body), { status }),
+      );
     }) as typeof fetch,
     clock: idleClock,
   };
@@ -36,10 +36,11 @@ const answering = (status: number, body: unknown) => {
 /** A fetch that throws, as the platform's does, when called with a `this`. */
 const unboundOnly = function (this: unknown) {
   if (this !== undefined) throw new TypeError("Illegal invocation");
-  return Promise.resolve({
-    status: 200,
-    json: () => Promise.resolve({ jsonrpc: "2.0", id: 1, result: 7 }),
-  } as Response);
+  return Promise.resolve(
+    new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: 7 }), {
+      status: 200,
+    }),
+  );
 } as typeof fetch;
 
 const call = (deps: ChainReadDeps) =>
@@ -112,6 +113,27 @@ describe("solanaCall", () => {
   ])("is no answer for a body with %s", async (_name, body) => {
     const { deps } = answering(200, body);
     expect(await call(deps)).toEqual({ kind: "none" });
+  });
+
+  it("is no answer for a body past the size cap, declared or streamed", async () => {
+    const big = {
+      jsonrpc: "2.0",
+      id: 1,
+      result: "x".repeat(MAX_RPC_BODY_BYTES),
+    };
+    const { deps } = answering(200, big);
+    expect(await call(deps)).toEqual({ kind: "none" });
+    const declared: ChainReadDeps = {
+      fetch: (() =>
+        Promise.resolve(
+          new Response('{"jsonrpc":"2.0","id":1,"result":7}', {
+            status: 200,
+            headers: { "content-length": String(MAX_RPC_BODY_BYTES + 1) },
+          }),
+        )) as typeof fetch,
+      clock: idleClock,
+    };
+    expect(await call(declared)).toEqual({ kind: "none" });
   });
 
   it("is no answer when the fetch fails, as on a redirect", async () => {

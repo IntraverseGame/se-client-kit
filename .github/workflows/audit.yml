@@ -25,4 +25,5 @@ jobs:
       - uses: ./.github/actions/setup
       # Stricter than the CI job on purpose: reports every severity, so a low or
       # moderate advisory is visible weekly without blocking pull requests.
-      - run: pnpm audit --prod
+      # Every dependency, development ones too (as the CI job).
+      - run: pnpm audit

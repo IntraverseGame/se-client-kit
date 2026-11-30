@@ -58,26 +58,25 @@ Part of the [Wrapper spec](../wrapper.md), section
   2026-10-28; [Book playback](./book-playback.md)): `["steps", "playback"]`, as
   the Wrapper renders a book round; the declaration is still not sent (below).
   - **The carrier** (decided 2026-10-18, RFC-001 Q9, agreed by the backend's
-    TPO; specified in the backend's documentation at commit b6e1e48). The
-    declaration is the backend's Snapshot negotiation, never the operator
-    handshake (`se.operator/1` carries no capability): an optional
-    `capabilities` object on the `sessions:redeem` request body, beside
-    `launchCode`, declared once per session. It is specified, not built. The
-    redeem request body is a closed object today, and the vendored Play API
-    document (`play/v1`, b27afc5, the same as at b6e1e48) does not list the
-    field, so a client that sent it would be refused. The kit sends nothing
+    TPO; specified in the backend's documentation). The declaration is the
+    backend's Snapshot negotiation, never the operator handshake
+    (`se.operator/1` carries no capability): an optional `capabilities` object
+    on the `sessions:redeem` request body, beside `launchCode`, declared once
+    per session. It is specified, not built. The redeem request body is a closed
+    object today, and the vendored Play API document (`play/v1`) does not list
+    the field, so a client that sent it would be refused. The kit sends nothing
     until the vendored Play API document defines the field. The backend adds it
     with the first Snapshot variant (a new `RoundStatus`, or `se.snapshot/2`),
     with no date.
   - **The statuses `se.snapshot/1` defines need no declaration**: a session that
     declares nothing gets `/1` with all of them. Only a status added later waits
-    for a declaration (b6e1e48).
+    for a declaration.
   - **Until then the Wrapper fails closed.** A status outside the schema fails
     validation (W-28), and a presentation the Wrapper does not render
     (`playback`) is valid but never forwarded to the game. Decided (#146,
     2026-10-28): a `playback` Snapshot is rendered and forwarded by W-50 to W-56
     and RFC-003.
-  <!-- TODO(Play API, #69): deferred to #69 (owner: backend; the issue is closed as deferred and reopened when the field ships). Vendor the Play API document once it carries the optional `capabilities` object of the `sessions:redeem` request (specified at b6e1e48, not built), then send W-30's declaration in it. Reason: the field is specified but not built and not scheduled. -->
+  <!-- TODO(Play API, #69): deferred to #69 (owner: backend; the issue is closed as deferred and reopened when the field ships). Vendor the Play API document once it carries the optional `capabilities` object of the `sessions:redeem` request (specified at the backend's documentation, not built), then send W-30's declaration in it. Reason: the field is specified but not built and not scheduled. -->
 - **W-31.** Statuses. The Wrapper MUST handle each as follows:
 
   | `status`                                   | The Wrapper shows                                                                                                                                                                                                                                                                                                           | Input                                                                      |
@@ -96,13 +95,13 @@ Part of the [Wrapper spec](../wrapper.md), section
   `ended`, W-33) shows its result, the round id, and the verify link with the
   next bet beside them: the bet stepper and the start control of the `idle` row,
   drawn from that Snapshot's own `bet` (`suggestedBets`, `defaultBet`, `minBet`,
-  `maxBet`, the balance). There is no separate "new round" step: since
-  se-backend `726f0a2` the Snapshot read keeps answering the ended round until
-  the next `rounds:start`, so the next bet is offered from it, never from an
-  `idle` read the Wrapper waits for and never from a mode of the UI's own. The
-  result stays until the player starts (W-40). Focus follows W-46: the result
-  heading takes it when the player's own action ended the round, and the bet
-  stepper and the start control follow it in the tab order.
+  `maxBet`, the balance). There is no separate "new round" step: since the
+  contract's source the Snapshot read keeps answering the ended round until the
+  next `rounds:start`, so the next bet is offered from it, never from an `idle`
+  read the Wrapper waits for and never from a mode of the UI's own. The result
+  stays until the player starts (W-40). Focus follows W-46: the result heading
+  takes it when the player's own action ended the round, and the bet stepper and
+  the start control follow it in the tab order.
 
   **The bet stepper** (RFC-005 section 2; it replaces the row of bet chips). A
   minus control, the bet field, a plus control, and MIN and MAX beside them
@@ -127,7 +126,7 @@ Part of the [Wrapper spec](../wrapper.md), section
   autoplay (W-61), the stepper is disabled. With no affordable option the lowest
   shows, disabled, and the start control cannot be pressed.
 
-  **The payout.** Since se-backend `f8cc92b`, `se.snapshot/1` carries `payout`,
+  **The payout.** Since the contract's source, `se.snapshot/1` carries `payout`,
   an `Amount` the server computes that says what the finished round credits the
   player: the schema allows it on `won` and `lost` only, `0` included, and
   forbids it on every other status. The Wrapper shows it beside the result as
@@ -251,7 +250,7 @@ Part of the [Wrapper spec](../wrapper.md), section
 - **W-32.** `won` is final. The Wrapper MUST NOT show or wait for the operator
   credit. The balance it shows is the Snapshot's `bet.balance.formatted`. The
   Snapshot read gets the round and `bet.balance` separately (the Play API
-  document since se-backend `b47b286`), so a read's `bet.balance` may be newer
+  document since the contract's source), so a read's `bet.balance` may be newer
   than its round, and the next read shows both as they are; the Wrapper shows
   each read's balance as it comes and computes none. Every read carries a new
   `version`, never an earlier read's (the backend, 2026-10-19), so a read with a
@@ -259,13 +258,13 @@ Part of the [Wrapper spec](../wrapper.md), section
 - **W-33.** `closeReason: "expired"` is shown next to the status and is not a
   status. A `canceled` Snapshot is final, with or without `closeReason`, also
   when it answers the shell's own cancel or settles it (W-25, the Snapshot
-  contract `se.snapshot/1` as vendored from b27afc5); with
-  `closeReason: "expired"` the time limit had closed the round first, and it is
-  shown as the round's result with no error. After the shell's own cancel, the
-  Wrapper shows the cancel state (W-25), which the session gives with every read
-  of the round (`RoundState.cancel`); a read from elsewhere never reaches the UI
-  while the cancel is `in-flight`, `settling`, or `check-later` (the session
-  gives the round's own latest Snapshot instead):
+  contract `se.snapshot/1` as vendored); with `closeReason: "expired"` the time
+  limit had closed the round first, and it is shown as the round's result with
+  no error. After the shell's own cancel, the Wrapper shows the cancel state
+  (W-25), which the session gives with every read of the round
+  (`RoundState.cancel`); a read from elsewhere never reaches the UI while the
+  cancel is `in-flight`, `settling`, or `check-later` (the session gives the
+  round's own latest Snapshot instead):
   - `in-flight` and `settling`: the round as it was before the cancel (for the
     required cancel, "this round failed verification", W-26), with inputs
     disabled while a `resolving` read shows it, and no result, no "your bet was
@@ -285,24 +284,25 @@ Part of the [Wrapper spec](../wrapper.md), section
     round; the read also gives the game the current Snapshot, so it no longer
     shows the round as live. If that read gets no response, a typed error, or a
     rejected answer, it is dropped: the balance of the round's last Snapshot
-    stays, with no error state (decided by human review, 2026-10-18). Since
-    `726f0a2` a read after the cancel shows the round's real result (`canceled`,
-    `won`, or `lost`, the cancel `sent`), so `ended` comes only from an `idle`
-    read, which never follows `active` (W-25): a defensive fallback;
+    stays, with no error state (decided by human review, 2026-10-18). Since the
+    synced version a read after the cancel shows the round's real result
+    (`canceled`, `won`, or `lost`, the cancel `sent`), so `ended` comes only
+    from an `idle` read, which never follows `active` (W-25): a defensive
+    fallback;
   - `not-taken`: "this round failed verification" (W-26), the round open until
     its expiry rule closes it, whether the answer or a read showed `active`;
   - `sent` with `canceled`: "round canceled" with "this round failed
     verification and was canceled" (W-26) in place of "your bet was returned".
     When the time limit had closed the round before the cancel arrived
-    (`closeReason: "expired"`, the cancel never honored; se-backend `b47b286`),
+    (`closeReason: "expired"`, the cancel never honored; the contract's source),
     it reads "this round failed verification" instead, followed by "the time
     limit ended this round", never "and was canceled";
   - `sent` with `won` or `lost` (a round that closed by play although the shell
-    had sent the required cancel, which was never honored; se-backend
-    `b47b286`): the result, with "this round failed verification; it closed
-    before the cancel arrived", the round id and the verify link (W-39), and the
-    next bet beside it (W-31). A result with no cancel of the shell's gets no
-    such line. (Both decided in human review, 2026-10-19.)
+    had sent the required cancel, which was never honored; the contract's
+    source): the result, with "this round failed verification; it closed before
+    the cancel arrived", the round id and the verify link (W-39), and the next
+    bet beside it (W-31). A result with no cancel of the shell's gets no such
+    line. (Both decided in human review, 2026-10-19.)
 
   The cancel states are placed by [W-57](./the-single-screen.md)'s table
   (RFC-004, decided 2026-10-30): "this round failed verification" is the stage's

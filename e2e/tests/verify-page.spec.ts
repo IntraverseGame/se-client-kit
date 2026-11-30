@@ -93,6 +93,10 @@ test.describe("the verify page (VT-5)", () => {
     await page.getByLabel("Round id").fill(VERIFY_ROUND_ID);
     await page.getByRole("button", { name: "Verify", exact: true }).click();
     await expect(heading(page, TEXT.matches)).toBeVisible();
+    // The fixture round is canceled and holds no signed cancel (V-6a).
+    await expect(heading(page, TEXT.matches)).toHaveText(
+      `${TEXT.matches}, but its cancellation is not authenticated`,
+    );
     expect(page.url()).toBe(verifyUrl(VERIFY_ROUND_ID));
     await expect(checkHeading(page, CHECK[6])).toContainText("matches");
     expect(fakeVerifyApi.reads()).toEqual([

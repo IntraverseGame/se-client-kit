@@ -35,6 +35,14 @@ const missingReveals = (id: CheckId): CheckResult =>
     { note: "A reveal is missing." },
   );
 
+/** The bet the signed `newRound` carries, when the round has one. */
+const authorizedBetOf = (evidence: RoundEvidence) => {
+  const signed = evidence.createRoundAuth?.newRound;
+  return signed === undefined
+    ? undefined
+    : { value: signed.betAmount, currency: signed.currency };
+};
+
 /**
  * The longest played path check 7 derives: each step costs up to 24 hashes, so
  * the cap keeps an untrusted body from stalling the page. The verify API
@@ -106,6 +114,7 @@ export const recomputeFairness = async (
         ? {
             selectedIndex: step?.selectedIndex,
             bet: evidence.bet,
+            authorizedBet: authorizedBetOf(evidence),
             payoutTerms: evidence.payoutTerms,
             payout: evidence.payout?.formatted,
           }

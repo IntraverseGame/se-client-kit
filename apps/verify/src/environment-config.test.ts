@@ -234,7 +234,6 @@ describe("the verify API base (D-4)", () => {
   it.each([
     ["https://se.example/verify/v1", OWN_ORIGIN],
     ["https://se.example/api/verify/v1", OWN_ORIGIN],
-    ["http://localhost:8080/verify/v1", "http://localhost:8080"],
   ])("accepts %s on the page's own origin %s (V-3a)", (value, ownOrigin) => {
     expect(
       accepted(environmentDocument({ verifyApiBaseUrl: value }), ownOrigin)

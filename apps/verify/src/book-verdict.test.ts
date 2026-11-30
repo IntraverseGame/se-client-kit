@@ -53,7 +53,7 @@ describe("the verdicts of a book round (V-20)", () => {
     );
     expect(checkOf(report, 8).status).toBe("not-applicable");
     expect(checkOf(report, 5).status).toBe("matches");
-    expect(report.verdict).toEqual({ kind: "matches" });
+    expect(report.verdict).toEqual({ kind: "matches", unsigned: "cancel" });
   });
 
   it("a canceled round without reveals shows checks 5 and 7 as not checked, at V-6", async () => {
@@ -65,7 +65,7 @@ describe("the verdicts of a book round (V-20)", () => {
     );
     expect(checkOf(report, 5).status).toBe("not-checked");
     expect(checkOf(report, 7).status).toBe("not-checked");
-    expect(report.verdict).toEqual({ kind: "matches" });
+    expect(report.verdict).toEqual({ kind: "matches", unsigned: "cancel" });
   });
 
   it.each(["idle", "starting", "active", "resolving"])(

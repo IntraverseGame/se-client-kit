@@ -3,8 +3,8 @@
 "@intraverse/se-client-play-client": patch
 ---
 
-Sync the Play API document `/play/v1` (from se-backend `b47b286`, then
-`65504f5`): the cancel's description now says that
+Sync the Play API document `/play/v1` (from the contract's source, in two
+steps): the cancel's description now says that
 when the engine had already closed the round before the cancel arrived (a final
 move whose answer was lost, or the time limit), the round ends as the engine
 closed it and the cancel is never honored. The answer is the round's Snapshot

@@ -58,7 +58,23 @@ under the registry the signature check selected, to the round's action key; and
 authenticated and 100 rows are listed. The page says the round's key signed
 them, never that the player did, and not that the list is complete. Items 5 to 9
 are not built, so check 10 reads "not checked" while items 1 to 4 match and does
-not change a round's verdict; a mismatch of items 1 to 4 does (a mismatch).
+not by itself make a round "not recomputable"; a mismatch of items 1 to 4 makes
+the round a mismatch.
+
+**A "matches" says what it did not authenticate.** Because the played path is
+not yet derived from the signed actions, a won or lost round that matches is
+headed "This round matches its evidence, but the player's pick is not
+authenticated": the pick is the verify API's replay, not checked against the
+signed actions. A canceled round reads the plain "matches" only when the round's
+key signed a cancel, as its only action, that the page authenticated; otherwise
+(including every canceled book round) it is headed "This round matches its
+evidence, but its cancellation is not authenticated". The payout of a Coin Flip
+round is computed from the bet the backend signed in `newRound`, and the bet the
+verify API reports must equal it (amount and currency), or check 7 fails.
+
+Text the verify API supplies (a notice, a signed action's text, a mode, a
+check's detail) is shown with control and bidirectional characters written as
+`[U+XXXX]`.
 
 ## What it recomputes
 
@@ -105,7 +121,10 @@ And, for a round of one step with two options only:
   the round's status (`won` or `lost`). For `won` and `lost`, the payout follows
   from that outcome: 0 for a loss, and for a win the payout the kernel gives
   from the game's terms (its house edge and multiplier cap) and the bet,
-  computed in whole base units; it must equal the round's payout.
+  computed in whole base units; it must equal the round's payout. The bet is the
+  one the backend signed in the round's creation (its amount and currency): the
+  bet the verification service reports must equal it, or the check fails and no
+  payout is derived from the reported bet.
 
 A round of another shape, a book round aside, is reported as not recomputable
 once it has ended and no check failed: "This round's payout and status were not

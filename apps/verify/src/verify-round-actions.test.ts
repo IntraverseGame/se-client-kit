@@ -83,7 +83,8 @@ describe("check 10 in a round's run (V-23)", () => {
   it("a round with no action still matches today", async () => {
     const report = await run(await roundWith("canceled"));
     expect(check10(report)?.status).toBe("not-checked");
-    expect(report.verdict).toEqual({ kind: "matches" });
+    // No signed cancel authenticates it: matches, but not as the player's.
+    expect(report.verdict).toEqual({ kind: "matches", unsigned: "cancel" });
   });
 
   it("a bad signature makes the round V-7's, naming check 10", async () => {

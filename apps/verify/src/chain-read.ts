@@ -5,6 +5,7 @@
 // calls, no credential, no storage. Fetch and the clock are injected.
 
 import type { Hash32 } from "./hex.ts";
+import { readCappedJson } from "./rpc-body.ts";
 
 /** One configured endpoint: its provider's name and URL (`rpcEndpoints`). */
 export type RpcEndpoint = {
@@ -98,10 +99,12 @@ export const throwIfAborted = (signal: AbortSignal | undefined): void => {
 };
 
 /**
- * One JSON-RPC call; `undefined` for any failure: it is no answer. The caller's
- * `signal` is different: when it aborts, the request ends and the call throws
- * an `AbortError`, never `undefined`, so an abort is not mistaken for a silent
- * endpoint. The per-call timeout stays "no answer".
+ * One JSON-RPC call, sent as the Solana read's are (no credentials, no cache,
+ * no referrer, no redirect); `undefined` for any failure, a status other than
+ * 200, a redirect, or a body past the cap included: it is no answer. The
+ * caller's `signal` is different: when it aborts, the request ends and the call
+ * throws an `AbortError`, never `undefined`, so an abort is not mistaken for a
+ * silent endpoint. The per-call timeout stays "no answer".
  */
 const call = async (
   deps: ChainReadDeps,
@@ -130,8 +133,12 @@ const call = async (
       signal: controller.signal,
       credentials: "omit",
       cache: "no-store",
+      referrerPolicy: "no-referrer",
+      redirect: "error",
     });
-    const body: Json = response.ok ? await response.json() : undefined;
+    // Only an HTTP 200 is an answer, and its body is read up to a cap.
+    const body: Json =
+      response.status === 200 ? await readCappedJson(response) : undefined;
     result =
       isRecord(body) && body["error"] === undefined
         ? body["result"]

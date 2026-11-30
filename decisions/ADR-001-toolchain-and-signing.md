@@ -272,7 +272,7 @@ from here). This ADR records the kit's own technical decisions.
 9. **The Wrapper bundle** is released with an integrity manifest and an
    attestation. A deploy job on the SuperEngine side pulls a released version by
    digest, verifies it, and serves it from the SuperEngine origin. Hosting and
-   the deploy credentials are an open item for the infrastructure owner; this
+   the deploy credentials are an open item for the hosting maintainers; this
    repository holds no deploy credential. **Superseded by
    [ADR-008](./ADR-008-pages-deploy-with-wrangler.md) (2026-10-27):** this
    repository's CI deploys the Wrapper to Cloudflare Pages from `main`, with the
@@ -346,9 +346,9 @@ from here). This ADR records the kit's own technical decisions.
   a fake Play API in this repository's CI.
 - **Open items** (each with a `TODO` marker in the specs): the license, MIT
   today, confirmed in review (the TPO); the npm publishing credential form (the
-  infrastructure owner); hosting and deploy of the released Wrapper (the
-  infrastructure owner; decided by ADR-008, the push to Cloudflare Pages); where
-  the backend later publishes its contracts (a later step, not a blocker).
+  hosting maintainers); hosting and deploy of the released Wrapper (the hosting
+  maintainers; decided by ADR-008, the push to Cloudflare Pages); where the
+  backend later publishes its contracts (a later step, not a blocker).
 - **Accepted as proposals (TPO, 2026-10-15):** the hand-written Snapshot
   validator instead of `ajv` (decision 6); `@axe-core/playwright` and
   `openapi-typescript` as development dependencies; GitHub Actions pinned by

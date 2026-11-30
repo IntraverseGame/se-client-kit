@@ -146,7 +146,8 @@ try {
 - It never interprets a Snapshot it returns. It reads only the fields of a
   redeem or refresh answer the shell needs, and drops any other.
 - The base (`playApiBaseUrl`) ends with `/play/v1`; the operations' paths are
-  below it.
+  below it. Both are read as the URL parser writes them: a backslash, a dot
+  segment (literal or encoded), or an encoded `/` or `\` is refused.
 - An error carries the method, the path, the status, and the `requestId` of a
   request, never its headers or its body. No query string or fragment is sent,
   and a secret must never be placed in a path: error messages carry the path.

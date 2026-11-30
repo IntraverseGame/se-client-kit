@@ -75,10 +75,12 @@ const COMMITMENTS: CommitmentEvidence = {
 const pays = vector("coin-flip-payout", "coin-flip-payout/b1000000");
 const terms = pays.input["terms"] as Record<string, unknown>;
 const EUR = { decimals: 2, currency: "EUR" };
+const BET = BigInt(field(pays.input, "bet", pays.id));
 
 const COIN: CoinFlipEvidence = {
   selectedIndex: WINNING_PICK,
-  bet: { value: BigInt(field(pays.input, "bet", pays.id)), ...EUR },
+  bet: { value: BET, ...EUR },
+  authorizedBet: { value: BET, currency: "EUR" },
   payoutTerms: {
     houseEdgeWad: String(terms["houseEdgeWad"]),
     maxMultiplierMilli: Number(terms["maxMultiplierMilli"]),
@@ -160,12 +162,9 @@ describe("check 7: seed and outcome", () => {
       matches: true,
       values: { seed: SEED, "step 1 losers": String(LOSING) },
     });
-    expect(compared(won)).toEqual([
-      "seed",
-      "step 1 losers",
-      "status",
-      "payout",
-    ]);
+    expect(compared(won).join()).toBe(
+      "seed,step 1 losers,status,bet amount,bet currency,payout",
+    );
     const lost = await checkSeedAndOutcome(
       1,
       coinOf({ selectedIndex: LOSING, payout: "0 EUR" }, { status: "lost" }),

@@ -5,6 +5,7 @@
 // value is text, never markup. The comparisons are the check's own.
 
 import type { ActionRowShown, ActionsShown } from "./check-result.ts";
+import { visibleText } from "./display-text.ts";
 import type { Child } from "./dom.ts";
 import { MESSAGES as M } from "./messages.ts";
 import { iconOf, type Parts, paragraph, rows } from "./view-parts.ts";
@@ -41,7 +42,7 @@ export const actionsPart = (
         shown.rows.map(a =>
           p.el("li", {}, [
             `${String(a.sequence)}. ${a.kind}: `,
-            p.el("code", { class: "vp-mono" }, [a.text]),
+            p.el("code", { class: "vp-mono" }, [visibleText(a.text)]),
             `, ${signer(a, shown.key)}`,
           ]),
         ),

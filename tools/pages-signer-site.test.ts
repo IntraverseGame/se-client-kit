@@ -68,6 +68,7 @@ describe("the configuration jobs' signing page inputs", () => {
       // Folded by the formatter: the key, then its value.
       "PAGES_ACCEPT_PENDING_NOTICES:",
       "${{ secrets.PAGES_ACCEPT_PENDING_NOTICES }}",
+      "PAGES_CONFIG_KEY: ${{ secrets.PAGES_CONFIG_KEY }}",
     ]);
     expect(env.join("\n")).not.toContain("CLOUDFLARE");
     expect(stepEnv("config-prod", CONFIG, prod)).toEqual(env);
@@ -98,13 +99,17 @@ describe("the configuration jobs' signing page inputs", () => {
       const upload = text.indexOf(
         "if: steps.config.outputs.signer-config-digest != ''",
       );
-      expect(text[upload + 2]).toBe(
-        "path: ${{ runner.temp }}/pages-config/signer-environment-config.json",
-      );
+      // Folded by the formatter: the key, then its value.
+      expect(text.slice(upload + 2, upload + 4)).toEqual([
+        "path:",
+        "${{ runner.temp }}/pages-config/signer-environment-config.json.enc",
+      ]);
       const download = text.indexOf(
         `if: needs.${config}.outputs.signer-config-digest != ''`,
       );
-      expect(text[download + 2]).toBe("name: signer-environment-config.json");
+      expect(text[download + 2]).toBe(
+        "name: signer-environment-config.json.enc",
+      );
     }
   });
 });
@@ -131,6 +136,8 @@ const SIGNER_ORIGIN = "https://signer.example.test";
 
 type RunnerTempOptions = {
   readonly signerDir?: boolean;
+  /** Whether the step before decrypted the signing page's document. */
+  readonly decrypted?: boolean;
   /** The Wrapper site's configuration document, as text. */
   readonly wrapperDocument?: string;
 };
@@ -151,7 +158,9 @@ const runnerTemp = (options: RunnerTempOptions = {}) => {
     write(join(temp, "sites", "wrapper", "signer", "index.html"), "signer\n");
     write(join(temp, "sites", "wrapper", "signer", "assets", "a.js"), "js\n");
   }
-  write(join(temp, "download", "signer-environment-config.json"), DOCUMENT);
+  if (options.decrypted !== false) {
+    write(join(temp, "download", "signer-environment-config.json"), DOCUMENT);
+  }
   return temp;
 };
 
@@ -205,16 +214,10 @@ describe("the signing page's layout", () => {
 
   it.each([
     [
-      "a document that is not its job's",
-      {},
-      digestOf("other"),
-      "::error::The downloaded signer-environment-config.json is not the one its job made.",
-    ],
-    [
-      "a malformed digest",
-      {},
-      "sha256:xyz",
-      "::error::No digest for signer-environment-config.json.",
+      "a signing page document that was not decrypted",
+      { decrypted: false },
+      digestOf(DOCUMENT),
+      "::error::The signing page's configuration document was not decrypted.",
     ],
     [
       "an artifact without signer/index.html",

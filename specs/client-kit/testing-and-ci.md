@@ -22,8 +22,8 @@ bundle, its manifest, a size budget, a check that the same bundle is what e2e
 runs and what is released (no test or per-environment build), and a check that
 no vector reaches any bundle or release output); `e2e-fake` (Playwright against
 the in-repo fake Play API, which answers from the contract's vectors, one job
-per browser project: Chromium, Firefox, and WebKit); `audit`
-(`pnpm audit --prod`, failing on high and critical advisories only);
+per browser project: Chromium, Firefox, and WebKit); `audit` (`pnpm audit`,
+every dependency, failing on high and critical advisories only);
 `dependency-review` (pull requests only); `release-dry-run` (the release dry
 run: changesets applied on a scratch copy, the five tarballs packed and checked
 and imported as a consumer would, the Wrapper artifact built twice with one
@@ -891,21 +891,21 @@ backend repository.
   that implemented RFC-002; the pin is now a commit at or after the pull request
   that anchored the spec selection to the tests directory, the merge commit
   `0693bc7961318b500a2fed91f09021128a24b35c` (the runbook records it).
-- **The first real run** (the backend's, at kit commit `9c305bbd`, against its
-  preview stack) passed T-10, T-11, and T-12 and the preview-guard specs in 19.1
-  s in all, each preview spec in 1.3 to 1.6 s. One failure came from the
-  checkout path, which had a `preview` directory in it: Playwright matches a
-  string `testMatch` or `testIgnore` against the file's absolute path, so
-  `preview/**` selected every spec for the preview project (and would have
-  ignored every spec in the fake ones). The project's `testMatch` and the fake
-  projects' `testIgnore` are now one regular expression anchored to the tests
-  directory's absolute path, and `tools/e2e-preview-checkout-path.test.ts` runs
-  Playwright's listing in a copy whose path has a `preview` directory to show
-  the selection is the same wherever the repository is checked out.
-- **The run at the pin** (the backend's, on 2026-10-26, at kit commit
-  `0693bc79`, against a freshly started preview stack, outside the backend's CI
-  job) selected exactly T-10, T-11, and T-12, and all three passed in about 1.5
-  s. The backend's job has not run the mode in CI yet.
+- **The first real run** (the backend's, against its preview stack) passed T-10,
+  T-11, and T-12 and the preview-guard specs in 19.1 s in all, each preview spec
+  in 1.3 to 1.6 s. One failure came from the checkout path, which had a
+  `preview` directory in it: Playwright matches a string `testMatch` or
+  `testIgnore` against the file's absolute path, so `preview/**` selected every
+  spec for the preview project (and would have ignored every spec in the fake
+  ones). The project's `testMatch` and the fake projects' `testIgnore` are now
+  one regular expression anchored to the tests directory's absolute path, and
+  `tools/e2e-preview-checkout-path.test.ts` runs Playwright's listing in a copy
+  whose path has a `preview` directory to show the selection is the same
+  wherever the repository is checked out.
+- **The run at the pin** (the backend's, against a freshly started preview
+  stack, outside the backend's CI job) selected exactly T-10, T-11, and T-12,
+  and all three passed in about 1.5 s. The backend's job has not run the mode in
+  CI yet.
 - **The numbers**, set from the first run with headroom for a cold stack: the
   per-test timeout is 2 minutes, the run timeout 15 minutes, the launch hook's
   15 s, and the wait for one step of a round 30 s; each is one constant

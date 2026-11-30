@@ -210,12 +210,12 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
   leaves a margin of about 35 s. No contract change. Both are the Wrapper's
   default, configurable timeouts (the 10 s is provisional), and the 60 s holds
   only while they stay at or below those defaults: if they are raised, the
-  launch code's lifetime must be raised too (b6e1e48). So the backend MUST be
-  told first whenever either is raised, whether by a change of the Wrapper's
-  default or by an environment's configuration (the backend's TPO, 2026-10-18).
-  A configuration document that stays unreachable can still outlast the code;
-  the redeem is then refused and the Wrapper shows the session-ended state with
-  the relaunch instruction (W-2).
+  launch code's lifetime must be raised too. So the backend MUST be told first
+  whenever either is raised, whether by a change of the Wrapper's default or by
+  an environment's configuration (the backend's TPO, 2026-10-18). A
+  configuration document that stays unreachable can still outlast the code; the
+  redeem is then refused and the Wrapper shows the session-ended state with the
+  relaunch instruction (W-2).
 
   **A missing or invalid handshake.** Every message that fails a check (source,
   origin, schema) is ignored and the timer keeps running; nothing is ever posted
@@ -459,10 +459,10 @@ handshake (W-49c).
 - **Any listed origin may frame any launch.** The Wrapper does not bind a
   session to the operator origin that launched it. Decided "not now" on
   2026-10-18 (RFC-001 Q11, confirmed by the backend's TPO, and recorded in the
-  backend's documentation at b6e1e48): there is no operator-origin binding in
-  the first release; a later contract change may serve the session's operator
-  origin on `sessions:redeem`. The single-use launch code, which only the
-  launching operator receives, is the guard.
+  backend's documentation): there is no operator-origin binding in the first
+  release; a later contract change may serve the session's operator origin on
+  `sessions:redeem`. The single-use launch code, which only the launching
+  operator receives, is the guard.
 - **Spoofing from the game.** A game message has the game frame as its source
   and D as its origin: dispatch routes it to the controller bridge only, and D
   is never on `operatorOrigins`. The game can post to the operator page

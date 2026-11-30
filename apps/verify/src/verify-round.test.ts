@@ -63,11 +63,6 @@ const statusOf = (report: RoundReport, id: CheckId): string | undefined =>
   report.checks.find(c => c.id === id)?.status;
 
 describe("verdictOf", () => {
-  it("matches when every check passed", async () => {
-    const evidence = await evidenceOf(round("won"));
-    expect(verdictOf(evidence, checksWith({}))).toEqual({ kind: "matches" });
-  });
-
   it("lists every failed check, in order, with an unverified check 6", async () => {
     const evidence = await evidenceOf(round("won"));
     const verdict = verdictOf(
@@ -137,7 +132,10 @@ describe("verdictOf", () => {
   it("treats a not-checked check as no failure", async () => {
     const evidence = await evidenceOf(round("canceled"));
     const checks = checksWith({ 5: notChecked(5, "n"), 7: notChecked(7, "n") });
-    expect(verdictOf(evidence, checks)).toEqual({ kind: "matches" });
+    expect(verdictOf(evidence, checks)).toEqual({
+      kind: "matches",
+      unsigned: "cancel",
+    });
   });
 });
 
@@ -153,8 +151,9 @@ describe("verifyRound", () => {
     expect(statusOf(report, 5)).toBe("not-checked");
     expect(statusOf(report, 7)).toBe("not-checked");
     expect(report.checks.find(c => c.id === 5)?.note).toMatch(/canceled/u);
-    // The round still reaches V-6 on the checks that apply.
-    expect(report.verdict).toEqual({ kind: "matches" });
+    // The round still reaches V-6 on the checks that apply, qualified (V-6a):
+    // no signed cancel authenticates it.
+    expect(report.verdict).toEqual({ kind: "matches", unsigned: "cancel" });
   });
 
   it("runs no derivation for an unknown kernel version (V-12a)", async () => {

@@ -230,7 +230,7 @@ export const solanaFake = (
         if (reply === "hang") return;
         const status = "status" in reply ? reply.status : 200;
         const json = bodyOf(reply);
-        resolve({ status, json: () => Promise.resolve(json) } as Response);
+        resolve(new Response(JSON.stringify(json), { status }));
       };
       if (after === undefined) send();
       else clock.setTimeout(send, after);

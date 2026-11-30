@@ -118,6 +118,7 @@ type Issues = ConfigIssue[];
 
 const readEndpoints = (
   value: unknown,
+  local: boolean,
   issues: Issues,
 ): Map<string, readonly RpcEndpoint[]> | undefined => {
   if (!isRecord(value) || Object.keys(value).length === 0) {
@@ -131,7 +132,9 @@ const readEndpoints = (
       issues.push({ code: "invalid-endpoints", field });
       continue;
     }
-    const endpoints = (list as readonly unknown[]).map(e => readEndpoint(e));
+    const endpoints = (list as readonly unknown[]).map(e =>
+      readEndpoint(e, local),
+    );
     if (endpoints.some(e => e === undefined)) {
       issues.push({ code: "invalid-endpoints", field });
       continue;
@@ -199,7 +202,11 @@ export const validateEnvironmentConfig = (
     })),
   );
   const quorum = readQuorum(own(fields, "minRpcQuorum"), environment, issues);
-  const endpoints = readEndpoints(own(fields, "rpcEndpoints"), issues);
+  const endpoints = readEndpoints(
+    own(fields, "rpcEndpoints"),
+    environment === "local",
+    issues,
+  );
   const pinned = readSources(
     fields,
     endpoints ?? new Map(),
@@ -214,12 +221,18 @@ export const validateEnvironmentConfig = (
       });
     }
   }
-  if (readApiBase(own(fields, "playApiBaseUrl"), "/play/v1") === undefined) {
+  // Loopback `http:` is read in a `local` document only, as the Wrapper does.
+  const local = environment === "local";
+  if (
+    readApiBase(own(fields, "playApiBaseUrl"), "/play/v1", local) === undefined
+  ) {
     issues.push({ code: "invalid-play-api-base", field: "playApiBaseUrl" });
   }
   const verifyBase = own(fields, "verifyBaseUrl");
   const verifyBaseUrl =
-    readUrl(verifyBase) === undefined ? undefined : (verifyBase as string);
+    readUrl(verifyBase, local) === undefined
+      ? undefined
+      : (verifyBase as string);
   if (verifyBaseUrl === undefined) {
     issues.push({ code: "invalid-verify-base", field: "verifyBaseUrl" });
   }
@@ -227,15 +240,16 @@ export const validateEnvironmentConfig = (
     own(fields, "verifyApiBaseUrl"),
     "/verify/v1",
     ownOrigin,
+    local,
   );
   if (verifyApiBaseUrl === undefined) {
     issues.push({ code: "invalid-verify-api-base", field: "verifyApiBaseUrl" });
   }
-  const gameOrigins = readOrigins(own(fields, "gameOrigins"), 1);
+  const gameOrigins = readOrigins(own(fields, "gameOrigins"), 1, local);
   if (gameOrigins === undefined) {
     issues.push({ code: "invalid-game-origins", field: "gameOrigins" });
   }
-  const operatorOrigins = readOrigins(own(fields, "operatorOrigins"), 0);
+  const operatorOrigins = readOrigins(own(fields, "operatorOrigins"), 0, local);
   if (operatorOrigins === undefined) {
     issues.push({ code: "invalid-operator-origins", field: "operatorOrigins" });
   }

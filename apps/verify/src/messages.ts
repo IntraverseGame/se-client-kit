@@ -30,6 +30,16 @@ export const MESSAGES = {
   "matches.text":
     "Every check that applies to this round was recomputed in your browser and matches.",
 
+  // V-6a: a "matches" whose pick or cancel no signed action authenticates.
+  "matchesPick.heading":
+    "This round matches its evidence, but the player's pick is not authenticated",
+  "matchesPick.text":
+    "Every check that applies to this round was recomputed in your browser and matches. The player's pick is the verify API's own replay: this page did not check it against the signed actions, so it does not establish that the player chose it.",
+  "matchesCancel.heading":
+    "This round matches its evidence, but its cancellation is not authenticated",
+  "matchesCancel.text":
+    "Every check that applies to this round was recomputed in your browser and matches. The round was canceled, but this page found no cancel signed by the round's key, so it does not establish that the player canceled it.",
+
   "mismatch.heading": "This round does not match its evidence",
   "mismatch.text":
     "At least one check failed, so no result of this round is established. The failed checks are:",

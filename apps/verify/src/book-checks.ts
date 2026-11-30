@@ -161,8 +161,9 @@ export const bookVerdictOf = (
   if (!ENDED.has(evidence.status)) {
     return { kind: "not-recomputable", reason: "not-ended" };
   }
+  // A book round has no signed action to authenticate its cancel (V-6a).
   return evidence.status === "canceled"
-    ? { kind: "matches" }
+    ? { kind: "matches", unsigned: "cancel" }
     : { kind: "not-recomputable", reason: "book-payout" };
 };
 

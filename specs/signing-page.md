@@ -86,19 +86,18 @@ follow-up change); languages other than English.
   the Wrapper's own origin is refused (`signing-page-same-site`) in every
   environment, loopback included: `local`'s loopback exception covers only two
   different loopback origins (decided by the human, 2026-11-21).
-  - **Hosting** (decided by the human, 2026-11-20): Cloudflare Pages, the
-    project `se-signer-stage` for staging and, for production, the production
-    project (the `pages-prod` secret `PAGES_SIGNER_PROJECT`), each served at its
-    own `pages.dev` origin, with **no custom domain**. A `pages.dev` origin's
-    comparison key is `pages.dev`, which the Wrapper's custom hostname does not
-    share, so it passes the rule above. The staging game's origin is also a
-    `pages.dev` origin; that is allowed (the rule compares the signing page with
-    the Wrapper, and with the game origins exactly), and browsers treat
-    `pages.dev` as a public suffix, so the game and the signing page are
-    different sites to the browser too.
-  - **The origins are configuration values**, set by the infrastructure owner
-    (the Wrapper's `signingPageOrigin`, the signing page's `wrapperOrigins`),
-    never written in this repository.
+  - **Hosting** (decided by the human, 2026-11-20): Cloudflare Pages, the the
+    staging signing page project (the `pages-stage` secret
+    `PAGES_SIGNER_PROJECT`) and, for production, the production project (the
+    `pages-prod` secret `PAGES_SIGNER_PROJECT`), each served at its own origin,
+    with **no custom domain**. Its comparison key is not the Wrapper's, whose
+    custom hostname differs from it, so it passes the rule above. The staging
+    game's origin may share the signing page's registrable domain; that is
+    allowed (the rule compares the signing page with the Wrapper, and with the
+    game origins exactly).
+  - **The origins are configuration values**, set in the deployment's
+    configuration (the Wrapper's `signingPageOrigin`, the signing page's
+    `wrapperOrigins`), never written in this repository.
 
 ### Its configuration (SP-3)
 

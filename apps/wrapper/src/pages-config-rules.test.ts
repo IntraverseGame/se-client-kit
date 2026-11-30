@@ -66,6 +66,10 @@ const issuesIn = (production: boolean, overrides: Overrides = {}) => {
 const production = (overrides: Overrides = {}) => issuesIn(true, overrides);
 const staging = (overrides: Overrides = {}) => issuesIn(false, overrides);
 
+/** The tool's own issues, without the validators' (`... document: ...`). */
+const ownIssues = (issues: readonly string[]) =>
+  issues.filter(issue => issue.startsWith("PAGES_"));
+
 describe("the Pages configuration's own rules", () => {
   it("accepts production's pins and writes the same documents as staging's mode", () => {
     const strict = buildPagesConfigs(inputs(), { production: true });
@@ -120,8 +124,8 @@ describe("the Pages configuration's own rules", () => {
       const refused = [
         "PAGES_RPC_ENDPOINTS: not-https-origin at rpcEndpoints.base.1.url",
       ];
-      expect(production({ rpc })).toEqual(refused);
-      expect(staging({ rpc })).toEqual(refused);
+      expect(ownIssues(production({ rpc }))).toEqual(refused);
+      expect(ownIssues(staging({ rpc }))).toEqual(refused);
     },
   );
 
@@ -153,10 +157,19 @@ describe("the Pages configuration's own rules", () => {
     (input, value, field) => {
       const overrides = { inputs: { [input]: value } };
       const refused = [`${input}: not-https-origin at ${field}`];
-      expect(production(overrides)).toEqual(refused);
-      expect(staging(overrides)).toEqual(refused);
+      expect(ownIssues(production(overrides))).toEqual(refused);
+      expect(ownIssues(staging(overrides))).toEqual(refused);
     },
   );
+
+  it("refuses loopback http outside a local document, by the validators too", () => {
+    const overrides = {
+      inputs: { PAGES_GAME_ORIGINS: "http://localhost:5173" },
+    };
+    expect(production(overrides)).toContain(
+      "wrapper document: invalid-game-origins at gameOrigins",
+    );
+  });
 
   it("refuses a Wrapper origin the headers step would refuse, in both modes", () => {
     const overrides = {

@@ -1,6 +1,6 @@
 ---
 description: What se-client-kit is, why it is public, the package map, and its boundary to the backend. Read first on any task.
-last-verified: 2026-11-20 (#220: RFC-006 accepted; `key-delegation/v1` vendored in S2, the signing page an app; earlier: 2026-11-17 (RFC-006, proposed: `key-delegation/v1` on the list of copied contracts, to be vendored in S2; earlier: 2026-11-03, #193: the package map, with `pages-proxy`, and the current state: the packages and apps are built; 2026-10-27, #3: CODEOWNERS names the org owners, the npm org `intraverse` is claimed, trusted publishing; open-marker deferrals: hosting is #133; verify page states pull request: `verify` takes `contracts`' runtime entry and holds its checks, states, and view; verify kernel pull request: the `verify` app; the signed-action specification is used by name, not copied; fairness kernel vectors pull request: the public kernel vector bundle joins the shared contracts; play-client operations pull request: current state, with the Play API operations, and the decisions to ADR-004))
+last-verified: 2026-11-20 (overview and package map reviewed)
 ---
 
 # Overview

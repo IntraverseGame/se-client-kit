@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -61,11 +62,18 @@ const HEADERS = stepRun(
 );
 
 const TOKEN = "placeholder-token-value";
+// A placeholder configuration key, and the fingerprint the configuration job
+// outputs for it (`key-check`).
+const KEY = "0123456789abcdef".repeat(4);
+const fingerprint = (key: string): string =>
+  createHash("sha256").update(`pages-config-key-check:${key}`).digest("hex");
 const SETTINGS_ENV = {
   CLOUDFLARE_API_TOKEN: TOKEN,
   CLOUDFLARE_ACCOUNT_ID: "placeholder-account",
   WRAPPER_PROJECT: "wrapper-site",
   VERIFIER_PROJECT: "verifier-site",
+  PAGES_CONFIG_KEY: KEY,
+  CONFIG_KEY_CHECK: fingerprint(KEY),
 };
 
 const settings = (overrides: Readonly<Record<string, string>> = {}) => {
@@ -97,6 +105,7 @@ describe("deploy-check's settings step", () => {
     "CLOUDFLARE_ACCOUNT_ID",
     "WRAPPER_PROJECT",
     "VERIFIER_PROJECT",
+    "PAGES_CONFIG_KEY",
   ])("refuses a missing %s, by name", name => {
     const result = settings({ [name]: "" });
     expect(result.status).toBe(1);
@@ -118,6 +127,26 @@ describe("deploy-check's settings step", () => {
     expect(result.output).toBe(
       "::error::The pages-prod environment's VERIFIER_PROJECT is not a Pages project name (lowercase letters, digits, and inner dashes, at most 63 characters).\n",
     );
+  });
+
+  it("refuses a configuration key that is not the one the configuration job encrypted with, never printing either", () => {
+    const result = settings({ PAGES_CONFIG_KEY: "fedcba9876543210".repeat(4) });
+    expect(result.status).toBe(1);
+    expect(result.output).toBe(
+      "::error::The pages-prod environment's PAGES_CONFIG_KEY is not the pages-prod-config environment's.\n",
+    );
+    expect(result.output).not.toContain(KEY);
+    expect(settings({ CONFIG_KEY_CHECK: "" }).status).toBe(1);
+  });
+
+  it("refuses a key that is not 64 lowercase hexadecimal characters, never printing it", () => {
+    const key = "a placeholder key of at least 32 characters";
+    const result = settings({ PAGES_CONFIG_KEY: key });
+    expect(result.status).toBe(1);
+    expect(result.output).toBe(
+      "::error::The pages-prod environment's PAGES_CONFIG_KEY is not 64 lowercase hexadecimal characters.\n",
+    );
+    expect(result.output).not.toContain(key);
   });
 
   it("refuses the same project for both sites", () => {

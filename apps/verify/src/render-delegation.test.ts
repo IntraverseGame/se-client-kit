@@ -146,6 +146,17 @@ describe("check 9's display, other cases", () => {
     expect(ui.host.querySelector("b, script")).toBeNull();
   });
 
+  it("escapes control and bidi characters of a notice, keeping its line feeds", () => {
+    const evidence = delegatedEvidence({
+      notice: "line one\nline \u202Etwo\r\u200B",
+    });
+    const ui = shown(evidence, check9(evidence), true);
+    const notice = checkItem(ui.host)?.querySelector(".vp-notice");
+    expect(notice?.textContent).toBe(
+      "line one\nline [U+202E]two[U+000D][U+200B]",
+    );
+  });
+
   it("V-7: names check 9 and shows the two values of the failed item", () => {
     const evidence = delegatedEvidence({ acceptedAt: 1_795_000_000 });
     const ui = shown(evidence, check9(evidence), true);

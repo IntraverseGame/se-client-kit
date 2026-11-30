@@ -344,7 +344,8 @@ the attack surface a player cannot see. The rules:
   in two different directories, gave byte-identical `dist/` trees (JavaScript,
   its source maps, and declarations; chunk names are content hashes).
 - **Vulnerability and license checks** run in CI on every change and on a
-  schedule (`pnpm audit` for production dependencies: the CI job fails on high
-  and critical advisories only, the weekly scheduled run reports every severity;
+  schedule (`pnpm audit` for every dependency, development ones included, since
+  the build and deploy tooling runs in CI jobs: the CI job fails on high and
+  critical advisories only, the weekly scheduled run reports every severity;
   dependency review on pull requests, secret scanning with push protection on
   this public repository).

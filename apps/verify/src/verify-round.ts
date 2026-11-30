@@ -25,6 +25,7 @@ import {
   failureVerdict,
   isKnownKernel,
   type RoundReport,
+  unsignedOf,
   type Verdict,
   waitsForEnd,
 } from "./round-report.ts";
@@ -54,15 +55,17 @@ export const verdictOf = (
   // A won or lost round whose check 5 or 7 did not run (a path too long to
   // derive) has nothing recomputed to match: never "matches" either.
   // Check 10 (V-23) is "not checked" until its items 5 to 9 are built, so it
-  // does not decide the verdict yet: only a mismatch of it does (the failure
-  // above). A later increment of #292 (owner: the kit) builds items 5 to 9 and
-  // then requires check 10 to match here, as V-8 says.
+  // does not turn the verdict into V-8 yet: only a mismatch of it does (the
+  // failure above). The "matches" says so instead (V-6a): it is qualified
+  // while the pick, or the cancel, is not authenticated by a signed action. A
+  // later increment of #292 (owner: the kit) builds items 5 to 9 and then
+  // requires check 10 to match here, as V-8 says.
   const unrun = checks.some(
     c => (c.id === 5 || c.id === 7) && c.status === "not-checked",
   );
   return isOneStepTwoOptions(evidence) &&
     (evidence.status === "canceled" || !unrun)
-    ? { kind: "matches" }
+    ? { kind: "matches", unsigned: unsignedOf(evidence, checks) }
     : { kind: "not-recomputable", reason: "payout-not-recomputed" };
 };
 

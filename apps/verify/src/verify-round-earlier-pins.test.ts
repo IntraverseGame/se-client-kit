@@ -55,7 +55,7 @@ describe("the verdict under earlierPins", () => {
   it("is the same under an earlier pair as under the current one", async () => {
     const earlier = await run(configWithEarlier(OTHER, [SIGNED]));
     const current = await run(configFor(SIGNED));
-    expect(earlier.verdict).toEqual({ kind: "matches" });
+    expect(earlier.verdict).toEqual({ kind: "matches", unsigned: "cancel" });
     expect(earlier.verdict).toEqual(current.verdict);
   });
 

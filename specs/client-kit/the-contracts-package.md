@@ -148,7 +148,7 @@ logic packages read it and never write to it.
   Snapshot, its `Amount` is an object (`amount` as a base-10 string of base
   units, `currency`, `decimals`), its `Kernel` carries the round's kernel
   `version`, and its errors are `application/problem+json`. It was synced from
-  se-backend `main` at `17d2099`; the lock records `af3aab4`, the last commit
+  the backend's `main`; the lock records the synced version, the last commit
   that touched the file; the lock records its public name,
   `verify/v1 OpenAPI document`. Later syncs are listed in
   [How the kit gets its contracts](./how-the-kit-gets-its-contracts.md) (rule

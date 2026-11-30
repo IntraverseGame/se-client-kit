@@ -9,7 +9,7 @@
 // one is stale, W-29), or 30 reads of `resolving` ("still resolving
 // — contact support", then a "check again" that finds the result of a round
 // that had closed before the cancel arrived). A round that had closed before
-// the cancel arrived (se-backend b47b286) is never shown as canceled by the
+// the cancel arrived is never shown as canceled by the
 // player: `canceled` with `closeReason: "expired"` reads "this round failed
 // verification" and the time limit's line, and `won` or `lost` its result with
 // "this round failed verification; it closed before the cancel arrived". Every
