@@ -35,41 +35,43 @@ provenance: `changesets-mode` decides, `version` opens the bump pull request,
 Wrapper, attach it to its release, and deploy it;
 [release runbook](../../runbook/client-kit-release.md#release)). The contracts
 drift check is a separate workflow too, `contracts-drift` (once a day and on
-demand, never on a pull request, not part of `ci-ok`): it compares
-`contracts.lock.json` with the manifest each environment serves, and fails on a
-changed vector, on an environment it could not check (a network error or timeout
-after its retry, a 4xx or 5xx, a body over its limit, or a manifest it cannot
-read), and when neither origin is set
+demand, never on a pull request, not part of `ci-ok`, and not part of
+`pnpm check`, which stays offline): it compares `contracts.lock.json` with the
+manifest each environment serves, and fails on a changed vector, a pinned name
+the manifest no longer lists, a new version of a pinned contract, and an
+environment it could not check (a network error or timeout after its retry, a
+4xx or 5xx, a body over its limit, or a manifest it cannot read); a changed
+document or a name the kit does not pin is a warning, and an environment whose
+origin secret is unset is skipped with a notice
 ([The contracts drift job](./the-contracts-drift-job.md)).
 
 Today `contracts` runs the test-only-entry import check, the hash check against
 `contracts.lock.json`, and the generated-files diff (the Snapshot types, the
-Play API document's types, and the vector catalog). `contracts-drift` is
-specified and not built yet (#138). `build` builds every workspace (the
-Wrapper's build writes and checks its manifest), and the job also runs
-`pnpm check:build-output` (the no-vector content check, now over the vendored
-vectors), `pnpm check:package-files`, and `pnpm check:size-budget` (below).
-`e2e-fake` is a matrix of three jobs side by side, one per Playwright project
-(`chromium`, `firefox`, `webkit`; their checks are named `e2e-fake (chromium)`
-and so on), all aggregated by `ci-ok` (the `main` ruleset requires no status
-check, so `ci-ok` is the one check to keep green before merging); each installs
-only its own browser (`playwright install --with-deps <project>`, at the
-`@playwright/test` version the lockfile pins; before it, apt is set to time out
-a stalled download after 30 seconds and retry it three times, and to wait up to
-a minute for the package lock, because the download has hung until the job's
-timeout; each install attempt is bounded to 10 minutes and retried once, after
-clearing what a killed attempt left behind, and a second failure or timeout
-fails the job; the job's limit is 30 minutes) and runs only that project
-(`SE_E2E_PROJECT`, read by the e2e package's `test` script). Each runs the e2e
-harness's own tests, a smoke run on the Wrapper's release bundle, the browser
-rows of the Wrapper's test plan that run on the fake Play API, and a smoke run
-on the reference game's build; the others are pending
-([The e2e harness](#the-e2e-harness)). The workflows hold no secret, run with
-`permissions: {}` at the top and `contents: read` per job (in the release
-workflow, `changesets-mode` adds `pull-requests: read`; `version` has
-`contents: write` and `pull-requests: write`; `publish` has `contents: write`
-and `id-token: write`, for provenance and trusted publishing; `attest` adds
-`id-token: write` and `attestations: write`; `wrapper-assets` has
+Play API document's types, and the vector catalog). `build` builds every
+workspace (the Wrapper's build writes and checks its manifest), and the job also
+runs `pnpm check:build-output` (the no-vector content check, now over the
+vendored vectors), `pnpm check:package-files`, and `pnpm check:size-budget`
+(below). `e2e-fake` is a matrix of three jobs side by side, one per Playwright
+project (`chromium`, `firefox`, `webkit`; their checks are named
+`e2e-fake (chromium)` and so on), all aggregated by `ci-ok` (the `main` ruleset
+requires no status check, so `ci-ok` is the one check to keep green before
+merging); each installs only its own browser
+(`playwright install --with-deps <project>`, at the `@playwright/test` version
+the lockfile pins; before it, apt is set to time out a stalled download after 30
+seconds and retry it three times, and to wait up to a minute for the package
+lock, because the download has hung until the job's timeout; each install
+attempt is bounded to 10 minutes and retried once, after clearing what a killed
+attempt left behind, and a second failure or timeout fails the job; the job's
+limit is 30 minutes) and runs only that project (`SE_E2E_PROJECT`, read by the
+e2e package's `test` script). Each runs the e2e harness's own tests, a smoke run
+on the Wrapper's release bundle, the browser rows of the Wrapper's test plan
+that run on the fake Play API, and a smoke run on the reference game's build;
+the others are pending ([The e2e harness](#the-e2e-harness)). The workflows hold
+no secret, run with `permissions: {}` at the top and `contents: read` per job
+(in the release workflow, `changesets-mode` adds `pull-requests: read`;
+`version` has `contents: write` and `pull-requests: write`; `publish` has
+`contents: write` and `id-token: write`, for provenance and trusted publishing;
+`attest` adds `id-token: write` and `attestations: write`; `wrapper-assets` has
 `contents: write`; no job holds both a pull-request write and an OIDC token),
 and pin every Action by full commit SHA, on the Actions allow-list
 ([supply chain](./supply-chain.md), Pinned toolchain;

@@ -86,19 +86,22 @@ Rules:
    in `contracts` differ from a regeneration of the committed documents.
 3. **Detect drift.** The backend publishes the files the kit vendors from it,
    with a manifest of their SHA-256, on each environment's public origin. The
-   `contracts-drift` job reads that manifest once a day and compares each lock
-   entry with it by name and hash: a changed document, a file not served, or a
-   file not vendored is a warning, and a changed vector (vectors are
-   append-only) or an environment it could not check fails the run. It holds no
-   credential, changes nothing, and never blocks a merge or a release; the fix
-   is a sync. **The job is specified and not built yet (#138):** until it lands,
-   drift is detected from the backend side and by the person who runs the sync.
-   The backend also reads this repository's public lock file (no credential
-   needed). The signing vectors are not published by the backend, so their drift
-   is still checked by the person who runs the sync. The job, its inputs, and
-   its report: [The contracts drift job](./the-contracts-drift-job.md). The
-   locations are published ([the job's table](./the-contracts-drift-job.md));
-   the job lands next, against `/swagger/contracts/manifest.json`.
+   `contracts-drift` job reads that manifest
+   (`/swagger/contracts/manifest.json`) once a day and compares each lock
+   entry's SHA-256 with the manifest entry of the same name. A hash cannot say
+   whether a change is additive or breaking, so the job does not claim to: a
+   changed document within its version (additive by the backend's rule), a name
+   the kit does not pin, or a skipped environment is a warning or a notice; a
+   changed vector (vectors are append-only, rule 1), a pinned name the manifest
+   no longer lists, a new version of a pinned contract, or an environment it
+   could not check fails the run. It reads public files only and sends no
+   credential, skips an environment whose origin secret is unset (a notice,
+   never a failure), never rewrites the lock, and never blocks a merge or a
+   release; the fix is a sync, a human-reviewed pull request. The backend also
+   reads this repository's public lock file (no credential needed). The signing
+   vectors are not published by the backend, so their drift is still checked by
+   the person who runs the sync. The locations, the rule, and the report:
+   [The contracts drift job](./the-contracts-drift-job.md).
 4. **Additive changes are synced.** Within `/play/v1` and `se.snapshot/1`
    changes are additive. Clients are tolerant readers only within what the
    schema they were built against allows (absent optional fields, members of the
@@ -578,8 +581,7 @@ Rules:
    target (RFC-007, T-42 stays pending), so its replay of them fails, and they
    come with that work. The `signature/` lock entries keep their old commits on
    purpose (deferred until the shell's Solana check lands). Once the
-   `contracts-drift` job is built (#138), it will warn of them as files not
-   vendored until then.
+   `contracts-drift` job warns of them as files not vendored until then.
 
 5. **Review before publish.** Every file copied into this public repository is
    reviewed as
@@ -637,5 +639,5 @@ Rules:
    pre-release exception (rule 4).
 
    Issue #4's drift requirement is met by the `contracts` job verifying the lock
-   against the committed copies and, once the job is built (#138), by the
-   `contracts-drift` job comparing the lock with what each environment serves.
+   against the committed copies and by the `contracts-drift` job comparing the
+   lock with what each environment serves.

@@ -92,8 +92,9 @@ jobs:
       - uses: ./.github/actions/setup
       - run: pnpm run check:deps
 
-  # The hash check against the lock file and the regenerated-types diff arrive
-  # with the `contracts` package. `contracts-drift` waits for a published source.
+  # The hash check against the lock file and the regenerated-types diff. Both
+  # are offline; the comparison with what an environment serves is its own
+  # workflow, contracts-drift.yml.
   contracts:
     name: contracts
     runs-on: ubuntu-latest

@@ -25,7 +25,8 @@
     "check:package-files": "wireit",
     "check:size-budget": "wireit",
     "check:readmes": "wireit",
-    "release:dry-run": "wireit"
+    "release:dry-run": "wireit",
+    "contracts:drift": "tsx tools/check-contracts-drift.ts"
   },
   "wireit": {
     "check": {
