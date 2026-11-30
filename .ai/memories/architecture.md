@@ -586,9 +586,10 @@ structure below.
   `payout-not-recomputed` (never "matches"; its payout and status wait for the
   backend, #290; the played path is the API's own replay, #292: check 10, V-23,
   `specs/verify-page/the-signed-actions.md`, is specified, not built: decided
-  2026-11-30, the path is the signed one and `actions-not-checked` a new V-8 reason,
-  with the backend's statements still asked, ten open questions, and the closing
-  rules not checked).
+  2026-11-30, the path is the signed one and `actions-not-checked` a new V-8
+  reason; the backend settled the path reading and the closing rules that day,
+  but its document text is not yet vendored, so the closing rules stay not
+  checked; ten open questions).
   Its checks 5 and 7 follow the SuperEngine fairness kernel, kernelVersion 1
   (public; SHA-256 commitments and seed via Web Crypto, StepsDerive with the raw
   `keccak256` that `signing` exports). ShuffleDraw's input checks, hashed
