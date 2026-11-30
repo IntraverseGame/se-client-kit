@@ -187,12 +187,14 @@ const stepsText = (round: StepsRound, pending: TilePick | undefined): Text => {
  * display multiplier against 1, a ratio and never an amount. The round pays the
  * multiplier times the bet its start sent (the base bet), rounded down to a
  * base unit, and the Wrapper words its result from that payout against the same
- * bet, so the two agree whenever the Wrapper knows both: a loss at ×0 whatever
- * the status, a win above ×1, the bet returned at ×1, and part of it returned
- * below. They can still differ where the Wrapper words the result from the
- * status (the stake or the payout unknown to it), and where the rounding moves
- * the payout across the bet or down to 0 (a bet below 100 base units, the
- * multiplier being in hundredths).
+ * bet. From a bet of 100 base units up the two agree whenever the Wrapper knows
+ * both: a loss at ×0 whatever the status, a win above ×1, the bet returned at
+ * ×1, and part of it returned below. Below 100 base units the rounding can move
+ * the payout across the bet: on 20 units (€0.20) ×1.01 to ×1.04 pays the bet
+ * back, so the bar says "Bet returned" where this says "You won", and ×0.01 to
+ * ×0.04 pays 0, so the bar says "You lost" where this says "Part of your bet
+ * returned". They also differ where the Wrapper words the result from the
+ * status (the stake or the payout unknown to it).
  */
 const drawnResult = (multiplier: number): string => {
   if (multiplier === 0) return "You lost";

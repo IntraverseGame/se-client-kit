@@ -358,14 +358,18 @@ Part of the [Wrapper spec](../wrapper.md), section
     no stake and no result word. A game that words that result compares
     `payoutMultiplier` with 1, as the reference game does, in W-31's words: the
     round pays the multiplier times the bet its start sent, rounded down to a
-    base unit, which is the payout the bar words against that bet, so the game
-    and the bar agree whenever the Wrapper knows both. They can differ where
-    W-31 words the result from the status because the stake or the payout is not
-    known (a `ROUND_ACTIVE` resume, the ended round a new page reads, an absent
-    `payout`, or a stake in another unit): there a ×0.5 `won` round reads "You
-    won" on the bar and "Part of your bet returned" in the game. They can also
-    differ where the rounding moves the payout down to the bet or to 0 (a bet
-    below 100 base units).
+    base unit, which is the payout the bar words against that bet. From a bet of
+    100 base units up the game and the bar agree whenever the Wrapper knows
+    both. They can differ where W-31 words the result from the status because
+    the stake or the payout is not known (a `ROUND_ACTIVE` resume, the ended
+    round a new page reads, an absent `payout`, or a stake in another unit):
+    there a ×0.5 `won` round reads "You won" on the bar and "Part of your bet
+    returned" in the game. Below 100 base units they can also differ where the
+    rounding moves the payout across the bet: on 20 base units, ×1.01 to ×1.04
+    pays the bet back (the bar says "Bet returned", the game "You won"), and
+    ×0.01 to ×0.04 pays 0 (the bar says "You lost", the game "Part of your bet
+    returned"). Whether a table has such rows is the table's, which the game
+    does not see.
 
 - **A pick (W-23, decided in human review, 2026-10-17).** In this order:
   - a well-formed `action` envelope (its fields, the schema, and a valid `id`)
