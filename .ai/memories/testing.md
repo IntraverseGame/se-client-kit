@@ -568,8 +568,10 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   `snapshot-document`; its `readyHash` is the one constant the harness holds,
   and a wrong value fails check 5 so the round never reaches `ready`. The verify
   page's rows use `harness/verify-solana-page.ts`'s `test` (`solanaCase`,
-  `solanaDocument`, `solanaRpc`, `solanaVerifyPage`) and `solanaBookRound`. No
-  Solana signature vector exists yet, so a Solana cancel is
+  `solanaDocument`, `solanaRpc`, `solanaVerifyPage`) and `solanaBookRound`. The
+  two Solana `signature/` vectors are published and not vendored yet (they wait
+  for the shell's Solana `createRoundAuth` target check); no Solana
+  `signed-action/` vector exists or is needed. A Solana cancel is
   checked for its round, its `typedData`, and a 65-byte signature, and the
   byte-for-byte row is pending in `pending.spec.ts`.
 - **The verify page's e2e** uses `harness/verify-page.ts`'s `test` (the shared

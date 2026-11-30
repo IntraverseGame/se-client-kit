@@ -57,7 +57,7 @@ part of the path. The `<class>` of a vector is `valid`, `invalid`, `signature`,
 `typed-data`, or `signed-action`. Staging was checked (per #138): the manifest
 lists 192 files, all return 200, and each SHA-256 matches.
 
-<!-- TODO(contracts, #138): confirm that production's edge serves the same paths (waits on production being up, named in #138's last comment as se-backend#471; confirm that reference with the backend), that the served bytes are the committed source bytes with no per-environment rewriting (such as an OpenAPI `servers` block), and that a manifest hash is of the decoded body. -->
+<!-- TODO(contracts, #138): confirm that production's edge serves the same paths (the gate is #138 with se-backend#476 and se-backend#534: production serving the manifest and every file it lists), that the served bytes are the committed source bytes with no per-environment rewriting (such as an OpenAPI `servers` block), and that a manifest hash is of the decoded body. -->
 
 | Published file                                       | Location (a path on the environment's public origin)        | Name in the manifest (the lock's `sourceName`) |
 | ---------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------- |

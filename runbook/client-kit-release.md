@@ -1342,7 +1342,7 @@ with the required cancel once `T_0` is settled) until the player relaunches.
 Q11 and Q16). Staging's one engine moves from Somnia's public testnet to Solana
 mainnet-beta (cluster 101), the same chain as production. Its `solana` source is
 kind `solana`, `entropyChainId` 101, and `tipLagMargin` 64 slots (provisional,
-Q1, until the backend's measurement, se-backend#471), with staging browser
+Q1, until the backend's measurement, se-backend#548), with staging browser
 endpoints on two independent providers that staging's own engine does not read,
 Origin-locked to staging's Wrapper and verifier origins (or, for one of them, a
 public keyless endpoint under P-3's staging exception). The five steps run in
@@ -1516,7 +1516,7 @@ set by the infrastructure owner (#133)
   ```
 
   `tipLagMargin` is 64 slots, provisional (Q1), or the backend's measurement on
-  the contracted providers if it has landed (se-backend#471);
+  the contracted providers if it has landed (se-backend#548);
 
 - `PAGES_RPC_ENDPOINTS`: `{"solana":[…]}`, two endpoints on two independent
   providers production's engine does not read (P-6), with production's browser
@@ -1882,7 +1882,7 @@ token:
   never share a capture that shows a URL. Run the provider checklist again on
   the endpoint at fault ([Solana entropy sources](#solana-entropy-sources)). A
   provider that keeps lagging goes to the backend, whose measurement sets the
-  margin (se-backend#471). During the canary, record the cause in its tracking
+  margin (se-backend#548). During the canary, record the cause in its tracking
   issue before the count restarts.
 - **A Solana round's check 6 is not matching** on the verify page ("could not be
   verified", or V-7's "this round could not be verified against the chain").
