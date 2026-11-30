@@ -157,6 +157,14 @@ describe("the result row (W-57, W-47, W-60)", () => {
     expect(edge(ui.host)).toBe("none");
   });
 
+  it("zero on a `won` Snapshot: You lost, and no payout row either", () => {
+    const ui = shown(book("won", eur("0", "€0.00")), staked("20"));
+    expect(statusHeading(ui.host)).toBe(m["status.lost"]);
+    expect(allText(ui.host)).not.toContain(m["label.payout"]);
+    expect(allText(ui.host)).not.toContain("€0.00");
+    expect(edge(ui.host)).toBe("none");
+  });
+
   it("a round the shell does not hold: the status words it", () => {
     const ui = shown(book("won", eur("10", "€0.10")));
     expect(statusHeading(ui.host)).toBe(m["status.won"]);

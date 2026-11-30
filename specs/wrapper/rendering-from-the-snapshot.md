@@ -131,12 +131,12 @@ Part of the [Wrapper spec](../wrapper.md), section
   an `Amount` the server computes that says what the finished round credits the
   player: the schema allows it on `won` and `lost` only, `0` included, and
   forbids it on every other status. The Wrapper shows it beside the result as
-  "Payout" with its `formatted`, before the balance: on `won` whenever it is
-  present, and on `lost` only when `payout.value` is above 0, compared as a
-  `bigint` (W-34; `valid/steps-lost-expired-payout` has one,
-  `valid/coinflip-lost-payout-zero` none). It shows the same after the shell's
-  own cancel, beside that closure's note (W-33). An absent `payout` shows
-  nothing, with no error. The Wrapper never computes an amount from
+  "Payout" with its `formatted`, before the balance: on `won` and on `lost`
+  alike, only when `payout.value` is above 0, compared as a `bigint` (W-34), so
+  a zero payout never shows beside "You lost" (`valid/steps-lost-expired-payout`
+  has one, `valid/coinflip-lost-payout-zero` none). It shows the same after the
+  shell's own cancel, beside that closure's note (W-33). An absent `payout`
+  shows nothing, with no error. The Wrapper never computes an amount from
   `currentMultiplier` or anything else (W-34). `bankedAmount` is reserved for
   partial cash-out, is not served, and is not used.
 

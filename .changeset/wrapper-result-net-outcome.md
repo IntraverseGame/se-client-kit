@@ -12,6 +12,8 @@ icon and text alternative; the state edge flashes on a win
 only. Before, a book round that paid ×0.5 on a €0.20 stake read "You won €0.10".
 When the stake is not known (a round the shell does not hold) or the Snapshot
 carries no payout, the status words the result, as before.
+A zero payout shows no "Payout" row on a `won` Snapshot either, as it did not on
+a `lost` one, so "You lost" never carries "€0.00".
 
 `RoundState` adds `bet`: the bet the round's start sent (`value` in base units
 and `unit`), for a config and a book round alike.

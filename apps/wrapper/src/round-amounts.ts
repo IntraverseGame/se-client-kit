@@ -67,21 +67,21 @@ export const resultWords = (
 };
 
 /**
- * The payout a result shows (W-31): a `won` round's, and a `lost` round's only
- * when it credits something (`value` above 0, compared as a `bigint`, W-34).
- * None on any other status, none when the Snapshot carries none, and none when
- * `value` is not a base-units string (the validator rules that out; the guard
- * keeps a bad value from throwing, as `bet-options.ts` does).
+ * The payout a result shows (W-31): a `won` or `lost` round's, only when it
+ * credits something (`value` above 0, compared as a `bigint`, W-34), so a zero
+ * payout never shows beside "You lost", whatever the status. None on any other
+ * status, none when the Snapshot carries none, and none when `value` is not a
+ * base-units string (the validator rules that out; the guard keeps a bad value
+ * from throwing, as `bet-options.ts` does).
  */
 export const shownPayout = (
   snapshot: SnapshotInput,
 ): ShownAmount | undefined => {
   const { payout, status } = snapshot;
   if (payout === undefined) return undefined;
+  if (status !== "won" && status !== "lost") return undefined;
   const units = unitsOf(payout);
-  if (units === undefined) return undefined;
-  if (status === "won") return payout;
-  return status === "lost" && units > 0n ? payout : undefined;
+  return units !== undefined && units > 0n ? payout : undefined;
 };
 
 /**

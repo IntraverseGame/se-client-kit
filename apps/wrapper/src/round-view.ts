@@ -15,8 +15,8 @@
 // round failed verification and canceled (W-26). A move or cash-out not
 // confirmed (W-16) shows its own state in place of the `active` round. Money
 // is the Snapshot's `formatted`; a choice compares `value` as a `bigint`
-// (bet-options.ts). A `won` round shows its `payout` as `formatted`, and a
-// `lost` one only when `payout.value` is above 0 (compared as a `bigint`); an
+// (bet-options.ts). A `won` or `lost` round shows its `payout` as `formatted`
+// only when `payout.value` is above 0 (compared as a `bigint`); an
 // absent `payout` shows nothing. None is ever computed (W-31, W-34). A result's
 // heading and icon are its net outcome's (round-amounts.ts). A book round
 // (`playback`, W-54) shows its mode's return to player in the round line, from
