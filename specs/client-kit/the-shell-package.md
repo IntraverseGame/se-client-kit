@@ -204,10 +204,9 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
     that declared `inset` through the bridge's rules (RFC-005; nothing on a
     changed session's closed bridge); `mountGame` refuses `session-ended` once
     the session ended;
-  - **autoplay** (RFC-005, W-61; the run lives in the shell, Q10's
-    recommendation, pending the human's decision):
-    `autoplay({ count, bet, minIntervalMs })` begins a run of book rounds
-    (`autoplay-run.ts`, its bet rules `autoplay-bet.ts`) and answers
+  - **autoplay** (RFC-005, W-61; the run lives in the shell, decided
+    2026-11-30): `autoplay({ count, bet, minIntervalMs })` begins a run of book
+    rounds (`autoplay-run.ts`, its bet rules `autoplay-bet.ts`) and answers
     `{ ok: true }` or `{ ok: false, refusal }` with nothing sent:
     `invalid-request` (a count outside 1 to 1000 or an interval outside 0 to 600
     000 ms, not whole), `not-book` (the latest Snapshot is not `playback`),

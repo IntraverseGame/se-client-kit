@@ -223,11 +223,11 @@ Part of the [Wrapper spec](../wrapper.md), section
   - `hello`: `presentations` is a non-empty array, with no repeats, of the
     Snapshot schema's presentations (`steps`, `playback`); `statuses` is a
     non-empty array, with no repeats, of its seven `RoundStatus` values;
-    `capabilities` (optional; RFC-005, on Q6's recommendation, pending the
-    human's decision: `se.controller/1` with an optional field) is a non-empty
-    array, with no repeats, of capabilities from a closed list, today `inset`
-    only. An unknown capability fails the `hello` as any extra field does, so
-    the list grows only with the spec.
+    `capabilities` (optional; RFC-005, decided 2026-11-30, ADR-014:
+    `se.controller/1` with an optional field) is a non-empty array, with no
+    repeats, of capabilities from a closed list, today `inset` only. An unknown
+    capability fails the `hello` as any extra field does, so the list grows only
+    with the spec.
   - **The `inset` capability and `layout` (RFC-005 section 1).** A game that
     declares `inset` draws its scene under the Wrapper's bar and keeps its
     framing and every piece of its own interface above the band the bar covers.

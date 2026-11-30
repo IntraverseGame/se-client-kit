@@ -346,12 +346,11 @@ place, the place of every status and blocking state in it, the height that fills
 the operator's box, and when the frame takes input. See
 [`wrapper/the-single-screen.md`](./wrapper/the-single-screen.md) and
 [RFC-004](../rfcs/archived/RFC-004-single-screen-wrapper.md). The control bar,
-version 2 ([RFC-005](../rfcs/active/RFC-005-control-bar-v2.md), built on the
-recommendations of its questions Q1 to Q10, pending the human's decision): one
-dark line of controls (the menu, the balance, the bet stepper, the status slot,
-the start control), the round receipt (W-59), the state edge (W-60), autoplay of
-book rounds (W-61), and the game drawn under a floating bar through the `inset`
-capability of `se.controller/1` (W-38), in the same file.
+version 2 ([RFC-005](../rfcs/archived/RFC-005-control-bar-v2.md), decided
+2026-11-30): one dark line of controls (the menu, the balance, the bet stepper,
+the status slot, the start control), the round receipt (W-59), the state edge
+(W-60), autoplay of book rounds (W-61), and the game drawn under a floating bar
+through the `inset` capability of `se.controller/1` (W-38), in the same file.
 
 ### The wallet delegation
 
@@ -506,7 +505,7 @@ level AA**.
   and an icon with a text alternative). Text contrast SHOULD be at least 4.5:1
   and the UI SHOULD honor `prefers-reduced-motion` and 200 % zoom without loss
   of function. Targets SHOULD be at least 24 by 24 CSS pixels. The Wrapper has
-  one dark theme (RFC-005, Q7's recommendation); its text is checked against the
+  one dark theme (RFC-005, decided 2026-11-30); its text is checked against the
   bar, its controls, and its popovers, and a floating bar's glass: a surface
   0.45 opaque over a backdrop dimmed to at most 0.4 and blurred by at least
   1.25rem, with its text and its lighter labels at 4.5:1 over a dimmed white
@@ -517,13 +516,13 @@ level AA**.
 - **W-48.** Every control and state has a text label in the session's `language`
   (the Snapshot's `context.language`), with a fallback language. Money is shown
   as the Snapshot's `formatted` string; the bar shows served amounts only (no
-  computed balance change and no money in the session summary; RFC-005 Q4's
-  recommendation). Each machine code the round receipt names (W-59: W-26's five
-  check reasons, `reissued`, `tip-check` with W-26b's causes and `bind`, W-52's
-  `changed`, and W-72's `delegation`) has a player label, never the code itself;
-  so has each reason and code of the wallet delegation (W-69, W-71). The notice
-  a wallet signs is shown in English whatever the language: it is the signed
-  bytes (W-65).
+  computed balance change and no money in the session summary; RFC-005 Q4,
+  decided 2026-11-30). Each machine code the round receipt names (W-59: W-26's
+  five check reasons, `reissued`, `tip-check` with W-26b's causes and `bind`,
+  W-52's `changed`, and W-72's `delegation`) has a player label, never the code
+  itself; so has each reason and code of the wallet delegation (W-69, W-71). The
+  notice a wallet signs is shown in English whatever the language: it is the
+  signed bytes (W-65).
 
 ### Operator embedding
 
@@ -564,7 +563,7 @@ only public values; the Wrapper refuses to start on an invalid document.
 | `tipLagMargin`         | per entropy source, in the source's unit: blocks for `evm`, slots for `solana`; W-26b                                                                                                                                                                                                                                                                                                       |
 | `gameOrigins`          | the allow-list of game origins D                                                                                                                                                                                                                                                                                                                                                            |
 | `operatorOrigins`      | the allow-list of operator page origins A                                                                                                                                                                                                                                                                                                                                                   |
-| `autoplay`             | optional: autoplay of book rounds for the deployment, its counts and its least interval (W-61; RFC-005, Q2's recommendation: per deployment, pending the human's decision); without it there is no autoplay                                                                                                                                                                                 |
+| `autoplay`             | optional: autoplay of book rounds for the deployment, its counts and its least interval (W-61; RFC-005, decided 2026-11-30: per deployment); without it there is no autoplay                                                                                                                                                                                                                |
 | `signingPageOrigin`    | optional: the signing page's origin ([signing-page.md](./signing-page.md), SP-2); without it no wallet delegation is offered (W-62, fail closed). Set for an environment only once its backend accepts `keyDelegation` on a start                                                                                                                                                           |
 | `acceptPendingNotices` | optional, `false` when absent: whether the Wrapper may offer a `pending` notice when no notice is `approved` (W-63); never `true` in production                                                                                                                                                                                                                                             |
 

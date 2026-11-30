@@ -1,6 +1,7 @@
 # RFC-005 — The control bar, version 2
 
-- Status: draft
+- Status: archived (accepted 2026-11-30, all of Q1 to Q10 as recommended; built
+  in #217, aa5da64; see [Decisions](#decisions-2026-11-30))
 - Author: the documenter agent, for human review
 - Created: 2026-11-13
 - Relates to: W-57 and W-58 of
@@ -497,3 +498,24 @@ Decided by the human before this draft:
   draws its scene under the bar and keeps its interface above it (section 1),
   rather than the Wrapper adding a plain band. Tried with a real
   `se.controller/1` steps game.
+
+## Decisions (2026-11-30)
+
+The control bar was built in #217 (aa5da64) on the recommendations of Q1 to Q10.
+On 2026-11-30 the human confirmed **all ten recommendations**; the section above
+keeps them as asked. Each point now lives in a spec or an ADR, which is
+canonical:
+
+| Point                                                                                                                                                           | Held by                                                                                                                                                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The mockup's direction: the one dark line, the glass bar, the state edge; Q7 (one dark theme), Q9 (Bahnschrift, then DIN Alternate), Q5 (Space on the bar only) | [the single screen](../../specs/wrapper/the-single-screen.md) (W-57, W-60)                                                                                                                                              |
+| Q1: the receipt's words; the receipt replaces the fairness chip and the round line (2026-11-13)                                                                 | W-59 and W-57 in [the single screen](../../specs/wrapper/the-single-screen.md); W-39 and W-40 in [the controller boundary](../../specs/wrapper/the-game-iframe-and-the-controller-boundary.md)                          |
+| Q2 (autoplay's switch per deployment), Q3 (stop when the page is hidden), Q10 (the run lives in the shell), `minIntervalMs` with no floor above 0 (2026-11-13)  | W-61 in [the single screen](../../specs/wrapper/the-single-screen.md); the `autoplay` field in the [configuration](../../specs/wrapper.md#configuration); the [shell spec](../../specs/client-kit/the-shell-package.md) |
+| Q4: served amounts only, no computed balance change                                                                                                             | W-48 in [the Wrapper spec](../../specs/wrapper.md)                                                                                                                                                                      |
+| Q8: plus and MAX stop at the highest affordable option                                                                                                          | W-31 in [rendering](../../specs/wrapper/rendering-from-the-snapshot.md)                                                                                                                                                 |
+| Q6: `inset` on `se.controller/1`, unknown capabilities refused, a neutral apron                                                                                 | [ADR-014](../../decisions/ADR-014-controller-capabilities-and-layout.md); W-38 in [the controller boundary](../../specs/wrapper/the-game-iframe-and-the-controller-boundary.md)                                         |
+| Turbo left to games; the start label unchanged; system fonts; a 44 px start control                                                                             | W-57 in [the single screen](../../specs/wrapper/the-single-screen.md)                                                                                                                                                   |
+| The Wrapper's size budget raised for the bar (2026-11-13)                                                                                                       | [testing and CI](../../specs/client-kit/testing-and-ci.md)                                                                                                                                                              |
+
+Every point is decided, so this RFC is archived. Sections 3 and 7 above are
+superseded where they differ from W-59, W-39, and W-40.
