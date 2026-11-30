@@ -39,15 +39,15 @@ const noticesOf = (bytes: Uint8Array, which: string): readonly Notice[] => {
   }
   const list = isRecord(parsed) ? parsed["notices"] : undefined;
   if (!Array.isArray(list))
-    throw new Error(`the ${which} notices list has no "notices" array`);
+    throw new TypeError(`the ${which} notices list has no "notices" array`);
   const entries: unknown[] = list;
   const notices = entries.map((entry, index): Notice => {
     const where = `the ${which} notices list's entry ${String(index)}`;
     if (!isRecord(entry)) throw new Error(`${where} is not an object`);
     const { id, text, keccak256, status } = entry;
     if (typeof id !== "string" || typeof keccak256 !== "string")
-      throw new Error(`${where} has no id or keccak256 to match by`);
-    if (typeof text !== "string") throw new Error(`${where} has no text`);
+      throw new TypeError(`${where} has no id or keccak256 to match by`);
+    if (typeof text !== "string") throw new TypeError(`${where} has no text`);
     if (typeof status !== "string" || !FORWARD.has(status))
       throw new Error(`${where} has an unknown status`);
     return { id, text, keccak256, status };
