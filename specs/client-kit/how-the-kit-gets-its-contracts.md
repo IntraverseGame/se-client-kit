@@ -550,13 +550,13 @@ Rules:
    was needed (the lock keeps the commits it already named for the files that
    did not change). At that slice the backend had published no Solana signature
    vector (it has since; see the re-vendor below): no `signature/` or
-   `signed-action/` vector of a Solana round, so those parts of T-42 stay
-   pending: the Wrapper's cancel of a Solana round is checked for its round, its
-   `typedData` (the vendored cancel's bytes with the Solana round's `T_0`,
-   derived), and a 65-byte signature, never byte for byte against a vector, and
-   no pick is replayed. What the two Snapshot vectors carry (a `createRoundAuth`
-   signed over the Solana target) is replayed in full. The generator gained
-   `entropyVectors` for the catalog.
+   `signed-action/` vector of a Solana round (and none is needed), so those
+   parts of T-42 stay pending: the Wrapper's cancel of a Solana round is checked
+   for its round, its `typedData` (the vendored cancel's bytes with the Solana
+   round's `T_0`, derived), and a 65-byte signature, never byte for byte against
+   a vector, and no pick is replayed. What the two Snapshot vectors carry (a
+   `createRoundAuth` signed over the Solana target) is replayed in full. The
+   generator gained `entropyVectors` for the catalog.
 
    **A re-vendor to the published versions** (#244; every se-backend group read
    at the backend's `main`, `511422d2`, on 2026-11-30; the lock records the last

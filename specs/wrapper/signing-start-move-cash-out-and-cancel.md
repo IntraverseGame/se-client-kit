@@ -495,7 +495,7 @@ Part of the [Wrapper spec](../wrapper.md), section
     rounds bind further ahead there (about 3 s), so a book draw takes about 3 s
     longer on staging (the backend, 2026-10-28). Production's value is derived
     from the measured RPC lag, owned by the backend.
-    <!-- TODO(hosting, #133): deferred to #133 (owner: infrastructure owner; the measurement: backend). Production's `tipLagMargin` per entropy source: for its Solana source, 64 slots, provisional (the Solana note below; RFC-007, Q1), until the backend's measurement on the contracted providers (se-backend#471) replaces it; a configuration value, set in production's configuration document. Reason: not measured yet; production is to come. -->
+    <!-- TODO(hosting, #133): deferred to #133 (owner: infrastructure owner; the measurement: backend). Production's `tipLagMargin` per entropy source: for its Solana source, 64 slots, provisional (the Solana note below; RFC-007, Q1), until the backend's measurement on the contracted providers (se-backend#548) replaces it; a configuration value, set in production's configuration document. Reason: not measured yet; production is to come. -->
   - **Solana sources.** Production's entropy source is Solana mainnet-beta
     (decided by the human owner, 2026-11-18, #235). The configuration says which
     protocol each entropy source speaks (`entropyChainKind`, `evm` or `solana`,
@@ -512,7 +512,7 @@ Part of the [Wrapper spec](../wrapper.md), section
     rules on its own, and at most one `solana` source. `tipLagMargin` is in the
     source's unit: slots for a `solana` source. Production's Solana
     `tipLagMargin` is 64 slots, provisional, until the backend's measurement on
-    the contracted providers (se-backend#471) replaces it (RFC-007, Q1).
+    the contracted providers (se-backend#548) replaces it (RFC-007, Q1).
   - **The Solana tip check** (RFC-007, section 3). Each round is checked by its
     own source's kind: the shell looks up the round's `source` in the
     configuration and reads a `solana` source as follows, and an `evm` source as

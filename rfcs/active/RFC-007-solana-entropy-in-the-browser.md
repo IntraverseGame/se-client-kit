@@ -123,9 +123,9 @@ environment configuration gains one per-source map beside `entropyChainId` and
 ```
 
 Production's `tipLagMargin` for Solana is **64 slots, provisional** (decided,
-Q1): the backend's measurement on the contracted providers (se-backend#471)
-replaces it. The field stays required with no default in code; 64 is a value of
-the configuration, never a constant of the kit.
+Q1): the backend's measurement on the contracted providers (se-backend#548; the
+providers: se-backend#375) replaces it. The field stays required with no default
+in code; 64 is a value of the configuration, never a constant of the kit.
 
 - **`entropyChainKind`**: per source, required for each source and only for
   those, `"evm"` or `"solana"`; no default, as `entropyChainId` and
@@ -1003,10 +1003,11 @@ comes back as a pull request through the same workflow):
     backend's answer, decided by the code owner on 2026-11-18): about 13.7 s,
     from about 1.4 s of the engine's tip staleness plus about 10 s from the bind
     to the shell's first read of the round, about 53 slots at 0.214 s, rounded
-    up. The backend's measurement on the contracted providers (se-backend#471)
-    still follows and replaces it. It is kept as small as the measurement
-    allows: a `tip` bind may name any of that many past slots.
-    <!-- TODO(backend, se-backend#471): replace the provisional 64 slots with the measurement on the contracted providers. -->
+    up. The backend's measurement on the contracted providers (se-backend#548;
+    the providers: se-backend#375) still follows and replaces it. It is kept as
+    small as the measurement allows: a `tip` bind may name any of that many past
+    slots.
+    <!-- TODO(backend, se-backend#548): replace the provisional 64 slots with the measurement on the contracted providers. -->
   - **Q2. The production providers**: no production document lists a Solana
     provider until P-1 to P-6 pass with its browser key from both origins.
   - **Q3. Solana vectors**: the backend publishes a new contract set,
@@ -1081,7 +1082,7 @@ comes back as a pull request through the same workflow):
     browser providers pass P-1 to P-6; production's `pages-prod-config` then
     gets its first document, Solana-only, with no interim document (Migration;
     section 9, step 9). Q11 adds step 8's canary to this gate.
-  - **Issue numbers** (se-backend#375, se-backend#471, and the like) stay in
+  - **Issue numbers** (se-backend#375, se-backend#548, and the like) stay in
     these public documents as bare numbers, without links, as RFC-006 does.
   - **#235's body** is updated by the human, with the code owner's agreement,
     its criterion reworded to "stale" (Q9).
@@ -1171,9 +1172,12 @@ RFC waits on, not questions):
   Snapshot vectors, `valid/coinflip-won-solana` and
   `valid/coinflip-won-solana-skipped-slot`, whose `createRoundAuth` carries the
   public test signer's signature over the Solana target; the kit vendored them
-  in slice 6. Still pending from the backend: a Solana `signature/` or
-  `signed-action/` vector, so T-42 does not compare a Solana cancel or pick with
-  a vendored signature.
+  in slice 6. The backend has also published two Solana `signature/` vectors
+  (`create-round-auth-accept-solana` and
+  `create-round-auth-entropy-chain-id-solana`); the kit has deliberately not
+  vendored them yet, until the shell checks a Solana `createRoundAuth` target
+  (T-42 stays pending until then). No Solana `signed-action/` vector exists or
+  is needed.
 - **Staging's switch to mainnet-beta** (Q11, Q16; section 9, step 8): the
   staging keys on two providers staging's own engine does not read,
   Origin-locked to staging's origins (or, for one of them, a public keyless
