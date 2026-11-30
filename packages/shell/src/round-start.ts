@@ -48,6 +48,12 @@ export type StartRoundFlowOptions = RoundFlowOptions & {
   readonly randomUuid: RandomUuid;
   readonly bet: Bet;
   /**
+   * A free-bet grant's id (the Play API's `GET /play/v1/grants`), sent as
+   * `grantId`: the round is a free bet and `bet` must be the grant's stake;
+   * absent, the body has no such field and the round is paid from the balance.
+   */
+  readonly grantId?: string;
+  /**
    * The registered delegation the start carries as `keyDelegation` (W-70);
    * absent, the body has no such field (never `null`).
    */
@@ -84,13 +90,19 @@ type Started = {
 const sendStart = async (options: StartRoundFlowOptions): Promise<Started> => {
   const bet = validateAmountRequest(options.bet);
   if (!bet.ok) throw new ShellError("invalid-input");
+  // A `grantId` that is empty or blank is no id: refused before anything is
+  // sent. Any other shape is the server's to judge.
+  if (options.grantId !== undefined && options.grantId.trim() === "") {
+    throw new ShellError("invalid-input");
+  }
   const actionKey = options.session.address();
   const { idempotencyKey } = newIntent(options.randomUuid);
-  const { delegation } = options;
+  const { delegation, grantId } = options;
   const body = {
     idempotencyKey,
     bet: bet.value,
     actionKey,
+    ...(grantId === undefined ? {} : { grantId }),
     ...(delegation === undefined
       ? {}
       : { keyDelegation: keyDelegationOf(delegation) }),
@@ -114,6 +126,7 @@ const sendStart = async (options: StartRoundFlowOptions): Promise<Started> => {
     request: {
       actionKey,
       bet: { value: bet.value.value, unit: bet.value.unit },
+      ...(grantId === undefined ? {} : { grantId }),
       ...(delegation === undefined ? {} : { delegation }),
     },
     idempotencyKey,
@@ -122,18 +135,18 @@ const sendStart = async (options: StartRoundFlowOptions): Promise<Started> => {
 
 /**
  * Sends `start`, validates the answer, and returns the round's flow once it has
- * read that first Snapshot. A bet that is not an `AmountRequest` is
- * `invalid-input`, and a page without the signer lock `lock-not-held`, before
- * anything is sent; an answer that is not a valid Snapshot of a round is
- * `snapshot-rejected`. A start whose round may exist (`startMayBeStored`: no
- * response, a 503 `UNAVAILABLE` or a bare 503, a 500 `INTERNAL`) is sent once
- * more, right away, with the same `idempotencyKey` and body, which the Play API
- * document says answer a round already started (W-22, W-36), once the lock is
- * checked again: a page that lost it, or a session that ended, sends nothing
- * more (`lock-not-held`, `session-ended`). The resend's answer is read as a
- * first answer would be, and its failure is thrown; the shell never sends the
- * start a third time, the transport's own repeats aside. `hooks` is test-only
- * (typed-data.ts): production passes none.
+ * read that first Snapshot. A bet that is not an `AmountRequest`, or a
+ * `grantId` that is empty or blank, is `invalid-input`, and a page without the
+ * signer lock `lock-not-held`, before anything is sent; an answer that is not a
+ * valid Snapshot of a round is `snapshot-rejected`. A start whose round may
+ * exist (`startMayBeStored`: no response, a 503 `UNAVAILABLE` or a bare 503, a
+ * 500 `INTERNAL`) is sent once more, right away, with the same `idempotencyKey`
+ * and body, which the Play API document says answer a round already started
+ * (W-22, W-36), once the lock is checked again: a page that lost it, or a
+ * session that ended, sends nothing more (`lock-not-held`, `session-ended`).
+ * The resend's answer is read as a first answer would be, and its failure is
+ * thrown; the shell never sends the start a third time, the transport's own
+ * repeats aside. `hooks` is test-only (typed-data.ts): production passes none.
  */
 export const startRoundFlow = async (
   options: StartRoundFlowOptions,

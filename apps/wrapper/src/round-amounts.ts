@@ -1,6 +1,7 @@
 // What the round shows of its amounts and display values (W-31, W-34): the
 // payout a result shows, the result's words from that payout against the
-// round's stake (#246), the cash-out value the cash-out control shows, and the
+// round's stake (#246) or, on a free bet, from its credit alone (#278, #280),
+// the cash-out value the cash-out control shows, and the
 // multiplier's display form. Money is the Snapshot's `formatted`; a decision
 // compares `value` as a `bigint`; nothing is ever computed from a multiplier.
 
@@ -21,12 +22,13 @@ export type Result =
   | "settled";
 
 /**
- * The result of a `won` or `lost` round (W-31): its `payout` against `stake`,
- * the bet the shell sent in its start, which sends no `grantId`, so the round
- * was paid from the balance (a free bet's `payout` is its credit alone and is
- * never compared with a stake, #278). A loss at 0, whatever the stake (a zero
- * bet included); otherwise a win only when the payout is above the stake, the
- * bet returned when it equals it, and part of the bet returned below it. When
+ * The result of a `won` or `lost` round (W-31). Paid from the balance: its
+ * `payout` against `stake`, the bet the shell sent in its start. A loss at 0,
+ * whatever the stake (a zero bet included); otherwise a win only when the
+ * payout is above the stake, the bet returned when it equals it, and part of
+ * the bet returned below it. A free bet (`freeBet`: the start carried a
+ * `grantId`, #280): its `payout` is the credit, the winnings only, so it is
+ * never compared with a stake, a win above 0, whatever the `status`. When
  * either amount is unknown (a round the shell does not hold, an absent
  * `payout`, a value that is not base units) or their units differ, a `lost`
  * round reads as a loss, and a `won` one as `settled`: without the stake a
@@ -36,11 +38,13 @@ export type Result =
 export const resultOf = (
   snapshot: Pick<SnapshotInput, "status" | "payout">,
   stake?: RoundCheck["bet"],
+  freeBet = false,
 ): Result | undefined => {
   const { payout, status } = snapshot;
   if (status !== "won" && status !== "lost") return undefined;
   const paid = payout === undefined ? undefined : unitsOf(payout);
   if (paid === 0n) return "lost";
+  if (freeBet && paid !== undefined) return "won";
   const staked = stake === undefined ? undefined : unitsOf(stake);
   if (
     paid === undefined ||
@@ -73,8 +77,9 @@ const RESULT_WORDS: Readonly<Record<Result, ResultWords>> = {
 export const resultWords = (
   snapshot: Pick<SnapshotInput, "status" | "payout">,
   stake?: RoundCheck["bet"],
+  freeBet = false,
 ): ResultWords | undefined => {
-  const result = resultOf(snapshot, stake);
+  const result = resultOf(snapshot, stake, freeBet);
   return result === undefined ? undefined : RESULT_WORDS[result];
 };
 

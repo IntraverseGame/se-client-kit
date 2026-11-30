@@ -93,6 +93,13 @@ export type RoundState = {
    */
   readonly bet: { readonly value: string; readonly unit: string };
   /**
+   * The `grantId` the round's start carried, which makes it a free bet: its
+   * `bet` is then the grant's stake, and its `payout` the credit alone, the
+   * winnings, which the Wrapper words a result from (W-31). Absent on a round
+   * paid from the balance. Not a secret.
+   */
+  readonly grantId?: string;
+  /**
    * `checking` until W-26 has decided; `ready` once every check passed (the
    * game may be shown as ready); `failed` with what the player is shown. A book
    * round, which W-26 does not apply to, is `ready` from its start unless it
@@ -196,11 +203,13 @@ export type PlaySession = {
   readonly checkAgain: () => Promise<SessionRead>;
   /**
    * Starts a round with a bet copied from the Snapshot's `Amount` (W-22),
-   * carrying the registered delegation, if any (W-70). Refused
-   * `delegation-refused`, with nothing sent, while the delegation's state is
-   * `refused` or a "Sign again" attempt begun from it is open (W-71).
+   * carrying the registered delegation, if any (W-70). With a `grantId` (a
+   * free-bet grant's, which the caller got from the Play API) the round is a
+   * free bet: `bet` is the grant's stake and the body carries `grantId`.
+   * Refused `delegation-refused`, with nothing sent, while the delegation's
+   * state is `refused` or a "Sign again" attempt begun from it is open (W-71).
    */
-  readonly start: (bet: Bet) => Promise<SessionRead>;
+  readonly start: (bet: Bet, grantId?: string) => Promise<SessionRead>;
   /** Cashes out the current round, on the player's request only (W-24). */
   readonly cashOut: () => Promise<SessionRead>;
   /**

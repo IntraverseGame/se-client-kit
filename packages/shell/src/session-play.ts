@@ -102,7 +102,10 @@ export const createPlaySession = (
     }
   };
 
-  const startOnce = async (bet: Bet): Promise<SessionRead> => {
+  const startOnce = async (
+    bet: Bet,
+    grantId?: string,
+  ): Promise<SessionRead> => {
     // A new round beside the open one the shell holds is never started.
     if (holdsOpenRound()) return refused("round-exists");
     // Fixed with the body, so W-22's resend repeats it (W-70).
@@ -113,6 +116,7 @@ export const createPlaySession = (
         admit,
         randomUuid: parts.randomUuid,
         bet,
+        ...(grantId === undefined ? {} : { grantId }),
         ...(carried === undefined ? {} : { delegation: carried }),
         // The round is the session's before its first Snapshot is read, so a
         // read during the cancel that Snapshot requires is held (W-25).
@@ -152,13 +156,13 @@ export const createPlaySession = (
     return changed() ? CHANGED : undefined;
   };
 
-  const startNow = (bet: Bet): Promise<SessionRead> => {
+  const startNow = (bet: Bet, grantId?: string): Promise<SessionRead> => {
     // While a delegated start stands refused, nothing is sent (W-71).
     const answer =
       closed() ??
       (delegation.refusesStart() ? refused("delegation-refused") : undefined);
     return answer === undefined
-      ? oneAtATime(() => startOnce(bet))
+      ? oneAtATime(() => startOnce(bet, grantId))
       : Promise.resolve(answer);
   };
 
@@ -189,8 +193,10 @@ export const createPlaySession = (
   };
 
   // The player's own start is refused while a run goes: the run sends them.
-  const start = (bet: Bet): Promise<SessionRead> =>
-    autoplay.running() ? Promise.resolve(refused("busy")) : seen(startNow(bet));
+  const start = (bet: Bet, grantId?: string): Promise<SessionRead> =>
+    autoplay.running()
+      ? Promise.resolve(refused("busy"))
+      : seen(startNow(bet, grantId));
 
   const cashOutOnce = async (): Promise<SessionRead> => {
     const flow = current;

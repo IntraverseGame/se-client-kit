@@ -147,18 +147,25 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
   - `checkAgain()`: "check again" (W-35): from `check-later`, one read under the
     cancel's settling rules, which may settle it; otherwise the same as
     `read()`;
-  - `start(bet)`: the round flow's start; the answer is the round's Snapshot, a
-    typed error (a `ROUND_ACTIVE` round is shown but not held: nothing is signed
-    in it), `rejected`, `network`, or `refused` with a `ShellErrorCode`. One
-    start or cash-out runs at a time: a `start` while another start or a
-    cash-out is in flight is `refused` with `busy`, and a `start` while the
-    round the session holds is open is `refused` with `round-exists`: while its
-    cancel is `in-flight`, `settling`, or `check-later`, whatever the session
-    read, and otherwise while it is not over (the flow's `over()`, `true` once
-    the cancel is `ended`) and the latest Snapshot the session saw is of that
-    round; neither signs or sends anything, so a late answer never replaces the
-    held round. Outside the cancel's states, a read that shows the round over,
-    `idle`, or another round lets the next `start` through;
+  - `start(bet, grantId?)`: the round flow's start (with a `grantId`, a free-bet
+    grant's id, the round is a free bet: `bet` must be the grant's stake and the
+    body carries `grantId`, which the one resend repeats, W-22, W-36; without
+    one the body has no such field and the round is paid from the balance; a
+    `grantId` that is empty or only whitespace is `refused` with
+    `invalid-input`, nothing sent, and any other value is the server's to judge:
+    a grant that cannot be used is `FAILED_PRECONDITION`); the answer is the
+    round's Snapshot, a typed error (a `ROUND_ACTIVE` round is shown but not
+    held: nothing is signed in it), `rejected`, `network`, or `refused` with a
+    `ShellErrorCode`. One start or cash-out runs at a time: a `start` while
+    another start or a cash-out is in flight is `refused` with `busy`, and a
+    `start` while the round the session holds is open is `refused` with
+    `round-exists`: while its cancel is `in-flight`, `settling`, or
+    `check-later`, whatever the session read, and otherwise while it is not over
+    (the flow's `over()`, `true` once the cancel is `ended`) and the latest
+    Snapshot the session saw is of that round; neither signs or sends anything,
+    so a late answer never replaces the held round. Outside the cancel's states,
+    a read that shows the round over, `idle`, or another round lets the next
+    `start` through;
   - `cashOut()`: the flow's cash-out, on the player's request only; its answer
     is the round's latest Snapshot, or the call's new failure. A `cashOut` while
     a start or a cash-out is in flight is `refused` with `busy`, and nothing
@@ -172,8 +179,10 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
   - `round()`: `RoundState`, the read-only state of the current round: the bet
     the round's start sent (`bet`, its `AmountRequest`: base units as a decimal
     string and the unit, of a config or a book round alike; what the round
-    staked, from the balance, as the start sends no `grantId`, which the Wrapper
-    words a result against, W-31; #246, #278), the verdict (`checking`, `ready`,
+    staked, which the Wrapper words a result against on a round paid from the
+    balance, W-31; #246), the `grantId` the start carried when the round is a
+    free bet (absent otherwise; the marker from which the Wrapper words a result
+    from its credit alone, W-31; #278, #280), the verdict (`checking`, `ready`,
     `failed` with what is shown, and, when `failed`, `failure`, which check
     refused it: W-26's five check reasons, `reissued`, `tip-check` with
     `tipFailure`, W-26b's cause or `bind`, `delegation` with `delegationFailure`

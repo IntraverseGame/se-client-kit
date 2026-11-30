@@ -77,8 +77,9 @@ export const edgeOf = (state: WrapperState, options: ViewOptions): Edge => {
     return "sweep";
   }
   // A win is the result the status line words as one (W-31): the payout above
-  // the stake, never the bet or part of it returned.
-  return snapshot !== undefined && resultOf(snapshot, check?.bet) === "won"
+  // the stake (a free bet: above 0), never the bet or part of it returned.
+  return snapshot !== undefined &&
+    resultOf(snapshot, check?.bet, check?.grantId !== undefined) === "won"
     ? "won"
     : "none";
 };

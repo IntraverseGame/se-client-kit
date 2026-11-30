@@ -79,6 +79,11 @@ if (opening.kind === "open") {
   // One start at a time: a second while one is in flight is refused `busy`,
   // and one while the held round is not over `round-exists`; nothing is sent.
   render(await opening.session.start(bet));
+  // A free bet: the id of one of the player's grants (the Play API's
+  // `GET /play/v1/grants`) as the second argument, with the grant's stake as
+  // the bet. The start sends `grantId`; without it the round is paid from the
+  // balance.
+  // render(await opening.session.start(grantStake, grantId));
 }
 ```
 
@@ -298,7 +303,8 @@ else showGenericError(); // rejected: not rendered
       is reloaded the session reads, signs, starts, and forwards nothing).
     - `round()` gives the read-only `RoundState`, when there is a round:
       `roundId`, `bet` (the bet the round's start sent: `value` in base units
-      and `unit`, for a config and a book round), `verdict`, `outOfSync`,
+      and `unit`, for a config and a book round), `grantId` (the grant the start
+      carried, when it was a free bet), `verdict`, `outOfSync`,
       `cashOutOffered`, `cancel`, and, when set, `shown` (what a `failed`
       verdict tells the player), `failure`, `tipFailure`, and
       `delegationFailure` (which check refused the round, as a machine code a UI

@@ -237,7 +237,7 @@ export const roundView = (
     );
   }
   const shownStatus = verifying ? "starting" : snapshot.status;
-  const words = resultWords(snapshot, check?.bet);
+  const words = resultWords(snapshot, check?.bet, check?.grantId !== undefined);
   const iconName = words?.icon ?? STATUS_ICON[shownStatus];
   const title = heading(
     el,
