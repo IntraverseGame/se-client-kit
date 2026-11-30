@@ -77,7 +77,7 @@ describe("after the shell's cancel was sent (W-33)", () => {
   });
 
   it.each([
-    ["won", "coinflip-won", "status.won"],
+    ["won", "coinflip-won", "status.settled"],
     ["lost", "coinflip-lost", "status.lost"],
   ] as const)(
     "shows a %s result with its note, the round id, the verify link, and the next bet",

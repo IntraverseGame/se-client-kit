@@ -54,7 +54,7 @@ describe("focus from a focused game frame (W-46)", () => {
       "player",
     );
     expect(order).toEqual(["frame blur()", "H1 focused"]);
-    expect(document.activeElement?.textContent).toBe(m["status.won"]);
+    expect(document.activeElement?.textContent).toBe(m["status.settled"]);
   });
 
   it("blurs the focused game frame, then focuses the error heading", () => {
@@ -85,7 +85,7 @@ describe("focus from a focused game frame (W-46)", () => {
     );
     expect(order).toEqual(["H1 focused"]);
     expect(outsideBlur).not.toHaveBeenCalled();
-    expect(document.activeElement?.textContent).toBe(m["status.won"]);
+    expect(document.activeElement?.textContent).toBe(m["status.settled"]);
   });
 
   it("blurs no iframe outside the game host", () => {
@@ -101,7 +101,7 @@ describe("focus from a focused game frame (W-46)", () => {
     );
     expect(order).toEqual(["H1 focused"]);
     expect(otherBlur).not.toHaveBeenCalled();
-    expect(document.activeElement?.textContent).toBe(m["status.won"]);
+    expect(document.activeElement?.textContent).toBe(m["status.settled"]);
   });
 
   it("a poll that makes a focused frame inert hands the focus to the status heading (the inert-frame rule)", () => {
@@ -113,6 +113,6 @@ describe("focus from a focused game frame (W-46)", () => {
     );
     expect(frame.hasAttribute("inert")).toBe(true);
     expect(order).toEqual(["frame blur()", "H1 focused"]);
-    expect(document.activeElement?.textContent).toBe(m["status.won"]);
+    expect(document.activeElement?.textContent).toBe(m["status.settled"]);
   });
 });

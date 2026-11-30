@@ -19,9 +19,9 @@ describe("answers outside a call, and the end", () => {
     });
     ui.fake.change(snapshotRead("coinflip-won"));
     await ui.settle();
-    expect(statusHeading(ui.host)).toBe(m["status.won"]);
+    expect(statusHeading(ui.host)).toBe(m["status.settled"]);
     expect(globalThis.document.activeElement?.textContent).toContain(
-      m["status.won"],
+      m["status.settled"],
     );
   });
 

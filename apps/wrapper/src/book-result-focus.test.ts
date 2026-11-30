@@ -77,7 +77,7 @@ describe("focus on a book round's result (W-46, W-55)", () => {
     reads.length = 0;
     reads.push(read(WON));
     await ui.step(500);
-    expect(focusedHeading()).toBe(m["status.won"]);
+    expect(focusedHeading()).toBe(m["status.settled"]);
   });
 
   it("a poll that shows a result the player did not start moves no focus", () => {
@@ -116,7 +116,7 @@ describe("a changed round that is over (W-52, W-54)", () => {
       read(WON, { ...READY, verdict: "verification-failed" }),
       "poll",
     );
-    expect(allText(ui.host)).toContain(m["status.won"]);
+    expect(allText(ui.host)).toContain(m["status.settled"]);
     expect(allText(ui.host)).toContain("This round failed verification.");
     expect(allText(ui.host)).toContain("€1.94");
     // The cover takes the game's place (W-55, W-57).

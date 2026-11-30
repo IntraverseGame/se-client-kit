@@ -9,8 +9,16 @@ import type { IconName } from "./icons.ts";
 import type { MessageKey } from "./messages.ts";
 import type { RoundCheck, ShownAmount, SnapshotInput } from "./round-input.ts";
 
-/** A win, the bet returned, part of the bet returned, or a loss. */
-export type Result = "won" | "bet-returned" | "part-returned" | "lost";
+/**
+ * A win, the bet returned, part of the bet returned, a loss, or a `won` round
+ * whose stake is unknown, worded by its payout alone (`settled`).
+ */
+export type Result =
+  | "won"
+  | "bet-returned"
+  | "part-returned"
+  | "lost"
+  | "settled";
 
 /**
  * The result of a `won` or `lost` round (W-31): its `payout` against `stake`,
@@ -18,8 +26,10 @@ export type Result = "won" | "bet-returned" | "part-returned" | "lost";
  * bet included); otherwise a win only when the payout is above the stake, the
  * bet returned when it equals it, and part of the bet returned below it. When
  * either amount is unknown (a round the shell does not hold, an absent
- * `payout`, a value that is not base units) or their units differ, the status
- * words it. `undefined` on any other status.
+ * `payout`, a value that is not base units) or their units differ, a `lost`
+ * round reads as a loss, and a `won` one as `settled`: without the stake a
+ * payout below it (×0.5) cannot be told from a win, so no verdict is worded.
+ * `undefined` on any other status.
  */
 export const resultOf = (
   snapshot: Pick<SnapshotInput, "status" | "payout">,
@@ -27,17 +37,16 @@ export const resultOf = (
 ): Result | undefined => {
   const { payout, status } = snapshot;
   if (status !== "won" && status !== "lost") return undefined;
-  if (payout === undefined || stake === undefined) return status;
-  const paid = unitsOf(payout);
-  const staked = unitsOf(stake);
+  const paid = payout === undefined ? undefined : unitsOf(payout);
+  if (paid === 0n) return "lost";
+  const staked = stake === undefined ? undefined : unitsOf(stake);
   if (
     paid === undefined ||
     staked === undefined ||
-    payout.unit !== stake.unit
+    payout?.unit !== stake?.unit
   ) {
-    return status;
+    return status === "won" ? "settled" : status;
   }
-  if (paid === 0n) return "lost";
   if (paid > staked) return "won";
   return paid === staked ? "bet-returned" : "part-returned";
 };
@@ -49,12 +58,13 @@ export type ResultWords = {
 };
 
 // The bet returned is neither a win nor a loss; part of it returned is a loss,
-// said in its own words.
+// said in its own words; a round settled without its stake says neither.
 const RESULT_WORDS: Readonly<Record<Result, ResultWords>> = {
   won: { heading: "status.won", icon: "win" },
   "bet-returned": { heading: "status.betReturned", icon: "info" },
   "part-returned": { heading: "status.partReturned", icon: "loss" },
   lost: { heading: "status.lost", icon: "loss" },
+  settled: { heading: "status.settled", icon: "info" },
 };
 
 /** The heading and icon of a `won` or `lost` round's result (`resultOf`). */

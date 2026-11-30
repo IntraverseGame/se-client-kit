@@ -19,7 +19,7 @@ const HEADING: Readonly<Record<RoundStatus, string>> = {
   starting: m["status.starting"],
   active: m["status.active"],
   resolving: m["status.resolving"],
-  won: m["status.won"],
+  won: m["status.settled"],
   lost: m["status.lost"],
   canceled: m["status.canceled"],
 };
@@ -140,7 +140,7 @@ describe("status details (W-31 to W-33)", () => {
 
   it("shows closeReason expired beside a won status", () => {
     const ui = rendered(snapshotVector("cashorcrash-won-expired"));
-    expect(statusHeading(ui.host)).toBe(m["status.won"]);
+    expect(statusHeading(ui.host)).toBe(m["status.settled"]);
     expect(allText(ui.host)).toContain(m["detail.expired"]);
   });
 
@@ -216,6 +216,6 @@ describe("stale responses (W-29)", () => {
     const older = snapshotVector("coinflip-resolving");
     expect(older.version).toBeLessThan(won.version);
     ui.app.accept({ kind: "snapshot", snapshot: older }, "poll");
-    expect(statusHeading(ui.host)).toBe(m["status.won"]);
+    expect(statusHeading(ui.host)).toBe(m["status.settled"]);
   });
 });

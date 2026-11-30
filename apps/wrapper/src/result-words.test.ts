@@ -3,9 +3,10 @@
 // staked, both in base units compared as a `bigint`, never from a multiplier.
 // "You lost" at 0, whatever the stake; otherwise "You won" only when the payout
 // is above the stake, "Bet returned" when it equals it, and "Part of your bet
-// returned" when it is below it. Each with its icon and text alternative, the payout as its
-// `formatted`, and the state edge's flash only on a win. Without the stake (a
-// round the shell does not hold) or the payout, the status words it. Wired to
+// returned" when it is below it. Each with its icon and text alternative, the
+// payout as its `formatted`, and the state edge's flash only on a win. Without
+// the stake (a round the shell does not hold) or the payout, a `lost` round
+// reads "You lost" and a `won` one "Round over", with no verdict. Wired to
 // a scripted session, the stake is the shell's `RoundState.bet`.
 
 import { describe, expect, it } from "vitest";
@@ -89,21 +90,21 @@ describe("resultOf (W-31): the payout against the stake, as bigints", () => {
     ).toBe(result);
   });
 
-  it("falls back to the status when the stake, the payout, or a comparable unit is missing", () => {
+  it("a lost round keeps its status, a won one is settled, when the stake, the payout, or a comparable unit is missing", () => {
     const payout = eur("10", "€0.10");
     const stake = { value: "20", unit: "EUR" };
-    expect(resultOf({ status: "won", payout })).toBe("won");
+    expect(resultOf({ status: "won", payout })).toBe("settled");
     expect(resultOf({ status: "lost", payout })).toBe("lost");
-    expect(resultOf({ status: "won" }, stake)).toBe("won");
+    expect(resultOf({ status: "won" }, stake)).toBe("settled");
     expect(resultOf({ status: "won", payout }, { ...stake, unit: "USD" })).toBe(
-      "won",
+      "settled",
     );
     expect(
       resultOf({ status: "won", payout }, { ...stake, value: "2.0" }),
-    ).toBe("won");
+    ).toBe("settled");
     expect(
       resultOf({ status: "won", payout: { ...payout, value: "-1" } }, stake),
-    ).toBe("won");
+    ).toBe("settled");
   });
 
   it("has no result on any other status", () => {
@@ -165,10 +166,20 @@ describe("the result row (W-57, W-47, W-60)", () => {
     expect(edge(ui.host)).toBe("none");
   });
 
-  it("a round the shell does not hold: the status words it", () => {
+  it("a round the shell does not hold: no verdict, the payout, the information icon, no flash", () => {
+    // ×0.5 of €0.20 reads the same here as a win of €0.10 would: no stake, no
+    // "You won" (#246).
     const ui = shown(book("won", eur("10", "€0.10")));
-    expect(statusHeading(ui.host)).toBe(m["status.won"]);
-    expect(iconLabel(ui.host)).toBe(m["icon.win"]);
+    expect(statusHeading(ui.host)).toBe(m["status.settled"]);
+    expect(iconLabel(ui.host)).toBe(m["icon.info"]);
+    expect(allText(ui.host)).toContain(`${m["label.payout"]} €0.10`);
+    expect(allText(ui.host)).not.toContain(m["status.won"]);
+    expect(edge(ui.host)).toBe("none");
+  });
+
+  it("a round the shell does not hold, paid nothing: You lost", () => {
+    const ui = shown(book("won", eur("0", "€0.00")));
+    expect(statusHeading(ui.host)).toBe(m["status.lost"]);
   });
 });
 
