@@ -155,6 +155,9 @@ the specs' headings.
   - [Book rounds](./verify-page.md#book-rounds-v-18-to-v-21) — V-18 to V-21
   - [The key delegation](./verify-page.md#the-key-delegation-v-22) — V-22, check
     9
+  - [The signed actions](./verify-page/the-signed-actions.md) — V-23, check 10
+    (#292; specified, not built; six decisions of 2026-11-30, two settled by the
+    backend with its text not yet vendored, ten open questions)
   - [What is built](./verify-page.md#what-is-built)
   - [Accessibility](./verify-page.md#accessibility-v-14) — V-14
   - [Build and release](./verify-page.md#build-and-release-v-15-to-v-17) — V-15
@@ -162,7 +165,7 @@ the specs' headings.
 - [Errors and edge cases](./verify-page.md#errors-and-edge-cases) ·
   [Security](./verify-page.md#security) ·
   [Observability](./verify-page.md#observability) ·
-  [Test plan](./verify-page.md#test-plan) (VT-1 to VT-16) ·
+  [Test plan](./verify-page.md#test-plan) (VT-1 to VT-17) ·
   [Decisions](./verify-page.md#decisions) (D-1 to D-9) ·
   [References](./verify-page.md#references)
 
