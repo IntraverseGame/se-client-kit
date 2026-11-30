@@ -3,17 +3,26 @@
 Part of the [Verify page spec](../verify-page.md), section
 [Contract](../verify-page.md#contract). Issue #292.
 
-Status: **specified; not built.** The rules below follow from documents the kit
-already holds (the verify API document, the signing spec, the vendored signing
-vectors), from the decisions of 2026-11-30 ([Decisions](#decisions-2026-11-30):
-OQ-SA1, OQ-SA4, OQ-SA7, OQ-SA8, OQ-SA10, and OQ-SA12), and from what the backend
-stated that day (the path reading and the closing rules; its document text is
-**not yet vendored**). Ten questions stay [open](#open-questions), none
-blocking, each with a recommended answer the build follows until it is answered.
-What still waits is the re-vendor of the backend's text (item 8), the close
-authorization, and recorded multi-step bodies, the last two accepted and not
-dated ([Hand-off](#hand-off)); the build of items 1 to 4 waits for nothing. No
-code is written by this spec.
+Status: **items 1 to 4 built; items 5 to 9 specified, not built.** The rules
+below follow from documents the kit already holds (the verify API document, the
+signing spec, the vendored signing vectors), from the decisions of 2026-11-30
+([Decisions](#decisions-2026-11-30): OQ-SA1, OQ-SA4, OQ-SA7, OQ-SA8, OQ-SA10,
+and OQ-SA12), and from what the backend stated that day (the path reading and
+the closing rules; its document text is **not yet vendored**). Ten questions
+stay [open](#open-questions), none blocking, each with a recommended answer the
+build follows until it is answered. What still waits is the re-vendor of the
+backend's text (item 8), the close authorization, and recorded multi-step
+bodies, the last two accepted and not dated ([Hand-off](#hand-off)). **Built
+(#292, items 1 to 4):** the order, the chain from the recomputed `T_0`, the
+signatures under the registry pair check 3 selected, and the transcript head, in
+`apps/verify/src/signed-actions-check.ts` (wired by `later-checks.ts`, shown by
+`actions-view.ts`), over the `actions` and `transcriptHash` evidence the body's
+reading now keeps; the
+[staging of the verdict](#staging-while-items-5-to-9-are-not-built) is below.
+Items 5 to 9 are shown "not checked" and are not built. Tests built:
+`signed-actions-check.test.ts`, `signed-actions-limits.test.ts`,
+`verify-round-actions.test.ts`, `render-actions.test.ts`, and the e2e rows of
+`verify-page-recorded.spec.ts` ([the test plan](#test-plan-vt-17)).
 
 ## Why
 
@@ -124,7 +133,10 @@ body's `actions`, `transcriptHash`, `commitment`, `seedHash`, `game.terms`, and
 `recomputed.steps`. What is a mismatch is what the public sources support: items
 1 to 7 and 9.
 
-1. **The order.** Action k has `sequence` k (from 1, no gap, no repeat).
+1. **The order.** Action k has `sequence` k (from 1, no gap, no repeat). A
+   `sequence` below 1 or not a safe integer never reaches the check: the body
+   parser refuses it and the whole body is unreadable (V-10); a gap, a repeat,
+   or a value above `uint32` does reach it.
 2. **The chain.** The first action's `previous` is `T_0`, **recomputed** by the
    page (`hashReady(created, seedHash)`, check 4's own value, never the body's
    `readyHash`), and each later action's `previous` is the struct hash the page
@@ -230,8 +242,12 @@ round with a signed `cancel` is checked as any list.
 for a path (`MAX_PLAYED_STEPS`), since the document bounds neither list and each
 action costs a signature recovery on the main thread, where the page may run no
 worker (Security). The cost is not measured: a build measures it on
-`cashout-max-depth` (25 moves and a cash-out) and records it here.
-<!-- TODO(verify page, #292): a later increment (owner: the kit; with the build of check 10). Measure a signature recovery per action on the longest vendored path and fix the page-side limit (OQ-SA13). Reason: the cost is not measured. -->
+`cashout-max-depth` (25 moves and a cash-out) and records it here. Measured (the
+build of items 1 to 4, in Node on the builder's machine, not a browser's main
+thread): about 0.8 ms per action, so 1000 actions take about 0.8 s; the limit
+stays 1000 (OQ-SA13).
+<!-- TODO(verify page, #292): a later increment (owner: the kit). Measure the browser main-thread cost of 1000 actions (about 0.8 s in Node); chunk with an await between batches or show a progress note if real rounds approach the limit. Reason: the recovery loop is synchronous and may jank the page. -->
+<!-- TODO(verify page, #292): a later increment (owner: the kit). Measure the same on a browser's main thread (the recovery per action, on a slow device) and confirm or change the page-side limit. Reason: the cost was measured in Node only. -->
 
 ### What the page shows
 
@@ -299,6 +315,37 @@ apply. The English texts are drafts in `apps/verify/src/messages.ts`, as check
   the status table the backend publishes, and that round can reach V-6; this
   spec does not state that rule.
 
+### Staging while items 5 to 9 are not built
+
+Items 1 to 4 are built; items 5 to 9 are not, so check 10 cannot yet "match"
+(that needs items 1 to 7 and 9). **Check 10's own status is therefore "not
+checked" while items 1 to 4 match**, with each of items 1 to 4's comparison
+shown (a failing item names its sequence and values, and the first failing
+action of an item is the one shown; when all match, the last), and items 5, 6,
+7, and 9 listed "not checked: this page does not check it yet", item 8 as above,
+and the line that the list's completeness is not checked. A mismatch of an item
+1 to 4 (a bad signature, a broken chain, a wrong transcript hash, a refused
+value, a missing `newRound`, `seedHash`, or `created` on an ended round) is a
+**mismatch** of check 10 and makes the round V-7's, as above. The page shows the
+statement "the round's action key signed these actions…" only when check 10
+"matches", so **it is not shown until items 5 to 7 and 9 are built** (the view
+renders it for a result that matches, and its tests exercise that path).
+
+**The verdict ignores a check 10 that is "not checked" until then.** The rules
+under [The verdict](#the-verdict) (a "not checked" check 10 is V-8's
+`actions-not-checked`; a Coin Flip's round reaches V-6 only if check 10 matches
+too; V-6 says the round's key signed the actions) apply once items 5 to 9 are
+built. Until then, applying them would turn every Coin Flip round that reads
+"matches" today into V-8, because check 10 cannot yet match, only for items not
+yet built. So today: a check 10 mismatch makes the verdict a mismatch (V-7); any
+other check 10 result (not checked: an empty list, more than 1000 actions, a
+round not ended, or items 1 to 4 matching with 5 to 9 unbuilt) does not change
+the verdict, `actions-not-checked` is not a reason yet, V-6 does not yet say the
+key signed the actions, and `payout-not-recomputed` keeps its text that the path
+is the verify API's own replay. The comparisons and every row of check 10 are
+shown in all of these cases.
+<!-- TODO(verify page, #292): a later increment (owner: the kit). Build items 5 to 9; then V-8 requires check 10 to match (the `actions-not-checked` reason, V-6's wording that the round's key signed the actions, and `payout-not-recomputed`'s text for the signed path). Reason: until items 5 to 7 and 9 are built check 10 cannot match, so requiring it would turn every Coin Flip round that matches today into "not recomputable" for items not built. -->
+
 ### What it does not say
 
 - **Not that the player signed.** The key is the one the signed `newRound` names
@@ -353,6 +400,24 @@ nothing (the verify page's Security section holds). A signed action is a public
 value; none of it is secret.
 
 ### Test plan (VT-17)
+
+Built for items 1 to 4: `signed-actions-check.test.ts` (the worked round and
+every `closes` round replay to a match; a swapped order, a changed `previous`,
+another key's signature, a high `s`, a `v` of 0 or 1, another kind's type,
+another round id, another domain pair, another action key, a `transcriptHash`
+off by one or absent, a sequence outside `uint32`, a lone surrogate, a missing
+input, an empty list, a round not ended), `signed-actions-limits.test.ts` (lists
+signed by an ephemeral `createSigner` key: 250 actions, a failure beyond row
+100, 1001 actions), `verify-round-actions.test.ts` (the vendored
+`signed-action/coinflip-cancel` vector's own signed cancel over the vendored
+round's `T_0`: the verdict stays "matches", a bad signature or a wrong
+`transcriptHash` makes it V-7's), `render-actions.test.ts` (the display, the
+100-row cap with 101, 250, and 1001 actions, the statement only when the check
+matches), and the e2e rows of `verify-page-recorded.spec.ts` (the recorded
+rounds show items 1 to 4 matching, and a tampered text, signature, or
+`transcriptHash` names check 10). The recorded rounds are e2e fixtures and are
+not read by the unit tests; the vendored vectors stand in for them there. The
+plan below is the whole plan; items 5 to 9 and their rows are not built.
 
 Unit (`apps/verify`), against the vendored vectors, each item with a passing
 case and a case per failure:

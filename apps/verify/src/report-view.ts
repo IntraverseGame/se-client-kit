@@ -2,6 +2,7 @@
 // the two values each compared, and what it shows but does not check. Links
 // from the API are text, never followed.
 
+import { actionsPart } from "./actions-view.ts";
 import type { CheckResult, Detail } from "./check-result.ts";
 import { delegationPart } from "./delegation-view.ts";
 import type { Child } from "./dom.ts";
@@ -70,6 +71,9 @@ const check = (p: Parts, result: CheckResult): HTMLElement =>
     ...(result.delegation === undefined
       ? []
       : delegationPart(p, result.delegation)),
+    ...(result.actions === undefined
+      ? []
+      : actionsPart(p, result.actions, result.status === "matches")),
     ...result.comparisons.map(c => comparison(p, c)),
     rows(p, result.details ?? []),
   ]);

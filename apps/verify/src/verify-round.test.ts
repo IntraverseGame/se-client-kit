@@ -142,10 +142,10 @@ describe("verdictOf", () => {
 });
 
 describe("verifyRound", () => {
-  it("runs checks 1 to 7, in order, for the asked id", async () => {
+  it("runs checks 1 to 7 and 10, in order, for the asked id", async () => {
     const report = await run(round("canceled"));
     expect(report.roundId).toBe(ROUND_ID);
-    expect(report.checks.map(c => c.id)).toEqual(ALL);
+    expect(report.checks.map(c => c.id)).toEqual([...ALL, 10]);
   });
 
   it("shows checks 5 and 7 as not checked for a canceled round without reveals", async () => {

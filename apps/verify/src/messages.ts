@@ -142,6 +142,45 @@ export const MESSAGES = {
   "delegation.asGiven": "as given",
   "delegation.expiryAfter": "expiry after acceptedAt",
 
+  // Check 10's texts (V-23): staging drafts, reviewed before production offers
+  // the check, as check 9's are. The page says the round's key signed the
+  // actions, never that the player did.
+  "actions.statement":
+    "The round's action key signed these actions, in this order, each over the one before.",
+  "actions.key": "Action key",
+  "actions.heading": "The signed actions",
+  "actions.signedByKey": "signed by the round's key",
+  "actions.signedByOther": "signed by",
+  "actions.expected": "the round's action key",
+  "actions.recovered": "recovered from the signature",
+  "actions.refused": "a signature that was refused",
+  "actions.unauthenticated": "not authenticated",
+  "actions.omitted": "Actions not listed here:",
+  "actions.waits":
+    "The signed actions are published at the round's close. It waits for the round's end.",
+  "actions.none":
+    "The round carries no signed action, so there is nothing signed to check.",
+  "actions.overLimit":
+    "The round carries more signed actions than this page authenticates (the limit is 1000), so none were checked.",
+  "actions.missing": "was not available to recompute the signed actions",
+  "actions.order": "order of the sequence numbers",
+  "actions.chain": "previous hash",
+  "actions.signature": "signature recovers to the round's key",
+  "actions.transcript": "transcriptHash",
+  "actions.lastHash": "the last action's struct hash",
+  "actions.refusedNote": "A value was refused",
+  "actions.refusedMore": "more were refused",
+  "actions.item5": "The grammar of each action's text",
+  "actions.item6": "The path each action signed",
+  "actions.item7": "Each pick inside the game's terms",
+  "actions.item8": "The closing rules",
+  "actions.item9": "The replay agrees with the signed path",
+  "actions.notBuilt": "not checked: this page does not check it yet.",
+  "actions.item8Reason":
+    "not checked: the closing rules are not yet in the vendored verify document.",
+  "actions.completeness":
+    "That the list is complete is not checked: the verify API carries no signed statement of the last action.",
+
   "notChecked.heading": "Not checked by this page",
   "notChecked.text":
     "These values are shown as the verification service gave them. This page did not check them, and links from the service are shown as text, not followed.",

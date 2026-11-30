@@ -62,6 +62,7 @@ const roundOf = (
     shape: [],
     terms,
     steps,
+    actions: [],
     randomnessProof: {
       source: "ethereum:block",
       blockNumber: 1n,

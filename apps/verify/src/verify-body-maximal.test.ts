@@ -148,6 +148,9 @@ describe("a body with every optional field the document defines", () => {
     expect(evidence?.keyDelegation?.noticeId).toBe("en-draft-1");
     expect(evidence?.closeReason).toBe("expired");
     expect(evidence?.payout?.value).toBe(194n);
+    // Check 10's evidence (V-23): the signed actions and the transcript head.
+    expect(evidence?.actions).toEqual(body["actions"]);
+    expect(evidence?.transcriptHash).toBe(body["transcriptHash"]);
   });
 
   it("looks at every object schema that has an optional field", () => {

@@ -7,9 +7,10 @@ import type { Comparison } from "./fairness-checks.ts";
 
 /**
  * The checks of V-12, V-19, and V-22, by their number; 8 is a book round's
- * only, and 9 a delegated config round's only.
+ * only, and 9 a delegated config round's only, and 10 a config round's signed
+ * actions.
  */
-export type CheckId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+export type CheckId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 
 export type CheckStatus =
   /** Every comparison matches. */
@@ -47,6 +48,33 @@ export type DelegationShown = {
   readonly unchecked: readonly string[];
 };
 
+/** One signed action as check 10 lists it: its row, and who signed it. */
+export type ActionRowShown = {
+  readonly sequence: number;
+  readonly kind: string;
+  /** The signed text, shown as text, never markup. */
+  readonly text: string;
+  /**
+   * `key`: the signature recovers to the round's action key. `other`: it
+   * recovers to `recovered`, or is refused (`undefined`). `unchecked`: the list
+   * is over the limit and no signature was recovered.
+   */
+  readonly signedBy: "key" | "other" | "unchecked";
+  readonly recovered?: string | undefined;
+};
+
+/** Check 10 only: what the page shows of the signed actions (V-23). */
+export type ActionsShown = {
+  /** The round's action key, lowercase, as signed in `newRound`. */
+  readonly key: string;
+  /** How many actions the body carries. */
+  readonly total: number;
+  /** At most `MAX_DISPLAYED_ACTIONS` rows, the first ones. */
+  readonly rows: readonly ActionRowShown[];
+  /** The items the page did not check, each with why (V-13). */
+  readonly unchecked: readonly string[];
+};
+
 export type CheckResult = {
   readonly id: CheckId;
   /** A short name, e.g. "Block N". */
@@ -63,6 +91,8 @@ export type CheckResult = {
   readonly chainFailure?: ChainReadFailure | undefined;
   /** Check 9 only: the delegation, as the page shows it (V-22). */
   readonly delegation?: DelegationShown | undefined;
+  /** Check 10 only: the signed actions, as the page shows them (V-23). */
+  readonly actions?: ActionsShown | undefined;
 };
 
 export const CHECK_TITLES: Readonly<Record<CheckId, string>> = {
@@ -75,6 +105,7 @@ export const CHECK_TITLES: Readonly<Record<CheckId, string>> = {
   7: "Seed and outcome",
   8: "The draw",
   9: "Wallet link",
+  10: "Signed actions",
 };
 
 export const compare = (
@@ -92,7 +123,10 @@ export const compare = (
 export const settled = (
   id: CheckId,
   comparisons: readonly Comparison[],
-  extra: Pick<CheckResult, "note" | "details" | "degraded" | "delegation"> = {},
+  extra: Pick<
+    CheckResult,
+    "note" | "details" | "degraded" | "delegation" | "actions"
+  > = {},
 ): CheckResult => ({
   id,
   title: CHECK_TITLES[id],
