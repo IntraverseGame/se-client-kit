@@ -222,6 +222,12 @@ test.describe("T-19: the required cancel", () => {
     fakePlayApi,
     fakeRpc,
   }) => {
+    // 13 s in Firefox alone (4 s in Chromium): 30 clock ticks, each waiting for
+    // its read, and two audits; past the 30 s default on a busy host (#233).
+    test.slow(
+      true,
+      "30 clock ticks, each waiting for its read, and two audits",
+    );
     fakeRpc.behave("p2", "other-hash");
     scriptCancel(fakePlayApi, []);
     fakePlayApi.answerEvery("getSnapshot", resolving);

@@ -1,5 +1,4 @@
 import {
-  chmodSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -11,6 +10,7 @@ import { join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
+import { installStub } from "./fixtures/stub-bin.ts";
 import { runStep } from "./fixtures/workflow-step.ts";
 import { prod, stepRun, workflow } from "./release-workflow-lines.ts";
 import type { Line } from "./workflow-text.ts";
@@ -89,6 +89,10 @@ describe("the check before the upload", () => {
   });
 });
 
+/** The stub wrangler: it records each upload (its data is in `CALLS`). */
+const WRANGLER =
+  '#!/bin/sh\nprintf "%s %s %s\\n" "$3" "$5" "$(cd "$3" && ls | tr "\\n" " ")" >> "$CALLS"\n';
+
 /** Runs a deploy step with a stub wrangler that records each upload. */
 const deploy = (lines: readonly Line[], job: string, signer: boolean) => {
   const temp = scratch();
@@ -101,12 +105,9 @@ const deploy = (lines: readonly Line[], job: string, signer: boolean) => {
     write(join(temp, "sites", site, "index.html"), `${site}\n`);
   }
   const workspace = scratch();
-  const wrangler = join(workspace, "node_modules", ".bin", "wrangler");
-  write(
-    wrangler,
-    '#!/bin/sh\nprintf "%s %s %s\\n" "$3" "$5" "$(cd "$3" && ls | tr "\\n" " ")" >> "$CALLS"\n',
-  );
-  chmodSync(wrangler, 0o755);
+  const bin = join(workspace, "node_modules", ".bin");
+  mkdirSync(bin, { recursive: true });
+  installStub(bin, "wrangler", WRANGLER);
   const calls = join(workspace, "calls");
   writeFileSync(calls, "");
   const result = runStep(stepRun(job, DEPLOY, lines), scratch(), {
