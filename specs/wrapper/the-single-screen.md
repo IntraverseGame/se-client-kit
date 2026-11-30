@@ -62,7 +62,8 @@ Q8).
        "Wallet linked for this session"), exactly when W-64 offers it
        ([The wallet delegation](./the-wallet-delegation.md)); choosing "Link a
        wallet" closes the menu and opens W-65's consent dialog, a modal dialog,
-       unlike the bar's popovers. In the session-ended state the lobby is the
+       unlike the bar's popovers. In the session-ended state (including
+       `session-lapsed`, the same cover with W-40a's notice) the lobby is the
        only way out, so there it is a visible control in the start control's
        place, not an item of the menu. Links to the game's rules and to
        responsible gaming are not offered: they need a source the Wrapper does
@@ -377,7 +378,8 @@ common one), so the stage's ratio follows it.
   in every state but one: the round is `active`, the shell holds it and its
   verdict is `ready` (W-26), and none of these holds:
   - a blocking state of the UI (`WrapperState.blocking`): `loading`,
-    `configuration-error`, `session-ended`, `other-tab`, `unsupported-browser`,
+    `configuration-error`, `session-ended`, `session-lapsed` (the same cover
+    with W-40a's notice), `other-tab`, `unsupported-browser`,
     `verification-failed`, `chain-unverified`, `out-of-sync`,
     `snapshot-rejected`, or `session-changed`;
   - the round's verdict `failed`, or a re-issue (W-26);

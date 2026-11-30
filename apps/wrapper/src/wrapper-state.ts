@@ -28,6 +28,8 @@ export type BlockingState =
   | "loading"
   | "configuration-error"
   | "session-ended"
+  /** A session that was open and ended (W-7, W-42): the launch had succeeded. */
+  | "session-lapsed"
   | "other-tab"
   | "unsupported-browser"
   | "verification-failed"
@@ -98,6 +100,7 @@ export const SESSION_ENDING_CODES: ReadonlySet<string> = new Set([
 const FINAL_STATES: ReadonlySet<BlockingState> = new Set([
   "configuration-error",
   "session-ended",
+  "session-lapsed",
   "other-tab",
   "unsupported-browser",
   "session-changed",
@@ -222,7 +225,7 @@ export const acceptProblem = (
     return state;
   }
   if (SESSION_ENDING_CODES.has(problem.code)) {
-    return { ...state, blocking: "session-ended", connectionProblem: false };
+    return { ...state, blocking: "session-lapsed", connectionProblem: false };
   }
   if (problem.code === "STALE_ACTION") {
     return { ...state, blocking: "out-of-sync", connectionProblem: false };
@@ -253,7 +256,7 @@ export const acceptRead = (
       return isFinal(state) ? state : { ...state, connectionProblem: true };
     }
     case "session-ended": {
-      return block(state, "session-ended");
+      return block(state, "session-lapsed");
     }
     case "session-changed": {
       return block(state, "session-changed");

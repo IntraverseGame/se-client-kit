@@ -218,7 +218,7 @@ export const wireSession = (
       });
   };
   session.onEnd(() => {
-    app.block("session-ended");
+    app.block("session-lapsed");
   });
   session.onChange((read, source) => {
     // A pick is the player's own action, made in the frame (W-46); an answer

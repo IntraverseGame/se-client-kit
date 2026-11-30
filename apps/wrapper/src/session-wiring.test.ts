@@ -54,6 +54,16 @@ describe("opening the session (W-1a, W-2, W-9, W-14)", () => {
     expect(allText(ui.host)).toContain(m["state.sessionEndedDetail"]);
   });
 
+  it.each<SessionOpening["kind"]>([
+    "no-launch-code",
+    "redeem-failed",
+    "key-generation",
+  ])("%s says nothing of a round in play (W-40a)", kind => {
+    const ui = mount();
+    showOpening(ui.app, { kind } as SessionOpening);
+    expect(allText(ui.host)).not.toContain("still in play");
+  });
+
   it("an open session is returned", () => {
     const fake = createFakeSession();
     expect(

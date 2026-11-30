@@ -106,6 +106,11 @@ const expectEndedAndSilent = async (
   fake: FakePlayApi,
 ): Promise<readonly PageCall[]> => {
   await expect(coverHeading(page)).toHaveText(TEXT.sessionEnded);
+  // W-40a (#247): a session that was open and ended says what becomes of a round in play, naming none.
+  await expect(
+    page.getByText("A round still in play ends by its rules"),
+  ).toBeVisible();
+  await expect(page.getByRole("alert").getByRole("link")).toHaveCount(0);
   await expect(page.getByRole("button", { name: TEXT.placeBet })).toHaveCount(
     0,
   );

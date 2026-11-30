@@ -63,6 +63,7 @@ export type MessageKey =
   | "state.configurationDetail"
   | "state.sessionEnded"
   | "state.sessionEndedDetail"
+  | "state.sessionLapsedDetail"
   | "state.otherTab"
   | "state.otherTabDetail"
   | "state.unsupported"
@@ -166,6 +167,8 @@ const EN: Messages = {
   "state.sessionEnded": "Your session has ended",
   "state.sessionEndedDetail":
     "To play again, relaunch the game from the lobby.",
+  "state.sessionLapsedDetail":
+    "To play again, relaunch the game from the lobby. A round still in play ends by its rules, and its result reaches your balance.",
   "state.otherTab": "This session is open in another tab",
   "state.otherTabDetail": "Continue playing in the other tab.",
   "state.unsupported": "This browser cannot keep your session safe",
