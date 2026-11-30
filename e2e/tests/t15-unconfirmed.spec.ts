@@ -91,7 +91,10 @@ test.describe("T-15: a move not confirmed (W-16)", () => {
     expect(network.sent("continueRound")).toHaveLength(sent);
 
     // The background read, 30 s later, finds the round won: it settles.
-    fakePlayApi.answerEvery("getSnapshot", snapshotAnswer("coinflip-won"));
+    fakePlayApi.answerEvery(
+      "getSnapshot",
+      snapshotAnswer("coinflip-won-payout"),
+    );
     await page.clock.runFor(30_500);
     await advanceUntil(
       page,

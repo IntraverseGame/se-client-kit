@@ -113,7 +113,7 @@ test.describe("T-14: keyboard-only play", () => {
     expect(await showsFocus(tails)).toBe(true);
     fakePlayApi.answer("continueRound", {
       kind: "snapshot",
-      vector: "coinflip-won",
+      vector: "coinflip-won-payout",
       expect: pickCheck,
     });
     await page.keyboard.press("Space");
@@ -134,7 +134,7 @@ test.describe("T-14: the focus after a move in the game (W-46)", () => {
     await toReady(page, fakePlayApi);
     fakePlayApi.answer("continueRound", {
       kind: "snapshot",
-      vector: "coinflip-won",
+      vector: "coinflip-won-payout",
       expect: pickCheck,
     });
     await callTails(page);

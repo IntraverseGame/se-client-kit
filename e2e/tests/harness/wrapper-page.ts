@@ -32,6 +32,11 @@ export const TEXT = {
   chainNotIndependent: "Chain check not independent (development)",
   configuration: "The game cannot start",
   won: "You won",
+  /**
+   * A `won` round worded without a verdict: its stake or payout is not known
+   * (W-31).
+   */
+  settled: "Round over",
   payout: "Payout",
   lost: "You lost",
   canceled: "Round canceled",

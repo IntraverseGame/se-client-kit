@@ -22,7 +22,7 @@ test.describe("T-13: no secret, over a played round", () => {
     await toReady(page, fakePlayApi, secretScan);
     fakePlayApi.answer("continueRound", {
       kind: "snapshot",
-      vector: "coinflip-won",
+      vector: "coinflip-won-payout",
       expect: pickCheck,
     });
     await callTails(page);

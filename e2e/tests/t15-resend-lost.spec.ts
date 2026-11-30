@@ -144,11 +144,11 @@ test.describe("T-15: the resend of a move lost offline (W-16)", () => {
     // be refused.
     fakePlayApi.answer(
       "continueRound",
-      snapshotAnswer("coinflip-won", sameMoveAs(first)),
+      snapshotAnswer("coinflip-won-payout", sameMoveAs(first)),
     );
     fakePlayApi.answerEvery("continueRound", {
       kind: "snapshot",
-      vector: "coinflip-won",
+      vector: "coinflip-won-payout",
       expect: noMove("a third send of the move"),
     });
     const before = fakePlayApi.served.length;
@@ -210,10 +210,13 @@ test.describe("T-15: the resend of a move lost offline (W-16)", () => {
       network,
       browserName,
     );
-    fakePlayApi.answerEvery("getSnapshot", snapshotAnswer("coinflip-won"));
+    fakePlayApi.answerEvery(
+      "getSnapshot",
+      snapshotAnswer("coinflip-won-payout"),
+    );
     fakePlayApi.answerEvery("continueRound", {
       kind: "snapshot",
-      vector: "coinflip-won",
+      vector: "coinflip-won-payout",
       expect: noMove("a resend after a read that shows the move applied"),
     });
     const before = fakePlayApi.served.length;
