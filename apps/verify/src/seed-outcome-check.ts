@@ -140,12 +140,13 @@ export const checkSeedAndOutcome = (
     const secret = decode("roundSecret", evidence.roundSecret);
     const seed = await kernel.seed(blockValue, secret);
     const { coinFlip } = evidence;
-    // A Coin Flip round whose replay played no step still has its one step.
+    const canceled = evidence.status === "canceled";
+    // A won or lost Coin Flip round whose replay played no step still has its
+    // one step; a canceled round derives nothing for an empty path.
     const steps: readonly PlayedStep[] =
-      evidence.steps.length === 0 && coinFlip !== undefined
+      evidence.steps.length === 0 && coinFlip !== undefined && !canceled
         ? [{ ...ONE_STEP_TWO_OPTIONS[0], losers: undefined }]
         : evidence.steps;
-    const canceled = evidence.status === "canceled";
     const { derived, comparisons, values } = compareLosers(
       kernel,
       seed,

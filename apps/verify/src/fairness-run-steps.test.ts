@@ -213,6 +213,18 @@ describe("a Cash or Crash round [3, 3, 4] (glue written by this page)", () => {
     expect(failedNames(seven)).toEqual(["seed"]);
   });
 
+  it("derives nothing for a canceled one-step round whose replay played no step", async () => {
+    const canceled = {
+      ...round,
+      status: "canceled" as const,
+      terms: [{ options: 2, losers: 1, next: [] }],
+      steps: [],
+    };
+    const [, seven] = await recomputeFairness(canceled, BLOCK_VALUE);
+    expect(seven.status).toBe("matches");
+    expect(JSON.stringify(seven)).not.toContain("step 1");
+  });
+
   it("is not checked for a path too long to derive, with check 5 still run", async () => {
     const long = {
       ...round,

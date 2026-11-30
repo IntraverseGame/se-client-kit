@@ -58,7 +58,7 @@ export const MESSAGES = {
   "payoutNotRecomputed.heading":
     "This round's payout and status were not recomputed",
   "payoutNotRecomputed.text":
-    "The checks below are what this page recomputed. It did not recompute the payout or the won, lost, or cashed-out status for a round of this shape, and which steps and options the player took is the verify API's own replay, not checked against the signed actions. The result and the payout below are the verify API's, so the result is not established.",
+    "The checks below are what this page recomputed. It did not recompute the payout or the won, lost, or cashed-out status for this round, and which steps and options the player took is the verify API's own replay, not checked against the signed actions. The result and the payout below are the verify API's, so the result is not established.",
 
   "bookDraw.heading": "This round's draw was not recomputed",
   "bookDraw.text":

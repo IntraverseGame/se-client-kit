@@ -650,8 +650,9 @@ payout is recomputed by check 7 (OQ-B9).
        losing index and `lost` when it is, and that MUST equal the round's
        status. A pick that is not a whole number in `[0, n)`, so for Coin Flip
        neither 0 nor 1, gives no outcome, so it fails the status comparison, as
-       a missing pick does (D-5). A Coin Flip round whose replay played no step
-       still has its one step derived and shown, and fails its comparison.
+       a missing pick does (D-5). A won or lost Coin Flip round whose replay
+       played no step still has its one step derived and shown, and fails its
+       comparison (a canceled round's empty path derives nothing, below).
      - **Any other shape: no status and no payout.** The page does not compute
        whether a round of another shape is `won`, `lost`, or cashed out, or what
        it pays, since the backend has not published the multi-step payout
