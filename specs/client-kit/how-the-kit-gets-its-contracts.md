@@ -547,14 +547,36 @@ Rules:
    `coinflip-won-solana-skipped-slot`: 6 new lock entries, no other entry's
    content changed, and no locked vector changed, so no `--allow-vector-change`
    was needed (the lock keeps the commits it already named for the files that
-   did not change). The backend has not published a Solana signature vector yet
-   (a `signature/` or `signed-action/` vector of a Solana round), so those parts
-   of T-42 stay pending: the Wrapper's cancel of a Solana round is checked for
-   its round, its `typedData` (the vendored cancel's bytes with the Solana
-   round's `T_0`, derived), and a 65-byte signature, never byte for byte against
-   a vector, and no pick is replayed. What the two Snapshot vectors carry (a
-   `createRoundAuth` signed over the Solana target) is replayed in full. The
-   generator gained `entropyVectors` for the catalog.
+   did not change). At that slice the backend had published no Solana signature
+   vector (it has since; see the re-vendor below): no `signature/` or
+   `signed-action/` vector of a Solana round, so those parts of T-42 stay
+   pending: the Wrapper's cancel of a Solana round is checked for its round, its
+   `typedData` (the vendored cancel's bytes with the Solana round's `T_0`,
+   derived), and a 65-byte signature, never byte for byte against a vector, and
+   no pick is replayed. What the two Snapshot vectors carry (a `createRoundAuth`
+   signed over the Solana target) is replayed in full. The generator gained
+   `entropyVectors` for the catalog.
+
+   **A re-vendor to the published versions** (#244; every se-backend group read
+   at the backend's `main`, `511422d2`, on 2026-11-30; the lock records the last
+   commit that touched each file). The Play API document and the Snapshot schema
+   already matched the backend byte for byte (the key-delegation sync above
+   brought them), so only the verify API document moved, to `beadc18`: the
+   `Entropy` description now says the height is the block on an EVM chain or the
+   slot on Solana. No schema, field, status, code, or vector changed; the
+   generated `verify.ts` differs only in that doc comment. The kit already
+   accepts `proofs.keyDelegation` (the `snapshot` validator, W-28) and the three
+   `KEY_DELEGATION_*` codes (`play-client` and `snapshot` tests), and the verify
+   page's body reader ignores what it does not read, so no consumer changed. The
+   same read found two Snapshot `signature/` vectors the backend added for a
+   Solana round (`create-round-auth-accept-solana` and
+   `create-round-auth-entropy-chain-id-solana`, at `c6be053`); they are **not
+   vendored yet**: the shell does not check a Solana round's `createRoundAuth`
+   target (RFC-007, T-42 stays pending), so its replay of them fails, and they
+   come with that work. The `signature/` lock entries keep their old commits on
+   purpose (deferred until the shell's Solana check lands). Once the
+   `contracts-drift` job is built (#138), it will warn of them as files not
+   vendored until then.
 
 5. **Review before publish.** Every file copied into this public repository is
    reviewed as
@@ -612,5 +634,5 @@ Rules:
    pre-release exception (rule 4).
 
    Issue #4's drift requirement is met by the `contracts` job verifying the lock
-   against the committed copies and by the `contracts-drift` job comparing the
-   lock with what each environment serves (#138).
+   against the committed copies and, once the job is built (#138), by the
+   `contracts-drift` job comparing the lock with what each environment serves.
