@@ -2,9 +2,9 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { afterAll, afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
-import { installStub, removeStubs } from "./fixtures/stub-bin.ts";
+import { installStub } from "./fixtures/stub-bin.ts";
 import { runStep } from "./fixtures/workflow-step.ts";
 import { stepRun } from "./release-workflow-lines.ts";
 
@@ -27,7 +27,6 @@ const TAR = "se-client-wrapper-1.0.0.tar";
 const script = stepRun("wrapper-assets", "Find the Wrapper release");
 
 const directories: string[] = [];
-afterAll(removeStubs);
 afterEach(() => {
   for (const directory of directories.splice(0)) {
     rmSync(directory, { recursive: true, force: true });
