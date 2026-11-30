@@ -25,10 +25,10 @@ import {
 import {
   matchingRound,
   notEndedRound,
+  otherShapeRound,
   refusedRound,
   tamperedRound,
   unknownKernelRound,
-  unsupportedShapeRound,
   UNKNOWN_ROUND_ID,
   VERIFY_ROUND_ID,
   voidedRound,
@@ -86,20 +86,21 @@ test.describe("the verify page's accessibility (VT-7)", () => {
       });
     }
 
-    test("a round that is not one step of two options", async ({
+    test("a round of another shape than one step of two options", async ({
       page,
       fakeVerifyApi,
       verifyPage,
     }) => {
       fakeVerifyApi.answerEvery(VERIFY_ROUND_ID, {
         kind: "round",
-        body: unsupportedShapeRound(),
+        body: otherShapeRound(),
       });
       await verifyPage.open(page, VERIFY_ROUND_ID);
-      // The heading is the unknown kernel's too; the text tells them apart.
-      await expect(h1(page)).toContainText("This round cannot be recomputed");
+      await expect(h1(page)).toContainText(
+        "This round's payout and status were not recomputed",
+      );
       await expect(
-        page.getByText("recomputes rounds of one step with two options only"),
+        page.getByText("did not recompute the payout or the won, lost"),
       ).toBeVisible();
       expect(await auditAccessibility(page)).toEqual([]);
     });

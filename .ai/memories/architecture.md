@@ -558,7 +558,14 @@ structure below.
   pays 0) and compares it as V-6's amount text with the body's `payout`
   (OQ-B9; `payoutTermsHash` still taken as signed, not tied to `game.terms`);
   a book round's draw and payout stay not checked (OQ-B8). All decided by the
-  human 2026-10-29.
+  human 2026-10-29. Since 2026-11-30 check 5 and check 7's seed and each played
+  step's losers (StepsDerive over `game.terms.nodes` and the path of
+  `recomputed.steps`, the evidence keeping each step's `node` and full `losers`)
+  run for a config round of any shape (`fairness-run.ts`, `compareLosers` in
+  `fairness-checks.ts`); only a one-step, two-option round (`isOneStepTwoOptions`)
+  also gets check 7's status and payout, and any other ended round is V-8's
+  `payout-not-recomputed` (never "matches"; its payout and status wait for the
+  backend, #290; the played path is the API's own replay, #292).
   Its checks 5 and 7 follow the SuperEngine fairness kernel, kernelVersion 1
   (public; SHA-256 commitments and seed via Web Crypto, StepsDerive with the raw
   `keccak256` that `signing` exports). ShuffleDraw's input checks, hashed

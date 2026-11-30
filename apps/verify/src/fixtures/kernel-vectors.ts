@@ -137,3 +137,21 @@ export const expectedNodes = (vector: KernelVector): number[] =>
   list(vector.expected["steps"], `${vector.id}.steps`).map((entry, j) =>
     whole(record(entry, `${vector.id}.steps[${String(j)}]`)["node"], "node"),
   );
+
+/** A derive vector's `input.terms.nodes`, as the page's evidence has them. */
+export const termsNodes = (
+  vector: KernelVector,
+): { options: number; losers: number; next: number[] }[] => {
+  const where = `${vector.id}.input.terms.nodes`;
+  return list(
+    record(vector.input["terms"], `${vector.id}.input.terms`)["nodes"],
+    where,
+  ).map((entry, i) => {
+    const node = record(entry, `${where}[${String(i)}]`);
+    return {
+      options: whole(node["options"], `${where}[${String(i)}].options`),
+      losers: whole(node["losers"], `${where}[${String(i)}].losers`),
+      next: numbers(node["next"], `${where}[${String(i)}].next`),
+    };
+  });
+};

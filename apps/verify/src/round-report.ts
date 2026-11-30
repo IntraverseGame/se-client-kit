@@ -28,7 +28,11 @@ export type Verdict =
       readonly reason:
         | "not-ended"
         | "unknown-kernel"
-        | "unsupported-shape"
+        /**
+         * An ended config round of another shape than one step of two options:
+         * its payout and status were not recomputed (V-8, #290).
+         */
+        | "payout-not-recomputed"
         | "voided"
         | "refused"
         /** An ended book round: its draw (check 8) was not recomputed (V-20). */
@@ -74,6 +78,7 @@ export const fromKernel = (id: CheckId, check: KernelCheck): CheckResult => {
     );
   }
   return settled(id, check.comparisons, {
+    ...(check.note === undefined ? {} : { note: check.note }),
     details: Object.entries(check.values).map(([label, value]) => ({
       label,
       value,

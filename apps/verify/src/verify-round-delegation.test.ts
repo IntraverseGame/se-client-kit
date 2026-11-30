@@ -93,7 +93,7 @@ describe("check 9 in a round's run (V-22)", () => {
     expect(check9(report)?.status).toBe("matches");
     expect(report.verdict).toEqual({
       kind: "not-recomputable",
-      reason: "unsupported-shape",
+      reason: "payout-not-recomputed",
     });
   });
 

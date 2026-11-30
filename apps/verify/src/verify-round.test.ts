@@ -102,7 +102,7 @@ describe("verdictOf", () => {
     });
   });
 
-  it("is not recomputable for a round that is not one step of two options", async () => {
+  it("is not recomputable, never matching, for a round that is not one step of two options (#290)", async () => {
     const snapshot = round("won");
     at(snapshot, "config")["steps"] = [
       { index: 0, optionCount: 3, multiplier: 1.5 },
@@ -110,7 +110,7 @@ describe("verdictOf", () => {
     const evidence = await evidenceOf(snapshot);
     expect(verdictOf(evidence, checksWith({}))).toEqual({
       kind: "not-recomputable",
-      reason: "unsupported-shape",
+      reason: "payout-not-recomputed",
     });
   });
 

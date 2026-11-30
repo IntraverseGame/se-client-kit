@@ -39,7 +39,12 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   in full by `coin-flip-payout.test.ts` (plus the input checks no vector
   reaches), and check 7's payout comparison by `outcome-payout.test.ts`
   (OQ-B9); `fairness-checks.test.ts`'s Coin Flip evidence takes its bet and
-  terms from that set. `weighted-draw`, `book-draw`, and
+  terms from that set. `fairness-run-steps.test.ts` replays every `derive`
+  vector as a played path (the seven under the reference seed through
+  `recomputeFairness`, with `seed/reference` and `round-secret-hash/reference`
+  as reveals, the other two seeds through `compareLosers`), and holds a
+  page-written Cash or Crash `[3, 3, 4]` glue round that reaches V-8's
+  `payout-not-recomputed`, never "matches" (#290). `weighted-draw`, `book-draw`, and
   `book-table-commitment` are vendored but replayed by no test: the page does
   not redraw a book round or recompute its table's commitment yet (OQ-B8; the
   verify API's `book.table` is validated by `book-table.test.ts` and not

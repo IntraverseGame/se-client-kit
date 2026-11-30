@@ -206,11 +206,12 @@ export const unknownKernelRound = (): Json => {
 };
 
 /**
- * The matching round for a game of one step with three options, so it is not
- * the one shape the page recomputes (A-3): `game.terms.nodes` has one node of
- * three options. The `shape` stays empty, as the matching round's does.
+ * The matching round for a game of one step with three options, a shape whose
+ * payout and status the page does not recompute (A-3, V-8, #290):
+ * `game.terms.nodes` has one node of three options. The `shape` stays empty, as
+ * the matching round's does.
  */
-export const unsupportedShapeRound = (): Json => {
+export const otherShapeRound = (): Json => {
   const round = matchingRound();
   const nodes = field(field(round, "game"), "terms")["nodes"] as Json[];
   for (const node of nodes) node["options"] = 3;

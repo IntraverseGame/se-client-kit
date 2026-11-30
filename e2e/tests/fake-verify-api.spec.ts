@@ -17,10 +17,10 @@ import {
   KERNEL_V1_VECTOR_SETS,
   matchingRound,
   notEndedRound,
+  otherShapeRound,
   refusedRound,
   tamperedRound,
   unknownKernelRound,
-  unsupportedShapeRound,
   voidedRound,
   UNKNOWN_ROUND_ID,
   VERIFY_ROUND_ID,
@@ -177,10 +177,10 @@ test.describe("the canned rounds", () => {
       "kernel/public/v1/book-table-commitment",
     ]);
     expect(unknownKernelRound()["kernel"]).toMatchObject({ version: 2 });
-    expect(changedPaths(matchingRound(), unsupportedShapeRound())).toEqual([
+    expect(changedPaths(matchingRound(), otherShapeRound())).toEqual([
       "game.terms.nodes.0.options",
     ]);
-    expect(unsupportedShapeRound()).toMatchObject({
+    expect(otherShapeRound()).toMatchObject({
       game: { terms: { nodes: [{ options: 3 }] } },
     });
     expect(voidedRound()).toMatchObject({
