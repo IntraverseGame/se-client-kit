@@ -21,10 +21,11 @@ with its browser rows VT-5 to VT-8
 ([The e2e fake](#the-e2e-fake-of-the-verify-api-built)). The verify API document
 is vendored into `contracts` (`schemas/verify.v1.openapi.yaml`, with its
 generated types); what it does not yet carry (the on-chain record and the
-proofs) is still marked `TODO(verify API)`, deferred to #155. The request is
-`play-client`'s `getRoundVerification` (A-1). Its four design decisions were
-made by the human on 2026-10-18, and five more on the kernel derivations on
-2026-10-19 ([Decisions](#decisions)). **Book rounds** (#156,
+proofs) is still marked `TODO(verify API)`, deferred again to #155 until the
+backend's on-chain anchoring lands (no date). The request is `play-client`'s
+`getRoundVerification` (A-1). Its four design decisions were made by the human
+on 2026-10-18, and five more on the kernel derivations on 2026-10-19
+([Decisions](#decisions)). **Book rounds** (#156,
 [Book rounds](#book-rounds-v-18-to-v-21), V-18 to V-21) are built: their seven
 questions were decided by the human on 2026-10-29
 ([Decisions](#decisions-book-rounds-156)). The kernel's public vectors for the
@@ -54,6 +55,20 @@ exactly `RoundVerification.keyDelegation` and the check name `key_delegation`
 - Give the Wrapper's verify link (W-39) a destination the kit controls, built
   and released with the same rules as the Wrapper (reviewed source, reproducible
   build, SRI, a strict policy).
+
+## Coverage at launch (#249)
+
+The page recomputes every check end to end only for a round of one step with two
+options, such as Coin Flip. For Cash or Crash, checks 1 to 4 and 6 match and
+checks 5 (commitment and reveal) and 7 (seed and outcome) are "not checked". For
+a book round, checks 1 and 5 to 7 match, checks 2 to 4 do not apply (it has no
+signed creation authorization and no ready evidence), and check 8 (the draw) is
+"not checked" (#156). Any public text, the app's README included, states this
+coverage and never says every round is independently verifiable; the README
+carries the table. Decided by the human: the public claim is worded to this
+coverage, and the page is not extended first. The follow-ups, kept as text and
+not yet opened as issues, are the draw of a book round and checks 5 and 7 for
+the shapes beyond Coin Flip.
 
 ## Scope
 
@@ -673,7 +688,7 @@ payout is recomputed by check 7 (OQ-B9).
   evidence (`blockExplorerUrl`, `explorerUrl`, `proofLink`) are shown as text,
   not as links, in the first release: they come from the API the page does not
   trust.
-  <!-- TODO(verify API, #155): deferred to #155 (owner: backend). The on-chain record and the proofs, when the document carries them (its `onchain_record` and `proofs` checks); they stay "not available yet" until the backend's on-chain anchoring lands. Reason: the vendored verify API document does not carry them yet. -->
+  <!-- TODO(verify API, #155): deferred again to #155 (owner: backend; the kit vendors the document, regenerates its types, validates and shows the fields per V-13, and extends the e2e fake when it arrives). The on-chain record and the proofs, when the document carries them (its `onchain_record` and `proofs` checks); they stay "not available yet" until the backend's on-chain anchoring lands. Reason: the vendored verify API document does not carry them yet. -->
 - **Which package does what.** `signing` for every keccak256 hash and the
   signature recovery (it has no kit dependency at run time); Web Crypto for
   SHA-256; `apps/verify` for StepsDerive and the kernel's rules; the vendored
