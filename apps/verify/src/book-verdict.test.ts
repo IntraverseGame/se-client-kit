@@ -37,7 +37,7 @@ describe("the verdicts of a book round (V-20)", () => {
       const report = await run(await bookBody(ending));
       expect(report.verdict).toEqual({
         kind: "not-recomputable",
-        reason: "book-draw",
+        reason: "book-payout",
       });
     },
   );

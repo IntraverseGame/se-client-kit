@@ -60,9 +60,9 @@ export const MESSAGES = {
   "payoutNotRecomputed.text":
     "The checks below are what this page recomputed. It did not recompute the payout or the won, lost, or cashed-out status for this round, and which steps and options the player took is the verify API's own replay, not checked against the signed actions. The result and the payout below are the verify API's, so the result is not established.",
 
-  "bookDraw.heading": "This round's draw was not recomputed",
-  "bookDraw.text":
-    "This page recomputed the round secret's commitment, block N, and the seed. The drawn row, its multiplier, and the payout are the verify API's, and this page did not check them, so the result below is not established.",
+  "bookPayout.heading": "This round's payout and result were not recomputed",
+  "bookPayout.text":
+    "This page recomputed the round secret's commitment, block N, and the seed; the check called The draw says whether it also redrew the row and the table's commitment. The payout and the won or lost result are the verify API's, and this page did not check them, so the result below is not established.",
 
   "notFound.heading": "Round not found",
   "notFound.text": "The verification service has no round with this id:",

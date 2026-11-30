@@ -13,6 +13,8 @@ import {
   type StepTerms,
   stepsDerive,
 } from "./steps-derive.ts";
+import { tableCommitment } from "./table-commitment.ts";
+import { type BookDraw, bookDraw, type DrawRow } from "./weighted-draw.ts";
 
 /** One kernel version's derivations, over raw bytes. */
 export type Kernel = {
@@ -33,6 +35,10 @@ export type Kernel = {
   ) => StepLosers[];
   /** Coin Flip's payout for a bet that survives its one step. */
   readonly coinFlipPayout: (terms: CoinFlipTerms, bet: bigint) => CoinFlipStep;
+  /** A book round's Draw over the table's rows in row order (version 1). */
+  readonly bookDraw: (seed: Uint8Array, rows: readonly DrawRow[]) => BookDraw;
+  /** A book table's commitment (the kernel's `drawAlgorithmVersion` is 1). */
+  readonly tableCommitment: typeof tableCommitment;
 };
 
 const KERNEL_V1: Kernel = Object.freeze({
@@ -42,6 +48,9 @@ const KERNEL_V1: Kernel = Object.freeze({
   seedHash: seedHashOf,
   stepsDerive,
   coinFlipPayout: coinFlipSchedule,
+  // kernelVersion 1 is drawAlgorithmVersion 1.
+  bookDraw: (seed, rows) => bookDraw(1n, seed, rows),
+  tableCommitment,
 });
 
 const KERNELS: ReadonlyMap<number, Kernel> = new Map([[1, KERNEL_V1]]);

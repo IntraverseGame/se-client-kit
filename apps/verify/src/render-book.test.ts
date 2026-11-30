@@ -21,16 +21,16 @@ const bookReport = (
   replace: readonly CheckResult[] = [],
 ) =>
   report(
-    { kind: "not-recomputable", reason: "book-draw" },
+    { kind: "not-recomputable", reason: "book-payout" },
     { evidence: bookEvidence(overrides), checks: checks(...replace) },
   );
 
 describe("V-8's book reason (V-20)", () => {
-  it("says the draw was not recomputed, and offers no retry", () => {
+  it("says the payout and result were not recomputed, and offers no retry", () => {
     const ui = mount();
     ui.show({ kind: "report", report: bookReport() });
-    expect(ui.heading()).toContain(M["bookDraw.heading"]);
-    expect(ui.text()).toContain(M["bookDraw.text"]);
+    expect(ui.heading()).toContain(M["bookPayout.heading"]);
+    expect(ui.text()).toContain(M["bookPayout.text"]);
     expect(ui.controls()).toEqual([]);
     expect(ui.alert()).toBe("");
   });

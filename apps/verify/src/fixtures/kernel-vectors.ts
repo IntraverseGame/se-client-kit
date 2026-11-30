@@ -155,3 +155,47 @@ export const termsNodes = (
     };
   });
 };
+
+/** `input.weights` of a weighted-draw vector, as `bigint`. */
+export const weightsOf = (vector: KernelVector): bigint[] =>
+  list(vector.input["weights"], `${vector.id}.input.weights`).map(entry =>
+    BigInt(text(entry, `${vector.id}.input.weights`)),
+  );
+
+/** A book-draw vector's table: its `drawAlgorithmVersion` and its rows. */
+export const bookTableOf = (
+  vector: KernelVector,
+): {
+  readonly version: bigint;
+  readonly rows: { weight: bigint; multiplierMilli: bigint }[];
+} => {
+  const where = `${vector.id}.input.table`;
+  const table = record(vector.input["table"], where);
+  return {
+    version: BigInt(whole(table["drawAlgorithmVersion"], `${where}.version`)),
+    rows: list(table["entries"], `${where}.entries`).map(entry => {
+      const row = record(entry, `${where}.entries`);
+      return {
+        weight: BigInt(text(row["weight"], `${where}.weight`)),
+        multiplierMilli: BigInt(
+          text(row["multiplierMilli"], `${where}.multiplierMilli`),
+        ),
+      };
+    }),
+  };
+};
+
+/** `input.rows` of a book-table-commitment vector, as the commitment takes them. */
+export const commitmentRowsOf = (
+  vector: KernelVector,
+): { id: bigint; weight: bigint; payoutMultiplier: bigint }[] =>
+  list(vector.input["rows"], `${vector.id}.input.rows`).map(entry => {
+    const row = record(entry, `${vector.id}.input.rows`);
+    return {
+      id: BigInt(text(row["id"], `${vector.id}.id`)),
+      weight: BigInt(text(row["weight"], `${vector.id}.weight`)),
+      payoutMultiplier: BigInt(
+        text(row["payoutMultiplier"], `${vector.id}.payoutMultiplier`),
+      ),
+    };
+  });

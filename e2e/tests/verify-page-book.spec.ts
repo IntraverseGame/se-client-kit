@@ -27,7 +27,7 @@ import {
 } from "./harness/verify-page.ts";
 
 const TEXT = {
-  bookDraw: "This round's draw was not recomputed",
+  bookDraw: "This round's payout and result were not recomputed",
   mismatch: "This round does not match its evidence",
   apiError: "The verification service could not answer",
   asReported: "as the verify API reports it",

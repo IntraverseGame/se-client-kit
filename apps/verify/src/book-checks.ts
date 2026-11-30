@@ -1,18 +1,22 @@
 // The checks of a book round (specs/verify-page.md, V-18 to V-20), numbered as
 // a config round's (V-12): 1 (the round id), 5 (the round secret's commitment),
-// 6 (block N, by the quorum read), and 7 (the seed) are recomputed; 2 to 4 do
-// not apply (a book round has no signed creation authorization and no ready
-// evidence); 8 (the draw) is not checked: the page does not yet redraw the row
-// from the mode's table (`book.table`, which it validates and does not keep)
-// with the kernel's weighted draw (`kernel/public/v1/weighted-draw`), a later
-// increment, and a table of more than 250,000 rows comes with its commitments
-// only. The API's recorded row and its own
-// redraw are compared with each other only: a disagreement fails check 8, an
-// agreement leaves it not checked.
-// Nothing here establishes a book round's result: an ended one is V-8's book
-// reason (V-20).
+// 6 (block N, by the quorum read), 7 (the seed), and 8 (the draw) are
+// recomputed; 2 to 4 do not apply (a book round has no signed creation
+// authorization and no ready evidence). Check 8 recomputes the table's
+// commitment and the drawn row from `book.table` and the seed; it is not
+// checked when the body carries no table (more than 250,000 rows come with
+// their commitments only). The API's recorded row and its own redraw
+// (`recomputed.draw`) are compared with each other only, never trusted.
+// Nothing here establishes a book round's payout or its won or lost label
+// (#291): an ended one is V-8's book reason (V-20).
 
 import { checkBlock } from "./block-check.ts";
+import {
+  checkDraw,
+  CANNOT_RECOMPUTE,
+  missing,
+  presence,
+} from "./book-draw-check.ts";
 import { checkBookCommitments, checkSeed } from "./book-fairness.ts";
 import { type ChainReadDeps, throwIfAborted } from "./chain-read.ts";
 import {
@@ -23,13 +27,8 @@ import {
   settled,
 } from "./check-result.ts";
 import type { VerifyConfig } from "./environment-config.ts";
-import type { Comparison } from "./fairness-checks.ts";
 import type { Hash32 } from "./hex.ts";
-import type {
-  BookEvidence,
-  DrawnRowEvidence,
-  RoundEvidence,
-} from "./round-evidence.ts";
+import type { BookEvidence, RoundEvidence } from "./round-evidence.ts";
 import {
   ENDED,
   failureVerdict,
@@ -42,13 +41,6 @@ import {
 
 const NO_AUTH =
   "A book round has no signed creation authorization in the verify API's document, so nothing signed binds its commitment and block N before block N existed (shown under what this page does not check).";
-
-/** Why check 8 is not checked (V-19). */
-export const DRAW_NOT_CHECKED =
-  "This page does not redraw the row from the mode's table yet, so the drawn row is not recomputed.";
-
-const DRAW_AGREES =
-  "The verify API's recorded and redrawn rows agree (not recomputed by this page).";
 
 const SEED_TITLE = "Seed";
 
@@ -92,18 +84,6 @@ const withEntropyChainId = (
     chainFailure: undefined,
   };
 };
-
-/** A value a check needs, compared as present or absent. */
-const presence = (name: string, value: string | undefined): Comparison =>
-  compare(name, "present", value === undefined ? undefined : "present");
-
-const missing = (
-  id: 5 | 7,
-  comparisons: readonly Comparison[],
-): CheckResult | undefined =>
-  comparisons.every(c => c.matches)
-    ? undefined
-    : settled(id, comparisons, { note: "A value it needs is missing." });
 
 /** Checks 5 and 7 of an ended book round, under its kernel version. */
 const recomputeBook = async (
@@ -159,60 +139,12 @@ const recomputeBook = async (
   return [commitments, { ...seedCheck, title: SEED_TITLE }];
 };
 
-const API_LABELS = {
-  recomputed: "recomputed.draw (the verify API's redraw)",
-  evidence: "book.drawn (the verify API's record)",
-} as const;
-
-const rowComparison = (
-  name: string,
-  redrawn: bigint,
-  recorded: bigint,
-): Comparison => ({
-  name,
-  recomputed: redrawn.toString(),
-  evidence: recorded.toString(),
-  matches: redrawn === recorded,
-  labels: API_LABELS,
-});
-
-/**
- * Check 8, the draw (V-19): not checked, with its reason. A `canceled` round
- * drew no row, so it does not apply. When the body carries both `book.drawn`
- * and `recomputed.draw`, the two are the API's own values: their disagreement
- * fails the check, naming both rows; their agreement leaves it not checked.
- */
-export const checkDraw = (
-  status: RoundEvidence["status"],
-  drawn: DrawnRowEvidence | undefined,
-  redrawn?: DrawnRowEvidence,
-): CheckResult => {
-  if (status === "canceled") {
-    return notApplicable(8, "No row was drawn: the round was canceled.");
-  }
-  if (drawn === undefined || redrawn === undefined) {
-    return notChecked(8, DRAW_NOT_CHECKED);
-  }
-  const comparisons = [
-    rowComparison("drawn row index", redrawn.index, drawn.index),
-    rowComparison(
-      "drawn row multiplierMilli",
-      BigInt(redrawn.multiplierMilli),
-      BigInt(drawn.multiplierMilli),
-    ),
-  ];
-  return comparisons.every(c => c.matches)
-    ? notChecked(8, `${DRAW_NOT_CHECKED} ${DRAW_AGREES}`)
-    : settled(8, comparisons, {
-        note: "The verify API's recorded row and its own redraw differ.",
-      });
-};
-
 /**
  * The verdict of a book round (V-20): a failed check first (V-7); then voided
  * or refused, an unknown kernel version, and a round that has not ended, as for
  * a config round (V-8); then `canceled` matches (V-6), and an ended `won` or
- * `lost` round is V-8's book reason: its draw was not recomputed.
+ * `lost` round is V-8's book reason: its payout and its won or lost label are
+ * not recomputed (#291), whatever check 8 recomputed.
  */
 export const bookVerdictOf = (
   evidence: RoundEvidence,
@@ -231,7 +163,7 @@ export const bookVerdictOf = (
   }
   return evidence.status === "canceled"
     ? { kind: "matches" }
-    : { kind: "not-recomputable", reason: "book-draw" };
+    : { kind: "not-recomputable", reason: "book-payout" };
 };
 
 /**
@@ -251,10 +183,14 @@ export const verifyBookRound = async (
   const block = await checkBlock(deps, config, evidence, signal);
   const runnable =
     isKnownKernel(evidence.kernelVersion) && ENDED.has(evidence.status);
-  const unrun = "It cannot be recomputed for this round.";
+
   const [commitments, seed] = runnable
     ? await recomputeBook(evidence, book, block.agreed)
-    : [notChecked(5, unrun), { ...notChecked(7, unrun), title: SEED_TITLE }];
+    : [
+        notChecked(5, CANNOT_RECOMPUTE),
+        { ...notChecked(7, CANNOT_RECOMPUTE), title: SEED_TITLE },
+      ];
+  const draw = await checkDraw(evidence, book, signal);
   // An abort that landed during the recompute is no report either.
   throwIfAborted(signal);
   const all = [
@@ -268,7 +204,7 @@ export const verifyBookRound = async (
     commitments,
     withEntropyChainId(block.result, config, evidence, book),
     seed,
-    checkDraw(evidence.status, book.drawn, book.apiDraw),
+    draw,
   ];
   const checks = ENDED.has(evidence.status)
     ? all

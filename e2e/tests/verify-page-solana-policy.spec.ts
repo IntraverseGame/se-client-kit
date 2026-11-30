@@ -12,7 +12,7 @@ import {
   test,
 } from "./harness/verify-solana-page.ts";
 
-const MATCHES_BOOK = "This round's draw was not recomputed";
+const MATCHES_BOOK = "This round's payout and result were not recomputed";
 
 test.beforeAll(() => {
   if (!verifyPageBuilt()) throw new Error(VERIFY_PAGE_NOT_BUILT);

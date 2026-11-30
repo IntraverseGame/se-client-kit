@@ -14,7 +14,7 @@ import {
   propertiesAt,
   schemaText,
 } from "../../../tools/verify-api-document.ts";
-import { bookBody } from "./fixtures/book-body.ts";
+import { BOOK_TABLE, bookBody } from "./fixtures/book-body.ts";
 import { asRecord, delegatedBody } from "./fixtures/verify-body.ts";
 import { parseEvidence } from "./verify-body.ts";
 import { CHECK_NAMES } from "./verify-readers.ts";
@@ -101,6 +101,8 @@ const maximalBookBody = async (): Promise<Json> => {
   const body = withOptionals(await bookBody());
   return {
     ...body,
+    // The default book body carries no table (check 8 is then not checked).
+    book: { ...asRecord(body["book"]), table: BOOK_TABLE.table },
     seedHash: HASH,
     commitment: {
       ...asRecord(body["commitment"]),

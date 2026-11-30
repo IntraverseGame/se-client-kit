@@ -80,6 +80,17 @@ const FIELD_OF: Readonly<Record<KernelErrorCode, string>> = {
   "max-multiplier-out-of-range": "maxMultiplierMilli",
   "bet-out-of-range": "bet",
   "payout-too-large": "payout",
+  "draw-algorithm-version": "drawAlgorithmVersion",
+  "weights-empty": "weights",
+  "weights-too-many": "weights",
+  "weight-out-of-range": "weights",
+  "weight-total-zero": "totalWeight",
+  "weight-total-too-large": "totalWeight",
+  // The table's commitment cannot be built from such a table: the table is not
+  // what the API says it committed.
+  "table-empty": "merkleRoot",
+  "row-value-out-of-range": "merkleRoot",
+  "multiplier-not-hundredths": "merkleRoot",
 };
 
 class NotHex extends Error {

@@ -35,8 +35,11 @@ export type Verdict =
         | "payout-not-recomputed"
         | "voided"
         | "refused"
-        /** An ended book round: its draw (check 8) was not recomputed (V-20). */
-        | "book-draw";
+        /**
+         * An ended book round: its payout and won or lost label were not
+         * recomputed (V-20).
+         */
+        | "book-payout";
     };
 
 export type RoundReport = {

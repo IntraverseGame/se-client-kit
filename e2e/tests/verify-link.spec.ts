@@ -147,7 +147,7 @@ test.describe("VT-6: the Wrapper's verify link", () => {
     await expect(
       verifyPage.getByRole("heading", {
         level: 1,
-        name: "This round's draw was not recomputed",
+        name: "This round's payout and result were not recomputed",
       }),
     ).toBeVisible();
     await expect(

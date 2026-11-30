@@ -71,32 +71,52 @@ const rowEntries = (
   },
 ];
 
-/** V-20: a book round's values, each shown and not checked. */
-const bookRows = (book: BookEvidence): Detail[] => [
-  { label: M["notChecked.mode"], value: book.mode },
-  ...rowEntries(
-    M["notChecked.drawnIndex"],
-    M["notChecked.drawnMultiplier"],
-    book.drawn,
-  ),
-  ...rowEntries(
-    M["notChecked.apiDrawIndex"],
-    M["notChecked.apiDrawMultiplier"],
-    book.apiDraw,
-  ),
-  { label: M["notChecked.cost"], value: reportedOr(book.cost) },
-  { label: M["notChecked.merkleRoot"], value: reportedOr(book.merkleRoot) },
-  {
-    label: M["notChecked.entryCount"],
-    value: reportedOr(book.entryCount?.toString()),
-  },
-  {
-    label: M["notChecked.totalWeight"],
-    value: reportedOr(book.totalWeight?.toString()),
-  },
-  { label: M["notChecked.packageHash"], value: book.packageHash },
-  { label: M["notChecked.binding"], value: M["check.notChecked"] },
-];
+/**
+ * V-20: a book round's values, each shown and not checked. The drawn row and
+ * the table's commitments are left out once check 8 compared them (they are in
+ * that check's comparisons): what it did not compare stays listed.
+ */
+const bookRows = (
+  book: BookEvidence,
+  checks: readonly CheckResult[],
+): Detail[] => {
+  const status = checks.find(c => c.id === 8)?.status;
+  const compared = status === "matches" || status === "mismatch";
+  return [
+    { label: M["notChecked.mode"], value: book.mode },
+    ...(compared
+      ? []
+      : rowEntries(
+          M["notChecked.drawnIndex"],
+          M["notChecked.drawnMultiplier"],
+          book.drawn,
+        )),
+    ...rowEntries(
+      M["notChecked.apiDrawIndex"],
+      M["notChecked.apiDrawMultiplier"],
+      book.apiDraw,
+    ),
+    { label: M["notChecked.cost"], value: reportedOr(book.cost) },
+    ...(compared
+      ? []
+      : [
+          {
+            label: M["notChecked.merkleRoot"],
+            value: reportedOr(book.merkleRoot),
+          },
+          {
+            label: M["notChecked.entryCount"],
+            value: reportedOr(book.entryCount?.toString()),
+          },
+          {
+            label: M["notChecked.totalWeight"],
+            value: reportedOr(book.totalWeight?.toString()),
+          },
+        ]),
+    { label: M["notChecked.packageHash"], value: book.packageHash },
+    { label: M["notChecked.binding"], value: M["check.notChecked"] },
+  ];
+};
 
 /** V-22's values the page shows and cannot check (V-13). */
 const delegationRows = (
@@ -130,7 +150,7 @@ const notCheckedRows = (
 ): Detail[] => {
   const { randomnessProof, fairnessProof, createRoundAuth, record } = evidence;
   const out: Detail[] =
-    evidence.book === undefined ? [] : bookRows(evidence.book);
+    evidence.book === undefined ? [] : bookRows(evidence.book, checks);
   if (createRoundAuth !== undefined) {
     out.push({
       label: M["notChecked.payoutTermsHash"],

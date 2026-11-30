@@ -118,7 +118,7 @@ describe("`game.terms`, absent exactly when the body has `book`", () => {
     const report = await run(await bookBody());
     expect(report.verdict).toEqual({
       kind: "not-recomputable",
-      reason: "book-draw",
+      reason: "book-payout",
     });
   });
 });

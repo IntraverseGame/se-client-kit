@@ -7,8 +7,9 @@
 
 import { describe, expect, it, vi } from "vitest";
 
-import { bookBody } from "./fixtures/book-body.ts";
+import { BOOK_TABLE, bookBody } from "./fixtures/book-body.ts";
 import {
+  asRecord,
   delegatedBody,
   vectorDelegation,
   withField,
@@ -81,6 +82,7 @@ describe("an unknown field fails the body at every level (V-10)", () => {
     "in a book round's `%s`",
     async path => {
       const body = await bookBody();
+      asRecord(body["book"])["table"] = BOOK_TABLE.table;
       expect(parseEvidence(withExtra(path, () => body))).toBeUndefined();
     },
   );

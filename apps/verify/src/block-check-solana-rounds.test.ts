@@ -81,7 +81,7 @@ describe("a solana book round through check 7", () => {
       expect(checkOf(report, 7).status).toBe("matches");
       expect(report.verdict).toEqual({
         kind: "not-recomputable",
-        reason: "book-draw",
+        reason: "book-payout",
       });
     },
   );

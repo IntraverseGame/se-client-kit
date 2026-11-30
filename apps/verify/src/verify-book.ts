@@ -10,6 +10,7 @@ import {
   Bad,
   BOOK_TABLE_MAX_ROWS,
   int,
+  list,
   nested,
   optional,
   PATTERN,
@@ -54,21 +55,16 @@ export const BOOK_TABLE_ROW_FIELDS = {
 const tableRow = nested(s => shape(s, BOOK_TABLE_ROW_FIELDS));
 
 /**
- * `book.table` (V-21): at most 250,000 rows, each a `BookTableRow`. Validated,
- * so a malformed table fails the body (V-10), and never kept: no check reads
- * the rows yet (redrawing the row and recomputing `merkleRoot` from them is a
- * later increment).
+ * `book.table` (V-21): at most 250,000 rows, each a `BookTableRow`, kept as
+ * text in table order for check 8 (V-19). A malformed table fails the body
+ * (V-10).
  */
-const isBookTable = (v: unknown): boolean =>
-  Array.isArray(v) &&
-  v.length <= BOOK_TABLE_MAX_ROWS &&
-  (v as readonly unknown[]).every(row => tableRow(row) !== Bad);
+const bookTable = list(tableRow, BOOK_TABLE_MAX_ROWS);
 
 /** `BookVerification`'s fields, each with its reader (see the document). */
 export const BOOK_VERIFICATION_FIELDS = {
   mode: (v: unknown) => text(v),
-  // Validated and not kept: an absent or valid table reads as nothing.
-  table: (v: unknown) => (v === undefined || isBookTable(v) ? undefined : Bad),
+  table: (v: unknown) => optional(v, bookTable),
   drawn: (v: unknown) => optional(v, drawnRow),
   cost: (v: unknown) => optional(v, x => text(x, PATTERN.cost)),
   merkleRoot: (v: unknown) => optional(v, x => text(x, PATTERN.hex32)),

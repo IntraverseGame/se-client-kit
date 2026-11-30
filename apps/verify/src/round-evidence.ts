@@ -134,10 +134,18 @@ export type DrawnRowEvidence = {
   readonly multiplierMilli: string;
 };
 
+/** A row of `book.table` (`BookTableRow`, V-21), each value base-10 text. */
+export type TableRowEvidence = {
+  readonly id: string;
+  readonly weight: string;
+  readonly multiplierMilli: string;
+};
+
 /**
  * A book round's own evidence (`BookVerification`, V-18 to V-21), with what a
- * book round's checks read that a config round reads elsewhere. Of it, only the
- * seed is recomputed (check 7); the rest is shown, not checked (V-13).
+ * book round's checks read that a config round reads elsewhere. Of it, the seed
+ * is recomputed (check 7), and the drawn row and the table's commitments are
+ * (check 8) when the table is present; the rest is shown, not checked (V-13).
  */
 export type BookEvidence = {
   /** `book.mode`, shown as text. */
@@ -147,6 +155,11 @@ export type BookEvidence = {
   /** `book.cost`, a whole number or a fraction, kept as its text. */
   readonly cost?: string | undefined;
   readonly merkleRoot?: string | undefined;
+  /**
+   * `book.table`: every row in table order, the row's position being its index.
+   * Absent when the body carries none (a table of more than 250,000 rows).
+   */
+  readonly table?: readonly TableRowEvidence[] | undefined;
   readonly entryCount?: bigint | undefined;
   readonly totalWeight?: bigint | undefined;
   /** `game.packageHash`. */

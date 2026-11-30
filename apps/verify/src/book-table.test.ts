@@ -1,8 +1,8 @@
-// VT-11, the body (V-21): `book.table`, the mode's rows, is validated and never
-// kept. A present and malformed table (not a list, a row that is not a
-// `BookTableRow`, a value that is not a base-10 string of at most 78 digits,
-// more than 250,000 rows) fails the whole body; a well-formed one, an empty one
-// included, is accepted and leaves the evidence as it was.
+// VT-11, the body (V-21): `book.table`, the mode's rows, is validated and kept
+// as text in table order. A present and malformed table (not a list, a row that
+// is not a `BookTableRow`, a value that is not a base-10 string of at most 78
+// digits, more than 250,000 rows) fails the whole body; a well-formed one, an
+// empty one included, is accepted.
 
 import { describe, expect, it } from "vitest";
 
@@ -39,18 +39,17 @@ const rows = (count: number): Json[] =>
   Array.from({ length: count }, () => tableRow());
 
 describe("`book.table` (V-21)", () => {
-  it("is validated and none of it is kept", async () => {
-    const body = await bookBody();
-    expect(asRecord(body["book"])["table"]).toEqual(BOOK_TABLE.table);
-    const { table: _table, ...withoutRows } = asRecord(body["book"]);
-    expect(evidenceOf(body).book).toEqual(
-      evidenceOf({ ...body, book: withoutRows }).book,
-    );
-    expect(evidenceOf(body).book).not.toHaveProperty("table");
+  it("is kept as text, in table order", async () => {
+    const body = await withTable(BOOK_TABLE.table);
+    expect(evidenceOf(body).book?.table).toEqual(BOOK_TABLE.table);
   });
 
-  it("accepts an empty table", async () => {
-    expect(evidenceOf(await withTable([])).book).not.toHaveProperty("table");
+  it("is absent from the evidence when the body carries none", async () => {
+    expect(evidenceOf(await bookBody()).book).not.toHaveProperty("table");
+  });
+
+  it("accepts an empty table, kept as no rows", async () => {
+    expect(evidenceOf(await withTable([])).book?.table).toEqual([]);
   });
 
   it.each<[string, unknown]>([
