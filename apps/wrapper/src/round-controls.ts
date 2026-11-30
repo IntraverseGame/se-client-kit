@@ -6,6 +6,7 @@
 
 import { type BetModel, betStepper } from "./bet-stepper.ts";
 import { type BarParts, button, type Builder, field } from "./dom.ts";
+import { fixedBet, freeBetControl } from "./free-bet-control.ts";
 import type { Localized } from "./messages.ts";
 import { formatMultiplier, shownCashOutValue } from "./round-amounts.ts";
 import type { RoundCheck, SnapshotInput } from "./round-input.ts";
@@ -45,8 +46,16 @@ export const nextBet = (
   bar.model.sync(snapshot.bet);
   const busy =
     bar.options.calling === true || bar.options.autoplay?.run !== undefined;
+  const free = bar.options.freeBet;
   return {
-    bet: [betStepper(el, doc, m, bar.model, busy)],
+    // The free-bet switch beside the stepper; on, the grant's stake replaces
+    // the stepper (W-74).
+    bet: [
+      free?.on === true
+        ? fixedBet(el, m, free)
+        : betStepper(el, doc, m, bar.model, busy),
+      free !== undefined && freeBetControl(el, m, free, busy),
+    ],
     controls: [
       intents.start !== undefined &&
         startControl({

@@ -194,10 +194,11 @@ Rules:
    (W-19), and the Wrapper maps `STALE_ACTION` to out-of-sync, so no behavior
    changed. The document also gained `GET /play/v1/grants` (`listGrants`), its
    `GrantList` and `PlayGrant` schemas, and an optional `grantId` on the
-   `rounds:start` request. The kit uses the `grantId` only (#280): the shell's
+   `rounds:start` request. The kit uses the `grantId` (#280): the shell's
    `start` takes one from its caller and sends it, and its `RoundState` records
-   it. The generated types carry the rest, `PLAY_ROUTES` lists the route, and no
-   client function, shell use case, or Wrapper screen reads the grant list.
+   it. The generated types carry the rest, `PLAY_ROUTES` lists the route, and
+   `listGrants` is a `play-client` function whose answer the shell validates
+   (W-74); the Wrapper offers the grants it lists.
 
    **The payout** (the Snapshot schema, the Play API document, and the `payout`
    vectors, synced from se-backend `f8cc92b`): an additive change, a new

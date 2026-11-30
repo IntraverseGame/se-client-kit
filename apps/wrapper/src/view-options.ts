@@ -15,7 +15,11 @@ import type { ProblemInput, ShownAmount } from "./round-input.ts";
  * wired: the start, cash-out, and "check again" intents come from the session.
  */
 export type Intents = {
-  readonly start?: (bet: ShownAmount) => void;
+  /**
+   * Starts a round; with a `grantId` it is a free bet at the grant's stake
+   * (W-74).
+   */
+  readonly start?: (bet: ShownAmount, grantId?: string) => void;
   /** Cashes out the round, on the player's request only (W-24). */
   readonly cashOut?: () => void;
   /**
@@ -91,6 +95,29 @@ export type DelegationView = {
   readonly dismiss: () => void;
 };
 
+/** A usable free-bet grant as the bar shows it (W-74). */
+export type ShownGrant = {
+  readonly grantId: string;
+  /** The bet of every round the grant funds: copied into the start. */
+  readonly stake: ShownAmount;
+  readonly usesRemaining: number;
+};
+
+/**
+ * The free-bet switch as the bar shows it (W-74): the usable grants, the chosen
+ * one, and whether the switch is on. Present only while the player has at least
+ * one grant.
+ */
+export type FreeBetView = {
+  /** The usable grants, the server's order; never empty. */
+  readonly grants: readonly ShownGrant[];
+  /** The chosen grant: one of `grants`. */
+  readonly chosen: ShownGrant;
+  readonly on: boolean;
+  readonly toggle: (on: boolean) => void;
+  readonly choose: (grantId: string) => void;
+};
+
 export type ViewOptions = {
   readonly intents: Intents;
   /** The environment's `verifyBaseUrl`; no verify link without it. */
@@ -111,6 +138,8 @@ export type ViewOptions = {
   readonly summary?: () => SessionSummary;
   /** The wallet delegation, once a session with a signing page opened. */
   readonly delegation?: DelegationView;
+  /** The free-bet switch, while the player has a usable grant (W-74). */
+  readonly freeBet?: FreeBetView;
 };
 
 /**

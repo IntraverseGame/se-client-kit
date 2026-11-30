@@ -283,3 +283,17 @@ export const getSnapshot = (
   options: AuthorizedCallOptions,
 ): Promise<PlayResult<unknown>> =>
   snapshotCall(transport, "getSnapshot", options, "idempotent");
+
+/**
+ * Reads the free-bet grants the session's player can use (`listGrants`, W-74):
+ * the first page, soonest `expiresAt` first (the transport takes no query, so
+ * the server's default page size). The list is advice, not a reservation: a
+ * `startRound` with one of its grants may still be refused. A read is repeated
+ * on a lost response or a retryable problem. Answers the body as `unknown`: the
+ * `shell` validates it.
+ */
+export const listGrants = (
+  transport: Transport,
+  options: AuthorizedCallOptions,
+): Promise<PlayResult<unknown>> =>
+  snapshotCall(transport, "listGrants", options, "idempotent");

@@ -16,6 +16,7 @@ import {
   PLAY_ROUTES,
   isListedStatus,
   type PlayOperationId,
+  type PlaySuccessBody,
   type SnapshotOperationId,
 } from "./play-api-document.ts";
 import { invalidVector, validVector } from "./vectors.ts";
@@ -25,6 +26,9 @@ import { invalidVector, validVector } from "./vectors.ts";
  * `undefined` when it is the one expected.
  */
 export type BodyCheck = (body: unknown) => string | undefined;
+
+/** A free-bet grant, as the document's `PlayGrant` has it. */
+export type PlayGrant = PlaySuccessBody<"listGrants">["grants"][number];
 
 /** One scripted answer of an operation. */
 export type Answer<Id extends PlayOperationId = PlayOperationId> =
@@ -91,6 +95,17 @@ type AnswerKind<Id extends PlayOperationId> =
           readonly kind: "snapshot-version";
           readonly vector: string;
           readonly version: number;
+        }
+      : never)
+  | (Id extends "listGrants"
+      ? {
+          /**
+           * 200 with these grants (W-74). The fake remembers their stakes: a
+           * start with one of their ids must carry that stake as its `bet`, and
+           * `staleGrant` makes one fail the start.
+           */
+          readonly kind: "grants";
+          readonly grants: readonly PlayGrant[];
         }
       : never)
   | {

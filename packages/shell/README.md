@@ -9,14 +9,14 @@ package's error type, the validation of the chain part of the environment
 configuration, the game bridge with the `se.controller/1` message types, the
 operator channel with the `se.operator/1` message types, the Snapshot reader,
 and the session: `takeLaunchCode`, `discardLaunchCode`, and `openPlaySession`,
-whose use cases (`read`, `checkAgain`, `start`, `cashOut`, a run of autoplay of
-book rounds, the game's pick through `mountGame`) and read-only round state
-(with the required cancel's state) are what a UI gets. Key custody, the signer
-lock, the transcript state, the play token and its refresh, the chain tip check,
-the round's `CreateRoundAuth` and `T_0` checks, and the one cancel a round that
-failed only its tip check requires are built and tested inside the package and
-are not exposed. The bind mode is a provisional input until the contract that
-carries it is published.
+whose use cases (`read`, `checkAgain`, `start`, `grants`, `cashOut`, a run of
+autoplay of book rounds, the game's pick through `mountGame`) and read-only
+round state (with the required cancel's state) are what a UI gets. Key custody,
+the signer lock, the transcript state, the play token and its refresh, the chain
+tip check, the round's `CreateRoundAuth` and `T_0` checks, and the one cancel a
+round that failed only its tip check requires are built and tested inside the
+package and are not exposed. The bind mode is a provisional input until the
+contract that carries it is published.
 
 ## Install
 
@@ -79,11 +79,12 @@ if (opening.kind === "open") {
   // One start at a time: a second while one is in flight is refused `busy`,
   // and one while the held round is not over `round-exists`; nothing is sent.
   render(await opening.session.start(bet));
-  // A free bet: the id of one of the player's grants (the Play API's
-  // `GET /play/v1/grants`) as the second argument, with the grant's stake as
-  // the bet. The start sends `grantId`; without it the round is paid from the
-  // balance.
-  // render(await opening.session.start(grantStake, grantId));
+  // A free bet: `grants()` reads the player's usable grants (the Play API's
+  // `GET /play/v1/grants`, validated; `[]` when the read fails). Start with a
+  // grant's `stake` as the bet and its `grantId` as the second argument: the
+  // start sends `grantId`; without it the round is paid from the balance.
+  const [grant] = await opening.session.grants();
+  // if (grant) render(await opening.session.start(grant.stake, grant.grantId));
 }
 ```
 
@@ -264,11 +265,13 @@ else showGenericError(); // rejected: not rendered
     with a `SessionOpening`: `open` with a `PlaySession`, or `no-launch-code`,
     `redeem-failed`, `other-tab`, `unsupported`, or `key-generation` (the action
     key, drawn at the open, could not be drawn). A `PlaySession` is what a UI
-    plays through: `read`, `checkAgain`, `start`, `cashOut`, `round`,
-    `gameOrigin`, `mountGame`, `autoplay`, `stopAutoplay`, `autoplayState`,
-    `onAutoplay`, the wallet delegation's `delegation`, `delegationOffer`,
-    `beginDelegation`, `receiveDelegation`, `dropDelegation`, and
-    `onDelegation`, `onChange`, `onEnd`, `ended`, and `end`.
+    plays through: `read`, `checkAgain`, `start`, `grants` (the usable free-bet
+    grants as `FreeBetGrant[]`, the first page, validated; none, never an error,
+    when the read fails or the session ended), `cashOut`, `round`, `gameOrigin`,
+    `mountGame`, `autoplay`, `stopAutoplay`, `autoplayState`, `onAutoplay`, the
+    wallet delegation's `delegation`, `delegationOffer`, `beginDelegation`,
+    `receiveDelegation`, `dropDelegation`, and `onDelegation`, `onChange`,
+    `onEnd`, `ended`, and `end`.
     - `autoplay({ count, bet, minIntervalMs })` begins a run of book rounds:
       `count` starts of the bet, each copied from the latest Snapshot's own
       amount, the next only `minIntervalMs` after the previous result. It

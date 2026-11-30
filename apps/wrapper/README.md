@@ -50,12 +50,16 @@ over the bottom of the stage: a game that declares the `inset` capability in its
 book rounds is offered only when the environment configuration's `autoplay`
 field turns it on; it stops on any error, a connection problem, a changed round,
 a balance below the bet, or when the page is hidden, and keeps nothing past the
-page. Linking a wallet to the session is offered only when the environment
-configuration names a signing page (`signingPageOrigin`) and the build holds a
-notice it may offer: the menu's "Link a wallet" opens a consent dialog that
-shows the exact text the wallet signs, then a window on the signing page, where
-the wallet is reached; the Wrapper itself holds no wallet code, and nothing
-about the link is stored.
+page. When the player has a usable free-bet grant, a "Free bet" switch sits
+beside the bet: on, the bet is the grant's stake (shown as "Free bet · n left"),
+and a select appears for two or more grants; autoplay stays paid from the
+balance, so the switch turns it off. The grants are read when the session opens,
+after each round, and after a refused free-bet start, never polled. Linking a
+wallet to the session is offered only when the environment configuration names a
+signing page (`signingPageOrigin`) and the build holds a notice it may offer:
+the menu's "Link a wallet" opens a consent dialog that shows the exact text the
+wallet signs, then a window on the signing page, where the wallet is reached;
+the Wrapper itself holds no wallet code, and nothing about the link is stored.
 
 ## What it guarantees
 

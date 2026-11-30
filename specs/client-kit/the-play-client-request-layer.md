@@ -118,13 +118,16 @@ one shape (a move at the cash-out route), and a type test keeps it so.
 | `cashOutRound`     | `POST /rounds:cashOut`   | `idempotent` | play token | the round's Snapshot, `unknown`                                                                                                 |
 | `cancelRound`      | `POST /rounds:cancel`    | `never`      | play token | the round's Snapshot, `unknown`                                                                                                 |
 | `getSnapshot`      | `GET /snapshot`          | `idempotent` | play token | the session's Snapshot, `unknown`                                                                                               |
+| `listGrants`       | `GET /grants`            | `idempotent` | play token | the free-bet grants' first page, `unknown`                                                                                      |
 
-`PLAY_ROUTES` lists every operation of the document, so it also holds
-`listGrants` (`GET /grants`, the free-bet grants). The kit has no function for
-it: nothing in the shell or the Wrapper lists grants. The shell's `start` takes
-a `grantId` from its caller and sends it as the document's optional `grantId` (a
-free bet, #280); the kit does not read the grant list, so the caller gets the id
-and its stake elsewhere.
+`PLAY_ROUTES` lists every operation of the document, including `listGrants`
+(`GET /grants`, the free-bet grants). `listGrants(transport, options)` sends no
+query (the transport takes none, so the server's default page size and its first
+page) and answers the body as `unknown`: the `shell`'s validator types it
+(W-74), as the `snapshot` package's does a Snapshot. The shell's `start` takes a
+`grantId` from its caller and sends it as the document's optional `grantId` (a
+free bet, #280); the caller gets the id and its stake from the shell's `grants`
+use case.
 
 - **Answers.** Each resolves with `{ body, receivedAtMs, clockOffsetMs }` (the
   last two for the token schedule, W-6). A Snapshot answer is the parsed body,

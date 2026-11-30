@@ -9,11 +9,12 @@ import {
   cashOutRound,
   continueRound,
   getSnapshot,
+  listGrants,
   redeemLaunchCode,
   refreshPlayToken,
   startRound,
 } from "../operations.ts";
-import { PLAY_ROUTES, type PlayOperationId } from "../play-api.ts";
+import type { PlayOperationId } from "../play-api.ts";
 import { DEFAULT_RETRY_CONFIG } from "../retry.ts";
 import { DEFAULT_REQUEST_TIMEOUT_MS } from "../transport.ts";
 import type { Answer, ListedStatus } from "./fake-play-server.ts";
@@ -233,17 +234,9 @@ export const CASES: readonly Case[] = [
     PROBLEMS.getSnapshot,
     snapshotAnswer,
   ),
-  // The kit has no `listGrants` call (a free bet's `grantId` comes from the caller, #280): the case
-  // sends the document's route through the transport, as `getSnapshot` does.
   operation(
     "listGrants",
-    x =>
-      x.transport.send({
-        ...PLAY_ROUTES.listGrants,
-        authorization: x.auth.authorization,
-        retry: "idempotent",
-        signal: x.cancel.signal,
-      }),
+    x => listGrants(x.transport, { ...x.auth, signal: x.cancel.signal }),
     PROBLEMS.listGrants,
     { kind: "success", body: { grants: [] } },
   ),

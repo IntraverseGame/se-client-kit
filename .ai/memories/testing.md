@@ -912,6 +912,24 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   `vitest` typecheck through a `tsconfig.test.json` with `types: ["node"]`,
   so the library's own `tsconfig.json` keeps Node globals out of `src`.
 
+- **Free bets (W-74, T-53 to T-55).** The e2e fake Play API answers
+  `listGrants` with `{ grants: [] }` when nothing is scripted (a session with no
+  grants, so every other spec is unchanged), serves `{ kind: "grants", grants }`
+  answers, and remembers their stakes: a start with a served grant's id must
+  carry its stake as `bet` (else an unexpected call and a 400), and a stale or
+  never-served grant is answered 422 `FAILED_PRECONDITION`
+  (`fakePlayApi.staleGrant(id)`). `harness/free-bet-grants.ts` builds grants
+  whose stake is the Coin Flip idle Snapshot's own default bet. The vectors
+  share one round id, so a second round of one test cannot become playable
+  (the Wrapper drops a Snapshot of the same round at the same `version`):
+  `t55-free-bet.spec.ts` plays one round per test. The shell's `grants()` runs
+  on `fixtures/fake-play.ts`; the Wrapper's component tests give the fake
+  session `grantAnswers` (a queue, the last repeats) and count `grantReads()`.
+  Every Wrapper session now reads the grants after its redeem and before its
+  first Snapshot read, and once after each round ends: a spec that lists the
+  fake's calls in order (`t36`'s `OPENING_CALLS`) includes `listGrants`, and one
+  that asserts "only reads after the last move" (t12, t15) allows it.
+
 ## Rules of thumb
 
 - Deterministic and hermetic; no secrets; tests never import another package's

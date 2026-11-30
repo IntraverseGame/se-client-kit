@@ -7,7 +7,12 @@
 // one's with no new act (W-40, W-61).
 
 import type { AutoplayConfig } from "./autoplay-config.ts";
-import type { AutoplayView, SessionSummary } from "./view-options.ts";
+import { type GrantsPort, createFreeBets } from "./free-bets.ts";
+import type {
+  AutoplayView,
+  FreeBetView,
+  SessionSummary,
+} from "./view-options.ts";
 import { leaveEndedRound, type WrapperState } from "./wrapper-state.ts";
 
 export type AppExtras = {
@@ -16,16 +21,26 @@ export type AppExtras = {
   readonly running: () => boolean;
   /** The configured interval, for a count the configuration offers only. */
   readonly interval: (count: number) => number | undefined;
-  /** The session opened: its summary counts from now. */
-  readonly opened: () => void;
-  /** Keeps the summary's rounds, and leaves a run's last round (W-40). */
+  /** The session opened: its summary counts from now, and its grants are read. */
+  readonly opened: (readGrants?: GrantsPort) => void;
+  /** The free-bet switch, while the player has a usable grant (W-74). */
+  readonly freeBet: () => FreeBetView | undefined;
+  /**
+   * Keeps the summary's rounds, leaves a run's last round (W-40), and reads the
+   * grants again after a round ends or a free-bet start is refused (W-74).
+   */
   readonly follow: (state: WrapperState) => WrapperState;
   /** The bar's autoplay view, when the configuration turns autoplay on. */
   readonly autoplay: () => AutoplayView | undefined;
   readonly summary: () => (() => SessionSummary) | undefined;
 };
 
-export const createAppExtras = (now: () => number): AppExtras => {
+export const createAppExtras = (
+  now: () => number,
+  /** The bar shows what changed (the free-bet switch). */
+  changed: () => void,
+): AppExtras => {
+  const freeBets = createFreeBets(changed);
   let config: AutoplayConfig | undefined;
   let run: { readonly left: number } | undefined;
   let openedAt: number | undefined;
@@ -42,10 +57,13 @@ export const createAppExtras = (now: () => number): AppExtras => {
       config?.counts.includes(count) === true
         ? config.minIntervalMs
         : undefined,
-    opened: (): void => {
+    opened: (readGrants?: GrantsPort): void => {
       openedAt = now();
+      freeBets.open(readGrants);
     },
+    freeBet: freeBets.view,
     follow: (state: WrapperState): WrapperState => {
+      freeBets.follow(state);
       const shown = state.snapshot?.roundId;
       const last = state.endedRound?.roundId;
       const next =

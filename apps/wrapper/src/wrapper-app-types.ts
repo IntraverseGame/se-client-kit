@@ -10,6 +10,7 @@ import type {
   ChangeCause,
   DelegationView,
   Intents,
+  ShownGrant,
   ViewOptions,
 } from "./view-options.ts";
 import type { BlockingState, WrapperState } from "./wrapper-state.ts";
@@ -43,6 +44,11 @@ export type WrapperApp = {
   /** Connects the session's Snapshot read and the round flows' intents. */
   readonly connect: (session: {
     readonly readSnapshot: () => Promise<SnapshotRead>;
+    /**
+     * The usable free-bet grants (W-74): read at connect, after each round, and
+     * after a refused free-bet start.
+     */
+    readonly readGrants?: () => Promise<readonly ShownGrant[]>;
     readonly intents?: RoundIntents;
   }) => void;
   /** A read the Wrapper did not poll for, such as the answer to an action. */

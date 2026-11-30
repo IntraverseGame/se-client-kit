@@ -185,13 +185,12 @@ Part of the [Wrapper spec](../wrapper.md), section
   `ROUND_ACTIVE` resume, the ended round a new page reads, a free bet started by
   another client) is worded from its status, free or paid alike ("You lost" when
   it lost or its payout is 0, "Round over" without a verdict when it won), until
-  the Snapshot marks a free bet and carries the stake. The Wrapper's own screens
-  do not yet list grants or offer a free bet (the kit has no `listGrants` call,
-  [The Play client request layer](../client-kit/the-play-client-request-layer.md));
-  the shell's start is the entry the Wrapper's wording is built for. The
-  reference game's book screen words its result for itself (#279); the
-  controller protocol carries neither the stake nor a free-bet marker, and this
-  change does not alter it.
+  the Snapshot marks a free bet and carries the stake. The Wrapper offers a free
+  bet from the grants the shell reads (W-74: the "Free bet" switch, the grant's
+  stake as the bet), and the shell's start is the entry the Wrapper's wording is
+  built for. The reference game's book screen words its result for itself
+  (#279); the controller protocol carries neither the stake nor a free-bet
+  marker, and this change does not alter it.
 
   **The cash-out value.** The Snapshot schema's `cashOutValue` field, in
   `se.snapshot/1`, is an `Amount` the server computes that says what

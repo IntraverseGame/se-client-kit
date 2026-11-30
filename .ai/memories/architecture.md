@@ -323,6 +323,16 @@ structure below.
   `unsafe-eval`) or make an unknown keyword pass. It is strict as the schema is
   (closed objects); tolerance (W-29) applies only within what the schema
   allows (decided 2026-10-16), so a new Snapshot field needs a kit sync.
+- **The free-bet grants are untrusted too** (W-74, 2026-11-30): `play-client`'s
+  `listGrants` returns the body as `unknown`, and the shell's `grant-list.ts`
+  is the only code that types it (the document's fields exactly, a bad one
+  refuses the whole list, `normalized` dropped so no stake is a `number`).
+  `PlaySession.grants()` answers `[]`, never an error, for any failed read; the
+  Wrapper holds the grants and the "Free bet" switch in memory
+  (`free-bets.ts`), reads them at connect, once after each round, and after a
+  refused free-bet start (never on a poll), and starts with the grant's own
+  stake and `grantId`. Autoplay stays balance-paid: the switch on disables its
+  segment. Do not move the grant read into the UI or poll it.
 - **Signing mirrors the backend's decisions:** a hand-written, fixed-type
   EIP-712 encoder, 65-byte `r ‖ s ‖ v` signatures with `v` in `{27, 28}` and low
   `s`, deterministic (RFC 6979), the zero address rejected on recovery. It is

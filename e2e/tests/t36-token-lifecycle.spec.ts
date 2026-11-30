@@ -34,8 +34,10 @@ const STEP_MS = 2_000;
 const AN_HOUR_MS = 60 * 60_000;
 const REFRESH = PLAY_ROUTES.refreshPlayToken.path;
 const READ = PLAY_ROUTES.getSnapshot.path;
+// The grants are read when the session is wired (W-74), before the first Snapshot.
 const OPENING_CALLS: readonly PlayOperationId[] = [
   "redeemLaunchCode",
+  "listGrants",
   "getSnapshot",
 ];
 

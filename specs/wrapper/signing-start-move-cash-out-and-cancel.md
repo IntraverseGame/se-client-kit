@@ -39,11 +39,12 @@ Part of the [Wrapper spec](../wrapper.md), section
 - **W-22.** **Start.** The shell starts a round with the Play API's `start`
   verb, a fresh `idempotencyKey` (within the Play API's length limits), the bet
   as an `AmountRequest` (`value`, `unit`, copied from the Snapshot's own
-  `Amount` fields, never typed or computed from a float), the action key's
-  address, a `grantId` only when the caller starts a free bet (a free-bet
-  grant's id, whose `stake` is then the bet; absent otherwise, never `null`;
-  #280), and, while a wallet's delegation is registered for the session, its
-  `keyDelegation` (`wallet`, `expiry`, `noticeHash`, `signature`; W-70). A
+  `Amount` fields, or, for a free bet, from the grant's own `stake` that the
+  shell's `grants` use case gave (W-74), never typed or computed from a float),
+  the action key's address, a `grantId` only when the caller starts a free bet
+  (a free-bet grant's id, whose `stake` is then the bet; absent otherwise, never
+  `null`; #280), and, while a wallet's delegation is registered for the session,
+  its `keyDelegation` (`wallet`, `expiry`, `noticeHash`, `signature`; W-70). A
   player-signed `PlayerStart` is **deferred** (a config round's bind needs no
   signed start), so the first release has no signed start. "Sign start" is read
   as: the shell generates the key and presents its address in the `start` call

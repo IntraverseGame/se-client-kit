@@ -160,6 +160,7 @@ export { REDACTED, type LaunchCode } from "./redaction.ts";
 export type { BlockTag, RpcCall, RpcTransport } from "./rpc-transport.ts";
 export {
   createSnapshotReader,
+  type FreeBetGrant,
   type SnapshotRead,
   type SnapshotReader,
   type SnapshotReaderOptions,

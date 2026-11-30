@@ -26,7 +26,7 @@ import type {
 import type { ShellErrorCode } from "./errors.ts";
 import type { Bet } from "./round-start.ts";
 import type { TipFailure, VerificationFailure } from "./round-verification.ts";
-import type { SnapshotRead } from "./snapshot-read.ts";
+import type { FreeBetGrant, SnapshotRead } from "./snapshot-read.ts";
 
 /**
  * Which check refused a round (a machine code; the Wrapper gives each a player
@@ -210,6 +210,17 @@ export type PlaySession = {
    * state is `refused` or a "Sign again" attempt begun from it is open (W-71).
    */
   readonly start: (bet: Bet, grantId?: string) => Promise<SessionRead>;
+  /**
+   * The player's usable free-bet grants (W-74), the first page of the Play
+   * API's `listGrants` in its order (soonest `expiresAt`, then `grantId`),
+   * validated strictly. A grant's `stake` is the `bet` of a start with its
+   * `grantId`. A read that fails or is not valid, and a session that ended or
+   * changed, answer `[]`: it never throws and never shows an error. It is not a
+   * start or a cash-out (never `busy`), signs nothing, and touches no round.
+   * The list is advice, not a reservation: a start may still be refused
+   * `FAILED_PRECONDITION`.
+   */
+  readonly grants: () => Promise<readonly FreeBetGrant[]>;
   /** Cashes out the current round, on the player's request only (W-24). */
   readonly cashOut: () => Promise<SessionRead>;
   /**

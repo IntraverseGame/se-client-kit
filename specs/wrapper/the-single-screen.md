@@ -72,7 +72,8 @@ Q8).
      - the **balance**: the Snapshot's `bet.balance.formatted` under its label,
        while the bar shows the round; its slot keeps a minimum width, so a
        longer balance does not move the bet;
-     - the **bet**: W-31's stepper, beside the next bet only;
+     - the **bet**: W-31's stepper, beside the next bet only, and, beside the
+       stepper, W-74's **free-bet switch** while the player has a usable grant;
      - the **status slot**: the **status line**: the state's heading (a heading
        element, focusable by script only, `tabindex="-1"`, announced politely),
        the multiplier of an `active` round or a result's payout as `formatted`
@@ -559,7 +560,8 @@ second action is signed at the sequence.
     and W-22's single resend, unchanged, and nothing more. It is never offered
     for a config round. Autoplay always starts rounds paid from the balance (the
     run's start is `start(bet)`, never with a `grantId`); a free bet is a single
-    start (#280).
+    start (#280), and while W-74's free-bet switch is on the autoplay segment is
+    off.
   - **Off unless configured.** The environment configuration's optional field
     `autoplay` (`counts`, `minIntervalMs`;
     [Configuration](../wrapper.md#configuration)) turns it on for the
@@ -614,6 +616,82 @@ second action is signed at the sequence.
     reload; a reload never resumes a run. Nothing is logged or sent but the
     starts.
 
+## Free bets
+
+- **W-74.** The free-bet picker (#280; decided by the human, 2026-11-30): the
+  Wrapper reads the player's usable free-bet grants and offers them in the bar,
+  and a round started with one is a free bet whose result W-31 words from its
+  credit.
+  - **The read** (`PlaySession.grants()`,
+    [The `shell` package](../client-kit/the-shell-package.md)). The shell reads
+    `GET /play/v1/grants` (`listGrants`), the first page only (the transport
+    takes no query, so the server's default page size; the list is advice, not a
+    reservation, and a grant used meanwhile by another tab fails the start,
+    below), and validates it strictly: the document's `GrantList` and
+    `PlayGrant` fields, exactly (a missing, extra, or ill-typed field, a
+    `grantId` that is not a lowercase UUIDv7, a `stake.value` that is not base
+    units, a `usesRemaining` or `usesTotal` below 1, or an `expiresAt` that is
+    not an RFC 3339 time with a zone, refuses the whole answer). The answer is
+    the grants in the server's order (soonest `expiresAt` first, then by
+    `grantId`), each with its `grantId`, its `stake` as `value`, `decimals`,
+    `unit`, and `formatted` (the display-only `normalized` is dropped: money is
+    a string, never a number, W-34), `usesRemaining`, `usesTotal`, and
+    `expiresAt`. A read that fails (no response, a typed error, an answer that
+    is not valid, a session that ended or changed) answers no grants: nothing is
+    thrown, shown, or logged beyond the shell's redacting logger, and
+    balance-paid play is unaffected. A demo session has none (the server's
+    answer is empty).
+  - **When.** Once when the session is wired, once after each round ends (its
+    own end or the shell's cancel ended it, W-33; a round the page saw open),
+    and once after a free-bet start was refused (below). Never polled and never
+    on a timer: a grant that expires or is used meanwhile is found by the
+    start's refusal.
+  - **The control.** The **free-bet switch** is in the bet slot, beside the
+    stepper, and only while the latest read holds at least one grant, at the
+    next bet only (W-31); with no grant, or after a failed read, nothing shows
+    and nothing moves. It is one control of the bar's height and 44 CSS pixels
+    (W-57): a switch (`role="switch"`, `aria-checked`) labelled "Free bet" and,
+    while on, "Free bet · n left" with `n` the chosen grant's `usesRemaining`.
+    It is off at first and after a page load; it is disabled while a start is in
+    flight or a run of autoplay goes, as the stepper is. **On**, the bet is
+    fixed to the chosen grant's stake: the stepper gives way to the stake's
+    `formatted` under the "Bet" label (the stepper's options are the balance's,
+    W-31), the start control starts the round with `start(stake, grantId)` (the
+    stake is copied from the grant's own `value`, `unit`, and `decimals`, W-22,
+    never typed or computed), and no balance check applies to it. **Choosing a
+    grant**: with two or more usable grants the first listed is chosen, and a
+    small select (labelled "Free bet to use"; each option its stake's
+    `formatted` and "n left") follows the switch; with one there is no select. A
+    chosen grant stays chosen across a read that still lists it, and so does the
+    switch: after a round the grant is still listed (it has uses left), the
+    switch is still on, and the next "Place bet" is again a free bet with no
+    fresh choice; the player turns it off to pay from the balance. When the
+    chosen grant is gone the first listed is chosen and the switch goes off
+    (when none is left the control goes).
+  - **Autoplay stays balance-paid** (W-61). Turning the switch on turns the
+    autoplay segment off: it stays in its place, so the start control keeps its
+    width, but it is `aria-disabled` and opens nothing, and it keeps its place
+    in the tab order with its reason as its description, "Autoplay is paid from
+    the balance, so it is off while a free bet is on." (a visually hidden text,
+    read with the control), so a keyboard or screen-reader player learns why;
+    the run is never offered a grant.
+  - **A refused free-bet start.** A free-bet start answered
+    `FAILED_PRECONDITION` (the grant cannot be used: another tab used it, it
+    expired, or it ran out; or the game cannot be played free) shows, in the
+    alert line as a typed error does (W-41, W-42), "This free bet can no longer
+    be used." in place of the generic line, keeps the request id, and is not
+    repeated; the grants are read again (the read above) and the switch goes off
+    if the grant is gone. Any other answer is W-42's.
+  - **Accessibility** (W-45 to W-48). The switch and the select are native
+    controls reached in the bar's visual order (the stepper, then the switch,
+    then the select), operable by keyboard, with a visible focus ring and an
+    accessible name; the switch's state is announced as a switch's is, and
+    turning it on or off is announced politely, "Free bet on" and "Free bet off"
+    (W-46); the focus stays on the control the player used when the bar updates.
+  - **Nothing is stored.** The grants and the switch live in memory only and are
+    gone on reload. A `grantId` is not a secret, but it is never logged, never
+    put in a URL, and never kept past the page.
+
 ## The focus
 
 W-46 states the focus rules for the single screen (the inert-frame rule, a
@@ -623,11 +701,12 @@ are in [Accessibility](../wrapper.md#accessibility).
 
 ## Tests
 
-Rows T-25 to T-28 and, for RFC-005's bar, T-29 to T-35 of the
-[test plan](../wrapper.md#test-plan), the menu item and the dialog of T-46 and
-T-50, and the single-screen parts of T-6, T-9a, T-10 to T-12, T-14, T-14a, T-15,
-T-16, T-18, T-23, and T-24. The tests that assert the hidden frame today change
-with it: `e2e/tests/game-mount.spec.ts`, `e2e/tests/focus-from-frame.spec.ts`,
+Rows T-25 to T-28 and, for RFC-005's bar, T-29 to T-35, and, for the free-bet
+picker (W-74), T-53 to T-55 of the [test plan](../wrapper.md#test-plan), the
+menu item and the dialog of T-46 and T-50, and the single-screen parts of T-6,
+T-9a, T-10 to T-12, T-14, T-14a, T-15, T-16, T-18, T-23, and T-24. The tests
+that assert the hidden frame today change with it:
+`e2e/tests/game-mount.spec.ts`, `e2e/tests/focus-from-frame.spec.ts`,
 `apps/wrapper/src/book-round.test.ts`, and the visibility checks of the round
 specs; the readiness signal of `e2e/tests/harness/round-play.ts` and
 `e2e/tests/preview-support/preview-rounds.ts` (a visible iframe) becomes the
