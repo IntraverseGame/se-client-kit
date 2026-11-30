@@ -363,13 +363,17 @@ Part of the [Wrapper spec](../wrapper.md), section
     both. They can differ where W-31 words the result from the status because
     the stake or the payout is not known (a `ROUND_ACTIVE` resume, the ended
     round a new page reads, an absent `payout`, or a stake in another unit):
-    there a ×0.5 `won` round reads "You won" on the bar and "Part of your bet
-    returned" in the game. Below 100 base units they can also differ where the
-    rounding moves the payout across the bet: on 20 base units, ×1.01 to ×1.04
-    pays the bet back (the bar says "Bet returned", the game "You won"), and
-    ×0.01 to ×0.04 pays 0 (the bar says "You lost", the game "Part of your bet
-    returned"). Whether a table has such rows is the table's, which the game
-    does not see.
+    there the bar words a `won` round "Round over", with no verdict, and the
+    game words a ×0.5 draw "Part of your bet returned". Below 100 base units
+    they can also differ where the rounding moves the payout across the bet: on
+    20 base units, ×1.01 to ×1.04 pays the bet back (the bar says "Bet
+    returned", the game "You won"), and ×0.01 to ×0.04 pays 0 (the bar says "You
+    lost", the game "Part of your bet returned"). The book tables vendored here
+    (the kernel's `book-table-commitment` vectors) have no row within ×0.04 of
+    ×0 or ×1 (×1 itself aside), their nearest being ×0.5 and ×1.5, so at 20 base
+    units or more the game and the bar agree for them
+    (`book-table-result-words.test.ts`, T-52); whether another table has such
+    rows is the table's, which the game does not see.
 
 - **A pick (W-23, decided in human review, 2026-10-17).** In this order:
   - a well-formed `action` envelope (its fields, the schema, and a valid `id`)

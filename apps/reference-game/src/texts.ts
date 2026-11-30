@@ -193,8 +193,9 @@ const stepsText = (round: StepsRound, pending: TilePick | undefined): Text => {
  * the payout across the bet: on 20 units (€0.20) ×1.01 to ×1.04 pays the bet
  * back, so the bar says "Bet returned" where this says "You won", and ×0.01 to
  * ×0.04 pays 0, so the bar says "You lost" where this says "Part of your bet
- * returned". They also differ where the Wrapper words the result from the
- * status (the stake or the payout unknown to it).
+ * returned". The book tables vendored here have no such row. They also differ
+ * where the Wrapper has no stake or payout: its bar then says "Round over" for
+ * a won round, with no verdict, where this words the draw from its multiplier.
  */
 const drawnResult = (multiplier: number): string => {
   if (multiplier === 0) return "You lost";

@@ -218,19 +218,22 @@ else.
   100 base units up the two agree whenever the Wrapper knows both. They can
   differ in two cases. Where W-31 words the result from the status because the
   stake or the payout is not known (a `ROUND_ACTIVE` resume, the ended round a
-  new page reads, an absent `payout`, or a stake in another unit), a ×0.5 `won`
-  round reads "You won" on the bar and "Part of your bet returned" in the game.
-  And below 100 base units the rounding can move the payout across the bet: a
-  multiplier above ×1 pays only the bet back when the bet times its part above
-  ×1, in hundredths, is below 100 (on 20 base units, ×1.01 to ×1.04: the bar
-  says "Bet returned", the game "You won"), and a multiplier below ×1 pays 0
-  when the bet times it, in hundredths, is below 100 (×0.01 to ×0.04 on 20: the
-  bar says "You lost", the game "Part of your bet returned"). A free bet, whose
-  `payout` is the credit (#278), is not told apart in the copy; the kit sends no
-  `grantId` yet, so none reaches the game. A `data` object may hold numbers for
-  display; the page shows them as text and never treats one as money. The page
-  names no event type and no `data` shape of any package: generic text, shown at
-  once with no animation. The page's parser holds a `data` to the bounds of the
+  new page reads, an absent `payout`, or a stake in another unit), the bar words
+  a `won` round "Round over", with no verdict, and the game words a ×0.5 draw
+  "Part of your bet returned". And below 100 base units the rounding can move
+  the payout across the bet: a multiplier above ×1 pays only the bet back when
+  the bet times its part above ×1, in hundredths, is below 100 (on 20 base
+  units, ×1.01 to ×1.04: the bar says "Bet returned", the game "You won"), and a
+  multiplier below ×1 pays 0 when the bet times it, in hundredths, is below 100
+  (×0.01 to ×0.04 on 20: the bar says "You lost", the game "Part of your bet
+  returned"). The book tables vendored in this repository have no row within
+  ×0.04 of ×0 or ×1, so at 20 base units or more they agree for them (the
+  controller boundary, where the rule is stated). A free bet, whose `payout` is
+  the credit (#278), is not told apart in the copy; the kit sends no `grantId`
+  yet, so none reaches the game. A `data` object may hold numbers for display;
+  the page shows them as text and never treats one as money. The page names no
+  event type and no `data` shape of any package: generic text, shown at once
+  with no animation. The page's parser holds a `data` to the bounds of the
   Wrapper's copy too (at most 32 levels and 10 000 values over the Snapshot;
   decided by the human, 2026-10-28), so a cycle or a deep value never reaches
   it. When a book copy hides the board while a tile holds focus, the heading
