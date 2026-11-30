@@ -353,7 +353,19 @@ Part of the [Wrapper spec](../wrapper.md), section
     `config.rtp` (the Wrapper shows it, W-56), and `payout`. `payoutMultiplier`
     is the drawn row's display multiplier, never money; the game shows no
     amount. Decided by the human, 2026-10-28: this allow-list, with
-    `packageHash` and `rtp` left out.
+    `packageHash` and `rtp` left out. Decided by the human, 2026-11-30 (#279):
+    no controller-protocol change for a book round's result, so the copy carries
+    no stake and no result word. A game that words that result compares
+    `payoutMultiplier` with 1, as the reference game does, in W-31's words: the
+    round pays the multiplier times the bet its start sent, rounded down to a
+    base unit, which is the payout the bar words against that bet, so the game
+    and the bar agree whenever the Wrapper knows both. They can differ where
+    W-31 words the result from the status because the stake or the payout is not
+    known (a `ROUND_ACTIVE` resume, the ended round a new page reads, an absent
+    `payout`, or a stake in another unit): there a ×0.5 `won` round reads "You
+    won" on the bar and "Part of your bet returned" in the game. They can also
+    differ where the rounding moves the payout down to the bet or to 0 (a bet
+    below 100 base units).
 
 - **A pick (W-23, decided in human review, 2026-10-17).** In this order:
   - a well-formed `action` envelope (its fields, the schema, and a valid `id`)

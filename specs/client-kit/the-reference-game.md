@@ -202,14 +202,34 @@ else.
   `config.draw` outside `won` and `lost`, or an extra field is ignored like any
   malformed copy. A `won` or `lost` copy without `config.draw` is not malformed
   (the schema makes the draw optional): the page shows the status with no draw
-  and no events, and is not ignored. A `data` object may hold numbers for
-  display; the page shows them as text and never treats one as money. The page
-  names no event type and no `data` shape of any package: generic text, shown at
-  once with no animation. The page's parser holds a `data` to the bounds of the
-  Wrapper's copy too (at most 32 levels and 10 000 values over the Snapshot;
-  decided by the human, 2026-10-28), so a cycle or a deep value never reaches
-  it. When a book copy hides the board while a tile holds focus, the heading
-  takes it, under the rule of `document.hasFocus()` (book views only).
+  and no events, and is not ignored. **The result's words** (#279): the heading
+  of a drawn book says the result as the Wrapper's bar does
+  ([W-31](../wrapper/rendering-from-the-snapshot.md)'s result words, #246), from
+  the draw's display multiplier against 1, a ratio and never an amount: "You
+  lost" at ×0 whatever the status, "You won" above ×1, "Bet returned" at ×1, and
+  "Part of your bet returned" below ×1 (a ×0.5 row on `won`), each with the
+  detail "Book `<index>` was drawn."; a copy without the draw is worded by its
+  status ("You won" or "You lost"). The game sees no stake and needs none, so
+  the controller protocol is unchanged (decided by the human, 2026-11-30, #279:
+  no controller-protocol change): the round pays the multiplier times the base
+  bet, rounded down to a base unit (the verify API document's payout rule, the
+  multiplier in hundredths of the base bet), the base bet is the bet the round's
+  start sent, and the bar words that payout against the same bet. The two can
+  still differ in two cases. Where W-31 words the result from the status because
+  the stake or the payout is not known (a `ROUND_ACTIVE` resume, the ended round
+  a new page reads, an absent `payout`, or a stake in another unit), a ×0.5
+  `won` round reads "You won" on the bar and "Part of your bet returned" in the
+  game. They can also differ where the rounding moves the payout down to the bet
+  or to 0, on a bet below 100 base units. A free bet, whose `payout` is the
+  credit (#278), is not told apart in the copy; the kit sends no `grantId` yet,
+  so none reaches the game. A `data` object may hold numbers for display; the
+  page shows them as text and never treats one as money. The page names no event
+  type and no `data` shape of any package: generic text, shown at once with no
+  animation. The page's parser holds a `data` to the bounds of the Wrapper's
+  copy too (at most 32 levels and 10 000 values over the Snapshot; decided by
+  the human, 2026-10-28), so a cycle or a deep value never reaches it. When a
+  book copy hides the board while a tile holds focus, the heading takes it,
+  under the rule of `document.hasFocus()` (book views only).
 - **Statuses.** Every status the bridge forwards is shown: `idle` (place a bet
   in the Wrapper), `starting`, `active` (the two calls), `resolving`, `won`,
   `lost`, and `canceled` (with `closeReason: expired` said, and the reveal when
@@ -286,7 +306,10 @@ else.
   its two events, and of `idle`, `starting`, and `lost` built the same way), an
   event `data` shown as text and never as markup, an event without a `type` or
   with a `data` that is not an object refused, a `won` or `lost` copy without
-  `config.draw` shown with its status and no draw, a `data` text cut at
+  `config.draw` shown with its status and no draw, the result's words from the
+  draw's multiplier (#279, `book-result-words.test.ts`: ×1.94 and ×1.01 "You
+  won", ×1 "Bet returned", ×0.99 and ×0.5 "Part of your bet returned", and ×0
+  "You lost", on `won`, and ×0.5 and ×0 on `lost`), a `data` text cut at
   `EVENT_DATA_TEXT_LIMIT` code points (the test reads the constant) with a
   surrogate pair at the cut kept whole, no `action` sent on a book round, and
   the `hello` with both presentations; a whole book round through the Wrapper is

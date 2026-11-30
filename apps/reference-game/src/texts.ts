@@ -183,14 +183,30 @@ const stepsText = (round: StepsRound, pending: TilePick | undefined): Text => {
 };
 
 /**
+ * The heading of a drawn book's result, in the Wrapper's words (W-31): its
+ * display multiplier against 1, a ratio and never an amount. The round pays the
+ * multiplier times the bet its start sent (the base bet), rounded down to a
+ * base unit, and the Wrapper words its result from that payout against the same
+ * bet, so the two agree whenever the Wrapper knows both: a loss at ×0 whatever
+ * the status, a win above ×1, the bet returned at ×1, and part of it returned
+ * below. They can still differ where the Wrapper words the result from the
+ * status (the stake or the payout unknown to it), and where the rounding moves
+ * the payout across the bet or down to 0 (a bet below 100 base units, the
+ * multiplier being in hundredths).
+ */
+const drawnResult = (multiplier: number): string => {
+  if (multiplier === 0) return "You lost";
+  if (multiplier > 1) return "You won";
+  return multiplier === 1 ? "Bet returned" : "Part of your bet returned";
+};
+
+/**
  * A book round's state. The draw itself (its row, multiplier, and events) is
- * shown below the live region (book.ts); here it is only named.
+ * shown below the live region (book.ts); here it is only named, and its
+ * multiplier words the result. A `won` or `lost` copy without the draw is
+ * worded by its status.
  */
 const bookText = (round: BookRound): Text => {
-  const drawn =
-    round.draw === undefined
-      ? undefined
-      : `Book ${String(round.draw.index)} was drawn.`;
   switch (round.status) {
     case "idle": {
       return {
@@ -204,17 +220,18 @@ const bookText = (round: BookRound): Text => {
         detail: "The round is being prepared.",
       };
     }
-    case "won": {
-      return {
-        heading: "You won",
-        detail: drawn ?? "The round ended with a win.",
-      };
-    }
+    case "won":
     case "lost": {
-      return {
-        heading: "You lost",
-        detail: drawn ?? "The round ended without a win.",
-      };
+      const { draw } = round;
+      if (draw !== undefined) {
+        return {
+          heading: drawnResult(draw.payoutMultiplier),
+          detail: `Book ${String(draw.index)} was drawn.`,
+        };
+      }
+      return round.status === "won"
+        ? { heading: "You won", detail: "The round ended with a win." }
+        : { heading: "You lost", detail: "The round ended without a win." };
     }
     default: {
       // A book round shows only these four statuses (book-snapshot.ts).
