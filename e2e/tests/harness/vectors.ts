@@ -124,7 +124,7 @@ const textOf = (
   where: string,
 ): string => {
   const value = record[key];
-  if (typeof value !== "string") throw new Error(`${where}: no ${key}`);
+  if (typeof value !== "string") throw new TypeError(`${where}: no ${key}`);
   return value;
 };
 

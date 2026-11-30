@@ -47,13 +47,13 @@ const section = (parent: Json, key: string, where: string): Json => {
 
 const text = (parent: Json, key: string, where: string): string => {
   const value = parent[key];
-  if (typeof value !== "string") throw new Error(`${where}: no ${key}`);
+  if (typeof value !== "string") throw new TypeError(`${where}: no ${key}`);
   return value;
 };
 
 const number = (parent: Json, key: string, where: string): number => {
   const value = parent[key];
-  if (typeof value !== "number") throw new Error(`${where}: no ${key}`);
+  if (typeof value !== "number") throw new TypeError(`${where}: no ${key}`);
   return value;
 };
 

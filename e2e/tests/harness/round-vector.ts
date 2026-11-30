@@ -37,7 +37,8 @@ const text = (
   key: string,
 ): string => {
   const value = record[key];
-  if (typeof value !== "string") throw new Error(`${ROUND_VECTOR}: no ${key}`);
+  if (typeof value !== "string")
+    throw new TypeError(`${ROUND_VECTOR}: no ${key}`);
   return value;
 };
 
@@ -46,7 +47,8 @@ const number = (
   key: string,
 ): number => {
   const value = record[key];
-  if (typeof value !== "number") throw new Error(`${ROUND_VECTOR}: no ${key}`);
+  if (typeof value !== "number")
+    throw new TypeError(`${ROUND_VECTOR}: no ${key}`);
   return value;
 };
 
