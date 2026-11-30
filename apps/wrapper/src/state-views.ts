@@ -22,6 +22,7 @@ import {
   heading,
   STATUS_HEADING_ID,
 } from "./dom.ts";
+import { isFreeBetStart } from "./free-bets.ts";
 import { type MessageKey, type Messages, problemMessage } from "./messages.ts";
 import { roundIdAndVerify } from "./round-id-view.ts";
 import type { DelegationView, ViewOptions } from "./view-options.ts";
@@ -128,11 +129,17 @@ export const alertContent = (
   }
   if (problem !== undefined) {
     const other = delegation?.otherRefusal === problem;
+    // A free-bet start refused as `FAILED_PRECONDITION`: the grant cannot be
+    // used (W-74).
+    const unusableGrant =
+      isFreeBetStart(problem) && problem.code === "FAILED_PRECONDITION";
     // `INSUFFICIENT_FUNDS` at `idle` keeps the deposit control (W-49f).
     return {
-      key: `problem:${problem.code}:${problem.requestId ?? ""}:${String(other)}`,
+      key: `problem:${problem.code}:${problem.requestId ?? ""}:${String(other)}:${String(unusableGrant)}`,
       heading: m["error.heading"],
-      lines: [problemMessage(m, problem.code)],
+      lines: [
+        unusableGrant ? m["freeBet.unusable"] : problemMessage(m, problem.code),
+      ],
       ...(problem.requestId === undefined
         ? {}
         : { requestId: problem.requestId }),

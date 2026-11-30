@@ -40,7 +40,7 @@ import type {
   PlaySession,
   SessionRead,
 } from "./session-types.ts";
-import { createSnapshotReader } from "./snapshot-read.ts";
+import { createSnapshotReader, type FreeBetGrant } from "./snapshot-read.ts";
 
 export const createPlaySession = (
   parts: PlaySessionParts,
@@ -198,6 +198,13 @@ export const createPlaySession = (
       ? Promise.resolve(refused("busy"))
       : seen(startNow(bet, grantId));
 
+  // The usable free-bet grants (W-74): none once the session is closed.
+  const grants = async (): Promise<readonly FreeBetGrant[]> => {
+    if (closed() !== undefined) return [];
+    const found = await reader.grants();
+    return closed() === undefined ? found : [];
+  };
+
   const cashOutOnce = async (): Promise<SessionRead> => {
     const flow = current;
     if (flow === undefined) return refused("not_active");
@@ -250,6 +257,7 @@ export const createPlaySession = (
     // From `check-later`, `read` is the cancel's "check again" read (W-35).
     checkAgain: () => seen(read()),
     start,
+    grants,
     cashOut: () => seen(cashOut()),
     ...delegation.useCase,
     autoplay: autoplay.begin,

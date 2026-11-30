@@ -6,6 +6,7 @@
 // key, a token, the launch code, or a signing capability.
 
 import type {
+  FreeBetGrant,
   PlaySession,
   SessionOpening,
   SessionRead,
@@ -15,6 +16,7 @@ import {
   type DelegationWiringOptions,
   wireDelegation,
 } from "./delegation-wiring.ts";
+import { markFreeBetStart } from "./free-bets.ts";
 import type { MessageDispatch } from "./message-dispatch.ts";
 import { messagesFor } from "./messages.ts";
 import type { ShownAmount, SnapshotRead } from "./round-input.ts";
@@ -168,13 +170,22 @@ export const wireSession = (
   session: PlaySession,
 ): void => {
   const { app } = options;
-  const show = (read: SessionRead, cause: ChangeCause): void => {
+  const show = (
+    read: SessionRead,
+    cause: ChangeCause,
+    freeBet = false,
+  ): void => {
     if (read.kind === "refused" && read.reason === "lock-not-held") {
       // The lock was lost: this page signs nothing more (W-14).
       app.block("other-tab", cause);
       return;
     }
-    app.accept(uiReadOf(session, read), cause);
+    const shown = uiReadOf(session, read);
+    // A free-bet start's typed error is marked, so the alert can word a grant
+    // that can no longer be used (W-74).
+    // The problem object is kept as it is: other rules match it by identity.
+    if (freeBet && shown.kind === "problem") markFreeBetStart(shown.problem);
+    app.accept(shown, cause);
   };
   // One start, cash-out, or "check again" at a time: a click while one is in
   // flight does nothing (the shell refuses a second start or cash-out too).
@@ -182,14 +193,18 @@ export const wireSession = (
   // A use case that rejects acted on nothing the UI can show: the generic error.
   // While a start or cash-out call (`call`, not "check again") is in flight,
   // no lobby or deposit is offered (W-49f).
-  const run = (call: () => Promise<SessionRead>, isCall = false): void => {
+  const run = (
+    call: () => Promise<SessionRead>,
+    isCall = false,
+    freeBet = false,
+  ): void => {
     if (acting) return;
     acting = true;
     if (isCall) app.callInFlight(true);
     call()
       .then(
         read => {
-          show(read, "player");
+          show(read, "player", freeBet);
           return null;
         },
         () => {
@@ -234,9 +249,14 @@ export const wireSession = (
   app.connect({
     readSnapshot: async (): Promise<SnapshotRead> =>
       uiReadOf(session, await session.read()),
+    readGrants: (): Promise<readonly FreeBetGrant[]> => session.grants(),
     intents: {
-      start: (bet: ShownAmount): void => {
-        run(() => guard(() => session.start(betOf(bet))), true);
+      start: (bet: ShownAmount, grantId?: string): void => {
+        run(
+          () => guard(() => session.start(betOf(bet), grantId)),
+          true,
+          grantId !== undefined,
+        );
       },
       cashOut: (): void => {
         run(() => session.cashOut(), true);

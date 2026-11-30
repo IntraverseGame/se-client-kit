@@ -56,7 +56,9 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
   let links: ViewOptions["links"];
   let calling = false;
   let delegation: DelegationView | undefined;
-  const extras = createAppExtras(options.timers.now);
+  const extras = createAppExtras(options.timers.now, () => {
+    view.update(state, "poll");
+  });
   let readSnapshot: (() => Promise<SnapshotRead>) | undefined;
   let roundIntents: RoundIntents = {};
   // The round whose `ended` cancel was followed by its one read (W-33).
@@ -145,6 +147,7 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
     };
     const autoplay = extras.autoplay();
     const summary = extras.summary();
+    const freeBet = extras.freeBet();
     return {
       intents,
       ...(verifyBaseUrl === undefined ? {} : { verifyBaseUrl }),
@@ -153,6 +156,7 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
       ...(autoplay === undefined ? {} : { autoplay }),
       ...(summary === undefined ? {} : { summary }),
       ...(delegation === undefined ? {} : { delegation }),
+      ...(freeBet === undefined ? {} : { freeBet }),
     };
   };
 
@@ -235,18 +239,18 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
     },
     connect: (session): void => {
       readSnapshot = session.readSnapshot;
-      extras.opened();
+      extras.opened(session.readGrants);
       const { start, ...others } = session.intents ?? {};
       roundIntents =
         start === undefined
           ? others
           : {
               ...others,
-              start: bet => {
+              start: (bet, grantId) => {
                 startedFrom = state.endedRound?.roundId;
                 focus.started();
                 view.started();
-                start(bet);
+                start(bet, grantId);
               },
             };
       view.update(state, "poll");

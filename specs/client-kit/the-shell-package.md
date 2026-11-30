@@ -42,9 +42,9 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
   `MAX_LAUNCH_CODE_LENGTH` and the types `LaunchCode`, `LaunchLocation`, and
   `LaunchHistory`; `openPlaySession` with `PlaySessionOptions`, `SessionParts`,
   `SessionOpening`, `PlaySession`, `SessionRead`, `RoundState`, `RoundFailure`,
-  `RoundTipFailure`, `GameMount`, `GameMountOptions`, `Bet`, `BindMode`,
-  `FailReason`, and `CancelState` (the required cancel's states, which
-  `RoundState.cancel` gives); autoplay's types (RFC-005, W-61):
+  `RoundTipFailure`, `GameMount`, `GameMountOptions`, `Bet`, `FreeBetGrant`,
+  `BindMode`, `FailReason`, and `CancelState` (the required cancel's states,
+  which `RoundState.cancel` gives); autoplay's types (RFC-005, W-61):
   `AutoplayRequest`, `AutoplayState`, `AutoplayStop`, `AutoplayOutsideStop`,
   `AutoplayRefusal`, `AutoplayBegin`, with `AUTOPLAY_MAX_COUNT` (1000) and
   `AUTOPLAY_MAX_INTERVAL_MS` (600 000); the wallet delegation's use case types
@@ -166,6 +166,24 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
     so a late answer never replaces the held round. Outside the cancel's states,
     a read that shows the round over, `idle`, or another round lets the next
     `start` through;
+  - `grants()`: the player's usable free-bet grants (W-74), as
+    `readonly FreeBetGrant[]`, in the server's order (soonest `expiresAt`, then
+    `grantId`). It reads the first page of `listGrants` through the session's
+    transport and token (`play-client`'s `listGrants`, a read repeated as
+    `getSnapshot` is) and validates the body strictly (`grant-list.ts`): the
+    document's `GrantList` and `PlayGrant` fields exactly, `grantId` a lowercase
+    UUIDv7, `stake.value` base units (`parseBaseUnits`), `decimals` an integer
+    from 0 to 77, `unit` the document's pattern, `formatted` 1 to 64 characters,
+    `usesRemaining` and `usesTotal` integers from 1, and `expiresAt` an RFC 3339
+    time with a zone; any other body is refused whole. A `FreeBetGrant` is
+    `{ grantId, stake: { value, decimals, unit, formatted }, usesRemaining, usesTotal, expiresAt }`:
+    the stake's `normalized` is dropped and no amount is a `number`. A read that
+    fails (no response, a typed error, an invalid body) and an ended or changed
+    session answer `[]`, never throw and send nothing when the session is
+    closed; it is not a start or a cash-out, so it is never refused `busy`, and
+    it does not touch the round, the transcript, or the game. It signs nothing,
+    logs nothing, and the list is advice: a start with one of its grants may
+    still be refused `FAILED_PRECONDITION`;
   - `cashOut()`: the flow's cash-out, on the player's request only; its answer
     is the round's latest Snapshot, or the call's new failure. A `cashOut` while
     a start or a cash-out is in flight is `refused` with `busy`, and nothing

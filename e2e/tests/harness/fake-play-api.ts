@@ -26,6 +26,8 @@
 
 import type { Route } from "@playwright/test";
 
+import { answerPlayer } from "./fake-play-answers.ts";
+import { createFakeGrants } from "./fake-play-grants.ts";
 import { responder } from "./fake-play-responses.ts";
 import { createServerTime } from "./fake-play-time.ts";
 import type {
@@ -45,7 +47,6 @@ import {
   ownProblem,
   playApiPrefix,
   routeOf,
-  snapshotBody,
   type Answer,
   type ProblemBody,
 } from "./fake-play-wire.ts";
@@ -57,9 +58,6 @@ import {
   type PlaySuccessBody,
 } from "./play-api-document.ts";
 import { redactSecrets } from "./secret-needles.ts";
-import { invalidVector, validVector } from "./vectors.ts";
-
-const never = (): void => {};
 
 export const createFakePlayApi = (options: FakePlayApiOptions): FakePlayApi => {
   const { playApiBaseUrl, seed, now, secretSources = [] } = options;
@@ -75,8 +73,12 @@ export const createFakePlayApi = (options: FakePlayApiOptions): FakePlayApi => {
   const time = createServerTime(now);
   const served: Served[] = [];
   const unexpected: string[] = [];
+  const grants = createFakeGrants();
   const queues = new Map<PlayOperationId, Answer[]>();
-  const fallbacks = new Map<PlayOperationId, Answer>();
+  // No script for the grants: the player has none (a demo session's answer).
+  const fallbacks = new Map<PlayOperationId, Answer>([
+    ["listGrants", { kind: "grants", grants: [] }],
+  ]);
 
   const issueToken = (): string => {
     const token = opaque("pt_", seed, `play-token-${issued.length}`);
@@ -85,7 +87,8 @@ export const createFakePlayApi = (options: FakePlayApiOptions): FakePlayApi => {
     return token;
   };
 
-  const { json, problem } = responder(time.now);
+  const responses = responder(time.now);
+  const { json, problem } = responses;
 
   /**
    * A problem the fake writes itself, only with a status the document lists for
@@ -105,39 +108,7 @@ export const createFakePlayApi = (options: FakePlayApiOptions): FakePlayApi => {
     await problem(route, ownProblem("INTERNAL", 500));
   };
 
-  const play = async (route: Route, answer: Answer): Promise<void> => {
-    switch (answer.kind) {
-      case "snapshot":
-      case "snapshot-version": {
-        await json(route, 200, snapshotBody(answer));
-        return;
-      }
-      case "snapshot-document": {
-        await json(route, 200, answer.document);
-        return;
-      }
-      case "problem": {
-        await problem(route, validVector(answer.vector, "PlayProblem").input);
-        return;
-      }
-      case "invalid-snapshot": {
-        await json(route, 200, invalidVector(answer.vector));
-        return;
-      }
-      case "own-problem": {
-        await problem(route, ownProblem(answer.code, answer.status));
-        return;
-      }
-      case "network-failure": {
-        await route.abort("internetdisconnected");
-        return;
-      }
-      default: {
-        // `hang`: the route is left unanswered.
-        await new Promise<never>(never);
-      }
-    }
-  };
+  const play = answerPlayer(responses, grants.serve);
 
   const nextAnswer = (id: PlayOperationId): Answer | undefined =>
     queues.get(id)?.shift() ?? fallbacks.get(id);
@@ -227,6 +198,13 @@ export const createFakePlayApi = (options: FakePlayApiOptions): FakePlayApi => {
       );
       return;
     }
+    // A free-bet start is judged against the grants the fake served (W-74).
+    const refused = operationId === "startRound" ? grants.refusal(body) : null;
+    if (refused !== null) {
+      if (refused.unexpected !== undefined) unexpected.push(refused.unexpected);
+      await problem(route, refused.problem);
+      return;
+    }
     const answer = nextAnswer(operationId);
     const refusal = answer?.expect?.(body);
     if (refusal !== undefined) {
@@ -274,6 +252,7 @@ export const createFakePlayApi = (options: FakePlayApiOptions): FakePlayApi => {
       checkAnswer(id, answer as Answer);
       fallbacks.set(id, answer as Answer);
     },
+    staleGrant: grants.makeStale,
     cut: () => {
       isCut = true;
     },

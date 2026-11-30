@@ -1,6 +1,7 @@
-// The Wrapper UI's read-only use case: the session's Snapshot, read from the
+// The Wrapper UI's read-only use cases: the session's Snapshot, read from the
 // Play API and validated (W-28), or the typed Play API error, validated, that
-// answered instead (W-42). The UI renders only what passed validation: a
+// answered instead (W-42); and the player's usable free-bet grants (W-74), read
+// and validated the same way, none for any failure. The UI renders only what passed validation: a
 // response that did not is `rejected` and is not forwarded, and no response
 // at all is `network` (W-43). Nothing here holds or returns a key, a token, or
 // a signing capability; the play token reaches the call only through the
@@ -9,6 +10,7 @@
 import {
   type Authorization,
   getSnapshot,
+  listGrants,
   NetworkError,
   ProblemError,
   ProtocolError,
@@ -21,9 +23,10 @@ import {
   validateSnapshot,
 } from "@intraverse/se-client-snapshot";
 
+import { type FreeBetGrant, validateGrantList } from "./grant-list.ts";
 import { redacting } from "./redaction.ts";
 
-export type { ValidPlayProblem, ValidSnapshot };
+export type { FreeBetGrant, ValidPlayProblem, ValidSnapshot };
 
 /** The outcome of one Snapshot read, as the UI receives it. */
 export type SnapshotRead =
@@ -47,6 +50,12 @@ export type SnapshotReader = {
   readonly read: () => Promise<SnapshotRead>;
   /** The latest Snapshot a read validated, if any. */
   readonly latest: () => ValidSnapshot | undefined;
+  /**
+   * The usable free-bet grants (`listGrants`, the first page), validated; `[]`
+   * for a read that fails (no response, a typed error, a body that is not a
+   * valid grant list). Never throws a Play API client error.
+   */
+  readonly grants: () => Promise<readonly FreeBetGrant[]>;
 };
 
 const REJECTED: SnapshotRead = Object.freeze({ kind: "rejected" });
@@ -95,5 +104,27 @@ export const createSnapshotReader = (
     if (outcome.kind === "snapshot") latest = outcome.snapshot;
     return outcome;
   };
-  return redacting({ read, latest: (): ValidSnapshot | undefined => latest });
+  const grants = async (): Promise<readonly FreeBetGrant[]> => {
+    try {
+      const result = await listGrants(options.transport, {
+        authorization: options.authorization,
+      });
+      return validateGrantList(result.body) ?? [];
+    } catch (error) {
+      // A failed read is none; anything else is not the Play API's.
+      if (
+        error instanceof NetworkError ||
+        error instanceof ProblemError ||
+        error instanceof ProtocolError
+      ) {
+        return [];
+      }
+      throw error;
+    }
+  };
+  return redacting({
+    read,
+    latest: (): ValidSnapshot | undefined => latest,
+    grants,
+  });
 };

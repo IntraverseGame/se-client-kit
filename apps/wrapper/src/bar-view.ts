@@ -233,6 +233,13 @@ export const createBarView = (
       options.calling === true,
       options.autoplay ?? null,
       options.delegation?.holdsStart === true,
+      options.freeBet === undefined
+        ? null
+        : [
+            options.freeBet.on,
+            options.freeBet.chosen.grantId,
+            options.freeBet.grants,
+          ],
     ]);
     const changed = key !== barKey;
     if (changed || controlsKey !== controlsShown) {

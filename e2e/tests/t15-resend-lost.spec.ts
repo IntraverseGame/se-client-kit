@@ -176,7 +176,10 @@ test.describe("T-15: the resend of a move lost offline (W-16)", () => {
     // (`goOnline`), so the fake fails the first and the transport repeats it
     // (W-43; seen in WebKit on CI). The resend is the last call: its answer
     // ends the round.
-    const since = servedSince(fakePlayApi, before);
+    // The grants read after the round ended (W-74) is not a move.
+    const since = servedSince(fakePlayApi, before).filter(
+      id => id !== "listGrants",
+    );
     const resendAt = since.indexOf("continueRound");
     expect(resendAt).toBeGreaterThan(0);
     expect(since.slice(0, resendAt).every(id => id === "getSnapshot")).toBe(

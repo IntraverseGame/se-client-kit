@@ -31,6 +31,8 @@ export type StartArgs = {
   readonly book: boolean;
 };
 
+const AUTOPLAY_REASON_ID = "se-autoplay-reason";
+
 /** The autoplay segment at rest: its popover offers the counts. */
 const autoplaySegment = (args: StartArgs): HTMLElement | undefined => {
   const { el, doc, m, model, intents, options } = args;
@@ -50,6 +52,19 @@ const autoplaySegment = (args: StartArgs): HTMLElement | undefined => {
     },
     [glyph(doc, "up")],
   );
+  // Autoplay is balance-paid: it is off while the free-bet switch is on, and
+  // says why (W-74). `aria-disabled`, not `disabled`, so it keeps its place in
+  // the tab order and its reason is read; it opens nothing.
+  if (options.freeBet?.on === true) {
+    button.setAttribute("aria-disabled", "true");
+    button.setAttribute("aria-describedby", AUTOPLAY_REASON_ID);
+    return el("div", { class: "se-autoplay-anchor" }, [
+      button,
+      el("span", { id: AUTOPLAY_REASON_ID, class: "se-visually-hidden" }, [
+        m["autoplay.freeBet"],
+      ]),
+    ]);
+  }
   button.disabled = options.calling === true || model.selected() === undefined;
   const pop = popover(el, doc, {
     className: "se-autoplay-anchor",
@@ -128,14 +143,21 @@ export const startControl = (args: StartArgs): HTMLElement => {
   // Busy, not removed: the control keeps its place and width (RFC-005).
   start.setAttribute("aria-disabled", String(busy));
   if (busy) start.setAttribute("aria-busy", "true");
+  // With the free-bet switch on, the bet is the chosen grant's stake (W-74).
+  const free = options.freeBet?.on === true ? options.freeBet : undefined;
   // A refused delegated start holds the next one until the player chooses
   // "Sign again" or "Continue without" (W-71).
   start.disabled =
-    model.selected() === undefined || options.delegation?.holdsStart === true;
+    (free === undefined && model.selected() === undefined) ||
+    options.delegation?.holdsStart === true;
   start.addEventListener("click", () => {
+    if (busy) return;
+    if (free !== undefined) {
+      intents.start?.(free.chosen.stake, free.chosen.grantId);
+      return;
+    }
     const bet = model.selected();
-    if (busy || bet === undefined) return;
-    intents.start?.(bet);
+    if (bet !== undefined) intents.start?.(bet);
   });
   const segment =
     run === undefined ? autoplaySegment(args) : stopSegment(args, run.left);

@@ -78,6 +78,10 @@ describe("createSnapshotReader", () => {
     expect(await reader.read()).toEqual({ kind: "network" });
     expect(reader.latest()).toBe(first);
     expect(String(reader)).toBe(REDACTED);
-    expect(Object.keys(reader).toSorted()).toEqual(["latest", "read"]);
+    expect(Object.keys(reader).toSorted()).toEqual([
+      "grants",
+      "latest",
+      "read",
+    ]);
   });
 });

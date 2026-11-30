@@ -10,6 +10,7 @@
 
 import type {
   DelegationRefusalCode,
+  FreeBetGrant,
   SessionRead,
   ValidPlayProblem,
 } from "@intraverse/se-client-shell";
@@ -190,6 +191,36 @@ describe("any other refusal of a delegated start (T-46, W-71)", () => {
     ).toBeUndefined();
     // The refusal itself stays until the player's next action.
     expect(alertText(ui.host)).toContain(m["error.generic"]);
+  });
+
+  it('keeps "Continue without a wallet" for a refused free-bet start (W-74)', async () => {
+    const ui = await delegationUi({
+      prepare: (fake: FakeSession) => {
+        fake.grantAnswers.push([
+          {
+            grantId: "01890a5d-ac96-774b-bcce-b302099a8057",
+            stake: {
+              value: "20",
+              decimals: 2,
+              unit: "EUR",
+              formatted: "€0.20",
+            },
+            usesRemaining: 2,
+            usesTotal: 3,
+            expiresAt: "2030-01-01T00:00:00Z",
+          } as FreeBetGrant,
+        ]);
+        fake.answerStart(problem("INVALID_ARGUMENT", 400));
+      },
+    });
+    ui.fake.delegation.set({ state: "registered", wallet: WALLET });
+    await ui.settle();
+    ui.host.querySelector<HTMLButtonElement>('[role="switch"]')?.click();
+    buttonNamed(ui.host, m["action.placeBet"])?.click();
+    await ui.settle();
+    expect(
+      buttonIn(alertRegion(ui.host), m["delegation.continueWithoutWallet"]),
+    ).toBeDefined();
   });
 
   it("is not offered after an undelegated start", async () => {
