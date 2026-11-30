@@ -26,8 +26,8 @@
       "path": "src/schemas/verify.v1.openapi.yaml",
       "source": "se-backend",
       "sourceName": "verify/v1 OpenAPI document",
-      "sourceCommit": "beadc186922d227ca86c1c46983e4a498303d137",
-      "sha256": "99ecf1291169a85f880bd1a260dc1dd0c9487e14d34d8f3cfd91239b379ee1c8"
+      "sourceCommit": "a849e7ee8c3e86981268f847406909d6874e131e",
+      "sha256": "a4c3058000409dab4136f1c3b0d315bb358a66d568c9a0c74d35e609057288d1"
     },
     {
       "path": "src/vectors/entropy/v1/solana/produced-slot.json",
@@ -112,6 +112,13 @@
       "sourceName": "kernel/public/v1/steps-derive",
       "sourceCommit": "ad36bc4b307825092d4107a997ffa4da2cf7e523",
       "sha256": "f18593ad52717a7349b3d446b3f12ede0f7252e825d5bc676edb598b1ff05dfa"
+    },
+    {
+      "path": "src/vectors/kernel/v1/steps-payout.json",
+      "source": "se-backend",
+      "sourceName": "kernel/public/v1/steps-payout",
+      "sourceCommit": "a849e7ee8c3e86981268f847406909d6874e131e",
+      "sha256": "af0d93c13690e94417002147dc3bb1c5268f16308926628ee4813fba1464ad0a"
     },
     {
       "path": "src/vectors/kernel/v1/weighted-draw.json",
@@ -1351,6 +1358,41 @@
       "sourceName": "se.snapshot/1 vectors/valid/steps-lost-expired-payout.json",
       "sourceCommit": "f8cc92b8efd38c79fe7bf0e524b9e84d2a9a568a",
       "sha256": "b883202575dc4ec8df3c32bbfcc13fc344f39d2c53a65ce624a12b1f6f289a81"
+    },
+    {
+      "path": "src/vectors/verify/v1/steps-cancel.json",
+      "source": "se-backend",
+      "sourceName": "verify/v1/steps-cancel",
+      "sourceCommit": "a849e7ee8c3e86981268f847406909d6874e131e",
+      "sha256": "724cebfccdbacd0b3eb9e6b46c21841fed29e464d1266ecb83c9280cf2fed4b3"
+    },
+    {
+      "path": "src/vectors/verify/v1/steps-cash-out.json",
+      "source": "se-backend",
+      "sourceName": "verify/v1/steps-cash-out",
+      "sourceCommit": "a849e7ee8c3e86981268f847406909d6874e131e",
+      "sha256": "dddf3e51b7e1c853a15bdb7527d8f4de0d631a596bdf934bd4f3b04263e86973"
+    },
+    {
+      "path": "src/vectors/verify/v1/steps-expired.json",
+      "source": "se-backend",
+      "sourceName": "verify/v1/steps-expired",
+      "sourceCommit": "a849e7ee8c3e86981268f847406909d6874e131e",
+      "sha256": "3914f2ef72c9b0a5a3366e085fdfdb650b428fe34bde1d250392426d00c85818"
+    },
+    {
+      "path": "src/vectors/verify/v1/steps-full-depth-win.json",
+      "source": "se-backend",
+      "sourceName": "verify/v1/steps-full-depth-win",
+      "sourceCommit": "a849e7ee8c3e86981268f847406909d6874e131e",
+      "sha256": "c42fe616b82b9f9cf87efb20b7a75863be57e8d87b790c98c39f1109c7242d7e"
+    },
+    {
+      "path": "src/vectors/verify/v1/steps-loss.json",
+      "source": "se-backend",
+      "sourceName": "verify/v1/steps-loss",
+      "sourceCommit": "a849e7ee8c3e86981268f847406909d6874e131e",
+      "sha256": "521a236e960d24a6d5b0e071de066687540d75fc223dbea6aff02cf26da6f213"
     }
   ]
 }

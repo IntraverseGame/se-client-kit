@@ -19,6 +19,11 @@ export type webhooks = Record<string, never>;
 
 export type components = {
   schemas: {
+    /** @description Draw registry domain (name `SuperEngine`, version `1`) for a signed-start book round. */
+    DrawRegistryDomain: {
+      chainId: string;
+      verifyingContract: components["schemas"]["Address"];
+    };
     /**
      * @description A UUIDv7 in lowercase.
      * @example 01927c5e-8b3a-7f21-9c4d-5e6f7a8b9c0d
@@ -44,7 +49,14 @@ export type components = {
       /**
        * @description The round's status as the game shows it. A voided round, or one
        * refused before any money moved, is `idle` with its `voidReason`
-       * or `rejectCode`.
+       * or `rejectCode`. A book round is `won` when its drawn row's
+       * multiplier is above 0, also below ×1 and also when the payout
+       * floors to 0, and `lost` only when the multiplier is 0
+       * (`book.drawn.multiplierMilli`). A steps round is `lost` on a
+       * losing pick, `won` on a surviving last pick or a cash-out; after a
+       * time limit it is `won` at or above the bet and `lost` below it.
+       * A closed steps round accepts no action after a losing pick, a last
+       * pick or a cash-out, and a cancel is its only action.
        *
        * @enum {string}
        */
@@ -72,7 +84,19 @@ export type components = {
       /** @description The config shape chosen at the start; empty when the terms fix it. */
       shape: number[];
       bet: components["schemas"]["Amount"];
-      /** @description The game's payout for the round, the value the recomputation reproduces; set on `won` and `lost` only. */
+      /**
+       * @description The game's payout for the round, in full: the value the
+       * recomputation reproduces; set on `won` and `lost` only. For a
+       * book round it is `floor(baseBet × multiplierMilli / 1000)`, where
+       * `baseBet` is `bet` divided by `book.cost` (always a whole number)
+       * and `multiplierMilli` is `book.drawn.multiplierMilli`; it is 0
+       * when the row's multiplier is 0 and may be 0 when the multiplier
+       * is above 0 (the round is still `won`). For a free-bet round it is
+       * still the game's full payout, never the credit (the winnings
+       * only, the payout less the stake) that the Snapshot and the
+       * operator's round info show: this document knows nothing of the
+       * grant and marks no free bet, so it shows more than the Snapshot.
+       */
       payout?: components["schemas"]["Amount"];
       commitment?: components["schemas"]["Commitment"];
       entropy?: components["schemas"]["Entropy"];
@@ -89,9 +113,25 @@ export type components = {
       actions: components["schemas"]["SignedAction"][];
       /** @description The struct hash of the last signed action, `T_last`. */
       transcriptHash?: components["schemas"]["Hex32"];
+      closeAuthorization?: components["schemas"]["CloseAuthorization"];
       recomputed?: components["schemas"]["Recomputation"];
       book?: components["schemas"]["BookVerification"];
       keyDelegation?: components["schemas"]["KeyDelegationEvidence"];
+      /** @description The accepted start the seed is derived from, published once the round is closed. */
+      signedStart?: components["schemas"]["SignedPlayerStart"];
+      /**
+       * @description Every signed start the engine received for the round, published
+       * once the round is closed: in arrival order with the first one
+       * first, each with its closed refusal code. A start that is not
+       * here was not received.
+       */
+      receivedStarts?: components["schemas"]["ReceivedStart"][];
+      /**
+       * @description The round's own refusal code, published once the round is closed,
+       * also when no start arrived (`START_TIMEOUT`); absent when it has
+       * none.
+       */
+      startRefusal?: string;
       /** @description Every check, once, in this order. */
       checks: components["schemas"]["Check"][];
     };
@@ -111,7 +151,9 @@ export type components = {
        *   "kernel/public/v1/coin-flip-payout",
        *   "kernel/public/v1/weighted-draw",
        *   "kernel/public/v1/book-draw",
-       *   "kernel/public/v1/book-table-commitment"
+       *   "kernel/public/v1/book-table-commitment",
+       *   "kernel/public/v1/book-seed",
+       *   "kernel/public/v1/steps-payout"
        * ]
        */
       vectorSets: string[];
@@ -258,9 +300,68 @@ export type components = {
       kind: "action" | "cash_out" | "cancel";
       /** @example pick row 0 tile 1 */
       action: string;
+      /**
+       * @description Node ids. A `pick` signs the survived node ids and then the picked
+       * node: entry j equals `recomputed.steps[j].node`, the first is
+       * `nodes[0]`, and each next one is in `next` of the node before it.
+       * The picked option is in `action` (`tile <o>`), equal to
+       * `recomputed.steps[j].option`, never in the path. A `cash_out`
+       * signs the survived node ids only; a `cancel` has none.
+       */
       path: number[];
       /** @description The transcript head it was signed over. */
       previous: components["schemas"]["Hex32"];
+      signature: components["schemas"]["Signature"];
+    };
+    ReceivedStart: {
+      playerStart: components["schemas"]["PlayerStart"];
+      signature: components["schemas"]["Signature"];
+      /**
+       * @description The closed refusal code the start was answered with: absent for the
+       * bound start; the round's code for a refused first start;
+       * `SECOND_START` for a later, different start; the round's code for a
+       * start that arrived after the round stopped taking one.
+       */
+      code?: string;
+    };
+    SignedPlayerStart: {
+      playerStart: components["schemas"]["PlayerStart"];
+      signature: components["schemas"]["Signature"];
+    };
+    PlayerStart: {
+      round: components["schemas"]["Hex32"];
+      session: components["schemas"]["Hex32"];
+      currency: components["schemas"]["Hex32"];
+      stake: string;
+      secretHash: components["schemas"]["Hex32"];
+      clientSeed: components["schemas"]["Hex32"];
+      cluster: components["schemas"]["Hex32"];
+      slot: string;
+      blockhash: components["schemas"]["Hex32"];
+      slotSource: number;
+    };
+    /**
+     * @description The engine's signed EIP-712 `CloseRoundAuth` of the round's close, the
+     * signed statement of the last action. It is signed under the same
+     * registry domain and by the same runtime key as `createRoundAuth`
+     * (`commitment.adminSigner`). A verifier that recovers `signature` to
+     * that address and finds `lastActionHash` equal to `transcriptHash`
+     * (32 zero bytes when there is no action) knows no later action was
+     * dropped.
+     */
+    CloseAuthorization: {
+      /** @description The payout the close authorizes. */
+      payout: components["schemas"]["Amount"];
+      /** @description The round closed by its time limit. */
+      expired: boolean;
+      resultHash: components["schemas"]["Hex32"];
+      /** @description The struct hash of the last action, `T_last`; 32 zero bytes when the round ended without an action. */
+      lastActionHash: components["schemas"]["Hex32"];
+      /**
+       * Format: int64
+       * @description Expiry of the authorization, Unix seconds.
+       */
+      expiry: number;
       signature: components["schemas"]["Signature"];
     };
     /** @description The kernel's replay of the round from its seed, its terms and its signed actions. */
@@ -296,16 +397,24 @@ export type components = {
     };
     /**
      * @description A book round's mode and table, set for every book round. The table
-     * fields are set once the round is closed with a seed: they are
-     * computed from the Stake package `game.packageHash` names, and they are
-     * the values the draw registry's `DrawTypes.Package` carries for this
-     * table (`merkleRoot`, `entryCount`, `totalWeight`; not checked on chain
-     * yet). The base bet the payout is computed on is `bet` divided by
-     * `cost`.
+     * fields are available for closed rounds with an issued commitment.
+     * They are computed from the Stake package `game.packageHash` names,
+     * and `merkleRoot`, `entryCount`, and `totalWeight` are the values
+     * the draw registry's `DrawTypes.Package` carries. The base bet the
+     * payout is computed on is `bet` divided by `cost`.
      */
     BookVerification: {
       /** @description The Stake mode the round draws from. */
       mode: string;
+      actionKey?: components["schemas"]["Address"];
+      resultHash?: components["schemas"]["Hex32"];
+      /**
+       * @description Keccak-256 of the ABI-encoded `NewDrawRound` descriptor used for
+       * the draw or cancellation. This and the recomputed result allow
+       * comparison with the registry's finalized `getRound` evidence hash.
+       */
+      createdHash?: components["schemas"]["Hex32"];
+      registry?: components["schemas"]["DrawRegistryDomain"];
       /**
        * @description The row the round drew, as recorded at its draw; set on `won` and
        * `lost`. `configuration` passes when `recomputed.draw` is this row.
@@ -376,10 +485,16 @@ export type components = {
        * `actionKey`, `sessionId` and `expiry`; and `expiry` is after
        * `acceptedAt`. `not_applicable` for a round without a key
        * delegation, and for every book round.
-       *
-       * @enum {string}
+       * `received_starts`, listed only for a signed-start book round and
+       * answered just before `key_delegation`: the signed start whose
+       * EIP-712 digest is the request's `startHash` (the start the caller
+       * holds, as its `StartReceived` receipt names it) is among
+       * `receivedStarts`;
+       * `failed` when it is not, since every received start must be
+       * published; `not_applicable` without a `startHash` or before the
+       * round is closed.
        */
-      name: "secret_commitment" | "randomness_target" | "seed" | "seed_commitment" | "ready_hash" | "transcript" | "action_signatures" | "configuration" | "payout" | "onchain_record" | "proofs" | "key_delegation";
+      name: string;
       /** @enum {string} */
       result: "passed" | "failed" | "not_applicable";
       /** @description Why the check did not pass, in words. */
@@ -464,6 +579,15 @@ export type operations = {
    */
   getRoundVerification: {
     parameters: {
+      query?: {
+        /**
+         * @description The EIP-712 digest of a signed start the caller holds for the
+         * round, as the `startHash` of its `StartReceived` receipt. The
+         * `received_starts` check looks for it among the published
+         * `receivedStarts`.
+         */
+        startHash?: components["schemas"]["Hex32"];
+      };
       path: {
         /** @description The round, a UUIDv7 in lowercase. */
         roundId: components["schemas"]["RoundId"];
@@ -474,8 +598,10 @@ export type operations = {
       200: {
         headers: {
           /**
-           * @description `public, max-age=3600` for a closed round; `no-cache` while
-           * the round is in play.
+           * @description `public, max-age=3600` for a closed round; `no-cache` (every
+           * read revalidated) for a round in play and for every
+           * signed-start book round, open or closed, since a late or
+           * second start can still be published with it.
            */
           "Cache-Control"?: string;
         };

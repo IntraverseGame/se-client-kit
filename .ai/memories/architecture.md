@@ -414,10 +414,20 @@ structure below.
   `entropyVectors.solana`; their consumers are the verify page's unit tests
   (`chain-read-solana-vectors.test.ts`) and the e2e fake Solana RPC. The two
   Solana Snapshot vectors are `valid/coinflip-won-solana*`.
+- The five recorded verify bodies `verify/v1/<case>` (`steps-cancel`,
+  `steps-cash-out`, `steps-expired`, `steps-full-depth-win`, `steps-loss`; one
+  group each, locked under `verify/v1/<case>`, vendored at `a849e7ee` with the
+  verify document's closing rules and `closeAuthorization`) are test data under
+  `vectors/verify/v1/`, on the test-only entry as `verifyBodies.v1`; only the
+  verify page's reader test reads them (`recorded-steps-bodies.test.ts`). They
+  come from a local test stack, so their `randomness_target` and
+  `onchain_record` checks cannot be reproduced against a cluster: use a body
+  only where a check's inputs are in it. `steps-payout` is vendored and not
+  replayed (#290).
 - The fairness kernel's public vector sets (the SuperEngine fairness kernel,
   kernelVersion 1: `kernel/public/v1/seed`, `shuffle-draw`, `steps-derive`,
   `derive`, `round-secret-hash`, `coin-flip-payout`, `weighted-draw`,
-  `book-draw`, `book-table-commitment`; each a group of
+  `book-draw`, `book-table-commitment`, `steps-payout`; each a group of
   `tools/contracts-groups.ts`) are
   vendored as data only, under `vectors/kernel/v1/`, each locked under its set
   id. The only kernel logic is the verify page's (`apps/verify`): Seed,
@@ -597,7 +607,7 @@ structure below.
   2026-11-30, check 7 reads the signed path only when check 10's items 5 to 7
   match (otherwise the API replay's path, OQ-SA10), and `actions-not-checked` is
   a new V-8 reason; the backend settled the path reading and the closing rules
-  that day, but its document text is not yet vendored, so the closing rules stay
+  that day, and its document text is vendored (`a849e7ee`), but item 8 is not built, so the closing rules stay
   not checked; ten open questions).
   Its checks 5 and 7 follow the SuperEngine fairness kernel, kernelVersion 1
   (public; SHA-256 commitments and seed via Web Crypto, StepsDerive with the raw

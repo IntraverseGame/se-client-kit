@@ -705,7 +705,7 @@ payout is recomputed by check 7 (OQ-B9).
        are not recomputed for this shape (#290)." and the round's verdict never
        reads "matches" (V-8). The Coin Flip rule below does not apply to it.
        <!-- TODO(verify page, #290): a later increment (owner: the kit; waits for the backend, which publishes the multi-step payout schedule and status rule as kernel vectors). Recompute the status and the payout of a round of another shape, and let it reach V-6. Reason: the rule is not published, and a lost round of such a shape can credit a payout. -->
-       <!-- TODO(verify page, #292): a later increment (owner: the kit; items 5 to 7 and 9 apply the path reading the backend stated on 2026-11-30, and item 8, the closing rules, stays "not checked" until the backend commits its verify API document text and the kit re-vendors it; the close authorization and the recorded multi-step verify bodies are accepted by the backend and not dated). Build check 10's items 5 to 9: derive the played path and the picks from the signed actions (items 1 to 4, the authentication, are built), so the path and the picks are the page's own and not the API's replay; then V-8 requires check 10 to match. Reason: the page shows the replay's path and picks as given (V-13); items 1 to 4 do not read the path. -->
+       <!-- TODO(verify page, #292): a later increment (owner: the kit; items 5 to 7 and 9 apply the path reading the backend stated on 2026-11-30, and item 8, the closing rules, is built now that the vendored verify API document (`a849e7ee`) carries them; the close authorization is read and kept and no check uses it yet). Build check 10's items 5 to 9: derive the played path and the picks from the signed actions (items 1 to 4, the authentication, are built), so the path and the picks are the page's own and not the API's replay; then V-8 requires check 10 to match. Reason: the page shows the replay's path and picks as given (V-13); items 1 to 4 do not read the path. -->
      - **The payout** (OQ-B9), for `won` and `lost`: it follows from the
        recomputed outcome, not from the status the evidence claims. A pick that
        loses pays 0: the Snapshot schema's `payout` is "0 when nothing is
@@ -1194,12 +1194,14 @@ check 3 selected), derive the played path and the picks from them, and compare
 the verify API's replay with that derivation, so the path check 7 recomputes the
 losers for is the signed one and not the API's claim. It claims "the round's key
 signed these actions", never "the player signed", and not that the list is
-complete (the verify API carries no signed statement of the last action). It
-does not decide a round's status or payout: a round of more than one step whose
-check 10 matches stays V-8's `payout-not-recomputed` until the backend publishes
-the schedule and the status table (#290). The section holds the rules the
-documents settle, the six decisions of 2026-11-30 (OQ-SA1, 4, 7, 8, 10, and 12),
-what is asked of the backend, and ten open questions with recommended answers.
+complete (the verify API's `closeAuthorization` is vendored at `a849e7ee` and
+the page does not check it yet). It does not decide a round's status or payout:
+a round of more than one step whose check 10 matches stays V-8's
+`payout-not-recomputed` until the payout and status recomputation for such a
+round is built (#290; the schedule, `kernel/public/v1/steps-payout`, and the
+status text are vendored). The section holds the rules the documents settle, the
+six decisions of 2026-11-30 (OQ-SA1, 4, 7, 8, 10, and 12), what is asked of the
+backend, and ten open questions with recommended answers.
 
 ### What is built
 
@@ -1934,28 +1936,30 @@ the same day, after the kernel's `round-secret-hash`, `coin-flip-payout`,
 ### Decisions (signed actions, #292)
 
 Decided 2026-11-30 (TPO); OQ-SA4 and OQ-SA7 were then settled by the backend the
-same day, in a document text that is not yet vendored. The rules and the backend
-asks are in
+same day, in a document text that is now vendored (`a849e7ee`). The rules and
+the backend asks are in
 [The signed actions](./verify-page/the-signed-actions.md#decisions-2026-11-30).
 
 - **OQ-SA1.** Check 10 ships labelled "completeness not checked" (V-6, V-8, and
-  V-13 say so), and the backend is asked to publish the close authorization.
-  Rejected: waiting for it.
+  V-13 say so), and the backend was asked to publish the close authorization
+  (answered: vendored at `a849e7ee`, read and kept, not checked yet). Rejected:
+  waiting for it.
 - **OQ-SA4 (settled by the backend, corrected).** A path entry is a node id; for
   a pick `path[j]` equals `recomputed.steps[j].node` and the last entry is the
   node picked now; the tile is not in the path but in the text
   `pick row <r> tile <o>` (`r = len(path) − 1`, `o` equal to
   `recomputed.steps[j].option`); the first node is `nodes[0]` and each next node
   is in the previous one's `next`; a `cash_out` path is the survived node ids
-  only; a cancel has no path. The document text is not yet vendored.
+  only; a cancel has no path. The document text is vendored (`a849e7ee`).
 - **OQ-SA7 (settled by the backend).** The closing rules are the engine's
   acceptance rules (a cash-out needs a survived pick and a round that is not
   terminal and never has no step left; a losing move, a last pick, and a
   cash-out are final; a cancel is the only action; an expired round has no
   closing action). A violation is a mismatch, but only once the verify API
-  document in `contracts` carries the statement (until then item 8 of check 10
-  is "not checked"). W-23 to W-25 are the shell's signing rules, not the source;
-  `cashout-max-depth` is a `closeRound` signing vector, not an engine sequence.
+  document in `contracts` carries the statement (it does, since `a849e7ee`; item
+  8 of check 10 is "not checked" until it is built). W-23 to W-25 are the
+  shell's signing rules, not the source; `cashout-max-depth` is a `closeRound`
+  signing vector, not an engine sequence.
 - **OQ-SA8.** A `canceled` round with no action is "not checked" and ends at
   `actions-not-checked`, not a mismatch (the backend stated that an expired
   round with no action is refunded); a `won` or `lost` round with none is "not

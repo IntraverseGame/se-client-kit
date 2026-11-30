@@ -151,6 +151,50 @@ export const GROUPS: readonly Group[] = [
     sourceName: "kernel/public/v1/book-table-commitment",
     vectors: true,
   },
+  {
+    id: "kernel-vectors-steps-payout",
+    kind: "file",
+    destination: "src/vectors/kernel/v1/steps-payout.json",
+    sourceName: "kernel/public/v1/steps-payout",
+    vectors: true,
+  },
+  // The recorded verify bodies `verify/v1/<case>`: one file per case, each
+  // recorded under its manifest name, test-only like a vector.
+  {
+    id: "verify-body-steps-cancel",
+    kind: "file",
+    destination: "src/vectors/verify/v1/steps-cancel.json",
+    sourceName: "verify/v1/steps-cancel",
+    vectors: true,
+  },
+  {
+    id: "verify-body-steps-cash-out",
+    kind: "file",
+    destination: "src/vectors/verify/v1/steps-cash-out.json",
+    sourceName: "verify/v1/steps-cash-out",
+    vectors: true,
+  },
+  {
+    id: "verify-body-steps-expired",
+    kind: "file",
+    destination: "src/vectors/verify/v1/steps-expired.json",
+    sourceName: "verify/v1/steps-expired",
+    vectors: true,
+  },
+  {
+    id: "verify-body-steps-full-depth-win",
+    kind: "file",
+    destination: "src/vectors/verify/v1/steps-full-depth-win.json",
+    sourceName: "verify/v1/steps-full-depth-win",
+    vectors: true,
+  },
+  {
+    id: "verify-body-steps-loss",
+    kind: "file",
+    destination: "src/vectors/verify/v1/steps-loss.json",
+    sourceName: "verify/v1/steps-loss",
+    vectors: true,
+  },
   // The Solana entropy reads `entropy/v1/solana`: one file per case, each
   // recorded under its manifest name.
   {

@@ -185,11 +185,17 @@ import vector178 from "./kernel/v1/round-secret-hash.json" with { type: "json" }
 import vector179 from "./kernel/v1/seed.json" with { type: "json" };
 import vector180 from "./kernel/v1/shuffle-draw.json" with { type: "json" };
 import vector181 from "./kernel/v1/steps-derive.json" with { type: "json" };
-import vector182 from "./kernel/v1/weighted-draw.json" with { type: "json" };
-import vector183 from "./entropy/v1/solana/produced-slot.json" with { type: "json" };
-import vector184 from "./entropy/v1/solana/skipped-slot-ledger-gap.json" with { type: "json" };
-import vector185 from "./entropy/v1/solana/skipped-slot.json" with { type: "json" };
-import vector186 from "./entropy/v1/solana/skipped-slots-long-term-storage.json" with { type: "json" };
+import vector182 from "./kernel/v1/steps-payout.json" with { type: "json" };
+import vector183 from "./kernel/v1/weighted-draw.json" with { type: "json" };
+import vector184 from "./entropy/v1/solana/produced-slot.json" with { type: "json" };
+import vector185 from "./entropy/v1/solana/skipped-slot-ledger-gap.json" with { type: "json" };
+import vector186 from "./entropy/v1/solana/skipped-slot.json" with { type: "json" };
+import vector187 from "./entropy/v1/solana/skipped-slots-long-term-storage.json" with { type: "json" };
+import vector188 from "./verify/v1/steps-cancel.json" with { type: "json" };
+import vector189 from "./verify/v1/steps-cash-out.json" with { type: "json" };
+import vector190 from "./verify/v1/steps-expired.json" with { type: "json" };
+import vector191 from "./verify/v1/steps-full-depth-win.json" with { type: "json" };
+import vector192 from "./verify/v1/steps-loss.json" with { type: "json" };
 import signing from "./signing.json" with { type: "json" };
 import keyDelegationV1 from "./key-delegation/v1/vectors.json" with { type: "json" };
 
@@ -218,6 +224,11 @@ export type KernelVectors = {
 export type EntropyVectors = {
   /** The Solana entropy reads `entropy/v1/solana`, by file name. */
   readonly solana: VectorSet;
+};
+
+export type VerifyBodies = {
+  /** The recorded verify API bodies `verify/v1/<case>`, by file name. */
+  readonly v1: VectorSet;
 };
 
 export type KeyDelegationVectors = {
@@ -424,16 +435,27 @@ export const kernelVectors: KernelVectors = {
     "seed": vector179,
     "shuffle-draw": vector180,
     "steps-derive": vector181,
-    "weighted-draw": vector182,
+    "steps-payout": vector182,
+    "weighted-draw": vector183,
   },
 };
 
 export const entropyVectors: EntropyVectors = {
   solana: {
-    "produced-slot": vector183,
-    "skipped-slot-ledger-gap": vector184,
-    "skipped-slot": vector185,
-    "skipped-slots-long-term-storage": vector186,
+    "produced-slot": vector184,
+    "skipped-slot-ledger-gap": vector185,
+    "skipped-slot": vector186,
+    "skipped-slots-long-term-storage": vector187,
+  },
+};
+
+export const verifyBodies: VerifyBodies = {
+  v1: {
+    "steps-cancel": vector188,
+    "steps-cash-out": vector189,
+    "steps-expired": vector190,
+    "steps-full-depth-win": vector191,
+    "steps-loss": vector192,
   },
 };
 

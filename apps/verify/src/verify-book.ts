@@ -18,6 +18,7 @@ import {
   shape,
   text,
 } from "./verify-readers.ts";
+import { drawRegistryDomain } from "./verify-signed-start.ts";
 
 /**
  * Base-10 text matching `pattern`, at most an amount's 78 digits: the
@@ -64,6 +65,10 @@ const bookTable = list(tableRow, BOOK_TABLE_MAX_ROWS);
 /** `BookVerification`'s fields, each with its reader (see the document). */
 export const BOOK_VERIFICATION_FIELDS = {
   mode: (v: unknown) => text(v),
+  actionKey: (v: unknown) => optional(v, x => text(x, PATTERN.address)),
+  resultHash: (v: unknown) => optional(v, x => text(x, PATTERN.hex32)),
+  createdHash: (v: unknown) => optional(v, x => text(x, PATTERN.hex32)),
+  registry: (v: unknown) => optional(v, drawRegistryDomain),
   table: (v: unknown) => optional(v, bookTable),
   drawn: (v: unknown) => optional(v, drawnRow),
   cost: (v: unknown) => optional(v, x => text(x, PATTERN.cost)),

@@ -157,7 +157,7 @@ the specs' headings.
     9
   - [The signed actions](./verify-page/the-signed-actions.md) — V-23, check 10
     (#292; specified, not built; six decisions of 2026-11-30, two settled by the
-    backend with its text not yet vendored, ten open questions)
+    backend with its text vendored at `a849e7ee`, ten open questions)
   - [What is built](./verify-page.md#what-is-built)
   - [Accessibility](./verify-page.md#accessibility-v-14) — V-14
   - [Build and release](./verify-page.md#build-and-release-v-15-to-v-17) — V-15

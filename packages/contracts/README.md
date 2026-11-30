@@ -37,9 +37,10 @@ or calling the Play API (use `@intraverse/se-client-play-client`).
   signature, the canonical `typedData` bytes of signed actions, and signed
   actions made by an independent signer), the public vectors of the SuperEngine
   fairness kernel, kernelVersion 1, the Solana entropy reads
-  (`entropy/v1/solana`), and the key-delegation vectors (`key-delegation/v1`).
-  It is not part of the public API, and the published package will not contain
-  it: vectors never ship in a bundle or a tarball.
+  (`entropy/v1/solana`), the recorded verify bodies (`verify/v1/<case>`, as
+  `verifyBodies`), and the key-delegation vectors (`key-delegation/v1`). It is
+  not part of the public API, and the published package will not contain it:
+  vectors never ship in a bundle or a tarball.
 
 ## Guarantees and constraints
 

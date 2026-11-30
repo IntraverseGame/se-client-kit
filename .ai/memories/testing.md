@@ -47,7 +47,11 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   `payout-not-recomputed`, never "matches" (#290). `weighted-draw` and `book-draw` (its draw half; the three vectors whose
   error is the payout's are replayed for their draw) are replayed by
   `weighted-draw.test.ts`, `book-table-commitment` by `table-commitment.test.ts`,
-  and check 8 end to end by `book-draw-check.test.ts` over page-written glue
+  and `steps-payout` (vendored, not replayed: #290) by `steps-payout-vectors.test.ts`
+  (its shape only); the five recorded verify bodies by
+  `recorded-steps-bodies.test.ts` (the body reader, `closeAuthorization`
+  included; their `randomness_target` and `onchain_record` checks cannot be
+  reproduced against a cluster); and check 8 end to end by `book-draw-check.test.ts` over page-written glue
   fixtures (a vendored draw with the page's commitments, vendored commitments
   with the page's draw: each half is pinned by the vectors). `book-table.test.ts`
   validates `book.table`. The kit has no rule that a vendored set must be replayed: the catalog

@@ -28,6 +28,11 @@ export const PATTERNS = {
   /** A key delegation's `domain.name` and `domain.version` (V-22). */
   delegationName: "^SuperEngine KeyDelegation$",
   delegationVersion: "^1$",
+  /** A draw registry domain's `chainId`, as text (a book round, V-24). */
+  registryChainId: "^[1-9][0-9]*$",
+  /** A signed start's `stake` and `slot`, as text (V-24). */
+  stake: "^(0|[1-9][0-9]{0,38})$",
+  slot: "^(0|[1-9][0-9]{0,19})$",
 };
 export const PATTERN = {
   roundId: new RegExp(PATTERNS.roundId, "u"),
@@ -41,6 +46,9 @@ export const PATTERN = {
   noticeId: new RegExp(PATTERNS.noticeId, "u"),
   delegationName: new RegExp(PATTERNS.delegationName, "u"),
   delegationVersion: new RegExp(PATTERNS.delegationVersion, "u"),
+  registryChainId: new RegExp(PATTERNS.registryChainId, "u"),
+  stake: new RegExp(PATTERNS.stake, "u"),
+  slot: new RegExp(PATTERNS.slot, "u"),
 };
 export const AMOUNT_MAX_LENGTH = 78;
 export const MAX_DECIMALS = 77;
@@ -50,8 +58,11 @@ export const BOOK_TABLE_MAX_ROWS = 250_000;
 export const NOTICE_MAX_LENGTH = 512;
 
 /**
- * The document's closed list of check names (`Check.name`): a name outside it
- * fails the body (V-10), `key_delegation` included since slice S7 of #220.
+ * The document's list of check names (`Check.name`, its `x-extensible-enum`):
+ * the page reads it as closed, so a name outside it fails the body (V-10);
+ * `key_delegation` is in it since slice S7 of #220, `received_starts` (listed
+ * for a signed-start book round only) since the verify document's re-vendor of
+ * #292.
  */
 export const CHECK_NAMES: readonly string[] = [
   "secret_commitment",
@@ -66,6 +77,7 @@ export const CHECK_NAMES: readonly string[] = [
   "onchain_record",
   "proofs",
   "key_delegation",
+  "received_starts",
 ];
 
 // A reader returns the value, or `Bad` for a present value that is malformed;
