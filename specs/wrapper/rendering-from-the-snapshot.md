@@ -183,11 +183,11 @@ Part of the [Wrapper spec](../wrapper.md), section
   [How the kit gets its contracts](../client-kit/how-the-kit-gets-its-contracts.md),
   rule 4), so every round whose stake the Wrapper knows was paid from the
   balance and the comparison above applies; a free-bet round started by another
-  client is a round the shell does not hold, and its status words it. The
-  credit-alone wording is built with the change that starts free bets from the
-  kit (#280), whose `RoundState` then says beside `bet` that the start carried a
-  grant. Until the Snapshot marks a free bet and carries the stake, a round the
-  shell does not hold cannot be told free or paid.
+  client is a round the shell does not hold, and it is worded without a verdict
+  (above). The credit-alone wording is built with the change that starts free
+  bets from the kit (#280), whose `RoundState` then says beside `bet` that the
+  start carried a grant. Until the Snapshot marks a free bet and carries the
+  stake, a round the shell does not hold cannot be told free or paid.
   <!-- TODO(#280): word a free-bet round from its credit alone in `resultOf`, once the shell's start can carry a `grantId`. -->
 
   **The cash-out value.** The Snapshot schema's `cashOutValue` field, in
