@@ -85,7 +85,6 @@ Q8).
        whose label is the shortened round id. The heading words the net outcome
        ([W-31](./rendering-from-the-snapshot.md)'s result words, #246): "You
        lost" when the payout is 0, whatever the stake (a round paid from the
-       lost" when the payout is 0, whatever the stake (a round paid from the
        balance; a free bet is to be worded from its credit, W-31, #280);
        otherwise "You won" only when the payout is above the stake, "Bet
        returned" when it equals it, and "Part of your bet returned" when it is
