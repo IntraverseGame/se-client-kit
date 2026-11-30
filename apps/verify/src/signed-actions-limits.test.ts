@@ -11,12 +11,12 @@ import {
 } from "./fixtures/signed-actions.ts";
 import {
   checkSignedActions,
-  MAX_ACTIONS,
   MAX_DISPLAYED_ACTIONS,
 } from "./signed-actions-check.ts";
+import { MAX_ACTIONS } from "./signed-path.ts";
 
 describe("check 10 over an ephemeral key's list", () => {
-  it("matches items 1 to 4 for 250 actions and lists only 100 rows", () => {
+  it("matches for 250 actions and lists only 100 rows", () => {
     const round = ephemeralRound(250);
     const result = checkSignedActions(
       round.evidence,
@@ -25,7 +25,7 @@ describe("check 10 over an ephemeral key's list", () => {
       true,
     );
     expect(result.comparisons.filter(c => !c.matches)).toEqual([]);
-    expect(result.status).toBe("not-checked");
+    expect(result.status).toBe("matches");
     expect(result.actions?.total).toBe(250);
     expect(result.actions?.rows).toHaveLength(MAX_DISPLAYED_ACTIONS);
   });

@@ -55,26 +55,31 @@ describe("the verdict under earlierPins", () => {
   it("is the same under an earlier pair as under the current one", async () => {
     const earlier = await run(configWithEarlier(OTHER, [SIGNED]));
     const current = await run(configFor(SIGNED));
-    expect(earlier.verdict).toEqual({ kind: "matches", unsigned: "cancel" });
+    expect(earlier.verdict).toEqual({ kind: "matches" });
     expect(earlier.verdict).toEqual(current.verdict);
   });
 
-  it.each<[string, Pinned, Pinned]>([
+  // No pair matches a mix, so check 10 verifies the signed cancel under the
+  // current pair (V-3b): it names check 10 too when that pair is not the one
+  // the actions were signed under.
+  it.each<[string, Pinned, Pinned, readonly number[]]>([
     [
       "the current domain with an earlier signer",
       { ...SIGNED, signer: OTHER.signer },
       { ...OTHER, signer: SIGNED.signer },
+      [3],
     ],
     [
       "an earlier domain with the current signer",
       { ...OTHER, signer: SIGNED.signer },
       { ...SIGNED, signer: OTHER.signer },
+      [3, 10],
     ],
   ])(
     "is a mismatch naming check 3 for a validly signed mix of %s",
-    async (_, current, earlier) => {
+    async (_, current, earlier, failed) => {
       const report = await run(configWithEarlier(current, [earlier]));
-      expect(report.verdict).toEqual(NAMES_CHECK_3);
+      expect(report.verdict).toEqual({ kind: "mismatch", failed });
     },
   );
 

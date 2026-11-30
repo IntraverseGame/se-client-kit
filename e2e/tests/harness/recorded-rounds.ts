@@ -113,7 +113,8 @@ export type RecordedTamper =
   | "roundSecret"
   | "actionText"
   | "actionSignature"
-  | "transcriptHash";
+  | "transcriptHash"
+  | "replayOption";
 
 /**
  * The recorded round with one field changed. `loser`: the API's replay names
@@ -124,7 +125,10 @@ export type RecordedTamper =
  * recomputes from Coin Flip's terms, the bet, and the recomputed outcome. The
  * last three change the signed actions (check 10, V-23): `actionText` another
  * tile in the signed text, `actionSignature` one hex digit of the signature,
- * and `transcriptHash` one of its digits.
+ * and `transcriptHash` one of its digits. `replayOption`: the replay's option
+ * is the other one (`recomputed.steps[0].option`), so it no longer agrees with
+ * the signed path (item 9) while the signed pick, which check 7 reads, is the
+ * recorded one.
  */
 export const tamperedRecordedRound = (
   kind: RecordedKind,
@@ -140,6 +144,11 @@ export const tamperedRecordedRound = (
     step["losers"] = step["losers"].map((loser: unknown) =>
       loser === 0 ? 1 : 0,
     );
+  } else if (tamper === "replayOption") {
+    const steps = field(round, "recomputed")["steps"];
+    const step: unknown = Array.isArray(steps) ? steps[0] : undefined;
+    if (!isRecord(step)) throw new Error("recorded round: no replay step");
+    step["option"] = step["option"] === 0 ? 1 : 0;
   } else if (tamper === "actionText") {
     firstAction(round)["action"] = "pick row 0 tile 7";
   } else if (tamper === "actionSignature") {

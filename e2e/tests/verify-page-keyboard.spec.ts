@@ -74,11 +74,7 @@ test.describe("the verify page's keyboard, focus, and zoom (VT-7)", () => {
       await expect(h1(page)).toContainText("This round matches its evidence");
       await expect(h1(page)).toBeFocused();
       // The state change is announced politely, and is not an alert.
-      // The fixture round is canceled with no signed cancel, so the verdict
-      // is qualified (specs/verify-page.md, V-6a).
-      await expect(polite(page)).toHaveText(
-        "This round matches its evidence, but its cancellation is not authenticated",
-      );
+      await expect(polite(page)).toHaveText("This round matches its evidence");
       await expect(alert(page)).toBeEmpty();
     });
 

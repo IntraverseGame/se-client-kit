@@ -1,8 +1,10 @@
 // What check 10 shows of the signed actions (V-23): the statement that the
 // round's action key signed them, only when the check matches (never "the
 // player signed"); the items not checked; and an ordered list of at most
-// `MAX_DISPLAYED_ACTIONS` actions with the count of the omitted ones. Every
-// value is text, never markup. The comparisons are the check's own.
+// `MAX_DISPLAYED_ACTIONS` actions with the count of the omitted ones; the path
+// they played, capped the same way, when items 5 to 7 matched; and what they end
+// with, as information only. Every value is text, never markup. The comparisons
+// are the check's own.
 
 import type { ActionRowShown, ActionsShown } from "./check-result.ts";
 import { visibleText } from "./display-text.ts";
@@ -52,4 +54,25 @@ export const actionsPart = (
         `${M["actions.omitted"]} ${String(shown.total - shown.rows.length)}`,
       ])
     : undefined,
+  shown.played === undefined || shown.played.length === 0
+    ? undefined
+    : p.el(
+        "ol",
+        { class: "vp-played", "aria-label": M["actions.played"] },
+        shown.played.map(step =>
+          p.el("li", {}, [
+            `${M["actions.nodeLabel"]} ${String(step.node)}, ${M["actions.tileLabel"]} ${String(step.option)}`,
+          ]),
+        ),
+      ),
+  shown.playedTotal !== undefined &&
+  shown.played !== undefined &&
+  shown.playedTotal > shown.played.length
+    ? paragraph(p, [
+        `${M["actions.omittedSteps"]} ${String(shown.playedTotal - shown.played.length)}`,
+      ])
+    : undefined,
+  shown.end === undefined
+    ? undefined
+    : paragraph(p, [`${shown.end} ${M["actions.endNote"]}`]),
 ];

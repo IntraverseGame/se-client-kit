@@ -3,7 +3,7 @@
 Part of the [Verify page spec](../verify-page.md), section
 [Contract](../verify-page.md#contract). Issue #292.
 
-Status: **items 1 to 4 built; items 5 to 9 specified, not built.** The rules
+Status: **items 1 to 7 and 9 built; item 8 specified, not built.** The rules
 below follow from documents the kit already holds (the verify API document, the
 signing spec, the vendored signing vectors), from the decisions of 2026-11-30
 ([Decisions](#decisions-2026-11-30): OQ-SA1, OQ-SA4, OQ-SA7, OQ-SA8, OQ-SA10,
@@ -15,16 +15,19 @@ synced version): the verify API document carries the path reading, the closing
 rules, and `closeAuthorization` (read and kept, used by no check), and the five
 recorded steps bodies are vendored. What still waits is building item 8 over the
 closing rules and using the close authorization ([Hand-off](#hand-off)). **Built
-(#292, items 1 to 4):** the order, the chain from the recomputed `T_0`, the
-signatures under the registry pair check 3 selected, and the transcript head, in
-`apps/verify/src/signed-actions-check.ts` (wired by `later-checks.ts`, shown by
-`actions-view.ts`), over the `actions` and `transcriptHash` evidence the body's
-reading now keeps; the
-[staging of the verdict](#staging-while-items-5-to-9-are-not-built) is below.
-Items 5 to 9 are shown "not checked" and are not built. Tests built:
-`signed-actions-check.test.ts`, `signed-actions-limits.test.ts`,
-`verify-round-actions.test.ts`, `render-actions.test.ts`, and the e2e rows of
-`verify-page-recorded.spec.ts` ([the test plan](#test-plan-vt-17)).
+(#292):** the order, the chain from the recomputed `T_0`, the signatures under
+the registry pair check 3 selected, and the transcript head (items 1 to 4, in
+`signed-actions-check.ts` and `signed-hash.ts`); the grammar of each text, the
+played path, each pick inside the terms, and the replay's agreement (items 5 to
+7 and 9, in `signed-grammar.ts` and `signed-path.ts`); check 7 reading the
+signed path when items 5 to 7 match (`fairness-run.ts`); wired by
+`later-checks.ts`, shown by `actions-view.ts`, over the `actions` and
+`transcriptHash` evidence and the replay the body's reading keeps. **The verdict
+requires check 10 to match** ([The verdict](#the-verdict)): the V-8 reason
+`actions-not-checked`, V-6's wording that the round's key signed the actions,
+and `payout-not-recomputed`'s text for the signed path are built. Item 8 is
+shown "not checked" and does not change the check's result. Tests built are
+listed in [the test plan](#test-plan-vt-17).
 
 ## Why
 
@@ -196,14 +199,14 @@ body's `actions`, `transcriptHash`, `commitment`, `seedHash`, `game.terms`, and
    statement; with no action it was refunded). **The verify API document with
    this statement is vendored (the synced version), but item 8 is not built yet:
    it is shown "not checked", is never a mismatch, and does not change the
-   check's result** (as check 9's item 5 does not; the text it shows today, "the
-   closing rules are not yet in the vendored verify document", is no longer true
-   and is replaced by the build of item 8). It is "not checked" too when check 7
-   derived no losers (check 6 failed, a path too long, V-12 item 7). It is
-   **not** run as an engine sequence over the vendored `closes` vectors:
-   `cashout-max-depth` is a `closeRound` signing vector (schedule
-   `deep-25-to-1`) that fixes a payout and the signing bytes, not a sequence the
-   engine accepts, and item 8 may call its cash-out at full depth a mismatch.
+   check's result** (as check 9's item 5 does not; the text it shows, "not
+   checked: this page does not check the closing rules yet", is replaced by the
+   build of item 8). It is "not checked" too when check 7 derived no losers
+   (check 6 failed, a path too long, V-12 item 7). It is **not** run as an
+   engine sequence over the vendored `closes` vectors: `cashout-max-depth` is a
+   `closeRound` signing vector (schedule `deep-25-to-1`) that fixes a payout and
+   the signing bytes, not a sequence the engine accepts, and item 8 may call its
+   cash-out at full depth a mismatch.
    <!-- TODO(verify page, #292): a later increment (owner: the kit). Build item 8 (the closing rules) now that the vendored document carries them: turn item 8 from "not checked" into the mismatch check above, and replace its shown reason. Reason: the statement is vendored (the synced version), and the page does not check it yet. -->
 
 9. **The replay agrees.** `recomputed.steps` has as many steps as the page's
@@ -298,11 +301,11 @@ apply. The English texts are drafts in `apps/verify/src/messages.ts`, as check
 - A check 10 that is "not checked" on an ended config round keeps the round from
   V-6. Its V-8 reason is a new one, `actions-not-checked` (no retry unless a
   limit or the chain read is the cause) ([OQ-SA12](#decisions-2026-11-30)).
-  **Precedence:** not ended, unknown kernel, voided, refused,
-  `actions-not-checked`, `payout-not-recomputed`. A round of more than one step
-  whose check 10 is "not checked" is therefore `actions-not-checked`: the path
-  is what its payout and status would be computed over, so the unchecked path is
-  the earlier unchecked statement.
+  **Precedence:** a failed check (V-7), then voided, refused, unknown kernel,
+  not ended, then `actions-not-checked`, then `payout-not-recomputed`. A round
+  of more than one step whose check 10 is "not checked" is therefore
+  `actions-not-checked`: the path is what its payout and status would be
+  computed over, so the unchecked path is the earlier unchecked statement.
 - **A Coin Flip's round** (A-3's shape) reaches V-6 only if check 10 matches
   too, so its pick is the round's signed move: V-13's line "a Coin Flip's pick
   is the replay's too" goes. V-6 says that **the round's key signed the
@@ -318,44 +321,6 @@ apply. The English texts are drafts in `apps/verify/src/messages.ts`, as check
   and payout are recomputed from the derived path, its losers, the cash-out, and
   the status table the backend publishes, and that round can reach V-6; this
   spec does not state that rule.
-
-### Staging while items 5 to 9 are not built
-
-Items 1 to 4 are built; items 5 to 9 are not, so check 10 cannot yet "match"
-(that needs items 1 to 7 and 9). **Check 10's own status is therefore "not
-checked" while items 1 to 4 match**, with each of items 1 to 4's comparison
-shown (a failing item names its sequence and values, and the first failing
-action of an item is the one shown; when all match, the last), and items 5, 6,
-7, and 9 listed "not checked: this page does not check it yet", item 8 as above,
-and the line that the list's completeness is not checked. A mismatch of an item
-1 to 4 (a bad signature, a broken chain, a wrong transcript hash, a refused
-value, a missing `newRound`, `seedHash`, or `created` on an ended round) is a
-**mismatch** of check 10 and makes the round V-7's, as above. The page shows the
-statement "the round's action key signed these actions…" only when check 10
-"matches", so **it is not shown until items 5 to 7 and 9 are built** (the view
-renders it for a result that matches, and its tests exercise that path).
-
-**The verdict ignores a check 10 that is "not checked" until then, and says
-so.** The rules under [The verdict](#the-verdict) (a "not checked" check 10 is
-V-8's `actions-not-checked`; a Coin Flip's round reaches V-6 only if check 10
-matches too; V-6 says the round's key signed the actions) apply once items 5 to
-9 are built. Until then, applying them would turn every Coin Flip round that
-reads "matches" today into V-8, because check 10 cannot yet match, only for
-items not yet built. So today: a check 10 mismatch makes the verdict a mismatch
-(V-7); any other check 10 result (not checked: an empty list, more than 1000
-actions, a round not ended, or items 1 to 4 matching with 5 to 9 unbuilt) does
-not turn the verdict into V-8, `actions-not-checked` is not a reason yet, V-6
-does not yet say the key signed the actions, and `payout-not-recomputed` keeps
-its text that the path is the verify API's own replay. The "matches" is
-**qualified** instead (V-6a): a won or lost round says in its heading that the
-player's pick is not authenticated, and a canceled round says the same of its
-cancellation unless check 10 authenticated a signed cancel (a `cancel` the
-round's key signed, the round's only action, items 1 to 4 matching;
-`hasSignedCancel`). An empty list for a canceled round is therefore qualified
-and not yet V-8's `actions-not-checked` (OQ-SA8 stays decided for when items 5
-to 9 are built). The comparisons and every row of check 10 are shown in all of
-these cases.
-<!-- TODO(verify page, #292): a later increment (owner: the kit). Build items 5 to 9; then V-8 requires check 10 to match (the `actions-not-checked` reason, V-6's wording that the round's key signed the actions, and `payout-not-recomputed`'s text for the signed path). Reason: until items 5 to 7 and 9 are built check 10 cannot match, so requiring it would turn every Coin Flip round that matches today into "not recomputable" for items not built. -->
 
 ### What it does not say
 
@@ -414,23 +379,44 @@ value; none of it is secret.
 
 ### Test plan (VT-17)
 
-Built for items 1 to 4: `signed-actions-check.test.ts` (the worked round and
-every `closes` round replay to a match; a swapped order, a changed `previous`,
-another key's signature, a high `s`, a `v` of 0 or 1, another kind's type,
-another round id, another domain pair, another action key, a `transcriptHash`
-off by one or absent, a sequence outside `uint32`, a lone surrogate, a missing
-input, an empty list, a round not ended), `signed-actions-limits.test.ts` (lists
-signed by an ephemeral `createSigner` key: 250 actions, a failure beyond row
-100, 1001 actions), `verify-round-actions.test.ts` (the vendored
+Built: `signed-actions-check.test.ts` (the worked round and every `closes` round
+replay to a match, the unchecked vector's `spin` to items 5 to 9 "not checked";
+a swapped order, a changed `previous`, another key's signature, a high `s`, a
+`v` of 0 or 1, another kind's type, another round id, another domain pair,
+another action key, a `transcriptHash` off by one or absent, a sequence outside
+`uint32`, a lone surrogate, a missing input, an empty list, a round not ended),
+`signed-actions-limits.test.ts` (lists signed by an ephemeral `createSigner`
+key: 250 actions, a failure beyond row 100, 1001 actions),
+`signed-grammar.test.ts` (item 5: every spelling outside the grammar is "not
+checked", a kind and a text that disagree, a row that is not `len(path) - 1`, a
+cancel with a path, a cash-out with a tile), `signed-path.test.ts` (items 6 and
+7 on the `[3, 3, 4]` board and the branching board of the vendored `derive`
+vectors: a path that does not extend, a first node that is not `nodes[0]`, a
+next that is not in `next`, a node the terms lack, a tile at or above `options`,
+a cash-out path that is not the last pick's; and the path check 7 reads),
+`signed-replay.test.ts` (item 9: a replay that differs in count, node, or
+option, no replay; what the actions end with, as a pure function of the derived
+losers), `fairness-run-signed-path.test.ts` (check 7 compares the signed path's
+steps when items 5 to 7 matched and the replay's otherwise, and a Coin Flip's
+pick is the signed move's), `verify-round-actions.test.ts` (the vendored
 `signed-action/coinflip-cancel` vector's own signed cancel over the vendored
-round's `T_0`: the verdict stays "matches", a bad signature or a wrong
-`transcriptHash` makes it V-7's), `render-actions.test.ts` (the display, the
-100-row cap with 101, 250, and 1001 actions, the statement only when the check
-matches), and the e2e rows of `verify-page-recorded.spec.ts` (the recorded
-rounds show items 1 to 4 matching, and a tampered text, signature, or
-`transcriptHash` names check 10). The recorded rounds are e2e fixtures and are
-not read by the unit tests; the vendored vectors stand in for them there. The
-plan below is the whole plan; items 5 to 9 and their rows are not built.
+round's `T_0`: the verdict is "matches", no action is `actions-not-checked`, a
+bad signature, a wrong `transcriptHash`, or a replay that disagrees makes it
+V-7's), `verify-verdict-actions.test.ts` (the verdict's precedence),
+`render-actions.test.ts` (the display, the played path, the 100-row cap with
+101, 250, and 1001 actions, the statement only when the check matches),
+`render-verdict-actions.test.ts` (V-6's and V-8's texts), and the e2e rows of
+`verify-page-recorded.spec.ts` (the recorded rounds match with check 10 matching
+and the statement shown, and a tampered text, signature, `transcriptHash`, or
+replay option names check 10) and `verify-page-actions.spec.ts` (the canned
+matching round, a round with no signed action, a round of another shape, a
+replay that disagrees). The recorded rounds are e2e fixtures and are not read by
+the unit tests; the vendored vectors stand in for them there. The plan below is
+the whole plan; item 8 and its rows are not built, nor is an e2e row of a
+multi-step round with signed picks (the e2e suite holds no signing code, and no
+vendored vector is a signed multi-step round: the multi-step path is covered by
+the unit tests, and the canned other-shape round is closed by the vendored
+cancel).
 
 Unit (`apps/verify`), against the vendored vectors, each item with a passing
 case and a case per failure:
@@ -477,36 +463,31 @@ case and a case per failure:
 The glue bodies take their signatures from the vectors where they fit and
 otherwise from an ephemeral `createSigner` key made in the test: no key is
 written into a file ([OQ-SA15](#open-questions)). E2e (browser, the fake verify
-API): the recorded Coin Flip rounds match with check 10 shown, and a tampered
+API): the recorded Coin Flip rounds match with check 10 matching, and a tampered
 copy of each (an action's text, its signature, the replay's option) names check
-10; a Cash or Crash round built by the harness (its actions signed with the
-vector's public test key, which the e2e suite may read at run time) shows check
-10 matching and V-8's text for the path; axe on both (V-14). The canned
-`canceled` round of the e2e fake has no action, so it now ends at
-`actions-not-checked`: the harness gives its matching copy a signed cancel, or
-its rows change. No vendored vector is a verify API body, so the bodies are
-written by the harness from the vectors, as for the other canned rounds; a
-recorded multi-step body is [OQ-SA6](#open-questions)'s ask.
+10; a round of another shape (the canned one, closed by the vendored signed
+cancel) shows check 10 matching and V-8's text for the signed path; axe on the
+round with no signed action (V-14). The canned `canceled` round of the e2e fake
+had no action, so it would end at `actions-not-checked`: the harness gives its
+matching copy the vendored signed cancel, and `noActionRound` is the copy
+without it. No vendored vector is a verify API body, so the bodies are written
+by the harness from the vectors, as for the other canned rounds; a recorded
+multi-step body is [OQ-SA6](#open-questions)'s ask.
 
 ### Hand-off
 
-To the implementer: V-23 (the check, its items, its display, the verdict);
-**V-6** (check 10 matching, the key's wording, the completeness line, and the
-closing-rules line until item 8 is built); **V-8** (six reasons, the new
+Built (#292), items 1 to 7 and 9: V-23 (the check, its items, its display, the
+verdict); **V-6** (check 10 matching, the key's wording, the completeness line,
+and the closing-rules line until item 8 is built); **V-8** (six reasons, the new
 `actions-not-checked` and the precedence before `payout-not-recomputed`, and its
-text for the path); **V-12**'s introduction (check 10 beside check 9); **V-13**
-(which has no line for the list's completeness today: add that the list's
-completeness is not checked, and the closing rules until item 8 is built, and
-drop "a Coin Flip's pick is the replay's too"); A-3 (the path sentence); the
-evidence map's `steps` row; and the coverage text (the spec's "Coverage at
-launch" and `apps/verify`'s README). Expected: `apps/verify` check module (a new
-file; no `index.ts`), its tests and fixtures, `messages.ts`, the e2e harness
-rows (including the canned `canceled` round's signed cancel), the README table,
-and a note in the Wrapper's changesets (D-9). No change to `signing`,
-`contracts`, or a dependency. The build of items 1 to 4 waits for nothing; items
-5 to 7 and 9 apply the path reading the backend stated; item 8 is built after
-the re-vendor of the synced version, which carries the backend's text (the
-`TODO(#292)` at item 8).
+text for the signed path); **V-12**'s introduction (check 10 beside check 9) and
+item 7 (the path and the pick are the signed ones when items 5 to 7 match);
+**V-13** (the list's completeness and the closing rules are not checked, and the
+pick is the signed move's); A-3 (the path sentence); the evidence map's `steps`
+row; and the coverage text (the spec's "Coverage at launch" and `apps/verify`'s
+README). No change to `signing`, `contracts`, or a dependency. A note in the
+Wrapper's changesets (D-9). Item 8 is built after the re-vendor of the synced
+version, which carries the backend's text (the `TODO(#292)` at item 8).
 
 **What is asked of the backend** (listed once; named contracts only). The
 backend answered on 2026-11-30 (recorded on issue #292). Landed in the vendored

@@ -49,8 +49,8 @@ exactly `RoundVerification.keyDelegation` and the check name `key_delegation`
 (The evidence; `verify-readers.ts`' `shape` refuses a field no reader names, and
 `CHECK_NAMES` is the document's list). **The signed actions** behind a played
 path (#292, [The signed actions](#the-signed-actions-v-23), V-23, check 10) are
-specified, with open questions; items 1 to 4 of check 10 are built and items 5
-to 9 are not.
+specified, with open questions; items 1 to 7 and 9 of check 10 are built and
+item 8 (the closing rules) is not.
 
 ## Purpose
 
@@ -69,12 +69,11 @@ losing options (StepsDerive over the game's terms and the path the verify API's
 replay played), and shows check 7's payout and won, lost, or cashed-out status
 as "not checked" (#290: the backend's publication of the multi-step payout
 schedule and status rule), so such a round never reads "matches" (V-8). The
-played path itself is the verify API's own replay, not checked against the
-signed actions (#292: check 10, V-23, authenticates the signed actions, in
-order, in their chain from the recomputed `T_0`, and by the round's action key,
-and shows its result and each comparison, but derives nothing from them yet:
-items 5 to 9 are not built; once they are, the path is the round's signed one,
-and the page still says the list's completeness and the closing rules are not
+played path is the round's signed path (#292: check 10, V-23, authenticates the
+signed actions, in order, in their chain from the recomputed `T_0`, and by the
+round's action key, derives the path and the picks from them, and compares the
+verify API's replay with it; check 7 recomputes the losers over the signed path;
+the page still says the list's completeness and the closing rules are not
 checked). For a book round it performs checks 1 and 5 to 7, checks 2 to 4 do not
 apply (it has no signed creation authorization and no ready evidence), and check
 8 (the draw) is recomputed when the body carries the mode's table: the table's
@@ -91,14 +90,13 @@ independently verifiable; the README carries the table. Decided by the human:
 the public claim is worded to this coverage, and the page is not extended first.
 The follow-ups are whether a book round's won or lost label can be checked
 (#291) and, for the shapes beyond Coin Flip, their payout and status (#290) and
-the signed actions behind the played path (#292: items 1 to 4 of check 10 built;
-items 5 to 9, which derive the path from them, specified in V-23, not built).
+the closing rules of the signed actions (#292: item 8 of check 10, not built
+until the backend's text is vendored).
 
 **The headline says what is not authenticated** (V-6a, from the audit of
-2026-11-30). While check 10's items 5 to 9 are not built, a round that reaches
-V-6 reads "matches" with a stated qualification: a won or lost round's pick is
-the verify API's replay, and a canceled round is unqualified only when a signed
-cancel authenticates it.
+2026-11-30). A canceled book round has no signed action, so its V-6 reads
+"matches" with a stated qualification: its cancellation is not authenticated. A
+config round reaches V-6 only with check 10 matching.
 
 ## Scope
 
@@ -341,41 +339,23 @@ what happened, and, where the player can act, one control.
   the list of checks, each with what was compared and "matches". It says plainly
   what was **not** checked (V-13). Only a round of one step with two options can
   reach it, and a `won` or `lost` one only with checks 5 and 7 run: any other
-  shape ends at V-8 (A-3). Once check 10 is built (V-23: items 1 to 4 are built;
-  items 5 to 9 are not), V-6 also needs check 10 to match, and then says that
-  the round's key signed the actions (the page never says the player did, and
-  shows that statement only when check 10 matches), that the signed list's
-  completeness was not checked, and that the closing rules were not checked.
-  **Until items 5 to 9 are built, V-6 does not need check 10 to match** (check
-  10 cannot match yet; a mismatch of it is V-7's, any other result does not
-  change the verdict: V-23, "Staging while items 5 to 9 are not built"), **and
-  does not say the key signed the actions; it carries V-6a's qualification
-  instead.**
-- **V-6a. A matches is qualified while its pick or cancel is not authenticated
-  (the audit of 2026-11-30).** V-6's verdict is "matches" with a qualification,
-  `unsigned`, unless the page authenticated what the round's result rests on:
-  - a `won` or `lost` round's **pick** is the verify API's replay until check 10
-    matches (items 5 to 9 derive it from the signed actions): the heading says
-    "This round matches its evidence, but the player's pick is not
-    authenticated" and the text that the pick is the replay's, not checked
-    against the signed actions, so the page does not establish that the player
-    chose it (`unsigned: "pick"`);
-  - a `canceled` round is unqualified only when check 10 holds a signed cancel
-    that the round's key signed, as the round's only action, with items 1 to 4
-    matching (`hasSignedCancel`). Any other canceled round (no action, a list
-    over the limit, an action that is not a cancel, a cancel beside another
-    action) says "This round matches its evidence, but its cancellation is not
-    authenticated" and that no cancel signed by the round's key was found
-    (`unsigned: "cancel"`). A book round has no check 10, so a canceled book
-    round (V-20) always carries it;
-  - a verdict with no `unsigned` keeps V-6's plain heading, "This round matches
-    its evidence". It is reached once check 10 matches (the pick is then the
-    signed one), and for a canceled round that a signed cancel authenticates.
-
-  The qualification is the headline's own words, never only a note below the
-  checks, and the checks and the summary are shown as for V-6. A failed check is
+  shape ends at V-8 (A-3). V-6 also needs check 10 to match (V-23: items 1 to 7
+  and 9), and then says that the round's key signed the actions (the page never
+  says the player did, and shows that statement only when check 10 matches),
+  that the signed list's completeness was not checked, and that the closing
+  rules were not checked (item 8 is not built). A canceled book round has no
+  check 10, so its V-6 is qualified (V-6a).
+- **V-6a. A canceled book round's matches is qualified (the audit of
+  2026-11-30).** A book round carries no signed action (V-18), so nothing
+  authenticates its cancel. Its V-6 reads "This round matches its evidence, but
+  its cancellation is not authenticated" and says that no cancel signed by the
+  round's key was found, so the page does not establish that the player canceled
+  it (`unsigned: "cancel"`). The qualification is the headline's own words,
+  never only a note below the checks, and the checks and the summary are shown
+  as for V-6. A config round has none: it reaches V-6 only with check 10
+  matching, which authenticates its path, picks, or cancel (V-23), and its
+  headline is V-6's plain "This round matches its evidence". A failed check is
   V-7 before any of this, and V-8's reasons stay as they are.
-
 - **V-7. Mismatch.** At least one check failed. The page says "this round does
   not match its evidence", names every failed check with the two values it
   compared, and shows no result as established. A mismatch is a result, not an
@@ -385,8 +365,7 @@ what happened, and, where the player can act, one control.
   chain", names that check, and offers to check again; it still shows no result
   as established.
 - **V-8. Not recomputable.** The API returned the round, but the page cannot
-  recompute it, for one of six reasons (the fourth, `actions-not-checked`, is
-  specified and not built):
+  recompute it, for one of six reasons (the fourth is `actions-not-checked`):
   - the round has not ended (`won`, `lost`, and `canceled` are the ended
     statuses): the page shows what it could check, says the rest waits for the
     round's end, and offers to check again;
@@ -395,20 +374,17 @@ what happened, and, where the player can act, one control.
     derivation, and offers no retry;
   - the round was voided or refused (A-5): the page says so, and offers no retry
     (below);
-  - **(specified, not built, V-23; until items 5 to 9 of check 10 are built a
-    check 10 that is "not checked" does not give this reason and does not change
-    the verdict, V-23's staging)** the round is a config round that has ended,
-    of a known kernel version, whose check 10 is "not checked" (a round with no
-    signed action, an ended body with no `recomputed`, an action outside the
-    grammar, more than 1000 actions, V-23): the page shows the checks it ran,
-    says the signed actions were not checked and why, and offers no retry unless
-    the chain read is the cause. The reason is `actions-not-checked`.
-    **Precedence:** not ended, unknown kernel, voided, refused, then
-    `actions-not-checked`, then `payout-not-recomputed`, so a round of more than
-    one step whose check 10 is "not checked" is `actions-not-checked`: the path
-    is what its payout and status would be computed over, so the unchecked path
-    is the earlier unchecked statement; a failed check still makes the verdict
-    V-7;
+  - the round is a config round that has ended, of a known kernel version, whose
+    check 10 is "not checked" (a round with no signed action, an ended body with
+    no `recomputed`, an action outside the grammar, more than 1000 actions,
+    V-23): the page shows the checks it ran, says the signed actions were not
+    checked and why, and offers no retry unless the chain read is the cause. The
+    reason is `actions-not-checked`. **Precedence:** a failed check (V-7), then
+    voided, refused, unknown kernel, not ended, then `actions-not-checked`, then
+    `payout-not-recomputed`, so a round of more than one step whose check 10 is
+    "not checked" is `actions-not-checked`: the path is what its payout and
+    status would be computed over, so the unchecked path is the earlier
+    unchecked statement; a failed check still makes the verdict V-7;
   - the round is a config round that has ended, of a known kernel version, and
     either not one step with two options (A-3) or a `won` or `lost` one whose
     check 5 or 7 is "not checked" (a played path too long to derive, V-12 item
@@ -418,15 +394,14 @@ what happened, and, where the player can act, one control.
     (#290: the backend has not published the multi-step payout schedule and
     status rule, so this page does not recompute them, and a lost round of such
     a shape can credit a payout). Its heading says "This round's payout and
-    status were not recomputed"; its text says so and that which steps and
-    options the player took is the verify API's own replay, not checked against
-    the signed actions (#292; with check 10 built and matching, the path is the
-    round's signed one, V-23), as for a Coin Flip pick (V-13); the result and
-    the payout are shown labelled as the verify API's, never as established; and
-    it offers no retry. The reason is `payout-not-recomputed`. A round of
-    another shape that has not ended, or of an unknown kernel version, is that
-    reason first (not ended, unknown kernel), and a failed check still makes the
-    verdict V-7;
+    status were not recomputed"; its text says so, that the steps and options
+    played are the round's signed path, checked by check 10 (V-23), and that the
+    signed list's completeness and the closing rules were not checked, and no
+    longer says the path is the verify API's replay; the result and the payout
+    are shown labelled as the verify API's, never as established; and it offers
+    no retry. The reason is `payout-not-recomputed`. A round of another shape
+    that has not ended, or of an unknown kernel version, is that reason first
+    (not ended, unknown kernel), and a failed check still makes the verdict V-7;
   - the round is a book round that has ended (V-20): the page shows the checks
     it ran, the result and the payout as the verify API reports them, says the
     payout and the won or lost result are not checked (and, when check 8 did not
@@ -474,13 +449,14 @@ the page's own code) is shown as V-10, never left on V-5.
 
 The page validates the evidence, then runs the checks below in the browser, and,
 for a round that carries a wallet's key delegation, check 9
-([The key delegation](#the-key-delegation-v-22), V-22), and, specified and not
-built for items 1 to 4, check 10 for the signed actions of a config round
-([The signed actions](#the-signed-actions-v-23), V-23). Checks 1 to 4 use the
-published `CreateRoundAuth` definitions and `signing`; checks 5 and 7 use **the
-SuperEngine fairness kernel, kernelVersion 1**, part of the public fairness
-contract (decided by the backend's TPO, 2026-10-18); the rules below are written
-in this spec's words, and the kernel's vectors pin them (VT-2).
+([The key delegation](#the-key-delegation-v-22), V-22), and check 10 for the
+signed actions of a config round
+([The signed actions](#the-signed-actions-v-23), V-23; item 8, the closing
+rules, is not built). Checks 1 to 4 use the published `CreateRoundAuth`
+definitions and `signing`; checks 5 and 7 use **the SuperEngine fairness kernel,
+kernelVersion 1**, part of the public fairness contract (decided by the
+backend's TPO, 2026-10-18); the rules below are written in this spec's words,
+and the kernel's vectors pin them (VT-2).
 
 **The kernel's vectors.** The kernel's public vector bundle (synced from the
 contract's source, and `book-table-commitment` later, at the commit
@@ -718,17 +694,20 @@ payout is recomputed by check 7 (OQ-B9).
        block N's 32-byte hash first, then the round secret's 32 bytes.
        `blockValue` is the hash check 6 agreed on, never the API's. The
        recomputed seed MUST equal the revealed `fairnessProof.seed`.
-     - **The losing options of each played step.** The path is the steps of
-       `recomputed.steps` (the API's replay), in order; step `j` is at node
-       `node_j`, and its `(n_j, k_j)` are that node's `options` and `losers` in
-       `game.terms.nodes`. The page derives `StepsDerive(seed, steps)` (below)
-       over the path and each step's losers MUST equal that step's `losers` in
-       the replay (the whole list, ascending). It holds for any shape, so the
-       evidence keeps each step's `node` and its full `losers` list. A path of
-       more than 1000 steps is not derived, and check 7 is "not checked": a
-       page-side limit (`MAX_PLAYED_STEPS` in `fairness-run.ts`; each step costs
-       up to 24 hashes and would stall the page), since the verify API document
-       bounds a node (`options` 1 to 25, `losers` 0 to 24) but not the length of
+     - **The losing options of each played step.** The path is the steps the
+       round's signed actions play, in order (check 10's item 6, V-23), when its
+       items 5 to 7 matched, and the steps of `recomputed.steps` (the API's
+       replay) otherwise; step `j` is at node `node_j`, and its `(n_j, k_j)` are
+       that node's `options` and `losers` in `game.terms.nodes`. The page
+       derives `StepsDerive(seed, steps)` (below) over the path and each step's
+       losers MUST equal that step's `losers` in the replay (the whole list,
+       ascending); it is the replay's `losers` that are compared, over the
+       signed path or the replay's. It holds for any shape, so the evidence
+       keeps each step's `node` and its full `losers` list. A path of more than
+       1000 steps is not derived, and check 7 is "not checked": a page-side
+       limit (`MAX_PLAYED_STEPS` in `fairness-run.ts`; each step costs up to 24
+       hashes and would stall the page), since the verify API document bounds a
+       node (`options` 1 to 25, `losers` 0 to 24) but not the length of
        `recomputed.steps`. A won or lost round whose check 5 or 7 is "not
        checked" never reaches V-6, even of one step with two options: it is
        V-8's `payout-not-recomputed`. A step whose node the terms lack fails the
@@ -737,14 +716,16 @@ payout is recomputed by check 7 (OQ-B9).
        step with two options of which one loses, `(n = 2, k = 1)`
        (`isOneStepTwoOptions`, A-3), so
        `losingIndex = StepsDerive(seed, [(2, 1)])[0][0]`, the one loser of its
-       step, which is compared as above. The player's pick is
-       `recomputed.steps[0].option`: the round is `won` when the pick is not the
-       losing index and `lost` when it is, and that MUST equal the round's
-       status. A pick that is not a whole number in `[0, n)`, so for Coin Flip
-       neither 0 nor 1, gives no outcome, so it fails the status comparison, as
-       a missing pick does (D-5). A won or lost Coin Flip round whose replay
-       played no step still has its one step derived and shown, and fails its
-       comparison (a canceled round's empty path derives nothing, below).
+       step, which is compared as above. The player's pick is the signed move's
+       tile (`option_0` of check 10's item 6) when check 10's items 5 to 7
+       matched, and `recomputed.steps[0].option` otherwise: the round is `won`
+       when the pick is not the losing index and `lost` when it is, and that
+       MUST equal the round's status. A pick that is not a whole number in
+       `[0, n)`, so for Coin Flip neither 0 nor 1, gives no outcome, so it fails
+       the status comparison, as a missing pick does (D-5). A won or lost Coin
+       Flip round whose replay played no step still has its one step derived and
+       shown, and fails its comparison (a canceled round's empty path derives
+       nothing, below).
      - **Any other shape: no status and no payout.** The page does not compute
        whether a round of another shape is `won`, `lost`, or cashed out, or what
        it pays, since the backend has not published the multi-step payout
@@ -752,7 +733,6 @@ payout is recomputed by check 7 (OQ-B9).
        are not recomputed for this shape (#290)." and the round's verdict never
        reads "matches" (V-8). The Coin Flip rule below does not apply to it.
        <!-- TODO(verify page, #290): a later increment (owner: the kit; waits for the backend, which publishes the multi-step payout schedule and status rule as kernel vectors). Recompute the status and the payout of a round of another shape, and let it reach V-6. Reason: the rule is not published, and a lost round of such a shape can credit a payout. -->
-       <!-- TODO(verify page, #292): a later increment (owner: the kit; items 5 to 7 and 9 apply the path reading the backend stated on 2026-11-30, and item 8, the closing rules, is built now that the vendored verify API document (the synced version) carries them; the close authorization is read and kept and no check uses it yet). Build check 10's items 5 to 9: derive the played path and the picks from the signed actions (items 1 to 4, the authentication, are built), so the path and the picks are the page's own and not the API's replay; then V-8 requires check 10 to match. Reason: the page shows the replay's path and picks as given (V-13); items 1 to 4 do not read the path. -->
      - **The payout** (OQ-B9), for `won` and `lost`: it follows from the
        recomputed outcome, not from the status the evidence claims. A pick that
        loses pays 0: the Snapshot schema's `payout` is "0 when nothing is
@@ -837,22 +817,21 @@ payout is recomputed by check 7 (OQ-B9).
   reads as the body gives it; OQ-B9), a payout on a round that is not `won` or
   `lost`, for a round of another shape than one step of two options its payout
   and its won, lost, or cashed-out status (#290) and that the steps and options
-  it played are the verify API's own replay, not checked against the signed
-  actions (#292, V-23: check 10 authenticates the signed actions, items 1 to 4,
-  and the path and the picks are still not derived from them, items 5 to 9 are
-  not built; a Coin Flip's pick is the replay's too; once check 10 is built,
-  also that the list of signed actions is complete and the closing rules, V-23),
-  the on-chain record (`record.txHash`, `chainId`), and a ZK proof's `status`
-  and `verifiedBy` (`record` and `zkProof` are optional and shown only when
-  present; the verify API document has no field for them, its `onchain_record`
-  and `proofs` checks being "not available yet", so today none is present); and,
-  for a `canceled` round without reveals, checks 5 and 7; and
-  `newRound.actionKey` (A-4: the page has no player key to compare it with). For
-  a book round (V-20), also: the drawn row and its multiplier (check 8), the
-  mode's table (`merkleRoot`, `entryCount`, `totalWeight`), its `cost`, the
-  game's `packageHash`, the payout, and that the round's commitment and block N
-  were fixed before block N existed (a book round has no signed authorization in
-  the document, so the binding of checks 2 and 3 does not apply). Links from the
+  it played are the round's signed path (#292, V-23: check 10 derives them from
+  the signed actions and compares the replay with them; a Coin Flip's pick is
+  the signed move's), and that the list of signed actions is complete and that
+  it follows the closing rules (item 8 of check 10, not built), the on-chain
+  record (`record.txHash`, `chainId`), and a ZK proof's `status` and
+  `verifiedBy` (`record` and `zkProof` are optional and shown only when present;
+  the verify API document has no field for them, its `onchain_record` and
+  `proofs` checks being "not available yet", so today none is present); and, for
+  a `canceled` round without reveals, checks 5 and 7; and `newRound.actionKey`
+  (A-4: the page has no player key to compare it with). For a book round (V-20),
+  also: the drawn row and its multiplier (check 8), the mode's table
+  (`merkleRoot`, `entryCount`, `totalWeight`), its `cost`, the game's
+  `packageHash`, the payout, and that the round's commitment and block N were
+  fixed before block N existed (a book round has no signed authorization in the
+  document, so the binding of checks 2 and 3 does not apply). Links from the
   evidence (`blockExplorerUrl`, `explorerUrl`, `proofLink`) are shown as text,
   not as links, in the first release: they come from the API the page does not
   trust.
@@ -900,36 +879,36 @@ now fails the body). The backend emits the two additions in an environment only
 once the release with S7 is deployed there, and adds no other field or check
 name without a kit release that accepts it first. The map:
 
-| The page's evidence                                        | The document's field                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `roundId`, `status`, `closeReason`                         | `roundId`, `status` (`idle`, `starting`, `active`, `resolving`, `won`, `lost`, `canceled`), `closeReason` (`expired`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `kernelVersion`                                            | `kernel.version` (V-12a)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `newRound`                                                 | `commitment.createRoundAuth.newRound`: `abi.encode(NewRound)`, 352 bytes, decoded by the page (below)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `createRoundAuth.prepareWindow`, `expiry`, `signature`     | `commitment.createRoundAuth.prepareWindow`, `expiryUnix` (read as a decimal string), `signature`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `createRoundAuth.domain`, `signer`                         | `commitment.registryChainId`, `registryAddress` (the `verifyingContract`), `commitment.adminSigner`; compared with the configuration (check 3); they select among the configured pairs (V-3b), and the digest uses the selected pair's domain, never these                                                                                                                                                                                                                                                                                                                                                                                               |
-| `createRoundAuth.entropyChainId`                           | `entropy.chainId`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `randomnessProof.source`, `blockNumber`, `blockValue`      | `entropy.source`, `entropy.block` (read as `bigint`), `entropy.value` (optional)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `randomnessProof.roundSecretHash`, `roundSecret`           | `commitment.roundSecretHash`, `reveal.roundSecret`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `fairnessProof.seedHash`, `readyHash`, `seed`              | `seedHash`, `readyHash`, `reveal.seed`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `terms`                                                    | `game.terms.nodes` (`options`, `losers`, `next`); empty for a book round, which has no `game.terms` (V-18)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `steps` (`node`, `optionCount`, `selectedIndex`, `losers`) | `recomputed.steps` (`node`, `option`, `losers`): the API's replay of the round, which the page compares with its own (check 7); `node` is the node's index in `game.terms.nodes`, `optionCount` its `options`, `selectedIndex` the `option`, and `losers` the whole list, in the replay's order; the path and the picks are the replay's own, not checked against the signed actions (#292; once check 10 is built, V-23, check 7 reads the path and the picks from the round's signed actions, where a pick's `path[j]` is `steps[j].node` and the tile in its text `pick row <r> tile <o>` is `steps[j].option`, and the replay is compared with them) |
-| `payout` (`formatted`, `value`, `unit`)                    | `payout` (`amount`, `currency`, `decimals`); `formatted` is written by the page from the base units and `decimals` by `bigint` arithmetic (`1.94 EUR`), as the document carries no formatted string                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `book` (`mode`, `drawn`, `cost`, `table`, `apiDraw`)       | `book` (`BookVerification`): `mode`, `drawn` (`DrawnRow`: `index`, `multiplierMilli`), `cost`, and the table's `merkleRoot`, `entryCount`, `totalWeight` (V-21), and `table`, whose rows are kept as text, in table order (V-21); with what a book round's checks read elsewhere in the body: `game.packageHash`, `recomputed.draw` as `apiDraw` (the API's own redraw, never the page's result; compared with `book.drawn` for consistency only, V-19 check 8), `entropy.chainId` (check 6), and `reveal.seed` (checks 7 and 8: a book round has no `seedHash`, so no `fairnessProof`); a book round only (V-18)                                        |
-| `keyDelegation`                                            | `keyDelegation` (`KeyDelegationEvidence`): `wallet`, `actionKey`, `sessionId`, `expiry` (an integer, read as a `number`: a time, never an amount, a safe integer by the schema), `noticeId`, `noticeHash`, `notice`, `signature`, `domain`, and `acceptedAt`; optional, on a config round started with a delegation only (V-22). A body that carries both `book` and `keyDelegation` fails the body (V-10): a book round cannot carry a delegation (the Snapshot schema refuses it, and the backend refuses a book start that carries one)                                                                                                               |
+| The page's evidence                                        | The document's field                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `roundId`, `status`, `closeReason`                         | `roundId`, `status` (`idle`, `starting`, `active`, `resolving`, `won`, `lost`, `canceled`), `closeReason` (`expired`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `kernelVersion`                                            | `kernel.version` (V-12a)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `newRound`                                                 | `commitment.createRoundAuth.newRound`: `abi.encode(NewRound)`, 352 bytes, decoded by the page (below)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `createRoundAuth.prepareWindow`, `expiry`, `signature`     | `commitment.createRoundAuth.prepareWindow`, `expiryUnix` (read as a decimal string), `signature`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `createRoundAuth.domain`, `signer`                         | `commitment.registryChainId`, `registryAddress` (the `verifyingContract`), `commitment.adminSigner`; compared with the configuration (check 3); they select among the configured pairs (V-3b), and the digest uses the selected pair's domain, never these                                                                                                                                                                                                                                                                                                                                                                                        |
+| `createRoundAuth.entropyChainId`                           | `entropy.chainId`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `randomnessProof.source`, `blockNumber`, `blockValue`      | `entropy.source`, `entropy.block` (read as `bigint`), `entropy.value` (optional)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `randomnessProof.roundSecretHash`, `roundSecret`           | `commitment.roundSecretHash`, `reveal.roundSecret`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `fairnessProof.seedHash`, `readyHash`, `seed`              | `seedHash`, `readyHash`, `reveal.seed`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `terms`                                                    | `game.terms.nodes` (`options`, `losers`, `next`); empty for a book round, which has no `game.terms` (V-18)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `steps` (`node`, `optionCount`, `selectedIndex`, `losers`) | `recomputed.steps` (`node`, `option`, `losers`): the API's replay of the round, which the page compares with its own (check 7); `node` is the node's index in `game.terms.nodes`, `optionCount` its `options`, `selectedIndex` the `option`, and `losers` the whole list, in the replay's order; the path and the picks are the round's signed ones when check 10's items 5 to 7 match (V-23: check 7 reads them from the signed actions, where a pick's `path[j]` is `steps[j].node` and the tile in its text `pick row <r> tile <o>` is `steps[j].option`, and check 10's item 9 compares the replay with them), and the replay's own otherwise |
+| `payout` (`formatted`, `value`, `unit`)                    | `payout` (`amount`, `currency`, `decimals`); `formatted` is written by the page from the base units and `decimals` by `bigint` arithmetic (`1.94 EUR`), as the document carries no formatted string                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `book` (`mode`, `drawn`, `cost`, `table`, `apiDraw`)       | `book` (`BookVerification`): `mode`, `drawn` (`DrawnRow`: `index`, `multiplierMilli`), `cost`, and the table's `merkleRoot`, `entryCount`, `totalWeight` (V-21), and `table`, whose rows are kept as text, in table order (V-21); with what a book round's checks read elsewhere in the body: `game.packageHash`, `recomputed.draw` as `apiDraw` (the API's own redraw, never the page's result; compared with `book.drawn` for consistency only, V-19 check 8), `entropy.chainId` (check 6), and `reveal.seed` (checks 7 and 8: a book round has no `seedHash`, so no `fairnessProof`); a book round only (V-18)                                 |
+| `keyDelegation`                                            | `keyDelegation` (`KeyDelegationEvidence`): `wallet`, `actionKey`, `sessionId`, `expiry` (an integer, read as a `number`: a time, never an amount, a safe integer by the schema), `noticeId`, `noticeHash`, `notice`, `signature`, `domain`, and `acceptedAt`; optional, on a config round started with a delegation only (V-22). A body that carries both `book` and `keyDelegation` fails the body (V-10): a book round cannot carry a delegation (the Snapshot schema refuses it, and the backend refuses a book start that carries one)                                                                                                        |
 
 `actions` and `transcriptHash` are kept as the evidence `actions` (each action's
 `sequence`, `kind`, `action`, `path`, `previous`, `signature`; the list is
 required, and read whole, however long) and `transcriptHash`, which check 10
-(V-23, items 1 to 4) recomputes; the page authenticates up to 1000 actions and
-shows "not checked" above it.
+(V-23) authenticates and reads for the path they play; the page authenticates up
+to 1000 actions and shows "not checked" above it.
 
 The page also validates, and does not use, `bet`, `game`'s other fields, `shape`
 beyond A-3, `reveal.configuration`, `voidReason`, `rejectCode`, and `closed`.
 The document's `transcript` and `action_signatures` checks are the API's own and
 are not the page's; [V-23](#the-signed-actions-v-23) specifies the page's own
-check of the signed actions (items 1 to 4 built). The document's `configuration`
-and `payout` checks (the kernel's replay of a round from its signed actions) are
-not among this page's checks and are not claimed.
+check of the signed actions (items 1 to 7 and 9 built). The document's
+`configuration` and `payout` checks (the kernel's replay of a round from its
+signed actions) are not among this page's checks and are not claimed.
 
 **`newRound`.** The document carries it as bytes. The page decodes the eleven
 32-byte words in `NewRound`'s order (`roundId`, `playerRef`, `currency` as ASCII
@@ -1247,12 +1226,12 @@ publishes it as `RoundVerification.keyDelegation`.
 
 ### The signed actions (V-23)
 
-Issue #292; **items 1 to 4 built, items 5 to 9 specified and not built, with
+Issue #292; **items 1 to 7 and 9 built, item 8 specified and not built, with
 open questions** ([the section](./verify-page/the-signed-actions.md)). Check 10
 authenticates the round's signed actions (`actions`, `transcriptHash`: their
 order, their chain from the recomputed `T_0`, and their signatures, which must
 recover to the action key the signed `newRound` names, under the registry pair
-check 3 selected), derive the played path and the picks from them, and compare
+check 3 selected), derives the played path and the picks from them, and compares
 the verify API's replay with that derivation, so the path check 7 recomputes the
 losers for is the signed one and not the API's claim. It claims "the round's key
 signed these actions", never "the player signed", and not that the list is
@@ -1282,13 +1261,15 @@ Coin Flip's shape) and their tests (VT-1b's kernel version part, VT-2 for checks
   `roundSecret`, `seedHash`, `seed`) and recomputes both commitments. **Check
   7** takes block N's hash, the round secret, the revealed seed, the status
   (`won`, `lost`, or `canceled`), the played path (each step's node `(n, k)`
-  from `game.terms.nodes` and the replay's `losers`, from
-  `recomputed.steps[].node`), and, for a one-step, two-option round only
-  (`isOneStepTwoOptions`), the pick (`recomputed.steps[0].option`), the bet, the
-  payout terms, and the body's payout. It compares the seed and each step's
-  losers (`step N losers`; `compareLosers` in `seed-outcome-check.ts`), and, for
-  the one-step, two-option round's `won` and `lost`, the status that the pick
-  gives and the payout that outcome gives (OQ-B9: `coinFlipSchedule` in
+  from `game.terms.nodes` and the replay's `losers`, the nodes being the signed
+  path's when check 10's items 5 to 7 matched and `recomputed.steps[].node`
+  otherwise), and, for a one-step, two-option round only
+  (`isOneStepTwoOptions`), the pick (the signed move's tile, or
+  `recomputed.steps[0].option`), the bet, the payout terms, and the body's
+  payout. It compares the seed and each step's losers (`step N losers`;
+  `compareLosers` in `seed-outcome-check.ts`), and, for the one-step, two-option
+  round's `won` and `lost`, the status that the pick gives and the payout that
+  outcome gives (OQ-B9: `coinFlipSchedule` in
   `apps/verify/src/coin-flip-payout.ts`, kernel 1's `coinFlipPayout`, over the
   signed `newRound`'s bet, which the body's `bet` must equal (`bet amount` and
   `bet currency`), and `game.terms`, written as V-6's amount text). For another
@@ -1629,8 +1610,8 @@ never reported anywhere.
 | VT-14 | unit                | the Solana chain read (check 6, RFC-007 section 4; built: `chain-read-solana.test.ts`, `chain-read-solana-value.test.ts`, `chain-read-solana-time.test.ts`, `solana-call.test.ts`, `block-check-solana-read.test.ts`, `block-check-solana-rounds.test.ts`; slice 1's `block-check-solana.test.ts` now holds that an endpoint which does not answer the Solana calls gives no value) against a fake endpoint set and a manual clock (`fixtures/solana-rpc.ts`), with synthetic answers, and the vendored `entropy/v1/solana` reads (a produced slot, -32007, -32009, and a ledger gap; `chain-read-solana-vectors.test.ts`) replayed through the read with the calls the vector records, in order (no vendored read holds a non-32-byte hash, -32004, or a seed, so those stay synthetic): the calls and their exact options, at once, and nothing else; a refused configuration or slot asks nothing; a block at N; N skipped by -32007 and by -32009, with `getBlocksWithLimit` and `getBlock(M)`, the value `M`'s, shown with the skipped slot; a ledger gap by `parentSlot ≥ N`, by `M ≤ N`, and by -32007 or -32009 from `getBlock(M)`; an empty or malformed `getBlocksWithLimit`; -32001, -32004, -32014, and -32019 at N and at M (not available, shown as "this provider does not serve slot N"); a `blockhash` of 31 and 33 bytes, a `previousBlockhash` that is not 32 bytes, a null or missing `blockTime`, a `parentSlot` at or after N; another genesis hash; the failure order (one case per failure, a ledger gap shown even with too few values); two endpoints that disagree on the skip; with three endpoints and a quorum of 2, a fully silent third endpoint (or one with a ledger gap and no genesis hash) not counted as `no-block`, and a third with a value but no genesis hash failing as `no-chain-id`; each failure's Solana note and display detail ("another cluster", the ledger gap, "no answer", the not-served slot, the other value); `entropy.value` equal, different, and absent (absent: "block value (chain)" and its note); a round not ended (`too-few` waits, `ledger-gap` surfaces); an ended round past a provider's history is could not be verified with V-7's chain wording; a timeout at each of the skip path's three calls (each ends the endpoint's answer, no later call starts) and the 45 s worst case; a timeout aborts that call's signal only; the abort during the skip path; no listener left on the caller's signal; the requests' options (no credentials, cache, referrer, or redirect; only an HTTP 200 JSON-RPC 2.0 answer; an error's code kept, never its message; `fetch` called unbound); with an `evm` and a `solana` source in one document, a round of each reads only its own source's endpoints with its own kind's calls; a Solana book round's decoded value through check 7's seed to V-8's book reason, at N and with N skipped; the EVM read's existing tests (VT-1a, VT-3a) unchanged |
 | VT-15 | e2e, browser        | the verify page against the e2e fake Solana RPC and the fake verify API (RFC-007; `verify-page-solana.spec.ts`, the harness's `verify-solana-page.ts`): a Solana book round (the vendored book round with its entropy on `solana`, cluster 101, the slot and value of the vendored read, and its seed computed by the harness from that value and the round's secret, so checks 5 to 7 hold) reaches V-8's book reason, with the `getGenesisHash` and `getBlock` calls only; the same with N skipped by -32007 and by -32009 (the value the next block's, the page showing the skipped slot and the block it came from); an endpoint answering -32001 makes check 6 "could not be verified" with V-7's chain wording and the "this provider does not serve slot N" detail; another cluster's genesis hash and a ledger gap on one endpoint are shown as check 6 failures; on one document with an `evm` and a `solana` source, a round of each verifies against its own fake endpoints; under the release bundle's `headers.json` policy the page's `connect-src` holds the page's own origin and the fake endpoints' origins only, with no violation; the Solana book reason passes the axe scan. The vendored reads' own -32004 and non-32-byte cases do not exist, so they are VT-14's synthetic ones                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | VT-16 | unit + component    | the key delegation (V-22, slice S7 of #220; built: `key-delegation-check.test.ts` (the items, the refusals, and the list), `key-delegation-check-zero-address.test.ts` (a signature that recovers to the zero address), `key-delegation-vectors.test.ts` (the `key-delegation/v1` vectors replayed, each refused one failing on the comparisons it names), `verify-round-delegation.test.ts` (check 9 in the run and the verdict), `verify-body.test.ts`, `verify-body-closed.test.ts`, and `verify-body-maximal.test.ts` (the reading), `render-delegation.test.ts` (the display), the patterns and check names in `tools/verify-api-patterns.test.ts` and each reader's fields against the document's `properties` in `tools/verify-api-fields.test.ts`, and in a browser `verify-page-key-delegation.spec.ts` (V-6 and V-7 with check 9, each with an axe audit)): the vendored `valid/coinflip-active-key-delegation` vector's object, mapped into a body, passes items 1 to 5 (`en-draft-1`, `pending` in the list); each item fails alone (a changed byte of `notice`, `noticeHash`, `actionKey` against `newRound`, `sessionId`, `expiry`, `wallet`, or `signature`; the signature in its high-`s` or `v` 0 form, which recovers but is not the published canonical form; `expiry` equal to `acceptedAt`; a `noticeId` other than the list's); a notice not in the list with a good hash and signature passes with item 5 "not checked", never V-7; a notice the list holds as `retired` (a test list) still verifies; a round without `keyDelegation` has no check 9; check 9 does not wait for a round not ended, runs for a round of another shape, and waits only for item 3 on a round not bound yet; a body with both `book` and `keyDelegation`, any other unknown field at any level, or a check `name` outside the document's list fails the body (V-10), while `keyDelegation` and `key_delegation` are accepted, and a body with every optional field the document defines is read; a value `signing` refuses is a mismatch whose note names every refused field; the display (the wallet, the notice as text, its status, the dates beside their seconds, each item's comparison) in V-6 and V-7, and an axe audit; the configuration validator judging `signingPageOrigin` and `acceptPendingNotices` as the Wrapper's does (T-46)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| VT-17 | unit + e2e          | the signed actions (V-23, #292; items 1 to 4 built, items 5 to 9 specified, not built: `signed-actions-check.test.ts`, `signed-actions-limits.test.ts`, `verify-round-actions.test.ts`, `render-actions.test.ts`, and the recorded rounds' rows of `verify-page-recorded.spec.ts`; [the section's test plan](./verify-page/the-signed-actions.md#test-plan-vt-17)): items 1 to 9 of check 10 against the vendored signing vectors and the recorded Coin Flip rounds, a case per failure, check 7 reading the signed path, the verdict and V-8's new reason, and the browser rows                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| VT-18 | unit + component    | the audit hardening: check 7's bet against the signed `newRound` (V-12 item 7; `fairness-run-bet.test.ts`, `outcome-payout.test.ts`: a dishonest bet with its payout, another currency, and no signed authorization fail closed), the qualified "matches" (V-6a; `verify-round-qualified.test.ts`, `render-qualified.test.ts`), the EVM read's request options, status, and size cap (`chain-read.test.ts`, `solana-call.test.ts`), the provider origin rule and loopback in `local` only (V-3c; `environment-config-loopback.test.ts`), and the escaping of text from the network (`display-text.test.ts`, `render-qualified.test.ts`, `render-delegation.test.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| VT-17 | unit + e2e          | the signed actions (V-23, #292; items 1 to 7 and 9 built, item 8 not: `signed-actions-check.test.ts`, `signed-actions-limits.test.ts`, `signed-grammar.test.ts`, `signed-path.test.ts`, `signed-replay.test.ts`, `fairness-run-signed-path.test.ts`, `verify-round-actions.test.ts`, `verify-verdict-actions.test.ts`, `render-actions.test.ts`, `render-verdict-actions.test.ts`, and the rows of `verify-page-recorded.spec.ts` and `verify-page-actions.spec.ts`; [the section's test plan](./verify-page/the-signed-actions.md#test-plan-vt-17)): items 1 to 7 and 9 of check 10 against the vendored signing vectors, page-written lists on the vendored `derive` terms, and the recorded Coin Flip rounds, a case per failure, check 7 reading the signed path, the verdict and V-8's `actions-not-checked`, and the browser rows                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| VT-18 | unit + component    | the audit hardening: check 7's bet against the signed `newRound` (V-12 item 7; `fairness-run-bet.test.ts`, `outcome-payout.test.ts`: a dishonest bet with its payout, another currency, and no signed authorization fail closed), the qualified "matches" (V-6a, a canceled book round's; `book-verdict.test.ts`, `render-qualified.test.ts`), the EVM read's request options, status, and size cap (`chain-read.test.ts`, `solana-call.test.ts`), the provider origin rule and loopback in `local` only (V-3c; `environment-config-loopback.test.ts`), and the escaping of text from the network (`display-text.test.ts`, `render-qualified.test.ts`, `render-delegation.test.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | VT-10 | unit (source check) | `apps/verify`'s sources never reference `navigator.locks`, `BroadcastChannel`, `localStorage`, `sessionStorage`, `indexedDB`, `caches`, `document.cookie`, `Worker`, `SharedWorker`, or `serviceWorker` (the shared-origin rule), and its `<meta>` policy carries `worker-src 'none'`. Built: `tools/shared-origin.test.ts` scans every non-test source and HTML file of `apps/verify` as text, comments and strings included, for each name as a whole word (`locks`, `cookie`, and `cookieStore` included), with a case per name; the `<meta>` part is checked in `apps/wrapper/src/release-verify.test.ts`, which feeds the page's `index.html` through the release step, and the source HTML itself is checked for no inline script or style and no policy of its own                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
 **The e2e fake of the verify API** joins the fake Play API in the e2e harness: a
@@ -1740,16 +1721,17 @@ In `e2e/tests/harness/` (the suite's harness, never shipped):
   development keys), each the verify API's response as recorded, never edited by
   hand (the formatter ignores them; `recorded-rounds/README.md` says where they
   come from). They are e2e fixtures, not `contracts` vectors. With their reveals
-  the page recomputes checks 5 and 7 and every check matches. The
-  `verifyRounds: "recorded"` option of `verify-page.ts` configures the page with
-  what the recordings carry (`commitment.adminSigner` as `runtimeSigner`, the
-  registry address and chain id, the entropy source and chain id; all in the
-  response, public) and has the fake RPC endpoints give block N the recorded
-  `entropy.value`, so check 6 agrees and check 7 runs over the recorded block
-  hash. A tampered copy changes one field: the replay's loser (check 7), the
-  payout, one base unit more (check 7's payout, OQ-B9), or the round secret
-  (check 5). The matching rows also check that the summary shows the payout
-  (`1.94 EUR`, `0 EUR`) without "not checked".
+  the page recomputes checks 5 and 7 and the signed actions (check 10), and
+  every check matches. The `verifyRounds: "recorded"` option of `verify-page.ts`
+  configures the page with what the recordings carry (`commitment.adminSigner`
+  as `runtimeSigner`, the registry address and chain id, the entropy source and
+  chain id; all in the response, public) and has the fake RPC endpoints give
+  block N the recorded `entropy.value`, so check 6 agrees and check 7 runs over
+  the recorded block hash. A tampered copy changes one field: the replay's loser
+  (check 7), the payout, one base unit more (check 7's payout, OQ-B9), the round
+  secret (check 5), the signed action's text, signature, or `transcriptHash`, or
+  the replay's option (check 10). The matching rows also check that the summary
+  shows the payout (`1.94 EUR`, `0 EUR`) without "not checked".
 
 VT-6 to VT-8 are built, each in a spec file of its own:
 
@@ -1889,9 +1871,9 @@ vendored document; (c) was accepted and (b) decided on 2026-10-20.
   and not "cannot be recomputed". The page does not name the game: the summary
   says "one step, two options" for that shape, and the V-8 text says the payout
   and status of this shape are not recomputed and that the played path is the
-  verify API's own replay (#292). The Coin Flip rule "a losing pick pays 0" is
-  not applied to another shape: a lost Cash or Crash round can credit a payout
-  (`snapshot/valid/steps-lost-expired-payout`). One helper
+  round's signed path, checked by check 10 (#292). The Coin Flip rule "a losing
+  pick pays 0" is not applied to another shape: a lost Cash or Crash round can
+  credit a payout (`snapshot/valid/steps-lost-expired-payout`). One helper
   (`isOneStepTwoOptions`, in `round-evidence.ts`) holds the test; with the
   verify API document it reads the game's payout terms (`game.terms.nodes`: one
   last node of two options of which one loses) and the config `shape` (empty, or
@@ -1916,10 +1898,11 @@ vendored document; (c) was accepted and (b) decided on 2026-10-20.
   not "not ended": the page says it was voided or refused, offers no "check
   again", and never waits for it; it shows only that wording, not the codes. The
   page writes the payout text itself (`1.94 EUR`) from the base units and
-  `decimals`. (c) (accepted) The pick and the loser come from the API's replay
-  (`recomputed.steps`), as `config.steps` did, and are compared with the page's
-  own derivation (check 7). (d) `newRound` is decoded from its bytes and checked
-  against its own hash (above).
+  `decimals`. (c) (accepted) The loser comes from the API's replay
+  (`recomputed.steps`), as `config.steps` did, and is compared with the page's
+  own derivation (check 7); the pick and the path are the signed actions' when
+  check 10's items 5 to 7 match (#292, V-23), and the replay's otherwise. (d)
+  `newRound` is decoded from its bytes and checked against its own hash (above).
 
 Also decided by the human, 2026-10-20: a malformed signature (a bad length or
 `v`, which the Snapshot schema's `Signature65` pattern refuses) fails the body's

@@ -173,14 +173,16 @@ export const checkSeedAndOutcome = (
       canceled,
     );
     comparisons.unshift(compare("seed", values["seed"], evidence.seed));
+    const losers = derived.map(step => step.losers);
     if (coinFlip === undefined) {
       return {
         comparisons,
         values,
+        losers,
         note: "The status and the payout are not recomputed for this shape (#290).",
       };
     }
-    if (canceled) return { comparisons, values };
+    if (canceled) return { comparisons, values, losers };
     const [losingIndex] = derived[0]?.losers ?? [];
     if (losingIndex === undefined) throw new KernelError("k-out-of-range");
     const outcome = outcomeOf(
@@ -219,5 +221,6 @@ export const checkSeedAndOutcome = (
     return {
       comparisons,
       values: written === undefined ? values : { ...values, payout: written },
+      losers,
     };
   });

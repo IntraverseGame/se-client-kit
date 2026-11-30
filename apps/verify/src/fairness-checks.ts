@@ -48,6 +48,8 @@ export type KernelCheck =
       readonly values: Readonly<Record<string, string>>;
       /** What the check did not recompute, shown with its result. */
       readonly note?: string | undefined;
+      /** Check 7 only: the losers it derived for each played step. */
+      readonly losers?: readonly (readonly number[])[] | undefined;
     };
 
 /** The round's statuses once it has ended. */
@@ -125,6 +127,7 @@ export type Derived = {
   readonly comparisons: readonly Comparison[];
   readonly values: Readonly<Record<string, string>>;
   readonly note?: string | undefined;
+  readonly losers?: readonly (readonly number[])[] | undefined;
 };
 
 /**
@@ -139,13 +142,14 @@ export const recompute = async (
   const kernel = kernelFor(kernelVersion);
   if (kernel === undefined) return { kind: "not-recomputable", kernelVersion };
   try {
-    const { comparisons, values, note } = await derive(kernel);
+    const { comparisons, values, note, losers } = await derive(kernel);
     return {
       kind: "recomputed",
       matches: comparisons.every(comparison => comparison.matches),
       comparisons,
       values,
       note,
+      losers,
     };
   } catch (error) {
     if (error instanceof NotHex) {

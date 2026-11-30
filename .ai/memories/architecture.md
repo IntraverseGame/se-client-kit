@@ -595,19 +595,27 @@ structure below.
   `fairness-checks.ts`); only a one-step, two-option round (`isOneStepTwoOptions`)
   also gets check 7's status and payout, and any other ended round is V-8's
   `payout-not-recomputed` (never "matches"; its payout and status wait for the
-  backend, #290; the played path is the API's own replay, #292: check 10, V-23,
-  `specs/verify-page/the-signed-actions.md`, is specified; its items 1 to 4
-  (order, chain from the recomputed `T_0`, signatures under the registry pair
-  check 3 selected, transcript head) are built in `signed-actions-check.ts`, with
-  `later-checks.ts` wiring checks 9 and 10 into `verifyRound` and `actions-view.ts`
-  showing it; check 10 is "not checked" while items 5 to 9 are unbuilt, and until
-  they are the verdict ignores it unless it mismatches (the staging, a TODO in the
-  spec: otherwise every matching Coin Flip round would become V-8): decided
-  2026-11-30, check 7 reads the signed path only when check 10's items 5 to 7
-  match (otherwise the API replay's path, OQ-SA10), and `actions-not-checked` is
-  a new V-8 reason; the backend settled the path reading and the closing rules
-  that day, and its document text is vendored, but item 8 is not built, so the closing rules stay
-  not checked; ten open questions).
+  backend, #290; the played path is the round's signed path, #292: check 10, V-23,
+  `specs/verify-page/the-signed-actions.md`): its items 1 to 4 (order, chain from
+  the recomputed `T_0`, signatures under the registry pair check 3 selected,
+  transcript head; `signed-actions-check.ts`, with `signed-hash.ts` recomputing
+  one action) and items 5 to 7 and 9 (the texts' grammar, rebuilt with
+  `actionGrammar`; the played path; each pick inside the terms; the replay's
+  agreement; `signed-grammar.ts`, `signed-path.ts`) are built, with
+  `later-checks.ts` wiring checks 9 and 10 into `verifyRound` and
+  `actions-view.ts` showing it. The backend's path reading (a path entry is a
+  node id; the tile only in the text `pick row <r> tile <o>`) is the code's, and a
+  text outside the grammar leaves items 5 to 9 "not checked", never a mismatch.
+  Decided 2026-11-30: check 7 reads the signed path only when check 10's items 5
+  to 7 match (`recomputeFairness` calls `playedPathOf`; otherwise the API
+  replay's path, OQ-SA10), a Coin Flip's pick is then the signed move's, and the
+  verdict requires check 10 to match (OQ-SA12): an ended config round whose
+  check 10 is not "matches" is the V-8 reason `actions-not-checked`, before
+  `payout-not-recomputed`. A Coin Flip round with no signed action (a `canceled`
+  one included) is therefore never V-6. The backend settled the closing rules
+  that day and its document text is vendored at the synced version, but item 8 is not
+  built, so it stays "not checked" (a `TODO(#292)` in the spec) and never
+  changes the result; ten open questions).
   Its checks 5 and 7 follow the SuperEngine fairness kernel, kernelVersion 1
   (public; SHA-256 commitments and seed via Web Crypto, StepsDerive with the raw
   `keccak256` that `signing` exports). ShuffleDraw's input checks, hashed

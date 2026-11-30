@@ -45,6 +45,7 @@ const won = (change: Partial<RoundEvidence> = {}): RoundEvidence => ({
   steps: [
     { node: 0, optionCount: 2, selectedIndex: 1 - LOSING, losers: [LOSING] },
   ],
+  hasReplay: true,
   actions: [],
   payout: { formatted: "1.94 EUR", value: 194n, unit: "EUR" },
   randomnessProof: {
@@ -75,6 +76,7 @@ const run = async (evidence: RoundEvidence) => {
     five,
     ok(6),
     seven,
+    ok(10),
   ]);
   return { seven, verdict };
 };

@@ -603,14 +603,24 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   `test.use({ verifyRounds: "recorded" })` to pin their signer, registry, and
   entropy source and give block N its recorded hash on `verifyRpc`; the rows are
   `verify-page-recorded.spec.ts` (checks 5 and 7 recomputed and matching, a
-  tampered loser names check 7, a tampered round secret check 5; check 10's
-  items 1 to 4 match for the recorded action, and a tampered action text,
-  signature, or `transcriptHash` names check 10, V-23). The unit tests of check
-  10 (`signed-actions-check.test.ts` over `signing.json`'s rounds,
-  `signed-actions-limits.test.ts`, `render-actions.test.ts`) take signatures from
+  tampered loser names check 7, a tampered round secret check 5; check 10
+  matches for the recorded action (its path, tile, and the replay agree), so the
+  round reads "matches" end to end, and a tampered action text, signature,
+  `transcriptHash`, or replay option names check 10, V-23).
+  `harness/verify-rounds.ts`' matching round carries the vendored
+  `signed-action/coinflip-cancel` vector's own signed cancel (a canned round
+  with no signed action is V-8's `actions-not-checked`: `noActionRound`,
+  `harness/verify-actions-rounds.ts`; `verify-page-actions.spec.ts`). The unit
+  tests of check 10 (`signed-actions-check.test.ts` over `signing.json`'s
+  rounds, `signed-actions-limits.test.ts`, `render-actions.test.ts`, and, for
+  items 5 to 7 and 9, `signed-grammar.test.ts`, `signed-path.test.ts`,
+  `signed-replay.test.ts`, `fairness-run-signed-path.test.ts` over
+  page-written lists, fixture `fixtures/signed-lists.ts`) take signatures from
   the vendored vectors and sign any other list with an ephemeral `createSigner`
   key made in the test, never a key in a file (OQ-SA15; fixture
-  `fixtures/signed-actions.ts`). Book rounds
+  `fixtures/signed-actions.ts`). `fixtures/verify-body.ts` gives the vendored
+  round's canceled copy the vendored signed cancel, so the unit tests that need
+  a round to match (check 9, `earlierPins`) keep it. Book rounds
   (#156): `harness/verify-book-rounds.ts` builds `bookRound(ending)` and
   `tamperedBookRound(ending, check)` (5 to 8) from `valid/book-lifecycle-won`
   and `-lost`, computing `commitment.roundSecretHash` and `reveal.seed` with

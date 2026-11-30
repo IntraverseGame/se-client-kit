@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// V-6a and V-14: a "matches" whose pick or cancel no signed action
-// authenticates says so in its heading and its text, and text from the verify
+// V-6a and V-14: a "matches" whose cancel no signed action authenticates (a
+// canceled book round's) says so in its heading and its text, and text from the verify
 // API is shown with its control and bidi characters escaped.
 
 import { describe, expect, it } from "vitest";
@@ -22,14 +22,6 @@ const shown = (
 };
 
 describe("a qualified matches (V-6a)", () => {
-  it("says in its heading that the player's pick is not authenticated", () => {
-    const ui = shown({ kind: "matches", unsigned: "pick" });
-    expect(ui.heading()).toBe(M["matchesPick.heading"]);
-    expect(ui.heading()).toContain("pick is not authenticated");
-    expect(ui.text()).toContain(M["matchesPick.text"]);
-    expect(ui.polite()).toBe(M["matchesPick.heading"]);
-  });
-
   it("says in its heading that a cancellation is not authenticated", () => {
     const ui = shown(
       { kind: "matches", unsigned: "cancel" },

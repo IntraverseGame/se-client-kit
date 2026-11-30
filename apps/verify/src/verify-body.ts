@@ -189,6 +189,7 @@ export const parseEvidence = (body: unknown): RoundEvidence | undefined => {
       : { payoutTerms: top.game.payoutTerms }),
     bet: top.bet,
     steps,
+    hasReplay: top.recomputed !== undefined,
     ...(randomnessProof === undefined ? {} : { randomnessProof }),
     ...(top.seedHash === undefined
       ? {}

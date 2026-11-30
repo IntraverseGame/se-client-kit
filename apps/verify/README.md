@@ -24,53 +24,57 @@ each one matches depends on the round's evidence and outcome (for example, an
 invalid signature makes check 3 report a mismatch, for a Cash or Crash round as
 for any other).
 
-| Game shape                        | Checks performed                                                                                                                         | Shown as "not checked"                                                                                                                                                                                                                                                           |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| One step, two options (Coin Flip) | checks 1 to 7; check 10's items 1 to 4 (the signed actions: their order, their chain, the round's key's signatures, the transcript head) | none for a round that carries its evidence, except check 9 when its wallet notice is newer than the page's copy, and check 10's items 5 to 9 (the grammar, the path, the terms, the closing rules, the replay's agreement), which are not built, so check 10 reads "not checked" |
-| Another shape (Cash or Crash)     | checks 1 to 4 and 6; check 5 (commitment and reveal); check 7's seed and each played step's losing options; check 10's items 1 to 4      | check 7's payout and won, lost, or cashed-out status (#290); that the played steps and options are the signed actions' own, and check 10's items 5 to 9 (#292)                                                                                                                   |
-| Book round                        | checks 1 and 5 to 8 when the body carries the mode's table, checks 1 and 5 to 7 otherwise                                                | the payout and the won or lost label, always (#291); check 8 (the draw and the table's commitment) when the body carries no table (a table of more than 250,000 rows comes with its commitments only); check 8 does not apply to a canceled round (no row was drawn)             |
+| Game shape                        | Checks performed                                                                                                                                                                                                                                        | Shown as "not checked"                                                                                                                                                                                                                                               |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One step, two options (Coin Flip) | checks 1 to 7; check 10 (the signed actions: their order, their chain, the round's key's signatures, the transcript head, the grammar of their texts, the path they play, each pick inside the game's terms, and the replay's agreement with that path) | none for a round that carries its evidence, except check 9 when its wallet notice is newer than the page's copy, and check 10's closing rules (not built) and that the list of signed actions is complete                                                            |
+| Another shape (Cash or Crash)     | checks 1 to 4 and 6; check 5 (commitment and reveal); check 7's seed and each played step's losing options, over the signed path; check 10                                                                                                              | check 7's payout and won, lost, or cashed-out status (#290); check 10's closing rules (#292) and that the list of signed actions is complete                                                                                                                         |
+| Book round                        | checks 1 and 5 to 8 when the body carries the mode's table, checks 1 and 5 to 7 otherwise                                                                                                                                                               | the payout and the won or lost label, always (#291); check 8 (the draw and the table's commitment) when the body carries no table (a table of more than 250,000 rows comes with its commitments only); check 8 does not apply to a canceled round (no row was drawn) |
 
 For another shape the page recomputes each played step's losing options from the
-seed and the game's terms, and compares them with the verify API's replay of the
-round; which steps were played, and which option the player took in each, is
-that replay's own, not checked against the signed actions (#292: check 10 does
-authenticate the signed actions, but derives no path from them yet). Its payout
-and status are the verify API's and are shown as such, so the round is "not
-recomputable", never "matches". For a book round the page recomputes the table's
-Merkle root, entry count, and total weight from `book.table`, and redraws the
-row from the revealed seed; the payout and the won or lost label are the verify
-API's and shown as such, so an ended book round is "not recomputable" too.
+seed and the game's terms, over the steps the signed actions play, and compares
+them with the verify API's replay of the round; which steps were played, and
+which option was taken in each, is what the round's key signed (check 10
+compares the replay with it). Its payout and status are the verify API's and are
+shown as such, so the round is "not recomputable", never "matches". For a book
+round the page recomputes the table's Merkle root, entry count, and total weight
+from `book.table`, and redraws the row from the revealed seed; the payout and
+the won or lost label are the verify API's and shown as such, so an ended book
+round is "not recomputable" too.
 
 Checks 2 to 4 do not apply to a book round (it has no signed creation
 authorization and no ready evidence). Check 9 (the wallet link) appears for a
 config round whose player linked a wallet, and never for a book round. Open
 follow-ups: whether a book round's won or lost label can be checked (#291), the
 payout and status of the shapes beyond Coin Flip (#290, the backend's
-publication), and the signed actions behind the played path (#292: items 5 to 9
-of check 10).
+publication), and the closing rules of the signed actions (#292: item 8 of check
+10, which waits for the backend's published text).
 
 **The signed actions** (check 10) are authenticated for a config round that has
 ended, by the page's own recomputation: action k has sequence k; the first
 action's `previous` is the ready hash the page recomputes, and each later one's
 is the struct hash of the one before; each signature is canonical and recovers,
 under the registry the signature check selected, to the round's action key; and
-`transcriptHash` is the last action's struct hash. Up to 1000 actions are
-authenticated and 100 rows are listed. The page says the round's key signed
-them, never that the player did, and not that the list is complete. Items 5 to 9
-are not built, so check 10 reads "not checked" while items 1 to 4 match and does
-not by itself make a round "not recomputable"; a mismatch of items 1 to 4 makes
-the round a mismatch.
+`transcriptHash` is the last action's struct hash. The page then reads what the
+actions play: each text is the canonical `pick row <r> tile <o>`, `cash out`, or
+`cancel` (a text outside that grammar leaves the check "not checked", never a
+mismatch), the path is the node ids survived and then the node picked, each pick
+is a node of the game's terms reachable from the one before with a tile below
+its options, and the verify API's replay plays the same steps. Up to 1000
+actions are authenticated and 100 rows are listed. When these match, the page
+says the round's key signed the actions, never that the player did, and that it
+did not check that the list is complete or that it follows the game's closing
+rules. A round whose signed actions are not checked (no signed action, a text
+outside the grammar, more than 1000 actions, no replay in the answer) is "not
+recomputable", never "matches"; a mismatch of any item makes the round a
+mismatch.
 
-**A "matches" says what it did not authenticate.** Because the played path is
-not yet derived from the signed actions, a won or lost round that matches is
-headed "This round matches its evidence, but the player's pick is not
-authenticated": the pick is the verify API's replay, not checked against the
-signed actions. A canceled round reads the plain "matches" only when the round's
-key signed a cancel, as its only action, that the page authenticated; otherwise
-(including every canceled book round) it is headed "This round matches its
-evidence, but its cancellation is not authenticated". The payout of a Coin Flip
-round is computed from the bet the backend signed in `newRound`, and the bet the
-verify API reports must equal it (amount and currency), or check 7 fails.
+**A "matches" says what it did not authenticate.** A config round that matches
+has its path, picks, or cancel from the signed actions (check 10 matched), so it
+reads the plain "matches". A canceled book round has no signed action, so its
+"matches" is headed "This round matches its evidence, but its cancellation is
+not authenticated". The payout of a Coin Flip round is computed from the bet the
+backend signed in `newRound`, and the bet the verify API reports must equal it
+(amount and currency), or check 7 fails.
 
 Text the verify API supplies (a notice, a signed action's text, a mode, a
 check's detail) is shown with control and bidirectional characters written as
@@ -109,10 +113,10 @@ And, for a round of any shape, under kernelVersion 1:
   Each step the round played has its losing options drawn from the seed with
   Keccak-256 (StepsDerive), over the number of options and losers of the game's
   terms for that step; they must equal the ones the verification service's
-  replay of the round lists. A step's node and which option the player took are
-  that replay's own: the page does not derive them from the signed actions
-  (#292: check 10's items 5 to 9). A `canceled` round's seed and losing options
-  are recomputed and shown; a `canceled` round that carries neither reveal shows
+  replay of the round lists. A step's node and which option was taken are the
+  signed actions' own when check 10 reads them (a Coin Flip's pick too), and the
+  replay's otherwise (#292). A `canceled` round's seed and losing options are
+  recomputed and shown; a `canceled` round that carries neither reveal shows
   these two checks as "not checked".
 
 And, for a round of one step with two options only:

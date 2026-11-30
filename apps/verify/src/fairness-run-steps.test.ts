@@ -13,25 +13,20 @@ import { describe, expect, it } from "vitest";
 
 import { type CheckResult, notChecked } from "./check-result.ts";
 import { recomputeFairness } from "./fairness-run.ts";
+import { KERNEL, roundOf } from "./fixtures/derive-rounds.ts";
 import {
-  expectedNodes,
   expectedSteps,
   field,
   type KernelVector,
-  termsNodes,
   vectorsOf,
 } from "./fixtures/kernel-vectors.ts";
 import {
   BLOCK_VALUE,
   hash,
-  ROUND_SECRET,
-  ROUND_SECRET_HASH,
   SEED,
-  SEED_HASH,
   vector as vectorByName,
 } from "./fixtures/reference-reveals.ts";
-import { bytesFromHex, type Hash32 } from "./hex.ts";
-import { kernelFor } from "./kernels.ts";
+import { bytesFromHex } from "./hex.ts";
 import type { RoundEvidence, StepEvidence } from "./round-evidence.ts";
 import { compareLosers, type PlayedStep } from "./seed-outcome-check.ts";
 import { verdictOf } from "./verify-round.ts";
@@ -41,39 +36,6 @@ const withReferenceSeed = deriveSet.filter(
   v => field(v.input, "seed", v.id) === SEED.slice(2),
 );
 
-/** An ended round over the vector's terms and the path it derives. */
-const roundOf = (
-  source: KernelVector,
-  seed: Hash32,
-  change: Partial<RoundEvidence> = {},
-): RoundEvidence => {
-  const terms = termsNodes(source);
-  const nodes = expectedNodes(source);
-  const steps: StepEvidence[] = expectedSteps(source).map((step, j) => ({
-    node: nodes[j] ?? -1,
-    optionCount: terms[nodes[j] ?? -1]?.options ?? -1,
-    selectedIndex: 0,
-    losers: step.losers,
-  }));
-  return {
-    roundId: "01927c5e-8b3a-7f21-9c4d-5e6f7a8b9c0d",
-    kernelVersion: 1,
-    status: "won",
-    shape: [],
-    terms,
-    steps,
-    actions: [],
-    randomnessProof: {
-      source: "ethereum:block",
-      blockNumber: 1n,
-      roundSecretHash: ROUND_SECRET_HASH,
-      roundSecret: ROUND_SECRET,
-    },
-    fairnessProof: { seedHash: SEED_HASH, seed },
-    ...change,
-  };
-};
-
 /** The page's own view of a round's path: each step's `(n, k)` and losers. */
 const playedOf = (evidence: RoundEvidence): PlayedStep[] =>
   evidence.steps.map(step => ({
@@ -82,7 +44,6 @@ const playedOf = (evidence: RoundEvidence): PlayedStep[] =>
     losers: step.losers,
   }));
 
-const KERNEL = kernelFor(1);
 const names = (check: CheckResult): string[] =>
   check.comparisons.map(c => c.name);
 const failedNames = (check: CheckResult): string[] =>
@@ -102,12 +63,22 @@ const ok = (id: CheckResult["id"]): CheckResult => ({
 
 const verdict = async (evidence: RoundEvidence) => {
   const [five, seven] = await recomputeFairness(evidence, BLOCK_VALUE);
-  return verdictOf(evidence, [ok(1), ok(2), ok(3), ok(4), five, ok(6), seven]);
+  // Check 10 matches: the verdict is then the payout's (V-8, #290).
+  return verdictOf(evidence, [
+    ok(1),
+    ok(2),
+    ok(3),
+    ok(4),
+    five,
+    ok(6),
+    seven,
+    ok(10),
+  ]);
 };
 
-/** Checks 1 to 7, matching, but for check `id`, which did not run. */
+/** Checks 1 to 7 and 10, matching, but for check `id`, which did not run. */
 const withUnrun = (id: 5 | 7): CheckResult[] =>
-  ([1, 2, 3, 4, 5, 6, 7] as const).map(n =>
+  ([1, 2, 3, 4, 5, 6, 7, 10] as const).map(n =>
     n === id ? notChecked(id, "n") : ok(n),
   );
 
