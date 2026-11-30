@@ -319,9 +319,10 @@ what happened, and, where the player can act, one control.
   what was **not** checked (V-13). Only a round of one step with two options can
   reach it, and a `won` or `lost` one only with checks 5 and 7 run: any other
   shape ends at V-8 (A-3). Once check 10 is built (V-23, not built), V-6 also
-  needs check 10 to match, and says that the round's key signed the actions (the
-  page never says the player did), that the signed list's completeness was not
-  checked, and that the closing rules were not checked.
+  needs check 10 to match, and then says that the round's key signed the actions
+  (the page never says the player did, and shows that statement only when check
+  10 matches), that the signed list's completeness was not checked, and that the
+  closing rules were not checked.
 - **V-7. Mismatch.** At least one check failed. The page says "this round does
   not match its evidence", names every failed check with the two values it
   compared, and shows no result as established. A mismatch is a result, not an
@@ -1176,11 +1177,11 @@ the verify API's replay with that derivation, so the path check 7 recomputes the
 losers for is the signed one and not the API's claim. It claims "the round's key
 signed these actions", never "the player signed", and not that the list is
 complete (the verify API carries no signed statement of the last action). It
-does not decide a round's status or payout: a round of more than one step stays
-V-8's `payout-not-recomputed` until the backend publishes the schedule and the
-status table (#290). The section holds the rules the documents settle, the six
-decisions of 2026-11-30 (OQ-SA1, 4, 7, 8, 10, and 12), what is asked of the
-backend, and ten open questions with recommended answers.
+does not decide a round's status or payout: a round of more than one step whose
+check 10 matches stays V-8's `payout-not-recomputed` until the backend publishes
+the schedule and the status table (#290). The section holds the rules the
+documents settle, the six decisions of 2026-11-30 (OQ-SA1, 4, 7, 8, 10, and 12),
+what is asked of the backend, and ten open questions with recommended answers.
 
 ### What is built
 

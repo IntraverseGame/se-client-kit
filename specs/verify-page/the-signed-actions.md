@@ -236,24 +236,35 @@ worker (Security). The cost is not measured: a build measures it on
 ### What the page shows
 
 A heading "10. Signed actions: <result>" in V-6's list, in the numeric order of
-the checks, then:
+the checks, and each item's comparison in every case: "matches" or its two
+values, or "not checked" with its reason (item 8 and the list's completeness
+among them). Then:
 
-- the statement, built to [OQ-SA11](#open-questions): "the round's action key
-  signed these actions, in this order, each over the one before", with the key
-  in full (lowercase, as signed in `newRound`);
-- an ordered list of every action, one line each: its sequence, its kind, its
+- **the statement**, built to [OQ-SA11](#open-questions): "the round's action
+  key signed these actions, in this order, each over the one before", with the
+  key in full (lowercase, as signed in `newRound`). It is shown **only when
+  check 10 "matches"** (items 1 to 7 and 9 match, with item 8 "not checked"
+  until it is built). In every other case (a mismatch, a "not checked" for the
+  action limit, an empty list, an action outside the grammar, a body with no
+  `recomputed`) the page shows the failing items and their values, or the reason
+  the check was "not checked", and **not** the statement;
+- an ordered list of the actions, one line each: its sequence, its kind, its
   text as text, and "signed by the round's key" or the two addresses that
   differ; the actions' `previous` and struct hashes are not listed, their
-  comparisons are in the items;
-- the played path as derived: each step's node and option;
+  comparisons are in the items. **At most 100 rows are rendered** (a render cap,
+  `MAX_DISPLAYED_ACTIONS`, OQ-SA14), always, and above it the page says how many
+  actions were omitted. The cap is separate from the 1000-action authentication
+  limit: a body over that limit is "not checked" and still renders at most 100
+  rows;
+- the played path as derived (when items 5 to 7 matched): each step's node and
+  option, capped the same way;
 - the end of the actions, as information and never compared with the round's
   status (the status of a round of more than one step is #290's) and never as a
   claim that the ending was legal (item 8): "the last move lost step j", "a
   cash-out was signed after j steps", "the last step was survived", "a cancel
   was signed", or "the actions stop with the round open: it was closed otherwise
-  (a time limit is the engine's statement)";
-- each item's comparison with "matches" or its two values, and "not checked"
-  with its reason, item 8 and the list's completeness among them.
+  (a time limit is the engine's statement)"; shown only when the losers it uses
+  were derived.
 
 Every value is text, never markup. The list is an ordered list with no
 interaction beyond the page's own controls; the accessibility rules of V-14
@@ -314,23 +325,24 @@ apply. The English texts are drafts in `apps/verify/src/messages.ts`, as check
 
 ### Errors and edge cases
 
-| Situation                                                                                                                                                           | Behavior                                                                                  |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| a sequence gap or repeat, or a changed `previous`                                                                                                                   | check 10 mismatch (V-7), naming the sequence                                              |
-| a signature that recovers to another address, a high `s`, a `v` of 0 or 1                                                                                           | mismatch naming the sequence; never normalized                                            |
-| `kind` and the text disagree (`cash_out` with `pick row 0 tile 1`)                                                                                                  | mismatch (item 5)                                                                         |
-| a non-canonical text (`pick row 00 tile 1`, `Pick row 0 tile 1`, two spaces)                                                                                        | outside the grammar: "not checked" (OQ-SA5)                                               |
-| `transcriptHash` differs from the last action's hash                                                                                                                | mismatch (item 4)                                                                         |
-| a cash-out with no pick before it or after a round-ending action; a cash-out with no step left; an action after a losing move; a cancel that is not the only action | item 8: "not checked" until the document is vendored, then a mismatch naming the sequence |
-| a path that does not extend the previous one, or a node not in `next`                                                                                               | mismatch (items 6 and 7)                                                                  |
-| a tile at or above the node's `options`                                                                                                                             | mismatch (item 7)                                                                         |
-| the replay's steps differ from the signed path                                                                                                                      | mismatch naming both (item 9); check 7 reads the signed path                              |
-| a `won` or `lost` round with no action                                                                                                                              | "not checked"; V-8 `actions-not-checked` (OQ-SA16)                                        |
-| a `canceled` round with no action                                                                                                                                   | "not checked"; V-8 `actions-not-checked` (OQ-SA8)                                         |
-| a round that has not ended                                                                                                                                          | "not checked", waits for the end (V-8)                                                    |
-| more than 1000 actions                                                                                                                                              | "not checked", the limit named (OQ-SA13)                                                  |
-| a book round with `actions`                                                                                                                                         | body fails validation (V-10, V-18), as today                                              |
-| a malformed `actions` field (`sequence` 0, a `path` entry above 255, a bad hex)                                                                                     | body fails validation (V-10), as today                                                    |
+| Situation                                                                                                                                                           | Behavior                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| a sequence gap or repeat, or a changed `previous`                                                                                                                   | check 10 mismatch (V-7), naming the sequence                                                                               |
+| a signature that recovers to another address, a high `s`, a `v` of 0 or 1                                                                                           | mismatch naming the sequence; never normalized                                                                             |
+| `kind` and the text disagree (`cash_out` with `pick row 0 tile 1`)                                                                                                  | mismatch (item 5)                                                                                                          |
+| a non-canonical text (`pick row 00 tile 1`, `Pick row 0 tile 1`, two spaces)                                                                                        | outside the grammar: "not checked" (OQ-SA5)                                                                                |
+| `transcriptHash` differs from the last action's hash                                                                                                                | mismatch (item 4)                                                                                                          |
+| a cash-out with no pick before it or after a round-ending action; a cash-out with no step left; an action after a losing move; a cancel that is not the only action | item 8: "not checked" until the document is vendored, then a mismatch naming the sequence                                  |
+| a path that does not extend the previous one, or a node not in `next`                                                                                               | mismatch (items 6 and 7)                                                                                                   |
+| a tile at or above the node's `options`                                                                                                                             | mismatch (item 7)                                                                                                          |
+| the replay's steps differ from the signed path                                                                                                                      | mismatch naming both (item 9); check 7 reads the signed path                                                               |
+| a `won` or `lost` round with no action                                                                                                                              | "not checked"; V-8 `actions-not-checked` (OQ-SA16)                                                                         |
+| a `canceled` round with no action                                                                                                                                   | "not checked"; V-8 `actions-not-checked` (OQ-SA8)                                                                          |
+| a round that has not ended                                                                                                                                          | "not checked", waits for the end (V-8)                                                                                     |
+| more than 1000 actions                                                                                                                                              | "not checked", the limit named (OQ-SA13); no statement; at most 100 rows shown, the rest counted (OQ-SA14)                 |
+| any check 10 result other than "matches" (a mismatch, a "not checked")                                                                                              | the heading and every item's comparison or reason, and **not** the statement "the round's action key signed these actions" |
+| a book round with `actions`                                                                                                                                         | body fails validation (V-10, V-18), as today                                                                               |
+| a malformed `actions` field (`sequence` 0, a `path` entry above 255, a bad hex)                                                                                     | body fails validation (V-10), as today                                                                                     |
 
 ### Security
 
@@ -374,7 +386,15 @@ case and a case per failure:
   `payout-not-recomputed` with the new text when check 10 matches, the
   precedence between the two, a `canceled` round and a `won` or `lost` round
   with no action at `actions-not-checked`, a body with no `recomputed` (item 9)
-  at `actions-not-checked`, a round that has not ended.
+  at `actions-not-checked`, a round that has not ended;
+- the display: the statement "the round's action key signed these actions" is
+  shown for check 10 "matches" and absent for a mismatch, for each "not checked"
+  (the 1000-action limit, an empty list, an action outside the grammar, no
+  `recomputed`), with the heading and every item's comparison or reason shown in
+  all of them; at most 100 action rows are rendered (a body of 101, 250, and
+  1001 actions: the count of omitted actions is stated, and the 1001 case is
+  "not checked" for the limit and still renders 100 rows), and a failing item
+  beyond row 100 still names its sequence.
 
 The glue bodies take their signatures from the vectors where they fit and
 otherwise from an ephemeral `createSigner` key made in the test: no key is
@@ -520,10 +540,14 @@ and OQ-SA12 are [decided](#decisions-2026-11-30).)
 - **OQ-SA13. The actions limit.** 1000, the path limit's value, or the
   Snapshot's 256 steps plus one closing action? **Recommended: 1000, measured
   first** (the TODO above). Basis: V-12 item 7.
-- **OQ-SA14. The display of many actions.** An ordered list of all actions (as
-  written), or a summary with the first and last and the rest behind a
-  `<details>`? **Recommended: the list, with a native `<details>` only above a
-  length the build sets.** Basis: V-14; the page has no inline style or script.
+- **OQ-SA14. The display of many actions.** All actions as a list, or a cap?
+  **Recommended: an ordered list capped at 100 rows (a render cap,
+  `MAX_DISPLAYED_ACTIONS`), then the count of actions omitted, with no
+  `<details>`.** Basis: V-14; the page has no inline style or script; the cap
+  bounds the page whatever the body holds. The cap is separate from the
+  authentication limit of OQ-SA13: the items still run over every action up to
+  that limit, and an item that fails names its sequence and values whether or
+  not its row is displayed.
 - **OQ-SA15. The key in unit tests.** May the verify page's unit tests read the
   signed-action vector's public test key at run time, as the e2e suite and the
   `shell`'s tests may (an AGENTS.md change)? **Recommended: no; take signatures
