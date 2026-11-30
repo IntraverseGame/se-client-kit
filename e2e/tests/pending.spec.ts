@@ -21,7 +21,7 @@ import { test } from "./harness/fixtures.ts";
 const PENDING: readonly (readonly [string, string])[] = [
   [
     "T-42",
-    "a Solana round's cancel and picks compared byte for byte with a vendored Solana signature; the two Solana signature/ vectors are published but not yet vendored (no Solana signed-action/ vector exists or is needed): waits for the shell's Solana createRoundAuth target check (RFC-007)",
+    "the two published Solana signature/ vectors (createRoundAuth) replayed once vendored (no Solana signed-action/ vector exists or is needed): waits for the shell's Solana createRoundAuth target check (RFC-007)",
   ],
 ];
 
