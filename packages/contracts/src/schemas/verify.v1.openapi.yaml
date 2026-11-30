@@ -339,7 +339,7 @@ components:
     Entropy:
       type: object
       additionalProperties: false
-      description: The block the round's seed comes from. Set from the bind on.
+      description: The entropy height the round's seed comes from, the block on an EVM chain or the slot on Solana. Set from the bind on.
       properties:
         source:
           type: string

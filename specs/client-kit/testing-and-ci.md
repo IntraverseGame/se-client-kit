@@ -625,9 +625,10 @@ development-only, so it may import the test-only entry of `contracts`.
   harness's own checks have their tests (`round-harness.spec.ts`). One part of
   one row is pending: `e2e/tests/pending.spec.ts` is where a row that cannot run
   yet is declared with `test.fixme`, reported as skipped, never as passed, and
-  it lists the part of T-42 that replays a Solana signature vector (the backend
-  has published none yet). Every spec file runs in all three projects except the
-  proofs of the blocks (above): `hermetic-workers.spec.ts` in Chromium only, and
+  it lists the part of T-42 that replays a Solana signature vector (published
+  but not yet vendored: it waits for the shell's Solana `createRoundAuth` target
+  check, RFC-007). Every spec file runs in all three projects except the proofs
+  of the blocks (above): `hermetic-workers.spec.ts` in Chromium only, and
   `hermetic-proxy.spec.ts` and `hermetic-webrtc.spec.ts` in Firefox and WebKit
   only, each skipped elsewhere with its reason. One browser behavior is pinned
   per project, since the Wrapper works around it: a parent's `focus()` while its

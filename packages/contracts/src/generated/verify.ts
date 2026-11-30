@@ -210,7 +210,7 @@ export type components = {
       expiryUnix: number;
       signature: components["schemas"]["Signature"];
     };
-    /** @description The block the round's seed comes from. Set from the bind on. */
+    /** @description The entropy height the round's seed comes from, the block on an EVM chain or the slot on Solana. Set from the bind on. */
     Entropy: {
       /** @description The entropy source's name. */
       source?: string;
