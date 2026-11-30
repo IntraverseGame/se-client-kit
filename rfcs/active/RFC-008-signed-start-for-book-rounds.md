@@ -70,10 +70,12 @@ round is awaiting its signed start:
 Before generating or binding a client seed, verify `StartIssued` with the
 trusted runtime signer for that domain. Use the current round's registry ID,
 `start.secretHash`, and `start.expiresAt` converted to integer Unix seconds
-(discard any fractional seconds) for the signed `uint64`. Retain the verified
-issuance; do not sign a start on missing or invalid evidence. The receipt binds
-the commitment to the round and its deadline, not to when it was issued or when
-a debit was sent.
+(discard any fractional seconds) for the signed `uint64`. That whole-second
+value is the signed deadline; every later deadline check uses it, never the
+fractional text. The backend publishes `expiresAt` to the whole second, so the
+two agree in practice. Retain the verified issuance; do not sign a start on
+missing or invalid evidence. The receipt binds the commitment to the round and
+its deadline, not to when it was issued or when a debit was sent.
 
 The member is additive within `se.snapshot/1`. The kit adopts the published
 schema through the usual vendored copy and pin.
@@ -160,7 +162,8 @@ PlayerStart(bytes32 round,bytes32 session,bytes32 currency,uint128 stake,bytes32
   apply to the slot read. The order is: W-53, then W-52's Snapshot checks, then
   `StartIssued`, then the round, session, currency and stake checks above, then
   the seed (section 2), then the slot (section 3), then the signature, only
-  before `start.expiresAt`. Any failed step means no signature.
+  while the current time is earlier than the signed deadline (section 1). Any
+  failed step means no signature.
 - `secretHash` is the verified `start.secretHash`, and `clientSeed` is the
   32-byte seed itself. `cluster` is the pinned Solana cluster's genesis hash.
 - `slot`, `blockhash` and `slotSource` identify the chosen finalized block and
