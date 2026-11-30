@@ -172,27 +172,27 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
   - `round()`: `RoundState`, the read-only state of the current round: the bet
     the round's start sent (`bet`, its `AmountRequest`: base units as a decimal
     string and the unit, of a config or a book round alike; what the round
-    staked, which the Wrapper words a result against, W-31; #246), the verdict
-    (`checking`, `ready`, `failed` with what is shown, and, when `failed`,
-    `failure`, which check refused it: W-26's five check reasons, `reissued`,
-    `tip-check` with `tipFailure`, W-26b's cause or `bind`, `delegation` with
-    `delegationFailure` (W-72), or `changed` for a book round, W-52; machine
-    codes the Wrapper labels, W-48, RFC-005), whether it is out of sync, whether
-    a cash-out is offered (`cashOutOffered`: the flow's gate and legality, with
-    nothing signed), the required cancel's state (`cancel`: `none` until it is
-    reached; W-25, W-33, W-35), and, only while it holds, `unconfirmed` (`move`
-    or `cash-out`): the flow's `unconfirmed()`, the move or cash-out not
-    confirmed (W-16, below); and `pending` (`move` or `cash-out`; RFC-004,
-    2026-10-30), the flow's `pending()`, derived and read only: the round
-    signer's pending move or cash-out (`RoundSigner.pending()`, never a cancel)
-    while the signer's phase (`phase()`) is `open` or `adopted`, and absent
-    otherwise: set from the signature (recorded before its send) until a
-    Snapshot shows the action applied; absent once a final answer has held
-    signing (`stale` after a 400 or 409, W-19, where the action stays pending
-    inside the signer until a read shows it applied or out of sync), once the
-    round is out of sync, re-issued, failed, or over, and once the session has
-    ended; kept beside `unconfirmed` after the lost resend; with no signature,
-    key, or bytes
+    staked, from the balance, as the start sends no `grantId`, which the Wrapper
+    words a result against, W-31; #246, #278), the verdict (`checking`, `ready`,
+    `failed` with what is shown, and, when `failed`, `failure`, which check
+    refused it: W-26's five check reasons, `reissued`, `tip-check` with
+    `tipFailure`, W-26b's cause or `bind`, `delegation` with `delegationFailure`
+    (W-72), or `changed` for a book round, W-52; machine codes the Wrapper
+    labels, W-48, RFC-005), whether it is out of sync, whether a cash-out is
+    offered (`cashOutOffered`: the flow's gate and legality, with nothing
+    signed), the required cancel's state (`cancel`: `none` until it is reached;
+    W-25, W-33, W-35), and, only while it holds, `unconfirmed` (`move` or
+    `cash-out`): the flow's `unconfirmed()`, the move or cash-out not confirmed
+    (W-16, below); and `pending` (`move` or `cash-out`; RFC-004, 2026-10-30),
+    the flow's `pending()`, derived and read only: the round signer's pending
+    move or cash-out (`RoundSigner.pending()`, never a cancel) while the
+    signer's phase (`phase()`) is `open` or `adopted`, and absent otherwise: set
+    from the signature (recorded before its send) until a Snapshot shows the
+    action applied; absent once a final answer has held signing (`stale` after a
+    400 or 409, W-19, where the action stays pending inside the signer until a
+    read shows it applied or out of sync), once the round is out of sync,
+    re-issued, failed, or over, and once the session has ended; kept beside
+    `unconfirmed` after the lost resend; with no signature, key, or bytes
     ([A pick during an error or offline](../wrapper/the-single-screen.md#a-pick-during-an-error-or-offline));
   - `gameOrigin()` and `mountGame(options)`: the controller bridge for D with
     the session's pick use case, which answers the game and reports the answer's
