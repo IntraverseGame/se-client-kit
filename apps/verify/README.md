@@ -18,13 +18,16 @@ until the answer validates against that document.
 
 The page recomputes every check end to end only for a round of one step with two
 options, such as Coin Flip. It does not claim more for any other shape; public
-text about the page says the same.
+text about the page says the same. The table lists the checks the page performs
+for each shape; whether each one matches depends on the round's evidence and
+outcome (for example, an invalid signature makes check 3 report a mismatch, for
+a Cash or Crash round as for any other).
 
-| Game shape                        | Matched             | Shown as "not checked"                                              |
-| --------------------------------- | ------------------- | ------------------------------------------------------------------- |
-| One step, two options (Coin Flip) | checks 1 to 7       | none, for a round that carries its evidence                         |
-| Another shape (Cash or Crash)     | checks 1 to 4 and 6 | check 5 (commitment and reveal), check 7 (seed and outcome)         |
-| Book round                        | checks 1 and 5 to 7 | check 8 (the draw); the table's rows are validated and not yet used |
+| Game shape                        | Checks performed    | Shown as "not checked"                                                                                                                       |
+| --------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| One step, two options (Coin Flip) | checks 1 to 7       | none for a round that carries its evidence, except check 9 when its wallet notice is newer than the page's copy                              |
+| Another shape (Cash or Crash)     | checks 1 to 4 and 6 | check 5 (commitment and reveal), check 7 (seed and outcome)                                                                                  |
+| Book round                        | checks 1 and 5 to 7 | check 8 (the draw), except a canceled round, for which it does not apply (no row was drawn); the table's rows are validated and not yet used |
 
 Checks 2 to 4 do not apply to a book round (it has no signed creation
 authorization and no ready evidence). Check 9 (the wallet link) appears for a

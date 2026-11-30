@@ -49,8 +49,9 @@ source, the bytes the kit's sync copies: no environment rewrites a file (for
 example by adding an OpenAPI `servers` block or its own host), so one file has
 one SHA-256 in every environment.
 
-The backend serves these under `/swagger` on each environment's public host (its
-`specs/contract-publication.md` owns them). Each file has a strong ETag, the
+The backend serves these under `/swagger` on its public host (its
+`specs/contract-publication.md` owns them); only staging has been checked, and
+production is unconfirmed (the marker below). Each file has a strong ETag, the
 manifest is served with `Cache-Control: no-cache`, and the version segment is
 part of the path. The `<class>` of a vector is `valid`, `invalid`, `signature`,
 `typed-data`, or `signed-action`. Staging was checked (per #138): the manifest

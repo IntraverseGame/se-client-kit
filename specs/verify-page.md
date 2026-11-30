@@ -59,16 +59,19 @@ exactly `RoundVerification.keyDelegation` and the check name `key_delegation`
 ## Coverage at launch (#249)
 
 The page recomputes every check end to end only for a round of one step with two
-options, such as Coin Flip. For Cash or Crash, checks 1 to 4 and 6 match and
-checks 5 (commitment and reveal) and 7 (seed and outcome) are "not checked". For
-a book round, checks 1 and 5 to 7 match, checks 2 to 4 do not apply (it has no
-signed creation authorization and no ready evidence), and check 8 (the draw) is
-"not checked" (#156). Any public text, the app's README included, states this
-coverage and never says every round is independently verifiable; the README
-carries the table. Decided by the human: the public claim is worded to this
-coverage, and the page is not extended first. The follow-ups, kept as text and
-not yet opened as issues, are the draw of a book round and checks 5 and 7 for
-the shapes beyond Coin Flip.
+options, such as Coin Flip. For Cash or Crash it performs checks 1 to 4 and 6,
+and checks 5 (commitment and reveal) and 7 (seed and outcome) are "not checked".
+For a book round it performs checks 1 and 5 to 7, checks 2 to 4 do not apply (it
+has no signed creation authorization and no ready evidence), and check 8 (the
+draw) is "not checked" (#156), except for a canceled round, where it does not
+apply (no row was drawn). Whether a performed check matches depends on the
+round's evidence and outcome. Check 9 for a Coin Flip round is "not checked"
+when its wallet notice is newer than the page's copy. Any public text, the app's
+README included, states this coverage and never says every round is
+independently verifiable; the README carries the table. Decided by the human:
+the public claim is worded to this coverage, and the page is not extended first.
+The follow-ups, kept as text and not yet opened as issues, are the draw of a
+book round and checks 5 and 7 for the shapes beyond Coin Flip.
 
 ## Scope
 
