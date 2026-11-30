@@ -173,8 +173,31 @@ else.
   other tile is held (`aria-disabled`). A config with no step shows "nothing to
   play" and takes no pick. The cash-out is the Wrapper's control (W-24), not the
   game's: the game sends no message for it, and the page says the Wrapper offers
-  it. The same build plays both, so the preview run serves one build at one game
-  origin for both games.
+  it. **The result's words** (#281): the heading of a finished board round says
+  the result as the Wrapper's bar does
+  ([W-31](../wrapper/rendering-from-the-snapshot.md), #246), as a drawn book's
+  does (#279): from the Snapshot's `currentMultiplier`, the multiplier the round
+  last stood at, which the contracts spec and the
+  `valid/steps-lost-expired-payout` vector show as the round's payout (×0.97
+  paying €0.97; no more is claimed), compared raw against 1 (the detail shows it
+  with two fraction digits, so ×1.004 reads "You won" beside "×1.00", as for a
+  book), a ratio and never an amount: "You lost" at ×0 whatever the status, "You
+  won" above ×1, "Bet returned" at ×1, and "Part of your bet returned" below (an
+  expiry cash-out below the bet), whether the status is `won` or `lost`. A
+  finished copy without `currentMultiplier` is worded by its status. The detail
+  keeps the reason: "The time limit ended the round." when the Snapshot's
+  `closeReason` is `expired`, "A tile ended the round." for a `lost` round at
+  ×0, and otherwise "The round ended.", followed by "The round paid ×`m`." when
+  the multiplier is above 0. The same limits as the book's apply (the stake is
+  not known to the game, and the controller protocol is unchanged, #279): the
+  bar's wording from the status where it has no stake or payout, and a
+  multiplier in thousandths against a bet under 100 base units, can differ; and
+  on a free bet the Wrapper words the result from its credit alone (W-31, #278,
+  #280), which the game cannot tell, the controller protocol carrying no
+  free-bet marker (#279): a cash-out at ×1.00 reads "You lost" on the bar and
+  "Bet returned" in the game, and at ×0.97 "You lost" and "Part of your bet
+  returned". The same build plays both, so the preview run serves one build at
+  one game origin for both games.
 - **The book-slot page (issue #146, decided by the human, 2026-10-28).** The
   same build plays a book round (`playback`, W-50 to W-56), so the staging game
   origin serves `book-slot-v1` from the one page at its root, beside
@@ -303,11 +326,15 @@ else.
   Flip, and Cash or Crash `[3,3,4]` on hand-written copies of the vendored
   `valid/cashorcrash-*` Snapshots: row 2 active, resolving, lost, won by
   cash-out, and won by the time limit), the board's rows, tiles, marks, and
-  focus, and the stylesheet's rules and contrast; a build test runs the real
-  Vite build with the guard, checks its CSP, and proves the guard fails a
-  runtime import of a kit or a third-party package in a build (a `vite/` subpath
-  that is not a helper included), fails a kit package's file copied as an asset
-  by `new URL(..., import.meta.url)`, a CSS `url()`, or an HTML `<img src>` (and
+  focus, the result's words from the multiplier (#281,
+  `steps-result-words.test.ts`: a cash-out at ×2.18 "You won", at ×1.00 "Bet
+  returned", an expiry cash-out at ×0.97 "Part of your bet returned", and a loss
+  at ×0 "You lost", with the reason line beside each), and the stylesheet's
+  rules and contrast; a build test runs the real Vite build with the guard,
+  checks its CSP, and proves the guard fails a runtime import of a kit or a
+  third-party package in a build (a `vite/` subpath that is not a helper
+  included), fails a kit package's file copied as an asset by
+  `new URL(..., import.meta.url)`, a CSS `url()`, or an HTML `<img src>` (and
   one under 4 KiB, which the game does not inline, and one behind a symlink),
   fails a worker that imports a kit package's file or a third-party package, all
   with the game's own configuration, and lets the dev server resolve a

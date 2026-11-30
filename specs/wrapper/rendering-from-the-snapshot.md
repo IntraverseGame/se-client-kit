@@ -188,9 +188,9 @@ Part of the [Wrapper spec](../wrapper.md), section
   the Snapshot marks a free bet and carries the stake. The Wrapper offers a free
   bet from the grants the shell reads (W-74: the "Free bet" switch, the grant's
   stake as the bet), and the shell's start is the entry the Wrapper's wording is
-  built for. The reference game's book screen words its result for itself
-  (#279); the controller protocol carries neither the stake nor a free-bet
-  marker, and this change does not alter it.
+  built for. The reference game's book and steps screens word their results for
+  themselves (#279, #281); the controller protocol carries neither the stake nor
+  a free-bet marker, and this change does not alter it.
 
   **The cash-out value.** The Snapshot schema's `cashOutValue` field, in
   `se.snapshot/1`, is an `Amount` the server computes that says what
