@@ -9,7 +9,7 @@
 // `reveal.seed` is `SHA-256(blockValue || roundSecret)`. Block N's hash is the
 // vector's `blockValue` (the `book` rounds of verify-page.ts give it on the fake
 // RPC endpoints), or another one a test passes (VT-6: the round fixtures' fake
-// RPC). The table's fields and the mode's cost are made-up values of the right
+// RPC). The table's commitments and the mode's cost are made-up values of the right
 // shape: no vector carries them, and the page shows them without checking
 // them. A tampered round is a change of one field of the matching one.
 
@@ -95,20 +95,17 @@ export const bookEnding = (ending: BookEnding) => {
 };
 
 /**
- * The made-up table of the mode (no vector carries one): three rows whose
- * weights add up to `totalWeight`, row 0 paying nothing (the lost ending's
- * draw) and row 2 paying 2x (the won ending's).
+ * The mode's made-up commitments and cost (no vector carries them). The body
+ * carries no `table` (the document's answer for a table of more than 250,000
+ * rows), so the page's check 8 is not checked and these are only shown: the
+ * rows would have to commit to `merkleRoot` and draw the row from the seed, and
+ * the seed here depends on the entropy chain.
  */
 const TABLE = {
   cost: "1",
   merkleRoot: `0x${"5a".repeat(32)}`,
   entryCount: 3,
   totalWeight: "1000000",
-  table: [
-    { id: "1", weight: "680000", multiplierMilli: "0" },
-    { id: "2", weight: "300000", multiplierMilli: "500" },
-    { id: "3", weight: "20000", multiplierMilli: "2000" },
-  ],
 } as const;
 
 /** The entropy a book round names when it is not the vector's own. */

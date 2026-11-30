@@ -44,11 +44,13 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   `recomputeFairness`, with `seed/reference` and `round-secret-hash/reference`
   as reveals, the other two seeds through `compareLosers`), and holds a
   page-written Cash or Crash `[3, 3, 4]` glue round that reaches V-8's
-  `payout-not-recomputed`, never "matches" (#290). `weighted-draw`, `book-draw`, and
-  `book-table-commitment` are vendored but replayed by no test: the page does
-  not redraw a book round or recompute its table's commitment yet (OQ-B8; the
-  verify API's `book.table` is validated by `book-table.test.ts` and not
-  used). The kit has no rule that a vendored set must be replayed: the catalog
+  `payout-not-recomputed`, never "matches" (#290). `weighted-draw` and `book-draw` (its draw half; the three vectors whose
+  error is the payout's are replayed for their draw) are replayed by
+  `weighted-draw.test.ts`, `book-table-commitment` by `table-commitment.test.ts`,
+  and check 8 end to end by `book-draw-check.test.ts` over page-written glue
+  fixtures (a vendored draw with the page's commitments, vendored commitments
+  with the page's draw: each half is pinned by the vectors). `book-table.test.ts`
+  validates `book.table`. The kit has no rule that a vendored set must be replayed: the catalog
   imports every set, and `tools/contracts-lock.test.ts`'s `KERNEL_SETS` checks
   each is locked under its set id. The e2e recorded rounds have a `payout` tamper (check
   7). A book round's
@@ -224,7 +226,9 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   or `actionKey` makes the canonical signature recover another wallet (`wallet`
   fails, `signature` still matches). `verify-body-closed.test.ts` adds a field
   at every closed object of the document; it deep-copies the base body first,
-  since the book fixture shares `BOOK_TABLE`'s rows between bodies.
+  since the book fixture shares `BOOK_TABLE`'s rows between bodies. The default
+  `bookBody` carries no `book.table` (so check 8 is not checked and its made-up
+  commitments are only shown); a test that needs a table sets one.
   `tools/verify-api-fields.test.ts` holds each reader's exported `*_FIELDS`
   object to its schema's `properties` in the vendored document (a line-based
   read of the YAML, no parser, shared in `tools/verify-api-document.ts`) and

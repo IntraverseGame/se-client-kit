@@ -24,23 +24,26 @@ each one matches depends on the round's evidence and outcome (for example, an
 invalid signature makes check 3 report a mismatch, for a Cash or Crash round as
 for any other).
 
-| Game shape                        | Checks performed                                                                                           | Shown as "not checked"                                                                                                                       |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| One step, two options (Coin Flip) | checks 1 to 7                                                                                              | none for a round that carries its evidence, except check 9 when its wallet notice is newer than the page's copy                              |
-| Another shape (Cash or Crash)     | checks 1 to 4 and 6; check 5 (commitment and reveal); check 7's seed and each played step's losing options | check 7's payout and won, lost, or cashed-out status (#290); that the played steps and options are the player's own (#292)                   |
-| Book round                        | checks 1 and 5 to 7                                                                                        | check 8 (the draw), except a canceled round, for which it does not apply (no row was drawn); the table's rows are validated and not yet used |
+| Game shape                        | Checks performed                                                                                           | Shown as "not checked"                                                                                                                                                                                                                                               |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One step, two options (Coin Flip) | checks 1 to 7                                                                                              | none for a round that carries its evidence, except check 9 when its wallet notice is newer than the page's copy                                                                                                                                                      |
+| Another shape (Cash or Crash)     | checks 1 to 4 and 6; check 5 (commitment and reveal); check 7's seed and each played step's losing options | check 7's payout and won, lost, or cashed-out status (#290); that the played steps and options are the player's own (#292)                                                                                                                                           |
+| Book round                        | checks 1 and 5 to 8 when the body carries the mode's table, checks 1 and 5 to 7 otherwise                  | the payout and the won or lost label, always (#291); check 8 (the draw and the table's commitment) when the body carries no table (a table of more than 250,000 rows comes with its commitments only); check 8 does not apply to a canceled round (no row was drawn) |
 
 For another shape the page recomputes each played step's losing options from the
 seed and the game's terms, and compares them with the verify API's replay of the
 round; which steps were played, and which option the player took in each, is
 that replay's own, not checked against the signed actions (#292). Its payout and
 status are the verify API's and are shown as such, so the round is "not
-recomputable", never "matches".
+recomputable", never "matches". For a book round the page recomputes the table's
+Merkle root, entry count, and total weight from `book.table`, and redraws the
+row from the revealed seed; the payout and the won or lost label are the verify
+API's and shown as such, so an ended book round is "not recomputable" too.
 
 Checks 2 to 4 do not apply to a book round (it has no signed creation
 authorization and no ready evidence). Check 9 (the wallet link) appears for a
 config round whose player linked a wallet, and never for a book round. Open
-follow-ups: the draw of a book round (#156, increment marked in the spec), the
+follow-ups: whether a book round's won or lost label can be checked (#291), the
 payout and status of the shapes beyond Coin Flip (#290, the backend's
 publication), and the signed actions behind the played path (#292).
 
@@ -108,15 +111,22 @@ backend's signature, and the ready evidence do not apply: such a round has no
 signed creation authorization and no ready evidence, and the page says so.
 
 **The draw** (check 8, book rounds only) does not apply to a `canceled` round,
-which drew no row. For any other book round it is not checked: this page does
-not redraw the row from the mode's table yet. The verify API's answer can list
-the table's rows; the page checks that each row is well formed and does not use
-them. When the answer carries both the verify API's recorded and redrawn rows,
-the page compares only those with each other: agreement leaves the check not
-checked, and disagreement is a mismatch. A `won` or `lost` book round of a
-kernel version this page implements, with no failed check, therefore reads "This
-round's draw was not recomputed", and its result, drawn row, multiplier, and
-payout are shown as the verify API reports them.
+which drew no row. When the verify API's answer lists the mode's table (every
+row, in table order; the row's position is its index), the page recomputes the
+table's commitment (the Merkle root, the entry count, and the total weight) from
+the rows, and redraws the row from the revealed seed over the rows' weights,
+with the kernel's weighted draw; it compares the redrawn row and its multiplier
+with the drawn row, and the commitment with the answer's. A difference is a
+mismatch, and so is a table that cannot have been committed as listed (for
+example a multiplier that is not a whole number of hundredths of the bet). A
+table of more than 250,000 rows comes with its commitments only, and the check
+is then not checked. When the answer carries both the verify API's recorded and
+redrawn rows, the page also compares those with each other, never as a result of
+its own: a disagreement is a mismatch. The page does not recompute a book
+round's payout or whether it is shown as won or lost (#291). A `won` or `lost`
+book round of a kernel version this page implements, with no failed check,
+therefore reads "This round's payout and result were not recomputed", and its
+result and payout are shown as the verify API reports them.
 
 **The wallet link** (check 9) appears for a round whose player linked a browser
 wallet to the session: the wallet signed a statement that the session's key acts

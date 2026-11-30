@@ -28,7 +28,31 @@ export type KernelErrorCode =
   /** Coin Flip's payout: the bet is not in 1..2^128 - 1. */
   | "bet-out-of-range"
   /** Coin Flip's payout: the payout is above 2^128 - 1. */
-  | "payout-too-large";
+  | "payout-too-large"
+  /** The book draw: `drawAlgorithmVersion` is not 1. */
+  | "draw-algorithm-version"
+  /** WeightedDraw: a table with no weights. */
+  | "weights-empty"
+  /** WeightedDraw: more than 2^32 weights. */
+  | "weights-too-many"
+  /** WeightedDraw: a weight outside 0..2^64 - 1. */
+  | "weight-out-of-range"
+  /** WeightedDraw: the weights add up to 0. */
+  | "weight-total-zero"
+  /** WeightedDraw: the weights add up to more than 2^63. */
+  | "weight-total-too-large"
+  /** The table's commitment: a table of no rows has no tree. */
+  | "table-empty"
+  /**
+   * The table's commitment (the page's reading of a row): an id, weight, or
+   * payout multiplier outside 0..2^64 - 1.
+   */
+  | "row-value-out-of-range"
+  /**
+   * The table's commitment (the page's reading of a row): a `multiplierMilli`
+   * that is not whole hundredths.
+   */
+  | "multiplier-not-hundredths";
 
 const MESSAGES: Readonly<Record<KernelErrorCode, string>> = {
   "block-value-length": "the block value must be 32 bytes",
@@ -43,6 +67,17 @@ const MESSAGES: Readonly<Record<KernelErrorCode, string>> = {
   "max-multiplier-out-of-range": "the multiplier cap must be at least 1",
   "bet-out-of-range": "the bet must be from 1 to 2^128 - 1 base units",
   "payout-too-large": "the payout must be at most 2^128 - 1 base units",
+  "draw-algorithm-version": "the draw algorithm version must be 1",
+  "weights-empty": "a table must have at least one weight",
+  "weights-too-many": "a table must have at most 2^32 weights",
+  "weight-out-of-range": "a weight must be from 0 to 2^64 - 1",
+  "weight-total-zero": "the weights must add up to at least 1",
+  "weight-total-too-large": "the weights must add up to at most 2^63",
+  "table-empty": "a table must have at least one row",
+  "row-value-out-of-range":
+    "a row's id, weight, and payout multiplier must be from 0 to 2^64 - 1",
+  "multiplier-not-hundredths":
+    "a row's multiplierMilli must be a multiple of 10 (whole hundredths)",
 };
 
 /** A kernel input the kernel refuses. Its message is fixed per `code`. */

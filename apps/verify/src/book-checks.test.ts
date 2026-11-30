@@ -1,12 +1,13 @@
 // VT-11, the checks (V-19): a book round's checks 1 to 8 end to end over the
 // vendored book round (`valid/book-lifecycle-won` and `-lost`, written as the
 // verify API's body), with a fake JSON-RPC endpoint set for the chain read
-// (check 6); check 8 not checked, its agreement with `recomputed.draw` leaving
-// it so and a disagreement failing it.
+// (check 6); check 8 not checked without a table (`book-draw-check.test.ts`
+// recomputes it from one), a disagreement of `book.drawn` with
+// `recomputed.draw` failing it.
 
 import { describe, expect, it } from "vitest";
 
-import { checkDraw, DRAW_NOT_CHECKED } from "./book-checks.ts";
+import { checkDraw, DRAW_NOT_CHECKED } from "./book-draw-check.ts";
 import {
   type BookEnding,
   bookBlockValue,
@@ -23,6 +24,7 @@ import {
 } from "./fixtures/book-run.ts";
 import { chainDeps, evidenceOfBody } from "./fixtures/rounds.ts";
 import { asRecord } from "./fixtures/verify-body.ts";
+import type { BookEvidence, RoundEvidence } from "./round-evidence.ts";
 import { verifyRound } from "./verify-round.ts";
 
 describe("the checks of a book round (V-19)", () => {
@@ -192,7 +194,7 @@ describe("the checks of a book round (V-19)", () => {
     const check = checkOf(report, 8);
     expect(check.status).toBe("mismatch");
     expect(check.comparisons[0]).toMatchObject({
-      name: "drawn row index",
+      name: "recomputed.draw row index",
       recomputed: "1",
       evidence: "2",
       matches: false,
@@ -204,19 +206,39 @@ describe("the checks of a book round (V-19)", () => {
   });
 });
 
-describe("check 8 (V-19)", () => {
+describe("check 8 without a table (V-19)", () => {
   const row = { index: 2n, multiplierMilli: "2000" };
 
-  it("is not checked without both rows", () => {
-    expect(checkDraw("won", row)).toMatchObject({
+  /** The won round's evidence, with `status` and the API's two rows. */
+  const evidenceWith = async (
+    status: RoundEvidence["status"],
+    drawn?: typeof row,
+    apiDraw?: typeof row,
+  ): Promise<[RoundEvidence, BookEvidence]> => {
+    const evidence = await evidenceOfBody(await bookBody());
+    const book: BookEvidence = {
+      mode: "m",
+      packageHash: "p",
+      ...(drawn === undefined ? {} : { drawn }),
+      ...(apiDraw === undefined ? {} : { apiDraw }),
+    };
+    return [{ ...evidence, status }, book];
+  };
+
+  it("is not checked, with the reason that the body has no table", async () => {
+    expect(await checkDraw(...(await evidenceWith("won", row)))).toMatchObject({
       status: "not-checked",
       note: DRAW_NOT_CHECKED,
     });
-    expect(checkDraw("won", undefined, row).status).toBe("not-checked");
+    expect(
+      (await checkDraw(...(await evidenceWith("won", undefined, row)))).status,
+    ).toBe("not-checked");
   });
 
-  it("stays not checked when the rows agree, and says they agree", () => {
-    const check = checkDraw("lost", row, { ...row });
+  it("stays not checked when the API's rows agree, and says they agree", async () => {
+    const check = await checkDraw(
+      ...(await evidenceWith("lost", row, { ...row })),
+    );
     expect(check.status).toBe("not-checked");
     expect(check.note).toContain(
       "recorded and redrawn rows agree (not recomputed by this page)",
@@ -224,13 +246,20 @@ describe("check 8 (V-19)", () => {
     expect(check.comparisons).toEqual([]);
   });
 
-  it("fails on another multiplier, compared as a bigint", () => {
-    const check = checkDraw("won", row, { index: 2n, multiplierMilli: "1940" });
+  it("fails on another multiplier, compared as a bigint", async () => {
+    const check = await checkDraw(
+      ...(await evidenceWith("won", row, {
+        index: 2n,
+        multiplierMilli: "1940",
+      })),
+    );
     expect(check.status).toBe("mismatch");
     expect(check.comparisons.map(c => c.matches)).toEqual([true, false]);
   });
 
-  it("does not apply to a canceled round: no row was drawn", () => {
-    expect(checkDraw("canceled", row, row).status).toBe("not-applicable");
+  it("does not apply to a canceled round: no row was drawn", async () => {
+    expect(
+      (await checkDraw(...(await evidenceWith("canceled", row, row)))).status,
+    ).toBe("not-applicable");
   });
 });

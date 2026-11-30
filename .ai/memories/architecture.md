@@ -408,9 +408,11 @@ structure below.
   `coin-flip-payout.ts`), keyed on the kernel version (`kernels.ts`, version 1
   only), with SHA-256 from Web Crypto and the raw `keccak256` `signing`
   exports; its tests replay `seed`, `shuffle-draw`, `steps-derive`, `derive`,
-  `round-secret-hash`, and `coin-flip-payout` (no book draw, table
-  commitment, or book payout is computed: OQ-B8; no test replays
-  `weighted-draw`, `book-draw`, or `book-table-commitment`). The
+  `round-secret-hash`, and `coin-flip-payout`, and for a book round the
+  weighted draw (`weighted-draw.ts`, `bookDraw`) and the table's commitment
+  (`table-commitment.ts`, hashed in blocks of 4,096 with a yield and an abort
+  check between them), replaying `weighted-draw`, `book-draw` (its draw half),
+  and `book-table-commitment` (no book payout is computed: OQ-B2, OQ-B11). The
   bundle's path in its source repository never appears here: it lives only in
   the sync's sources file, outside the repository.
 
@@ -526,8 +528,8 @@ structure below.
 - **The verify page** is the kit's (backend TPO, 2026-10-18), specified in
   `specs/verify-page.md` and built, its e2e rows and book rounds (#156)
   included: `apps/verify` (private) holds checks 1 to 7 and a book round's
-  check 8 (shown as a consistency comparison of the API's two rows, not
-  recomputed), the configuration read (with `earlierPins`, V-3b, the one field
+  check 8 (the drawn row and the table's commitments recomputed from
+  `book.table`, OQ-B11), the configuration read (with `earlierPins`, V-3b, the one field
   the Wrapper's validator refuses; only check 3 reads it), the states and their
   view (V-3 to V-14; "What is built" in the spec), its HTML (`index.html`, mount point
   `#verify-root`, entry `src/main.ts`), and a Vite `build` (base `/verify/`,
@@ -557,8 +559,9 @@ structure below.
   round's payout from `game.terms`, `bet`, and its recomputed outcome (a loss
   pays 0) and compares it as V-6's amount text with the body's `payout`
   (OQ-B9; `payoutTermsHash` still taken as signed, not tied to `game.terms`);
-  a book round's draw and payout stay not checked (OQ-B8). All decided by the
-  human 2026-10-29. Since 2026-11-30 check 5 and check 7's seed and each played
+  a book round's payout and won or lost label stay not checked (OQ-B2, OQ-B11,
+  #291). All decided by the human 2026-10-29 (OQ-B11: 2026-11-30). Since
+  2026-11-30 check 5 and check 7's seed and each played
   step's losers (StepsDerive over `game.terms.nodes` and the path of
   `recomputed.steps`, the evidence keeping each step's `node` and full `losers`)
   run for a config round of any shape (`fairness-run.ts`, `compareLosers` in
@@ -601,13 +604,13 @@ structure below.
   `verify-body.ts` refuses a body either one holds for); `verifyRound` hands it to
   `verifyBookRound` (`book-checks.ts`): checks 1, 5 (plain SHA-256), 6 (with
   `entropy.chainId` held to the pin), and 7 (the seed, via `book-fairness.ts`)
-  recomputed, 2 to 4 `not-applicable`, 8 (the draw) not checked (since the
-  2026-11-17 sync the API sends the rows as `book.table`, at most 250,000,
-  which `verify-book.ts` validates and keeps none of; redrawing the row and
-  recomputing `merkleRoot` from them is a later increment,
-  `TODO(verify page, #156)`),
-  and an ended `won`/`lost` one is V-8's
-  `book-draw` reason, never V-6. The verdict's types and the parts both kinds
+  recomputed, 2 to 4 `not-applicable`, 8 (the draw) recomputed from `book.table`
+  (the API sends the rows, at most 250,000, which `verify-book.ts` keeps as
+  text; `checkBookDraw` in `book-fairness.ts` redraws the row from `reveal.seed`
+  and recomputes the table's commitment; no table, check 8 not checked;
+  `multiplierMilli` not a multiple of 10 is a mismatch of the commitment),
+  and an ended `won`/`lost` one is V-8's `book-payout` reason, never V-6
+  (the payout and the won or lost label are not checked, #291). The verdict's types and the parts both kinds
   of round share live in `round-report.ts`.
 - **The wallet-delegated action key** (#220; RFC-006 archived and ADR-012
   accepted on 2026-11-20; S3 merged, S2 and S4 to S7 built by #220's pull

@@ -243,14 +243,14 @@ export const reportView = (p: Parts, report: RoundReport): View => {
               ...details,
             ],
           };
-        case "book-draw":
-          // V-20: an ended book round whose draw was not recomputed; nothing
+        case "book-payout":
+          // V-20: an ended book round whose payout and result were not recomputed; nothing
           // to check again, since the same evidence gives the same answer.
           return {
-            heading: M["bookDraw.heading"],
+            heading: M["bookPayout.heading"],
             icon: "info",
             body: [
-              paragraph(p, [M["bookDraw.text"]]),
+              paragraph(p, [M["bookPayout.text"]]),
               summary(p, report, false, true),
               ...details,
             ],

@@ -7,10 +7,12 @@
 // placeholder that no secret hashes to, so `commitment.roundSecretHash` is
 // `SHA-256(roundSecret)`, and `reveal.seed` is
 // `SHA-256(blockValue || roundSecret)` over the block hash the test's chain
-// gives. The table's fields (`merkleRoot`, `entryCount`, `totalWeight`, and
-// the rows of `table`) and `cost` are made-up values of the right shape: no
-// vector carries them, and the page shows them without checking them (the
-// rows it validates and does not show).
+// gives. The table's commitments (`merkleRoot`, `entryCount`, `totalWeight`)
+// and `cost` are made-up values of the right shape: no vector carries them. The
+// body carries no `table` by default, so check 8 is not checked and those
+// values are only shown (a table of more than 250,000 rows answers so); the
+// rows below are for the tests that set `book.table`, and a body whose table
+// check 8 can recompute is the page-written glue of `fixtures/book-table-body.ts`.
 
 import { snapshotVectors } from "@intraverse/se-client-contracts/testing";
 
@@ -37,6 +39,8 @@ export const BOOK_TABLE = {
     { id: "3", weight: "20000", multiplierMilli: "2000" },
   ],
 } as const;
+
+const { table: _rows, ...commitments } = BOOK_TABLE;
 
 const ENTROPY_CHAIN_ID = 1;
 
@@ -138,7 +142,7 @@ export const bookBody = async (
     reveal: { roundSecret, seed: await sha256(blockValue, roundSecret) },
     actions: [],
     recomputed: { kind: status, steps: [], draw: { ...row } },
-    book: { mode: vector.mode, drawn: { ...row }, ...BOOK_TABLE },
+    book: { mode: vector.mode, drawn: { ...row }, ...commitments },
     checks: [],
   };
 };

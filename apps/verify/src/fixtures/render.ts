@@ -175,15 +175,15 @@ export const POLITE_STATES: readonly Case[] = [
     [],
   ],
   [
-    "book-draw",
+    "book-payout",
     {
       kind: "report",
       report: report(
-        { kind: "not-recomputable", reason: "book-draw" },
+        { kind: "not-recomputable", reason: "book-payout" },
         { evidence: bookEvidence() },
       ),
     },
-    M["bookDraw.heading"],
+    M["bookPayout.heading"],
     [],
   ],
   [
