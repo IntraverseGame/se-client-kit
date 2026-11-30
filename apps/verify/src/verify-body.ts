@@ -9,6 +9,7 @@ import type {
   RandomnessProofEvidence,
   RoundEvidence,
   RoundStatus,
+  SignedActionEvidence,
   StepEvidence,
   TermsNodeEvidence,
 } from "./round-evidence.ts";
@@ -197,6 +198,11 @@ export const parseEvidence = (body: unknown): RoundEvidence | undefined => {
           },
         }),
     ...(createRoundAuth === undefined ? {} : { createRoundAuth }),
+    // `kind` was read from the document's closed list.
+    actions: top.actions as readonly SignedActionEvidence[],
+    ...(top.transcriptHash === undefined
+      ? {}
+      : { transcriptHash: top.transcriptHash }),
     ...(top.book === undefined
       ? {}
       : { book: bookOf(top.book, top.game.packageHash, top) }),

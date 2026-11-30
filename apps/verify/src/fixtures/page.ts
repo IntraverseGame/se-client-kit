@@ -91,6 +91,7 @@ export const evidence = (
   shape: [],
   terms: [{ options: 2, losers: 1, next: [] }],
   steps: [{ node: 0, optionCount: 2, selectedIndex: 1, losers: [0] }],
+  actions: [],
   randomnessProof: {
     source: "ethereum:block",
     blockNumber: 21_000_123n,

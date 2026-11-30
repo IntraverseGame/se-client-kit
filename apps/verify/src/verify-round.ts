@@ -18,7 +18,7 @@ import { type ChainReadDeps, throwIfAborted } from "./chain-read.ts";
 import { type CheckResult, notChecked } from "./check-result.ts";
 import type { VerifyConfig } from "./environment-config.ts";
 import { recomputeFairness } from "./fairness-run.ts";
-import { checkKeyDelegation } from "./key-delegation-check.ts";
+import { laterChecks } from "./later-checks.ts";
 import { isOneStepTwoOptions, type RoundEvidence } from "./round-evidence.ts";
 import {
   ENDED,
@@ -53,6 +53,10 @@ export const verdictOf = (
   // (#290); until then such a round never matches.
   // A won or lost round whose check 5 or 7 did not run (a path too long to
   // derive) has nothing recomputed to match: never "matches" either.
+  // Check 10 (V-23) is "not checked" until its items 5 to 9 are built, so it
+  // does not decide the verdict yet: only a mismatch of it does (the failure
+  // above). A later increment of #292 (owner: the kit) builds items 5 to 9 and
+  // then requires check 10 to match here, as V-8 says.
   const unrun = checks.some(
     c => (c.id === 5 || c.id === 7) && c.status === "not-checked",
   );
@@ -110,19 +114,10 @@ export const verifyRound = async (
     outcome,
   ];
   const ended = ENDED.has(evidence.status);
-  const delegation = evidence.keyDelegation;
-  // Check 9 (V-22) is fixed at the start: it does not wait for the round's end.
+  // Checks 9 and 10 (V-22, V-23) follow, each waiting as its own spec says.
   const checks = [
     ...(ended ? all : all.map(check => waitsForEnd(check))),
-    ...(delegation === undefined
-      ? []
-      : [
-          checkKeyDelegation(
-            delegation,
-            evidence.createRoundAuth?.newRound,
-            ended,
-          ),
-        ]),
+    ...laterChecks(evidence, config, signature.created, ended),
   ];
   return {
     roundId: asked,

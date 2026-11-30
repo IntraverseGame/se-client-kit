@@ -199,6 +199,22 @@ export type KeyDelegationEvidence = {
   readonly acceptedAt: number;
 };
 
+/**
+ * One signed action (`SignedAction`, V-23): the kind it was signed as, its text
+ * and path, the transcript head it was signed over, and its signature. Shown as
+ * text, never markup.
+ */
+export type SignedActionEvidence = {
+  /** From 1. */
+  readonly sequence: number;
+  readonly kind: "action" | "cash_out" | "cancel";
+  readonly action: string;
+  /** Integers 0 to 255. */
+  readonly path: readonly number[];
+  readonly previous: string;
+  readonly signature: string;
+};
+
 /** The round's public evidence, from the verify API's `RoundVerification`. */
 export type RoundEvidence = {
   readonly roundId: string;
@@ -234,6 +250,10 @@ export type RoundEvidence = {
   readonly fairnessProof?: FairnessProofEvidence | undefined;
   readonly createRoundAuth?: CreateRoundAuthEvidence | undefined;
   readonly record?: RecordEvidence | undefined;
+  /** `actions`: the accepted signed actions, in order (check 10, V-23). */
+  readonly actions: readonly SignedActionEvidence[];
+  /** `transcriptHash`: the struct hash of the last signed action. */
+  readonly transcriptHash?: string | undefined;
   /** Set for a book round only: a body that carries `book` (V-18). */
   readonly book?: BookEvidence | undefined;
   /** Set for a config round started with a key delegation only (V-22). */

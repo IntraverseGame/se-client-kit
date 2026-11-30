@@ -94,8 +94,26 @@ export const recordedBlock = (): {
   };
 };
 
+/** The first signed action of a recorded round. */
+const firstAction = (round: Json): Json => {
+  const actions = round["actions"];
+  const action: unknown = Array.isArray(actions) ? actions[0] : undefined;
+  if (!isRecord(action)) throw new Error("recorded round: no signed action");
+  return action;
+};
+
+/** `hex` with the digit at `index` (after `0x`) changed. */
+const flipped = (hex: string, index: number): string =>
+  `${hex.slice(0, 2 + index)}${hex[2 + index] === "0" ? "1" : "0"}${hex.slice(3 + index)}`;
+
 /** What a tamper changes: the check it makes fail. */
-export type RecordedTamper = "loser" | "payout" | "roundSecret";
+export type RecordedTamper =
+  | "loser"
+  | "payout"
+  | "roundSecret"
+  | "actionText"
+  | "actionSignature"
+  | "transcriptHash";
 
 /**
  * The recorded round with one field changed. `loser`: the API's replay names
@@ -103,7 +121,10 @@ export type RecordedTamper = "loser" | "payout" | "roundSecret";
  * outcome differs from the recomputed one. `roundSecret`: another round secret,
  * which does not hash to `roundSecretHash` (check 5) and so gives another seed.
  * `payout`: one base unit more than the recorded payout, which check 7
- * recomputes from Coin Flip's terms, the bet, and the recomputed outcome.
+ * recomputes from Coin Flip's terms, the bet, and the recomputed outcome. The
+ * last three change the signed actions (check 10, V-23): `actionText` another
+ * tile in the signed text, `actionSignature` one hex digit of the signature,
+ * and `transcriptHash` one of its digits.
  */
 export const tamperedRecordedRound = (
   kind: RecordedKind,
@@ -119,6 +140,13 @@ export const tamperedRecordedRound = (
     step["losers"] = step["losers"].map((loser: unknown) =>
       loser === 0 ? 1 : 0,
     );
+  } else if (tamper === "actionText") {
+    firstAction(round)["action"] = "pick row 0 tile 7";
+  } else if (tamper === "actionSignature") {
+    const action = firstAction(round);
+    action["signature"] = flipped(text(action, "signature"), 4);
+  } else if (tamper === "transcriptHash") {
+    round["transcriptHash"] = flipped(text(round, "transcriptHash"), 4);
   } else if (tamper === "payout") {
     const payout = field(round, "payout");
     payout["amount"] = String(BigInt(text(payout, "amount")) + 1n);

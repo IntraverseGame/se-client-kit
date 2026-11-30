@@ -36,6 +36,7 @@ const CHECK = {
   5: "5. Commitment and reveal",
   6: "6. Block N",
   7: "7. Seed and outcome",
+  10: "10. Signed actions",
 } as const;
 
 const KINDS = ["won", "lost"] as const satisfies readonly RecordedKind[];
@@ -85,6 +86,21 @@ test.describe("the verify page, for rounds the backend recorded (VT-5)", () => {
       const summary = page.locator(".vp-summary");
       await expect(summary).toContainText(PAYOUT[kind]);
       await expect(summary).not.toContainText("not checked");
+      // Check 10 (V-23): items 1 to 4 match for the recorded action; items 5
+      // to 9 are not built, so the check is not "matches", the page does not
+      // say the round's key signed the actions, and the verdict is unchanged.
+      const item = page.locator(".vp-check").filter({
+        has: page.getByRole("heading", { level: 3, name: `${CHECK[10]}:` }),
+      });
+      await expect(checkHeading(page, CHECK[10])).toContainText("not checked");
+      const names = item.locator(".vp-comparison__name");
+      await expect(names).toHaveCount(4);
+      await Promise.all(
+        (await names.all()).map(name => expect(name).toContainText("matches")),
+      );
+      await expect(item.getByRole("listitem")).toHaveCount(1);
+      await expect(item).toContainText("signed by the round's key");
+      await expect(item).not.toContainText("action key signed these actions");
       // Check 6 read the recorded block from both endpoints.
       await expect(page.getByText(recordedBlock().hash).first()).toBeVisible();
       expect(
@@ -105,7 +121,10 @@ test.describe("the verify page, for rounds the backend recorded (VT-5)", () => {
       ["loser", 7],
       ["payout", 7],
       ["roundSecret", 5],
-    ] as const satisfies readonly (readonly [RecordedTamper, 5 | 7])[]) {
+      ["actionText", 10],
+      ["actionSignature", 10],
+      ["transcriptHash", 10],
+    ] as const satisfies readonly (readonly [RecordedTamper, 5 | 7 | 10])[]) {
       test(`names check ${String(check)} when a recorded ${kind} round's ${tamper} is tampered`, async ({
         page,
         fakeVerifyApi,

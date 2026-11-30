@@ -44,9 +44,9 @@ const ids = (report: RoundReport): readonly CheckId[] =>
 const check9 = (report: RoundReport) => report.checks.find(c => c.id === 9);
 
 describe("check 9 in a round's run (V-22)", () => {
-  it("runs after checks 1 to 7, and the round matches", async () => {
+  it("runs after checks 1 to 7 (check 10 follows), and the round matches", async () => {
     const report = await run(delegated("canceled"));
-    expect(ids(report)).toEqual([1, 2, 3, 4, 5, 6, 7, 9]);
+    expect(ids(report)).toEqual([1, 2, 3, 4, 5, 6, 7, 9, 10]);
     expect(check9(report)?.status).toBe("matches");
     expect(report.verdict).toEqual({ kind: "matches" });
   });
@@ -55,7 +55,7 @@ describe("check 9 in a round's run (V-22)", () => {
     const snapshot = validSnapshot("coinflip-active-ready-hash");
     snapshot["status"] = "canceled";
     const report = await run(snapshot);
-    expect(ids(report)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(ids(report)).toEqual([1, 2, 3, 4, 5, 6, 7, 10]);
     expect(report.verdict).toEqual({ kind: "matches" });
   });
 
