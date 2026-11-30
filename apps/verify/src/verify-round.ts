@@ -41,24 +41,32 @@ export const verdictOf = (
     // "not ended" (no "check again").
     return { kind: "not-recomputable", reason: evidence.closure };
   }
-  if (!isOneStepTwoOptions(evidence)) {
-    // A-3 (specs/verify-page.md, decided 2026-10-20): a round that is not a
-    // one-step, two-option config round is its own V-8 reason, with no retry.
-    return { kind: "not-recomputable", reason: "unsupported-shape" };
-  }
   if (!isKnownKernel(evidence.kernelVersion)) {
     return { kind: "not-recomputable", reason: "unknown-kernel" };
   }
-  return ENDED.has(evidence.status)
+  if (!ENDED.has(evidence.status)) {
+    return { kind: "not-recomputable", reason: "not-ended" };
+  }
+  // A-3 (specs/verify-page.md): an ended round of another shape than one step
+  // of two options has no recomputed status or payout, so it never "matches".
+  // They wait for the backend's multi-step payout schedule and status rule
+  // (#290); until then such a round never matches.
+  // A won or lost round whose check 5 or 7 did not run (a path too long to
+  // derive) has nothing recomputed to match: never "matches" either.
+  const unrun = checks.some(
+    c => (c.id === 5 || c.id === 7) && c.status === "not-checked",
+  );
+  return isOneStepTwoOptions(evidence) &&
+    (evidence.status === "canceled" || !unrun)
     ? { kind: "matches" }
-    : { kind: "not-recomputable", reason: "not-ended" };
+    : { kind: "not-recomputable", reason: "payout-not-recomputed" };
 };
 
 /**
  * Runs the checks of V-12 that apply to `evidence`, asked for as `asked`.
- * Checks 1 to 4 and 6 do not depend on the kernel version; 5 and 7 run only for
- * a one-step, two-option round of a kernel version the page implements that has
- * ended, and are otherwise shown as not checked, with the reason. When `signal`
+ * Checks 1 to 4 and 6 do not depend on the kernel version; 5 and 7 run for a
+ * config round of a kernel version the page implements that has ended, of any
+ * shape, and are otherwise shown as not checked, with the reason. When `signal`
  * aborts, the chain requests in flight end and the run rejects with an
  * `AbortError`: an aborted run has no report, not a failed check.
  */
@@ -83,9 +91,7 @@ export const verifyRound = async (
   const signature = checkSignature(evidence, config);
   const block = await checkBlock(deps, config, evidence, signal);
   const runnable =
-    isOneStepTwoOptions(evidence) &&
-    isKnownKernel(evidence.kernelVersion) &&
-    ENDED.has(evidence.status);
+    isKnownKernel(evidence.kernelVersion) && ENDED.has(evidence.status);
   const [commitments, outcome] = runnable
     ? await recomputeFairness(evidence, block.agreed)
     : [

@@ -17,23 +17,32 @@ until the answer validates against that document.
 ## What it checks at launch, by game shape
 
 The page recomputes every check end to end only for a round of one step with two
-options, such as Coin Flip. It does not claim more for any other shape; public
-text about the page says the same. The table lists the checks the page performs
-for each shape; whether each one matches depends on the round's evidence and
-outcome (for example, an invalid signature makes check 3 report a mismatch, for
-a Cash or Crash round as for any other).
+options, such as Coin Flip. It does not claim more for any other shape, and a
+round of another shape never reads "matches"; public text about the page says
+the same. The table lists the checks the page performs for each shape; whether
+each one matches depends on the round's evidence and outcome (for example, an
+invalid signature makes check 3 report a mismatch, for a Cash or Crash round as
+for any other).
 
-| Game shape                        | Checks performed    | Shown as "not checked"                                                                                                                       |
-| --------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| One step, two options (Coin Flip) | checks 1 to 7       | none for a round that carries its evidence, except check 9 when its wallet notice is newer than the page's copy                              |
-| Another shape (Cash or Crash)     | checks 1 to 4 and 6 | check 5 (commitment and reveal), check 7 (seed and outcome)                                                                                  |
-| Book round                        | checks 1 and 5 to 7 | check 8 (the draw), except a canceled round, for which it does not apply (no row was drawn); the table's rows are validated and not yet used |
+| Game shape                        | Checks performed                                                                                           | Shown as "not checked"                                                                                                                       |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| One step, two options (Coin Flip) | checks 1 to 7                                                                                              | none for a round that carries its evidence, except check 9 when its wallet notice is newer than the page's copy                              |
+| Another shape (Cash or Crash)     | checks 1 to 4 and 6; check 5 (commitment and reveal); check 7's seed and each played step's losing options | check 7's payout and won, lost, or cashed-out status (#290); that the played steps and options are the player's own (#292)                   |
+| Book round                        | checks 1 and 5 to 7                                                                                        | check 8 (the draw), except a canceled round, for which it does not apply (no row was drawn); the table's rows are validated and not yet used |
+
+For another shape the page recomputes each played step's losing options from the
+seed and the game's terms, and compares them with the verify API's replay of the
+round; which steps were played, and which option the player took in each, is
+that replay's own, not checked against the signed actions (#292). Its payout and
+status are the verify API's and are shown as such, so the round is "not
+recomputable", never "matches".
 
 Checks 2 to 4 do not apply to a book round (it has no signed creation
 authorization and no ready evidence). Check 9 (the wallet link) appears for a
 config round whose player linked a wallet, and never for a book round. Open
-follow-ups: the draw of a book round (#156, increment marked in the spec), and
-the commitment, reveal, seed, and outcome of the shapes beyond Coin Flip.
+follow-ups: the draw of a book round (#156, increment marked in the spec), the
+payout and status of the shapes beyond Coin Flip (#290, the backend's
+publication), and the signed actions behind the played path (#292).
 
 ## What it recomputes
 
@@ -58,25 +67,35 @@ checked):
   1; the page then shows a "chain check not independent (development)" indicator
   beside the check.
 
-And, for a round of one step with two options, under kernelVersion 1:
+And, for a round of any shape, under kernelVersion 1:
 
 - **Commitment and reveal.** `roundSecretHash` is the SHA-256 of the revealed
   round secret's 32 bytes, and `seedHash` is the SHA-256 of the revealed seed's
   32 bytes.
-- **Seed and outcome.** The seed is the SHA-256 of block N's 32-byte hash
+- **Seed and losing options.** The seed is the SHA-256 of block N's 32-byte hash
   followed by the round secret's 32 bytes, and it must equal the revealed seed.
-  The losing side is StepsDerive's single loser of one step with two options,
-  drawn with Keccak-256 from the seed; it must equal the round's losing index,
-  and the player's pick against it must give the round's status (`won` or
-  `lost`). For `won` and `lost`, the payout follows from that outcome: 0 for a
-  loss, and for a win the payout the kernel gives from the game's terms (its
-  house edge and multiplier cap) and the bet, computed in whole base units; it
-  must equal the round's payout. A `canceled` round's seed and losing side are
-  recomputed and shown, with no status to compare; a `canceled` round that
-  carries neither reveal shows these two checks as "not checked".
+  Each step the round played has its losing options drawn from the seed with
+  Keccak-256 (StepsDerive), over the number of options and losers of the game's
+  terms for that step; they must equal the ones the verification service's
+  replay of the round lists. A step's node and which option the player took are
+  that replay's own: the page does not check them against the signed actions
+  (#292). A `canceled` round's seed and losing options are recomputed and shown;
+  a `canceled` round that carries neither reveal shows these two checks as "not
+  checked".
 
-A round of another shape, a book round aside, is reported as not recomputable:
-the page shows the first list of checks and runs neither derivation.
+And, for a round of one step with two options only:
+
+- **Outcome and payout.** The player's pick against the losing option must give
+  the round's status (`won` or `lost`). For `won` and `lost`, the payout follows
+  from that outcome: 0 for a loss, and for a win the payout the kernel gives
+  from the game's terms (its house edge and multiplier cap) and the bet,
+  computed in whole base units; it must equal the round's payout.
+
+A round of another shape, a book round aside, is reported as not recomputable
+once it has ended and no check failed: "This round's payout and status were not
+recomputed". The page shows the checks above, says its payout and its won, lost,
+or cashed-out status are not recomputed (#290), and shows the result and the
+payout labelled as the verification service's.
 
 A book round, whose outcome is a row drawn from a mode's table, has the same
 numbering with different checks. The page compares the round id with the one you

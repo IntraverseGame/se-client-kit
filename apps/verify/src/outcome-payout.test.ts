@@ -4,34 +4,23 @@
 
 import { describe, expect, it } from "vitest";
 
+import type { KernelCheck } from "./fairness-checks.ts";
 import {
+  BLOCK_VALUE,
+  LOSING,
+  ROUND_SECRET,
+  SEED,
+} from "./fixtures/reference-reveals.ts";
+import {
+  type CoinFlipEvidence,
   checkSeedAndOutcome,
-  type KernelCheck,
   type OutcomeEvidence,
-} from "./fairness-checks.ts";
-import { expectedSteps, field, vectorsOf } from "./fixtures/kernel-vectors.ts";
-import type { Hash32 } from "./hex.ts";
+} from "./seed-outcome-check.ts";
 
-const vector = (set: string, id: string) => {
-  const found = vectorsOf(set).find(v => v.id === `kernel/public/v1/${id}`);
-  if (found === undefined) throw new TypeError(`no vector ${id}`);
-  return found;
-};
-
-const hash = (hex: string): Hash32 => `0x${hex}`;
-const reference = vector("seed", "seed/reference");
-const chain = vector("derive", "derive/deepest-chain-25");
-const LOSING = expectedSteps(chain)[0]?.losers[0] ?? -1;
-
-const WON: OutcomeEvidence = {
-  blockValue: hash(field(reference.input, "blockValue", reference.id)),
-  roundSecret: hash(field(reference.input, "secret", reference.id)),
-  seed: hash(field(reference.expected, "seed", reference.id)),
-  status: "won",
+// Coin Flip's terms and a 1.00 EUR bet: 1.94 EUR (`coin-flip-payout/b1000000`
+// at another bet; floor(100 * 1940 / 1000) = 194).
+const COIN: CoinFlipEvidence = {
   selectedIndex: 1 - LOSING,
-  losingIndex: LOSING,
-  // Coin Flip's terms and a 1.00 EUR bet: 1.94 EUR (`coin-flip-payout/b1000000`
-  // at another bet; floor(100 * 1940 / 1000) = 194).
   bet: { value: 100n, decimals: 2, currency: "EUR" },
   payoutTerms: {
     houseEdgeWad: "30000000000000000",
@@ -39,6 +28,21 @@ const WON: OutcomeEvidence = {
   },
   payout: "1.94 EUR",
 };
+
+const WON: OutcomeEvidence = {
+  blockValue: BLOCK_VALUE,
+  roundSecret: ROUND_SECRET,
+  seed: SEED,
+  status: "won",
+  steps: [{ n: 2, k: 1, losers: [LOSING] }],
+  coinFlip: COIN,
+};
+
+/** `WON` with changes to what only a one-step, two-option round has. */
+const withCoin = (
+  change: Partial<CoinFlipEvidence>,
+  over: Partial<OutcomeEvidence> = {},
+): OutcomeEvidence => ({ ...WON, ...over, coinFlip: { ...COIN, ...change } });
 
 const payoutOf = (check: KernelCheck) =>
   check.kind === "recomputed"
@@ -61,21 +65,28 @@ describe("check 7's payout", () => {
   });
 
   it("compares amounts, not digits: 1.940 is 1.94", async () => {
-    const check = await checkSeedAndOutcome(1, {
-      ...WON,
-      bet: { value: 1000n, decimals: 3, currency: "EUR" },
-    });
+    const check = await checkSeedAndOutcome(
+      1,
+      withCoin({ bet: { value: 1000n, decimals: 3, currency: "EUR" } }),
+    );
     expect(payoutOf(check)?.matches).toBe(true);
   });
 
   it("pays 0 on a lost round, whatever the terms", async () => {
-    const check = await checkSeedAndOutcome(1, {
-      ...WON,
-      status: "lost",
-      selectedIndex: LOSING,
-      payoutTerms: { houseEdgeWad: "1".repeat(100), maxMultiplierMilli: 1 },
-      payout: "0 EUR",
-    });
+    const check = await checkSeedAndOutcome(
+      1,
+      withCoin(
+        {
+          selectedIndex: LOSING,
+          payoutTerms: {
+            houseEdgeWad: "1".repeat(100),
+            maxMultiplierMilli: 1,
+          },
+          payout: "0 EUR",
+        },
+        { status: "lost" },
+      ),
+    );
     expect(check).toMatchObject({ kind: "recomputed", matches: true });
   });
 
@@ -95,7 +106,7 @@ describe("check 7's payout", () => {
       },
     ],
   ])("fails the payout with %s", async (_, change) => {
-    const check = await checkSeedAndOutcome(1, { ...WON, ...change });
+    const check = await checkSeedAndOutcome(1, withCoin(change));
     expect(check).toMatchObject({ kind: "recomputed", matches: false });
     expect(payoutOf(check)?.matches).toBe(false);
   });
@@ -131,7 +142,7 @@ describe("check 7's payout", () => {
       "payout-too-large",
     ],
   ])("refuses %s", async (_, change, name, error) => {
-    expect(await checkSeedAndOutcome(1, { ...WON, ...change })).toEqual({
+    expect(await checkSeedAndOutcome(1, withCoin(change))).toEqual({
       kind: "refused",
       name,
       error,
@@ -139,8 +150,11 @@ describe("check 7's payout", () => {
   });
 
   it("compares no payout for a canceled round", async () => {
-    const { selectedIndex: _pick, losingIndex: _losing, ...rest } = WON;
-    const check = await checkSeedAndOutcome(1, { ...rest, status: "canceled" });
+    const check = await checkSeedAndOutcome(1, {
+      ...WON,
+      status: "canceled",
+      coinFlip: { ...COIN, selectedIndex: undefined },
+    });
     expect(payoutOf(check)).toBeUndefined();
   });
 });

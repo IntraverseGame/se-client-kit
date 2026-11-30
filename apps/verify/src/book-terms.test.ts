@@ -114,7 +114,7 @@ describe("`game.terms`, absent exactly when the body has `book`", () => {
     ).toBeUndefined();
   });
 
-  it("takes a book round without terms to its own report, not the unsupported shape", async () => {
+  it("takes a book round without terms to its own report, not a config round's shape handling", async () => {
     const report = await run(await bookBody());
     expect(report.verdict).toEqual({
       kind: "not-recomputable",

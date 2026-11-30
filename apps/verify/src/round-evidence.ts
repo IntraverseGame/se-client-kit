@@ -58,11 +58,17 @@ export type TermsNodeEvidence = {
   readonly next: readonly number[];
 };
 
-/** One step the round played: the node's options, the pick, and the loser. */
+/**
+ * One step the round played, from `recomputed.steps` (the API's replay): its
+ * node, the node's option count, the pick, and the losers the replay names.
+ */
 export type StepEvidence = {
+  /** The node's index in `game.terms.nodes`. */
+  readonly node: number;
   readonly optionCount: number;
   readonly selectedIndex?: number | undefined;
-  readonly losingIndex?: number | undefined;
+  /** The step's losing options as the replay lists them (`k` of them). */
+  readonly losers: readonly number[];
 };
 
 export type PayoutEvidence = {
@@ -222,10 +228,11 @@ export type RoundEvidence = {
 };
 
 /**
- * A one-step, two-option config round with one loser: the only shape this page
- * recomputes (A-3, specs/verify-page.md). It reads the game's payout terms (one
- * last node of two options of which one loses) and the config shape (empty, or
- * the two options); no game is named.
+ * A one-step, two-option config round with one loser, the shape whose status
+ * and payout the page recomputes (A-3, specs/verify-page.md); any other shape
+ * has only its seed and per-step losers recomputed (check 7, #290). It reads
+ * the game's payout terms (one last node of two options of which one loses) and
+ * the config shape (empty, or the two options); no game is named.
  */
 export const isOneStepTwoOptions = (evidence: RoundEvidence): boolean => {
   const [node] = evidence.terms;

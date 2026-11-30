@@ -55,9 +55,10 @@ export const MESSAGES = {
   "unknownKernel.text":
     "This page cannot recompute rounds of this kernel version. Nothing was derived for it. Kernel version:",
 
-  "unsupportedShape.heading": "This round cannot be recomputed",
-  "unsupportedShape.text":
-    "This page recomputes rounds of one step with two options only. The checks below are what could be checked.",
+  "payoutNotRecomputed.heading":
+    "This round's payout and status were not recomputed",
+  "payoutNotRecomputed.text":
+    "The checks below are what this page recomputed. It did not recompute the payout or the won, lost, or cashed-out status for this round, and which steps and options the player took is the verify API's own replay, not checked against the signed actions. The result and the payout below are the verify API's, so the result is not established.",
 
   "bookDraw.heading": "This round's draw was not recomputed",
   "bookDraw.text":

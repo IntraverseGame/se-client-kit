@@ -34,7 +34,7 @@ describe("a round found", () => {
     expect(evidence.shape).toEqual([]);
     expect(evidence.terms).toEqual([{ options: 2, losers: 1, next: [] }]);
     expect(evidence.steps).toEqual([
-      { optionCount: 2, selectedIndex: 1, losingIndex: 0 },
+      { node: 0, optionCount: 2, selectedIndex: 1, losers: [0] },
     ]);
     expect(evidence.randomnessProof?.source).toBe("ethereum:block");
     expect(evidence.randomnessProof?.roundSecret).toBe(`0x${"44".repeat(32)}`);
@@ -127,14 +127,17 @@ describe("a round found", () => {
     ).toBeUndefined();
   });
 
-  it("gives no losing index when the replay names none or several", () => {
-    const none = withField("recomputed.steps", [
-      { node: 0, option: 1, losers: [], survived: true },
-    ]);
-    expect(evidenceOf(none).steps).toEqual([
-      { optionCount: 2, selectedIndex: 1 },
-    ]);
-  });
+  it.each([[[]], [[0, 1]]])(
+    "keeps the replay's node, pick, and every loser: %j",
+    losers => {
+      const replayed = withField("recomputed.steps", [
+        { node: 0, option: 1, losers, survived: true },
+      ]);
+      expect(evidenceOf(replayed).steps).toEqual([
+        { node: 0, optionCount: 2, selectedIndex: 1, losers },
+      ]);
+    },
+  );
 
   it("refuses a verdict field the document does not define (V-10, closed since S7)", () => {
     expect(parseEvidence({ ...body(), verified: true })).toBeUndefined();

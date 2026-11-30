@@ -270,13 +270,13 @@ export const reportView = (p: Parts, report: RoundReport): View => {
             ],
           };
         default:
-          // "unsupported-shape"
+          // "payout-not-recomputed": V-8, #290; nothing to check again.
           return {
-            heading: M["unsupportedShape.heading"],
+            heading: M["payoutNotRecomputed.heading"],
             icon: "info",
             body: [
-              paragraph(p, [M["unsupportedShape.text"]]),
-              summary(p, report, false),
+              paragraph(p, [M["payoutNotRecomputed.text"]]),
+              summary(p, report, false, true),
               ...details,
             ],
           };

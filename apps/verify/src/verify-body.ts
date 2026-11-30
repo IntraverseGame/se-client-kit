@@ -54,8 +54,9 @@ const CLOSE_REASONS: ReadonlySet<string> = new Set<
 >(["expired"]);
 
 /**
- * The steps the replay played, each with its node's option count: a step whose
- * node the terms do not have is a malformed body.
+ * The steps the replay played, each with its node, the node's option count, the
+ * pick, and the replay's losers: a step whose node the terms do not have is a
+ * malformed body.
  */
 const playedSteps = (
   terms: readonly TermsNodeEvidence[],
@@ -66,11 +67,10 @@ const playedSteps = (
     const node = terms[step.node];
     if (node === undefined) return Bad;
     out.push({
+      node: step.node,
       optionCount: node.options,
       selectedIndex: step.option,
-      ...(step.losers.length === 1 && step.losers[0] !== undefined
-        ? { losingIndex: step.losers[0] }
-        : {}),
+      losers: step.losers,
     });
   }
   return out;

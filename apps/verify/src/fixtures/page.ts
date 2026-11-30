@@ -90,7 +90,7 @@ export const evidence = (
   payout: { formatted: "€1.94", value: 194n, unit: "EUR" },
   shape: [],
   terms: [{ options: 2, losers: 1, next: [] }],
-  steps: [{ optionCount: 2, selectedIndex: 1, losingIndex: 0 }],
+  steps: [{ node: 0, optionCount: 2, selectedIndex: 1, losers: [0] }],
   randomnessProof: {
     source: "ethereum:block",
     blockNumber: 21_000_123n,
