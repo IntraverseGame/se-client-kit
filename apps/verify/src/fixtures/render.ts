@@ -156,6 +156,18 @@ export const POLITE_STATES: readonly Case[] = [
     [],
   ],
   [
+    "actions-not-checked",
+    {
+      kind: "report",
+      report: report({
+        kind: "not-recomputable",
+        reason: "actions-not-checked",
+      }),
+    },
+    M["actionsNotChecked.heading"],
+    [],
+  ],
+  [
     "payout-not-recomputed",
     {
       kind: "report",

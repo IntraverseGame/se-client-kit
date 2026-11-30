@@ -157,6 +157,27 @@ export const signedActionSignature = (name: string): string =>
   textOf(fieldOf(signedAction(name), "signature", name), "hex", name);
 
 /**
+ * The signed cancel of the `signed-action/` vector `name`: the transcript head
+ * it was signed over (`previous`), its signature, and its struct hash (the head
+ * after it).
+ */
+export const signedCancel = (
+  name: string,
+): {
+  readonly previous: string;
+  readonly signature: string;
+  readonly structHash: string;
+} => {
+  const file = signedAction(name);
+  const message = fieldOf(fieldOf(file, "eip712", name), "message", name);
+  return {
+    previous: textOf(message, "previous", name),
+    signature: textOf(fieldOf(file, "signature", name), "hex", name),
+    structHash: textOf(file, "structHash", name),
+  };
+};
+
+/**
  * The public test key the `signed-action/` vector `name` was signed with, and
  * its address. Public by design and test-only: it holds nothing. Read at run
  * time only; never copy it into a file.

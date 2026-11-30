@@ -215,7 +215,8 @@ body {
   white-space: pre-wrap;
 }
 
-.vp-actions {
+.vp-actions,
+.vp-played {
   margin: 0 0 0.5rem;
   padding-left: 2rem;
   overflow-wrap: anywhere;

@@ -16,6 +16,7 @@ import {
   serveEnvironmentConfig,
 } from "./harness/environment-config.ts";
 import { WRAPPER_ORIGIN } from "./harness/origins.ts";
+import { noActionRound } from "./harness/verify-actions-rounds.ts";
 import {
   expect,
   test,
@@ -68,6 +69,11 @@ test.describe("the verify page's accessibility (VT-7)", () => {
       ["a round not ended", "This round has not ended yet", notEndedRound],
       ["a voided round", "This round was voided", voidedRound],
       ["a refused round", "This round was refused", refusedRound],
+      [
+        "a round with no signed action",
+        "This round's signed actions were not checked",
+        noActionRound,
+      ],
       [
         "a round of an unknown kernel",
         "This round cannot be recomputed",

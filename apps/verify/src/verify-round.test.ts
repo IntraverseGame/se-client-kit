@@ -38,7 +38,7 @@ const unverified = (id: CheckId): CheckResult => ({
   ...ok(id),
   status: "unverified",
 });
-const ALL: readonly CheckId[] = [1, 2, 3, 4, 5, 6, 7];
+const ALL: readonly CheckId[] = [1, 2, 3, 4, 5, 6, 7, 10];
 const checksWith = (
   change: Partial<Record<CheckId, CheckResult>>,
 ): CheckResult[] => ALL.map(id => change[id] ?? ok(id));
@@ -145,7 +145,7 @@ describe("verifyRound", () => {
   it("runs checks 1 to 7 and 10, in order, for the asked id", async () => {
     const report = await run(round("canceled"));
     expect(report.roundId).toBe(ROUND_ID);
-    expect(report.checks.map(c => c.id)).toEqual([...ALL, 10]);
+    expect(report.checks.map(c => c.id)).toEqual(ALL);
   });
 
   it("shows checks 5 and 7 as not checked for a canceled round without reveals", async () => {
@@ -153,7 +153,8 @@ describe("verifyRound", () => {
     expect(statusOf(report, 5)).toBe("not-checked");
     expect(statusOf(report, 7)).toBe("not-checked");
     expect(report.checks.find(c => c.id === 5)?.note).toMatch(/canceled/u);
-    // The round still reaches V-6 on the checks that apply.
+    // The round still reaches V-6: check 10 matches over its signed cancel.
+    expect(statusOf(report, 10)).toBe("matches");
     expect(report.verdict).toEqual({ kind: "matches" });
   });
 

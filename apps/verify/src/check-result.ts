@@ -73,6 +73,17 @@ export type ActionsShown = {
   readonly rows: readonly ActionRowShown[];
   /** The items the page did not check, each with why (V-13). */
   readonly unchecked: readonly string[];
+  /**
+   * The path the signed actions played, when items 5 to 7 matched: at most
+   * `MAX_DISPLAYED_ACTIONS` steps, the first ones, of `playedTotal`.
+   */
+  readonly played?: readonly {
+    readonly node: number;
+    readonly option: number;
+  }[];
+  readonly playedTotal?: number;
+  /** What the actions end with, when the losers it uses were derived. */
+  readonly end?: string;
 };
 
 export type CheckResult = {
@@ -93,6 +104,11 @@ export type CheckResult = {
   readonly delegation?: DelegationShown | undefined;
   /** Check 10 only: the signed actions, as the page shows them (V-23). */
   readonly actions?: ActionsShown | undefined;
+  /**
+   * Check 7 only: the losers it derived for each played step, which check 10
+   * reads to say what the actions end with (V-23).
+   */
+  readonly losers?: readonly (readonly number[])[] | undefined;
 };
 
 export const CHECK_TITLES: Readonly<Record<CheckId, string>> = {
@@ -125,7 +141,7 @@ export const settled = (
   comparisons: readonly Comparison[],
   extra: Pick<
     CheckResult,
-    "note" | "details" | "degraded" | "delegation" | "actions"
+    "note" | "details" | "degraded" | "delegation" | "actions" | "losers"
   > = {},
 ): CheckResult => ({
   id,

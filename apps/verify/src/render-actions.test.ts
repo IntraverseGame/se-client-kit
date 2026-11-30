@@ -20,9 +20,9 @@ import {
 import { MESSAGES as M } from "./messages.ts";
 import {
   checkSignedActions,
-  MAX_ACTIONS,
   MAX_DISPLAYED_ACTIONS,
 } from "./signed-actions-check.ts";
+import { MAX_ACTIONS } from "./signed-path.ts";
 
 const check10 = (round: SignedRound, evidence = round.evidence): CheckResult =>
   checkSignedActions(evidence, round.pins, round.created, true);
@@ -68,7 +68,7 @@ const filler = (count: number, base: SignedRound) =>
 describe("check 10's display", () => {
   it("shows the statement and the key in full only when the check matches", () => {
     const round = ephemeralRound(3);
-    const { item } = shown({ ...check10(round), status: "matches" });
+    const { item } = shown(check10(round));
     expect(item.querySelector("h3")?.textContent).toContain(
       `10. Signed actions: ${M["check.matches"]}`,
     );
@@ -83,31 +83,84 @@ describe("check 10's display", () => {
     expect(item.textContent).toContain(M["actions.signedByKey"]);
   });
 
-  it("items 1 to 4 matching with items 5 to 9 unbuilt: not checked, no statement, items listed", () => {
+  it("items 1 to 7 and 9 matching: the statement, the path played, item 8 and the list's completeness not checked", () => {
     const { item, ui } = shown(check10(worked));
     expect(item.querySelector("h3")?.textContent).toContain(
-      `10. Signed actions: ${M["check.notChecked"]}`,
+      `10. Signed actions: ${M["check.matches"]}`,
     );
-    expect(item.textContent).not.toContain(STATEMENT);
+    expect(item.textContent).toContain(STATEMENT);
     const names = [...item.querySelectorAll(".vp-comparison__name")];
-    expect(names).toHaveLength(4);
+    expect(names).toHaveLength(8);
     expect(names.every(n => n.textContent.endsWith(M["check.matches"]))).toBe(
       true,
     );
-    for (const key of [
-      "actions.item5",
-      "actions.item6",
-      "actions.item7",
-      "actions.item9",
-    ] as const) {
-      expect(item.textContent).toContain(`${M[key]}: ${M["actions.notBuilt"]}`);
-    }
+    // The path the signed actions played, node and option of each step.
+    const played = [...item.querySelectorAll("ol.vp-played > li")];
+    expect(played.map(li => li.textContent)).toEqual([
+      "node 0, option 2",
+      "node 1, option 2",
+      "node 2, option 2",
+    ]);
+    // Item 8 is not built: listed as not checked, never a comparison.
     expect(item.textContent).toContain(
       `${M["actions.item8"]}: ${M["actions.item8Reason"]}`,
     );
     expect(item.textContent).toContain(M["actions.completeness"]);
-    // The round's own verdict is unchanged by the unbuilt items.
+    expect(item.textContent).not.toContain(M["actions.needsItems"]);
+    // The end of the actions, as information only.
+    expect(item.textContent).toContain(`${M["actions.endCashOut"]} 3`);
+    expect(item.textContent).toContain(M["actions.endNote"]);
     expect(ui.heading()).toBe(M["matches.heading"]);
+  });
+
+  it("an action outside the grammar: not checked, no statement, items 5 to 9 say why, rows shown", () => {
+    const outside = vectorRounds().find(
+      r => r.name === "unchecked-cap",
+    ) as SignedRound;
+    const { item } = shown(check10(outside));
+    expect(item.querySelector("h3")?.textContent).toContain(
+      `10. Signed actions: ${M["check.notChecked"]}`,
+    );
+    expect(item.textContent).not.toContain(STATEMENT);
+    expect(item.textContent).toContain(
+      `${M["actions.item5"]}: ${M["actions.outsideGrammar"]} (action 1)`,
+    );
+    for (const key of [
+      "actions.item6",
+      "actions.item7",
+      "actions.item9",
+    ] as const) {
+      expect(item.textContent).toContain(
+        `${M[key]}: ${M["actions.needsItems"]}`,
+      );
+    }
+    expect(item.querySelector("ol.vp-played")).toBeNull();
+    expect(rowsOf(item)).toHaveLength(1);
+    expect(rowsOf(item)[0]?.textContent).toContain("spin");
+  });
+
+  it("a body with no replay: item 9 is not checked, the check is not checked, no statement", () => {
+    const { item } = shown(
+      check10(worked, { ...worked.evidence, hasReplay: false }),
+    );
+    expect(item.querySelector("h3")?.textContent).toContain(
+      `10. Signed actions: ${M["check.notChecked"]}`,
+    );
+    expect(item.textContent).not.toContain(STATEMENT);
+    expect(item.textContent).toContain(
+      `${M["actions.item9"]}: ${M["actions.noReplay"]}`,
+    );
+    // The path itself was read from the signed actions.
+    expect(item.querySelectorAll("ol.vp-played > li")).toHaveLength(3);
+  });
+
+  it("the signed path is capped at 100 steps, with the rest counted", () => {
+    const round = ephemeralRound(130);
+    const { item } = shown(check10(round));
+    expect(item.querySelectorAll("ol.vp-played > li")).toHaveLength(
+      MAX_DISPLAYED_ACTIONS,
+    );
+    expect(item.textContent).toContain(`${M["actions.omittedSteps"]} 30`);
   });
 
   it("a mismatch shows the failing comparison and its two values, and no statement", () => {

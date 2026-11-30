@@ -233,7 +233,11 @@ describe("staging's shape: an evm source beside a solana one", () => {
       [...new Set(e.asked.map(call => call.split(" ")[0]))].toSorted(),
     ).toEqual(ANVIL_URLS);
     expect(statusOf(report, 6)).toBe("matches");
-    expect(report.verdict).toEqual({ kind: "matches" });
+    // The round carries no signed action (V-23): not V-6, whatever the chain says.
+    expect(report.verdict).toEqual({
+      kind: "not-recomputable",
+      reason: "actions-not-checked",
+    });
   });
 
   it("reads a round on solana from its own endpoints, with the Solana calls only", async () => {

@@ -13,14 +13,16 @@ import { checkSignedActions } from "./signed-actions-check.ts";
 
 /**
  * Checks 9 (when the round carries a delegation) and 10, in that order.
- * `created` is check 3's recomputed value. Check 9 is fixed at the start and
- * does not wait for the round's end; check 10 waits itself (V-23).
+ * `created` is check 3's recomputed value; `losers` are check 7's derived
+ * losers, which check 10 reads. Check 9 is fixed at the start and does not wait
+ * for the round's end; check 10 waits itself (V-23).
  */
 export const laterChecks = (
   evidence: RoundEvidence,
   config: VerifyConfig,
   created: Bytes32 | undefined,
   ended: boolean,
+  losers?: readonly (readonly number[])[],
 ): readonly CheckResult[] => {
   const auth = evidence.createRoundAuth;
   const { keyDelegation } = evidence;
@@ -30,6 +32,6 @@ export const laterChecks = (
     ...(keyDelegation === undefined
       ? []
       : [checkKeyDelegation(keyDelegation, auth?.newRound, ended)]),
-    checkSignedActions(evidence, pins, created, ended),
+    checkSignedActions(evidence, pins, created, ended, losers),
   ];
 };

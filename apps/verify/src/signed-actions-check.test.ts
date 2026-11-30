@@ -1,7 +1,8 @@
-// Check 10, items 1 to 4 (V-23, VT-17): the vendored signing vectors replay,
-// and every failure of an item is a mismatch naming the action. The signatures
-// are the vectors' own; lists the vectors do not provide are in
-// `signed-actions-limits.test.ts`, signed by an ephemeral key.
+// Check 10 (V-23, VT-17): the vendored signing vectors replay, and every
+// failure of an item is a mismatch naming the action. The signatures are the
+// vectors' own; lists the vectors do not provide are in
+// `signed-actions-limits.test.ts`, signed by an ephemeral key. Items 5 to 7 and
+// 9 are in `signed-path.test.ts`.
 
 import { createSigner } from "@intraverse/se-client-signing";
 import { describe, expect, it } from "vitest";
@@ -38,18 +39,32 @@ const SIGNATURE = signatureOf(worked, 0);
 const keyOf = (round: SignedRound): string | undefined =>
   round.evidence.createRoundAuth?.newRound.actionKey.toLowerCase();
 
-describe("check 10, items 1 to 4, over the vendored vectors", () => {
-  it.each([worked, ...withList].map(r => [r.name, r] as const))(
-    "%s: every item matches, and the check is not yet 'matches' (items 5 to 9)",
-    (_name, round) => {
-      const result = run(round);
-      expect(failed(result)).toEqual([]);
-      expect(result.comparisons).toHaveLength(4);
-      expect(result.status).toBe("not-checked");
-      expect(result.actions?.rows.map(r => r.signedBy)).not.toContain("other");
-      expect(result.actions?.total).toBe(round.evidence.actions.length);
-    },
-  );
+describe("check 10 over the vendored vectors", () => {
+  it.each(
+    [worked, ...withList]
+      .filter(r => r.name !== "unchecked-cap")
+      .map(r => [r.name, r] as const),
+  )("%s: every item matches, and the check matches", (_name, round) => {
+    const result = run(round);
+    expect(failed(result)).toEqual([]);
+    // Items 1 to 4, then items 5, 6, 7, and 9 (item 8 is never a comparison).
+    expect(result.comparisons).toHaveLength(8);
+    expect(result.status).toBe("matches");
+    expect(result.actions?.rows.map(r => r.signedBy)).not.toContain("other");
+    expect(result.actions?.total).toBe(round.evidence.actions.length);
+  });
+
+  it("the unchecked vector's text (spin) is outside the grammar: items 5 to 9 not checked, never a mismatch", () => {
+    const outside = withList.find(
+      r => r.name === "unchecked-cap",
+    ) as SignedRound;
+    const result = run(outside);
+    expect(failed(result)).toEqual([]);
+    // Items 1 to 4 ran and match; items 5 to 9 did not.
+    expect(result.comparisons).toHaveLength(4);
+    expect(result.status).toBe("not-checked");
+    expect(result.actions?.rows.map(r => r.signedBy)).toEqual(["key"]);
+  });
 
   it("recomputes the struct hashes the vectors record", () => {
     const [, chain, , transcript] = run(worked).comparisons;

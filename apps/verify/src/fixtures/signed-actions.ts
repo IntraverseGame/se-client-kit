@@ -1,9 +1,7 @@
-// Test-only: signed-action lists for check 10 (V-23). The vendored signing
-// vectors give the worked round's actions and nine `closes` rounds, each with
-// the round's `newRound`, `created`, `seedHash`, and `ready` (T_0), as evidence
-// the check takes. A list the vectors do not provide is signed here with an
-// ephemeral `createSigner` key made in the test: no key is written into a file
-// (OQ-SA15), and the vendored test key is never read.
+// Test-only: signed-action lists for check 10 (V-23): the vendored signing
+// vectors' worked round and nine `closes` rounds as the evidence the check takes,
+// and lists signed here with an ephemeral `createSigner` key (OQ-SA15: no key is
+// written into a file, and the vendored test key is never read).
 
 import { signingVectors } from "@intraverse/se-client-contracts/testing";
 import {
@@ -24,6 +22,7 @@ import type {
   SignedActionEvidence,
 } from "../round-evidence.ts";
 import { evidence } from "./page.ts";
+import { playedBy } from "./signed-lists.ts";
 
 type VectorAction = {
   readonly kind: "Action" | "CashOut" | "Cancel";
@@ -138,6 +137,7 @@ const roundOf = (
     },
     fairnessProof: { seedHash, readyHash: ready },
     actions: actions.map(a => actionOf(a)),
+    ...playedBy(actions.map(a => actionOf(a))),
     ...(actions.length === 0
       ? {}
       : { transcriptHash: actions.at(-1)?.structHash }),
@@ -253,8 +253,8 @@ export const ephemeralRound = (count: number): SignedRound => {
   let previous: string = t0;
   for (let sequence = 1; sequence <= count; sequence += 1) {
     const message = {
-      action: `pick row 0 tile ${String(sequence % 2)}`,
-      path: [0],
+      action: `pick row ${String(sequence - 1)} tile ${String(sequence % 2)}`,
+      path: Array.from({ length: sequence }, (_, node) => node),
       sequence,
       round: roundId,
       previous: previous as Bytes32,
@@ -293,6 +293,7 @@ export const ephemeralRound = (count: number): SignedRound => {
       },
       fairnessProof: { seedHash, readyHash: t0 },
       actions,
+      ...playedBy(actions),
       ...(count === 0 ? {} : { transcriptHash: structHashes.at(-1) }),
     },
   };
