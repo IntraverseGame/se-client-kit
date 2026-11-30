@@ -129,11 +129,45 @@ const stepsActiveText = (
   return { heading: "Waiting for the next row", detail: "" };
 };
 
-const stepsText = (round: StepsRound, pending: TilePick | undefined): Text => {
+/**
+ * A drawn book's or a finished steps round's heading, in the Wrapper's words
+ * (W-31): the display multiplier against 1, a ratio and never an amount. Where
+ * the bar and this can differ is in the reference game's spec (#279, #281).
+ */
+const drawnResult = (multiplier: number): string => {
+  if (multiplier === 0) return "You lost";
+  if (multiplier > 1) return "You won";
+  return multiplier === 1 ? "Bet returned" : "Part of your bet returned";
+};
+
+/**
+ * A finished steps round's state. Its heading is worded from the multiplier it
+ * paid (`currentMultiplier`, which matches the payout on a finished round) as a
+ * drawn book's is, so it agrees with the Wrapper's bar (W-31, #281); the detail
+ * keeps the reason the round ended. A copy without the multiplier is worded by
+ * its status.
+ */
+const stepsResultText = (round: StepsRound): Text => {
+  const paid = round.currentMultiplier;
+  const heading =
+    paid === undefined
+      ? round.status === "won"
+        ? "You won"
+        : "You lost"
+      : drawnResult(paid);
+  const reason = round.expired
+    ? "The time limit ended the round."
+    : round.status === "lost" && (paid ?? 0) === 0
+      ? "A tile ended the round."
+      : "The round ended.";
   const earned =
-    round.currentMultiplier === undefined
+    paid === undefined || paid === 0
       ? ""
-      : ` The round paid ×${round.currentMultiplier.toFixed(2)}.`;
+      : ` The round paid ×${paid.toFixed(2)}.`;
+  return { heading, detail: `${reason}${earned}` };
+};
+
+const stepsText = (round: StepsRound, pending: TilePick | undefined): Text => {
   switch (round.status) {
     case "idle": {
       return {
@@ -156,16 +190,9 @@ const stepsText = (round: StepsRound, pending: TilePick | undefined): Text => {
         detail: "The result is on its way.",
       };
     }
-    case "won": {
-      return {
-        heading: "You won",
-        detail: round.expired
-          ? `The time limit ended the round.${earned}`
-          : `The round ended with a win.${earned}`.trim(),
-      };
-    }
+    case "won":
     case "lost": {
-      return { heading: "You lost", detail: "A tile ended the round." };
+      return stepsResultText(round);
     }
     case "canceled": {
       return {
@@ -180,29 +207,6 @@ const stepsText = (round: StepsRound, pending: TilePick | undefined): Text => {
       return { heading: "Waiting for the round", detail: "" };
     }
   }
-};
-
-/**
- * The heading of a drawn book's result, in the Wrapper's words (W-31): its
- * display multiplier against 1, a ratio and never an amount. The round pays the
- * multiplier times the bet its start sent (the base bet), rounded down to a
- * base unit, and the Wrapper words its result from that payout against the same
- * bet: a loss at ×0 whatever the status, a win above ×1, the bet returned at
- * ×1, and part of it returned below. For a multiplier in hundredths (a book
- * table's), from a bet of 100 base units up the two agree whenever the Wrapper
- * knows both; a finer multiplier (×1.001 on 100 units) can split them at any
- * bet size. For one in hundredths, below 100 base units the rounding can move
- * the payout across the bet: on 20 units (€0.20) ×1.01 to ×1.04 pays the bet
- * back, so the bar says "Bet returned" where this says "You won", and ×0.01 to
- * ×0.04 pays 0, so the bar says "You lost" where this says "Part of your bet
- * returned". The book tables vendored here have no such row. They also differ
- * where the Wrapper has no stake or payout: its bar then says "Round over" for
- * a won round, with no verdict, where this words the draw from its multiplier.
- */
-const drawnResult = (multiplier: number): string => {
-  if (multiplier === 0) return "You lost";
-  if (multiplier > 1) return "You won";
-  return multiplier === 1 ? "Bet returned" : "Part of your bet returned";
 };
 
 /**

@@ -47,11 +47,7 @@ describe("rendering per state", () => {
     ],
     ["resolving", "Settling the round", "The result is on its way."],
     ["lost", "You lost", "A tile ended the round."],
-    [
-      "wonByCashOut",
-      "You won",
-      "The round ended with a win. The round paid ×2.18.",
-    ],
+    ["wonByCashOut", "You won", "The round ended. The round paid ×2.18."],
     [
       "wonExpired",
       "You won",
