@@ -5,7 +5,8 @@
 //   2. every file vendored in `packages/contracts` matches its lock file;
 //   3. the committed generated files equal a regeneration.
 //
-// All three are offline. `contracts-drift` waits for a published source.
+// All three are offline. The comparison with what an environment serves is
+// the `contracts-drift` workflow (tools/check-contracts-drift.ts).
 
 import { join } from "node:path";
 

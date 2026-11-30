@@ -230,29 +230,32 @@ lock names what production serves.
 
 ### Set up the contracts drift job
 
-Once, by an org owner, when the backend has handed over the locations of its
-published contracts (#138). The job is specified in
-[The contracts drift job](../specs/client-kit/the-contracts-drift-job.md).
+Once, by an org owner. The job is specified in
+[The contracts drift job](../specs/client-kit/the-contracts-drift-job.md), and
+its workflow, `.github/workflows/contracts-drift.yml`, is already in the
+repository.
 
-1. Create the GitHub environment **`contracts-drift`**: deployments restricted
-   to `main`, no required reviewer (it deploys nothing). Create it before the
-   workflow first runs: GitHub creates an environment that a running job names,
-   and that does not exist yet, without any protection.
-2. Set its two secrets, each the public origin of an environment's API
-   (`https://`, the host, and an optional port; no path and no trailing `/`,
-   which the job refuses): `CONTRACTS_ORIGIN_STAGING` and
-   `CONTRACTS_ORIGIN_PRODUCTION`. They are not credentials; they are secrets so
-   that no hostname is written in this repository or shown in a public run log.
-   The backend maintainers give the origins out of band; never write them in a
-   file, an issue, or a pull request. Leave production's unset until production
-   serves the files: the job skips an unset origin with a notice.
-   <!-- TODO(contracts, #138): the two origins, from the backend maintainers, and the date production serves the files. -->
+1. Add two repository **secrets** (Settings, Secrets and variables, Actions,
+   Secrets), each the origin of an environment's API (`https://`, the host, and
+   an optional port; no path and no trailing `/`, which the job refuses):
+   `CONTRACTS_ORIGIN_STAGING` and `CONTRACTS_ORIGIN_PRODUCTION`. An origin is an
+   internal hostname: add it as a secret, never as a variable (a variable shows
+   in the public Actions log), and never write it in a file, an issue, or a pull
+   request; the backend maintainers give it. The workflow runs only on its
+   schedule and by hand, from `main`; it never runs on a pull request, which
+   from a fork would have no secrets.
+2. Leave production's secret unset until production's edge forwards
+   `/swagger/play.yaml`, `/swagger/verify.yaml`, and `/swagger/contracts/*` (the
+   infrastructure owner's action, tracked by the backend in se-backend#471): the
+   job skips an unset origin with a notice. Set while the edge does not forward
+   them, the job fails for production as an environment it could not check.
 3. Run the workflow once by hand (Actions, `contracts-drift`, Run workflow, on
    `main`) and read its summary: every backend entry in sync, or each finding
    explained (below). From then on it runs once a day.
 
-The job holds `contents: read` only and no credential. To turn it off, disable
-the workflow in the Actions tab; deleting a secret only skips that environment.
+The job holds `contents: read` only and no credential, and sends none. To turn
+it off, disable the workflow in the Actions tab; deleting a secret only skips
+that environment.
 
 ### Release
 
@@ -1905,25 +1908,35 @@ token:
   are in
   [The contracts drift job](../specs/client-kit/the-contracts-drift-job.md#what-it-compares).
   When the summary says its list is incomplete, the run log lists every finding.
-  A changed document: run the contract sync, unless the kit synced first and the
-  environment has not deployed that change yet (the lock's `sourceCommit` is
-  newer than what the environment runs; ask the backend). A file not vendored:
-  for a new vector or kernel set the kit needs, run the contract sync. A new
-  version of a contract (a new name, such as a second Snapshot schema version)
-  is not ordinary drift: moving to it is a decision of its own, taken first
-  ([the spec](../specs/client-kit/the-contracts-drift-job.md#errors-and-edge-cases));
-  then sync only the documents the kit needs. A file not served: the same as a
-  changed document, or a file the backend removed, which needs a word with the
-  backend maintainers before any sync. A changed vector fails the run: a vector
-  is append-only, so ask the backend maintainers which side is wrong before
-  syncing; after the first release the kit never edits a vector it released.
+  The job cannot tell an additive change from a breaking one by a hash; the
+  finding says what it can.
+  - `drift-document` (a warning): a document changed within its version. Run the
+    contract sync, unless the kit synced first and the environment has not
+    deployed that change yet (the lock's `sourceCommit` is newer than what the
+    environment runs; ask the backend). Read the diff of the synced document: it
+    should be additive.
+  - `not-vendored` (a warning): a new vector or kernel set, or a contract the
+    kit does not use (the PlayerStart vectors, for now). Sync what the kit
+    needs.
+  - `drift-vector` (the run fails): a vector is append-only, so ask the backend
+    maintainers which side is wrong before syncing; after the first release the
+    kit never edits a vector it released.
+  - `missing` (the run fails): the kit synced a file the environment has not
+    deployed yet (it clears on the deployment), or the backend removed a file or
+    retired its version, which needs a word with the backend maintainers before
+    any sync.
+  - `new-version` (the run fails): a breaking change at a new location. Moving
+    to it is a decision of its own, taken first
+    ([the spec](../specs/client-kit/the-contracts-drift-job.md#errors-and-edge-cases));
+    then sync only the documents the kit needs. The old version keeps serving
+    through its deprecation window.
 - **The drift job could not check an environment.** The summary names the
   environment and the status code or kind of error, never the origin. A timeout,
   a 5xx, or a network error that persists across runs: tell the backend
-  maintainers. A 4xx or a manifest it cannot read: the location or the
-  manifest's format changed (check the backend's handover, and update the job's
-  reader for a new `manifestVersion`). A wrong origin: fix the secret in the
-  `contracts-drift` environment.
+  maintainers. A 404 or a manifest it cannot read: the location or the
+  manifest's format changed, or the edge does not forward `/swagger` for that
+  environment yet (check the backend's handover, and update the job's reader for
+  a new `manifestVersion`). An origin it refuses: fix the repository secret.
 
 ## Escalation
 
