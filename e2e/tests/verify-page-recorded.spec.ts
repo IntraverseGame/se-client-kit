@@ -87,16 +87,16 @@ test.describe("the verify page, for rounds the backend recorded (VT-5)", () => {
       const summary = page.locator(".vp-summary");
       await expect(summary).toContainText(PAYOUT[kind]);
       await expect(summary).not.toContainText("not checked");
-      // Check 10 (V-23): items 1 to 7 and 9 match for the recorded action
-      // (its path is [0], its text "pick row 0 tile 0", and the replay played
-      // node 0, option 0), so the page says the round's key signed the actions;
-      // item 8, the closing rules, is not checked.
+      // Check 10 (V-23): items 1 to 9 match for the recorded action (its path
+      // is [0], its text "pick row 0 tile 0", and the replay played node 0,
+      // option 0; item 8 ran over the losers check 7 derived), so the page says
+      // the round's key signed the actions.
       const item = page.locator(".vp-check").filter({
         has: page.getByRole("heading", { level: 3, name: `${CHECK[10]}:` }),
       });
       await expect(checkHeading(page, CHECK[10])).toContainText("matches");
       const names = item.locator(".vp-comparison__name");
-      await expect(names).toHaveCount(8);
+      await expect(names).toHaveCount(9);
       await Promise.all(
         (await names.all()).map(name => expect(name).toContainText("matches")),
       );
@@ -108,9 +108,9 @@ test.describe("the verify page, for rounds the backend recorded (VT-5)", () => {
       await expect(item.locator("ol.vp-played > li")).toHaveText([
         "node 0, option 0",
       ]);
-      await expect(item).toContainText("The closing rules: not checked");
+      await expect(item).toContainText("The closing rules: matches");
       await expect(page.locator("body")).toContainText(
-        "did not check that the list of signed actions is complete",
+        "but not that the list of signed actions is complete",
       );
       // Check 6 read the recorded block from both endpoints.
       await expect(page.getByText(recordedBlock().hash).first()).toBeVisible();

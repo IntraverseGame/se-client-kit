@@ -30,7 +30,7 @@ export const MESSAGES = {
   "matches.text":
     "Every check that applies to this round was recomputed in your browser and matches.",
   "matches.actions":
-    "The round's action key signed the actions of this round, in order. This page did not check that the list of signed actions is complete or that it follows the game's closing rules, and the key is not shown to be the player's.",
+    "The round's action key signed these actions, in order. This page checked that none follows a losing pick, a last pick, or a cash-out and that a cancel is alone, but not that the list of signed actions is complete or any other closing rule. The key is not shown to be the player's.",
 
   // V-6a: a canceled book round's "matches", whose cancel no signed action
   // authenticates.
@@ -67,11 +67,11 @@ export const MESSAGES = {
   "payoutNotRecomputed.heading":
     "This round's payout and status were not recomputed",
   "payoutNotRecomputed.text":
-    "The checks below are what this page recomputed. It did not recompute the payout or the won, lost, or cashed-out status for this round. The steps and options played are the round's signed path, checked by check 10; that the list of signed actions is complete and that it follows the game's closing rules were not checked. The result and the payout below are the verify API's, so the result is not established.",
+    "The checks below are what this page recomputed. It did not recompute the payout or the won, lost, or cashed-out status. The steps and options played are the round's signed path, checked by check 10, but not that the list of signed actions is complete or any other closing rule. The result and the payout below are the verify API's, so the result is not established.",
 
   "actionsNotChecked.heading": "This round's signed actions were not checked",
   "actionsNotChecked.text":
-    "The checks below are what this page recomputed. It could not check the round's signed actions in full (check 10 says why), so which steps and options were played is not established, and neither is the round's result.",
+    "The checks below are what this page recomputed. It could not check the round's signed actions in full (check 10 says why), so the steps and options played are not established, and neither is the result.",
 
   "bookPayout.heading": "This round's payout and result were not recomputed",
   "bookPayout.text":
@@ -170,12 +170,10 @@ export const MESSAGES = {
   "actions.refused": "a signature that was refused",
   "actions.unauthenticated": "not authenticated",
   "actions.omitted": "Actions not listed here:",
-  "actions.waits":
-    "The signed actions are published at the round's close. It waits for the round's end.",
-  "actions.none":
-    "The round carries no signed action, so there is nothing signed to check.",
+  "actions.waits": "The signed actions are published at the round's close.",
+  "actions.none": "The round carries no signed action to check.",
   "actions.overLimit":
-    "The round carries more signed actions than this page authenticates (the limit is 1000), so none were checked.",
+    "The round has more signed actions than this page checks (the limit is 1000).",
   "actions.missing": "was not available to recompute the signed actions",
   "actions.order": "order of the sequence numbers",
   "actions.chain": "previous hash",
@@ -183,7 +181,6 @@ export const MESSAGES = {
   "actions.transcript": "transcriptHash",
   "actions.lastHash": "the last action's struct hash",
   "actions.refusedNote": "A value was refused",
-  "actions.refusedMore": "more were refused",
   "actions.item5": "The grammar of each action's text",
   "actions.item6": "The path each action signed",
   "actions.item7": "Each pick inside the game's terms",
@@ -192,20 +189,11 @@ export const MESSAGES = {
   "actions.emptyPath": "a move needs a non-empty path",
   "actions.invalidPath":
     "a path of node ids, each a whole number from 0 to 255",
-  "actions.canonicalText": "the canonical text",
-  "actions.signedText": "the signed text",
-  "actions.canonicalPath": "the canonical path",
   "actions.signedPath": "the signed path",
-  "actions.expectedPath": "the path the previous pick leaves",
-  "actions.outsideGrammar":
-    "not checked: a text is outside the grammar this page reads",
-  "actions.needsItems": "not checked: it needs the items before it to match.",
-  "actions.noReplay":
-    "not checked: the body carries no replay (recomputed) to compare with.",
-  "actions.notRead":
-    "not checked: the signed actions were not read, as the check above says.",
-  "actions.allowed": "the terms allow",
-  "actions.signedValue": "signed",
+  "actions.outsideGrammar": "not checked: a text is outside the grammar",
+  "actions.needsItems": "not checked: the items before it must match.",
+  "actions.noReplay": "not checked: the body carries no replay.",
+  "actions.notRead": "not checked: the actions were not read.",
   "actions.oneOf": "one of",
   "actions.noNext": "none",
   "actions.noNode": "a node of the terms",
@@ -221,13 +209,16 @@ export const MESSAGES = {
   "actions.endSurvived": "The last step was survived.",
   "actions.endCancel": "A cancel was signed.",
   "actions.endOpen":
-    "The actions stop with the round open: it was closed otherwise (a time limit is the engine's statement).",
+    "The actions stop with the round open: it was closed otherwise.",
   "actions.endNote":
     "This says what the actions end with, not that the ending was legal.",
-  "actions.item8Reason":
-    "not checked: this page does not check the closing rules yet.",
+  "actions.noLosers": "not checked: check 7 derived no losers to read.",
+  "actions.afterLosingPick": "no action after a losing pick",
+  "actions.afterLastPick": "no action after a last pick",
+  "actions.afterCashOut": "no action after a cash-out",
+  "actions.cancelAlone": "a cancel is the only action",
   "actions.completeness":
-    "That the list is complete is not checked: the verify API carries no signed statement of the last action.",
+    "That the list is complete is not checked: no signed statement of the last action.",
 
   "notChecked.heading": "Not checked by this page",
   "notChecked.text":

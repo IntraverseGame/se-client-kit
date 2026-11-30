@@ -19,6 +19,7 @@ import {
   withAction,
   withNewRound,
 } from "./fixtures/signed-actions.ts";
+import { MESSAGES as M } from "./messages.ts";
 import type { RoundEvidence } from "./round-evidence.ts";
 import { checkSignedActions } from "./signed-actions-check.ts";
 
@@ -43,15 +44,38 @@ describe("check 10 over the vendored vectors", () => {
   it.each(
     [worked, ...withList]
       .filter(r => r.name !== "unchecked-cap")
+      .filter(r => r.name !== "player-cancel")
       .map(r => [r.name, r] as const),
-  )("%s: every item matches, and the check matches", (_name, round) => {
+  )(
+    "%s: items 1 to 7 and 9 match, item 8 is not run (no losers)",
+    (_name, round) => {
+      const result = run(round);
+      expect(failed(result)).toEqual([]);
+      // Items 1 to 4, then items 5, 6, 7, and 9.
+      expect(result.comparisons).toHaveLength(8);
+      expect(result.status).toBe("not-checked");
+      expect(result.actions?.unchecked).toContain(
+        `${M["actions.item8"]}: ${M["actions.noLosers"]}`,
+      );
+      expect(result.actions?.rows.map(r => r.signedBy)).not.toContain("other");
+      expect(result.actions?.total).toBe(round.evidence.actions.length);
+    },
+  );
+
+  it("player-cancel: a cancel alone needs no losers, so item 8 runs and the check matches", () => {
+    const round = withList.find(r => r.name === "player-cancel") as SignedRound;
     const result = run(round);
     expect(failed(result)).toEqual([]);
-    // Items 1 to 4, then items 5, 6, 7, and 9 (item 8 is never a comparison).
-    expect(result.comparisons).toHaveLength(8);
+    expect(result.comparisons).toHaveLength(9);
     expect(result.status).toBe("matches");
-    expect(result.actions?.rows.map(r => r.signedBy)).not.toContain("other");
-    expect(result.actions?.total).toBe(round.evidence.actions.length);
+  });
+
+  it("a signed cancel with sequence 2 is item 1's mismatch (item 8 holds for a lone cancel)", () => {
+    const round = withList.find(r => r.name === "player-cancel") as SignedRound;
+    const result = run(round, withAction(round, 0, { sequence: 2 }));
+    expect(result.status).toBe("mismatch");
+    expect(failed(result)[0]?.name).toContain("action 1");
+    expect(failed(result).map(c => c.name)).not.toContain(M["actions.item8"]);
   });
 
   it("the unchecked vector's text (spin) is outside the grammar: items 5 to 9 not checked, never a mismatch", () => {

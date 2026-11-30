@@ -5,8 +5,8 @@
 // `nodes[0]`, each next is in the `next` of the node before, and each tile is
 // below its node's `options`. Item 9: the verify API's replay plays the same
 // steps. Item 5, the grammar, is `signed-grammar.ts`; items 1 to 4 authenticate
-// the list (`signed-actions-check.ts`). Item 8, the closing rules, is not built
-// (the TODO(#292) in the spec). Pure: no clock, no fetch.
+// the list (`signed-actions-check.ts`). Item 8, the closing rules, is
+// `signed-closing.ts`. Pure: no clock, no fetch.
 
 import type { Comparison } from "./fairness-checks.ts";
 import { MESSAGES as M } from "./messages.ts";
@@ -42,11 +42,6 @@ type Pick = {
   readonly option: number;
 };
 
-const PATH_LABELS = {
-  recomputed: M["actions.expectedPath"],
-  evidence: M["actions.signedPath"],
-} as const;
-
 /** Item 6 over actions whose texts matched: the picks, and the item. */
 const item6 = (
   actions: readonly SignedActionEvidence[],
@@ -64,7 +59,6 @@ const item6 = (
       recomputed: pathText(expected),
       evidence: pathText(given),
       matches: pathText(expected) === pathText(given),
-      labels: PATH_LABELS,
     });
   };
   for (const a of actions) {
@@ -82,17 +76,12 @@ const item6 = (
     recomputed: pathText([]),
     evidence: pathText([]),
     matches: true,
-    labels: PATH_LABELS,
   };
   return { item, picks };
 };
 
 const item7 = (picks: readonly Pick[], terms: RoundEvidence["terms"]): Item => {
   const comparisons: Comparison[] = [];
-  const labels = {
-    recomputed: M["actions.allowed"],
-    evidence: M["actions.signedValue"],
-  };
   let before: number | undefined;
   for (const pick of picks) {
     const node = pick.path.at(-1) ?? -1;
@@ -110,7 +99,6 @@ const item7 = (picks: readonly Pick[], terms: RoundEvidence["terms"]): Item => {
             : `${M["actions.oneOf"]} ${next.length === 0 ? M["actions.noNext"] : next.join(", ")}`,
         evidence: String(node),
         matches: reachable && options !== undefined,
-        labels,
       },
       {
         name: `${name}, tile`,
@@ -120,14 +108,11 @@ const item7 = (picks: readonly Pick[], terms: RoundEvidence["terms"]): Item => {
             : `${M["actions.below"]} ${String(options)}`,
         evidence: String(pick.option),
         matches: options !== undefined && pick.option < options,
-        labels,
       },
     );
     before = node;
   }
-  return (
-    firstFailing(comparisons) ?? { ...NONE, name: M["actions.item7"], labels }
-  );
+  return firstFailing(comparisons) ?? { ...NONE, name: M["actions.item7"] };
 };
 
 const item9 = (

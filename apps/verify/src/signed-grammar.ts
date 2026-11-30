@@ -91,10 +91,6 @@ export const item5 = (actions: readonly SignedActionEvidence[]): Item => {
       recomputed,
       evidence: a.action,
       matches: recomputed === a.action,
-      labels: {
-        recomputed: M["actions.canonicalText"],
-        evidence: M["actions.signedText"],
-      },
     });
     if (a.kind === "cancel") {
       comparisons.push({
@@ -102,10 +98,6 @@ export const item5 = (actions: readonly SignedActionEvidence[]): Item => {
         recomputed: pathText([]),
         evidence: pathText(a.path),
         matches: a.path.length === 0,
-        labels: {
-          recomputed: M["actions.canonicalPath"],
-          evidence: M["actions.signedPath"],
-        },
       });
     }
   }

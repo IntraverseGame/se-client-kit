@@ -1,6 +1,6 @@
 ---
 description: How tests are organized and how to add one. Read before writing or changing tests.
-last-verified: 2026-11-30 (the verify page's book payout and won or lost label in check 8, #291, OQ-B12: unit tests over the 38 vendored `book-draw` vectors and page-written bodies; test layers, harness, and CI jobs reviewed against the code)
+last-verified: 2026-11-30 (the verify page's book payout and won or lost label in check 8, #291, OQ-B12: unit tests over the 38 vendored `book-draw` vectors and page-written bodies; the verify page's check 10, items 1 to 9: unit tests over the signing vectors, page-written lists on the vendored `derive` terms, an ephemeral `createSigner` key, and the five recorded steps bodies, the verdict requiring check 10 to match, #292; test layers, harness, and CI jobs reviewed against the code)
 ---
 
 # Testing (agent context)
@@ -616,8 +616,12 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   tests of check 10 (`signed-actions-check.test.ts` over `signing.json`'s
   rounds, `signed-actions-limits.test.ts`, `render-actions.test.ts`, and, for
   items 5 to 7 and 9, `signed-grammar.test.ts`, `signed-path.test.ts`,
-  `signed-replay.test.ts`, `fairness-run-signed-path.test.ts` over
-  page-written lists, fixture `fixtures/signed-lists.ts`) take signatures from
+  `signed-replay.test.ts`, `fairness-run-signed-path.test.ts`, and, for item 8,
+  `signed-closing.test.ts` over page-written lists, fixture
+  `fixtures/signed-lists.ts`; the `closes` rounds of `signing.json` are checked
+  without losers, since they are signing vectors and not engine sequences, and
+  `recorded-steps-check10.test.ts` runs checks 3, 5, 7, and 10 over each
+  recorded steps body, `verifyBodies.v1`, with tampered copies for item 8) take signatures from
   the vendored vectors and sign any other list with an ephemeral `createSigner`
   key made in the test, never a key in a file (OQ-SA15; fixture
   `fixtures/signed-actions.ts`). `fixtures/verify-body.ts` gives the vendored

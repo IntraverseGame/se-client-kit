@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // VT-17's verdict texts (V-6, V-8, V-23): V-6 says the round's action key signed
-// the actions, never that the player did, and that the list's completeness and
-// the closing rules were not checked; V-8's `actions-not-checked` says the
+// the actions, never that the player did, what it checked of the closing rules,
+// and that the list's completeness was not checked; V-8's `actions-not-checked` says the
 // signed actions were not checked, offers no retry, and labels the result as
 // the verify API's.
 
@@ -18,7 +18,8 @@ describe("the verdict texts of the signed actions", () => {
     expect(ui.text()).toContain(M["matches.actions"]);
     expect(ui.text()).not.toMatch(/player signed/iu);
     expect(M["matches.actions"]).toMatch(/complete/u);
-    expect(M["matches.actions"]).toMatch(/closing rules/u);
+    expect(M["matches.actions"]).toMatch(/follows a losing pick/u);
+    expect(M["matches.actions"]).toMatch(/any other closing rule/u);
   });
 
   it("V-8: actions-not-checked says so, has no check-again control, and labels the result as the API's", () => {

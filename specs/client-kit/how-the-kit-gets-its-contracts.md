@@ -590,10 +590,10 @@ Rules:
    old commits on purpose (deferred until the shell's Solana check lands). The
    `contracts-drift` job warns of them as files not vendored until then.
 
-   **The verify document's closing rules, the close authorization, and the
-   recorded steps bodies** (#292; the verify API document, the five bodies, and
-   `kernel/public/v1/steps-payout` synced from the contract's source, which the
-   backend serves from its published location; the Play API document, the
+   **The verify document's closing-rules sentence, the close authorization, and
+   the recorded steps bodies** (#292; the verify API document, the five bodies,
+   and `kernel/public/v1/steps-payout` synced from the contract's source, which
+   the backend serves from its published location; the Play API document, the
    Snapshot schema, and every Snapshot vector stay at the commits above, and the
    signed-start flow that the backend's newer Play and Snapshot documents
    describe is not vendored: the TPO decided on 2026-11-30 to vendor the verify

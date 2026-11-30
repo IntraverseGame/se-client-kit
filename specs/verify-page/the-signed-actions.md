@@ -3,31 +3,33 @@
 Part of the [Verify page spec](../verify-page.md), section
 [Contract](../verify-page.md#contract). Issue #292.
 
-Status: **items 1 to 7 and 9 built; item 8 specified, not built.** The rules
-below follow from documents the kit already holds (the verify API document, the
-signing spec, the vendored signing vectors), from the decisions of 2026-11-30
-([Decisions](#decisions-2026-11-30): OQ-SA1, OQ-SA4, OQ-SA7, OQ-SA8, OQ-SA10,
-and OQ-SA12), and from what the backend stated that day (the path reading and
-the closing rules; its document text is **vendored at the synced version**). Ten
-questions stay [open](#open-questions), none blocking, each with a recommended
-answer the build follows until it is answered. The re-vendor has landed (the
-synced version): the verify API document carries the path reading, the closing
-rules, and `closeAuthorization` (read and kept, used by no check), and the five
-recorded steps bodies are vendored. What still waits is building item 8 over the
-closing rules and using the close authorization ([Hand-off](#hand-off)). **Built
-(#292):** the order, the chain from the recomputed `T_0`, the signatures under
-the registry pair check 3 selected, and the transcript head (items 1 to 4, in
-`signed-actions-check.ts` and `signed-hash.ts`); the grammar of each text, the
-played path, each pick inside the terms, and the replay's agreement (items 5 to
-7 and 9, in `signed-grammar.ts` and `signed-path.ts`); check 7 reading the
-signed path when items 5 to 7 match (`fairness-run.ts`); wired by
-`later-checks.ts`, shown by `actions-view.ts`, over the `actions` and
-`transcriptHash` evidence and the replay the body's reading keeps. **The verdict
-requires check 10 to match** ([The verdict](#the-verdict)): the V-8 reason
-`actions-not-checked`, V-6's wording that the round's key signed the actions,
-and `payout-not-recomputed`'s text for the signed path are built. Item 8 is
-shown "not checked" and does not change the check's result. Tests built are
-listed in [the test plan](#test-plan-vt-17).
+Status: **items 1 to 9 built; item 8 checks the closing rules the vendored
+document states.** The rules below follow from documents the kit already holds
+(the verify API document, the signing spec, the vendored signing vectors), from
+the decisions of 2026-11-30 ([Decisions](#decisions-2026-11-30): OQ-SA1, OQ-SA4,
+OQ-SA7, OQ-SA8, OQ-SA10, and OQ-SA12), and from what the backend stated that day
+(the path reading and the closing rules; its document text is **vendored at the
+synced version**, and carries the closing rules in part). Ten questions stay
+[open](#open-questions), none blocking, each with a recommended answer the build
+follows until it is answered. The re-vendor has landed (the synced version): the
+verify API document carries the path reading, the closing rules it states, and
+`closeAuthorization` (read and kept, used by no check), and the five recorded
+steps bodies are vendored. What still waits is using the close authorization,
+and the closing rules the document does not state ([Hand-off](#hand-off)).
+**Built (#292):** the order, the chain from the recomputed `T_0`, the signatures
+under the registry pair check 3 selected, and the transcript head (items 1 to 4,
+in `signed-actions-check.ts` and `signed-hash.ts`); the grammar of each text,
+the played path, each pick inside the terms, and the replay's agreement (items 5
+to 7 and 9, in `signed-grammar.ts` and `signed-path.ts`); the closing rules the
+document states, over the losers check 7 derives (item 8, in
+`signed-closing.ts`); check 7 reading the signed path when items 5 to 7 match
+(`fairness-run.ts`); wired by `later-checks.ts`, shown by `actions-view.ts`,
+over the `actions` and `transcriptHash` evidence and the replay the body's
+reading keeps. **The verdict requires check 10 to match**
+([The verdict](#the-verdict)): the V-8 reason `actions-not-checked`, V-6's
+wording that the round's key signed the actions, and `payout-not-recomputed`'s
+text for the signed path are built. Tests built are listed in
+[the test plan](#test-plan-vt-17).
 
 ## Why
 
@@ -99,17 +101,13 @@ land ([The verdict](#the-verdict)).
   with `r = len(path) − 1`, and `o` equals `recomputed.steps[j].option`; the
   first node is `nodes[0]` and each next node is in the `next` of the node
   before; a `cash_out` path is the survived node ids only; a cancel has no path.
-  (2) **The closing rules (the engine's acceptance rules):** a cash-out is
-  accepted only when the round is not terminal and at least one pick has
-  survived; a cash-out never has "no step left" (when the last node survives,
-  that pick itself closes the round `won` and nothing after it is accepted); a
-  losing move is always the last action (round lost, payout 0); a last pick and
-  a cash-out are final; a cancel is the only action of its round (sequence 1,
-  `previous` = `T_0`); an expired round has no closing action (with no action it
-  is refunded; with a survived pick it is a cash-out of the last survived path,
-  whose last action is a surviving pick). W-23 to W-25 and
-  [OQ-8](../wrapper.md#decided-questions) are the **shell's signing rules**, not
-  these; "a step left" in
+  (2) **The closing rules.** The vendored document carries one sentence of them,
+  in `RoundVerification.status`: "A closed steps round accepts no action after a
+  losing pick, a last pick or a cash-out, and a cancel is its only action", with
+  a last node being a `TermsNode` whose `next` is empty and a steps round `won`
+  on "a surviving last pick or a cash-out". Item 8 checks that sentence and no
+  more. W-23 to W-25 and [OQ-8](../wrapper.md#decided-questions) are the
+  **shell's signing rules**, not these; "a step left" in
   [Rendering from the Snapshot](../wrapper/rendering-from-the-snapshot.md)
   (W-24) is the Wrapper's offering condition for the cash-out control.
 - **What the vendored vectors pin.** `signing.json` holds the worked round's
@@ -137,7 +135,7 @@ land ([The verdict](#the-verdict)).
 none, V-18), once it has ended, the page recomputes, with `signing`, from the
 body's `actions`, `transcriptHash`, `commitment`, `seedHash`, `game.terms`, and
 `recomputed.steps`. What is a mismatch is what the public sources support: items
-1 to 7 and 9.
+1 to 9, item 8 over the closing rules the vendored document states.
 
 1. **The order.** Action k has `sequence` k (from 1, no gap, no repeat). A
    `sequence` below 1 or not a safe integer never reaches the check: the body
@@ -179,35 +177,38 @@ body's `actions`, `transcriptHash`, `commitment`, `seedHash`, `game.terms`, and
    `node_0` is the first node, `nodes[0]`, and `node_r` is in the `next` of
    `node_{r−1}` ([OQ-SA4](#decisions-2026-11-30); the document's `TermsNode`);
    `option_r` is below that node's `options`.
-8. **The closing rules** (the engine's acceptance rules, as the backend stated
-   them on 2026-11-30; vendored at the synced version, see
-   [What the documents settle](#what-the-documents-settle)). Against the losers
-   the page derives for the signed path (check 7's StepsDerive, once the seed
-   matched), a violation is a **mismatch** naming the sequence:
-   - a cash-out has at least one pick before it, every pick before it survived,
-     and it is not preceded by a round-ending action;
-   - a cash-out never has no step left: a pick that survives a node with no
-     `next` closes the round `won`, and no action follows it;
-   - a pick that loses (its option is among its step's losers) is the last
-     action;
-   - a cash-out is the last action, and so is a last pick;
-   - a cancel is the only action of its round: sequence 1, `previous` = `T_0`,
-     and nothing else in the list.
+8. **The closing rules the verify API document states**
+   (`RoundVerification.status`: "A closed steps round accepts no action after a
+   losing pick, a last pick or a cash-out, and a cancel is its only action";
+   `TermsNode.next` is empty for a last node; vendored at the synced version,
+   see [What the documents settle](#what-the-documents-settle)). Over the signed
+   path and the losers the page derives for it (check 7's StepsDerive, once the
+   seed matched), a violation is a **mismatch** naming the sequence:
+   - no action follows a losing pick (its option is among its step's losers), a
+     last pick (a pick that survives a node with no `next`, which closes the
+     round `won`), or a cash-out: the first action after one is the violation,
+     and the comparison names it and the action that closed the round;
+   - a cancel is the only action of its round: with any other action in the
+     list, the cancel is the violation. Its sequence 1 and its `previous` =
+     `T_0` are items 1 and 2's, so a cancel alone with another sequence is those
+     items' mismatch. This rule reads the list alone and runs without the
+     losers.
 
-   An expired round has no closing action, so a list that stops at a surviving
-   pick is not a violation (it was closed by its time limit, the engine's
-   statement; with no action it was refunded). **The verify API document with
-   this statement is vendored (the synced version), but item 8 is not built yet:
-   it is shown "not checked", is never a mismatch, and does not change the
-   check's result** (as check 9's item 5 does not; the text it shows, "not
-   checked: this page does not check the closing rules yet", is replaced by the
-   build of item 8). It is "not checked" too when check 7 derived no losers
-   (check 6 failed, a path too long, V-12 item 7). It is **not** run as an
+   A list that stops at a surviving pick is not a violation: the document states
+   no rule that a round's actions must end with a closing one. **Item 8 is "not
+   checked"** when items 5 to 7 did not match (there is no played path) and when
+   check 7 derived no losers for it (check 6 failed, a path too long, V-12 item
+   7), except for the cancel rule. When it ran and holds, it is one comparison,
+   "matches", and check 10 matches when items 1 to 9 match; a violation makes
+   check 10, and the verdict, a mismatch. **The page checks no more than the
+   document states.** Any other closing rule is never a mismatch here, and V-6
+   says that no other closing rule was checked. Item 8 is **not** run as an
    engine sequence over the vendored `closes` vectors: `cashout-max-depth` is a
    `closeRound` signing vector (schedule `deep-25-to-1`) that fixes a payout and
-   the signing bytes, not a sequence the engine accepts, and item 8 may call its
-   cash-out at full depth a mismatch.
-   <!-- TODO(verify page, #292): a later increment (owner: the kit). Build item 8 (the closing rules) now that the vendored document carries them: turn item 8 from "not checked" into the mismatch check above, and replace its shown reason. Reason: the statement is vendored (the synced version), and the page does not check it yet. -->
+   the signing bytes, not a sequence the engine accepts, and item 8 calls its
+   cash-out at full depth a violation; the tests check those rounds without
+   losers, so item 8 is "not checked" for them.
+   <!-- TODO(verify page, #292): a later increment (owner: the kit; waits for the backend, which states the remaining closing rules in its verify document). Ask the backend to state its remaining closing rules in the verify API document, then add each as a mismatch of item 8 and lift V-6's sentence. Reason: the vendored document carries one closing-rules sentence, and the page checks only that. -->
 
 9. **The replay agrees.** `recomputed.steps` has as many steps as the page's
    played steps, and step r's `node` and `option` equal `node_r` and `option_r`.
@@ -215,16 +216,16 @@ body's `actions`, `transcriptHash`, `commitment`, `seedHash`, `game.terms`, and
    validated and unused, [OQ-SA9](#open-questions).) A body with no `recomputed`
    leaves item 9 "not checked".
 
-The check is a mismatch if any of items 1 to 7 and 9 mismatches (and, once item
-8 is built, item 8); otherwise "not checked" if any of them is (the items that
-ran are listed, as check 9 lists its own); otherwise it matches, with item 8
-shown "not checked" beside the items that matched until it is built. It depends
-on neither the kernel version nor the round's shape, so it runs for a round the
-page cannot otherwise recompute (V-8), like check 9. A round that has not ended
-shows check 10 as "not checked: the signed actions are published at the round's
-close" and waits for the end (A-2, V-8), whatever its `actions` hold; on an
-ended round a missing `newRound`, `commitment`, or `seedHash` (so no key,
-domain, or `T_0`) is a mismatch naming it, as for checks 2 to 4.
+The check is a mismatch if any of items 1 to 9 mismatches; otherwise "not
+checked" if any of them is (the items that ran are listed, as check 9 lists its
+own); otherwise it matches. Item 8 "matches" only adds one comparison: check 10
+matches when items 1 to 7, 8, and 9 match. It depends on neither the kernel
+version nor the round's shape, so it runs for a round the page cannot otherwise
+recompute (V-8), like check 9. A round that has not ended shows check 10 as "not
+checked: the signed actions are published at the round's close" and waits for
+the end (A-2, V-8), whatever its `actions` hold; on an ended round a missing
+`newRound`, `commitment`, or `seedHash` (so no key, domain, or `T_0`) is a
+mismatch naming it, as for checks 2 to 4.
 
 **Check 7 reads the signed path.** When items 5 to 7 matched, check 7's played
 path is `(node_r, option_r)` of item 6, and a Coin Flip's pick (A-3, V-12
@@ -238,11 +239,11 @@ then check 7's derivation ([OQ-SA10](#decisions-2026-11-30)).
 and 9 have nothing to compare, and nothing signed is checked: check 10 is "not
 checked" and the round's verdict reason is `actions-not-checked` (V-8; a voided
 or refused round is that reason first, as the precedence below says). An empty
-list is a legitimate shape, not a mismatch: the backend stated that an expired
-round with no action is refunded (vendored: the closing rules above). This holds
-for a `canceled` round (decided) and, until the backend states that a result
-needs a signed move, for a `won` or `lost` round (OQ-SA16: it then becomes a
-mismatch). A `canceled` round with a signed `cancel` is checked as any list.
+list is a legitimate shape, not a mismatch: the document does not say that a
+round must carry an action. This holds for a `canceled` round (decided) and,
+until the backend states that a result needs a signed move, for a `won` or
+`lost` round (OQ-SA16: it then becomes a mismatch). A `canceled` round with a
+signed `cancel` is checked as any list.
 
 **Limits.** A body of more than 1000 actions is not authenticated: check 10 is
 "not checked" with the limit named, the page-side bound that V-12 item 7 sets
@@ -266,11 +267,11 @@ among them). Then:
 - **the statement**, built to [OQ-SA11](#open-questions): "the round's action
   key signed these actions, in this order, each over the one before", with the
   key in full (lowercase, as signed in `newRound`). It is shown **only when
-  check 10 "matches"** (items 1 to 7 and 9 match, with item 8 "not checked"
-  until it is built). In every other case (a mismatch, a "not checked" for the
-  action limit, an empty list, an action outside the grammar, a body with no
-  `recomputed`) the page shows the failing items and their values, or the reason
-  the check was "not checked", and **not** the statement;
+  check 10 "matches"** (items 1 to 9 match). In every other case (a mismatch, a
+  "not checked" for the action limit, an empty list, an action outside the
+  grammar, a body with no `recomputed`, no losers for item 8) the page shows the
+  failing items and their values, or the reason the check was "not checked", and
+  **not** the statement;
 - an ordered list of the actions, one line each: its sequence, its kind, its
   text as text, and "signed by the round's key" or the two addresses that
   differ; the actions' `previous` and struct hashes are not listed, their
@@ -283,11 +284,11 @@ among them). Then:
   option, capped the same way;
 - the end of the actions, as information and never compared with the round's
   status (the status of a round of more than one step is #290's) and never as a
-  claim that the ending was legal (item 8): "the last move lost step j", "a
-  cash-out was signed after j steps", "the last step was survived", "a cancel
-  was signed", or "the actions stop with the round open: it was closed otherwise
-  (a time limit is the engine's statement)"; shown only when the losers it uses
-  were derived.
+  claim that the ending was legal (that is item 8's, and only as far as the
+  document states): "the last move lost step j", "a cash-out was signed after j
+  steps", "the last step was survived", "a cancel was signed", or "the actions
+  stop with the round open: it was closed otherwise (a time limit is the
+  engine's statement)"; shown only when the losers it uses were derived.
 
 Every value is text, never markup. The list is an ordered list with no
 interaction beyond the page's own controls; the accessibility rules of V-14
@@ -309,13 +310,14 @@ apply. The English texts are drafts in `apps/verify/src/messages.ts`, as check
 - **A Coin Flip's round** (A-3's shape) reaches V-6 only if check 10 matches
   too, so its pick is the round's signed move: V-13's line "a Coin Flip's pick
   is the replay's too" goes. V-6 says that **the round's key signed the
-  actions**, never that the player did, and that the **signed list's
-  completeness** and the **closing rules** were not checked
-  ([What it does not say](#what-it-does-not-say)).
+  actions**, never that the player did, what it checked of the closing rules (no
+  action after a losing pick, a last pick, or a cash-out, and a cancel alone),
+  and that the **signed list's completeness** and any other closing rule were
+  not checked ([What it does not say](#what-it-does-not-say)).
 - **A round of another shape** stays V-8 until #290 lands: `actions-not-checked`
   when check 10 is "not checked", and otherwise `payout-not-recomputed`, whose
   text says that **the played path is the round's signed path, checked by check
-  10**, with the same completeness and closing-rules lines, and drops the
+  10**, with the same completeness line and the cash-out line, and drops the
   sentence that the path is the replay's own (V-8, V-13, A-3). Its status and
   payout stay "not checked". When #290 lands and check 10 matches, the status
   and payout are recomputed from the derived path, its losers, the cash-out, and
@@ -340,34 +342,36 @@ apply. The English texts are drafts in `apps/verify/src/messages.ts`, as check
   at the synced version), but the page does not check it; the label lifts with
   the completeness build ([OQ-SA1](#decisions-2026-11-30)); the on-chain record
   (#155) would fix it too. V-6, V-8, and V-13 say so.
-- **Not the closing rules, until item 8 is built.** Item 8 is "not checked"
-  until item 8 is built; the statement is vendored at the synced version
-  (OQ-SA7): the page shows what the actions end with and claims nothing about
-  whether that ending was legal.
+- **Not every closing rule.** Item 8 checks the sentence the vendored document
+  carries (OQ-SA7) and no more: no other closing rule is checked, and what the
+  actions end with is information that claims nothing about whether that ending
+  was legal.
 - **Not when.** The evidence has no signing time and no deadline, so a
   `closeReason` of `expired` is the engine's statement
   ([OQ-SA2](#open-questions)).
 
 ### Errors and edge cases
 
-| Situation                                                                                                                                                           | Behavior                                                                                                                   |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| a sequence gap or repeat, or a changed `previous`                                                                                                                   | check 10 mismatch (V-7), naming the sequence                                                                               |
-| a signature that recovers to another address, a high `s`, a `v` of 0 or 1                                                                                           | mismatch naming the sequence; never normalized                                                                             |
-| `kind` and the text disagree (`cash_out` with `pick row 0 tile 1`)                                                                                                  | mismatch (item 5)                                                                                                          |
-| a non-canonical text (`pick row 00 tile 1`, `Pick row 0 tile 1`, two spaces)                                                                                        | outside the grammar: "not checked" (OQ-SA5)                                                                                |
-| `transcriptHash` differs from the last action's hash                                                                                                                | mismatch (item 4)                                                                                                          |
-| a cash-out with no pick before it or after a round-ending action; a cash-out with no step left; an action after a losing move; a cancel that is not the only action | item 8: "not checked" until the document is vendored, then a mismatch naming the sequence                                  |
-| a path that does not extend the previous one, or a node not in `next`                                                                                               | mismatch (items 6 and 7)                                                                                                   |
-| a tile at or above the node's `options`                                                                                                                             | mismatch (item 7)                                                                                                          |
-| the replay's steps differ from the signed path                                                                                                                      | mismatch naming both (item 9); check 7 reads the signed path                                                               |
-| a `won` or `lost` round with no action                                                                                                                              | "not checked"; V-8 `actions-not-checked` (OQ-SA16)                                                                         |
-| a `canceled` round with no action                                                                                                                                   | "not checked"; V-8 `actions-not-checked` (OQ-SA8)                                                                          |
-| a round that has not ended                                                                                                                                          | "not checked", waits for the end (V-8)                                                                                     |
-| more than 1000 actions                                                                                                                                              | "not checked", the limit named (OQ-SA13); no statement; at most 100 rows shown, the rest counted (OQ-SA14)                 |
-| any check 10 result other than "matches" (a mismatch, a "not checked")                                                                                              | the heading and every item's comparison or reason, and **not** the statement "the round's action key signed these actions" |
-| a book round with `actions`                                                                                                                                         | body fails validation (V-10, V-18), as today                                                                               |
-| a malformed `actions` field (`sequence` 0, a `path` entry above 255, a bad hex)                                                                                     | body fails validation (V-10), as today                                                                                     |
+| Situation                                                                                       | Behavior                                                                                                                   |
+| ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| a sequence gap or repeat, or a changed `previous`                                               | check 10 mismatch (V-7), naming the sequence                                                                               |
+| a signature that recovers to another address, a high `s`, a `v` of 0 or 1                       | mismatch naming the sequence; never normalized                                                                             |
+| `kind` and the text disagree (`cash_out` with `pick row 0 tile 1`)                              | mismatch (item 5)                                                                                                          |
+| a non-canonical text (`pick row 00 tile 1`, `Pick row 0 tile 1`, two spaces)                    | outside the grammar: "not checked" (OQ-SA5)                                                                                |
+| `transcriptHash` differs from the last action's hash                                            | mismatch (item 4)                                                                                                          |
+| an action after a losing pick, a last pick, or a cash-out; a cancel that is not the only action | item 8: a mismatch naming the sequence                                                                                     |
+| a cash-out with no pick before it                                                               | not stated by the vendored document: not checked, never a mismatch (the `TODO(#292)` at item 8)                            |
+| no losers (check 7 derived none) or items 5 to 7 not matching                                   | item 8 "not checked" (a cancel alone excepted), so check 10 is "not checked"                                               |
+| a path that does not extend the previous one, or a node not in `next`                           | mismatch (items 6 and 7)                                                                                                   |
+| a tile at or above the node's `options`                                                         | mismatch (item 7)                                                                                                          |
+| the replay's steps differ from the signed path                                                  | mismatch naming both (item 9); check 7 reads the signed path                                                               |
+| a `won` or `lost` round with no action                                                          | "not checked"; V-8 `actions-not-checked` (OQ-SA16)                                                                         |
+| a `canceled` round with no action                                                               | "not checked"; V-8 `actions-not-checked` (OQ-SA8)                                                                          |
+| a round that has not ended                                                                      | "not checked", waits for the end (V-8)                                                                                     |
+| more than 1000 actions                                                                          | "not checked", the limit named (OQ-SA13); no statement; at most 100 rows shown, the rest counted (OQ-SA14)                 |
+| any check 10 result other than "matches" (a mismatch, a "not checked")                          | the heading and every item's comparison or reason, and **not** the statement "the round's action key signed these actions" |
+| a book round with `actions`                                                                     | body fails validation (V-10, V-18), as today                                                                               |
+| a malformed `actions` field (`sequence` 0, a `path` entry above 255, a bad hex)                 | body fails validation (V-10), as today                                                                                     |
 
 ### Security
 
@@ -380,43 +384,62 @@ value; none of it is secret.
 ### Test plan (VT-17)
 
 Built: `signed-actions-check.test.ts` (the worked round and every `closes` round
-replay to a match, the unchecked vector's `spin` to items 5 to 9 "not checked";
-a swapped order, a changed `previous`, another key's signature, a high `s`, a
-`v` of 0 or 1, another kind's type, another round id, another domain pair,
-another action key, a `transcriptHash` off by one or absent, a sequence outside
-`uint32`, a lone surrogate, a missing input, an empty list, a round not ended),
-`signed-actions-limits.test.ts` (lists signed by an ephemeral `createSigner`
-key: 250 actions, a failure beyond row 100, 1001 actions),
-`signed-grammar.test.ts` (item 5: every spelling outside the grammar is "not
-checked", a kind and a text that disagree, a row that is not `len(path) - 1`, a
-cancel with a path, a cash-out with a tile), `signed-path.test.ts` (items 6 and
-7 on the `[3, 3, 4]` board and the branching board of the vendored `derive`
-vectors: a path that does not extend, a first node that is not `nodes[0]`, a
-next that is not in `next`, a node the terms lack, a tile at or above `options`,
-a cash-out path that is not the last pick's; and the path check 7 reads),
-`signed-replay.test.ts` (item 9: a replay that differs in count, node, or
-option, no replay; what the actions end with, as a pure function of the derived
-losers), `fairness-run-signed-path.test.ts` (check 7 compares the signed path's
-steps when items 5 to 7 matched and the replay's otherwise, and a Coin Flip's
-pick is the signed move's), `verify-round-actions.test.ts` (the vendored
-`signed-action/coinflip-cancel` vector's own signed cancel over the vendored
-round's `T_0`: the verdict is "matches", no action is `actions-not-checked`, a
-bad signature, a wrong `transcriptHash`, or a replay that disagrees makes it
-V-7's), `verify-verdict-actions.test.ts` (the verdict's precedence),
+replay to items 1 to 7 and 9 matching and item 8 "not checked", checked without
+losers because they are signing vectors and not engine sequences, except the
+`player-cancel` round, a lone cancel, which matches; a cancel signed with
+sequence 2 is item 1's mismatch; the unchecked vector's `spin` to items 5 to 9
+"not checked"; a swapped order, a changed `previous`, another key's signature, a
+high `s`, a `v` of 0 or 1, another kind's type, another round id, another domain
+pair, another action key, a `transcriptHash` off by one or absent, a sequence
+outside `uint32`, a lone surrogate, a missing input, an empty list, a round not
+ended), `signed-actions-limits.test.ts` (lists signed by an ephemeral
+`createSigner` key: 250 actions, a failure beyond row 100, 1001 actions),
+`signed-closing.test.ts` (item 8 over page-written lists on the `[3, 3, 4]`
+board: a list that stops at a surviving pick, picks and a cash-out, a losing
+pick or a last pick as the last action, and a lone cancel hold; an action after
+a losing pick, after a last pick, and after a cash-out, a cancel after another
+action, and a cancel followed by another action are mismatches naming the
+sequence; no losers, losers that do not cover the picks, and items 5 to 7 not
+matching leave it "not checked"), `recorded-steps-check10.test.ts` (the five
+recorded bodies `verify/v1/<case>`, vendored: through the page's own check
+functions, check 3 under the body's own registry pair, check 5 and 7's losers
+with the body's entropy value as block N's hash, and check 10 match for each,
+item 8 ran, and the verdict is `payout-not-recomputed` with checks 2 and 6 as
+stand-ins, since their inputs come from a local test stack; the tampered copies
+(an action after the cash-out, after the losing pick, a cash-out after the full
+depth win's last pick, a cancel after a pick, a cancel with sequence 2) name
+item 8 or item 1), `signed-grammar.test.ts` (item 5: every spelling outside the
+grammar is "not checked", a kind and a text that disagree, a row that is not
+`len(path) - 1`, a cancel with a path, a cash-out with a tile),
+`signed-path.test.ts` (items 6 and 7 on the `[3, 3, 4]` board and the branching
+board of the vendored `derive` vectors: a path that does not extend, a first
+node that is not `nodes[0]`, a next that is not in `next`, a node the terms
+lack, a tile at or above `options`, a cash-out path that is not the last pick's;
+and the path check 7 reads), `signed-replay.test.ts` (item 9: a replay that
+differs in count, node, or option, no replay; what the actions end with, as a
+pure function of the derived losers), `fairness-run-signed-path.test.ts` (check
+7 compares the signed path's steps when items 5 to 7 matched and the replay's
+otherwise, and a Coin Flip's pick is the signed move's),
+`verify-round-actions.test.ts` (the vendored `signed-action/coinflip-cancel`
+vector's own signed cancel over the vendored round's `T_0`: the verdict is
+"matches", no action is `actions-not-checked`, a bad signature, a wrong
+`transcriptHash`, or a replay that disagrees makes it V-7's),
+`verify-verdict-actions.test.ts` (the verdict's precedence),
 `render-actions.test.ts` (the display, the played path, the 100-row cap with
-101, 250, and 1001 actions, the statement only when the check matches),
-`render-verdict-actions.test.ts` (V-6's and V-8's texts), and the e2e rows of
-`verify-page-recorded.spec.ts` (the recorded rounds match with check 10 matching
-and the statement shown, and a tampered text, signature, `transcriptHash`, or
-replay option names check 10) and `verify-page-actions.spec.ts` (the canned
-matching round, a round with no signed action, a round of another shape, a
-replay that disagrees). The recorded rounds are e2e fixtures and are not read by
-the unit tests; the vendored vectors stand in for them there. The plan below is
-the whole plan; item 8 and its rows are not built, nor is an e2e row of a
-multi-step round with signed picks (the e2e suite holds no signing code, and no
-vendored vector is a signed multi-step round: the multi-step path is covered by
-the unit tests, and the canned other-shape round is closed by the vendored
-cancel).
+101, 250, and 1001 actions, the statement only when the check matches, item 8's
+comparison, and a violation's two values), `render-verdict-actions.test.ts`
+(V-6's and V-8's texts), and the e2e rows of `verify-page-recorded.spec.ts` (the
+recorded rounds match with check 10 matching and the statement shown, and a
+tampered text, signature, `transcriptHash`, or replay option names check 10) and
+`verify-page-actions.spec.ts` (the canned matching round, a round with no signed
+action, a round of another shape, a replay that disagrees). The recorded Coin
+Flip rounds are e2e fixtures and are not read by the unit tests; the vendored
+vectors stand in for them there. The plan below is the whole plan. There is no
+e2e row of a multi-step round with signed picks: the e2e suite holds no signing
+code, and the recorded steps bodies' `randomness_target` and `onchain_record`
+come from a local test stack the fake cannot reproduce (checks 2 and 6), so the
+multi-step path is covered by the unit tests over the recorded bodies, and the
+canned other-shape round is closed by the vendored cancel.
 
 Unit (`apps/verify`), against the vendored vectors, each item with a passing
 case and a case per failure:
@@ -435,17 +458,18 @@ case and a case per failure:
   in `next`, a tile out of range;
 - item 8, over page-written action lists only (never over `closes`, whose
   `cashout-max-depth` is a `closeRound` signing vector, not a sequence the
-  engine accepts, and whose rounds are tested by items 1 to 4): "not checked"
-  before the document is vendored, and after it a mismatch for each rule (a
-  cash-out with no pick before it, after a loss, after the last node's survivor,
-  or after another cash-out; an action after a losing move; a cancel with
-  another action or not at sequence 1), and none for a list that stops at a
-  surviving pick or an empty list; the information about what the actions end
-  with, as a pure function of the derived losers;
+  engine accepts, and whose rounds are tested by items 1 to 4): a mismatch for
+  each rule the document states (an action after a losing pick, after the last
+  node's survivor, or after a cash-out; a cancel with another action), a cancel
+  with a sequence other than 1 as item 1's, and none for a list that stops at a
+  surviving pick or a lone cancel; "not checked" with no losers; and the same
+  rules over the recorded bodies' actions with an appended action; the
+  information about what the actions end with, as a pure function of the derived
+  losers;
 - item 9 and check 7's path source: a replay that differs in count, a node, or
   an option; a Coin Flip whose replay pick differs from its signed pick;
 - the verdict: the Coin Flip recorded rounds (V-6 with check 10 matching and the
-  completeness and closing-rules lines, the tampered copies naming check 10), a
+  completeness and cash-out lines, the tampered copies naming check 10), a
   multi-step round at `actions-not-checked` for a grammar or limit case and at
   `payout-not-recomputed` with the new text when check 10 matches, the
   precedence between the two, a `canceled` round and a `won` or `lost` round
@@ -476,25 +500,27 @@ multi-step body is [OQ-SA6](#open-questions)'s ask.
 
 ### Hand-off
 
-Built (#292), items 1 to 7 and 9: V-23 (the check, its items, its display, the
-verdict); **V-6** (check 10 matching, the key's wording, the completeness line,
-and the closing-rules line until item 8 is built); **V-8** (six reasons, the new
-`actions-not-checked` and the precedence before `payout-not-recomputed`, and its
-text for the signed path); **V-12**'s introduction (check 10 beside check 9) and
-item 7 (the path and the pick are the signed ones when items 5 to 7 match);
-**V-13** (the list's completeness and the closing rules are not checked, and the
-pick is the signed move's); A-3 (the path sentence); the evidence map's `steps`
-row; and the coverage text (the spec's "Coverage at launch" and `apps/verify`'s
-README). No change to `signing`, `contracts`, or a dependency. A note in the
-Wrapper's changesets (D-9). Item 8 is built after the re-vendor of the synced
-version, which carries the backend's text (the `TODO(#292)` at item 8).
+Built (#292), items 1 to 9: V-23 (the check, its items, its display, the
+verdict); **V-6** (check 10 matching, the key's wording, what was checked of the
+closing rules, the completeness line, and the line that no other closing rule
+was checked); **V-8** (six reasons, the new `actions-not-checked` and the
+precedence before `payout-not-recomputed`, and its text for the signed path);
+**V-12**'s introduction (check 10 beside check 9) and item 7 (the path and the
+pick are the signed ones when items 5 to 7 match); **V-13** (the list's
+completeness and any other closing rule are not checked, and the pick is the
+signed move's); A-3 (the path sentence); the evidence map's `steps` row; and the
+coverage text (the spec's "Coverage at launch" and `apps/verify`'s README). No
+change to `signing`, `contracts`, or a dependency. A note in the Wrapper's
+changesets (D-9). Item 8 is built over the closing rules the vendored document
+states (the `TODO(#292)` at item 8 keeps the rest).
 
 **What is asked of the backend** (listed once; named contracts only). The
 backend answered on 2026-11-30 (recorded on issue #292). Landed in the vendored
 documents at the synced version: the close authorization (ask 1), the path
-reading (ask 2), the closing rules (ask 3), and the recorded bodies (ask 4); the
-kit keeps check 10 "completeness not checked" and item 8 (the closing rules)
-"not checked" until the builds that use them.
+reading (ask 2), one closing-rules sentence (ask 3, partly), and the recorded
+bodies (ask 4); the kit keeps check 10 "completeness not checked" until the
+build that uses the close authorization, and item 8 checks only the closing
+rules the document carries.
 
 1. **The close authorization** (OQ-SA1): in the verify API document (or the
    on-chain record, #155), the signed statement the registry takes at the close
@@ -509,9 +535,12 @@ kit keeps check 10 "completeness not checked" and item 8 (the closing rules)
    (`SignedAction.path`): the reading in
    [What the documents settle](#what-the-documents-settle).
 3. **The closing rules** (OQ-SA7): **settled by the backend 2026-11-30, document
-   text vendored at the synced version** (`RoundVerification.status`): the rules
-   in [What the documents settle](#what-the-documents-settle). The status table
-   (#290) is separate and still awaited.
+   text vendored at the synced version** (`RoundVerification.status`), which
+   carries one sentence of the closing rules, the one item 8 checks: the page
+   checks what the document carries, in
+   [What the documents settle](#what-the-documents-settle). The backend is asked
+   to state the remaining rules in the document (the `TODO(#292)` at item 8).
+   The status table (#290) is separate and still awaited.
 4. **Recorded multi-step verify bodies** (OQ-SA6): a cash-out, a loss, and a
    time-limit close (and a cancel, and a full-depth win). **Vendored at the
    synced version** as the five bodies `verify/v1/<case>` in `contracts`'
@@ -540,21 +569,19 @@ decided as the recommended option, revised, and then settled as below.
   is in the previous one's `next`; a `cash_out` path is the survived node ids
   only; a cancel has no path. Applied by items 5 to 7 and 9. `shape` stays read
   as A-3 reads it and is not used for the path.
-- **OQ-SA7. The closing rules (settled by the backend).** They are the engine's
-  acceptance rules (item 8): a cash-out needs a survived pick and a round that
-  is not terminal; a cash-out never has no step left; a losing move, a last
-  pick, and a cash-out are final; a cancel is the only action of its round; an
-  expired round has no closing action. **A violation is a mismatch, but only
-  once the verify API document in `contracts` carries the statement** (it does,
-  since the synced version); until item 8 is built it is "not checked" (the
-  `TODO(#292)` at item 8). W-23 to W-25 are the shell's signing rules and are
-  not the source. The vendored `cashout-max-depth` vector is a `closeRound`
+- **OQ-SA7. The closing rules (settled by the backend).** **A violation is a
+  mismatch, but only for what the verify API document in `contracts` carries**
+  (since the synced version: no action after a losing pick, a last pick, or a
+  cash-out, and a cancel is its only action; item 8 is built over that
+  sentence). Any other rule is never a mismatch until the document states it
+  (the `TODO(#292)` at item 8). W-23 to W-25 are the shell's signing rules and
+  are not the source. The vendored `cashout-max-depth` vector is a `closeRound`
   signing vector, not an engine sequence, so VT-17 does not run item 8 over
   `closes`.
 - **OQ-SA8. A `canceled` round with no action.** It is "not checked" (nothing
   signed to check) and ends at `actions-not-checked`; it is not a mismatch (the
-  backend stated that an expired round with no action is refunded). A `won` or
-  `lost` round with none is [OQ-SA16](#open-questions).
+  document does not say that a round must carry an action). A `won` or `lost`
+  round with none is [OQ-SA16](#open-questions).
 - **OQ-SA10. Check 7's path.** Check 7 reads the signed path when items 5 to 7
   matched, and the replay's path otherwise.
 - **OQ-SA12. The verdict.** `matches` needs check 10 to match; a check 10 that
