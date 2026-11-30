@@ -2,8 +2,8 @@
 "@intraverse/se-client-wrapper": minor
 ---
 
-The control bar, version 2 (RFC-005, built on the recommendations of its open
-questions): one dark line of 2.75rem controls, the menu (the lobby and the
+The control bar, version 2 (RFC-005, decided 2026-11-30): one dark line of
+2.75rem controls, the menu (the lobby and the
 deposit, and this session's time and rounds, no amount), the balance, a bet
 stepper over the same options the chips offered (a `spinbutton` whose value is
 the option's index; plus and MAX stop at the highest affordable option), the

@@ -112,21 +112,20 @@ Part of the [Wrapper spec](../wrapper.md), section
   `value` as a `bigint`. It never invents a value between two options, and every
   comparison stays a `bigint` comparison of `Amount.value` (W-34). An option
   above the balance is shown on the rail but cannot be chosen: plus and MAX stop
-  at the highest affordable option (Q8's recommendation, pending the human's
-  decision). Minus and MIN are disabled at the lowest option, plus and MAX at
-  the highest one it may reach (a bound of a control the state offers, not
-  W-57's placeholder). A rail of small marks under the value shows where the bet
-  sits in the list. The field is a `spinbutton`: the arrow keys, Page Up and
-  Page Down (three options), Home, End, and the mouse wheel step it; its
-  `aria-valuenow` is the option's index in the list, never the amount as a
-  number (W-34), `aria-valuemax` the highest index it may reach, and
-  `aria-valuetext` the option's `formatted`. A change of option rolls the value:
-  the new `formatted` slides in; it never shows an interpolated amount between
-  two (W-34, W-48), and with reduced motion it does not move. The choice is kept
-  across reads of the same options (unless it is no longer affordable). While a
-  start is in flight, and through a run of autoplay (W-61), the stepper is
-  disabled. With no affordable option the lowest shows, disabled, and the start
-  control cannot be pressed.
+  at the highest affordable option (RFC-005 Q8, decided 2026-11-30). Minus and
+  MIN are disabled at the lowest option, plus and MAX at the highest one it may
+  reach (a bound of a control the state offers, not W-57's placeholder). A rail
+  of small marks under the value shows where the bet sits in the list. The field
+  is a `spinbutton`: the arrow keys, Page Up and Page Down (three options),
+  Home, End, and the mouse wheel step it; its `aria-valuenow` is the option's
+  index in the list, never the amount as a number (W-34), `aria-valuemax` the
+  highest index it may reach, and `aria-valuetext` the option's `formatted`. A
+  change of option rolls the value: the new `formatted` slides in; it never
+  shows an interpolated amount between two (W-34, W-48), and with reduced motion
+  it does not move. The choice is kept across reads of the same options (unless
+  it is no longer affordable). While a start is in flight, and through a run of
+  autoplay (W-61), the stepper is disabled. With no affordable option the lowest
+  shows, disabled, and the start control cannot be pressed.
 
   **The payout.** Since se-backend `f8cc92b`, `se.snapshot/1` carries `payout`,
   an `Amount` the server computes that says what the finished round credits the

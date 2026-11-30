@@ -1,6 +1,7 @@
 # RFC-002 — A preview mode for the Playwright e2e suite
 
-- Status: draft
+- Status: active (decided 2026-10-26 and built in #127; Q11 open, Q12 and Q13
+  settled; see [Decisions](#decisions-2026-10-26) and [Still open](#still-open))
 - Author: the documenter agent, for human review
 - Created: 2026-10-26
 - Unblocks: the SuperEngine preview-stack job (the backend's tracking issue):
@@ -788,8 +789,8 @@ a number to measure, or a fact known later.
 | ID  | Item                                                                                                 | State                                                                                                                                                                                                                                   |
 | --- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Q11 | Release artifacts after ADR-005.                                                                     | Out of this RFC. With ADR-005 accepted, once a release exists: the stack could serve the Wrapper tar by digest with the suite commit-pinned (the recommended direction), or the suite could also be released (its own ADR), or neither. |
-| Q12 | The numbers: per-test timeout, run timeout, hook timeout, funding margin, browser environment names. | Set from the first real run (test 2 minutes, run 15 minutes, hook 15 s, step 30 s; the browser names held); the funding margin is the backend's to set in the hook.                                                                     |
-| Q13 | The commit to pin.                                                                                   | Known only after the implementation merges (see Pin). The kit hands the backend the merge commit and the runbook's **Changes** table.                                                                                                   |
+| Q12 | The numbers: per-test timeout, run timeout, hook timeout, funding margin, browser environment names. | **Settled.** Set from the first real run (test 2 minutes, run 15 minutes, hook 15 s, step 30 s; the browser names held); the funding margin is the backend's to set in the hook.                                                        |
+| Q13 | The commit to pin.                                                                                   | **Settled.** The merge commit is `9c305bbd` (the runbook's **Changes** table). The kit hands the backend the merge commit and the runbook's **Changes** table.                                                                          |
 | Q14 | Stack declares Cash or Crash `[3,3,4]` ([OQ-3](../../specs/wrapper.md#decided-questions)).           | **Confirmed by the backend, 2026-10-26**: the stack declares Cash or Crash `[3,3,4]`.                                                                                                                                                   |
 | Q15 | Whether 40 rounds suffice at the stack's odds.                                                       | **Confirmed by the backend, 2026-10-26**: 40 rounds suffice. A run that does not see the outcome still fails, which is the intended signal.                                                                                             |
 

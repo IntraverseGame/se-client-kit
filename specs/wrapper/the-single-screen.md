@@ -6,10 +6,9 @@ Part of the [Wrapper spec](../wrapper.md), section
 Status: **decided by the human, 2026-10-29 and 2026-10-30**
 ([RFC-004](../../rfcs/archived/RFC-004-single-screen-wrapper.md), archived). The
 control bar, version 2 (W-57's bar, W-59 to W-61, and the inset of the game
-frame) is [RFC-005](../../rfcs/active/RFC-005-control-bar-v2.md)'s, **built on
-the recommendations of its questions Q1 to Q10, pending the human's decision**;
-where this file and RFC-005 differ, RFC-005's decisions hold once taken. Built:
-the shell's part, W-38's hold applied by the session
+frame) is [RFC-005](../../rfcs/archived/RFC-005-control-bar-v2.md)'s, **decided
+by the human on 2026-11-30**; RFC-005 is archived and this file is canonical.
+Built: the shell's part, W-38's hold applied by the session
 ([The hold](./the-game-iframe-and-the-controller-boundary.md)) and
 `RoundState.pending` ([below](#a-pick-during-an-error-or-offline)), and the
 Wrapper's: the stage and the bar (`apps/wrapper/src/render.ts`, `stage-view.ts`,
@@ -136,26 +135,26 @@ Q8).
      the state offers is not such a placeholder: the stepper's minus at the
      lowest option and its plus at the highest it may reach are disabled (W-31).
 
-     **The look** (RFC-005 section 1; Q7 and Q9 on their recommendations): one
-     dark theme (the light theme of `prefers-color-scheme` is gone): page
-     `#101318`, bar `#1C2128`, controls `#252C35`, text `#F5F7FA`, labels
-     `#98A3B3`, one accent `#57D9B3` (the start control and passed states), and
-     `#F0B35B` for a problem; no gradient, glow, or neon. The type is a named
-     stack of installed faces, no font file: Bahnschrift, then DIN Alternate,
-     then the system UI face, with amounts in the same face and tabular figures;
-     the balance at 1.3125rem, the bet at 1.0625rem, the status at 0.9375rem,
-     the start control at 1rem, labels at 0.75rem. Every size is in `rem`. The
-     bar's popovers (the menu, the round receipt, the autoplay counts) are not
-     dialogs and trap no focus; Escape closes one and returns the focus to its
-     button; a click outside, the page losing the focus, and a resize close it;
-     a scroll re-places it beside its button; opening one leaves the focus on
-     its button (W-46). A floating bar's surface is translucent (`--se-glass`,
-     0.45 opaque) over a backdrop dimmed to at most 0.4 of its brightness and
-     blurred by at least 1.25rem (1.5rem today); its labels take a lighter tone
-     there (`--se-muted-glass`) and its controls are translucent. Its text and
-     labels keep 4.5:1 over a dimmed white game and a dimmed black one, and the
-     blur is the anti-spoofing bound: a game drawing under it cannot make its
-     own text read as the bar's (RFC-005 section 9).
+     **The look** (RFC-005 section 1; Q7 and Q9, decided 2026-11-30): one dark
+     theme (the light theme of `prefers-color-scheme` is gone): page `#101318`,
+     bar `#1C2128`, controls `#252C35`, text `#F5F7FA`, labels `#98A3B3`, one
+     accent `#57D9B3` (the start control and passed states), and `#F0B35B` for a
+     problem; no gradient, glow, or neon. The type is a named stack of installed
+     faces, no font file: Bahnschrift, then DIN Alternate, then the system UI
+     face, with amounts in the same face and tabular figures; the balance at
+     1.3125rem, the bet at 1.0625rem, the status at 0.9375rem, the start control
+     at 1rem, labels at 0.75rem. Every size is in `rem`. The bar's popovers (the
+     menu, the round receipt, the autoplay counts) are not dialogs and trap no
+     focus; Escape closes one and returns the focus to its button; a click
+     outside, the page losing the focus, and a resize close it; a scroll
+     re-places it beside its button; opening one leaves the focus on its button
+     (W-46). A floating bar's surface is translucent (`--se-glass`, 0.45 opaque)
+     over a backdrop dimmed to at most 0.4 of its brightness and blurred by at
+     least 1.25rem (1.5rem today); its labels take a lighter tone there
+     (`--se-muted-glass`) and its controls are translucent. Its text and labels
+     keep 4.5:1 over a dimmed white game and a dimmed black one, and the blur is
+     the anti-spoofing bound: a game drawing under it cannot make its own text
+     read as the bar's (RFC-005 section 9).
 
   **The overlay** is a panel over the stage, at the stage's size, so it spans
   the whole frame, under a floating bar too (RFC-005), for a state in which the
@@ -469,8 +468,7 @@ second action is signed at the sequence.
   receipt** (decided by the human, 2026-11-13: it replaces the fairness chip and
   the round line's round id, copy control, and verify link) shows what the shell
   has checked for the round the bar shows, in plain words, and opens a popover
-  that lists it (RFC-005 section 3; Q1's words are its recommendation, pending
-  the human's decision).
+  that lists it (RFC-005 section 3; Q1 decided 2026-11-30).
   - **Its visible label** is short, beside an icon, and keeps a chevron (▾) in
     every state: "Fairness" (a shield) before any round; "Checking…" while W-26
     runs; "Checked" (a shield with a check) on a config round in play whose last
@@ -545,8 +543,8 @@ second action is signed at the sequence.
 ## Autoplay
 
 - **W-61.** Autoplay of book rounds (RFC-005 section 6, proposed in full and
-  decided; its switch per deployment is Q2's recommendation, and where its run
-  lives Q10's, both pending the human's decision).
+  decided; its switch per deployment (Q2) and its run in the shell (Q10) decided
+  2026-11-30).
   - **Which rounds.** Book rounds only (W-50, W-51): an autoplay round is W-22's
     start with a fresh `idempotencyKey`, the same bet, the signer lock (W-14),
     and W-22's single resend, unchanged, and nothing more. It is never offered
@@ -557,15 +555,15 @@ second action is signed at the sequence.
     deployment. Without it there is no autoplay segment (fail closed).
     `minIntervalMs` has no floor above 0 (decided by the human, 2026-11-13): the
     deployment's configuration decides.
-  - **The run lives in the shell** (`PlaySession.autoplay`; Q10's
-    recommendation), so no money logic sits outside it: the Wrapper begins it
-    with a count from `counts`, the chosen bet, and `minIntervalMs`, shows its
-    state (`onAutoplay`), and reports the stops only the page sees (the player's
-    stop, the page hidden). The shell refuses to begin, sending nothing, when
-    the session's rounds are not book rounds, a round is open, a run goes, the
-    count or the interval is out of range, or the latest Snapshot does not offer
-    or cover the bet. While a run goes the session refuses the player's own
-    start (`busy`).
+  - **The run lives in the shell** (`PlaySession.autoplay`; Q10, decided
+    2026-11-30), so no money logic sits outside it: the Wrapper begins it with a
+    count from `counts`, the chosen bet, and `minIntervalMs`, shows its state
+    (`onAutoplay`), and reports the stops only the page sees (the player's stop,
+    the page hidden). The shell refuses to begin, sending nothing, when the
+    session's rounds are not book rounds, a round is open, a run goes, the count
+    or the interval is out of range, or the latest Snapshot does not offer or
+    cover the bet. While a run goes the session refuses the player's own start
+    (`busy`).
   - **The run.** The bet is fixed for the run (the stepper is disabled); each
     start copies its `AmountRequest` from the latest Snapshot's own `Amount` of
     that option (W-22, W-31). The run waits on the round its start's own answer
@@ -586,8 +584,8 @@ second action is signed at the sequence.
     itself; "game not compatible" (W-38); a `playback` copy that fails closed
     (W-55), since the player could no longer see the rounds being played; a
     changed session (W-53); the session's end or a token that cannot be
-    refreshed (W-7); the signer lock lost (W-14); the page hidden (Q3's
-    recommendation: a run never continues unattended).
+    refreshed (W-7); the signer lock lost (W-14); the page hidden (Q3, decided
+    2026-11-30: a run never continues unattended).
   - **On screen.** The segment at the start control's right end opens a popover
     of the configured counts; during a run it shows the count left and a stop
     square, and stops the run; the start control is busy; the status line's
