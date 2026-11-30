@@ -96,8 +96,9 @@ Rules:
    The backend also reads this repository's public lock file (no credential
    needed). The signing vectors are not published by the backend, so their drift
    is still checked by the person who runs the sync. The job, its inputs, and
-   its report: [The contracts drift job](./the-contracts-drift-job.md).
-   <!-- TODO(contracts, #138): the published locations, handed over by the backend (planned by 2026-11-27); then the job lands. Until it does, drift is detected from the backend side and by the person who runs the sync. -->
+   its report: [The contracts drift job](./the-contracts-drift-job.md). The
+   locations are published ([the job's table](./the-contracts-drift-job.md));
+   the job lands next, against `/swagger/contracts/manifest.json`.
 4. **Additive changes are synced.** Within `/play/v1` and `se.snapshot/1`
    changes are additive. Clients are tolerant readers only within what the
    schema they were built against allows (absent optional fields, members of the

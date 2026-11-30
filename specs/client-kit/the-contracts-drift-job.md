@@ -49,19 +49,27 @@ source, the bytes the kit's sync copies: no environment rewrites a file (for
 example by adding an OpenAPI `servers` block or its own host), so one file has
 one SHA-256 in every environment.
 
-<!-- TODO(contracts, #138): the backend hands over the locations (planned by 2026-11-27). Fill in each location below as handed over, confirm each against what staging serves, and confirm that production's edge serves the same paths. Confirm with the handover that the served bytes are the committed source bytes, with no per-environment rewriting (such as an OpenAPI `servers` block), and that a manifest hash is of the decoded body (after any content encoding is removed). -->
+The backend serves these under `/swagger` on its public host (its
+`specs/contract-publication.md` owns them); only staging has been checked, and
+production is unconfirmed (the marker below). Each file has a strong ETag, the
+manifest is served with `Cache-Control: no-cache`, and the version segment is
+part of the path. The `<class>` of a vector is `valid`, `invalid`, `signature`,
+`typed-data`, or `signed-action`. Staging was checked (per #138): the manifest
+lists 192 files, all return 200, and each SHA-256 matches.
 
-| Published file                                       | Location (a path on the environment's public origin)                                                                                     | Name in the manifest (the lock's `sourceName`) |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| The manifest                                         | <!-- TODO(contracts, #138): the manifest's path. -->                                                                                     | not listed                                     |
-| The `/play/v1` OpenAPI document                      | <!-- TODO(contracts, #138): the path. -->                                                                                                | `play/v1 OpenAPI document`                     |
-| The `/verify/v1` OpenAPI document                    | <!-- TODO(contracts, #138): the path. -->                                                                                                | `verify/v1 OpenAPI document`                   |
-| The `se.snapshot/1` schema                           | <!-- TODO(contracts, #138): the path. -->                                                                                                | `se.snapshot/1 schema`                         |
-| An `se.snapshot/1` vector                            | <!-- TODO(contracts, #138): the path pattern (by class and file). -->                                                                    | `se.snapshot/1 vectors/<class>/<file>`         |
-| A Solana entropy read                                | `entropy/v1/solana/<case>.json` under the backend's published contracts location <!-- TODO(contracts, #138): the location's prefix. -->  | `entropy/v1/solana/<case>`                     |
-| A public set of the fairness kernel, kernelVersion 1 | <!-- TODO(contracts, #138): the path pattern (by set). -->                                                                               | `kernel/public/v1/<set>`                       |
-| The `key-delegation/v1` notices                      | `key-delegation/v1/notices.json` under the backend's published contracts location <!-- TODO(contracts, #138): the location's prefix. --> | `key-delegation/v1 notices`                    |
-| The `key-delegation/v1` vectors                      | `key-delegation/v1/vectors.json` under the same location                                                                                 | `key-delegation/v1 vectors`                    |
+<!-- TODO(contracts, #138): confirm that production's edge serves the same paths (waits on production being up, named in #138's last comment as se-backend#471; confirm that reference with the backend), that the served bytes are the committed source bytes with no per-environment rewriting (such as an OpenAPI `servers` block), and that a manifest hash is of the decoded body. -->
+
+| Published file                                       | Location (a path on the environment's public origin)        | Name in the manifest (the lock's `sourceName`) |
+| ---------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------- |
+| The manifest                                         | `/swagger/contracts/manifest.json`                          | not listed                                     |
+| The `/play/v1` OpenAPI document                      | `/swagger/play.yaml`                                        | `play/v1 OpenAPI document`                     |
+| The `/verify/v1` OpenAPI document                    | `/swagger/verify.yaml`                                      | `verify/v1 OpenAPI document`                   |
+| The `se.snapshot/1` schema                           | `/swagger/contracts/snapshot/v1/se.snapshot.v1.schema.json` | `se.snapshot/1 schema`                         |
+| An `se.snapshot/1` vector                            | `/swagger/contracts/snapshot/v1/vectors/<class>/<file>`     | `se.snapshot/1 vectors/<class>/<file>`         |
+| A Solana entropy read                                | `/swagger/contracts/entropy/v1/solana/<case>.json`          | `entropy/v1/solana/<case>`                     |
+| A public set of the fairness kernel, kernelVersion 1 | `/swagger/contracts/kernel/v1/<set>.json`                   | `kernel/public/v1/<set>`                       |
+| The `key-delegation/v1` notices                      | `/swagger/contracts/key-delegation/v1/notices.json`         | `key-delegation/v1 notices`                    |
+| The `key-delegation/v1` vectors                      | `/swagger/contracts/key-delegation/v1/vectors.json`         | `key-delegation/v1 vectors`                    |
 
 The job reads the manifest only: a file's location matters to a person who reads
 it, not to the comparison, which goes by name.
@@ -76,7 +84,7 @@ version's location keeps serving through its deprecation window
 
 ## The manifest
 
-<!-- TODO(contracts, #138): confirm the manifest's shape below against the backend's handover, and that every name the backend publishes fits the name grammar below. -->
+<!-- TODO(contracts, #138): confirm the manifest's shape below against the served manifest (its entries are `name`, `path`, `sha256`, sorted by path), and that every name the backend publishes fits the name grammar below. -->
 
 A JSON object:
 
