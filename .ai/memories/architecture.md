@@ -333,11 +333,13 @@ structure below.
   `listGrants` returns the body as `unknown`, and the shell's `grant-list.ts`
   is the only code that types it (the document's fields exactly, a bad one
   refuses the whole list, `normalized` dropped so no stake is a `number`).
-  The read follows `nextPageToken` (`pageSize` 100, the token opaque and kept
-  only for the next request, never logged) up to 10 pages (1000 grants), keeping
-  a grant id once and the pages already read when a later page fails
-  (#298, OQ-10, OQ-11); `play-client`'s transport takes a request's `query`
-  apart from its `path`, so no error message carries a page token.
+  The read follows `nextPageToken` within a fixed page bound, keeps the pages
+  already read when a later page fails, and never logs the page token (#298; the
+  paging contract is in
+  [the shell package spec](../../specs/client-kit/the-shell-package.md));
+  `play-client`'s transport takes a request's query apart from its path, so no
+  error message carries a page token
+  ([the request layer spec](../../specs/client-kit/the-play-client-request-layer.md)).
   `PlaySession.grants()` answers `[]`, never an error, for a failed first page; the
   Wrapper holds the grants and the "Free bet" switch in memory
   (`free-bets.ts`), reads them at connect, once after each round, and after a

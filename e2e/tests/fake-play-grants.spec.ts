@@ -170,6 +170,9 @@ test.describe("the fake Play API and free-bet grants (T-55)", () => {
       "?pageSize=",
       "?pageToken=",
       "?pageToken=never-given",
+      // A hand-made token in the fake's own format, past the end of the list.
+      `?pageToken=${encodeURIComponent("pg+999/&n=999")}`,
+      `?pageToken=${encodeURIComponent("pg+0/&n=0")}`,
     ];
     const answers = await Promise.all(
       queries.map(query =>
@@ -179,6 +182,37 @@ test.describe("the fake Play API and free-bet grants (T-55)", () => {
     expect(queries.map((query, i) => [query, answers[i]?.status])).toEqual(
       queries.map(query => [query, 400]),
     );
+    expect(fakePlayApi.takeUnexpected()).toEqual([]);
+  });
+
+  test("accepts a start only with a grant on a page it served", async ({
+    page,
+    fakePlayApi,
+  }) => {
+    const token = await openSession(page, fakePlayApi);
+    const all = manyGrants(120);
+    fakePlayApi.answerEvery("listGrants", { kind: "grants", grants: all });
+    fakePlayApi.answerEvery("startRound", {
+      kind: "snapshot",
+      vector: "coinflip-starting",
+    });
+    const first = await call(page, "/play/v1/grants?pageSize=100", {
+      method: "GET",
+      token,
+    });
+    const served = (first.body as { grants: { grantId: string }[] }).grants;
+    expect(served).toHaveLength(100);
+    const starts = await Promise.all(
+      // The 100th grant was served; the 101st never was.
+      [all[99], all[100]].map(grant =>
+        call(page, "/play/v1/rounds:start", {
+          token,
+          body: { ...START, grantId: grant?.grantId },
+        }),
+      ),
+    );
+    expect(starts.map(({ status }) => status)).toEqual([200, 422]);
+    expect(starts[1]?.body).toMatchObject({ code: "FAILED_PRECONDITION" });
     expect(fakePlayApi.takeUnexpected()).toEqual([]);
   });
 });

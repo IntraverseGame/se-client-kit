@@ -188,13 +188,15 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
     `{ grantId, stake: { value, decimals, unit, formatted }, usesRemaining, usesTotal, expiresAt }`:
     the stake's `normalized` is dropped and no amount is a `number`. A read
     whose first page fails (no response, a typed error, an invalid body) and an
-    ended or changed session answer `[]`, never throw and send nothing when the
-    session is closed; a failure of a later page (the same causes, or the
-    session ending between two pages) ends the read and answers the pages
-    already read; it is not a start or a cash-out, so it is never refused
-    `busy`, and it does not touch the round, the transcript, or the game. It
-    signs nothing, logs nothing, and the list is advice: a start with one of its
-    grants may still be refused `FAILED_PRECONDITION`;
+    ended or changed session (closed before the read, or during it, whichever
+    page it was on) answer `[]`, never throw and send nothing when the session
+    is closed; a failure of a later page while the session stands (no response,
+    a typed error, an invalid body) ends the read and answers the pages already
+    read, the session's end being the first rule's and answering `[]`; it is not
+    a start or a cash-out, so it is never refused `busy`, and it does not touch
+    the round, the transcript, or the game. It signs nothing, logs nothing, and
+    the list is advice: a start with one of its grants may still be refused
+    `FAILED_PRECONDITION`;
   - `cashOut()`: the flow's cash-out, on the player's request only; its answer
     is the round's latest Snapshot, or the call's new failure. A `cashOut` while
     a start or a cash-out is in flight is `refused` with `busy`, and nothing

@@ -651,12 +651,14 @@ second action is signed at the sequence.
     `expiresAt`. A read whose first page fails (no response, a typed error, an
     answer that is not valid, a session that ended or changed) answers no
     grants: nothing is thrown, shown, or logged beyond the shell's redacting
-    logger, and balance-paid play is unaffected. A failure of a later page (the
-    same causes) ends the read and answers the pages already read, never
-    discarding them and never breaking the screen: the grants listed are usable
-    ones, and the start is the authority; the next read (below) begins again
-    from the first page ([OQ-11](../wrapper.md#decided-questions)). A demo
-    session has none (the server's answer is empty).
+    logger, and balance-paid play is unaffected. A failure of a later page while
+    the session stands (no response, a typed error, an answer that is not valid)
+    ends the read and answers the pages already read; a session that ends during
+    the read answers no grants, whichever page it was on. A failed later page
+    never discards the pages read and never breaks the screen: the grants listed
+    are usable ones, and the start is the authority; the next read (below)
+    begins again from the first page ([OQ-11](../wrapper.md#decided-questions)).
+    A demo session has none (the server's answer is empty).
   - **When.** Once when the session is wired, once after each round ends (its
     own end or the shell's cancel ended it, W-33; a round the page saw open),
     and once after a free-bet start was refused (below). Never polled and never

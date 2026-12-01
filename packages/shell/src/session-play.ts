@@ -201,7 +201,14 @@ export const createPlaySession = (
   // The usable free-bet grants (W-74): none once the session is closed.
   const grants = async (): Promise<readonly FreeBetGrant[]> => {
     if (closed() !== undefined) return [];
-    const found = await reader.grants();
+    let found: readonly FreeBetGrant[];
+    try {
+      found = await reader.grants();
+    } catch (error) {
+      // A session that ended while a read was in flight is none, not a throw.
+      if (closed() !== undefined) return [];
+      throw error;
+    }
     return closed() === undefined ? found : [];
   };
 

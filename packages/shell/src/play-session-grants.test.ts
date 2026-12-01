@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 
+import { ShellError } from "./errors.ts";
 import { lost, ok, problem } from "./fixtures/fake-play.ts";
 import { open, sessionOf } from "./fixtures/play-session.ts";
 
@@ -116,6 +117,16 @@ describe("PlaySession.grants, over pages (W-74)", () => {
         };
       },
     );
+    expect(await session.grants()).toEqual([]);
+  });
+
+  it("answers no grants, and throws nothing, when the session ends during the first page's request", async () => {
+    const opened = await open();
+    const session = sessionOf(opened);
+    opened.play.answer("listGrants", () => {
+      session.end();
+      throw new ShellError("session-ended");
+    });
     expect(await session.grants()).toEqual([]);
   });
 });

@@ -215,12 +215,12 @@ export type PlaySession = {
    * `listGrants` in its order (soonest `expiresAt`, then `grantId`), followed
    * by `nextPageToken` up to 10 pages of 100 grants, validated strictly. A
    * grant's `stake` is the `bet` of a start with its `grantId`. A read whose
-   * first page fails or is not valid, and a session that ended or changed,
-   * answer `[]`; a later page that fails ends the read and keeps the pages
-   * already read. It never throws and never shows an error. It is not a start
-   * or a cash-out (never `busy`), signs nothing, and touches no round. The list
-   * is advice, not a reservation: a start may still be refused
-   * `FAILED_PRECONDITION`.
+   * first page fails or is not valid, and a session that ended or changed (at
+   * any point of the read), answer `[]`; a later page that fails while the
+   * session stands ends the read and keeps the pages already read. It never
+   * throws and never shows an error. It is not a start or a cash-out (never
+   * `busy`), signs nothing, and touches no round. The list is advice, not a
+   * reservation: a start may still be refused `FAILED_PRECONDITION`.
    */
   readonly grants: () => Promise<readonly FreeBetGrant[]>;
   /** Cashes out the current round, on the player's request only (W-24). */

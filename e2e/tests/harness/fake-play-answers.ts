@@ -25,7 +25,6 @@ export const answerPlayer =
   async (route: Route, answer: Answer): Promise<void> => {
     switch (answer.kind) {
       case "grants": {
-        onGrants(answer.grants);
         // The page the request's query names, or the document's 400 for a
         // value it does not allow.
         const list: PlaySuccessBody<"listGrants"> | undefined = grantPage(
@@ -36,6 +35,8 @@ export const answerPlayer =
           await problem(route, ownProblem("INVALID_ARGUMENT", 400));
           return;
         }
+        // Only the grants this page serves can be started with.
+        onGrants(list.grants);
         await json(route, 200, list);
         return;
       }

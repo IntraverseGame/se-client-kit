@@ -67,10 +67,12 @@ export type SnapshotReader = {
   /**
    * The usable free-bet grants (`listGrants`), validated: every page, in turn,
    * by `nextPageToken`, up to `MAX_GRANT_PAGES` pages, a grant id seen again
-   * kept once at its first place. `[]` when the first page fails (no response,
-   * a typed error, a body that is not a valid grant list); a later page that
-   * fails (or a session that ended between two pages) ends the read and answers
-   * the pages already read. Never throws a Play API client error.
+   * kept once at its first place. `[]` when the first page fails with a Play
+   * API failure (no response, a typed error, a body that is not a valid grant
+   * list); a later page that fails so, or whose request finds the session
+   * ended, ends the read and answers the pages already read. Never throws a
+   * Play API client error; a `ShellError` on the first page, and any other
+   * error, rejects (`PlaySession.grants()` turns an ended session into `[]`).
    */
   readonly grants: () => Promise<readonly FreeBetGrant[]>;
 };

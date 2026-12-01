@@ -24,7 +24,8 @@ const offsetOf = (token: string): number | undefined => {
 
 /**
  * The page of `grants` the query names, or `undefined` when the document does
- * not allow a parameter's value (the answer is then 400).
+ * not allow a parameter's value, or a token is not one the fake gave, an offset
+ * outside the list included (the answer is then 400).
  */
 export const grantPage = (
   grants: readonly PlayGrant[],
@@ -40,7 +41,13 @@ export const grantPage = (
   if (size < 1 || size > MAX_PAGE_SIZE) return undefined;
   const tokenText = query.get("pageToken");
   const start = tokenText === null ? 0 : offsetOf(tokenText);
-  if (start === undefined) return undefined;
+  // A token the fake gave names an offset inside the list, past its start.
+  if (
+    start === undefined ||
+    (tokenText !== null && (start < 1 || start >= grants.length))
+  ) {
+    return undefined;
+  }
   const end = start + size;
   return {
     grants: grants.slice(start, end),

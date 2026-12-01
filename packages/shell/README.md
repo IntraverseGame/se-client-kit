@@ -80,8 +80,9 @@ if (opening.kind === "open") {
   // and one while the held round is not over `round-exists`; nothing is sent.
   render(await opening.session.start(bet));
   // A free bet: `grants()` reads the player's usable grants (the Play API's
-  // `GET /play/v1/grants`, every page, validated; `[]` when the read fails).
-  // Start with a grant's `stake` as the bet and its `grantId` as the second
+  // `GET /play/v1/grants`, up to ten pages of 100, validated; `[]` when the
+  // first page fails or the session ended, the pages already read when a later
+  // page fails). Start with a grant's `stake` as the bet and its `grantId` as the second
   // argument: the start sends `grantId`; without it the round is paid from the
   // balance.
   const [grant] = await opening.session.grants();
@@ -269,11 +270,12 @@ else showGenericError(); // rejected: not rendered
     plays through: `read`, `checkAgain`, `start`, `grants` (the usable free-bet
     grants as `FreeBetGrant[]`, validated, page after page by `nextPageToken`,
     at most 10 pages of 100; none, never an error, when the first page fails or
-    the session ended; a later page that fails keeps the pages already read),
-    `cashOut`, `round`, `gameOrigin`, `mountGame`, `autoplay`, `stopAutoplay`,
-    `autoplayState`, `onAutoplay`, the wallet delegation's `delegation`,
-    `delegationOffer`, `beginDelegation`, `receiveDelegation`, `dropDelegation`,
-    and `onDelegation`, `onChange`, `onEnd`, `ended`, and `end`.
+    the session ended; a later page that fails while the session stands keeps
+    the pages already read), `cashOut`, `round`, `gameOrigin`, `mountGame`,
+    `autoplay`, `stopAutoplay`, `autoplayState`, `onAutoplay`, the wallet
+    delegation's `delegation`, `delegationOffer`, `beginDelegation`,
+    `receiveDelegation`, `dropDelegation`, and `onDelegation`, `onChange`,
+    `onEnd`, `ended`, and `end`.
     - `autoplay({ count, bet, minIntervalMs })` begins a run of book rounds:
       `count` starts of the bet, each copied from the latest Snapshot's own
       amount, the next only `minIntervalMs` after the previous result. It
