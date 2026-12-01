@@ -114,7 +114,8 @@ export type RecordedTamper =
   | "actionText"
   | "actionSignature"
   | "transcriptHash"
-  | "replayOption";
+  | "replayOption"
+  | "closeAuthorization";
 
 /**
  * The recorded round with one field changed. `loser`: the API's replay names
@@ -128,7 +129,9 @@ export type RecordedTamper =
  * and `transcriptHash` one of its digits. `replayOption`: the replay's option
  * is the other one (`recomputed.steps[0].option`), so it no longer agrees with
  * the signed path (item 9) while the signed pick, which check 7 reads, is the
- * recorded one.
+ * recorded one. `closeAuthorization`: a close statement naming the recorded
+ * last action and payout whose signature is not the pinned signer's (item 10;
+ * the recordings carry none, and the e2e suite signs nothing).
  */
 export const tamperedRecordedRound = (
   kind: RecordedKind,
@@ -156,6 +159,15 @@ export const tamperedRecordedRound = (
     action["signature"] = flipped(text(action, "signature"), 4);
   } else if (tamper === "transcriptHash") {
     round["transcriptHash"] = flipped(text(round, "transcriptHash"), 4);
+  } else if (tamper === "closeAuthorization") {
+    round["closeAuthorization"] = {
+      payout: structuredClone(field(round, "payout")),
+      expired: false,
+      resultHash: `0x${"11".repeat(32)}`,
+      lastActionHash: text(round, "transcriptHash"),
+      expiry: 1_800_000_000,
+      signature: `0x${"11".repeat(64)}1b`,
+    };
   } else if (tamper === "payout") {
     const payout = field(round, "payout");
     payout["amount"] = String(BigInt(text(payout, "amount")) + 1n);

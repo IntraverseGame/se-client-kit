@@ -31,6 +31,8 @@ export const MESSAGES = {
     "Every check that applies to this round was recomputed in your browser and matches.",
   "matches.actions":
     "The round's action key signed these actions, in order. This page checked that none follows a losing pick, a last pick, or a cash-out and that a cancel is alone, but not that the list of signed actions is complete or any other closing rule. The key is not shown to be the player's.",
+  "matches.actionsComplete":
+    "The round's action key signed these actions, in order, and the engine's signed close statement names the last of them, so no later action was dropped. This page checked that none follows a losing pick, a last pick, or a cash-out and that a cancel is alone, but not any other closing rule or the close statement's result hash. The key is not shown to be the player's.",
 
   // V-6a: a canceled book round's "matches", whose cancel no signed action
   // authenticates.
@@ -68,6 +70,8 @@ export const MESSAGES = {
     "This round's payout and status were not recomputed",
   "payoutNotRecomputed.text":
     "The checks below are what this page recomputed. It did not recompute the payout or the won, lost, or cashed-out status (check 7 says why). The steps and options played are the round's signed path, checked by check 10, but not that the list of signed actions is complete or any other closing rule. The result and the payout below are the verify API's, so the result is not established.",
+  "payoutNotRecomputed.textComplete":
+    "The checks below are what this page recomputed. It did not recompute the payout or the won, lost, or cashed-out status (check 7 says why). The steps and options played are the round's signed path, checked by check 10, and the engine's signed close statement names its last action, so no later action was dropped, but any other closing rule was not checked. The result and the payout below are the verify API's, so the result is not established.",
 
   "actionsNotChecked.heading": "This round's signed actions were not checked",
   "actionsNotChecked.text":
@@ -220,7 +224,24 @@ export const MESSAGES = {
   "actions.afterCashOut": "no action after a cash-out",
   "actions.cancelAlone": "a cancel is the only action",
   "actions.completeness":
-    "That the list is complete is not checked: no signed statement of the last action.",
+    "That the list is complete is not checked: the round carries no close authorization that names its last action.",
+  // Item 10 (the close authorization, V-23): staging drafts, as check 9's are.
+  "actions.closeSignature":
+    "close authorization signature recovers to the runtime signer",
+  "actions.closeSigner": "the pinned runtime signer",
+  "actions.closeLast": "close authorization lastActionHash",
+  "actions.closeStates": "the close authorization states",
+  "actions.closePayout": "close authorization payout",
+  "actions.closePayoutRecomputed": "the payout this page recomputed (check 7)",
+  "actions.closeExpired": "close authorization expired",
+  "actions.closeReason": "the round's closeReason is expired",
+  "actions.closeAmountSays": "the authorization's Amount says",
+  "actions.closeResultHash":
+    "The close authorization's result hash is not checked: the verify API document does not say what it is computed from, so this page cannot recompute it.",
+  "actions.closeNoPayout":
+    "The close authorization's payout is not checked: check 7 recomputed no payout for this round.",
+  "actions.closeStatement":
+    "The engine's signed close statement names the last of these actions, so no later action was dropped.",
 
   "notChecked.heading": "Not checked by this page",
   "notChecked.text":

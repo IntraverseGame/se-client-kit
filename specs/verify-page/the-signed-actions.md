@@ -3,32 +3,38 @@
 Part of the [Verify page spec](../verify-page.md), section
 [Contract](../verify-page.md#contract). Issue #292.
 
-Status: **items 1 to 9 built; item 8 checks the closing rules the vendored
-document states.** The rules below follow from documents the kit already holds
-(the verify API document, the signing spec, the vendored signing vectors), from
-the decisions of 2026-11-30 ([Decisions](#decisions-2026-11-30): OQ-SA1, OQ-SA4,
-OQ-SA7, OQ-SA8, OQ-SA10, and OQ-SA12), and from what the backend stated that day
-(the path reading and the closing rules; its document text is **vendored at the
-synced version**, and carries the closing rules in part). Ten questions stay
+Status: **items 1 to 10 built; item 8 checks the closing rules the vendored
+document states, and item 10 the engine's signed close statement
+(`closeAuthorization`) when the body carries one.** The rules below follow from
+documents the kit already holds (the verify API document, the signing spec, the
+vendored signing vectors), from the decisions of 2026-11-30
+([Decisions](#decisions-2026-11-30): OQ-SA1, OQ-SA4, OQ-SA7, OQ-SA8, OQ-SA10,
+and OQ-SA12), and from what the backend stated that day (the path reading and
+the closing rules; its document text is **vendored at the synced version**, and
+carries the closing rules in part). Fifteen questions stay
 [open](#open-questions), none blocking, each with a recommended answer the build
 follows until it is answered. The re-vendor has landed (the synced version): the
 verify API document carries the path reading, the closing rules it states, and
-`closeAuthorization` (read and kept, used by no check), and the five recorded
-steps bodies are vendored. What still waits is using the close authorization,
-and the closing rules the document does not state ([Hand-off](#hand-off)).
-**Built (#292):** the order, the chain from the recomputed `T_0`, the signatures
-under the registry pair check 3 selected, and the transcript head (items 1 to 4,
-in `signed-actions-check.ts` and `signed-hash.ts`); the grammar of each text,
-the played path, each pick inside the terms, and the replay's agreement (items 5
-to 7 and 9, in `signed-grammar.ts` and `signed-path.ts`); the closing rules the
+`closeAuthorization`, and the five recorded steps bodies are vendored; item 10
+uses the close authorization. What still waits is the closing rules the document
+does not state, what `resultHash` is computed from, and the signed struct's
+field list in the document itself ([Hand-off](#hand-off)). **Built (#292):** the
+order, the chain from the recomputed `T_0`, the signatures under the registry
+pair check 3 selected, and the transcript head (items 1 to 4, in
+`signed-actions-check.ts` and `signed-hash.ts`); the grammar of each text, the
+played path, each pick inside the terms, and the replay's agreement (items 5 to
+7 and 9, in `signed-grammar.ts` and `signed-path.ts`); the closing rules the
 document states, over the losers check 7 derives (item 8, in
-`signed-closing.ts`); check 7 reading the signed path when items 5 to 7 match
-(`fairness-run.ts`); wired by `later-checks.ts`, shown by `actions-view.ts`,
-over the `actions` and `transcriptHash` evidence and the replay the body's
+`signed-closing.ts`); the close authorization, which fixes the last action, the
+payout, and the time-limit flag (item 10, in `signed-close-authorization.ts`);
+check 7 reading the signed path when items 5 to 7 match (`fairness-run.ts`);
+wired by `later-checks.ts`, shown by `actions-view.ts`, over the `actions`,
+`transcriptHash`, and `closeAuthorization` evidence and the replay the body's
 reading keeps. **The verdict requires check 10 to match**
 ([The verdict](#the-verdict)): the V-8 reason `actions-not-checked`, V-6's
-wording that the round's key signed the actions, and `payout-not-recomputed`'s
-text for the signed path are built. Tests built are listed in
+wording that the round's key signed the actions (and, only when item 10 matched,
+that no later action was dropped), and `payout-not-recomputed`'s text for the
+signed path are built. Tests built are listed in
 [the test plan](#test-plan-vt-17).
 
 ## Why
@@ -127,14 +133,44 @@ recomputed its end, and ends at V-8 otherwise ([The verdict](#the-verdict)).
   `newRound.roundId`, to `newRound`'s action key; and `transcriptHash` is its
   struct hash. The verify API's actions therefore recompute with the kit's own
   code as described below.
+- **The close authorization (vendored at the synced version).** The verify API
+  document's `closeAuthorization` (`CloseAuthorization`: `payout` (an `Amount`),
+  `expired`, `resultHash`, `lastActionHash`, `expiry`, `signature`) is "the
+  engine's signed EIP-712 `CloseRoundAuth` of the round's close, the signed
+  statement of the last action. It is signed under the same registry domain and
+  by the same runtime key as `createRoundAuth` (`commitment.adminSigner`). A
+  verifier that recovers `signature` to that address and finds `lastActionHash`
+  equal to `transcriptHash` (32 zero bytes when there is no action) knows no
+  later action was dropped." `lastActionHash` is "the struct hash of the last
+  action, `T_last`; 32 zero bytes when the round ended without an action",
+  `expired` is "the round closed by its time limit", `payout` is "the payout the
+  close authorizes", and `expiry` is "expiry of the authorization, Unix
+  seconds". It is absent for a canceled round and for a book round (the recorded
+  `steps-cancel` body carries none). The document names the type, the domain,
+  and the key; it does **not** list the struct's fields or their types, and does
+  not say what `resultHash` is computed from. The struct is the one the signing
+  spec and `signing` already hold (`hashCloseRoundAuth`:
+  `CloseRoundAuth(bytes32 roundId,uint128 payoutAmount,bool expired,bytes32 resultHash,bytes32 lastActionHash,uint256 expiry)`),
+  which the vendored `signing.json` vectors pin for six `closeRound` rounds; and
+  the four recorded bodies that carry a close authorization (`steps-cash-out`,
+  `steps-expired`, `steps-full-depth-win`, `steps-loss`) each recover, with
+  `signing` under their own `(SuperEngine, 1, registryChainId, registryAddress)`
+  and `roundId` = `newRound.roundId`, to their `commitment.adminSigner`, with
+  `lastActionHash` equal to `transcriptHash`, `payout` equal to the body's, and
+  `expired` equal to whether the body has `closeReason` `expired`. So the digest
+  is reproducible from the kit's own code and the document's words, and no new
+  public API of `signing` is needed ([OQ-SA17](#open-questions) to
+  [OQ-SA21](#open-questions)).
 
 ## The check (V-23)
 
 **V-23. Check 10, the signed actions.** For a config round (a book round has
 none, V-18), once it has ended, the page recomputes, with `signing`, from the
-body's `actions`, `transcriptHash`, `commitment`, `seedHash`, `game.terms`, and
-`recomputed.steps`. What is a mismatch is what the public sources support: items
-1 to 9, item 8 over the closing rules the vendored document states.
+body's `actions`, `transcriptHash`, `commitment`, `seedHash`, `game.terms`,
+`recomputed.steps`, and, when it has one, `closeAuthorization`. What is a
+mismatch is what the public sources support: items 1 to 10, item 8 over the
+closing rules the vendored document states, item 10 over the close
+authorization's own words.
 
 1. **The order.** Action k has `sequence` k (from 1, no gap, no repeat). A
    `sequence` below 1 or not a safe integer never reaches the check: the body
@@ -214,12 +250,52 @@ body's `actions`, `transcriptHash`, `commitment`, `seedHash`, `game.terms`, and
    (`losers` stay check 7's comparison; `survived` and `recomputed.kind` are
    validated and unused, [OQ-SA9](#open-questions).) A body with no `recomputed`
    leaves item 9 "not checked".
+10. **The close authorization** (OQ-SA1, OQ-SA17 to OQ-SA21). When the body
+    carries a `closeAuthorization`, the page recomputes its digest with
+    `signing` (`hashCloseRoundAuth` over `newRound`'s `roundId` word, the
+    `Amount`'s base units as `payoutAmount`, `expired`, `resultHash`,
+    `lastActionHash`, and `expiry`; the Amount's own decimals and currency are
+    not signed) under **the registry pair check 3 selected** (as item 3), and
+    makes up to four comparisons, each named for the field it compares:
+    - **the signature** recovers (strict `recoverAddress`, as item 3) to the
+      pinned runtime signer of that pair, which is the address check 3 recovers
+      `createRoundAuth` to and equals `commitment.adminSigner` when check 3
+      matches; a value `signing` refuses (a payout above `uint128`, a malformed
+      signature) is a mismatch naming the close authorization and the refused
+      field, never an exception;
+    - **`lastActionHash`** equals the struct hash the page recomputed for the
+      list's last action (item 4's value; 32 zero bytes with no action). The
+      page compares the recomputed hash, not the body's `transcriptHash`; they
+      are equal when item 4 matches;
+    - **`payout`**, written in the bet's decimals and currency (the signed
+      integer is base units of the round's currency), equals the payout check 7
+      recomputed. When check 7 recomputed none (no signed path, an end it does
+      not cover, a canceled round), there is nothing to compare: the line says
+      so ("not checked") and is not a mismatch. An `Amount` whose own decimals
+      or currency differ from the bet's is a mismatch, since they are unsigned;
+    - **`expired`** equals whether the body's `closeReason` is `expired` (the
+      document: `closeReason` "set when the round closed by its time limit",
+      `expired` "the round closed by its time limit"). The signature makes this
+      the signed fact check 7's time-limit rule reads.
 
-The check is a mismatch if any of items 1 to 9 mismatches; otherwise "not
-checked" if any of them is (the items that ran are listed, as check 9 lists its
-own); otherwise it matches. Item 8 "matches" only adds one comparison: check 10
-matches when items 1 to 7, 8, and 9 match. It depends on neither the kernel
-version nor the round's shape, so it runs for a round the page cannot otherwise
+    **Not compared:** `resultHash` (signed, but the document does not say what
+    it is computed from: "not checked", listed) and `expiry` (signed; the page
+    has no clock and the document states no rule, so a past expiry is shown as
+    signed and never a mismatch). **Completeness** is established when the
+    signature and `lastActionHash` match: the engine's close statement names
+    this exact last action, so no later action was dropped. A mismatch of any of
+    the four is a mismatch of check 10 (V-7). A body with **no
+    `closeAuthorization`** (a canceled round, a book round, an older body)
+    leaves item 10 absent: the completeness line is shown as "not checked" as
+    before, and check 10 is not thereby "not checked" (the label never was a
+    reason).
+
+The check is a mismatch if any of items 1 to 10 mismatches; otherwise "not
+checked" if any of items 1 to 9 is (the items that ran are listed, as check 9
+lists its own); otherwise it matches. Item 8 "matches" only adds one comparison:
+check 10 matches when items 1 to 7, 8, and 9 match, and item 10, when the body
+carries a close authorization, matches. It depends on neither the kernel version
+nor the round's shape, so it runs for a round the page cannot otherwise
 recompute (V-8), like check 9. A round that has not ended shows check 10 as "not
 checked: the signed actions are published at the round's close" and waits for
 the end (A-2, V-8), whatever its `actions` hold; on an ended round a missing
@@ -242,7 +318,12 @@ list is a legitimate shape, not a mismatch: the document does not say that a
 round must carry an action. This holds for a `canceled` round (decided) and,
 until the backend states that a result needs a signed move, for a `won` or
 `lost` round (OQ-SA16: it then becomes a mismatch). A `canceled` round with a
-signed `cancel` is checked as any list.
+signed `cancel` is checked as any list. **With a close authorization** whose
+`lastActionHash` is not 32 zero bytes (or whose signature does not recover to
+the pinned signer), item 10 still runs on the empty list, and the check is a
+mismatch: the engine's statement names an action the list does not hold, so the
+list was emptied ([OQ-SA20](#open-questions)). When it matches (zero bytes), the
+check stays "not checked" as above.
 
 **Limits.** A body of more than 1000 actions is not authenticated: check 10 is
 "not checked" with the limit named, the page-side bound that V-12 item 7 sets
@@ -260,17 +341,20 @@ stays 1000 (OQ-SA13).
 
 A heading "10. Signed actions: <result>" in V-6's list, in the numeric order of
 the checks, and each item's comparison in every case: "matches" or its two
-values, or "not checked" with its reason (item 8 and the list's completeness
-among them). Then:
+values, or "not checked" with its reason (item 8, the close authorization's
+result hash and, when check 7 recomputed none, its payout, and the list's
+completeness among them). Then:
 
 - **the statement**, built to [OQ-SA11](#open-questions): "the round's action
   key signed these actions, in this order, each over the one before", with the
   key in full (lowercase, as signed in `newRound`). It is shown **only when
-  check 10 "matches"** (items 1 to 9 match). In every other case (a mismatch, a
-  "not checked" for the action limit, an empty list, an action outside the
-  grammar, a body with no `recomputed`, no losers for item 8) the page shows the
-  failing items and their values, or the reason the check was "not checked", and
-  **not** the statement;
+  check 10 "matches"** (items 1 to 10 match). When item 10 also matched, a
+  second line follows: "the engine's signed close statement names the last of
+  these actions, so no later action was dropped". In every other case (a
+  mismatch, a "not checked" for the action limit, an empty list, an action
+  outside the grammar, a body with no `recomputed`, no losers for item 8) the
+  page shows the failing items and their values, or the reason the check was
+  "not checked", and **not** the statement;
 - an ordered list of the actions, one line each: its sequence, its kind, its
   text as text, and "signed by the round's key" or the two addresses that
   differ; the actions' `previous` and struct hashes are not listed, their
@@ -311,8 +395,15 @@ apply. The English texts are drafts in `apps/verify/src/messages.ts`, as check
   is the replay's too" goes. V-6 says that **the round's key signed the
   actions**, never that the player did, what it checked of the closing rules (no
   action after a losing pick, a last pick, or a cash-out, and a cancel alone),
-  and that the **signed list's completeness** and any other closing rule were
-  not checked ([What it does not say](#what-it-does-not-say)).
+  and that the **signed list's completeness** (unless item 10 matched, below),
+  the close statement's result hash, and any other closing rule were not checked
+  ([What it does not say](#what-it-does-not-say)). **When the body carries a
+  close authorization and item 10 matched**, V-6 says instead that the engine's
+  signed close statement names the last of the actions, so no later action was
+  dropped, and drops the completeness sentence; it still says that the result
+  hash and any other closing rule were not checked. A round with no close
+  authorization (a canceled round, an older body) keeps the completeness
+  sentence.
 - **A round of another shape** reaches V-6 when check 10 matches and check 7
   recomputed its status and payout over the derived path, its losers, and its
   closing action (#290, V-12 item 7). Otherwise it is V-8: `actions-not-checked`
@@ -320,8 +411,9 @@ apply. The English texts are drafts in `apps/verify/src/messages.ts`, as check
   recomputed no status (an end the vendored steps payout vectors and the verify
   API document do not cover), whose text says that **the played path is the
   round's signed path, checked by check 10**, with the same completeness line
-  and the cash-out line, and drops the sentence that the path is the replay's
-  own (V-8, V-13, A-3).
+  (or, when item 10 matched, the line that no later action was dropped) and the
+  cash-out line, and drops the sentence that the path is the replay's own (V-8,
+  V-13, A-3).
 
 ### What it does not say
 
@@ -333,21 +425,27 @@ apply. The English texts are drafts in `apps/verify/src/messages.ts`, as check
   backend or anyone holding the key, made the moves. The text, V-6's summary,
   and the README say "signed with the round's key" and never "the player
   signed".
-- **Not that the list is complete.** The order and the chain stop gaps and
-  reordering inside the list, and `transcriptHash` equals the list's own last
-  hash, but both come from the same answer: a last action the API leaves out
-  leaves a valid shorter list. What fixes the last action is the close's
-  authorization. The verify API carries it now (`closeAuthorization`, vendored
-  at the synced version), but the page does not check it; the label lifts with
-  the completeness build ([OQ-SA1](#decisions-2026-11-30)); the on-chain record
-  (#155) would fix it too. V-6, V-8, and V-13 say so.
+- **Not that the list is complete, unless the close authorization says so.** The
+  order and the chain stop gaps and reordering inside the list, and
+  `transcriptHash` equals the list's own last hash, but both come from the same
+  answer: a last action the API leaves out leaves a valid shorter list. What
+  fixes the last action is the close's authorization: when the body carries it
+  and item 10 matches, the page says no later action was dropped. A round
+  **without** a `closeAuthorization` (a canceled round, a book round, an older
+  body) keeps the label "completeness not checked" in V-6, V-8, and V-13, and
+  the on-chain record (#155) would fix it too.
 - **Not every closing rule.** Item 8 checks the sentence the vendored document
   carries (OQ-SA7) and no more: no other closing rule is checked, and what the
   actions end with is information that claims nothing about whether that ending
   was legal.
-- **Not when.** The evidence has no signing time and no deadline, so a
-  `closeReason` of `expired` is the engine's statement
-  ([OQ-SA2](#open-questions)).
+- **Not when.** The evidence has no signing time and no deadline. A
+  `closeReason` of `expired` is the engine's statement, now **signed** in the
+  close authorization's `expired` flag (item 10 compares the two); no time or
+  deadline is checked, and a close authorization's `expiry` is shown as signed
+  and never compared ([OQ-SA2](#open-questions)).
+- **Not the result hash.** The close authorization signs a `resultHash` the
+  document does not say how to recompute, so the page shows it as not checked
+  ([OQ-SA19](#open-questions)).
 
 ### Errors and edge cases
 
@@ -358,6 +456,12 @@ apply. The English texts are drafts in `apps/verify/src/messages.ts`, as check
 | `kind` and the text disagree (`cash_out` with `pick row 0 tile 1`)                              | mismatch (item 5)                                                                                                          |
 | a non-canonical text (`pick row 00 tile 1`, `Pick row 0 tile 1`, two spaces)                    | outside the grammar: "not checked" (OQ-SA5)                                                                                |
 | `transcriptHash` differs from the last action's hash                                            | mismatch (item 4)                                                                                                          |
+| a close authorization whose signature recovers to another address, or is refused                | mismatch (item 10); the page says the signature is not the pinned signer's, never normalizes it                            |
+| a `lastActionHash` that is not the last action's struct hash (32 zero bytes with none)          | mismatch (item 10): a later action was added, or the last one dropped                                                      |
+| a signed payout or `expired` flag the page recomputed otherwise                                 | mismatch (item 10), naming the field                                                                                       |
+| a close authorization with check 7 recomputing no payout                                        | the payout line is "not checked"; the other comparisons run                                                                |
+| a past `expiry`                                                                                 | never a mismatch (no clock, no rule in the document)                                                                       |
+| no `closeAuthorization` (canceled, book, older body)                                            | item 10 absent; "completeness not checked" stays; check 10 unaffected                                                      |
 | an action after a losing pick, a last pick, or a cash-out; a cancel that is not the only action | item 8: a mismatch naming the sequence                                                                                     |
 | a cash-out with no pick before it                                                               | not stated by the vendored document: not checked, never a mismatch (the `TODO(#292)` at item 8)                            |
 | no losers (check 7 derived none) or items 5 to 7 not matching                                   | item 8 "not checked" (a cancel alone excepted), so check 10 is "not checked"                                               |
@@ -405,20 +509,38 @@ functions, check 3 under the body's own registry pair, check 5 and 7's losers
 with the body's entropy value as block N's hash, and check 10 match for each,
 item 8 ran, and the verdict is `matches` (#290: `recorded-steps-payout.test.ts`)
 with checks 2 and 6 as stand-ins, since their inputs come from a local test
-stack; the tampered copies (an action after the cash-out, after the losing pick,
-a cash-out after the full depth win's last pick, a cancel after a pick, a cancel
-with sequence 2) name item 8 or item 1), `signed-grammar.test.ts` (item 5: every
-spelling outside the grammar is "not checked", a kind and a text that disagree,
-a row that is not `len(path) - 1`, a cancel with a path, a cash-out with a
-tile), `signed-path.test.ts` (items 6 and 7 on the `[3, 3, 4]` board and the
-branching board of the vendored `derive` vectors: a path that does not extend, a
-first node that is not `nodes[0]`, a next that is not in `next`, a node the
-terms lack, a tile at or above `options`, a cash-out path that is not the last
-pick's; and the path check 7 reads), `signed-replay.test.ts` (item 9: a replay
-that differs in count, node, or option, no replay; what the actions end with, as
-a pure function of the derived losers), `fairness-run-signed-path.test.ts`
-(check 7 compares the signed path's steps when items 5 to 7 matched and the
-replay's otherwise, and a Coin Flip's pick is the signed move's),
+stack, and, for the four that carry a close authorization, item 10's four
+comparisons match with the completeness label lifted while the canceled body
+keeps it; the tampered copies (an action after the cash-out, after the losing
+pick, a cash-out after the full depth win's last pick, a cancel after a pick, a
+cancel with sequence 2) name item 8 or item 1; and the tampered close statements
+(another body's signature, a changed `lastActionHash`, a payout off by one base
+unit, a flipped `expired` flag, the time limit stripped from the body, a last
+action dropped from the list, the statement removed) name item 10 or keep the
+label), `signed-close-authorization.test.ts` (item 10 over lists and close
+statements signed by ephemeral `createSigner` keys, each field changed on its
+own, once under a valid signature and once after signing: another key's
+signature, the pinned signer and never the body's, a changed `lastActionHash`, a
+last action dropped, a statement naming no action over a list that has some, a
+payout off by one base unit, an `Amount` whose decimals differ, a flipped
+`expired` flag, a `closeReason` the statement does not sign, a high `s`, a
+payout above `uint128`, a past expiry and a clock far ahead, no payout
+recomputed, no close authorization, an empty list with a statement naming an
+action), `signed-close-vectors.test.ts` (the six `closeRound` rounds of the
+vendored `signing.json`, whose close statements recover to the vector's signer
+and name the last action, checked without losers like the other `closes`
+rounds), `signed-grammar.test.ts` (item 5: every spelling outside the grammar is
+"not checked", a kind and a text that disagree, a row that is not
+`len(path) - 1`, a cancel with a path, a cash-out with a tile),
+`signed-path.test.ts` (items 6 and 7 on the `[3, 3, 4]` board and the branching
+board of the vendored `derive` vectors: a path that does not extend, a first
+node that is not `nodes[0]`, a next that is not in `next`, a node the terms
+lack, a tile at or above `options`, a cash-out path that is not the last pick's;
+and the path check 7 reads), `signed-replay.test.ts` (item 9: a replay that
+differs in count, node, or option, no replay; what the actions end with, as a
+pure function of the derived losers), `fairness-run-signed-path.test.ts` (check
+7 compares the signed path's steps when items 5 to 7 matched and the replay's
+otherwise, and a Coin Flip's pick is the signed move's),
 `verify-round-actions.test.ts` (the vendored `signed-action/coinflip-cancel`
 vector's own signed cancel over the vendored round's `T_0`: the verdict is
 "matches", no action is `actions-not-checked`, a bad signature, a wrong
@@ -426,19 +548,28 @@ vector's own signed cancel over the vendored round's `T_0`: the verdict is
 `verify-verdict-actions.test.ts` (the verdict's precedence),
 `render-actions.test.ts` (the display, the played path, the 100-row cap with
 101, 250, and 1001 actions, the statement only when the check matches, item 8's
-comparison, and a violation's two values), `render-verdict-actions.test.ts`
-(V-6's and V-8's texts), and the e2e rows of `verify-page-recorded.spec.ts` (the
-recorded rounds match with check 10 matching and the statement shown, and a
-tampered text, signature, `transcriptHash`, or replay option names check 10) and
-`verify-page-actions.spec.ts` (the canned matching round, a round with no signed
-action, a round of another shape, a replay that disagrees). The recorded Coin
-Flip rounds are e2e fixtures and are not read by the unit tests; the vendored
-vectors stand in for them there. The plan below is the whole plan. There is no
-e2e row of a multi-step round with signed picks: the e2e suite holds no signing
-code, and the recorded steps bodies' `randomness_target` and `onchain_record`
-come from a local test stack the fake cannot reproduce (checks 2 and 6), so the
-multi-step path is covered by the unit tests over the recorded bodies, and the
-canned other-shape round is closed by the vendored cancel.
+comparison, and a violation's two values), `render-close-authorization.test.ts`
+(item 10's comparisons, the close statement shown only when it matched and the
+completeness label lifted only then), `render-verdict-actions.test.ts` (V-6's
+and V-8's texts, with and without the close authorization matched), and the e2e
+rows of `verify-page-recorded.spec.ts` (the recorded rounds match with check 10
+matching and the statement shown, the completeness label kept since the
+recordings carry no close authorization, and a tampered text, signature,
+`transcriptHash`, replay option, or an added close authorization the pinned
+signer did not sign names check 10) and `verify-page-actions.spec.ts` (the
+canned matching round, a round with no signed action, a round of another shape,
+a replay that disagrees). The recorded Coin Flip rounds are e2e fixtures and are
+not read by the unit tests; the vendored vectors stand in for them there. The
+plan below is the whole plan. There is no e2e row of a **matched** close
+authorization: the e2e suite holds no signing code and signs nothing (the
+recorded rounds carry no close authorization), so a matched statement is covered
+by the unit tests over the recorded steps bodies, the six vendored `closeRound`
+rounds, and the ephemeral keys. There is no e2e row of a multi-step round with
+signed picks: the e2e suite holds no signing code, and the recorded steps
+bodies' `randomness_target` and `onchain_record` come from a local test stack
+the fake cannot reproduce (checks 2 and 6), so the multi-step path is covered by
+the unit tests over the recorded bodies, and the canned other-shape round is
+closed by the vendored cancel.
 
 Unit (`apps/verify`), against the vendored vectors, each item with a passing
 case and a case per failure:
@@ -451,6 +582,12 @@ case and a case per failure:
   `previous`, a swapped order, another kind's type, a high `s`, a `v` of 0 or 1,
   another `round`, another domain pair, another signer, `transcriptHash` off by
   one);
+- item 10, over the six `closeRound` rounds of `signing.json` (the vector's
+  engine signer as the pinned one: the statement recovers and names the list's
+  last action), the four recorded bodies that carry a close authorization (all
+  four comparisons match), and lists and statements signed by ephemeral
+  `createSigner` keys for the negatives: each field changed under a valid
+  signature and after signing, as the `Built` list says;
 - items 5 to 7 over page-written action lists on the vendored
   `kernel/public/v1/derive` terms (the `[3, 3, 4]` board and the deep path):
   every spelling that is not canonical, a path that does not extend, a node not
@@ -499,27 +636,33 @@ multi-step body is [OQ-SA6](#open-questions)'s ask.
 
 ### Hand-off
 
-Built (#292), items 1 to 9: V-23 (the check, its items, its display, the
+Built (#292), items 1 to 10: V-23 (the check, its items, its display, the
 verdict); **V-6** (check 10 matching, the key's wording, what was checked of the
-closing rules, the completeness line, and the line that no other closing rule
-was checked); **V-8** (six reasons, the new `actions-not-checked` and the
-precedence before `payout-not-recomputed`, and its text for the signed path);
-**V-12**'s introduction (check 10 beside check 9) and item 7 (the path and the
-pick are the signed ones when items 5 to 7 match); **V-13** (the list's
-completeness and any other closing rule are not checked, and the pick is the
-signed move's); A-3 (the path sentence); the evidence map's `steps` row; and the
-coverage text (the spec's "Coverage at launch" and `apps/verify`'s README). No
-change to `signing`, `contracts`, or a dependency. A note in the Wrapper's
-changesets (D-9). Item 8 is built over the closing rules the vendored document
-states (the `TODO(#292)` at item 8 keeps the rest).
+closing rules, the completeness line unless the close authorization matched, the
+line that no later action was dropped when it did, and the line that no other
+closing rule was checked); **V-8** (six reasons, the new `actions-not-checked`
+and the precedence before `payout-not-recomputed`, and its text for the signed
+path); **V-12**'s introduction (check 10 beside check 9) and item 7 (the path
+and the pick are the signed ones when items 5 to 7 match); **V-13** (the list's
+completeness, unless the close authorization names its last action, and any
+other closing rule are not checked, and the pick is the signed move's); A-3 (the
+path sentence); the evidence map's `steps` row; and the coverage text (the
+spec's "Coverage at launch" and `apps/verify`'s README). No change to `signing`,
+`contracts`, or a dependency. A note in the Wrapper's changesets (D-9). Item 8
+is built over the closing rules the vendored document states (the `TODO(#292)`
+at item 8 keeps the rest); item 10 over the close authorization's own words.
 
 **What is asked of the backend** (listed once; named contracts only). The
 backend answered on 2026-11-30 (recorded on issue #292). Landed in the vendored
 documents at the synced version: the close authorization (ask 1), the path
 reading (ask 2), one closing-rules sentence (ask 3, partly), and the recorded
-bodies (ask 4); the kit keeps check 10 "completeness not checked" until the
-build that uses the close authorization, and item 8 checks only the closing
-rules the document carries.
+bodies (ask 4); check 10's item 10 uses the close authorization, and item 8
+checks only the closing rules the document carries. Asked of the backend in the
+vendored document: the closing rules it does not state (ask 3), and, for item
+10, the signed struct's field list and types (the document names
+`CloseRoundAuth`, the domain, and the key, and the kit takes the struct from the
+signing spec and its vectors) and what `resultHash` is computed from, so the
+page can lift the one field it still shows as not checked (ask 5).
 
 1. **The close authorization** (OQ-SA1): in the verify API document (or the
    on-chain record, #155), the signed statement the registry takes at the close
@@ -528,7 +671,8 @@ rules the document carries.
    payout, and the expiry. **Vendored at the synced version** as the optional
    `closeAuthorization` of `RoundVerification` (`CloseAuthorization`: `payout`,
    `expired`, `resultHash`, `lastActionHash`, `expiry`, `signature`; absent for
-   a canceled round): the page validates and keeps it, and no check uses it yet.
+   a canceled round): **used by item 10** (the page recovers the signature to
+   the pinned signer and compares `lastActionHash`, `payout`, and `expired`).
 2. **What a signed path entry means** (OQ-SA4): **settled by the backend
    2026-11-30, document text vendored at the synced version**
    (`SignedAction.path`): the reading in
@@ -547,6 +691,14 @@ rules the document carries.
    and `onchain_record` checks come from a local test stack and cannot be
    reproduced against a cluster, so a test uses them only where a check's inputs
    are in the body.
+5. **The close authorization's struct and its result hash** (OQ-SA19): the
+   verify API document names the type `CloseRoundAuth`, the domain, and the key,
+   but not the struct's fields and types, and not what `resultHash` is computed
+   from. The page signs nothing and takes the struct from `signing` (the signing
+   spec's `CloseRoundAuth`, its vectors, and the recorded bodies replay it); the
+   backend is asked to state both in the document, so a future change of the
+   struct is not found out by a mismatch, and `resultHash` can be recomputed.
+   <!-- TODO(verify page, #292): a later increment (owner: the kit; waits for the backend, which states what `resultHash` is computed from and the struct's fields in its verify document). Recompute `resultHash` where the document states how, and show it as matched instead of not checked. Reason: the page signs over it but cannot say what it is. -->
 
 ## Decisions (2026-11-30)
 
@@ -555,11 +707,14 @@ were then **settled by the backend** the same day (the document text is
 [vendored at the synced version](#what-the-documents-settle)); OQ-SA7 was first
 decided as the recommended option, revised, and then settled as below.
 
-- **OQ-SA1. Completeness.** Check 10 ships labelled "completeness not checked"
-  (V-6, V-8, and V-13 say so), and the backend was asked to publish the close
-  authorization (ask 1; done at the synced version). Now that it is published, a
-  later increment verifies it under the pinned signer, which fixes the last
-  action, the payout, and `expired`. Rejected: waiting for it.
+- **OQ-SA1. Completeness.** Check 10 shipped labelled "completeness not checked"
+  (V-6, V-8, and V-13 said so), and the backend was asked to publish the close
+  authorization (ask 1; done at the synced version). **Built (item 10):** the
+  page verifies it under the pinned signer, which fixes the last action, and
+  compares its payout and `expired` flag. V-6 loses the sentence only when the
+  close authorization is present and matched; a round without one keeps the
+  label ([OQ-SA17](#open-questions) to [OQ-SA21](#open-questions)). Rejected:
+  waiting for it.
 - **OQ-SA4. The path reading (settled by the backend, corrected).** A path entry
   is a node id; for a pick, `path[j]` equals `recomputed.steps[j].node`; the
   last entry is the node picked now; the tile is not in the path but in the text
@@ -596,9 +751,11 @@ and an unanswered one stays a `TODO`. (OQ-SA1, OQ-SA4, OQ-SA7, OQ-SA8, OQ-SA10,
 and OQ-SA12 are [decided](#decisions-2026-11-30).)
 
 - **OQ-SA2. The expiry.** `closeReason: expired` has no deadline or time in the
-  evidence. **Recommended: shown as the engine's statement, never checked**, and
-  fixed by OQ-SA1's authorization (`expired`) once published. Basis: nothing in
-  the document can check it.
+  evidence. **Recommended: shown as the engine's statement, never checked as a
+  time**, and now fixed by the close authorization's signed `expired` flag (item
+  10 compares the two; built). Basis: nothing in the document can check a
+  deadline, and the authorization's own `expiry` is shown as signed and compared
+  with nothing.
 - **OQ-SA3. `transcriptHash` with no action.** The document says "the struct
   hash of the last signed action" and the vectors' registry value for none is
   zero. **Recommended: absent is correct; a value with no action is shown, never
@@ -654,3 +811,55 @@ and OQ-SA12 are [decided](#decisions-2026-11-30).)
   the backend states it** (the status text of #290 does not). Basis: only
   publicly supported rules are mismatches (OQ-SA7). A Coin Flip round with no
   action already fails check 7 (it has no pick).
+- **OQ-SA17. Where the close authorization lives.** An item of check 10 (item
+  10), not a separate check number. **Recommended and built: item 10 of
+  check 10.** Basis: the close authorization fixes the same signed list check 10
+  authenticates, and its comparisons (the last action, the payout, the flag) are
+  about that list; a new check 11 would churn V-12, V-19, the README, and the
+  tests, and the spec's own numbering gives check 10 "Signed actions" (as
+  OQ-SA11 decided one check with items); the absent case then needs no check of
+  its own. Rejected: a check 11 (a second "signed actions" heading), a
+  comparison inside check 7 (check 7 does not read signatures).
+- **OQ-SA18. The key.** The document says the close authorization is signed "by
+  the same runtime key as `createRoundAuth` (`commitment.adminSigner`)".
+  **Recommended and built: the signature recovers to the pinned runtime signer
+  of the registry pair check 3 selected**, never to the body's
+  `commitment.adminSigner`. Basis: check 3 already requires `createRoundAuth` to
+  recover to that pinned signer and `commitment.adminSigner` to equal it, so
+  when check 3 matches the two are the same address, and when it does not the
+  verdict is a mismatch already; reading the pinned one keeps the configuration
+  the only trust anchor (V-3b: the evidence only selects among the configured
+  pairs and never adds a key). The digest is under the same pair as item 3.
+- **OQ-SA19. What is compared.** The close authorization signs six fields.
+  **Recommended and built:** the signature; `lastActionHash` against the last
+  action's recomputed struct hash (zero bytes with no action: the document's
+  words); `payout` against the payout check 7 recomputed (the signed integer is
+  base units in the bet's decimals and currency; the `Amount`'s own decimals and
+  currency are unsigned and a difference from the bet's is named) and, when
+  check 7 recomputed none, "not checked" (never a mismatch); `expired` against
+  `closeReason` (the document's two descriptions are the same statement).
+  **`resultHash` is "not checked"**: the document does not say what it is
+  computed from. **`expiry` is never compared** (no clock; no rule in the
+  document; a past expiry is not a mismatch), and the signature covers it. The
+  fields are one lump of evidence, so each comparison is a line of check 10 and
+  any mismatch is check 10's. The struct's field list is not in the document
+  either; the kit takes it from the signing spec and the vendored signing
+  vectors, and the four recorded bodies replay it (asked of the backend: ask 5).
+- **OQ-SA20. A close authorization over an empty list.** With no action, nothing
+  signed is authenticated, so check 10 is "not checked"; but a close
+  authorization whose `lastActionHash` is not 32 zero bytes (or whose signature
+  is not the pinned signer's) says an action existed. **Recommended and built:
+  item 10 still runs on an empty list, and a mismatch is a mismatch of check 10;
+  a match leaves the check "not checked" and the completeness label** (the list
+  was not authenticated by items 1 to 9, so the page does not call it complete).
+  Basis: the document says "32 zero bytes when there is no action", so a
+  non-zero value is the engine's statement that an action was dropped.
+- **OQ-SA21. A body with no close authorization.** A canceled round, a book
+  round, and an older body carry none. **Recommended and built: item 10 is
+  absent, check 10 is unaffected, and the completeness label stays** in V-6,
+  V-8's text, and V-13; V-6 loses the sentence only when the close authorization
+  is present and item 10 matched. Basis: the document says it is absent for a
+  canceled round and a book round, so absence is a shape and not a fault; making
+  it a mismatch (or a "not checked" that keeps V-6 away) would reject every
+  canceled round. A close authorization on a book round (the document says there
+  is none) is carried and used by no check (a book round has no check 10, V-18).

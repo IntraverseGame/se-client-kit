@@ -12,6 +12,12 @@ import type { Comparison } from "./fairness-checks.ts";
 export const STATUS_COMPARISON = "status";
 
 /**
+ * The name of check 7's payout comparison: its `recomputed` is the payout the
+ * page wrote, which check 10's close authorization is compared with (V-23).
+ */
+export const PAYOUT_COMPARISON = "payout";
+
+/**
  * The checks of V-12, V-19, and V-22, by their number; 8 is a book round's
  * only, and 9 a delegated config round's only, and 10 a config round's signed
  * actions.
@@ -79,6 +85,11 @@ export type ActionsShown = {
   readonly rows: readonly ActionRowShown[];
   /** The items the page did not check, each with why (V-13). */
   readonly unchecked: readonly string[];
+  /**
+   * The engine's signed close statement names the last action (its signature
+   * and `lastActionHash` match): the list is complete (V-6, V-23).
+   */
+  readonly complete: boolean;
   /**
    * The path the signed actions played, when items 5 to 7 matched: at most
    * `MAX_DISPLAYED_ACTIONS` steps, the first ones, of `playedTotal`.

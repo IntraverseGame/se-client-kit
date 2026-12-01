@@ -155,6 +155,7 @@ test.describe("the verify page, for rounds the backend recorded (VT-5)", () => {
       ["actionSignature", 10],
       ["transcriptHash", 10],
       ["replayOption", 10],
+      ["closeAuthorization", 10],
     ] as const satisfies readonly (readonly [RecordedTamper, 5 | 7 | 10])[]) {
       test(`names check ${String(check)} when a recorded ${kind} round's ${tamper} is tampered`, async ({
         page,
