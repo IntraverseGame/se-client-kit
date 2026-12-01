@@ -71,13 +71,18 @@ The kit does not vendor the PlayerStart files today, so the job reports them as
 not vendored. The job reads the manifest only: a file's location matters to a
 person who reads it, not to the comparison, which goes by name.
 
-**Production.** Every environment's edge forwards `/swagger` by one prefix rule,
-not a list of files, so a newly published file needs no edge change. What
-remains is a check at production cutover and after each deploy: fetch the
+**Production.** Staging's edge is verified by a real fetch (the manifest's 192
+files, every SHA-256 matching; #138). Production's configuration is meant to
+forward `/swagger` by one prefix rule, not a list of files, which would make a
+newly published file need no edge change; but that is not yet applied or fetched
+through the production hostname, and production's edge is not brought up. A
+check is a precondition: at production cutover and after each deploy, fetch the
 manifest and every listed file through the production hostname and compare each
-SHA-256 (not yet run). Until it passes, leave production's origin secret unset:
-the job skips it. Set while production does not serve the files, production
-fails as an environment the job could not check.
+SHA-256 (not yet run). Bringing up the production edge is the infrastructure
+owner's step, and that action stays open until the check passes. Until then,
+leave production's origin secret unset: the job skips an unset origin. Set while
+production does not serve the files, production fails as an environment the job
+could not check.
 
 **Versions.** Every published file belongs to one version of its contract, which
 its name states: `play/v1`, `verify/v1`, `se.snapshot/1`, `kernel/public/v1`,
