@@ -73,9 +73,12 @@ export const wired = async (
 
 export const ACTIVE = "coinflip-active";
 export const activeId = validSnapshot(ACTIVE).roundId ?? "";
+const activeBet = validSnapshot(ACTIVE).bet.defaultBet;
 
 export const round = (overrides: Partial<RoundState> = {}): RoundState => ({
   roundId: activeId,
+  // The round staked the active Snapshot's default bet, as a start sends it.
+  bet: { value: activeBet.value, unit: activeBet.unit },
   verdict: "ready",
   outOfSync: false,
   cashOutOffered: false,

@@ -9,6 +9,7 @@ import type {
   RandomnessProofEvidence,
   RoundEvidence,
   RoundStatus,
+  SignedActionEvidence,
   StepEvidence,
   TermsNodeEvidence,
 } from "./round-evidence.ts";
@@ -19,6 +20,7 @@ import {
   contradictsBook,
   hasNoRoundKind,
 } from "./verify-book.ts";
+import { closeAuthorization } from "./verify-close-authorization.ts";
 import { keyDelegation } from "./verify-delegation.ts";
 import { game } from "./verify-game.ts";
 import {
@@ -43,6 +45,7 @@ import {
   shape,
   text,
 } from "./verify-readers.ts";
+import { receivedStarts, signedStart } from "./verify-signed-start.ts";
 
 type Wire = VerifyApiComponents["schemas"];
 
@@ -54,8 +57,9 @@ const CLOSE_REASONS: ReadonlySet<string> = new Set<
 >(["expired"]);
 
 /**
- * The steps the replay played, each with its node's option count: a step whose
- * node the terms do not have is a malformed body.
+ * The steps the replay played, each with its node, the node's option count, the
+ * pick, and the replay's losers: a step whose node the terms do not have is a
+ * malformed body.
  */
 const playedSteps = (
   terms: readonly TermsNodeEvidence[],
@@ -66,11 +70,10 @@ const playedSteps = (
     const node = terms[step.node];
     if (node === undefined) return Bad;
     out.push({
+      node: step.node,
       optionCount: node.options,
       selectedIndex: step.option,
-      ...(step.losers.length === 1 && step.losers[0] !== undefined
-        ? { losingIndex: step.losers[0] }
-        : {}),
+      losers: step.losers,
     });
   }
   return out;
@@ -110,9 +113,13 @@ export const ROUND_VERIFICATION_FIELDS = {
   reveal: (v: unknown) => optional(v, reveal),
   actions: list(signedAction),
   transcriptHash: (v: unknown) => optional(v, x => text(x, PATTERN.hex32)),
+  closeAuthorization: (v: unknown) => optional(v, closeAuthorization),
   recomputed: (v: unknown) => optional(v, recomputed),
   book: (v: unknown) => optional(v, book),
   keyDelegation: (v: unknown) => optional(v, keyDelegation),
+  signedStart: (v: unknown) => optional(v, signedStart),
+  receivedStarts: (v: unknown) => optional(v, receivedStarts),
+  startRefusal: (v: unknown) => optional(v, x => text(x)),
   checks: list(check),
 };
 
@@ -182,6 +189,7 @@ export const parseEvidence = (body: unknown): RoundEvidence | undefined => {
       : { payoutTerms: top.game.payoutTerms }),
     bet: top.bet,
     steps,
+    hasReplay: top.recomputed !== undefined,
     ...(randomnessProof === undefined ? {} : { randomnessProof }),
     ...(top.seedHash === undefined
       ? {}
@@ -197,11 +205,26 @@ export const parseEvidence = (body: unknown): RoundEvidence | undefined => {
           },
         }),
     ...(createRoundAuth === undefined ? {} : { createRoundAuth }),
+    // `kind` was read from the document's closed list.
+    actions: top.actions as readonly SignedActionEvidence[],
+    ...(top.transcriptHash === undefined
+      ? {}
+      : { transcriptHash: top.transcriptHash }),
     ...(top.book === undefined
       ? {}
       : { book: bookOf(top.book, top.game.packageHash, top) }),
     ...(top.keyDelegation === undefined
       ? {}
       : { keyDelegation: top.keyDelegation }),
+    ...(top.closeAuthorization === undefined
+      ? {}
+      : { closeAuthorization: top.closeAuthorization }),
+    ...(top.signedStart === undefined ? {} : { signedStart: top.signedStart }),
+    ...(top.receivedStarts === undefined
+      ? {}
+      : { receivedStarts: top.receivedStarts }),
+    ...(top.startRefusal === undefined
+      ? {}
+      : { startRefusal: top.startRefusal }),
   };
 };

@@ -69,6 +69,12 @@ export type FakePlayApi = {
     answer: Answer<Id>,
   ) => void;
   /**
+   * Makes a free-bet grant the fake served stale: a start with it is answered
+   * 422 `FAILED_PRECONDITION`, never a Snapshot (W-74), as when another tab
+   * used it or it expired.
+   */
+  readonly staleGrant: (grantId: string) => void;
+  /**
    * While cut, every Play API request fails as a network failure, whatever is
    * queued; the queue is kept for when the connection is restored.
    */

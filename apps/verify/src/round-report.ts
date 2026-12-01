@@ -16,8 +16,15 @@ import type { RoundEvidence } from "./round-evidence.ts";
 
 /** What the page concludes from its own checks. */
 export type Verdict =
-  /** Every applicable check passed (V-6). */
-  | { readonly kind: "matches" }
+  /**
+   * Every applicable check passed (V-6). `unsigned: "cancel"` qualifies it
+   * (V-6a): a canceled book round's cancel is not authenticated by a signed
+   * action (a book round has none, V-18), so the result does not show the
+   * player canceled it. A config round has no qualification: it reaches V-6
+   * only with check 10 matching, which authenticates its path, picks, or
+   * cancel.
+   */
+  | { readonly kind: "matches"; readonly unsigned?: "cancel" | undefined }
   /** At least one check failed; the page names each (V-7). */
   | { readonly kind: "mismatch"; readonly failed: readonly CheckId[] }
   /** Only check 6 failed: the chain could not be read well enough (V-7). */
@@ -28,11 +35,25 @@ export type Verdict =
       readonly reason:
         | "not-ended"
         | "unknown-kernel"
-        | "unsupported-shape"
+        /**
+         * An ended config round whose check 10, the signed actions, is not
+         * "matches": nothing signed fixes the played path (V-8, V-23).
+         */
+        | "actions-not-checked"
+        /**
+         * An ended config round whose payout and status check 7 did not
+         * recompute: an end the vendored steps payout vectors and the verify
+         * API document do not cover, or no signed path to settle over (V-8,
+         * #290).
+         */
+        | "payout-not-recomputed"
         | "voided"
         | "refused"
-        /** An ended book round: its draw (check 8) was not recomputed (V-20). */
-        | "book-draw";
+        /**
+         * An ended book round: its payout and won or lost label were not
+         * recomputed (V-20).
+         */
+        | "book-payout";
     };
 
 export type RoundReport = {
@@ -74,6 +95,8 @@ export const fromKernel = (id: CheckId, check: KernelCheck): CheckResult => {
     );
   }
   return settled(id, check.comparisons, {
+    ...(check.note === undefined ? {} : { note: check.note }),
+    ...(check.losers === undefined ? {} : { losers: check.losers }),
     details: Object.entries(check.values).map(([label, value]) => ({
       label,
       value,

@@ -57,6 +57,8 @@ test.describe("the session's open", () => {
     await expect(statusHeading(page)).toHaveText(TEXT.idle);
     await page.reload();
     await expect(coverHeading(page)).toHaveText(TEXT.sessionEnded);
+    // A reload is a launch with no code: no session was open, so no notice (W-40a).
+    await expect(page.getByText("still in play")).toHaveCount(0);
     expect(servedFor(fakePlayApi, "redeemLaunchCode")).toHaveLength(1);
   });
 

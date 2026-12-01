@@ -3,6 +3,7 @@
 
 import type { ChainReadClock, ChainReadDeps } from "./chain-read.ts";
 import type { Hash32 } from "./hex.ts";
+import { MAX_RPC_BODY_BYTES } from "./rpc-body.ts";
 
 export const CHAIN = 8453;
 export const BLOCK = 123_456n;
@@ -17,6 +18,8 @@ export type Behavior = {
   /** Pends until the request's signal aborts; the clock never fires. */
   readonly park?: boolean;
   readonly status?: number;
+  /** A valid answer padded past the page's size cap. */
+  readonly oversize?: boolean;
 };
 
 export type Fake = {
@@ -25,6 +28,8 @@ export type Fake = {
   readonly delays: number[];
   /** The signal each request was sent with, in order. */
   readonly signals: (AbortSignal | undefined)[];
+  /** What each request was sent with, in order. */
+  readonly inits: (RequestInit | undefined)[];
 };
 
 export const fake = (behaviors: Readonly<Record<string, Behavior>>): Fake => {
@@ -33,6 +38,7 @@ export const fake = (behaviors: Readonly<Record<string, Behavior>>): Fake => {
   const delays: number[] = [];
   const requests: Fake["requests"] = [];
   const signals: Fake["signals"] = [];
+  const inits: Fake["inits"] = [];
   const clock: ChainReadClock = {
     setTimeout: (callback, ms) => {
       next += 1;
@@ -60,6 +66,7 @@ export const fake = (behaviors: Readonly<Record<string, Behavior>>): Fake => {
     if (this !== undefined) throw new TypeError("Illegal invocation");
     requests.push({ url, method: body.method, params: body.params });
     signals.push(init?.signal ?? undefined);
+    inits.push(init);
     const behavior = behaviors[url] ?? {};
     if (behavior.hang === true || behavior.park === true) {
       return new Promise<Response>((_resolve, reject) => {
@@ -71,9 +78,17 @@ export const fake = (behaviors: Readonly<Record<string, Behavior>>): Fake => {
     }
     const reply = (result: unknown): Promise<Response> =>
       Promise.resolve(
-        new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result }), {
-          status: behavior.status ?? 200,
-        }),
+        new Response(
+          JSON.stringify({
+            jsonrpc: "2.0",
+            id: 1,
+            result,
+            ...(behavior.oversize === true
+              ? { padding: "x".repeat(MAX_RPC_BODY_BYTES) }
+              : {}),
+          }),
+          { status: behavior.status ?? 200 },
+        ),
       );
     if (body.method === "eth_chainId") {
       if (behavior.chainId === "missing") return reply(null);
@@ -91,5 +106,6 @@ export const fake = (behaviors: Readonly<Record<string, Behavior>>): Fake => {
     requests,
     delays,
     signals,
+    inits,
   };
 };

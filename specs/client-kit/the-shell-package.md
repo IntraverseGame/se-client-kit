@@ -42,9 +42,9 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
   `MAX_LAUNCH_CODE_LENGTH` and the types `LaunchCode`, `LaunchLocation`, and
   `LaunchHistory`; `openPlaySession` with `PlaySessionOptions`, `SessionParts`,
   `SessionOpening`, `PlaySession`, `SessionRead`, `RoundState`, `RoundFailure`,
-  `RoundTipFailure`, `GameMount`, `GameMountOptions`, `Bet`, `BindMode`,
-  `FailReason`, and `CancelState` (the required cancel's states, which
-  `RoundState.cancel` gives); autoplay's types (RFC-005, W-61):
+  `RoundTipFailure`, `GameMount`, `GameMountOptions`, `Bet`, `FreeBetGrant`,
+  `BindMode`, `FailReason`, and `CancelState` (the required cancel's states,
+  which `RoundState.cancel` gives); autoplay's types (RFC-005, W-61):
   `AutoplayRequest`, `AutoplayState`, `AutoplayStop`, `AutoplayOutsideStop`,
   `AutoplayRefusal`, `AutoplayBegin`, with `AUTOPLAY_MAX_COUNT` (1000) and
   `AUTOPLAY_MAX_INTERVAL_MS` (600 000); the wallet delegation's use case types
@@ -147,18 +147,43 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
   - `checkAgain()`: "check again" (W-35): from `check-later`, one read under the
     cancel's settling rules, which may settle it; otherwise the same as
     `read()`;
-  - `start(bet)`: the round flow's start; the answer is the round's Snapshot, a
-    typed error (a `ROUND_ACTIVE` round is shown but not held: nothing is signed
-    in it), `rejected`, `network`, or `refused` with a `ShellErrorCode`. One
-    start or cash-out runs at a time: a `start` while another start or a
-    cash-out is in flight is `refused` with `busy`, and a `start` while the
-    round the session holds is open is `refused` with `round-exists`: while its
-    cancel is `in-flight`, `settling`, or `check-later`, whatever the session
-    read, and otherwise while it is not over (the flow's `over()`, `true` once
-    the cancel is `ended`) and the latest Snapshot the session saw is of that
-    round; neither signs or sends anything, so a late answer never replaces the
-    held round. Outside the cancel's states, a read that shows the round over,
-    `idle`, or another round lets the next `start` through;
+  - `start(bet, grantId?)`: the round flow's start (with a `grantId`, a free-bet
+    grant's id, the round is a free bet: `bet` must be the grant's stake and the
+    body carries `grantId`, which the one resend repeats, W-22, W-36; without
+    one the body has no such field and the round is paid from the balance; a
+    `grantId` that is empty or only whitespace is `refused` with
+    `invalid-input`, nothing sent, and any other value is the server's to judge:
+    a grant that cannot be used is `FAILED_PRECONDITION`); the answer is the
+    round's Snapshot, a typed error (a `ROUND_ACTIVE` round is shown but not
+    held: nothing is signed in it), `rejected`, `network`, or `refused` with a
+    `ShellErrorCode`. One start or cash-out runs at a time: a `start` while
+    another start or a cash-out is in flight is `refused` with `busy`, and a
+    `start` while the round the session holds is open is `refused` with
+    `round-exists`: while its cancel is `in-flight`, `settling`, or
+    `check-later`, whatever the session read, and otherwise while it is not over
+    (the flow's `over()`, `true` once the cancel is `ended`) and the latest
+    Snapshot the session saw is of that round; neither signs or sends anything,
+    so a late answer never replaces the held round. Outside the cancel's states,
+    a read that shows the round over, `idle`, or another round lets the next
+    `start` through;
+  - `grants()`: the player's usable free-bet grants (W-74), as
+    `readonly FreeBetGrant[]`, in the server's order (soonest `expiresAt`, then
+    `grantId`). It reads the first page of `listGrants` through the session's
+    transport and token (`play-client`'s `listGrants`, a read repeated as
+    `getSnapshot` is) and validates the body strictly (`grant-list.ts`): the
+    document's `GrantList` and `PlayGrant` fields exactly, `grantId` a lowercase
+    UUIDv7, `stake.value` base units (`parseBaseUnits`), `decimals` an integer
+    from 0 to 77, `unit` the document's pattern, `formatted` 1 to 64 characters,
+    `usesRemaining` and `usesTotal` integers from 1, and `expiresAt` an RFC 3339
+    time with a zone; any other body is refused whole. A `FreeBetGrant` is
+    `{ grantId, stake: { value, decimals, unit, formatted }, usesRemaining, usesTotal, expiresAt }`:
+    the stake's `normalized` is dropped and no amount is a `number`. A read that
+    fails (no response, a typed error, an invalid body) and an ended or changed
+    session answer `[]`, never throw and send nothing when the session is
+    closed; it is not a start or a cash-out, so it is never refused `busy`, and
+    it does not touch the round, the transcript, or the game. It signs nothing,
+    logs nothing, and the list is advice: a start with one of its grants may
+    still be refused `FAILED_PRECONDITION`;
   - `cashOut()`: the flow's cash-out, on the player's request only; its answer
     is the round's latest Snapshot, or the call's new failure. A `cashOut` while
     a start or a cash-out is in flight is `refused` with `busy`, and nothing
@@ -169,27 +194,32 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
     last failure and is never cleared, so an action compares it, by identity,
     with the one before it, and the cancel state with the one before it (the #61
     review found the start answering with the cancel call's failure);
-  - `round()`: `RoundState`, the read-only state of the current round: the
-    verdict (`checking`, `ready`, `failed` with what is shown, and, when
-    `failed`, `failure`, which check refused it: W-26's five check reasons,
-    `reissued`, `tip-check` with `tipFailure`, W-26b's cause or `bind`,
-    `delegation` with `delegationFailure` (W-72), or `changed` for a book round,
-    W-52; machine codes the Wrapper labels, W-48, RFC-005), whether it is out of
-    sync, whether a cash-out is offered (`cashOutOffered`: the flow's gate and
-    legality, with nothing signed), the required cancel's state (`cancel`:
-    `none` until it is reached; W-25, W-33, W-35), and, only while it holds,
-    `unconfirmed` (`move` or `cash-out`): the flow's `unconfirmed()`, the move
-    or cash-out not confirmed (W-16, below); and `pending` (`move` or
-    `cash-out`; RFC-004, 2026-10-30), the flow's `pending()`, derived and read
-    only: the round signer's pending move or cash-out (`RoundSigner.pending()`,
-    never a cancel) while the signer's phase (`phase()`) is `open` or `adopted`,
-    and absent otherwise: set from the signature (recorded before its send)
-    until a Snapshot shows the action applied; absent once a final answer has
-    held signing (`stale` after a 400 or 409, W-19, where the action stays
-    pending inside the signer until a read shows it applied or out of sync),
-    once the round is out of sync, re-issued, failed, or over, and once the
-    session has ended; kept beside `unconfirmed` after the lost resend; with no
-    signature, key, or bytes
+  - `round()`: `RoundState`, the read-only state of the current round: the bet
+    the round's start sent (`bet`, its `AmountRequest`: base units as a decimal
+    string and the unit, of a config or a book round alike; what the round
+    staked, which the Wrapper words a result against on a round paid from the
+    balance, W-31; #246), the `grantId` the start carried when the round is a
+    free bet (absent otherwise; the marker from which the Wrapper words a result
+    from its credit alone, W-31; #278, #280), the verdict (`checking`, `ready`,
+    `failed` with what is shown, and, when `failed`, `failure`, which check
+    refused it: W-26's five check reasons, `reissued`, `tip-check` with
+    `tipFailure`, W-26b's cause or `bind`, `delegation` with `delegationFailure`
+    (W-72), or `changed` for a book round, W-52; machine codes the Wrapper
+    labels, W-48, RFC-005), whether it is out of sync, whether a cash-out is
+    offered (`cashOutOffered`: the flow's gate and legality, with nothing
+    signed), the required cancel's state (`cancel`: `none` until it is reached;
+    W-25, W-33, W-35), and, only while it holds, `unconfirmed` (`move` or
+    `cash-out`): the flow's `unconfirmed()`, the move or cash-out not confirmed
+    (W-16, below); and `pending` (`move` or `cash-out`; RFC-004, 2026-10-30),
+    the flow's `pending()`, derived and read only: the round signer's pending
+    move or cash-out (`RoundSigner.pending()`, never a cancel) while the
+    signer's phase (`phase()`) is `open` or `adopted`, and absent otherwise: set
+    from the signature (recorded before its send) until a Snapshot shows the
+    action applied; absent once a final answer has held signing (`stale` after a
+    400 or 409, W-19, where the action stays pending inside the signer until a
+    read shows it applied or out of sync), once the round is out of sync,
+    re-issued, failed, or over, and once the session has ended; kept beside
+    `unconfirmed` after the lost resend; with no signature, key, or bytes
     ([A pick during an error or offline](../wrapper/the-single-screen.md#a-pick-during-an-error-or-offline));
   - `gameOrigin()` and `mountGame(options)`: the controller bridge for D with
     the session's pick use case, which answers the game and reports the answer's
@@ -204,10 +234,9 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
     that declared `inset` through the bridge's rules (RFC-005; nothing on a
     changed session's closed bridge); `mountGame` refuses `session-ended` once
     the session ended;
-  - **autoplay** (RFC-005, W-61; the run lives in the shell, Q10's
-    recommendation, pending the human's decision):
-    `autoplay({ count, bet, minIntervalMs })` begins a run of book rounds
-    (`autoplay-run.ts`, its bet rules `autoplay-bet.ts`) and answers
+  - **autoplay** (RFC-005, W-61; the run lives in the shell, decided
+    2026-11-30): `autoplay({ count, bet, minIntervalMs })` begins a run of book
+    rounds (`autoplay-run.ts`, its bet rules `autoplay-bet.ts`) and answers
     `{ ok: true }` or `{ ok: false, refusal }` with nothing sent:
     `invalid-request` (a count outside 1 to 1000 or an interval outside 0 to 600
     000 ms, not whole), `not-book` (the latest Snapshot is not `playback`),
@@ -259,7 +288,7 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
 - **Whether a round is over (W-35, W-39).**
   `isRoundOver({ status, closeReason })` is the kit's one check from a Snapshot:
   `won`, `lost`, and `canceled`, with or without a `closeReason` (`canceled` is
-  final in `se.snapshot/1` as vendored from b27afc5;
+  final in `se.snapshot/1` as vendored;
   [how the kit gets its contracts](./how-the-kit-gets-its-contracts.md), rule
   4). The transcript state's `closed` reading and the Wrapper's polling and
   rendering read it. While the shell's own cancel has not settled (the round
@@ -273,13 +302,18 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
 - **The Snapshot reader (W-28, W-42, W-43).** `createSnapshotReader` takes the
   Play API transport and the play token's `Authorization` and returns `read()`
   and `latest()`. `read()` calls `getSnapshot` and resolves with one of:
-  `snapshot` (the body passed the `snapshot` validator), `problem` (a problem
-  body that passed the `PlayProblem` validator, a `ROUND_ACTIVE` one with its
-  embedded Snapshot validated too), `rejected` (a body that did not validate, or
-  a response the client could not read), or `network` (no response). `latest()`
-  is the last Snapshot a read validated. What it returns is data: no key, no
-  token (the reader never calls the `Authorization` itself; the transport does,
-  per attempt), and no signing capability. The reader is frozen and prints
+  `snapshot` (the body passed the `snapshot` validator and
+  `checkSnapshotBounds`), `problem` (a problem body that passed the
+  `PlayProblem` validator and `checkPlayProblemBounds`, a `ROUND_ACTIVE` one
+  with its embedded Snapshot validated and bounded too), `rejected` (a body that
+  did not validate, or that a bound of the snapshot package's Bounds refuses, or
+  a response the client could not read; a bounded-out body is a malformed
+  response, with no issue kept). Every Snapshot a round flow takes from a Play
+  API answer takes the same two steps, and a bound's refusal is
+  `snapshot-rejected` there, or `network` (no response). `latest()` is the last
+  Snapshot a read validated. What it returns is data: no key, no token (the
+  reader never calls the `Authorization` itself; the transport does, per
+  attempt), and no signing capability. The reader is frozen and prints
   `[redacted]`, and it logs nothing. Only the shell or the Wrapper's composition
   root, which owns the session, builds a reader (decided in human review,
   2026-10-17): only the reader object reaches the UI, never its options, the
@@ -334,22 +368,22 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
   lowercase (their case is not checked against EIP-55); block counts and chain
   ids become `bigint`. It refuses (`code`): `production-quorum`, the boot rule,
   `production` with `minRpcQuorum` below 2; `shared-provider`, two endpoints of
-  one source with one provider (names compared without case) or one URL (one
-  provider may serve two sources); `quorum-unreachable`, a source with fewer
-  endpoints than `minRpcQuorum`; `entropy-chain-kind-mismatch` (at
-  `entropyChainKind.<source>`), a source whose kind disagrees with its key or
-  its chain: a `solana` source MUST be keyed `solana` and its `entropyChainId`
-  MUST be 101, 102, or 103, and an `evm` source MUST NOT be keyed `solana` and
-  its `entropyChainId` MUST NOT be one of those numbers (the backend reserves
-  them for Solana; the key is the source name the engine uses and
-  `randomnessTarget` encodes); the key is checked even when `entropyChainId` is
-  refused, the number only when it is valid; `production-cluster` (at
-  `entropyChainId.<source>`; RFC-007, Q10), a `production` document whose
-  `solana` source is on a test cluster, 102 or 103, since production's entropy
-  is mainnet-beta, 101 (`local` and `preview` may use any of the three; a number
-  the cross-check refuses is left to it); and `invalid-environment`,
-  `invalid-signer`, `invalid-domain`, `invalid-quorum`, `invalid-endpoints`,
-  `invalid-entropy-chain-id`, `invalid-lag-margin`, and
+  one source with one provider (names compared without case), one URL, or one
+  origin (scheme, host, and port; one provider may serve two sources);
+  `quorum-unreachable`, a source with fewer endpoints than `minRpcQuorum`;
+  `entropy-chain-kind-mismatch` (at `entropyChainKind.<source>`), a source whose
+  kind disagrees with its key or its chain: a `solana` source MUST be keyed
+  `solana` and its `entropyChainId` MUST be 101, 102, or 103, and an `evm`
+  source MUST NOT be keyed `solana` and its `entropyChainId` MUST NOT be one of
+  those numbers (the backend reserves them for Solana; the key is the source
+  name the engine uses and `randomnessTarget` encodes); the key is checked even
+  when `entropyChainId` is refused, the number only when it is valid;
+  `production-cluster` (at `entropyChainId.<source>`; RFC-007, Q10), a
+  `production` document whose `solana` source is on a test cluster, 102 or 103,
+  since production's entropy is mainnet-beta, 101 (`local` and `preview` may use
+  any of the three; a number the cross-check refuses is left to it); and
+  `invalid-environment`, `invalid-signer`, `invalid-domain`, `invalid-quorum`,
+  `invalid-endpoints`, `invalid-entropy-chain-id`, `invalid-lag-margin`, and
   `invalid-entropy-chain-kind` for a missing or malformed field
   (`invalid-entropy-chain-kind` at `entropyChainKind` when it is not an object,
   else at `entropyChainKind.<source>`). A document may list any number of
@@ -853,7 +887,7 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
   `snapshot-rejected`. It signs nothing. A start whose round may exist
   (`startMayBeStored`: no response, a 503 `UNAVAILABLE` whatever its
   `retryable`, a bare 503, or a 500 `INTERNAL`) is sent once more, right away,
-  with the same key and body (the Play API document since se-backend `075b850`:
+  with the same key and body (the Play API document since the contract's source:
   after a lost response, `UNAVAILABLE`, or `INTERNAL` the round may already have
   been started, and the same key and body answer it; a bare 503 is the kit's own
   reading of a lost response); the resend's answer is read as a first answer is,
@@ -908,10 +942,10 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
     marked `retryable: false` after the transport's own retries, a 503 with no
     problem body included; a 503 marked `retryable: false` is not lost, as W-42
     reads `retryable`, and is never resent, nor is a 500 `INTERNAL`, though the
-    Play API document since se-backend `075b850` says resending the same request
-    after either is safe: the kit stays more conservative and the reads decide;
-    decided in human review, 2026-10-19) until a send of it is answered. When
-    the flow then observes a read of the round, the newest it has read by
+    Play API document since the contract's source says resending the same
+    request after either is safe: the kit stays more conservative and the reads
+    decide; decided in human review, 2026-10-19) until a send of it is answered.
+    When the flow then observes a read of the round, the newest it has read by
     `version` (a late, older read decides nothing), that shows it `active` at
     the step before that action (`step = sequence - 1`), with the action still
     pending and `resendable`, it sends the recorded body again (the same bytes
@@ -958,7 +992,7 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
     like a 422, is no refusal: a failed read after it is settling (decided in
     human review, 2026-10-18). A 500 `INTERNAL` marked `retryable: false` is
     read the same way (`mayBeStored`), and earns no resend either: the Play API
-    document since se-backend `65504f5` says that after a lost response,
+    document since the contract's source says that after a lost response,
     `UNAVAILABLE`, or `INTERNAL` the cancel may already have been taken, and
     allows a resend after the read, but after a 503 marked `retryable: false` or
     a 500 `INTERNAL` the kit reads and never sends the cancel again (an `active`
@@ -973,67 +1007,67 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
     conservative side. The state is also `unavailable` when signing throws a
     `ShellError` (the signer lock lost: `lock-not-held`), with nothing sent.
   - **Settling the cancel (W-25, W-35; the Snapshot contract `se.snapshot/1` as
-    vendored from the backend's b27afc5, whose meaning changed: `canceled` is
-    final, and a cancel the engine has not answered shows `resolving`; decided
-    by human review, 2026-10-18).** The states live in `cancel-state.ts`. From
-    signing until the cancel settles the state is `in-flight` (the call, a
-    resend, or the read after a failure), then `settling` or `check-later`; in
-    all three, `observe` ignores every Snapshot of the round, so no read but the
-    cancel's own (its answer, the read after a failure, and the counted reads)
-    reaches the tracking: the gate comes before `tracking.observe`. An answer of
-    the round that is `resolving` is validated but not read into the round (the
-    latest Snapshot, the verdict, and the transcript state do not see it); the
-    state is `settling`, and the flow reads the Snapshot once (`getSnapshot`).
-    After any failed call (a lost response, a 503, a 400, or a 422), a
-    `resolving` read does the same, with no resend (it is the first counted
-    read, settles nothing, and is read in). Only the flow's own reads, through
-    `refresh` or `checkAgain` (each sends one `getSnapshot`), count and may
-    settle it, one at a time: a call made while a counted read is in flight
-    joins it. A read (counted, or the one after a failed call) decides:
-    `canceled` (with or without a `closeReason`), `won`, and `lost` give `sent`
-    and are read in as the result; `active`, at any step, gives `not-taken`
-    (read in; nothing is resent, the round stays failed and ends by its expiry
-    rule), also after a 400 (refused for good, the round back to `active`) or a
-    422 (a resent cancel, or a cancel of a round that is not `active`); `idle`
-    gives `ended` (the round ended; nothing is read in, the Wrapper shows a
-    neutral "round ended" with no result claim, and a new round may start);
-    `resolving` is read in and settles nothing; another round's Snapshot and a
-    failed read settle nothing. Only after an unknown outcome and a read of
-    `active` with no move (not re-issued) is the same cancel sent again, once;
-    the unknown outcome is a lost send only (`isUnknownOutcome`). An answer that
-    is not this round's Snapshot, or is a stale one (W-29), tells nothing: it
-    raises `snapshot-rejected` and earns no resend, and the read decides
-    (`active` is `not-taken`; a failed read or another round's Snapshot is
-    `settling` as read 1). After an unknown outcome, a 422, a 503, or a 500
-    `INTERNAL`, a read that fails or shows another round puts the cancel in
-    `settling` as read 1, with no resend: a later `active` read with no move is
-    `not-taken`, not a resend (decided by human review, 2026-10-18). After an
-    unknown outcome, a read of `active` with no move does the same (read 1,
-    nothing sent) whenever no resend is allowed: after the resend (a second
-    unknown outcome, no third send) or when the read shows a re-issue. After a
-    400 such a read leaves the cancel `refused` (the round is back to `active`
-    per the contract). There is no `unconfirmed` state: every failed call ends
-    `settling`, or decided by its read (`sent`, `ended`, `not-taken`), or
-    `refused` after a 400; so no state leaves a cancel that may be stored with
-    nothing reading the round (`settling` is read by the poll, `check-later` by
-    `checkAgain`). Every problem a cancel call is answered with is kept in the
-    evidence (`cancelRefusals`: status, code, `requestId`). An answer that is
-    not a Snapshot of this round, or is a stale one, tells nothing
+    vendored, whose meaning changed: `canceled` is final, and a cancel the
+    engine has not answered shows `resolving`; decided by human review,
+    2026-10-18).** The states live in `cancel-state.ts`. From signing until the
+    cancel settles the state is `in-flight` (the call, a resend, or the read
+    after a failure), then `settling` or `check-later`; in all three, `observe`
+    ignores every Snapshot of the round, so no read but the cancel's own (its
+    answer, the read after a failure, and the counted reads) reaches the
+    tracking: the gate comes before `tracking.observe`. An answer of the round
+    that is `resolving` is validated but not read into the round (the latest
+    Snapshot, the verdict, and the transcript state do not see it); the state is
+    `settling`, and the flow reads the Snapshot once (`getSnapshot`). After any
+    failed call (a lost response, a 503, a 400, or a 422), a `resolving` read
+    does the same, with no resend (it is the first counted read, settles
+    nothing, and is read in). Only the flow's own reads, through `refresh` or
+    `checkAgain` (each sends one `getSnapshot`), count and may settle it, one at
+    a time: a call made while a counted read is in flight joins it. A read
+    (counted, or the one after a failed call) decides: `canceled` (with or
+    without a `closeReason`), `won`, and `lost` give `sent` and are read in as
+    the result; `active`, at any step, gives `not-taken` (read in; nothing is
+    resent, the round stays failed and ends by its expiry rule), also after a
+    400 (refused for good, the round back to `active`) or a 422 (a resent
+    cancel, or a cancel of a round that is not `active`); `idle` gives `ended`
+    (the round ended; nothing is read in, the Wrapper shows a neutral "round
+    ended" with no result claim, and a new round may start); `resolving` is read
+    in and settles nothing; another round's Snapshot and a failed read settle
+    nothing. Only after an unknown outcome and a read of `active` with no move
+    (not re-issued) is the same cancel sent again, once; the unknown outcome is
+    a lost send only (`isUnknownOutcome`). An answer that is not this round's
+    Snapshot, or is a stale one (W-29), tells nothing: it raises
+    `snapshot-rejected` and earns no resend, and the read decides (`active` is
+    `not-taken`; a failed read or another round's Snapshot is `settling` as read
+    1). After an unknown outcome, a 422, a 503, or a 500 `INTERNAL`, a read that
+    fails or shows another round puts the cancel in `settling` as read 1, with
+    no resend: a later `active` read with no move is `not-taken`, not a resend
+    (decided by human review, 2026-10-18). After an unknown outcome, a read of
+    `active` with no move does the same (read 1, nothing sent) whenever no
+    resend is allowed: after the resend (a second unknown outcome, no third
+    send) or when the read shows a re-issue. After a 400 such a read leaves the
+    cancel `refused` (the round is back to `active` per the contract). There is
+    no `unconfirmed` state: every failed call ends `settling`, or decided by its
+    read (`sent`, `ended`, `not-taken`), or `refused` after a 400; so no state
+    leaves a cancel that may be stored with nothing reading the round
+    (`settling` is read by the poll, `check-later` by `checkAgain`). Every
+    problem a cancel call is answered with is kept in the evidence
+    (`cancelRefusals`: status, code, `requestId`). An answer that is not a
+    Snapshot of this round, or is a stale one, tells nothing
     (`snapshot-rejected`); the read decides, with no resend. A failed read
     counts. After `SETTLING_READS` (30) reads without one that settles it, the
     state is `check-later` ("still resolving — contact support": a round the
     engine cannot settle on its own stays `resolving` until it is resolved
-    manually, as the Play API document says since `65504f5`): the fast poll
-    stops, and each `checkAgain` (the "check again" control, or the Wrapper's 30
-    s background read) reads once under the same rules. The shell reads no
-    clock; the Wrapper owns the timing. While the state is `in-flight`,
+    manually, as the Play API document says since the synced version): the fast
+    poll stops, and each `checkAgain` (the "check again" control, or the
+    Wrapper's 30 s background read) reads once under the same rules. The shell
+    reads no clock; the Wrapper owns the timing. While the state is `in-flight`,
     `settling`, or `check-later`, the round is not over and no new round may
     start for the session (the guard of a new round reads the flow's
     `cancel()`); `ended` does not block one. An `active` answer is `not-taken`,
     as an `active` read is. A final answer (`canceled`, `won`, `lost`) is read
     into the round at once: the round's result, with no error and no extra read.
     The shell changes these rules only through a vendored change of the Snapshot
-    contract. Since the Play API document of se-backend `726f0a2` a read after
+    contract. Since the Play API document of the contract's source a read after
     the round ended keeps showing it with its result (a final read, `sent`), so
     `ended` comes only from an `idle` read, which the backend says never follows
     `active` (a round is voided only while `starting`): `ended` is kept as a

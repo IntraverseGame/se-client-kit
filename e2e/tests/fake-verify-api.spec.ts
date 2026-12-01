@@ -12,15 +12,16 @@ import { createFakeVerifyApi } from "./harness/fake-verify-api.ts";
 import { changedPaths } from "./harness/json-paths.ts";
 import { PAGES_ORIGIN, WRAPPER_ORIGIN } from "./harness/origins.ts";
 import { ROUND, ROUND_PINS } from "./harness/round-vector.ts";
+import { noActionRound } from "./harness/verify-actions-rounds.ts";
 import { expect, test } from "./harness/verify-page.ts";
 import {
   KERNEL_V1_VECTOR_SETS,
   matchingRound,
   notEndedRound,
+  otherShapeRound,
   refusedRound,
   tamperedRound,
   unknownKernelRound,
-  unsupportedShapeRound,
   voidedRound,
   UNKNOWN_ROUND_ID,
   VERIFY_ROUND_ID,
@@ -163,6 +164,13 @@ test.describe("the canned rounds", () => {
       roundId: VERIFY_ROUND_ID,
       status: "canceled",
     });
+    // The matching round is closed by the vendored signed cancel (V-23).
+    expect(round).toMatchObject({
+      actions: [{ sequence: 1, kind: "cancel", action: "cancel", path: [] }],
+    });
+    expect(round).toHaveProperty("transcriptHash");
+    expect(noActionRound()["actions"]).toEqual([]);
+    expect(noActionRound()).not.toHaveProperty("transcriptHash");
     expect(notEndedRound()["status"]).toBe("active");
     expect(round["kernel"]).toEqual({
       name: "the SuperEngine fairness kernel",
@@ -177,10 +185,10 @@ test.describe("the canned rounds", () => {
       "kernel/public/v1/book-table-commitment",
     ]);
     expect(unknownKernelRound()["kernel"]).toMatchObject({ version: 2 });
-    expect(changedPaths(matchingRound(), unsupportedShapeRound())).toEqual([
+    expect(changedPaths(matchingRound(), otherShapeRound())).toEqual([
       "game.terms.nodes.0.options",
     ]);
-    expect(unsupportedShapeRound()).toMatchObject({
+    expect(otherShapeRound()).toMatchObject({
       game: { terms: { nodes: [{ options: 3 }] } },
     });
     expect(voidedRound()).toMatchObject({

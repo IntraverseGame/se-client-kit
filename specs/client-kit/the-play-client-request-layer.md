@@ -21,7 +21,11 @@ brackets):
   example `/rounds:start`). It must be an `https:` URL; `http:` is allowed only
   on a loopback host (`localhost`, `127.0.0.1`, `[::1]`), for local development.
   Any other base, and a base with credentials, a query string, or a fragment, is
-  refused when the transport is created (W-3).
+  refused when the transport is created (W-3). The base must already be written
+  as the URL parser serializes it (the rule of the Wrapper's configuration
+  reader): a backslash, a dot segment (literal or encoded), odd casing, an
+  encoded host, a default port, an encoded `/` or `\` in its path, or a lone
+  trailing `?` or `#` is refused, never repaired.
 - **Request options.** Every request is sent with `credentials: "omit"`,
   `cache: "no-store"`, `referrerPolicy: "no-referrer"`, and `redirect: "error"`
   (W-3), so the token is never sent on to another URL. A refused redirect
@@ -30,6 +34,9 @@ brackets):
   `ProtocolError`. A path is absolute below the configured base, and a path with
   a query string or a fragment is refused: no query string or fragment is sent,
   and a secret is never placed in a path, because error messages carry the path.
+  A path must also be written as the URL parser writes it: a backslash, a `.` or
+  `..` segment (literal or percent-encoded, such as `%2e%2e`), and a
+  percent-encoded `/` or `\` (`%2f`, `%5c`) are refused before anything is sent.
 - **Timeout and cancel.** Every attempt, the body read included, times out
   (default 15 s, W-43) and is aborted through the platform `AbortController`
   when there is one. A request may carry the caller's abort signal: aborting it
@@ -118,11 +125,16 @@ one shape (a move at the cash-out route), and a type test keeps it so.
 | `cashOutRound`     | `POST /rounds:cashOut`   | `idempotent` | play token | the round's Snapshot, `unknown`                                                                                                 |
 | `cancelRound`      | `POST /rounds:cancel`    | `never`      | play token | the round's Snapshot, `unknown`                                                                                                 |
 | `getSnapshot`      | `GET /snapshot`          | `idempotent` | play token | the session's Snapshot, `unknown`                                                                                               |
+| `listGrants`       | `GET /grants`            | `idempotent` | play token | the free-bet grants' first page, `unknown`                                                                                      |
 
-`PLAY_ROUTES` lists every operation of the document, so it also holds
-`listGrants` (`GET /grants`, the free-bet grants). The kit has no function for
-it: free bets are out of scope, and nothing in the shell or the Wrapper reads or
-sends a grant.
+`PLAY_ROUTES` lists every operation of the document, including `listGrants`
+(`GET /grants`, the free-bet grants). `listGrants(transport, options)` sends no
+query (the transport takes none, so the server's default page size and its first
+page) and answers the body as `unknown`: the `shell`'s validator types it
+(W-74), as the `snapshot` package's does a Snapshot. The shell's `start` takes a
+`grantId` from its caller and sends it as the document's optional `grantId` (a
+free bet, #280); the caller gets the id and its stake from the shell's `grants`
+use case.
 
 - **Answers.** Each resolves with `{ body, receivedAtMs, clockOffsetMs }` (the
   last two for the token schedule, W-6). A Snapshot answer is the parsed body,

@@ -223,11 +223,11 @@ Part of the [Wrapper spec](../wrapper.md), section
   - `hello`: `presentations` is a non-empty array, with no repeats, of the
     Snapshot schema's presentations (`steps`, `playback`); `statuses` is a
     non-empty array, with no repeats, of its seven `RoundStatus` values;
-    `capabilities` (optional; RFC-005, on Q6's recommendation, pending the
-    human's decision: `se.controller/1` with an optional field) is a non-empty
-    array, with no repeats, of capabilities from a closed list, today `inset`
-    only. An unknown capability fails the `hello` as any extra field does, so
-    the list grows only with the spec.
+    `capabilities` (optional; RFC-005, decided 2026-11-30, ADR-014:
+    `se.controller/1` with an optional field) is a non-empty array, with no
+    repeats, of capabilities from a closed list, today `inset` only. An unknown
+    capability fails the `hello` as any extra field does, so the list grows only
+    with the spec.
   - **The `inset` capability and `layout` (RFC-005 section 1).** A game that
     declares `inset` draws its scene under the Wrapper's bar and keeps its
     framing and every piece of its own interface above the band the bar covers.
@@ -353,7 +353,30 @@ Part of the [Wrapper spec](../wrapper.md), section
     `config.rtp` (the Wrapper shows it, W-56), and `payout`. `payoutMultiplier`
     is the drawn row's display multiplier, never money; the game shows no
     amount. Decided by the human, 2026-10-28: this allow-list, with
-    `packageHash` and `rtp` left out.
+    `packageHash` and `rtp` left out. Decided by the human, 2026-11-30 (#279):
+    no controller-protocol change for a book round's result, so the copy carries
+    no stake and no result word. A game that words that result compares
+    `payoutMultiplier` with 1, as the reference game does, in W-31's words: the
+    round pays the multiplier times the bet its start sent, rounded down to a
+    base unit, which is the payout the bar words against that bet. For a
+    multiplier in hundredths (what a book table's commitment carries), from a
+    bet of 100 base units up the game and the bar agree whenever the Wrapper
+    knows both; a finer multiplier (`payoutMultiplier` is any number from 0) can
+    split them at any bet size (×1.001 on 100 units pays 100: "Bet returned" on
+    the bar, "You won" in the game). They can differ where W-31 words the result
+    from the status because the stake or the payout is not known (a
+    `ROUND_ACTIVE` resume, the ended round a new page reads, an absent `payout`,
+    or a stake in another unit): there the bar words a `won` round "Round over",
+    with no verdict, and the game words a ×0.5 draw "Part of your bet returned".
+    Below 100 base units they can also differ where the rounding moves the
+    payout across the bet: on 20 base units, ×1.01 to ×1.04 pays the bet back
+    (the bar says "Bet returned", the game "You won"), and ×0.01 to ×0.04 pays 0
+    (the bar says "You lost", the game "Part of your bet returned"). The book
+    tables vendored here (the kernel's `book-table-commitment` vectors) have no
+    row within ×0.04 of ×0 or ×1 (×1 itself aside), their nearest being ×0.5 and
+    ×1.5, so at 20 base units or more the game and the bar agree for them
+    (`book-table-result-words.test.ts`, T-52); whether another table has such
+    rows is the table's, which the game does not see.
 
 - **A pick (W-23, decided in human review, 2026-10-17).** In this order:
   - a well-formed `action` envelope (its fields, the schema, and a valid `id`)
@@ -417,3 +440,27 @@ Part of the [Wrapper spec](../wrapper.md), section
   autoplay (W-61) the player's start of the run is that act for every round of
   the run: each round's id and link replace the last one's without a new act
   (RFC-005 section 7).
+- **W-40a.** An earlier session's round after a relaunch (OQ-9, decided by the
+  TPO, 2026-11-30; #247). **Built, as interim wording:** a session that was open
+  and ended (a refresh or a call answered `SESSION_EXPIRED`, `SESSION_REVOKED`,
+  or `UNAUTHENTICATED`, a token that reached its deadline, or a read that finds
+  the session ended: W-7, W-42) shows the session-ended state with a detail that
+  says, after the relaunch instruction, that a round still in play ends by its
+  rules and that its result reaches the player's balance. It is its own state
+  (`session-lapsed`) with its own message. A launch that never opened a session
+  (no launch code, a rejected code, a key that could not be drawn: W-1a, W-2,
+  W-9) shows the session-ended state with the relaunch instruction alone, as
+  before. The notice does not cover the reload case of #247: a reload is a
+  launch with no code and shows the relaunch line without it; the A-view covers
+  that. The notice names no round, shows no round id and no verify link, and
+  gives no verdict about the round. It is plain text in the cover, which is
+  already the one alert (W-46); it starts no timer, writes no storage (W-11,
+  W-12), and makes no call. **Decided, not built:** the Play API will answer a
+  new session with the player's latest round of the same game from an earlier
+  session, while it is not final and for 24 hours after it ends (its round id,
+  its status, and on `won` or `lost` its payout), scoped to the session's
+  operator, player, and game; the Wrapper will show it with its round id and
+  verify link (W-39). The Wrapper keeps nothing for this: `localStorage` for the
+  last round id was considered and rejected (OQ-9), and OQ-1, W-11, and W-12
+  stand.
+  <!-- TODO(play-api, #247): deferred to #247 (owner: the client kit; waits for the backend's contract change, which the TPO is opening as a backend issue). Re-vendor the Play API document, show the earlier round's state, id, and verify link, and add the e2e reload case. Reason: the Play API answers only for the presented token's session today (W-2). -->

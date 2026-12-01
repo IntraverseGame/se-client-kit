@@ -26,7 +26,7 @@ import type {
 import type { ShellErrorCode } from "./errors.ts";
 import type { Bet } from "./round-start.ts";
 import type { TipFailure, VerificationFailure } from "./round-verification.ts";
-import type { SnapshotRead } from "./snapshot-read.ts";
+import type { FreeBetGrant, SnapshotRead } from "./snapshot-read.ts";
 
 /**
  * Which check refused a round (a machine code; the Wrapper gives each a player
@@ -86,6 +86,19 @@ export type ChangeSource = "pick" | "autoplay";
 /** What the UI may know of the current round (read-only). */
 export type RoundState = {
   readonly roundId: string;
+  /**
+   * The bet the shell sent in the round's start, as its `AmountRequest` (base
+   * units as a decimal string, and the unit): what the round staked, so the
+   * Wrapper words a result from its payout against it (W-31). Not a secret.
+   */
+  readonly bet: { readonly value: string; readonly unit: string };
+  /**
+   * The `grantId` the round's start carried, which makes it a free bet: its
+   * `bet` is then the grant's stake, and its `payout` the credit alone, the
+   * winnings, which the Wrapper words a result from (W-31). Absent on a round
+   * paid from the balance. Not a secret.
+   */
+  readonly grantId?: string;
   /**
    * `checking` until W-26 has decided; `ready` once every check passed (the
    * game may be shown as ready); `failed` with what the player is shown. A book
@@ -190,11 +203,24 @@ export type PlaySession = {
   readonly checkAgain: () => Promise<SessionRead>;
   /**
    * Starts a round with a bet copied from the Snapshot's `Amount` (W-22),
-   * carrying the registered delegation, if any (W-70). Refused
-   * `delegation-refused`, with nothing sent, while the delegation's state is
-   * `refused` or a "Sign again" attempt begun from it is open (W-71).
+   * carrying the registered delegation, if any (W-70). With a `grantId` (a
+   * free-bet grant's, which the caller got from the Play API) the round is a
+   * free bet: `bet` is the grant's stake and the body carries `grantId`.
+   * Refused `delegation-refused`, with nothing sent, while the delegation's
+   * state is `refused` or a "Sign again" attempt begun from it is open (W-71).
    */
-  readonly start: (bet: Bet) => Promise<SessionRead>;
+  readonly start: (bet: Bet, grantId?: string) => Promise<SessionRead>;
+  /**
+   * The player's usable free-bet grants (W-74), the first page of the Play
+   * API's `listGrants` in its order (soonest `expiresAt`, then `grantId`),
+   * validated strictly. A grant's `stake` is the `bet` of a start with its
+   * `grantId`. A read that fails or is not valid, and a session that ended or
+   * changed, answer `[]`: it never throws and never shows an error. It is not a
+   * start or a cash-out (never `busy`), signs nothing, and touches no round.
+   * The list is advice, not a reservation: a start may still be refused
+   * `FAILED_PRECONDITION`.
+   */
+  readonly grants: () => Promise<readonly FreeBetGrant[]>;
   /** Cashes out the current round, on the player's request only (W-24). */
   readonly cashOut: () => Promise<SessionRead>;
   /**

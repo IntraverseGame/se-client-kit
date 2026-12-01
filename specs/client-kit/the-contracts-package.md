@@ -19,9 +19,13 @@ logic packages read it and never write to it.
   `kernel/public/v1/shuffle-draw`, `kernel/public/v1/steps-derive`,
   `kernel/public/v1/derive`, `kernel/public/v1/round-secret-hash`,
   `kernel/public/v1/coin-flip-payout`, `kernel/public/v1/weighted-draw`,
-  `kernel/public/v1/book-draw`, and `kernel/public/v1/book-table-commitment`;
-  data for the verify page's tests, with no kernel logic here), the Solana
-  entropy reads `entropy/v1/solana` (`entropy/v1/solana/produced-slot`,
+  `kernel/public/v1/book-draw`, `kernel/public/v1/book-table-commitment`, and
+  `kernel/public/v1/steps-payout`; data for the verify page's tests, with no
+  kernel logic here), the recorded verify bodies `verify/v1/<case>`
+  (`steps-cancel`, `steps-cash-out`, `steps-expired`, `steps-full-depth-win`,
+  and `steps-loss`: the verify API's answers for five recorded steps rounds,
+  test data read by the verify page's tests), the Solana entropy reads
+  `entropy/v1/solana` (`entropy/v1/solana/produced-slot`,
   `entropy/v1/solana/skipped-slot`,
   `entropy/v1/solana/skipped-slots-long-term-storage`, and
   `entropy/v1/solana/skipped-slot-ledger-gap`: each the raw JSON-RPC exchanges
@@ -70,12 +74,15 @@ logic packages read it and never write to it.
   `vectors/snapshot/typed-data/`, and `vectors/snapshot/signed-action/`; and
   `vectors/kernel/v1/`, the fairness kernel's `seed.json`, `shuffle-draw.json`,
   `steps-derive.json`, `derive.json`, `round-secret-hash.json`,
-  `coin-flip-payout.json`, `weighted-draw.json`, `book-draw.json`, and
-  `book-table-commitment.json`, recorded in the lock under their set ids;
-  `vectors/entropy/v1/solana/`, the four reads' files `produced-slot.json`,
-  `skipped-slot.json`, `skipped-slots-long-term-storage.json`, and
-  `skipped-slot-ledger-gap.json`, recorded in the lock under their manifest
-  names (`entropy/v1/solana/produced-slot`, and so on, one group each in
+  `coin-flip-payout.json`, `weighted-draw.json`, `book-draw.json`,
+  `book-table-commitment.json`, and `steps-payout.json`, recorded in the lock
+  under their set ids; `vectors/verify/v1/`, the five bodies' files, recorded
+  under their manifest names (`verify/v1/steps-cancel`, and so on, one group
+  each); `vectors/entropy/v1/solana/`, the four reads' files
+  `produced-slot.json`, `skipped-slot.json`,
+  `skipped-slots-long-term-storage.json`, and `skipped-slot-ledger-gap.json`,
+  recorded in the lock under their manifest names
+  (`entropy/v1/solana/produced-slot`, and so on, one group each in
   `tools/contracts-groups.ts`); and `vectors/key-delegation/v1/vectors.json`,
   recorded as `key-delegation/v1 vectors`), and any module that only the
   test-only entry uses. Nothing else belongs in `src/`. A module that both
@@ -97,12 +104,13 @@ logic packages read it and never write to it.
   `invalid`, `signature`, `typedData` from `typed-data/`, and `signedAction`
   from `signed-action/`), and `kernelVectors` (`v1` from `kernel/v1/`, keyed by
   file name: `seed`, `shuffle-draw`, `steps-derive`, `derive`,
-  `round-secret-hash`, `coin-flip-payout`, `weighted-draw`, `book-draw`, and
-  `book-table-commitment`), `entropyVectors` (`solana` from
-  `entropy/v1/solana/`, keyed by file name: `produced-slot`, `skipped-slot`,
-  `skipped-slots-long-term-storage`, and `skipped-slot-ledger-gap`), and
-  `keyDelegationVectors` (`v1`, the `key-delegation/v1 vectors` file as data of
-  unknown shape).
+  `round-secret-hash`, `coin-flip-payout`, `weighted-draw`, `book-draw`,
+  `book-table-commitment`, and `steps-payout`), `verifyBodies` (`v1` from
+  `verify/v1/`, keyed by file name: the five cases above), `entropyVectors`
+  (`solana` from `entropy/v1/solana/`, keyed by file name: `produced-slot`,
+  `skipped-slot`, `skipped-slots-long-term-storage`, and
+  `skipped-slot-ledger-gap`), and `keyDelegationVectors` (`v1`, the
+  `key-delegation/v1 vectors` file as data of unknown shape).
 
 - **Tarball.** What is published is the allow-list of check 3 below. The
   manifest still exports `./testing` for the kit's own tests; the published
@@ -140,7 +148,7 @@ logic packages read it and never write to it.
   Snapshot, its `Amount` is an object (`amount` as a base-10 string of base
   units, `currency`, `decimals`), its `Kernel` carries the round's kernel
   `version`, and its errors are `application/problem+json`. It was synced from
-  se-backend `main` at `17d2099`; the lock records `af3aab4`, the last commit
+  the backend's `main`; the lock records the synced version, the last commit
   that touched the file; the lock records its public name,
   `verify/v1 OpenAPI document`. Later syncs are listed in
   [How the kit gets its contracts](./how-the-kit-gets-its-contracts.md) (rule

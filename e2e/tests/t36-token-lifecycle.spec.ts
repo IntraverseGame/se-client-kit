@@ -34,8 +34,10 @@ const STEP_MS = 2_000;
 const AN_HOUR_MS = 60 * 60_000;
 const REFRESH = PLAY_ROUTES.refreshPlayToken.path;
 const READ = PLAY_ROUTES.getSnapshot.path;
+// The grants are read when the session is wired (W-74), before the first Snapshot.
 const OPENING_CALLS: readonly PlayOperationId[] = [
   "redeemLaunchCode",
+  "listGrants",
   "getSnapshot",
 ];
 
@@ -104,6 +106,11 @@ const expectEndedAndSilent = async (
   fake: FakePlayApi,
 ): Promise<readonly PageCall[]> => {
   await expect(coverHeading(page)).toHaveText(TEXT.sessionEnded);
+  // W-40a (#247): a session that was open and ended says what becomes of a round in play, naming none.
+  await expect(
+    page.getByText("A round still in play ends by its rules"),
+  ).toBeVisible();
+  await expect(page.getByRole("alert").getByRole("link")).toHaveCount(0);
   await expect(page.getByRole("button", { name: TEXT.placeBet })).toHaveCount(
     0,
   );

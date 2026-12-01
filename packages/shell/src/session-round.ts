@@ -38,6 +38,8 @@ export type FlowVerdict =
 export type SessionRound = Pick<
   RoundFlow,
   | "roundId"
+  | "bet"
+  | "grantId"
   | "phase"
   | "latest"
   | "over"
@@ -63,6 +65,8 @@ export const roundStateOf = (flow: SessionRound): RoundState => {
   const pending = flow.pending();
   return Object.freeze({
     roundId: flow.roundId,
+    bet: Object.freeze({ value: flow.bet.value, unit: flow.bet.unit }),
+    ...(flow.grantId === undefined ? {} : { grantId: flow.grantId }),
     verdict: verdict.state,
     ...(verdict.state === "failed"
       ? {

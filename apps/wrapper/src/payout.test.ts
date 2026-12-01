@@ -1,6 +1,6 @@
-// The payout of a finished round (W-31, W-34): a `won` round shows the
-// Snapshot's `payout.formatted`, labelled "Payout", and a `lost` round shows it
-// only when `payout.value` is above 0, compared as a `bigint`. An absent
+// The payout of a finished round (W-31, W-34): a `won` or `lost` round shows
+// the Snapshot's `payout.formatted`, labelled "Payout", only when
+// `payout.value` is above 0, compared as a `bigint`. An absent
 // `payout` shows nothing, and no error; no amount is ever computed from
 // `currentMultiplier` or anything else. Over the `valid/` vectors that carry a
 // payout, and one with none.
@@ -141,6 +141,10 @@ describe("shownPayout", () => {
       payout: { ...payout, value: "0" },
     });
     expect(shownPayout(zero)).toBeUndefined();
+    const zeroWon = withFields(snapshotVector("coinflip-won-payout"), {
+      payout: { ...payout, value: "0" },
+    });
+    expect(shownPayout(zeroWon)).toBeUndefined();
   });
 
   it.each([

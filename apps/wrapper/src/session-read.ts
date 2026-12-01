@@ -21,6 +21,8 @@ const checkOf = (round: RoundState): RoundCheck => ({
   ...(round.tipFailure === undefined ? {} : { tipFailure: round.tipFailure }),
   outOfSync: round.outOfSync,
   cashOutOffered: round.cashOutOffered,
+  bet: round.bet,
+  ...(round.grantId === undefined ? {} : { grantId: round.grantId }),
   cancel: round.cancel,
   ...(round.unconfirmed === undefined
     ? {}

@@ -11,6 +11,7 @@ import type {
   AutoplayState,
   Bet,
   ChangeSource,
+  FreeBetGrant,
   GameMount,
   GameMountOptions,
   PlaySession,
@@ -50,6 +51,12 @@ export type FakeSession = {
   /** What the next reads answer, in order (the last one repeats). */
   readonly reads: SessionRead[];
   readonly starts: Bet[];
+  /** The `grantId` of each start, `undefined` for one paid from the balance. */
+  readonly startGrants: (string | undefined)[];
+  /** What the next grants reads answer, in order (the last one repeats). */
+  readonly grantAnswers: (readonly FreeBetGrant[])[];
+  /** How many times the grants were read (W-74). */
+  readonly grantReads: () => number;
   readonly cashOuts: () => number;
   /** How many reads the session served (`read`, not "check again"). */
   readonly served: () => number;
@@ -96,6 +103,9 @@ export const createFakeSession = (): FakeSession => {
   let startHook: ((answer: SessionRead) => void) | undefined;
   const reads: SessionRead[] = [];
   const starts: Bet[] = [];
+  const startGrants: (string | undefined)[] = [];
+  const grantAnswers: (readonly FreeBetGrant[])[] = [];
+  let grantReads = 0;
   const mounts: GameMountOptions[] = [];
   const startAnswers: SessionRead[] = [];
   const cashOutAnswers: SessionRead[] = [];
@@ -128,12 +138,20 @@ export const createFakeSession = (): FakeSession => {
       checks += 1;
       return nextRead();
     },
-    start: bet => {
+    start: (bet, grantId) => {
       starts.push(bet);
+      startGrants.push(grantId);
       const answer = next(startAnswers);
       // What the shell decides with the answer, before it returns (W-71).
       startHook?.(answer);
       return Promise.resolve(answer);
+    },
+    grants: () => {
+      grantReads += 1;
+      return Promise.resolve(
+        (grantAnswers.length > 1 ? grantAnswers.shift() : grantAnswers[0]) ??
+          [],
+      );
     },
     cashOut: () => {
       cashOuts += 1;
@@ -176,6 +194,9 @@ export const createFakeSession = (): FakeSession => {
     session,
     reads,
     starts,
+    startGrants,
+    grantAnswers,
+    grantReads: () => grantReads,
     cashOuts: () => cashOuts,
     served: () => served,
     checks: () => checks,

@@ -10,6 +10,7 @@ export {
   cashOutRound,
   continueRound,
   getSnapshot,
+  listGrants,
   redeemLaunchCode,
   refreshPlayToken,
   startRound,

@@ -6,10 +6,9 @@ Part of the [Wrapper spec](../wrapper.md), section
 Status: **decided by the human, 2026-10-29 and 2026-10-30**
 ([RFC-004](../../rfcs/archived/RFC-004-single-screen-wrapper.md), archived). The
 control bar, version 2 (W-57's bar, W-59 to W-61, and the inset of the game
-frame) is [RFC-005](../../rfcs/active/RFC-005-control-bar-v2.md)'s, **built on
-the recommendations of its questions Q1 to Q10, pending the human's decision**;
-where this file and RFC-005 differ, RFC-005's decisions hold once taken. Built:
-the shell's part, W-38's hold applied by the session
+frame) is [RFC-005](../../rfcs/archived/RFC-005-control-bar-v2.md)'s, **decided
+by the human on 2026-11-30**; RFC-005 is archived and this file is canonical.
+Built: the shell's part, W-38's hold applied by the session
 ([The hold](./the-game-iframe-and-the-controller-boundary.md)) and
 `RoundState.pending` ([below](#a-pick-during-an-error-or-offline)), and the
 Wrapper's: the stage and the bar (`apps/wrapper/src/render.ts`, `stage-view.ts`,
@@ -63,7 +62,8 @@ Q8).
        "Wallet linked for this session"), exactly when W-64 offers it
        ([The wallet delegation](./the-wallet-delegation.md)); choosing "Link a
        wallet" closes the menu and opens W-65's consent dialog, a modal dialog,
-       unlike the bar's popovers. In the session-ended state the lobby is the
+       unlike the bar's popovers. In the session-ended state (including
+       `session-lapsed`, the same cover with W-40a's notice) the lobby is the
        only way out, so there it is a visible control in the start control's
        place, not an item of the menu. Links to the game's rules and to
        responsible gaming are not offered: they need a source the Wrapper does
@@ -73,7 +73,8 @@ Q8).
      - the **balance**: the Snapshot's `bet.balance.formatted` under its label,
        while the bar shows the round; its slot keeps a minimum width, so a
        longer balance does not move the bet;
-     - the **bet**: W-31's stepper, beside the next bet only;
+     - the **bet**: W-31's stepper, beside the next bet only, and, beside the
+       stepper, W-74's **free-bet switch** while the player has a usable grant;
      - the **status slot**: the **status line**: the state's heading (a heading
        element, focusable by script only, `tabindex="-1"`, announced politely),
        the multiplier of an `active` round or a result's payout as `formatted`
@@ -83,7 +84,15 @@ Q8).
        receipt** (W-59). **A result is one row** (decided by the human,
        2026-11-13): the heading with its icon and the payout's `formatted` ("✓
        You won €1.94", the "Payout" label read, not shown), then the receipt,
-       whose label is the shortened round id;
+       whose label is the shortened round id. The heading words the net outcome
+       ([W-31](./rendering-from-the-snapshot.md)'s result words, #246): "You
+       lost" when the payout is 0, whatever the stake; a free bet the shell
+       holds is worded from its credit alone, "You won" above 0 and "You lost"
+       at 0 (W-31, #280); for a round paid from the balance, otherwise "You won"
+       only when the payout is above the stake, "Bet returned" when it equals
+       it, and "Part of your bet returned" when it is below it; and "Round over"
+       (the information icon, no verdict) for a `won` round whose stake is not
+       known;
      - the **alert line**: the `role="alert"` region for an error that does not
        stop the round, one at a time, the first of: a refused delegated start
        (W-71), a typed error, the generic error, a failed wallet delegation
@@ -136,26 +145,26 @@ Q8).
      the state offers is not such a placeholder: the stepper's minus at the
      lowest option and its plus at the highest it may reach are disabled (W-31).
 
-     **The look** (RFC-005 section 1; Q7 and Q9 on their recommendations): one
-     dark theme (the light theme of `prefers-color-scheme` is gone): page
-     `#101318`, bar `#1C2128`, controls `#252C35`, text `#F5F7FA`, labels
-     `#98A3B3`, one accent `#57D9B3` (the start control and passed states), and
-     `#F0B35B` for a problem; no gradient, glow, or neon. The type is a named
-     stack of installed faces, no font file: Bahnschrift, then DIN Alternate,
-     then the system UI face, with amounts in the same face and tabular figures;
-     the balance at 1.3125rem, the bet at 1.0625rem, the status at 0.9375rem,
-     the start control at 1rem, labels at 0.75rem. Every size is in `rem`. The
-     bar's popovers (the menu, the round receipt, the autoplay counts) are not
-     dialogs and trap no focus; Escape closes one and returns the focus to its
-     button; a click outside, the page losing the focus, and a resize close it;
-     a scroll re-places it beside its button; opening one leaves the focus on
-     its button (W-46). A floating bar's surface is translucent (`--se-glass`,
-     0.45 opaque) over a backdrop dimmed to at most 0.4 of its brightness and
-     blurred by at least 1.25rem (1.5rem today); its labels take a lighter tone
-     there (`--se-muted-glass`) and its controls are translucent. Its text and
-     labels keep 4.5:1 over a dimmed white game and a dimmed black one, and the
-     blur is the anti-spoofing bound: a game drawing under it cannot make its
-     own text read as the bar's (RFC-005 section 9).
+     **The look** (RFC-005 section 1; Q7 and Q9, decided 2026-11-30): one dark
+     theme (the light theme of `prefers-color-scheme` is gone): page `#101318`,
+     bar `#1C2128`, controls `#252C35`, text `#F5F7FA`, labels `#98A3B3`, one
+     accent `#57D9B3` (the start control and passed states), and `#F0B35B` for a
+     problem; no gradient, glow, or neon. The type is a named stack of installed
+     faces, no font file: Bahnschrift, then DIN Alternate, then the system UI
+     face, with amounts in the same face and tabular figures; the balance at
+     1.3125rem, the bet at 1.0625rem, the status at 0.9375rem, the start control
+     at 1rem, labels at 0.75rem. Every size is in `rem`. The bar's popovers (the
+     menu, the round receipt, the autoplay counts) are not dialogs and trap no
+     focus; Escape closes one and returns the focus to its button; a click
+     outside, the page losing the focus, and a resize close it; a scroll
+     re-places it beside its button; opening one leaves the focus on its button
+     (W-46). A floating bar's surface is translucent (`--se-glass`, 0.45 opaque)
+     over a backdrop dimmed to at most 0.4 of its brightness and blurred by at
+     least 1.25rem (1.5rem today); its labels take a lighter tone there
+     (`--se-muted-glass`) and its controls are translucent. Its text and labels
+     keep 4.5:1 over a dimmed white game and a dimmed black one, and the blur is
+     the anti-spoofing bound: a game drawing under it cannot make its own text
+     read as the bar's (RFC-005 section 9).
 
   **The overlay** is a panel over the stage, at the stage's size, so it spans
   the whole frame, under a floating bar too (RFC-005), for a state in which the
@@ -207,8 +216,8 @@ Wrapper's current labels.
 | `active`, a move or cash-out not confirmed (W-16)                                                               | frame shown, inert; the game waiting                                                                                                                                                  | status "Your move hasn't been confirmed" (or the cash-out's), detail "If it never arrives, the round ends by its time limit."; the round id; "Check again"                                                                                     | "Check again"                                                                                         | the status heading, after the player's own action only                                                                | the status line                                      |
 | `resolving`                                                                                                     | frame shown, inert; the game shows its own `resolving` view                                                                                                                           | status "Resolving", detail "The result is being settled."                                                                                                                                                                                      | none                                                                                                  | not moved                                                                                                             | the status line                                      |
 | Slow (W-35's "taking longer than expected")                                                                     | unchanged                                                                                                                                                                             | the status line's detail becomes "This is taking longer than expected."                                                                                                                                                                        | unchanged                                                                                             | not moved                                                                                                             | the notice                                           |
-| `won`                                                                                                           | frame shown, inert (view only); the game shows the reveal (a book round plays the draw back, W-55)                                                                                    | status "You won" with its icon; "Payout" and the `formatted` amount, the balance; the round id, its copy control, the verify link; the next bet: the stepper and **new** "Play again"; lobby, deposit                                          | stepper, "Play again", copy, verify link, lobby, deposit                                              | the status heading, after the player's own action (W-46, and its book exception)                                      | the status line                                      |
-| `lost`                                                                                                          | as `won`                                                                                                                                                                              | as `won`, "You lost", the payout only when `payout.value` is above 0 (W-34)                                                                                                                                                                    | as `won`                                                                                              | as `won`                                                                                                              | the status line                                      |
+| `won`                                                                                                           | frame shown, inert (view only); the game shows the reveal (a book round plays the draw back, W-55)                                                                                    | status: the result in W-31's words with its icon; "Payout" and the `formatted` amount, the balance; the round id, its copy control, the verify link; the next bet: the stepper and **new** "Play again"; lobby, deposit                        | stepper, "Play again", copy, verify link, lobby, deposit                                              | the status heading, after the player's own action (W-46, and its book exception)                                      | the status line                                      |
+| `lost`                                                                                                          | as `won`                                                                                                                                                                              | as `won`, the payout only when `payout.value` is above 0 (W-34)                                                                                                                                                                                | as `won`                                                                                              | as `won`                                                                                                              | the status line                                      |
 | `canceled` (also with `closeReason: "expired"`)                                                                 | as `won`                                                                                                                                                                              | as `won`, "Round canceled" with its detail, and "The time limit ended this round." on `expired` (W-33)                                                                                                                                         | as `won`                                                                                              | as `won`                                                                                                              | the status line                                      |
 | A book round's result whose `playback` copy failed closed (W-38, W-55)                                          | cover: "The game can't show this round."                                                                                                                                              | as `won` or `lost`                                                                                                                                                                                                                             | as `won`                                                                                              | as `won`                                                                                                              | the status line                                      |
 | Connection problem (W-43)                                                                                       | as the round's state (at `active` and `ready` the frame stays interactive, W-58)                                                                                                      | as the round's state, and the alert line: "Connection problem", its detail, "Your device is offline." when it is; while a move or cash-out is pending, the status detail **new** "Waiting for your move to be confirmed."; no lobby or deposit | as the round's state; game picks go to the shell's gate ([below](#a-pick-during-an-error-or-offline)) | after a control of the bar: the alert's heading; after a poll or a pick in the frame: not moved (W-46)                | alert (plain text when a cover state owns the alert) |
@@ -369,7 +378,8 @@ common one), so the stage's ratio follows it.
   in every state but one: the round is `active`, the shell holds it and its
   verdict is `ready` (W-26), and none of these holds:
   - a blocking state of the UI (`WrapperState.blocking`): `loading`,
-    `configuration-error`, `session-ended`, `other-tab`, `unsupported-browser`,
+    `configuration-error`, `session-ended`, `session-lapsed` (the same cover
+    with W-40a's notice), `other-tab`, `unsupported-browser`,
     `verification-failed`, `chain-unverified`, `out-of-sync`,
     `snapshot-rejected`, or `session-changed`;
   - the round's verdict `failed`, or a re-issue (W-26);
@@ -469,8 +479,7 @@ second action is signed at the sequence.
   receipt** (decided by the human, 2026-11-13: it replaces the fairness chip and
   the round line's round id, copy control, and verify link) shows what the shell
   has checked for the round the bar shows, in plain words, and opens a popover
-  that lists it (RFC-005 section 3; Q1's words are its recommendation, pending
-  the human's decision).
+  that lists it (RFC-005 section 3; Q1 decided 2026-11-30).
   - **Its visible label** is short, beside an icon, and keeps a chevron (▾) in
     every state: "Fairness" (a shield) before any round; "Checking…" while W-26
     runs; "Checked" (a shield with a check) on a config round in play whose last
@@ -536,36 +545,40 @@ second action is signed at the sequence.
 - **W-60.** The bar's top edge is a 2 px line that mirrors the status line
   (RFC-005 section 4): a short accent segment sweeps across it while a round is
   starting, being checked, or resolving, or a start is in flight; the whole line
-  flashes the accent once when the round is won; it is the problem colour while
-  a connection problem, a typed error, the generic error, or a state on the
-  cover shows. It is decoration (`aria-hidden`): the status line carries the
-  meaning in text (W-47). With reduced motion it does not move (the sweep is a
-  still line).
+  flashes the accent once when the result is a win (W-31's words: the payout
+  above the stake, or on a free bet above 0, never the bet or part of it
+  returned); it is the problem colour while a connection problem, a typed error,
+  the generic error, or a state on the cover shows. It is decoration
+  (`aria-hidden`): the status line carries the meaning in text (W-47). With
+  reduced motion it does not move (the sweep is a still line).
 
 ## Autoplay
 
 - **W-61.** Autoplay of book rounds (RFC-005 section 6, proposed in full and
-  decided; its switch per deployment is Q2's recommendation, and where its run
-  lives Q10's, both pending the human's decision).
+  decided; its switch per deployment (Q2) and its run in the shell (Q10) decided
+  2026-11-30).
   - **Which rounds.** Book rounds only (W-50, W-51): an autoplay round is W-22's
     start with a fresh `idempotencyKey`, the same bet, the signer lock (W-14),
     and W-22's single resend, unchanged, and nothing more. It is never offered
-    for a config round.
+    for a config round. Autoplay always starts rounds paid from the balance (the
+    run's start is `start(bet)`, never with a `grantId`); a free bet is a single
+    start (#280), and while W-74's free-bet switch is on the autoplay segment is
+    off.
   - **Off unless configured.** The environment configuration's optional field
     `autoplay` (`counts`, `minIntervalMs`;
     [Configuration](../wrapper.md#configuration)) turns it on for the
     deployment. Without it there is no autoplay segment (fail closed).
     `minIntervalMs` has no floor above 0 (decided by the human, 2026-11-13): the
     deployment's configuration decides.
-  - **The run lives in the shell** (`PlaySession.autoplay`; Q10's
-    recommendation), so no money logic sits outside it: the Wrapper begins it
-    with a count from `counts`, the chosen bet, and `minIntervalMs`, shows its
-    state (`onAutoplay`), and reports the stops only the page sees (the player's
-    stop, the page hidden). The shell refuses to begin, sending nothing, when
-    the session's rounds are not book rounds, a round is open, a run goes, the
-    count or the interval is out of range, or the latest Snapshot does not offer
-    or cover the bet. While a run goes the session refuses the player's own
-    start (`busy`).
+  - **The run lives in the shell** (`PlaySession.autoplay`; Q10, decided
+    2026-11-30), so no money logic sits outside it: the Wrapper begins it with a
+    count from `counts`, the chosen bet, and `minIntervalMs`, shows its state
+    (`onAutoplay`), and reports the stops only the page sees (the player's stop,
+    the page hidden). The shell refuses to begin, sending nothing, when the
+    session's rounds are not book rounds, a round is open, a run goes, the count
+    or the interval is out of range, or the latest Snapshot does not offer or
+    cover the bet. While a run goes the session refuses the player's own start
+    (`busy`).
   - **The run.** The bet is fixed for the run (the stepper is disabled); each
     start copies its `AmountRequest` from the latest Snapshot's own `Amount` of
     that option (W-22, W-31). The run waits on the round its start's own answer
@@ -586,8 +599,8 @@ second action is signed at the sequence.
     itself; "game not compatible" (W-38); a `playback` copy that fails closed
     (W-55), since the player could no longer see the rounds being played; a
     changed session (W-53); the session's end or a token that cannot be
-    refreshed (W-7); the signer lock lost (W-14); the page hidden (Q3's
-    recommendation: a run never continues unattended).
+    refreshed (W-7); the signer lock lost (W-14); the page hidden (Q3, decided
+    2026-11-30: a run never continues unattended).
   - **On screen.** The segment at the start control's right end opens a popover
     of the configured counts; during a run it shows the count left and a stop
     square, and stops the run; the start control is busy; the status line's
@@ -605,6 +618,82 @@ second action is signed at the sequence.
     reload; a reload never resumes a run. Nothing is logged or sent but the
     starts.
 
+## Free bets
+
+- **W-74.** The free-bet picker (#280; decided by the human, 2026-11-30): the
+  Wrapper reads the player's usable free-bet grants and offers them in the bar,
+  and a round started with one is a free bet whose result W-31 words from its
+  credit.
+  - **The read** (`PlaySession.grants()`,
+    [The `shell` package](../client-kit/the-shell-package.md)). The shell reads
+    `GET /play/v1/grants` (`listGrants`), the first page only (the transport
+    takes no query, so the server's default page size; the list is advice, not a
+    reservation, and a grant used meanwhile by another tab fails the start,
+    below), and validates it strictly: the document's `GrantList` and
+    `PlayGrant` fields, exactly (a missing, extra, or ill-typed field, a
+    `grantId` that is not a lowercase UUIDv7, a `stake.value` that is not base
+    units, a `usesRemaining` or `usesTotal` below 1, or an `expiresAt` that is
+    not an RFC 3339 time with a zone, refuses the whole answer). The answer is
+    the grants in the server's order (soonest `expiresAt` first, then by
+    `grantId`), each with its `grantId`, its `stake` as `value`, `decimals`,
+    `unit`, and `formatted` (the display-only `normalized` is dropped: money is
+    a string, never a number, W-34), `usesRemaining`, `usesTotal`, and
+    `expiresAt`. A read that fails (no response, a typed error, an answer that
+    is not valid, a session that ended or changed) answers no grants: nothing is
+    thrown, shown, or logged beyond the shell's redacting logger, and
+    balance-paid play is unaffected. A demo session has none (the server's
+    answer is empty).
+  - **When.** Once when the session is wired, once after each round ends (its
+    own end or the shell's cancel ended it, W-33; a round the page saw open),
+    and once after a free-bet start was refused (below). Never polled and never
+    on a timer: a grant that expires or is used meanwhile is found by the
+    start's refusal.
+  - **The control.** The **free-bet switch** is in the bet slot, beside the
+    stepper, and only while the latest read holds at least one grant, at the
+    next bet only (W-31); with no grant, or after a failed read, nothing shows
+    and nothing moves. It is one control of the bar's height and 44 CSS pixels
+    (W-57): a switch (`role="switch"`, `aria-checked`) labelled "Free bet" and,
+    while on, "Free bet · n left" with `n` the chosen grant's `usesRemaining`.
+    It is off at first and after a page load; it is disabled while a start is in
+    flight or a run of autoplay goes, as the stepper is. **On**, the bet is
+    fixed to the chosen grant's stake: the stepper gives way to the stake's
+    `formatted` under the "Bet" label (the stepper's options are the balance's,
+    W-31), the start control starts the round with `start(stake, grantId)` (the
+    stake is copied from the grant's own `value`, `unit`, and `decimals`, W-22,
+    never typed or computed), and no balance check applies to it. **Choosing a
+    grant**: with two or more usable grants the first listed is chosen, and a
+    small select (labelled "Free bet to use"; each option its stake's
+    `formatted` and "n left") follows the switch; with one there is no select. A
+    chosen grant stays chosen across a read that still lists it, and so does the
+    switch: after a round the grant is still listed (it has uses left), the
+    switch is still on, and the next "Place bet" is again a free bet with no
+    fresh choice; the player turns it off to pay from the balance. When the
+    chosen grant is gone the first listed is chosen and the switch goes off
+    (when none is left the control goes).
+  - **Autoplay stays balance-paid** (W-61). Turning the switch on turns the
+    autoplay segment off: it stays in its place, so the start control keeps its
+    width, but it is `aria-disabled` and opens nothing, and it keeps its place
+    in the tab order with its reason as its description, "Autoplay is paid from
+    the balance, so it is off while a free bet is on." (a visually hidden text,
+    read with the control), so a keyboard or screen-reader player learns why;
+    the run is never offered a grant.
+  - **A refused free-bet start.** A free-bet start answered
+    `FAILED_PRECONDITION` (the grant cannot be used: another tab used it, it
+    expired, or it ran out; or the game cannot be played free) shows, in the
+    alert line as a typed error does (W-41, W-42), "This free bet can no longer
+    be used." in place of the generic line, keeps the request id, and is not
+    repeated; the grants are read again (the read above) and the switch goes off
+    if the grant is gone. Any other answer is W-42's.
+  - **Accessibility** (W-45 to W-48). The switch and the select are native
+    controls reached in the bar's visual order (the stepper, then the switch,
+    then the select), operable by keyboard, with a visible focus ring and an
+    accessible name; the switch's state is announced as a switch's is, and
+    turning it on or off is announced politely, "Free bet on" and "Free bet off"
+    (W-46); the focus stays on the control the player used when the bar updates.
+  - **Nothing is stored.** The grants and the switch live in memory only and are
+    gone on reload. A `grantId` is not a secret, but it is never logged, never
+    put in a URL, and never kept past the page.
+
 ## The focus
 
 W-46 states the focus rules for the single screen (the inert-frame rule, a
@@ -614,11 +703,12 @@ are in [Accessibility](../wrapper.md#accessibility).
 
 ## Tests
 
-Rows T-25 to T-28 and, for RFC-005's bar, T-29 to T-35 of the
-[test plan](../wrapper.md#test-plan), the menu item and the dialog of T-46 and
-T-50, and the single-screen parts of T-6, T-9a, T-10 to T-12, T-14, T-14a, T-15,
-T-16, T-18, T-23, and T-24. The tests that assert the hidden frame today change
-with it: `e2e/tests/game-mount.spec.ts`, `e2e/tests/focus-from-frame.spec.ts`,
+Rows T-25 to T-28 and, for RFC-005's bar, T-29 to T-35, and, for the free-bet
+picker (W-74), T-53 to T-55 of the [test plan](../wrapper.md#test-plan), the
+menu item and the dialog of T-46 and T-50, and the single-screen parts of T-6,
+T-9a, T-10 to T-12, T-14, T-14a, T-15, T-16, T-18, T-23, and T-24. The tests
+that assert the hidden frame today change with it:
+`e2e/tests/game-mount.spec.ts`, `e2e/tests/focus-from-frame.spec.ts`,
 `apps/wrapper/src/book-round.test.ts`, and the visibility checks of the round
 specs; the readiness signal of `e2e/tests/harness/round-play.ts` and
 `e2e/tests/preview-support/preview-rounds.ts` (a visible iframe) becomes the

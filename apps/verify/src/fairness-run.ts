@@ -1,5 +1,6 @@
 // Checks 5 and 7 of a config round (V-12): the reveals a round carries decide
-// how they run, and the kernel's derivations (`fairness-checks.ts`, keyed on
+// how they run, and the kernel's derivations (`fairness-checks.ts` and
+// `seed-outcome-check.ts`, keyed on
 // the kernel version, V-12a) recompute them. `verify-round.ts` runs them.
 
 import {
@@ -9,14 +10,12 @@ import {
   notChecked,
   settled,
 } from "./check-result.ts";
-import {
-  checkCommitments,
-  checkSeedAndOutcome,
-  type EndedStatus,
-} from "./fairness-checks.ts";
+import { checkCommitments, type EndedStatus } from "./fairness-checks.ts";
 import type { Hash32 } from "./hex.ts";
-import type { RoundEvidence } from "./round-evidence.ts";
+import { isOneStepTwoOptions, type RoundEvidence } from "./round-evidence.ts";
 import { fromKernel } from "./round-report.ts";
+import { checkSeedAndOutcome, type PlayedStep } from "./seed-outcome-check.ts";
+import { playedPathOf } from "./signed-path.ts";
 
 /** Checks 5 and 7 need the reveals; what a round carries decides how. */
 const revealsOf = (evidence: RoundEvidence) => {
@@ -37,9 +36,31 @@ const missingReveals = (id: CheckId): CheckResult =>
     { note: "A reveal is missing." },
   );
 
+/** The bet the signed `newRound` carries, when the round has one. */
+const authorizedBetOf = (evidence: RoundEvidence) => {
+  const signed = evidence.createRoundAuth?.newRound;
+  return signed === undefined
+    ? undefined
+    : { value: signed.betAmount, currency: signed.currency };
+};
+
 /**
- * Checks 5 and 7 of an ended one-step, two-option round of a known kernel
- * version, with block N's agreed hash (`undefined` when check 6 has none).
+ * The longest played path check 7 derives: each step costs up to 24 hashes, so
+ * the cap keeps an untrusted body from stalling the page. The verify API
+ * document bounds a node (options <= 25, losers <= 24), not the path:
+ * `recomputed.steps` has no `maxItems`. shortcut: a page-side limit; a path
+ * longer than this is "not checked", not derived; raise it when a game needs
+ * it.
+ */
+const MAX_PLAYED_STEPS = 1000;
+
+/**
+ * Checks 5 and 7 of an ended config round of a known kernel version, of any
+ * shape, with block N's agreed hash (`undefined` when check 6 has none). Check
+ * 7 derives the path the signed actions play when check 10's items 5 to 7
+ * matched, and the API's replay otherwise (V-23, OQ-SA10). Check 7's status and
+ * payout are recomputed for a one-step, two-option round (Coin Flip's rule) and
+ * for any other shape over the signed path only (#290).
  */
 export const recomputeFairness = async (
   evidence: RoundEvidence,
@@ -72,7 +93,35 @@ export const recomputeFairness = async (
   if (agreed === undefined) {
     return [commitments, notChecked(7, "It needs block N's hash (check 6).")];
   }
-  const [step] = evidence.steps;
+  // The replay's losers are compared either way. A node the terms lack gives a
+  // `k` the kernel refuses, never a guess.
+  const { terms } = evidence;
+  const signed = playedPathOf(evidence);
+  const steps: readonly PlayedStep[] =
+    signed === undefined
+      ? evidence.steps.map(played => ({
+          n: played.optionCount,
+          k: terms[played.node]?.losers ?? -1,
+          losers: played.losers,
+        }))
+      : signed.map((move, j) => ({
+          n: terms[move.node]?.options ?? -1,
+          k: terms[move.node]?.losers ?? -1,
+          losers: evidence.steps[j]?.losers,
+        }));
+  if (steps.length > MAX_PLAYED_STEPS) {
+    return [
+      commitments,
+      notChecked(7, "The played path is too long for this page to derive."),
+    ];
+  }
+  const amounts = {
+    bet: evidence.bet,
+    authorizedBet: authorizedBetOf(evidence),
+    payoutTerms: evidence.payoutTerms,
+    payout: evidence.payout?.formatted,
+  };
+  const coinFlip = isOneStepTwoOptions(evidence);
   const outcome = fromKernel(
     7,
     await checkSeedAndOutcome(version, {
@@ -80,11 +129,26 @@ export const recomputeFairness = async (
       roundSecret,
       seed,
       status,
-      selectedIndex: step?.selectedIndex,
-      losingIndex: step?.losingIndex,
-      bet: evidence.bet,
-      payoutTerms: evidence.payoutTerms,
-      payout: evidence.payout?.formatted,
+      steps,
+      coinFlip: coinFlip
+        ? {
+            ...amounts,
+            selectedIndex:
+              signed === undefined
+                ? evidence.steps[0]?.selectedIndex
+                : signed[0]?.option,
+          }
+        : undefined,
+      signedSteps:
+        signed === undefined || coinFlip
+          ? undefined
+          : {
+              ...amounts,
+              picks: signed,
+              last: evidence.actions.at(-1)?.kind,
+              terms,
+              expired: evidence.closeReason === "expired",
+            },
     }),
   );
   return [commitments, outcome];

@@ -133,15 +133,6 @@ describe("the Pages workflow", () => {
     );
   });
 
-  it("deploys to the four staging projects by their public names", () => {
-    expect(mappingAt(pages, jobKey("deploy-stage", "env"))).toEqual([
-      "WRAPPER_PROJECT: se-wrapper-stage",
-      "VERIFIER_PROJECT: se-verifier-stage",
-      "GAME_PROJECT: se-games-stage",
-      "SIGNER_PROJECT: se-signer-stage",
-    ]);
-  });
-
   it("checks out without persisted credentials, and sets up without a cache", () => {
     expect(valuesOf(pages, "persist-credentials")).toEqual([
       "false",
@@ -231,12 +222,7 @@ describe("the Pages workflow", () => {
     expect(unpack).toContain('"$actual" != "$WRAPPER_DIGEST"');
     expect(unpack).toContain('"se-client-reference-game.tar:$GAME_DIGEST"');
     expect(unpack).toContain('"_worker.js:$WORKER_DIGEST"');
-    expect(unpack).toContain(
-      '"wrapper-environment-config.json:$WRAPPER_CONFIG_DIGEST"',
-    );
-    expect(unpack).toContain(
-      '"verifier-environment-config.json:$VERIFIER_CONFIG_DIGEST"',
-    );
+    expect(unpack).not.toContain("CONFIG_DIGEST");
   });
 
   it("puts each site's own configuration document next to its page", () => {

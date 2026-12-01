@@ -57,6 +57,12 @@ export type StartRequest = {
   /** The `AmountRequest` sent: base units as a decimal string, and its unit. */
   readonly bet: { readonly value: string; readonly unit: string };
   /**
+   * The `grantId` the start carried, which makes the round a free bet (the Play
+   * API document's `rounds:start`: its `bet` is the grant's stake); absent when
+   * it carried none, a round paid from the balance.
+   */
+  readonly grantId?: string;
+  /**
    * The wallet's delegation the start carried as `keyDelegation`, with what the
    * round's evidence must name (W-70, W-72); absent when it carried none.
    */

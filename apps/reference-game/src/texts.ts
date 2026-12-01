@@ -129,11 +129,45 @@ const stepsActiveText = (
   return { heading: "Waiting for the next row", detail: "" };
 };
 
-const stepsText = (round: StepsRound, pending: TilePick | undefined): Text => {
+/**
+ * A drawn book's or a finished steps round's heading, in the Wrapper's words
+ * (W-31): the display multiplier against 1, a ratio and never an amount. Where
+ * the bar and this can differ is in the reference game's spec (#279, #281).
+ */
+const drawnResult = (multiplier: number): string => {
+  if (multiplier === 0) return "You lost";
+  if (multiplier > 1) return "You won";
+  return multiplier === 1 ? "Bet returned" : "Part of your bet returned";
+};
+
+/**
+ * A finished steps round's state. Its heading is worded from the multiplier it
+ * paid (`currentMultiplier`, which matches the payout on a finished round) as a
+ * drawn book's is, so it agrees with the Wrapper's bar (W-31, #281); the detail
+ * keeps the reason the round ended. A copy without the multiplier is worded by
+ * its status.
+ */
+const stepsResultText = (round: StepsRound): Text => {
+  const paid = round.currentMultiplier;
+  const heading =
+    paid === undefined
+      ? round.status === "won"
+        ? "You won"
+        : "You lost"
+      : drawnResult(paid);
+  const reason = round.expired
+    ? "The time limit ended the round."
+    : round.status === "lost" && (paid ?? 0) === 0
+      ? "A tile ended the round."
+      : "The round ended.";
   const earned =
-    round.currentMultiplier === undefined
+    paid === undefined || paid === 0
       ? ""
-      : ` The round paid ×${round.currentMultiplier.toFixed(2)}.`;
+      : ` The round paid ×${paid.toFixed(2)}.`;
+  return { heading, detail: `${reason}${earned}` };
+};
+
+const stepsText = (round: StepsRound, pending: TilePick | undefined): Text => {
   switch (round.status) {
     case "idle": {
       return {
@@ -156,16 +190,9 @@ const stepsText = (round: StepsRound, pending: TilePick | undefined): Text => {
         detail: "The result is on its way.",
       };
     }
-    case "won": {
-      return {
-        heading: "You won",
-        detail: round.expired
-          ? `The time limit ended the round.${earned}`
-          : `The round ended with a win.${earned}`.trim(),
-      };
-    }
+    case "won":
     case "lost": {
-      return { heading: "You lost", detail: "A tile ended the round." };
+      return stepsResultText(round);
     }
     case "canceled": {
       return {
@@ -184,13 +211,11 @@ const stepsText = (round: StepsRound, pending: TilePick | undefined): Text => {
 
 /**
  * A book round's state. The draw itself (its row, multiplier, and events) is
- * shown below the live region (book.ts); here it is only named.
+ * shown below the live region (book.ts); here it is only named, and its
+ * multiplier words the result. A `won` or `lost` copy without the draw is
+ * worded by its status.
  */
 const bookText = (round: BookRound): Text => {
-  const drawn =
-    round.draw === undefined
-      ? undefined
-      : `Book ${String(round.draw.index)} was drawn.`;
   switch (round.status) {
     case "idle": {
       return {
@@ -204,17 +229,18 @@ const bookText = (round: BookRound): Text => {
         detail: "The round is being prepared.",
       };
     }
-    case "won": {
-      return {
-        heading: "You won",
-        detail: drawn ?? "The round ended with a win.",
-      };
-    }
+    case "won":
     case "lost": {
-      return {
-        heading: "You lost",
-        detail: drawn ?? "The round ended without a win.",
-      };
+      const { draw } = round;
+      if (draw !== undefined) {
+        return {
+          heading: drawnResult(draw.payoutMultiplier),
+          detail: `Book ${String(draw.index)} was drawn.`,
+        };
+      }
+      return round.status === "won"
+        ? { heading: "You won", detail: "The round ended with a win." }
+        : { heading: "You lost", detail: "The round ended without a win." };
     }
     default: {
       // A book round shows only these four statuses (book-snapshot.ts).

@@ -80,6 +80,8 @@ export const createView = (
   let running = false;
   // The wallet delegation's registrations announced so far (W-69).
   let linkedSeen = 0;
+  // Whether the free-bet switch was on at the last update (W-74).
+  let freeOn = false;
 
   const update = (state: WrapperState, cause: ChangeCause): void => {
     const options = currentOptions();
@@ -129,6 +131,12 @@ export const createView = (
       announce(shown.statusHeading.textContent);
     } else if (cover !== undefined && !cover.alert) {
       announce(cover.heading);
+    }
+    // The free-bet switch turned on or off, politely (W-46, W-74).
+    const free = options.freeBet?.on === true;
+    if (free !== freeOn) {
+      freeOn = free;
+      announce(m[free ? "freeBet.on" : "freeBet.off"]);
     }
     // A new registration of the wallet delegation, politely (W-69).
     const linked = options.delegation?.linked ?? linkedSeen;

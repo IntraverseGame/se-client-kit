@@ -6,7 +6,7 @@ A start whose round may exist although its answer was lost is now sent once
 more, right away, with the same idempotency key and body (W-22, W-36; decided
 in human review, 2026-10-19): after no response, a 503 `UNAVAILABLE` whatever
 its `retryable`, a 503 with no problem body, or a 500 `INTERNAL`. The Play API
-document (since se-backend `075b850`) says that after a lost response,
+document (in its synced version) says that after a lost response,
 `UNAVAILABLE`, or `INTERNAL` the round may already have been started, and the
 same key and body answer it, so sending them again is safe; a 503 with no
 problem body is the kit's own reading of a lost response. The round the server

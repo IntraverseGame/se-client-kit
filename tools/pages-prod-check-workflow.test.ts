@@ -71,6 +71,7 @@ const DEPLOY_SECRETS = [
   "WRAPPER_PROJECT: ${{ secrets.PAGES_WRAPPER_PROJECT }}",
   "VERIFIER_PROJECT: ${{ secrets.PAGES_VERIFIER_PROJECT }}",
   "SIGNER_PROJECT: ${{ secrets.PAGES_SIGNER_PROJECT }}",
+  "PAGES_CONFIG_KEY: ${{ secrets.PAGES_CONFIG_KEY }}",
 ];
 
 describe("the production check workflow", () => {
@@ -87,7 +88,7 @@ describe("the production check workflow", () => {
     ).toEqual(["uses: ./.github/workflows/pages-prod-check.yml"]);
   });
 
-  it("has two jobs, config-check in pages-prod-config and deploy-check in pages-prod after it, with no condition or group, and one output", () => {
+  it("has two jobs, config-check in pages-prod-config and deploy-check in pages-prod after it, with no condition or group, and two outputs", () => {
     expect(
       scalarAt(
         prodCheck,
@@ -118,11 +119,15 @@ describe("the production check workflow", () => {
     ).toBe("config-check");
     expect(valuesOf(prodCheck, "concurrency")).toEqual([]);
     expect(valuesOf(prodCheck, "continue-on-error")).toEqual([]);
-    // Whether production names a signing page, for deploy-check's settings.
+    // Whether production names a signing page, and a fingerprint of the key
+    // the documents are encrypted with, for deploy-check's settings.
     expect(
-      mappingAt(prodCheck, jobKey("config-check", "outputs", prodCheck)),
+      mappingAt(prodCheck, jobKey("config-check", "outputs", prodCheck)).filter(
+        entry => !entry.startsWith("#"),
+      ),
     ).toEqual([
       "signer-config-digest: ${{ steps.config.outputs.signer-config-digest }}",
+      "key-check: ${{ steps.config.outputs.key-check }}",
     ]);
   });
 
@@ -180,18 +185,20 @@ describe("the production check workflow", () => {
       ...DEPLOY_SECRETS,
       "SIGNER_CONFIG_DIGEST:",
       "${{ needs.config-check.outputs.signer-config-digest }}",
+      "CONFIG_KEY_CHECK: ${{ needs.config-check.outputs.key-check }}",
     ]);
     expect(stepEnv("deploy-prod", SETTINGS_STEP, prod)).toEqual([
       ...DEPLOY_SECRETS,
       "SIGNER_CONFIG_DIGEST:",
       "${{ needs.config-prod.outputs.signer-config-digest }}",
+      "CONFIG_KEY_CHECK: ${{ needs.config-prod.outputs.key-check }}",
     ]);
     expect(stepRun("deploy-check", SETTINGS_STEP, prodCheck)).not.toMatch(
       /\b(?:pnpm|npm|npx|tsx|tsc|node|curl|wget|wrangler)\b|tools\//u,
     );
   });
 
-  it("reads the nine configuration values in config-check and the deploy settings in deploy-check, and nothing else", () => {
+  it("reads the ten configuration values in config-check and the deploy settings in deploy-check, and nothing else", () => {
     const [configFrom, configTo] = jobRange(prodCheck, "config-check");
     const [deployFrom, deployTo] = jobRange(prodCheck, "deploy-check");
     // Every secret line of the job is the configuration step's (a value the
@@ -203,11 +210,11 @@ describe("the production check workflow", () => {
         prodCheck,
       ).filter(entry => entry.includes("secrets.")),
     );
-    expect(secretsIn(configFrom, configTo)).toHaveLength(9);
+    expect(secretsIn(configFrom, configTo)).toHaveLength(10);
     expect(secretsIn(deployFrom, deployTo)).toEqual(DEPLOY_SECRETS);
     expect(
       prodCheck.filter(line => line.text.includes("secrets.")),
-    ).toHaveLength(14);
+    ).toHaveLength(16);
     expect(prodCheck.filter(line => /\bvars\./u.test(line.text))).toEqual([]);
   });
 

@@ -1,12 +1,13 @@
 # RFC-002 — A preview mode for the Playwright e2e suite
 
-- Status: draft
+- Status: active (decided 2026-10-26 and built in #127; Q11 open, Q12 and Q13
+  settled; see [Decisions](#decisions-2026-10-26) and [Still open](#still-open))
 - Author: the documenter agent, for human review
 - Created: 2026-10-26
 - Unblocks: the SuperEngine preview-stack job (the backend's tracking issue):
   the Wrapper rows T-10, T-11, and T-12 of
   [`specs/wrapper.md`](../../specs/wrapper.md#test-plan) and so AC1, and a check
-  of W-29 against se-backend 5769365 or later
+  of W-29 against the backend's later contract version
 - Relates to: [OQ-3 and OQ-4](../../specs/wrapper.md#decided-questions) (both
   decided), the two `TODO(preview stack)` markers that were in
   [`specs/client-kit/testing-and-ci.md`](../../specs/client-kit/testing-and-ci.md#where-the-preview-stack-e2e-runs)
@@ -15,13 +16,10 @@
   [ADR-005](../../decisions/ADR-005-release-attestation-and-artifact-upload.md)
   (proposed)
 
-The RFC stays `draft` until a human approves it as a whole. Nothing in it is
-accepted yet: the specs keep saying what they say today, and the spec edits it
-lists under [Impact](#impact) happen when it is accepted. Q1 to Q10 and the
-changes that followed the review were decided by a human on 2026-10-26 (see
-[Decisions](#decisions-2026-10-26)); the names marked **proposed** below are
-still subject to the whole RFC's approval, and the backend repository will
-depend on them.
+Q1 to Q10 and the changes that followed the review were decided by a human on
+2026-10-26 (see [Decisions](#decisions-2026-10-26)) and built in #127; the specs
+and the runbook carry them. Only Q11 stays open (Q12 and Q13 are settled; see
+[Still open](#still-open)), so the RFC stays `active` until it is decided.
 
 ## Problem
 
@@ -758,15 +756,15 @@ signed-action cash-out vector with its test key. The fake's rule stays: every
 answer is an unmodified vendored `valid/` vector. Until that set was vendored,
 cash-out was covered only by the preview T-12, which is the backend job's.
 
-Q8, landed (kit #139): the set was published at se-backend `6afc690` and
-vendored (`valid/cashorcrash-cash-out-*`, `typed-data/cashorcrash-pick` and
+Q8, landed (kit #139): the set was published by the backend and vendored
+(`valid/cashorcrash-cash-out-*`, `typed-data/cashorcrash-pick` and
 `cashorcrash-cash-out`, `signed-action/cashorcrash-cash-out`). The fake T-12
 cash-out runs (`e2e/tests/t12-cash-out.spec.ts`) on all three fake projects.
 `pending.spec.ts` kept one T-12 entry, the last-surviving-move half of the fake
 row (wrapper.md T-12), since no vendored round ended on its last row.
 
 Q8, fully resolved: the backend published a Cash or Crash `[3,3,4]` round won on
-its last row at se-backend `71edfbe`, and the kit vendored it
+its last row by the backend, and the kit vendored it
 (`valid/cashorcrash-last-row-*`, `typed-data/cashorcrash-last-row-pick-row0` to
 `-row2`; no signed-action vector, since nothing is signed after the last pick).
 The fake T-12's last surviving move runs (`e2e/tests/t12-cash-out.spec.ts`) on
@@ -785,13 +783,13 @@ Confirmed by the backend on 2026-10-26 (answers, not decisions of the human):
 None of these is a decision for the human in this RFC; each is a backend answer,
 a number to measure, or a fact known later.
 
-| ID  | Item                                                                                                 | State                                                                                                                                                                                                                                   |
-| --- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Q11 | Release artifacts after ADR-005.                                                                     | Out of this RFC. With ADR-005 accepted, once a release exists: the stack could serve the Wrapper tar by digest with the suite commit-pinned (the recommended direction), or the suite could also be released (its own ADR), or neither. |
-| Q12 | The numbers: per-test timeout, run timeout, hook timeout, funding margin, browser environment names. | Set from the first real run (test 2 minutes, run 15 minutes, hook 15 s, step 30 s; the browser names held); the funding margin is the backend's to set in the hook.                                                                     |
-| Q13 | The commit to pin.                                                                                   | Known only after the implementation merges (see Pin). The kit hands the backend the merge commit and the runbook's **Changes** table.                                                                                                   |
-| Q14 | Stack declares Cash or Crash `[3,3,4]` ([OQ-3](../../specs/wrapper.md#decided-questions)).           | **Confirmed by the backend, 2026-10-26**: the stack declares Cash or Crash `[3,3,4]`.                                                                                                                                                   |
-| Q15 | Whether 40 rounds suffice at the stack's odds.                                                       | **Confirmed by the backend, 2026-10-26**: 40 rounds suffice. A run that does not see the outcome still fails, which is the intended signal.                                                                                             |
+| ID  | Item                                                                                                 | State                                                                                                                                                                                                                                                                                                           |
+| --- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q11 | Release artifacts after ADR-005.                                                                     | Out of this RFC. With ADR-005 accepted, once a release exists: the stack could serve the Wrapper tar by digest with the suite commit-pinned (the recommended direction), or the suite could also be released (its own ADR), or neither.                                                                         |
+| Q12 | The numbers: per-test timeout, run timeout, hook timeout, funding margin, browser environment names. | **Settled.** Set from the first real run (test 2 minutes, run 15 minutes, hook 15 s, step 30 s; the browser names held); the funding margin is the backend's to set in the hook.                                                                                                                                |
+| Q13 | The commit to pin.                                                                                   | **Settled.** The first pin was #127's merge commit `9c305bbd`; the first real run needed the anchored spec selection of #131, so the pin is a commit at or after `0693bc79`, and the runbook's **Pin and bump** records the current one. The kit hands the backend the pin and the runbook's **Changes** table. |
+| Q14 | Stack declares Cash or Crash `[3,3,4]` ([OQ-3](../../specs/wrapper.md#decided-questions)).           | **Confirmed by the backend, 2026-10-26**: the stack declares Cash or Crash `[3,3,4]`.                                                                                                                                                                                                                           |
+| Q15 | Whether 40 rounds suffice at the stack's odds.                                                       | **Confirmed by the backend, 2026-10-26**: 40 rounds suffice. A run that does not see the outcome still fails, which is the intended signal.                                                                                                                                                                     |
 
 Hand-off to the implementer waits for the human's approval of the RFC as a
 whole.

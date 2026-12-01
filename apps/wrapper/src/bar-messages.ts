@@ -23,6 +23,14 @@ export type BarMessageKey =
   | "autoplay.status"
   | "autoplay.started"
   | "autoplay.stopped"
+  | "autoplay.freeBet"
+  | "freeBet.label"
+  | "freeBet.status"
+  | "freeBet.left"
+  | "freeBet.choose"
+  | "freeBet.on"
+  | "freeBet.off"
+  | "freeBet.unusable"
   | "menu.open"
   | "menu.session"
   | "menu.time"
@@ -113,6 +121,15 @@ export const EN_BAR: BarMessages = {
   "autoplay.status": "Autoplay · {n} left",
   "autoplay.started": "Autoplay started",
   "autoplay.stopped": "Autoplay stopped",
+  "autoplay.freeBet":
+    "Autoplay is paid from the balance, so it is off while a free bet is on.",
+  "freeBet.label": "Free bet",
+  "freeBet.status": "Free bet · {n} left",
+  "freeBet.left": "{n} left",
+  "freeBet.choose": "Free bet to use",
+  "freeBet.on": "Free bet on",
+  "freeBet.off": "Free bet off",
+  "freeBet.unusable": "This free bet can no longer be used.",
   "menu.open": "Menu",
   "menu.session": "This session",
   "menu.time": "Time",

@@ -38,7 +38,7 @@ const unverified = (id: CheckId): CheckResult => ({
   ...ok(id),
   status: "unverified",
 });
-const ALL: readonly CheckId[] = [1, 2, 3, 4, 5, 6, 7];
+const ALL: readonly CheckId[] = [1, 2, 3, 4, 5, 6, 7, 10];
 const checksWith = (
   change: Partial<Record<CheckId, CheckResult>>,
 ): CheckResult[] => ALL.map(id => change[id] ?? ok(id));
@@ -63,11 +63,6 @@ const statusOf = (report: RoundReport, id: CheckId): string | undefined =>
   report.checks.find(c => c.id === id)?.status;
 
 describe("verdictOf", () => {
-  it("matches when every check passed", async () => {
-    const evidence = await evidenceOf(round("won"));
-    expect(verdictOf(evidence, checksWith({}))).toEqual({ kind: "matches" });
-  });
-
   it("lists every failed check, in order, with an unverified check 6", async () => {
     const evidence = await evidenceOf(round("won"));
     const verdict = verdictOf(
@@ -102,7 +97,7 @@ describe("verdictOf", () => {
     });
   });
 
-  it("is not recomputable for a round that is not one step of two options", async () => {
+  it("is not recomputable, never matching, for a round that is not one step of two options (#290)", async () => {
     const snapshot = round("won");
     at(snapshot, "config")["steps"] = [
       { index: 0, optionCount: 3, multiplier: 1.5 },
@@ -110,7 +105,7 @@ describe("verdictOf", () => {
     const evidence = await evidenceOf(snapshot);
     expect(verdictOf(evidence, checksWith({}))).toEqual({
       kind: "not-recomputable",
-      reason: "unsupported-shape",
+      reason: "payout-not-recomputed",
     });
   });
 
@@ -142,7 +137,7 @@ describe("verdictOf", () => {
 });
 
 describe("verifyRound", () => {
-  it("runs checks 1 to 7, in order, for the asked id", async () => {
+  it("runs checks 1 to 7 and 10, in order, for the asked id", async () => {
     const report = await run(round("canceled"));
     expect(report.roundId).toBe(ROUND_ID);
     expect(report.checks.map(c => c.id)).toEqual(ALL);
@@ -153,7 +148,8 @@ describe("verifyRound", () => {
     expect(statusOf(report, 5)).toBe("not-checked");
     expect(statusOf(report, 7)).toBe("not-checked");
     expect(report.checks.find(c => c.id === 5)?.note).toMatch(/canceled/u);
-    // The round still reaches V-6 on the checks that apply.
+    // The round still reaches V-6: check 10 matches over its signed cancel.
+    expect(statusOf(report, 10)).toBe("matches");
     expect(report.verdict).toEqual({ kind: "matches" });
   });
 

@@ -137,3 +137,65 @@ export const expectedNodes = (vector: KernelVector): number[] =>
   list(vector.expected["steps"], `${vector.id}.steps`).map((entry, j) =>
     whole(record(entry, `${vector.id}.steps[${String(j)}]`)["node"], "node"),
   );
+
+/** A derive vector's `input.terms.nodes`, as the page's evidence has them. */
+export const termsNodes = (
+  vector: KernelVector,
+): { options: number; losers: number; next: number[] }[] => {
+  const where = `${vector.id}.input.terms.nodes`;
+  return list(
+    record(vector.input["terms"], `${vector.id}.input.terms`)["nodes"],
+    where,
+  ).map((entry, i) => {
+    const node = record(entry, `${where}[${String(i)}]`);
+    return {
+      options: whole(node["options"], `${where}[${String(i)}].options`),
+      losers: whole(node["losers"], `${where}[${String(i)}].losers`),
+      next: numbers(node["next"], `${where}[${String(i)}].next`),
+    };
+  });
+};
+
+/** `input.weights` of a weighted-draw vector, as `bigint`. */
+export const weightsOf = (vector: KernelVector): bigint[] =>
+  list(vector.input["weights"], `${vector.id}.input.weights`).map(entry =>
+    BigInt(text(entry, `${vector.id}.input.weights`)),
+  );
+
+/** A book-draw vector's table: its `drawAlgorithmVersion` and its rows. */
+export const bookTableOf = (
+  vector: KernelVector,
+): {
+  readonly version: bigint;
+  readonly rows: { weight: bigint; multiplierMilli: bigint }[];
+} => {
+  const where = `${vector.id}.input.table`;
+  const table = record(vector.input["table"], where);
+  return {
+    version: BigInt(whole(table["drawAlgorithmVersion"], `${where}.version`)),
+    rows: list(table["entries"], `${where}.entries`).map(entry => {
+      const row = record(entry, `${where}.entries`);
+      return {
+        weight: BigInt(text(row["weight"], `${where}.weight`)),
+        multiplierMilli: BigInt(
+          text(row["multiplierMilli"], `${where}.multiplierMilli`),
+        ),
+      };
+    }),
+  };
+};
+
+/** `input.rows` of a book-table-commitment vector, as the commitment takes them. */
+export const commitmentRowsOf = (
+  vector: KernelVector,
+): { id: bigint; weight: bigint; payoutMultiplier: bigint }[] =>
+  list(vector.input["rows"], `${vector.id}.input.rows`).map(entry => {
+    const row = record(entry, `${vector.id}.input.rows`);
+    return {
+      id: BigInt(text(row["id"], `${vector.id}.id`)),
+      weight: BigInt(text(row["weight"], `${vector.id}.weight`)),
+      payoutMultiplier: BigInt(
+        text(row["payoutMultiplier"], `${vector.id}.payoutMultiplier`),
+      ),
+    };
+  });

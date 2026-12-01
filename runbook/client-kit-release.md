@@ -139,9 +139,12 @@ org owners apply the settings; ask them for each.
 8. **Turn the publish path on**, only after steps 5 to 7 and the trusted
    publishers exist:
    - the five libraries' `package.json` have no `"private": true` and their
-     READMEs no "not published to npm yet" line (done in a reviewed pull
-     request). The publish command still refuses a private package, but the
-     variable below, not `private`, is the switch;
+     READMEs no "not published to npm yet" line (done: the libraries were made
+     publishable in a reviewed pull request, and `pnpm check:readmes` holds the
+     README rule; the Wrapper stays `private`, it is never on npm). The publish
+     command still refuses a private package or a version still at `0.0.0`, but
+     the variable below, not `private`, is the switch. The first version comes
+     from merging the bump pull request, which carries the pending changesets;
    - an org owner sets the repository **variable** (not a secret)
      `RELEASE_PUBLISH_ENABLED` to `true`. Until it is `true`, the workflow's
      `publish` job and every job after it are skipped, and neither the `release`
@@ -149,14 +152,17 @@ org owners apply the settings; ask them for each.
      a run. Setting it back to anything else turns publishing off again. Do not
      merge a bump pull request while it is off (Release);
    - before it is set, the production environments `pages-prod` and
-     `pages-prod-config` exist, protected, and hold their secrets, set under
-     #133 ([Deploy to Cloudflare Pages](#deploy-to-cloudflare-pages),
-     Production): the first release deploys production in the same run. A
-     missing or refused value in either environment fails the release's
-     `prod-check` job before anything is published (Release); an unset
-     `PAGES_OPERATOR_ORIGINS` still deploys with no page allowed to embed the
-     Wrapper, and a deploy token that is set but expired or lacks the Pages
-     permission still fails the deploy after npm has published;
+     `pages-prod-config` exist, protected, restricted to `main` (a required
+     setting, as for `release`), `pages-prod` with a required reviewer (the gate
+     of a redeploy by dispatch), and hold their secrets, among them
+     `PAGES_CONFIG_KEY`, with one value in both, set under #133
+     ([Deploy to Cloudflare Pages](#deploy-to-cloudflare-pages), Production):
+     the first release deploys production in the same run. A missing or refused
+     value in either environment fails the release's `prod-check` job before
+     anything is published (Release); an unset `PAGES_OPERATOR_ORIGINS` still
+     deploys with no page allowed to embed the Wrapper, and a deploy token that
+     is set but expired or lacks the Pages permission still fails the deploy
+     after npm has published;
    - `pages-prod-config`'s chain values are production's first document, which
      waits for RFC-007's slice 1, both production browser providers passing P-1
      to P-6, and staging's canary
@@ -164,7 +170,7 @@ org owners apply the settings; ask them for each.
      document); the variable waits for them too;
    - after the first real publish, the one-time rehearsal in
      [Roll back or deprecate](#roll-back-or-deprecate) (#208).
-   <!-- TODO(org owners, #154): RELEASE_PUBLISH_ENABLED, once steps 5 to 7 are done, the trusted publishers exist, and the production environments hold their secrets (#133). -->
+   <!-- TODO(org owners, #154): before RELEASE_PUBLISH_ENABLED is set to `true`: the npm trusted publisher of each of the five packages (step 6), the OIDC precondition (step 7), the production Pages projects and the secrets of `pages-prod` and `pages-prod-config` (#133, the production checklist under Deploy to Cloudflare Pages), and production's first chain document (above). The environments `release`, `attest`, `pages-prod` and `pages-prod-config` exist, restricted to `main`; `release` and `pages-prod` have their required reviewers. -->
 
 ### Sync a contract into the kit
 
@@ -184,6 +190,9 @@ A sync touches **one package**, `contracts` (`packages/contracts/`).
    `kernel-vectors-derive`, `kernel-vectors-round-secret-hash`,
    `kernel-vectors-coin-flip-payout`, `kernel-vectors-weighted-draw`,
    `kernel-vectors-book-draw`, `kernel-vectors-book-table-commitment`,
+   `kernel-vectors-steps-payout`, `verify-body-steps-cancel`,
+   `verify-body-steps-cash-out`, `verify-body-steps-expired`,
+   `verify-body-steps-full-depth-win`, `verify-body-steps-loss`,
    `entropy-vectors-solana-produced-slot`,
    `entropy-vectors-solana-skipped-slot`,
    `entropy-vectors-solana-skipped-slots-long-term-storage`,
@@ -230,29 +239,32 @@ lock names what production serves.
 
 ### Set up the contracts drift job
 
-Once, by an org owner, when the backend has handed over the locations of its
-published contracts (#138). The job is specified in
-[The contracts drift job](../specs/client-kit/the-contracts-drift-job.md).
+Once, by an org owner. The job is specified in
+[The contracts drift job](../specs/client-kit/the-contracts-drift-job.md), and
+its workflow, `.github/workflows/contracts-drift.yml`, is already in the
+repository.
 
-1. Create the GitHub environment **`contracts-drift`**: deployments restricted
-   to `main`, no required reviewer (it deploys nothing). Create it before the
-   workflow first runs: GitHub creates an environment that a running job names,
-   and that does not exist yet, without any protection.
-2. Set its two secrets, each the public origin of an environment's API
-   (`https://`, the host, and an optional port; no path and no trailing `/`,
-   which the job refuses): `CONTRACTS_ORIGIN_STAGING` and
-   `CONTRACTS_ORIGIN_PRODUCTION`. They are not credentials; they are secrets so
-   that no hostname is written in this repository or shown in a public run log.
-   The backend maintainers give the origins out of band; never write them in a
-   file, an issue, or a pull request. Leave production's unset until production
-   serves the files: the job skips an unset origin with a notice.
-   <!-- TODO(contracts, #138): the two origins, from the backend maintainers, and the date production serves the files. -->
+1. Add two repository **secrets** (Settings, Secrets and variables, Actions,
+   Secrets), each the origin of an environment's API (`https://`, the host, and
+   an optional port; no path and no trailing `/`, which the job refuses):
+   `CONTRACTS_ORIGIN_STAGING` and `CONTRACTS_ORIGIN_PRODUCTION`. An origin is an
+   internal hostname: add it as a secret, never as a variable (a variable shows
+   in the public Actions log), and never write it in a file, an issue, or a pull
+   request; the backend maintainers give it. The workflow runs only on its
+   schedule and by hand, from `main`; it never runs on a pull request, which
+   from a fork would have no secrets.
+2. Leave production's secret unset until production's edge forwards
+   `/swagger/play.yaml`, `/swagger/verify.yaml`, and `/swagger/contracts/*` (the
+   Pages administrator's action, tracked by the backend): the job skips an unset
+   origin with a notice. Set while the edge does not forward them, the job fails
+   for production as an environment it could not check.
 3. Run the workflow once by hand (Actions, `contracts-drift`, Run workflow, on
    `main`) and read its summary: every backend entry in sync, or each finding
    explained (below). From then on it runs once a day.
 
-The job holds `contents: read` only and no credential. To turn it off, disable
-the workflow in the Actions tab; deleting a secret only skips that environment.
+The job holds `contents: read` only and no credential, and sends none. To turn
+it off, disable the workflow in the Actions tab; deleting a secret only skips
+that environment.
 
 ### Release
 
@@ -351,8 +363,9 @@ past both.
      runs the deploy's own headers step on the documents;
    - `deploy-check`, in `pages-prod`, with no checkout and no repository code,
      runs the deploy's own "Require the Pages settings" step: the token, the
-     account id, and both project names set, the names Pages project names, and
-     different.
+     account id, both project names, and the configuration key set, the names
+     Pages project names, and different, and the key the one `config-check`
+     encrypted with (compared by fingerprint, never printed).
 
    Its failure means a production value is missing or would be refused at deploy
    time (`environment` not `production`, a quorum below 2, an origin the headers
@@ -360,9 +373,11 @@ past both.
    deploy setting, or any of the validator's issues): **nothing was published**,
    `publish` did not start, and no approval was asked. Fix the value (the errors
    name the input or setting, the field or header, and a code, never a value)
-   and use "Re-run failed jobs" on the run within 30 days. Neither environment
-   has a required reviewer, so this asks for no approval. Only when it passes
-   does `publish` wait for a required reviewer of `release`. On approval:
+   and use "Re-run failed jobs" on the run within 30 days. `pages-prod-config`
+   has no required reviewer, so `config-check` asks for no approval;
+   `pages-prod` has one (the gate of a redeploy by dispatch), which
+   `deploy-check` waits for too. Only when it passes does `publish` wait for a
+   required reviewer of `release`. On approval:
    - it checks again, with `git ls-remote --tags`, that a version is still
      untagged (the job may have waited); if every one is tagged by now, it ends
      with an "already released" notice and runs nothing else;
@@ -576,16 +591,24 @@ The Pages workflow (`.github/workflows/pages.yml`,
 every push to it, to four staging Pages projects (Direct Upload, production
 branch `main`), each on its own hostname. Staging only; production is to come.
 
-- `se-wrapper-stage`: the Wrapper at `/`, with its copy of the verify page at
+The four projects' names are secrets of the `pages-stage` environment
+(`PAGES_WRAPPER_PROJECT`, `PAGES_VERIFIER_PROJECT`, `PAGES_GAME_PROJECT`, and,
+with a signing page, `PAGES_SIGNER_PROJECT`), as production's are of
+`pages-prod`: a project's name is its Pages hostname label, so a name written in
+a file of this public repository would give a site's origin away. This runbook,
+the specs, and the workflow call the projects by their role.
+
+- `<wrapper project>`: the Wrapper at `/`, with its copy of the verify page at
   `/verify/`;
-- `se-verifier-stage`: the verify page (the artifact's `verify/` directory plus
+- `<verifier project>`: the verify page (the artifact's `verify/` directory plus
   a root copy of its page). Its base is `<verifier origin>/verify` (the
   configuration's `verifyBaseUrl`), and a round's page is that base plus
   `/rounds/{roundId}`: `https://<verifier host>/verify/rounds/{roundId}`, the
   URL the Wrapper's verify link opens. A link from elsewhere to a round uses the
   same base and suffix;
-- `se-games-stage`: the reference game, at the root of
-  `https://se-games-stage.pages.dev` (no custom domain; this origin is public),
+- `<game project>`: the reference game, at the root of its own Pages origin,
+  `<game origin>` (no custom domain; deployment configuration, a secret's value
+  like the others, set in the environment and never written in this repository),
   where the Wrapper frames it (`<game origin>/?parentOrigin=...`). The backend's
   catalog names this origin for `coin-flip-v1`, `cash-or-crash-v1`, and
   `book-slot-v1`. Coin Flip and Cash or Crash are `steps` rounds; a
@@ -593,13 +616,13 @@ branch `main`), each on its own hostname. Staging only; production is to come.
   game play in the game's base mode (W-50 to W-56, issue #146): the shell checks
   it under W-52, which replaced W-26's `missing` refusal, and signs nothing for
   it;
-- `se-signer-stage`: the wallet signing page
+- `<signer project>`: the wallet signing page
   ([specs/signing-page.md](../specs/signing-page.md)), at the root of its own
-  `pages.dev` origin (no custom domain; its origin is a secret's value, never
-  written in this repository), laid out from the Wrapper artifact's `signer/`
-  directory with a root copy of its page. The Wrapper opens it as a popup when a
-  player links a wallet. It is deployed only when `PAGES_SIGNER_ORIGIN` is set,
-  and it has no proxy and no API.
+  Pages origin (no custom domain; its origin is deployment configuration, a
+  secret's value, never written in this repository), laid out from the Wrapper
+  artifact's `signer/` directory with a root copy of its page. The Wrapper opens
+  it as a popup when a player links a wallet. It is deployed only when
+  `PAGES_SIGNER_ORIGIN` is set, and it has no proxy and no API.
 
 The Wrapper's and the verifier's sites carry the same-origin API proxy
 (`apps/pages-proxy`) as their `_worker.js`, their own `environment-config.json`,
@@ -626,22 +649,28 @@ Three jobs:
   with the Wrapper's own validator, which also refuses an origin the headers
   step would (Production, below), and the signing page's with the page's own
   (`apps/signing-page/config-check-cli.ts`, run on the written file). Each
-  document is uploaded with its digest, the signing page's only when it was
-  written. It references only those secrets, never the token, but it runs in the
-  same environment: an accepted risk for staging only (ADR-008, Risks accepted).
-- `deploy-stage`: checks every download against its digest, lays out the sites
-  (the signing page's, only with its document, from the artifact's `signer/`
-  with a root copy of its page and its own `environment-config.json`; `signer/`
-  then leaves the Wrapper's site), writes the Wrapper's and the verifier's
-  `_routes.json` and every site's `_headers` (the CSP lists and the Wrapper's
-  origin read from the configuration documents; the signing page's from the
-  `/signer/*` rule of `headers.json`; a `Cross-Origin-Opener-Policy` other than
-  `same-origin-allow-popups` on `/*` and `same-origin` on `/verify/*`, so any on
-  `/signer/*`, is refused), refuses, right before the upload, a Wrapper or
-  verifier site that holds `signer/` and a signing page site with a
-  `_worker.js`, `_routes.json`, or `_redirects`, and runs
-  `wrangler pages deploy --no-bundle --branch main` (pinned by the lockfile)
-  once per project, the signing page's first. It runs no repository script.
+  document is encrypted with the environment's `PAGES_CONFIG_KEY` and uploaded
+  with the digest of the encrypted file, the signing page's only when it was
+  written (an Actions artifact of this public repository can be downloaded by
+  anyone, so no document is ever uploaded in the clear; ADR-008, amendment note
+  of 2026-11-30). It references only those secrets and the key, never the token,
+  but it runs in the same environment: an accepted risk for staging only
+  (ADR-008, Risks accepted).
+- `deploy-stage`: checks every download against its digest, decrypts the
+  configuration documents with the same key (the runner's `openssl`; no
+  repository code), lays out the sites (the signing page's, only with its
+  document, from the artifact's `signer/` with a root copy of its page and its
+  own `environment-config.json`; `signer/` then leaves the Wrapper's site),
+  writes the Wrapper's and the verifier's `_routes.json` and every site's
+  `_headers` (the CSP lists and the Wrapper's origin read from the configuration
+  documents; the signing page's from the `/signer/*` rule of `headers.json`; a
+  `Cross-Origin-Opener-Policy` other than `same-origin-allow-popups` on `/*` and
+  `same-origin` on `/verify/*`, so any on `/signer/*`, is refused), refuses,
+  right before the upload, a Wrapper or verifier site that holds `signer/` and a
+  signing page site with a `_worker.js`, `_routes.json`, or `_redirects`, and
+  runs `wrangler pages deploy --no-bundle --branch main` (pinned by the
+  lockfile) once per project, the signing page's first. It runs no repository
+  script.
 
 **Every push to `main` deploys staging.** There is no switch: no repository
 variable gates a job (the human, 2026-10-27), and every job runs only from
@@ -650,89 +679,107 @@ a run that names an environment that does not exist creates it unprotected. To
 stop deploying (to hold a rollback, or while something is fixed), disable the
 workflow (below).
 
-**Setup, once, by the infrastructure owner** (names only here; the values never
+**Setup, once, by the Pages administrator** (names only here; the values never
 enter this repository, an issue, or a log):
 
 1. In Cloudflare: the four projects, the Wrapper's and the verifier's custom
-   hostnames in the shared zone (`se-games-stage` and `se-signer-stage` have
-   none: each is served at its `pages.dev` origin), and an API token with Pages
-   edit on that account and nothing else. Done by the infrastructure owner
-   (`se-games-stage` created 2026-10-27). `se-signer-stage` needs no environment
-   variable (it has no proxy); it must exist before the merge that first deploys
-   it ([Turning on the wallet delegation](#turning-on-the-wallet-delegation)).
+   hostnames in the shared zone (the game's and the signing page's projects have
+   none: each is served at its Pages origin), and an API token with Pages edit
+   on that account and nothing else. The signing page's project needs no
+   environment variable (it has no proxy); it must exist before the merge that
+   first deploys it
+   ([Turning on the wallet delegation](#turning-on-the-wallet-delegation)).
 2. In the Wrapper's and the verifier's Pages projects, two plain production
-   environment variables (`se-games-stage` needs none: it has no proxy), set by
-   the infrastructure owner in their code (below). They take effect only on a
+   environment variables (the game's project needs none: it has no proxy), set
+   by the Pages administrator in their code (below). They take effect only on a
    deployment made after they are set, so they were set before the first deploy,
    and a change needs a redeploy (below).
    - **`SE_API_UPSTREAM_ORIGIN`**: the API's origin only (`https://host`, no
      path, no trailing slash). Without it, every API call through the proxy
-     answers a bare 502. Done by the infrastructure owner (2026-10-27).
+     answers a bare 502.
    - **`SE_API_PATH_PREFIXES`**: the site's API prefixes, whitespace-separated:
-     `/play/v1/ /verify/v1/` on `se-wrapper-stage`, `/verify/v1/` on
-     `se-verifier-stage`. Without it, every API call answers a bare 502. Done by
-     the infrastructure owner (2026-10-27).
+     `/play/v1/ /verify/v1/` on the Wrapper's project, `/verify/v1/` on the
+     verifier's project. Without it, every API call answers a bare 502.
    - The project's **compatibility date** must be on or after 2024-11-11 (the
      proxy's `fetch` asks for `cache: "no-store"`, which older dates refuse;
-     every API call would then answer a bare 502). Confirmed by the
-     infrastructure owner (2026-10-27).
+     every API call would then answer a bare 502).
 3. In GitHub, the environment **`pages-stage`**, deployment branches restricted
-   to `main`. Done by the infrastructure owner.
+   to `main`. This is a **required setting**, not a courtesy: without the rule,
+   a workflow file on another branch could name the environment and read its
+   secrets. Confirm it (Settings, Environments, the environment, Deployment
+   branches and tags: "Selected branches and tags", rule `main`), and the same
+   for `pages-prod-config` and `release` (Production, below).
 4. Its secrets (no variables; every value is read with `secrets.`):
-   - **`CLOUDFLARE_API_TOKEN`**: the token. Set.
-   - **`CLOUDFLARE_ACCOUNT_ID`**: the account. Set.
+   - **`CLOUDFLARE_API_TOKEN`**: the token.
+   - **`CLOUDFLARE_ACCOUNT_ID`**: the account.
+   - **`PAGES_WRAPPER_PROJECT`**, **`PAGES_VERIFIER_PROJECT`**,
+     **`PAGES_GAME_PROJECT`**, and, with `PAGES_SIGNER_ORIGIN`,
+     **`PAGES_SIGNER_PROJECT`**: the names of the four Pages projects (lowercase
+     letters, digits, and inner dashes, at most 63 characters, all different).
+     The deploy's "Require the Pages settings" step fails first, by name, when
+     one is missing or is not a project name. **Set them before the pull request
+     that moves the names out of the workflow is merged**: its merge is a push
+     to `main`, and a staging deploy with a name missing fails before anything
+     is uploaded. Set them with
+     (`gh secret set PAGES_WRAPPER_PROJECT --env pages-stage`, and so on).
+   - **`PAGES_CONFIG_KEY`**: exactly 64 lowercase hexadecimal characters,
+     generated for this one purpose with `openssl rand -hex 32` (never another
+     secret reused, never a phrase a person chose), with which `config-stage`
+     encrypts the configuration documents it hands to `deploy-stage`, as an
+     Actions artifact of this public repository can be downloaded by anyone. As
+     secret as the token: never printed, never written in a file. Set it before
+     the same merge, or `config-stage` fails first, by name. Production holds
+     its own copy (Production, below).
    - **`PAGES_RPC_ORIGINS`**, **`PAGES_GAME_ORIGINS`**,
      **`PAGES_OPERATOR_ORIGINS`**: whitespace-separated lists of bare `https`
      origins (no path, no trailing slash), feeding both the configuration
      documents and the CSP's `connect-src`, `frame-src`, and `frame-ancestors`.
-     Set (the infrastructure owner, 2026-10-27). `PAGES_GAME_ORIGINS` holds
-     `https://se-games-stage.pages.dev`, the staging game origin (the
-     infrastructure owner, 2026-10-27); `PAGES_RPC_ORIGINS` the origin of
-     staging's RPC endpoint (below); `PAGES_OPERATOR_ORIGINS` the staging
-     operators' origins (2026-10-30). Every entry must be `https` and lowercase:
-     the deploy's headers step refuses any other entry (for `PAGES_RPC_ORIGINS`,
-     through `PAGES_RPC_ENDPOINTS`, which it must match), so even
-     `http://localhost`, which the Wrapper's validator accepts, fails the
-     deploy; the validator refuses an uppercase letter too. The configuration's
-     disjoint-origins rule (W-49) refuses an operator list that holds the
-     Wrapper's or the verifier's origin or a game origin (each site's document
-     is checked against its own origin), or a repeated entry; the deploy adds
-     the Wrapper's origin to the game's `frame-ancestors` itself.
-     `PAGES_OPERATOR_ORIGINS` (here and in `pages-prod-config`) lists only
-     origins whose every page the operator fully controls: on a listed origin,
-     any page that can hold an `<iframe>` opens the Wrapper with no script of
-     its own (ADR-011), so an origin that serves user content or could take
-     injected HTML is never listed. `gh secret set` replaces the whole value,
-     and nobody can read a secret back. The current list is `operatorOrigins` in
-     the Wrapper site's served `<site>/environment-config.json` (public by
-     design); the live `se-games-stage` page's `frame-ancestors` shows it too,
-     sorted, after the Wrapper's origin. Both show the list of the deployment
-     now live, which during a rollback is older than the last successful run,
-     and not necessarily the secret. To see a rollback, open the Wrapper and
-     game projects' Deployments, or ask the infrastructure owner: each live
-     production deployment should be the newest successful one. If either is
-     rolled back, do not build the value from it: it can lack newer origins or
-     hold one removed on purpose. Agree the value with whoever set the secret,
-     and redeploy `main` first only when it is safe to end the rollback. Until a
-     value is agreed, leave the secret as it is. If neither is rolled back,
-     compare the secret's update time in `gh secret list --env pages-stage` with
-     the start time of the `config-stage` job in the last successful Pages run.
-     If the secret was updated at or after that time, or the timing is unclear,
-     the two may differ, so redeploy `main` first to serve the secret's value,
-     or ask whoever set it. Nobody else should change the secret between this
-     check and setting the new value. To add an operator, first confirm with the
-     operator that the new origin serves no user content and is fully under its
-     control (above), then set the secret to the current list plus the new
-     origin (`gh secret set PAGES_OPERATOR_ORIGINS --env pages-stage`), then
-     redeploy `main` (**Redeploy**, below): the configuration documents and the
-     Wrapper's and the game's `frame-ancestors` carry it only from that
-     deployment.
+     `PAGES_GAME_ORIGINS` holds the staging game's origin, `<game origin>` (the
+     game project's Pages origin); `PAGES_RPC_ORIGINS` the origin of staging's
+     RPC endpoint (below); `PAGES_OPERATOR_ORIGINS` the staging operators'
+     origins. Every entry must be `https` and lowercase: the deploy's headers
+     step refuses any other entry (for `PAGES_RPC_ORIGINS`, through
+     `PAGES_RPC_ENDPOINTS`, which it must match), so even `http://localhost`,
+     which the Wrapper's validator accepts, fails the deploy; the validator
+     refuses an uppercase letter too. The configuration's disjoint-origins rule
+     (W-49) refuses an operator list that holds the Wrapper's or the verifier's
+     origin or a game origin (each site's document is checked against its own
+     origin), or a repeated entry; the deploy adds the Wrapper's origin to the
+     game's `frame-ancestors` itself. `PAGES_OPERATOR_ORIGINS` (here and in
+     `pages-prod-config`) lists only origins whose every page the operator fully
+     controls: on a listed origin, any page that can hold an `<iframe>` opens
+     the Wrapper with no script of its own (ADR-011), so an origin that serves
+     user content or could take injected HTML is never listed. `gh secret set`
+     replaces the whole value, and nobody can read a secret back. The current
+     list is `operatorOrigins` in the Wrapper site's served
+     `<site>/environment-config.json` (public by design); the live game page's
+     `frame-ancestors` shows it too, sorted, after the Wrapper's origin. Both
+     show the list of the deployment now live, which during a rollback is older
+     than the last successful run, and not necessarily the secret. To see a
+     rollback, open the Wrapper and game projects' Deployments, or ask the Pages
+     administrator: each live production deployment should be the newest
+     successful one. If either is rolled back, do not build the value from it:
+     it can lack newer origins or hold one removed on purpose. Agree the value
+     with whoever set the secret, and redeploy `main` first only when it is safe
+     to end the rollback. Until a value is agreed, leave the secret as it is. If
+     neither is rolled back, compare the secret's update time in
+     `gh secret list --env pages-stage` with the start time of the
+     `config-stage` job in the last successful Pages run. If the secret was
+     updated at or after that time, or the timing is unclear, the two may
+     differ, so redeploy `main` first to serve the secret's value, or ask
+     whoever set it. Nobody else should change the secret between this check and
+     setting the new value. To add an operator, first confirm with the operator
+     that the new origin serves no user content and is fully under its control
+     (above), then set the secret to the current list plus the new origin
+     (`gh secret set PAGES_OPERATOR_ORIGINS --env pages-stage`), then redeploy
+     `main` (**Redeploy**, below): the configuration documents and the Wrapper's
+     and the game's `frame-ancestors` carry it only from that deployment.
    - **`PAGES_WRAPPER_ORIGIN`**, **`PAGES_VERIFIER_ORIGIN`**: the two sites'
-     origins (`https://host`). Set.
-   - **`PAGES_SIGNER_ORIGIN`** (optional): the signing page's origin, the
-     `pages.dev` origin of `se-signer-stage` (`https://host`, lowercase, no
-     path, no trailing slash). It becomes the Wrapper's `signingPageOrigin` and
-     the signing page's own origin; without it the environment offers no wallet
+     origins (`https://host`).
+   - **`PAGES_SIGNER_ORIGIN`** (optional): the signing page's origin, the Pages
+     origin of the signing project (`https://host`, lowercase, no path, no
+     trailing slash). It becomes the Wrapper's `signingPageOrigin` and the
+     signing page's own origin; without it the environment offers no wallet
      delegation and no signing page is deployed. Set it only once the
      environment's backend accepts `keyDelegation` on a start (ask the backend
      team).
@@ -748,32 +795,29 @@ enter this repository, an issue, or a log):
    - **`PAGES_CHAIN_PINS`**: JSON with exactly `environment`, `runtimeSigner`,
      `registryDomain`, `entropyChainKind`, `entropyChainId`, `minRpcQuorum`, and
      `tipLagMargin` ([wrapper.md](../specs/wrapper.md#configuration)), and
-     optionally `earlierPins` (below). Set. `entropyChainKind` (RFC-007) gives
-     each entropy source its kind, `"evm"` or `"solana"`, keyed like
-     `entropyChainId` and `tipLagMargin`, one entry for each source of
-     `PAGES_RPC_ENDPOINTS` and no other; it enters the secret only by the
-     one-step migration below (**Adding `entropyChainKind`**). Staging is
-     `environment: "preview"` with `minRpcQuorum` 1 while it reads one RPC
-     provider (ADR-008, decision 8). Its one entropy source keeps the key
-     `anvil`, of kind `evm` (`"entropyChainKind": { "anvil": "evm" }`), with
-     `entropyChainId` 50312, Somnia's public testnet, and `tipLagMargin` 100
-     blocks (the backend's value, 2026-10-28;
-     [W-26b](../specs/wrapper/signing-start-move-cash-out-and-cancel.md));
-     `registryDomain` is at chain id 127823, Etherlink Shadownet (the backend,
-     2026-11-03): the registry is not on the entropy chain, so do not change it
-     to 50312. A `solana` source (kind `solana`, `entropyChainId` 101,
-     mainnet-beta, `tipLagMargin` 64 slots, provisional) joins `anvil` on
-     staging only later, by step 8 of RFC-007's section 9, with its own
-     procedure ([Solana entropy sources](#solana-entropy-sources), below): added
-     beside `anvil` at `minRpcQuorum` 1 (step 8.2), and `anvil` kept until the
-     backend's switch and drain (se-backend#548) are done, when one
+     optionally `earlierPins` (below). `entropyChainKind` (RFC-007) gives each
+     entropy source its kind, `"evm"` or `"solana"`, keyed like `entropyChainId`
+     and `tipLagMargin`, one entry for each source of `PAGES_RPC_ENDPOINTS` and
+     no other; it enters the secret only by the one-step migration below
+     (**Adding `entropyChainKind`**). Staging is `environment: "preview"` with
+     `minRpcQuorum` 1 while it reads one RPC provider (ADR-008, decision 8). Its
+     entropy source's key, kind, `entropyChainId`, and `tipLagMargin` are the
+     values the backend gives for its engine
+     ([W-26b](../specs/wrapper/signing-start-move-cash-out-and-cancel.md));
+     `registryDomain` is the registry's chain, which is not the entropy chain,
+     so never copy the one into the other. A `solana` source (kind `solana`,
+     `entropyChainId` 101, mainnet-beta, `tipLagMargin` 64 slots, provisional)
+     joins the staging source only later, by step 8 of RFC-007's section 9, with
+     its own procedure ([Solana entropy sources](#solana-entropy-sources),
+     below): added beside the old source at `minRpcQuorum` 1 (step 8.2), and the
+     old source kept until the backend's switch and drain are done, when one
      configuration change drops it and raises `minRpcQuorum` to 2 (step 8.4). An
      environment's browser endpoints never include the provider its own engine
-     reads (the code owner, 2026-11-18), so staging's `solana` endpoints may be
-     a different provider pair from production's. Production must be
-     `"production"` with `minRpcQuorum` of at least 2, and every `solana` source
-     on cluster 101 (the validators' `production-cluster`); its `tipLagMargin`
-     comes from the backend's measurement of the RPC lag (#133).
+     reads, so staging's `solana` endpoints may be a different provider pair
+     from production's. Production must be `"production"` with `minRpcQuorum` of
+     at least 2, and every `solana` source on cluster 101 (the validators'
+     `production-cluster`); its `tipLagMargin` comes from the backend's
+     measurement of the RPC lag (#133).
 
      The verify page checks a round's signature under the configured
      `registryDomain` and `runtimeSigner`, or under a pair listed in
@@ -781,9 +825,9 @@ enter this repository, an issue, or a log):
      `[{"registryDomain":{"chainId":<number>,"verifyingContract":"<address>"},"runtimeSigner":"<address>"}]`,
      with no end time. So a change of domain or signer fails earlier rounds'
      check 3 ("The backend's signature"), and their links read as not matching
-     their evidence, only when the outgoing pair is not listed. On staging,
-     2026-11-03, with no list yet: a Coin Flip round closed before the switch
-     failed only check 3, and a round played after it passed all seven.
+     their evidence, only when the outgoing pair is not listed. With no list, a
+     round closed before the change fails only check 3, and a round played after
+     it passes all seven.
      - **Append the outgoing pair in the same edit** of the secret that changes
        the current one. The config job refuses an entry that is the current
        pair, so appending it without changing the current pins fails the job;
@@ -802,7 +846,7 @@ enter this repository, an issue, or a log):
        `entropyChainId`, `minRpcQuorum`, `tipLagMargin`, `earlierPins`): the
        document's other fields fail the config job. No `earlierPins` field means
        an empty list. To see a rollback, open the verifier project's
-       Deployments, or ask the infrastructure owner: the live production
+       Deployments, or ask the Pages administrator: the live production
        deployment should be the newest successful one. If the verifier is rolled
        back, do not build the value from it: it can lack newer entries or hold a
        pair removed because its key leaked or was revoked. Agree the value with
@@ -847,51 +891,48 @@ enter this repository, an issue, or a log):
      `{"<source>":[{"provider":"…","url":"…"}]}`, keyed by the same entropy
      sources as the pins' `entropyChainKind`, `entropyChainId`, and
      `tipLagMargin`; `PAGES_RPC_ORIGINS` must list exactly the origins of its
-     URLs. Set. A Solana source's endpoints go under the key `solana`, each
-     first through the provider checklist
+     URLs. A Solana source's endpoints go under the key `solana`, each first
+     through the provider checklist
      ([Solana entropy sources](#solana-entropy-sources)).
 
-**The Pages projects are managed as code by the infrastructure owner** (since
-2026-10-28): their environment variables, bindings, and compatibility date.
-Nothing changed for the kit's deploys. Ask the infrastructure owner for any
-change to a project setting; never make it in the Cloudflare dashboard, because
-their next apply removes a setting added outside their code. A setting reaches a
-site only with its next deployment, so after such a change, when the
-infrastructure owner asks, redeploy `main` (**Redeploy**, below) or push to
-`main`.
+**The Pages projects may be managed as code by the Pages administrator**: their
+environment variables, bindings, and compatibility date. Ask the Pages
+administrator for any change to a project setting; never make it in the
+Cloudflare dashboard, because their next apply removes a setting added outside
+their code. A setting reaches a site only with its next deployment, so after
+such a change, when the Pages administrator asks, redeploy `main` (**Redeploy**,
+below) or push to `main`.
 
 No repository variable is needed. A run with the token or the account id missing
 fails in its first deploy step, naming what is missing. A configuration value
 that is missing or makes an invalid document fails the config job, naming the
 input or the field and the issue, never a value.
 
-**Staging's entropy chain is Somnia's public testnet** (chain id 50312; the
-backend, 2026-10-28; [wrapper.md](../specs/wrapper.md#configuration)).
-`PAGES_RPC_ENDPOINTS` names one endpoint, Somnia's public testnet RPC, under the
-source key `anvil`, and `PAGES_RPC_ORIGINS` its origin; the browser reads it
-directly (it sends CORS for any origin; nothing is added on the backend's edge).
-With `minRpcQuorum` 1, which `environment: preview` allows, the Wrapper's tip
-check passes with that one endpoint and shows its non-dismissable "chain check
-not independent (development)" indicator (W-26a), so staging rounds play past
-the start. Book rounds bind further ahead there (about 3 s), so a book draw
-takes about 3 s longer on staging; that is expected (the backend, 2026-10-28;
-[W-26b](../specs/wrapper/signing-start-move-cash-out-and-cancel.md)). No
-record-chain RPC is needed in the browser before INC1 anchoring. The URL is the
-infrastructure owner's value, never written in this repository. Production's RPC
-providers (two independent providers for its one source, `solana`, chosen in
-se-backend#375, neither the one production's engine reads), their CORS behavior,
-and their `connect-src` entries are #133's, shared out of band, and each passes
-the provider checklist first
+**Staging's entropy chain** is the one its engine pins
+([wrapper.md](../specs/wrapper.md#configuration)). `PAGES_RPC_ENDPOINTS` names
+one endpoint for it under its source key, and `PAGES_RPC_ORIGINS` its origin;
+the browser reads it directly (it must send CORS for any origin; nothing is
+added on the backend's edge). With `minRpcQuorum` 1, which
+`environment: preview` allows, the Wrapper's tip check passes with that one
+endpoint and shows its non-dismissable "chain check not independent
+(development)" indicator (W-26a), so staging rounds play past the start. Book
+rounds bind further ahead there, so a book draw takes longer on staging; that is
+expected ([W-26b](../specs/wrapper/signing-start-move-cash-out-and-cancel.md)).
+No record-chain RPC is needed in the browser before INC1 anchoring. The URL is
+the Pages administrator's value, never written in this repository. Production's
+RPC providers (two independent providers for its one source, `solana`, chosen
+with the backend, neither the one production's engine reads), their CORS
+behavior, and their `connect-src` entries are #133's, shared out of band, and
+each passes the provider checklist first
 ([Solana entropy sources](#solana-entropy-sources)).
 
-**Switching staging's entropy chain** (as for the move from anvil to Somnia's
-public testnet, 2026-10-28). The engine and the Wrapper must pin the same chain,
-so the secrets change right after the backend's switch, not before. The move to
-Solana mainnet-beta does not follow this procedure: it adds the new source
-beside the old one before the backend's switch
+**Switching staging's entropy chain**. The engine and the Wrapper must pin the
+same chain, so the secrets change right after the backend's switch, not before.
+The move to Solana mainnet-beta does not follow this procedure: it adds the new
+source beside the old one before the backend's switch
 ([Solana entropy sources](#solana-entropy-sources)).
 
-1. The infrastructure owner sends the values: the RPC endpoint and its origin,
+1. The Pages administrator sends the values: the RPC endpoint and its origin,
    and the chain pins (`entropyChainKind`, `entropyChainId`, and `tipLagMargin`
    per source, with any other pin that changes). They are shared out of band,
    never in an issue, a pull request, or a log.
@@ -917,16 +958,15 @@ beside the old one before the backend's switch
    start, with the degraded indicator shown.
 
 Expected after a switch, not an alarm: a staging round played on the old chain
-(anvil, before the switch) cannot be verified on staging's verify page
-afterwards, because check 6 then reads the new chain (Somnia's public testnet).
-A change of `registryDomain` or `runtimeSigner` does the same through the verify
-page's check 3 only when the outgoing pair is not in `earlierPins`, which is on
-purpose for a leaked or revoked key's pair and a missed step otherwise
-(`PAGES_CHAIN_PINS`, above).
+(before the switch) cannot be verified on staging's verify page afterwards,
+because check 6 then reads the new chain. A change of `registryDomain` or
+`runtimeSigner` does the same through the verify page's check 3 only when the
+outgoing pair is not in `earlierPins`, which is on purpose for a leaked or
+revoked key's pair and a missed step otherwise (`PAGES_CHAIN_PINS`, above).
 
 **Adding `entropyChainKind`** (RFC-007, Q12; once, with the kit change that
 makes the field required, RFC-007's slice 1). For a human maintainer with the
-`pages-stage` environment's secrets, or the infrastructure owner. The kit with
+`pages-stage` environment's secrets, or the Pages administrator. The kit with
 that change refuses a `PAGES_CHAIN_PINS` without the field
 (`invalid-entropy-chain-kind`), and every kit before it refuses one with the
 field (`field entropyChainKind is not a chain pin`: the field list is closed),
@@ -976,13 +1016,13 @@ other workflow). Production serves the Wrapper's and the verifier's sites, each
 with the proxy worker and its configuration document, as on staging; it serves
 no reference game, and frames the real game origins. Its jobs:
 
-| Job             | Permissions                            | Environment         | What it does                                                                                                                                                                                                                                                                                                                       |
-| --------------- | -------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `release-check` | `actions: read`                        | none                | checks the tag's shape, refuses a dispatch while a release run is not completed, and resolves the tag's commit (`git ls-remote`; when the release calls it, the release's own commit)                                                                                                                                              |
-| `prod-verify`   | `contents: read`, `attestations: read` | none                | downloads the tar and its `.sha256` from the Wrapper's release by tag, checks that the `.sha256` names the tar and matches it, and runs `gh attestation verify` ([Verify before and after](#verify-before-and-after)) with `--source-digest` the tag's commit                                                                      |
-| `prod-worker`   | `contents: read`                       | none                | after `prod-verify` (the attestation proves the commit before its code runs), builds the proxy worker with `tsc` at the tag's commit, with staging's own script (not attested)                                                                                                                                                     |
-| `config-prod`   | `contents: read`                       | `pages-prod-config` | after `prod-verify`, builds and validates the configuration documents (two, or three with `PAGES_SIGNER_ORIGIN`) from that environment's secrets (the same names as staging's) at the tag's commit, in production mode (`--production`, which refuses `PAGES_ACCEPT_PENDING_NOTICES`); that environment holds no deploy credential |
-| `deploy-prod`   | `contents: read`                       | `pages-prod`        | runs no repository code: downloads the tar again by tag, refuses any download whose SHA-256 is not its producing job's digest, lays out the sites (the signing page's only with its document), writes their `_headers` with staging's own script, and runs `wrangler pages deploy`                                                 |
+| Job             | Permissions                            | Environment         | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------------- | -------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `release-check` | `actions: read`, `contents: read`      | none                | checks the tag's shape, refuses a dispatch while a release run is not completed, refuses a dispatched tag that is a prerelease, is not among the published releases, or is older than the latest published release (`gh release list`; an API error fails the job), and resolves the tag's commit (`git ls-remote`; when the release calls it, the release's own commit)                                                                                                                                  |
+| `prod-verify`   | `contents: read`, `attestations: read` | none                | downloads the tar and its `.sha256` from the Wrapper's release by tag, checks that the `.sha256` names the tar and matches it, and runs `gh attestation verify` ([Verify before and after](#verify-before-and-after)) with `--source-digest` the tag's commit                                                                                                                                                                                                                                             |
+| `prod-worker`   | `contents: read`                       | none                | after `prod-verify` (the attestation proves the commit before its code runs), builds the proxy worker with `tsc` at the tag's commit, with staging's own script (not attested)                                                                                                                                                                                                                                                                                                                            |
+| `config-prod`   | `contents: read`                       | `pages-prod-config` | after `prod-verify`, builds and validates the configuration documents (two, or three with `PAGES_SIGNER_ORIGIN`) from that environment's secrets (the same names as staging's) at the tag's commit, in production mode (`--production`, which refuses `PAGES_ACCEPT_PENDING_NOTICES`), and uploads them encrypted with that environment's `PAGES_CONFIG_KEY` (an Actions artifact of this public repository can be downloaded by anyone), never in the clear; that environment holds no deploy credential |
+| `deploy-prod`   | `contents: read`                       | `pages-prod`        | runs no repository code: downloads the tar again by tag, refuses any download whose SHA-256 is not its producing job's digest, decrypts the configuration documents with its own copy of `PAGES_CONFIG_KEY`, refuses a tar whose version (its file name, and the Wrapper's `package.json` at the tag's commit) is not the tag's, lays out the sites (the signing page's only with its document), writes their `_headers` with staging's own script, and runs `wrangler pages deploy`                      |
 
 **The configuration tool's own rules** (specs/client-kit.md, The Pages sites'
 configuration), on staging and production alike: every origin the deploy's
@@ -1016,40 +1056,69 @@ name must be a Pages project name (lowercase letters, digits, and inner dashes,
 at most 63 characters), and the names must differ. `PAGES_SIGNER_PROJECT` is
 required only when production's configuration names a signing page
 (`PAGES_SIGNER_ORIGIN` set in `pages-prod-config`); when it is set, it is held
-to the same two rules.
+to the same two rules. Both environments must hold the same `PAGES_CONFIG_KEY`
+(below): `config-check` outputs a fingerprint of its copy, which `deploy-check`
+compares with its own, so a mismatch stops the release before npm publishes;
+neither value is printed.
 
 Only `deploy-prod` is in the concurrency group `pages-prod`
 (`cancel-in-progress: false`), so production deploys never overlap and a staging
-run never touches them. `pages-prod` has **no required reviewer**: the `release`
-approval of `publish` is the human gate, and the deploy refuses any tar whose
-attestation does not verify. `pages-prod` holds the secrets
-`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `PAGES_WRAPPER_PROJECT`, and
-`PAGES_VERIFIER_PROJECT` (the production project names), and
-`PAGES_SIGNER_PROJECT` (the signing page's production project name; required
-only once `PAGES_SIGNER_ORIGIN` is set); `pages-prod-config` holds
-`PAGES_WRAPPER_ORIGIN`, `PAGES_VERIFIER_ORIGIN`, `PAGES_CHAIN_PINS`,
-`PAGES_RPC_ENDPOINTS`, `PAGES_RPC_ORIGINS`, `PAGES_GAME_ORIGINS`, and
-`PAGES_OPERATOR_ORIGINS`, and, once production turns the wallet delegation on,
-`PAGES_SIGNER_ORIGIN` (never `PAGES_ACCEPT_PENDING_NOTICES`). Both are created,
-protected and restricted to `main`, before publishing is turned on (Bootstrap
-step 8). Nothing reaches production until the publish path is on (#154).
+run never touches them. The `release` approval of `publish` is the release's
+human gate, and the deploy refuses any tar whose attestation does not verify. A
+**required reviewer on `pages-prod`** (Settings, Environments, `pages-prod`,
+Required reviewers; the people are the maintainers' to name, never written in
+this repository) is a **required setting**: a redeploy by dispatch (below) has
+no other human gate, and the guards `release-check` adds to a dispatch are code
+only. A release's own deploy, and `deploy-check` before `publish`, run in the
+same environment, so they wait for the same approval; a dispatch-only
+environment would avoid that, at the price of a workflow change and a second
+copy of the deploy secrets, and is not built (ADR-009, amendment note of
+2026-11-30). `pages-prod` holds the secrets `CLOUDFLARE_API_TOKEN`,
+`CLOUDFLARE_ACCOUNT_ID`, `PAGES_WRAPPER_PROJECT`, and `PAGES_VERIFIER_PROJECT`
+(the production project names), and `PAGES_SIGNER_PROJECT` (the signing page's
+production project name; required only once `PAGES_SIGNER_ORIGIN` is set), and
+`PAGES_CONFIG_KEY`; `pages-prod-config` holds `PAGES_WRAPPER_ORIGIN`,
+`PAGES_VERIFIER_ORIGIN`, `PAGES_CHAIN_PINS`, `PAGES_RPC_ENDPOINTS`,
+`PAGES_RPC_ORIGINS`, `PAGES_GAME_ORIGINS`, and `PAGES_OPERATOR_ORIGINS`, and,
+once production turns the wallet delegation on, `PAGES_SIGNER_ORIGIN` (never
+`PAGES_ACCEPT_PENDING_NOTICES`), and `PAGES_CONFIG_KEY` with the same value as
+`pages-prod`'s: 64 lowercase hexadecimal characters from `openssl rand -hex 32`,
+generated for this one purpose (never another secret reused), as secret as the
+token, with which `config-prod` encrypts the documents it hands to
+`deploy-prod`. Set it in both before publishing is turned on (a missing or
+different copy stops the release in `prod-check`, by name). Both environments,
+and `release`, are created, protected and **restricted to `main`** (deployment
+branches and tags: selected branches, rule `main`; a required setting, as for
+`pages-stage` above, since a workflow file on another branch could otherwise
+name the environment and read its secrets), before publishing is turned on
+(Bootstrap step 8). Nothing reaches production until the publish path is on
+(#154).
 
-**Redeploy, roll back, or roll forward by tag.** Run the "Pages production"
+**Redeploy or roll forward by tag; never roll back.** Run the "Pages production"
 workflow by hand from `main` with the tag
-`@intraverse/se-client-wrapper@<version>` of a released Wrapper: it goes through
-the same checks. Choose `main` in "Use workflow from"
+`@intraverse/se-client-wrapper@<version>` of a published, stable Wrapper
+release: it goes through the same checks. Choose `main` in "Use workflow from"
 (`gh workflow run pages-prod.yml --ref main -f tag=<tag>`): from any other
 branch `release-check` is skipped, every job after it skips, and the run ends
-green with nothing deployed. **The release always wins**: the dispatch refuses
-while a run of the release workflow is requested, queued, pending, waiting for
-its reviewers, or in progress (even a short "nothing to release" run), so it
-never replaces a release's pending deploy; run it again once that run has
-finished. A window remains (the check and the deploy are not atomic): if a
-release run that started after the check has its pending `deploy-prod` replaced
-by the dispatch's, redeploy that release's tag the same way. A **Pages
-rollback** of each production project
-([Roll back or deprecate](#roll-back-or-deprecate)) is never blocked by a
-release run.
+green with nothing deployed. A dispatch has code-side guards besides the
+required reviewer (above), all in `release-check` and failing closed: it refuses
+a prerelease tag (`-rc.1` and the like); a tag that is not among the published
+releases (`gh release list`, drafts and prereleases left out; an API error fails
+the job, it is never read as "no newer release"); and a tag whose version is
+lower than the latest published stable release of the Wrapper (compared part by
+part as numbers, so 1.10.0 is above 1.9.0). To go back to an earlier release,
+use a Pages rollback. `deploy-prod` then refuses, once it has unpacked the tar,
+one whose version is not the tag's: the tar's own files record no version, so it
+holds the tar's file name and the Wrapper's `package.json` at the tag's commit
+to the tag. **The release always wins**: the dispatch refuses while a run of the
+release workflow is requested, queued, pending, waiting for its reviewers, or in
+progress (even a short "nothing to release" run), so it never replaces a
+release's pending deploy; run it again once that run has finished. A window
+remains (the check and the deploy are not atomic): if a release run that started
+after the check has its pending `deploy-prod` replaced by the dispatch's,
+redeploy that release's tag the same way. A **Pages rollback** of each
+production project ([Roll back or deprecate](#roll-back-or-deprecate)) is never
+blocked by a release run.
 
 **A failed production deploy is redeployed by tag, never by re-running the
 release run.** "Re-run failed jobs" re-runs only the failed jobs and those after
@@ -1062,7 +1131,27 @@ to release", so `publish` and every job after it (`production` included) are
 skipped and the run ends green with nothing deployed. Fix the cause (a missing
 `pages-prod` secret, a configuration value, the Pages project), then dispatch
 "Pages production" from `main` with the release's tag, as above.
-<!-- TODO(hosting, #133): deferred to #133 (owner: infrastructure owner). The production projects and hostnames, the secrets of the `pages-prod` and configuration environments, the operator and game origins, the RPC providers, and `tipLagMargin`; shared out of band, never written in this repository. -->
+<!-- TODO(hosting, #133): deferred to #133 (owner: the Pages administrator). The production projects and hostnames, the secrets of the `pages-prod` and configuration environments, the operator and game origins, the RPC providers, and `tipLagMargin`; shared out of band, never written in this repository. -->
+
+**Before the first deploy: each production project's default hostname.** A Pages
+project is reachable at its default `<project>.pages.dev` hostname as well as at
+any custom domain, and the origin is not confidential (ADR-008, amendment note
+of 2026-12-01): the controls are the CSP lists, the origin allowlists, W-37, the
+signing page's origin check, and the backend's checks. For each production Pages
+project, the Pages administrator records, before the first deploy, whether that
+default hostname is acceptable (ADR-009, amendment note of 2026-12-01):
+
+1. With the Cloudflare API,
+   `GET /accounts/<account id>/pages/projects/<project>` and read `subdomain`
+   and `domains`.
+2. `curl -I https://<subdomain>/`: does the default hostname serve the site?
+3. If only a custom domain should serve, disable the default hostname where the
+   account allows it, or put Cloudflare Access in front of it.
+
+No real value is written in the repository, an issue, or a pull request. The
+signing page and the reference game are expected to be served from
+`pages.dev`-style origins on another registrable domain, so for them the default
+hostname is the intended origin.
 
 **After the first deploy** (the real test: zone-wide settings can still answer
 with a 403 or a challenge page), checks 1 to 4 on the Wrapper's and the
@@ -1086,7 +1175,8 @@ own checks, step 5 of
    and `/verify/rounds/<a round id>` on the verifier's: each has exactly one
    `Content-Security-Policy` (the Wrapper's on `/`, the verify page's on
    `/verify/` and everywhere on the verifier's site), plus `Referrer-Policy`,
-   `Permissions-Policy`, `Strict-Transport-Security: max-age=31536000`, and one
+   `X-Content-Type-Options: nosniff`, `Permissions-Policy`,
+   `Strict-Transport-Security: max-age=31536000`, and one
    `Cross-Origin-Opener-Policy` (`same-origin-allow-popups` on the Wrapper's
    `/`, `same-origin` on `/verify/` and everywhere on the verifier's site). Two
    policies mean Pages merged the rules: stop deploying
@@ -1111,7 +1201,7 @@ or to a `pages-stage` secret.
 
 **Rollback:** in the Cloudflare dashboard, the project's Deployments, choose the
 last good production deployment and Rollback; or the Pages API's rollback of a
-deployment, with an API token of the infrastructure owner's (not the CI token's
+deployment, with an API token of the Pages administrator's (not the CI token's
 value, which is never copied out of the environment). Roll back each project
 that needs it; a rollback serves that deployment's own files, worker, and
 configuration at once. The next merge to `main` deploys again, so fix forward
@@ -1128,10 +1218,21 @@ unfinished Pages run
 and cancel each (`gh run cancel <id>`). Each deployment records the commit
 (`--commit-hash`) it came from, and its run logs every digest.
 
-**Rotate the Pages token:** the infrastructure owner creates a replacement with
+**Rotate the Pages token:** the Pages administrator creates a replacement with
 the same scope, writes it into the `pages-stage` environment's
 `CLOUDFLARE_API_TOKEN`, runs the workflow by hand on `main` to prove it, and
 revokes the old token. Record the date (the secret name and date only).
+
+**Rotate the configuration key:** generate a new key (`openssl rand -hex 32`)
+and set it, with one value, in `pages-stage`, `pages-prod-config`, and
+`pages-prod` (`gh secret set PAGES_CONFIG_KEY --env <environment>`), then run
+the staging workflow by hand on `main`. Production needs no run of its own: the
+next release's `prod-check` compares the two production copies' fingerprints and
+stops before publishing when they differ. Do not rotate while a release, a
+redeploy, or a staging run is in progress: a job that encrypts with the old key
+and a job that decrypts with the new one fail the run, by name. Record the date
+(the secret name and date only); never paste a value into an issue, a pull
+request, or a log.
 
 ### Solana entropy sources
 
@@ -1142,13 +1243,13 @@ entropy in the browser;
 source's endpoints in the Pages secrets, the checklist every browser endpoint
 passes first, a browser key's rotation, staging's move to Solana mainnet-beta
 (RFC-007, section 9, step 8, with its canary), and production's first document
-(step 9). For the infrastructure owner, a human maintainer with the
-environment's secrets, and the client kit's engineer, who runs the canary.
-Provider names, endpoint URLs, browser keys, and origins are shared out of band
-and never written in this repository, an issue, a pull request, or a log. Until
-RFC-007's slices 2 and 4 are deployed, a `solana` source fails closed without
-calling any endpoint: the tip check as `unsupported-chain-kind`, the verify
-page's check 6 as "could not be verified".
+(step 9). For the Pages administrator, a human maintainer with the environment's
+secrets, and a maintainer, who runs the canary. Provider names, endpoint URLs,
+browser keys, and the deployment's origins are shared out of band and never
+written in this repository, an issue, a pull request, or a log. Until RFC-007's
+slices 2 and 4 are deployed, a `solana` source fails closed without calling any
+endpoint: the tip check as `unsupported-chain-kind`, the verify page's check 6
+as "could not be verified".
 
 **A Solana source's endpoints.** The source lives in three secrets, of the same
 names in `pages-stage` and in `pages-prod-config` (the setup's step 4, above):
@@ -1169,8 +1270,8 @@ names in `pages-stage` and in `pages-prod-config` (the setup's step 4, above):
 - `PAGES_RPC_ORIGINS` lists exactly the origins of every URL in
   `PAGES_RPC_ENDPOINTS`, of every source, each once: `https://`, the host, and
   the port if the URL names one, never a path (so never a key). While staging
-  lists `anvil` and `solana`, it holds Somnia's origin and the Solana endpoints'
-  origins. Any other list fails the config job
+  lists `anvil` and `solana`, it holds the first source's origin and the Solana
+  endpoints' origins. Any other list fails the config job
   (`PAGES_RPC_ORIGINS: not exactly the origins of PAGES_RPC_ENDPOINTS`).
 - Every endpoint's origin passes the headers step's `origin` pattern (the
   `origin=` line of "Write the Pages headers files" in
@@ -1204,8 +1305,8 @@ Which items:
   endpoint without an Origin allowlist or a cap (P-3's staging exception).
 
 Record the result per provider (its name, the environment, the date, and the
-items passed), never a URL or a key: with the infrastructure owner's provider
-records, and for production in se-backend#375, which holds the providers' check.
+items passed), never a URL or a key: with the Pages administrator's provider
+records, and for production in the backend's tracking issue for the providers.
 
 The calls, by hand, with `curl`, which sends no `Referer` (the kit sends none)
 and follows no redirect. Paste the URL into `read`, which keeps it out of the
@@ -1253,18 +1354,18 @@ rpc getBlock '[<slot>,{"commitment":"finalized","encoding":"json","transactionDe
    It is the browser's own key, not an engine's, restricted by `Origin` to the
    environment's two origins (P-1's refused preflight shows it), never by
    `Referer`, with a rate or spend cap in the provider's settings. **Staging
-   exception** (the human, 2026-11-24): one of staging's two endpoints may be a
-   public, keyless Solana mainnet-beta endpoint with no Origin allowlist and no
-   cap. `Origin` is a quota control, not integrity (the quorum carries that),
-   and staging's volume is low. The risks are accepted: such an endpoint may
-   answer HTTP 429 when it rate-limits, which fails P-2, so at the quorum one
-   refused call fails the tip check and the round is canceled, or check 6 cannot
-   be verified; and its operator may block or change it without notice. During
-   the canary (step 8.5, below), such a failure of a Coin Flip round restarts
-   the count and its 24 hours, like any other, so a rate-limited endpoint can
-   delay production's gate: accepted, with no exception for a 429 (the human,
-   2026-11-25). P-1, P-2 otherwise, P-4, P-6, and P-7 still apply. Production
-   has no such exception.
+   exception** (the human): one of staging's two endpoints may be a public,
+   keyless Solana mainnet-beta endpoint with no Origin allowlist and no cap.
+   `Origin` is a quota control, not integrity (the quorum carries that), and
+   staging's volume is low. The risks are accepted: such an endpoint may answer
+   HTTP 429 when it rate-limits, which fails P-2, so at the quorum one refused
+   call fails the tip check and the round is canceled, or check 6 cannot be
+   verified; and its operator may block or change it without notice. During the
+   canary (step 8.5, below), such a failure of a Coin Flip round restarts the
+   count and its 24 hours, like any other, so a rate-limited endpoint can delay
+   production's gate: accepted, with no exception for a 429 (the human). P-1,
+   P-2 otherwise, P-4, P-6, and P-7 still apply. Production has no such
+   exception.
 4. **P-4. Methods.** `getGenesisHash` answers exactly the genesis hash pinned
    for cluster 101, mainnet-beta (`packages/shell/src/solana-clusters.ts`);
    `getSlot` at `finalized`, a non-negative integer; `getBlock` at a finalized
@@ -1289,14 +1390,14 @@ rpc getBlock '[<slot>,{"commitment":"finalized","encoding":"json","transactionDe
 6. **P-6. Independence.** At least two endpoints for the source (production;
    staging from step 8.4), run by different organizations on separate
    infrastructure, and none of them the provider that environment's own engine
-   reads (the code owner, 2026-11-18). The kit cannot see the engine's provider:
-   confirm it with the backend, for that environment. Staging's pair may differ
-   from production's. Before an environment's engine is switched to another
-   provider by hand, that provider's browser endpoint in that environment is
-   replaced and redeployed first, and the switch waits until every session
-   opened before that redeploy has ended (the Play API's longest session, as in
-   **Rotating a browser key**, step 6, below), or those players relaunch: the
-   Wrapper reads its configuration once, at boot.
+   reads. The kit cannot see the engine's provider: confirm it with the backend,
+   for that environment. Staging's pair may differ from production's. Before an
+   environment's engine is switched to another provider by hand, that provider's
+   browser endpoint in that environment is replaced and redeployed first, and
+   the switch waits until every session opened before that redeploy has ended
+   (the Play API's longest session, as in **Rotating a browser key**, step 6,
+   below), or those players relaunch: the Wrapper reads its configuration once,
+   at boot.
 7. **P-7. The policies.** Each endpoint's origin is in `PAGES_RPC_ORIGINS` and
    passes the headers step's pattern (above; the config job refuses it
    otherwise). After the deploy, each site's `Content-Security-Policy` lists it
@@ -1322,7 +1423,7 @@ such session has ended:
    rollback and newer-secret checks of `earlierPins` (above).
 4. Redeploy: on staging, the Pages workflow on `main` (**Redeploy**, above); in
    production, "Pages production" from `main` with the live release's tag
-   (**Redeploy, roll back, or roll forward by tag**, above).
+   (**Redeploy or roll forward by tag**, above).
 5. Check both sites' `<site>/environment-config.json`: `rpcEndpoints` holds the
    new URL (never copy it anywhere). Then a config round from a fresh launch
    passes the start.
@@ -1339,27 +1440,27 @@ endpoints their Solana config rounds fail the tip check (`too-few-answered`,
 with the required cancel once `T_0` is settled) until the player relaunches.
 
 **Staging's move to Solana mainnet-beta** (RFC-007, section 9, step 8; decided,
-Q11 and Q16). Staging's one engine moves from Somnia's public testnet to Solana
+Q11 and Q16). Staging's one engine moves from its current chain to Solana
 mainnet-beta (cluster 101), the same chain as production. Its `solana` source is
 kind `solana`, `entropyChainId` 101, and `tipLagMargin` 64 slots (provisional,
-Q1, until the backend's measurement, se-backend#471), with staging browser
-endpoints on two independent providers that staging's own engine does not read,
-Origin-locked to staging's Wrapper and verifier origins (or, for one of them, a
-public keyless endpoint under P-3's staging exception). The five steps run in
-this order, each once the one before is done. Unlike **Switching staging's
-entropy chain** (above), the new source goes in **before** the backend's switch,
-beside the old one, so no round is refused for an unknown source in a session
-opened after step 2.4. A session opened before it keeps the old configuration
-(the Wrapper reads it once, at boot), so a `solana` round in that session has an
-unknown source and fails verification: step 3's switch waits until every such
-session has ended (the Play API's longest session after step 2.4's deploy, as in
-**Rotating a browser key**, step 6), or those players relaunch.
+Q1, until the backend's measurement), with staging browser endpoints on two
+independent providers that staging's own engine does not read, Origin-locked to
+staging's Wrapper and verifier origins (or, for one of them, a public keyless
+endpoint under P-3's staging exception). The five steps run in this order, each
+once the one before is done. Unlike **Switching staging's entropy chain**
+(above), the new source goes in **before** the backend's switch, beside the old
+one, so no round is refused for an unknown source in a session opened after step
+2.4. A session opened before it keeps the old configuration (the Wrapper reads
+it once, at boot), so a `solana` round in that session has an unknown source and
+fails verification: step 3's switch waits until every such session has ended
+(the Play API's longest session after step 2.4's deploy, as in **Rotating a
+browser key**, step 6), or those players relaunch.
 <!-- TODO(hosting, RFC-007 Q11): staging's two Solana endpoints (on two independent providers staging's engine does not read; staging browser keys Origin-locked to staging's origins, or for one of them a public keyless endpoint under P-3's staging exception), shared out of band; then step 8.2's change. -->
 
 1. **The kit's Solana reader is on staging.** RFC-007's slices 1 to 7 are merged
    to `main`, and the Pages run of the last of those merges ended green (its
    `deploy-stage` ran).
-2. **Add the `solana` source beside `anvil`** (the infrastructure owner, or a
+2. **Add the `solana` source beside `anvil`** (the Pages administrator, or a
    human maintainer with `pages-stage`'s secrets):
    1. Run the checklist for both endpoints (staging's items, above).
    2. Agree who sets the secrets, and hold every merge to `main` until step 2.4
@@ -1376,8 +1477,8 @@ session has ended (the Play API's longest session after step 2.4's deploy, as in
 
         ```text
         "entropyChainKind": { "anvil": "evm", "solana": "solana" }
-        "entropyChainId":   { "anvil": 50312, "solana": 101 }
-        "tipLagMargin":     { "anvil": 100,   "solana": 64 }
+        "entropyChainId":   { "anvil": <chain id>, "solana": 101 }
+        "tipLagMargin":     { "anvil": <blocks>, "solana": 64 }
         "minRpcQuorum":     1
         ```
 
@@ -1402,11 +1503,11 @@ session has ended (the Play API's longest session after step 2.4's deploy, as in
    lacks the source, `not-https-origin`, or the `PAGES_RPC_ORIGINS` mismatch)
    and deploys nothing: fix the secret, then redeploy `main`.
 
-3. **The backend's switch and drain** (se-backend#548, planned for 2026-11-30 to
-   2026-12-03): the backend's fix, the drain of staging's rounds in flight, then
-   the engine's switch to mainnet-beta. The kit does nothing here; wait for the
-   backend's word that all three are done. From the switch on, staging's config
-   rounds name `solana`, still at `minRpcQuorum` 1 under the degraded indicator.
+3. **The backend's switch and drain**: the backend's fix, the drain of staging's
+   rounds in flight, then the engine's switch to mainnet-beta. The kit does
+   nothing here; wait for the backend's word that all three are done. From the
+   switch on, staging's config rounds name `solana`, still at `minRpcQuorum` 1
+   under the degraded indicator.
 4. **Drop `anvil` and raise `minRpcQuorum` to 2** (Q16): one configuration
    change, then a new deploy run.
    1. Hold every merge to `main`, as in step 2.2.
@@ -1425,17 +1526,17 @@ session has ended (the Play API's longest session after step 2.4's deploy, as in
 
       - `PAGES_RPC_ENDPOINTS`: the `anvil` list removed;
       - `PAGES_RPC_ORIGINS`: rebuilt from the URLs left in
-        `PAGES_RPC_ENDPOINTS`, each origin once, never by deleting Somnia's
-        origin alone: a Solana endpoint may share it, and the config job refuses
-        a list that is not exactly those origins.
+        `PAGES_RPC_ENDPOINTS`, each origin once, never by deleting the old
+        source's origin alone: a Solana endpoint may share it, and the config
+        job refuses a list that is not exactly those origins.
    3. Redeploy `main` (**Redeploy**, above): a new run, never "Re-run" of a
       failed one, which keeps that run's commit.
    4. Check both sites' `<site>/environment-config.json`: only `solana` in the
       three maps and in `rpcEndpoints`, `minRpcQuorum` 2, and `environment`
-      `preview`. Somnia's origin is gone from `connect-src` unless a Solana
-      endpoint uses it. Then a new session from a fresh launch shows no "chain
-      check not independent (development)" indicator, and a Coin Flip round
-      passes the start.
+      `preview`. The old source's origin is gone from `connect-src` unless a
+      Solana endpoint uses it. Then a new session from a fresh launch shows no
+      "chain check not independent (development)" indicator, and a Coin Flip
+      round passes the start.
 
    **Expected, not an alarm** (accepted for staging, Q16): a staging round
    played before the switch, on `anvil`, now shows as not matching on staging's
@@ -1444,9 +1545,8 @@ session has ended (the Play API's longest session after step 2.4's deploy, as in
    steps 3 and 4 still verify. A session opened before this redeploy keeps
    `minRpcQuorum` 1, `anvil`, and the degraded indicator until it ends.
 
-5. **The canary** (the gate before production; decided by the code owner,
-   2026-11-19, and refined on 2026-11-20). The client kit's engineer runs it
-   after step 4, on staging at `minRpcQuorum` 2:
+5. **The canary** (the gate before production; decided in review). A maintainer
+   runs it after step 4, on staging at `minRpcQuorum` 2:
    - **Open the canary's tracking issue first**: a new public issue in this
      repository, which holds the canary's whole record (below). It does not
      exist before this step; whoever runs the canary opens it.
@@ -1486,14 +1586,15 @@ session has ended (the Play API's longest session after step 2.4's deploy, as in
      from se-client-kit#235, and report it to the code owner: production's first
      document waits for it (step 9, below).
 
-**Production's first document** (RFC-007, section 9, step 9; decided by the code
-owner, 2026-11-18). Production's `pages-prod-config` gets no chain value, and
-the publish path (se-client-kit#154, `RELEASE_PUBLISH_ENABLED`, Bootstrap
-step 8) stays off, until **all** of these hold:
+**Production's first document** (RFC-007, section 9, step 9; decided in review).
+Production's `pages-prod-config` gets no chain value, and the publish path
+(se-client-kit#154, `RELEASE_PUBLISH_ENABLED`, Bootstrap step 8) stays off,
+until **all** of these hold:
 
 1. RFC-007's slice 1 is merged;
 2. both production browser providers pass P-1 to P-6, with production's browser
-   keys, from production's Wrapper and verifier origins (se-backend#375);
+   keys, from production's Wrapper and verifier origins (tracked by the
+   backend);
 3. step 8's canary has passed.
 
 There is no interim document before it: no `evm` source, and no `anvil`. The
@@ -1502,7 +1603,7 @@ first release deploys production in the same run, and its `prod-check` reads
 are. A production config round passes the tip check only on a release that
 carries the Solana tip check (slices 2 and 3), and the verify page reads its
 check 6 only from slice 4: both are on `main` before step 8 starts. The values,
-set by the infrastructure owner (#133)
+set by the Pages administrator (#133)
 (`gh secret set <name> --env pages-prod-config`):
 
 - `PAGES_CHAIN_PINS`: `environment` `production`, production's `runtimeSigner`
@@ -1516,7 +1617,7 @@ set by the infrastructure owner (#133)
   ```
 
   `tipLagMargin` is 64 slots, provisional (Q1), or the backend's measurement on
-  the contracted providers if it has landed (se-backend#471);
+  the backend's measurement on production's providers if it has landed;
 
 - `PAGES_RPC_ENDPOINTS`: `{"solana":[…]}`, two endpoints on two independent
   providers production's engine does not read (P-6), with production's browser
@@ -1535,7 +1636,7 @@ against the values above; then play one round from a test launch
 ([Verify before and after](#verify-before-and-after), step 5): it passes the
 start with no degraded indicator. Once production runs on Solana, RFC-007 is
 archived.
-<!-- TODO(hosting, se-backend#375): production's two Solana browser providers (the second still to be chosen), their browser keys, and P-1 to P-6 from production's origins; shared out of band, never written in this repository. -->
+<!-- TODO(hosting): production's two Solana browser providers (the second still to be chosen), their browser keys, and P-1 to P-6 from production's origins; shared out of band, never written in this repository. -->
 
 #### Turning on the wallet delegation
 
@@ -1550,26 +1651,26 @@ production plays exactly as before until a release vendors an `approved` notice,
 whatever its secrets say.
 
 **Staging, with the pull request that builds it (#220).** For a human maintainer
-with the `pages-stage` secrets, or the infrastructure owner. Staging needs only
-two secrets, both in `pages-stage`: `PAGES_SIGNER_ORIGIN` and
-`PAGES_ACCEPT_PENDING_NOTICES`. Its project name is not a secret: `pages.yml`
-names `se-signer-stage` itself (`SIGNER_PROJECT`), as it names staging's other
-projects. The secrets are set **before the merge**: the Pages workflow before
-#220 does not pass them to any job, so setting them early changes nothing, and
-the push that merges #220 deploys the signing page at once.
+with the `pages-stage` secrets, or the Pages administrator. Staging needs only
+three secrets, all in `pages-stage`: `PAGES_SIGNER_ORIGIN`,
+`PAGES_ACCEPT_PENDING_NOTICES`, and `PAGES_SIGNER_PROJECT` (the signing page's
+Pages project name; `pages.yml` reads it from a secret, as it reads the names of
+staging's other projects. The secrets are set **before the merge**: the Pages
+workflow before #220 does not pass them to any job, so setting them early
+changes nothing, and the push that merges #220 deploys the signing page at once.
 
 1. Ask the backend team to confirm that staging's backend accepts
    `keyDelegation` on a start and accepts pending notices (its own setting); if
    it accepts no pending notice, leave `PAGES_ACCEPT_PENDING_NOTICES` unset:
    staging then offers nothing until an `approved` notice is vendored.
-2. The infrastructure owner creates the Pages project `se-signer-stage` (Direct
+2. The Pages administrator creates the signing page's Pages project (Direct
    Upload, production branch `main`, no custom domain, no environment variable)
-   in the same account, and notes its `pages.dev` origin.
+   in the same account, and notes its Pages origin.
 3. When the pull request is approved by every gate and ready to merge, set
-   `PAGES_SIGNER_ORIGIN` (that origin) and `PAGES_ACCEPT_PENDING_NOTICES`
-   (`true`) in `pages-stage`
+   `PAGES_SIGNER_ORIGIN` (that origin), `PAGES_ACCEPT_PENDING_NOTICES` (`true`),
+   and `PAGES_SIGNER_PROJECT` (the project's name) in `pages-stage`
    (`gh secret set PAGES_SIGNER_ORIGIN --env pages-stage`, and the same for the
-   other). Never paste a value into an issue, a pull request, or a log.
+   others). Never paste a value into an issue, a pull request, or a log.
 4. Merge. Its push to `main` runs the Pages workflow: `config-stage` builds the
    three documents from one input, and `deploy-stage` deploys the four sites.
 5. Verify: the Wrapper's `<site>/environment-config.json` has
@@ -1615,9 +1716,9 @@ production signer secret:
 2. **The backend is ready.** The backend team confirms that production's first
    backend release is live and accepts `keyDelegation` on a start.
 
-After both, the infrastructure owner creates the production project as in step
-2, then sets production's two secrets: `PAGES_SIGNER_PROJECT` (its name) in
-`pages-prod` and `PAGES_SIGNER_ORIGIN` (its `pages.dev` origin) in
+After both, the Pages administrator creates the production project as in step 2,
+then sets production's two secrets: `PAGES_SIGNER_PROJECT` (its name) in
+`pages-prod` and `PAGES_SIGNER_ORIGIN` (its Pages origin) in
 `pages-prod-config`. Production reads its project name from a secret, as it does
 its other two. Never set `PAGES_ACCEPT_PENDING_NOTICES` there: the configuration
 job refuses `true` in production mode, even without `PAGES_SIGNER_ORIGIN`, and
@@ -1643,13 +1744,14 @@ backend team first.
 
 - **A bad Wrapper deploy:** roll the Pages projects back to the previous
   deployment ([Deploy to Cloudflare Pages](#deploy-to-cloudflare-pages),
-  Rollback), or, for production, redeploy an earlier release by its tag (the
-  "Pages production" workflow, dispatched from `main`, which a running release
-  run blocks; a Pages rollback is never blocked). Check that the dispatch's
-  `deploy-prod` ran: a dispatch from another branch ends green with nothing
-  deployed. Then fix forward here: a changeset, a patch release, and a new
-  digest. Nothing in this repository is rolled back; a released artifact is
-  never rebuilt in place.
+  Rollback), which serves each project's last good deployment (a dispatch of the
+  "Pages production" workflow only redeploys a published release or moves
+  forward to a newer one: it refuses a prerelease, a tag that is not a published
+  release, and one older than the latest published release; a Pages rollback is
+  never blocked). Check that a dispatch's `deploy-prod` ran: a dispatch from
+  another branch ends green with nothing deployed. Then fix forward here: a
+  changeset, a patch release, and a new digest. Nothing in this repository is
+  rolled back; a released artifact is never rebuilt in place.
 - **A bad npm version:** do not unpublish a version others may depend on. An org
   owner, signed in to npm with two-factor (never from CI, never with a token in
   a file), runs
@@ -1828,6 +1930,23 @@ token:
 - **A redeploy by tag says "A release run is ...".** The release always wins:
   wait for that run to finish, then dispatch again. To restore production at
   once, use a Pages rollback, which is never blocked.
+- **A dispatch of "Pages production" says "A dispatch deploys a stable release
+  only", "is not a published release", or "is older than the latest published
+  release".** The guards of `release-check` (Deploy to Cloudflare Pages,
+  Production): deploy a stable, published tag at or above the latest published
+  release; to go back to an earlier release, use a Pages rollback. A GitHub API
+  error in that step fails it too: dispatch again.
+- **"The release's version is not the tag's".** `deploy-prod` unpacked a tar
+  whose file name, or whose Wrapper `package.json` at the tag's commit, names
+  another version than the tag: do not deploy around it (Escalation).
+- **"The configuration environment has no PAGES_CONFIG_KEY", "...is not 64
+  lowercase hexadecimal characters", "PAGES_CONFIG_KEY is not the
+  pages-prod-config environment's", or "does not decrypt with
+  PAGES_CONFIG_KEY".** The key is missing, is not the output of
+  `openssl rand -hex 32`, or not the same value in the two environments (or, on
+  staging, changed between two jobs of a run): set it again in each (Deploy to
+  Cloudflare Pages, Rotate the configuration key), never pasting a value
+  anywhere.
 - **"the Wrapper output has no index.html, so it is not a release build"** (or
   `verify/index.html`; `check:size-budget`, the dry run, or the `build` job).
   `apps/wrapper/dist/` exists but is empty or lacks a page (the Wrapper's, or
@@ -1882,8 +2001,8 @@ token:
   never share a capture that shows a URL. Run the provider checklist again on
   the endpoint at fault ([Solana entropy sources](#solana-entropy-sources)). A
   provider that keeps lagging goes to the backend, whose measurement sets the
-  margin (se-backend#471). During the canary, record the cause in its tracking
-  issue before the count restarts.
+  margin. During the canary, record the cause in its tracking issue before the
+  count restarts.
 - **A Solana round's check 6 is not matching** on the verify page ("could not be
   verified", or V-7's "this round could not be verified against the chain").
   Before RFC-007's slice 4 is deployed, every `solana` round's check 6 is "could
@@ -1905,34 +2024,44 @@ token:
   are in
   [The contracts drift job](../specs/client-kit/the-contracts-drift-job.md#what-it-compares).
   When the summary says its list is incomplete, the run log lists every finding.
-  A changed document: run the contract sync, unless the kit synced first and the
-  environment has not deployed that change yet (the lock's `sourceCommit` is
-  newer than what the environment runs; ask the backend). A file not vendored:
-  for a new vector or kernel set the kit needs, run the contract sync. A new
-  version of a contract (a new name, such as a second Snapshot schema version)
-  is not ordinary drift: moving to it is a decision of its own, taken first
-  ([the spec](../specs/client-kit/the-contracts-drift-job.md#errors-and-edge-cases));
-  then sync only the documents the kit needs. A file not served: the same as a
-  changed document, or a file the backend removed, which needs a word with the
-  backend maintainers before any sync. A changed vector fails the run: a vector
-  is append-only, so ask the backend maintainers which side is wrong before
-  syncing; after the first release the kit never edits a vector it released.
+  The job cannot tell an additive change from a breaking one by a hash; the
+  finding says what it can.
+  - `drift-document` (a warning): a document changed within its version. Run the
+    contract sync, unless the kit synced first and the environment has not
+    deployed that change yet (the lock's `sourceCommit` is newer than what the
+    environment runs; ask the backend). Read the diff of the synced document: it
+    should be additive.
+  - `not-vendored` (a warning): a new vector or kernel set, or a contract the
+    kit does not use (the PlayerStart vectors, for now). Sync what the kit
+    needs.
+  - `drift-vector` (the run fails): a vector is append-only, so ask the backend
+    maintainers which side is wrong before syncing; after the first release the
+    kit never edits a vector it released.
+  - `missing` (the run fails): the kit synced a file the environment has not
+    deployed yet (it clears on the deployment), or the backend removed a file or
+    retired its version, which needs a word with the backend maintainers before
+    any sync.
+  - `new-version` (the run fails): a breaking change at a new location. Moving
+    to it is a decision of its own, taken first
+    ([the spec](../specs/client-kit/the-contracts-drift-job.md#errors-and-edge-cases));
+    then sync only the documents the kit needs. The old version keeps serving
+    through its deprecation window.
 - **The drift job could not check an environment.** The summary names the
   environment and the status code or kind of error, never the origin. A timeout,
   a 5xx, or a network error that persists across runs: tell the backend
-  maintainers. A 4xx or a manifest it cannot read: the location or the
-  manifest's format changed (check the backend's handover, and update the job's
-  reader for a new `manifestVersion`). A wrong origin: fix the secret in the
-  `contracts-drift` environment.
+  maintainers. A 404 or a manifest it cannot read: the location or the
+  manifest's format changed, or the edge does not forward `/swagger` for that
+  environment yet (check the backend's handover, and update the job's reader for
+  a new `manifestVersion`). An origin it refuses: fix the repository secret.
 
 ## Escalation
 
 A compromised publishing credential, a published version that contains a secret
 or malicious code, a bundle that does not match its manifest, or a leaked file
 in this public repository is a **security incident**: tell the two org owners
-and the infrastructure owner at once; deprecate the affected versions; revoke
-and rotate the credential (for the Pages token: revoke it in Cloudflare and
-replace the `pages-stage` environment secret); roll the Pages projects back to a
+and the Pages administrator at once; deprecate the affected versions; revoke and
+rotate the credential (for the Pages token: revoke it in Cloudflare and replace
+the `pages-stage` environment secret); roll the Pages projects back to a
 known-good deployment; and consider anything that was committed as published (it
 cannot be taken back once cloned). An outside finding is reported through
 `SECURITY.md`.

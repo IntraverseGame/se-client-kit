@@ -2,12 +2,11 @@
 // (specs/client-kit.md, How the Wrapper reaches the SuperEngine origin): a
 // strict `Content-Security-Policy` (no `unsafe-inline`, no `unsafe-eval`,
 // `connect-src` limited to the SE origin and the configured RPCs, `frame-src`
-// the game origins), `Referrer-Policy: no-referrer`, a `Permissions-Policy`,
-// and `Strict-Transport-Security`. The Wrapper's rule (`/*`) sends
-// `Cross-Origin-Opener-Policy: same-origin-allow-popups` (it keeps the signing
-// window it opens) and the verify page's (`/verify/*`) `same-origin`; the
-// signing page's rule (`/signer/*`) is its own (specs/signing-page.md, SP-13)
-// and holds none: the build refuses any other opener policy.
+// the game origins), `Referrer-Policy: no-referrer`, `X-Content-Type-Options:
+// nosniff`, a `Permissions-Policy`, and `Strict-Transport-Security`. The
+// Wrapper's rule (`/*`) sends `Cross-Origin-Opener-Policy:
+// same-origin-allow-popups` and the verify page's (`/verify/*`) `same-origin`;
+// the signing page's (`/signer/*`, SP-13) holds none: no other policy builds.
 //
 // The build is the same for every environment, so the origins that differ per
 // environment are placeholders in the headers file; `contentSecurityPolicyFor`
@@ -106,6 +105,7 @@ export const wrapperHeaders = (): Readonly<Record<string, string>> =>
   Object.freeze({
     "Content-Security-Policy": CONTENT_SECURITY_POLICY_TEMPLATE,
     "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
     "Permissions-Policy": PERMISSIONS_POLICY,
     "Strict-Transport-Security": STRICT_TRANSPORT_SECURITY,
     "Cross-Origin-Opener-Policy": WRAPPER_OPENER_POLICY,

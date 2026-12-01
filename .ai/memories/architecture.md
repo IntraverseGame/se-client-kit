@@ -1,6 +1,6 @@
 ---
 description: Package boundaries, key custody, how contracts and vectors flow, and decisions an agent must not "fix". Read before changing structure or adding packages.
-last-verified: 2026-11-21 (#220 S6b: the signing-page import-direction lint enforced, apps/signing-page built; the shell's one binding from `contracts`' runtime entry, `keyDelegationNotices`, enforced by name; the production signer project named only by its secret; earlier: 2026-11-20 (#220: RFC-006 accepted and archived, ADR-012 accepted; the wallet delegation specified for S2 and S4 to S7: `signing-page` app, `shell` on `contracts`' runtime entry for the notices; earlier the same day: 2026-11-20 (RFC-007 slice 4: the verify page's Solana check 6 and its base58 decoder in `apps/verify`; slices 2 and 3: the Solana tip check, `tip-check-evm.ts` and `tip-check-solana.ts`, `RpcCall` with the Solana calls, the record a union on `kind`; RFC-007 slice 1: `entropyChainKind` per source in both validators and the Pages tool, `SourceConfig` a union on `kind`, the genesis tables in `packages/shell/src/solana-clusters.ts` and `apps/verify/src/solana-clusters.ts`, `production-cluster` in both validators, a `solana` source failing closed as `unsupported-chain-kind` until slices 2 and 4; earlier: 2026-11-18, RFC-007 drafted, #235: both chain reads are EVM-only today, and Solana entropy is proposed with an explicit `entropyChainKind`, genesis hashes pinned in code, and a base58 decoder in `apps/verify`; earlier: 2026-11-17, RFC-006 slice S3: `signing`'s `KeyDelegation` typed data, digest from `noticeHash`, `sessionIdBytes32`, the wallet signature's normalization in `recoverKeyDelegation` only, `sameHex`; earlier the same day: RFC-006 and ADR-012, proposed and not built: the wallet-delegated action key, the `signing-page` app on another registrable domain, `shell` taking `contracts`' runtime entry from S5, the delegation check beside the tip check under W-26's `T_0` rule, and the dependency direction updated to match `AGENTS.md`; earlier: contracts synced from se-backend `main`: the verify API's `book.table` (`BookTableRow`), validated by `verify-book.ts` and not kept; the kernel set `book-table-commitment` vendored, test-only and replayed by no test; check 8's reason no longer says the API lacks the table; earlier: 2026-11-13, RFC-005 built on its recommendations, pending the human: the shell's `inset` capability and `layout` message (`controller-layout.ts`, `controller-mount.ts`), autoplay's run in the shell (`autoplay-run.ts`, `autoplay-bet.ts`, `autoplay-types.ts`, `session-mount.ts`), `RoundState.failure`; the Wrapper's bar version 2 (`bar-chrome.ts`, `bar-menu.ts`, `bar-slots.ts`, `bar-state.ts`, `bet-stepper.ts`, `start-control.ts`, `round-controls.ts`, `fairness.ts`, `fairness-view.ts`, `popover.ts`, `stage-layout.ts`, `app-extras.ts`, `autoplay-config.ts`); earlier: 2026-11-10, ADR-011: a framed Wrapper whose `location.ancestorOrigins` proves a single listed parent opens with no `hello`, still required where the list is missing; earlier: 2026-11-09, the Snapshot schema's `cashOutValue` and its vectors synced from se-backend `c4a4801`, the Wrapper's rendering of it now live; earlier: 2026-11-03, `earlierPins`, V-3b: the verifier's document may list earlier registry and signer pairs, only check 3 reads them, the Wrapper refuses the field; earlier: verify API document at se-backend 98af0475: `game.terms` is absent exactly when the body has `book`; V-18 refuses both and neither; earlier: 2026-10-30, cashOutValue on active steps rounds, typed and shown on the bar's cash-out control before its schema is vendored; RFC-004 built: the single screen W-57/W-58 in the Wrapper, `stage-plan.ts`, `stage-view.ts`, `bar-view.ts`, `focus-rules.ts`, `resize` as `H_min`; earlier: RFC-004's shell part, W-38's hold, the session's `givenToGame` at `show` and `mountGame`, and `RoundState.pending`, the flow's `pending()`; earlier: RFC-004 folded into the specs; earlier: 2026-10-29, kernel sets of se-backend bc4f4adf, #156: check 5 replays `round-secret-hash`; earlier: #156 verify book rounds: a body with `book` is a book round, `verify-book.ts`, `book-checks.ts`, `book-fairness.ts`, `round-report.ts`, the `not-applicable` check status and V-8's `book-draw` reason; #146 book contract re-vendor: the Snapshot schema and vectors at se-backend `dee6000`, the book status rule now the validator's, the shell's interim `book-status.ts` removed; #146 book playback pull request: the session's `SessionRound` (a `RoundFlow` or a `BookRound`), the W-53 guard and `session-changed`, the bridge's `playback` copy and `onCopy`; #136: the verify API is read same-origin only, verify-page.md D-10; 2026-10-27, #3: CODEOWNERS active, the npm org claimed; open-marker deferrals: production hosting is #133; #133: `apps/pages-proxy`, the Pages API proxy, outside the dependency graph; 2026-10-20: verify API document pull request: the verify API document vendored into `contracts`, `apps/verify` reads its `RoundVerification`; verify page states pull request: `apps/verify`'s states, view, checks 1 to 4 and 6, configuration read, and the verify API read; operator launch contract pull request, #42: the shell's operator channel and `serialized-origin.ts`, the Wrapper's operator gate, dispatch, and links; verify kernel pull request: `apps/verify` with the kernel derivations of checks 5 and 7, `signing`'s raw `keccak256`; start resend pull request: `startMayBeStored`, W-22's one resend of a start whose round may exist; Play API document: a start, move, or cash-out may be stored after a lost response, `UNAVAILABLE`, or `INTERNAL`; Play API document: a cancel that loses to the round's closure, `bet.balance` read apart from the round; re-read after a drop pull request: `snapshot-reread.ts`, W-35's re-read schedule; Snapshot last-round read pull request: the next bet beside an ended round, no new-round step, `ended` a defensive fallback, the interim `version` limit; fairness kernel vectors pull request: `kernelVectors.v1` in `contracts`, three file groups recorded under their set ids; Snapshot payout contract sync: `payout`, `Amount1` not exported; backend docs: the verify edge rules, the capability carrier; RFC-001 decisions: the operator-embedding spec, ADR-006, ADR-007; shell cancel fold-in pull request: the session read side (`session-reads.ts`), `RoundState.cancel`, `checkAgain`, the Wrapper's cancel-aware polling and views; Wrapper session pull request: `takeLaunchCode`, `openPlaySession` and its use cases, the token keeper, `isRoundOver`, the game frame's mount; reference game pull request: the type-only `controller` subpath of `shell`, its lint and build-output checks, the Coin Flip game; shell round flows pull request: start, move, cash-out, the required cancel, W-19 resync, the re-issue state, the Snapshot reader; Wrapper configuration and rendering pull request: the Wrapper's modules; shell controller bridge pull request: the `se.controller/1` bridge, its allow-list; play-client cancel pull request: `cancelRound`, never repeated; shell entropy chain id pull request: a pinned chain per entropy source; play-client operations pull request: the operations, the token seal)))
+last-verified: 2026-11-30 (the verify page's book payout and won or lost label in check 8, #291, OQ-B12; the verify page's check 10, items 1 to 9 (`signed-closing.ts`: item 8 checks the closing-rules sentence the vendored document carries and no more, #292); architecture, package map, and contracts sections reviewed against the code)
 ---
 
 # Architecture (agent context)
@@ -91,12 +91,12 @@ structure below.
   `capabilities` is a closed list (today `inset`; an unknown one fails the
   `hello`), and `layout` goes only to a game that declared `inset`, first
   right after its `hello` (after the `snapshot` due), then on a change
-  (`controller-layout.ts`, RFC-005); the value is the Wrapper's own, derived,
-  never a game's. **Autoplay's run lives in the shell** (RFC-005 Q10's
-  recommendation; `autoplay-run.ts` over the session's own start use case,
-  wired in `session-play.ts`, which taps every answer for it): the Wrapper
-  only begins it, shows `onAutoplay`, and reports the stops the page sees
-  (`player`, `hidden`); do not move a stop rule into the Wrapper. The run
+  (`controller-layout.ts`, RFC-005, ADR-014); the value is the Wrapper's own,
+  derived, never a game's. **Autoplay's run lives in the shell** (RFC-005 Q10,
+  decided 2026-11-30; `autoplay-run.ts` over the session's own start use
+  case, wired in `session-play.ts`, which taps every answer for it): the
+  Wrapper only begins it, shows `onAutoplay`, and reports the stops the page
+  sees (`player`, `hidden`); do not move a stop rule into the Wrapper. The run
   waits only on the round its start's own answer names and arms one timer
   per result; its answers reach the UI marked `autoplay` (`ChangeSource`),
   which the Wrapper shows with cause `poll`. The reference game declares
@@ -195,7 +195,13 @@ structure below.
   until the next start (726f0a2), so the Wrapper offers the next bet (bet
   selector and start, from that Snapshot's `bet`) beside a round's result, with
   no separate "new round" step; the ended round's id and verify link go once
-  the round the player started from them shows (W-31, W-40). A
+  the round the player started from them shows (W-31, W-40). An earlier
+  session's round after a relaunch (OQ-9, #247, decided 2026-11-30): the
+  session-ended cover (`session-lapsed`, only for a session that was open) says a round in play still ends by its rules and its
+  result reaches the balance, naming none (W-40a); the Play API will later
+  answer for it (latest round, while not final and 24 hours after it ends),
+  which waits for a backend contract change; `localStorage` was rejected, and
+  OQ-1, W-11, and W-12 stand. A
   response can arrive carrying a lower `version` than the one last shown (a
   stale or overlapping one; the preview run on a real stack saw the counter
   never go down among responses that did not overlap); the Wrapper drops it
@@ -323,6 +329,16 @@ structure below.
   `unsafe-eval`) or make an unknown keyword pass. It is strict as the schema is
   (closed objects); tolerance (W-29) applies only within what the schema
   allows (decided 2026-10-16), so a new Snapshot field needs a kit sync.
+- **The free-bet grants are untrusted too** (W-74, 2026-11-30): `play-client`'s
+  `listGrants` returns the body as `unknown`, and the shell's `grant-list.ts`
+  is the only code that types it (the document's fields exactly, a bad one
+  refuses the whole list, `normalized` dropped so no stake is a `number`).
+  `PlaySession.grants()` answers `[]`, never an error, for any failed read; the
+  Wrapper holds the grants and the "Free bet" switch in memory
+  (`free-bets.ts`), reads them at connect, once after each round, and after a
+  refused free-bet start (never on a poll), and starts with the grant's own
+  stake and `grantId`. Autoplay stays balance-paid: the switch on disables its
+  segment. Do not move the grant read into the UI or poll it.
 - **Signing mirrors the backend's decisions:** a hand-written, fixed-type
   EIP-712 encoder, 65-byte `r ‖ s ‖ v` signatures with `v` in `{27, 28}` and low
   `s`, deterministic (RFC 6979), the zero address rejected on recovery. It is
@@ -356,11 +372,13 @@ structure below.
 - CI recomputes the hashes offline and fails on a mismatch. It holds no
   credential for any private repository. Drift is detected from the backend
   side, which reads this repository's public lock file, and by the person who
-  runs the sync. The scheduled `contracts-drift` job, which compares the lock
-  with the manifest each environment serves, is specified
-  ([the spec](../../specs/client-kit/the-contracts-drift-job.md)) and not built
-  yet (#138); it never covers the signing vectors, which stay a by-hand check at
-  the sync.
+  runs the sync. The scheduled `contracts-drift` job compares the lock's SHA-256
+  per file with the manifest each environment serves at `/swagger/` (by name:
+  a changed document warns; a changed vector, a pinned name gone, a new version
+  of a pinned contract, or an environment it could not check fails; an unset
+  origin secret is skipped), sends no credential, and never rewrites the lock
+  ([the spec](../../specs/client-kit/the-contracts-drift-job.md)); it never
+  covers the signing vectors, which stay a by-hand check at the sync.
 - Vectors are **append-only**: a released version's vector files are never
   edited; new cases are new files or a new version. A vendored vector file
   records the commit it came from.
@@ -380,8 +398,7 @@ structure below.
   resolving, and canceled. The Wrapper shows it (W-31, `shownPayout` in
   `round-amounts.ts`, with `formatMultiplier`): "Payout" with its `formatted` on `won`, and on `lost` only
   when `value` > 0 as a `bigint`; absent shows nothing; never computed (W-34).
-  `cashOutValue` (the Snapshot schema's field, synced from se-backend `c4a4801`
-  with its vectors) is the same kind of field on an `active` steps round after its first step:
+  `cashOutValue` (the Snapshot schema's field, synced with its vectors) is the same kind of field on an `active` steps round after its first step:
   `narrowing.ts` types it `cashOutValue?: Amount` on `active` and `?: never` on
   every other status and on the `playback` presentation, the
   bar's cash-out control shows its `formatted` beside "Cash out" in place of
@@ -396,10 +413,25 @@ structure below.
   `entropyVectors.solana`; their consumers are the verify page's unit tests
   (`chain-read-solana-vectors.test.ts`) and the e2e fake Solana RPC. The two
   Solana Snapshot vectors are `valid/coinflip-won-solana*`.
+- The five recorded verify bodies `verify/v1/<case>` (`steps-cancel`,
+  `steps-cash-out`, `steps-expired`, `steps-full-depth-win`, `steps-loss`; one
+  group each, locked under `verify/v1/<case>`, vendored with the
+  verify document's one closing-rules sentence and `closeAuthorization`) are test data under
+  `vectors/verify/v1/`, on the test-only entry as `verifyBodies.v1`; only the
+  verify page's tests read them (`recorded-steps-bodies.test.ts`, the reader;
+  `recorded-steps-check10.test.ts`, check 10 over each through the page's own
+  check functions, with checks 2 and 6 as stand-ins in the verdict). They
+  come from a local test stack, so their `randomness_target` and
+  `onchain_record` checks cannot be reproduced against a cluster: use a body
+  only where a check's inputs are in it (so no e2e row serves one). Check 3
+  matches under the body's own registry pair, never the page's.
+  `recorded-steps-payout.test.ts` runs each body to "matches" (#290, checks 2
+  and 6 stood in), and `steps-payout` is replayed whole by
+  `steps-payout-vectors.test.ts`.
 - The fairness kernel's public vector sets (the SuperEngine fairness kernel,
   kernelVersion 1: `kernel/public/v1/seed`, `shuffle-draw`, `steps-derive`,
   `derive`, `round-secret-hash`, `coin-flip-payout`, `weighted-draw`,
-  `book-draw`, `book-table-commitment`; each a group of
+  `book-draw`, `book-table-commitment`, `steps-payout`; each a group of
   `tools/contracts-groups.ts`) are
   vendored as data only, under `vectors/kernel/v1/`, each locked under its set
   id. The only kernel logic is the verify page's (`apps/verify`): Seed,
@@ -408,9 +440,12 @@ structure below.
   `coin-flip-payout.ts`), keyed on the kernel version (`kernels.ts`, version 1
   only), with SHA-256 from Web Crypto and the raw `keccak256` `signing`
   exports; its tests replay `seed`, `shuffle-draw`, `steps-derive`, `derive`,
-  `round-secret-hash`, and `coin-flip-payout` (no book draw, table
-  commitment, or book payout is computed: OQ-B8; no test replays
-  `weighted-draw`, `book-draw`, or `book-table-commitment`). The
+  `round-secret-hash`, and `coin-flip-payout`, and for a book round the
+  weighted draw (`weighted-draw.ts`, `bookDraw`) and the table's commitment
+  (`table-commitment.ts`, hashed in blocks of 4,096 with a yield and an abort
+  check between them), replaying `weighted-draw`, `book-draw` (its draw and its base-bet
+  payout, `bookPayout`), and `book-table-commitment` (check 8 also compares the
+  payout and the won or lost label, OQ-B12). The
   bundle's path in its source repository never appears here: it lives only in
   the sync's sources file, outside the repository.
 
@@ -432,7 +467,7 @@ structure below.
   `SessionRead` kind `session-changed` and reads, starts, signs, and forwards
   nothing.
 - **A book round's statuses are the schema's rule.** The vendored schema
-  (se-backend `dee6000` on) refuses a `playback` Snapshot at `active`,
+  (from a later synced version on) refuses a `playback` Snapshot at `active`,
   `resolving`, or `canceled`, so `validateSnapshot` and `validatePlayProblem`
   do, first at `/status`. The shell validates with them directly and has no
   book-status rule of its own; do not add one back (the interim
@@ -526,8 +561,8 @@ structure below.
 - **The verify page** is the kit's (backend TPO, 2026-10-18), specified in
   `specs/verify-page.md` and built, its e2e rows and book rounds (#156)
   included: `apps/verify` (private) holds checks 1 to 7 and a book round's
-  check 8 (shown as a consistency comparison of the API's two rows, not
-  recomputed), the configuration read (with `earlierPins`, V-3b, the one field
+  check 8 (the drawn row and the table's commitments recomputed from
+  `book.table`, OQ-B11), the configuration read (with `earlierPins`, V-3b, the one field
   the Wrapper's validator refuses; only check 3 reads it), the states and their
   view (V-3 to V-14; "What is built" in the spec), its HTML (`index.html`, mount point
   `#verify-root`, entry `src/main.ts`), and a Vite `build` (base `/verify/`,
@@ -539,7 +574,7 @@ structure below.
   `tools/guard-text.ts`) is shared by both builds from `tools/`, so neither app
   imports the other. The verify API document (`GET /verify/v1/rounds/{roundId}`,
   `contracts`' `schemas/verify.v1.openapi.yaml`, generated types
-  `VerifyApi*`, synced from se-backend `main` at `17d2099`; the lock records `af3aab4`, the last commit that touched the file) is vendored; the request is
+  `VerifyApi*`, synced from the backend; the lock records the source commit) is vendored; the request is
   `play-client`'s `getRoundVerification` (a read with no credential, body
   `unknown`; A-1 closed), `verify-api.ts` maps its errors to the page's states,
   and `verify-body.ts` (with the readers it uses) is the only code that
@@ -548,17 +583,59 @@ structure below.
   without entropy or commitment does, the decoded `newRound`, the written
   payout text) is settled: a voided or refused round is its own V-8 state, with no "check again". The fairness kernel's public vectors are in `contracts`
   (`kernelVectors.v1`, 203 vectors in nine sets: `seed` and `shuffle-draw`
-  locked at se-backend `9294d22`, `steps-derive` and `derive` at `ad36bc4`,
+  locked at one source commit, `steps-derive` and `derive` at a later one,
   `round-secret-hash`, `coin-flip-payout`, `weighted-draw`, and `book-draw` at
-  `bc4f4adf`, `book-table-commitment` later (2026-11-17 sync), each set's
+  a third, `book-table-commitment` later, each set's
   commit in `contracts.lock.json`; the verify API's
   `kernel.vectorSets` lists them in that order, later sets appended). Check 5
   replays `round-secret-hash` (OQ-B10); check 7 recomputes a Coin Flip
   round's payout from `game.terms`, `bet`, and its recomputed outcome (a loss
   pays 0) and compares it as V-6's amount text with the body's `payout`
   (OQ-B9; `payoutTermsHash` still taken as signed, not tied to `game.terms`);
-  a book round's draw and payout stay not checked (OQ-B8). All decided by the
-  human 2026-10-29.
+  a book round's payout and won or lost label are check 8's (OQ-B12, #291).
+  All decided by the human 2026-10-29 (OQ-B11: 2026-11-30). Since
+  2026-11-30 check 5 and check 7's seed and each played
+  step's losers (StepsDerive over `game.terms.nodes` and the path of
+  `recomputed.steps`, the evidence keeping each step's `node` and full `losers`)
+  run for a config round of any shape (`fairness-run.ts`, `compareLosers` in
+  `fairness-checks.ts`); a one-step, two-option round (`isOneStepTwoOptions`)
+  gets check 7's status and payout by Coin Flip's own rule, and any other shape
+  gets them over the signed path (#290: `steps-end.ts` reads how the last signed
+  action, check 7's losers, and `closeReason` end the round; `steps-payout.ts`
+  is the kernel's `stepsPayout` schedule, replayed from
+  `kernel/public/v1/steps-payout`; a cancel is `canceled`, a losing pick `lost`
+  paying 0, a cash-out or a surviving last pick `won`, a time limit after a
+  surviving pick `won` at or above the bet and `lost` below it, the payout the
+  game's full payout, never the credit; V-12 item 7, OQ-SP1 to OQ-SP6), and
+  "matches" needs check 7's `status` comparison (`STATUS_COMPARISON`, read by
+  `verdictOf`); an end the vectors and the document do not cover is V-8's
+  `payout-not-recomputed` (check 7's note says why; never a mismatch). The
+  played path is the round's signed path, #292: check 10, V-23,
+  `specs/verify-page/the-signed-actions.md`): its items 1 to 4 (order, chain from
+  the recomputed `T_0`, signatures under the registry pair check 3 selected,
+  transcript head; `signed-actions-check.ts`, with `signed-hash.ts` recomputing
+  one action) and items 5 to 7 and 9 (the texts' grammar, rebuilt with
+  `actionGrammar`; the played path; each pick inside the terms; the replay's
+  agreement; `signed-grammar.ts`, `signed-path.ts`) are built, and item 8 (`signed-closing.ts`:
+  no action after a losing pick, a last pick, or a cash-out, and a cancel is
+  its only action, over the losers check 7 derives and passes through
+  `laterChecks`), with
+  `later-checks.ts` wiring checks 9 and 10 into `verifyRound` and
+  `actions-view.ts` showing it. The backend's path reading (a path entry is a
+  node id; the tile only in the text `pick row <r> tile <o>`) is the code's, and a
+  text outside the grammar leaves items 5 to 9 "not checked", never a mismatch.
+  Decided 2026-11-30: check 7 reads the signed path only when check 10's items 5
+  to 7 match (`recomputeFairness` calls `playedPathOf`; otherwise the API
+  replay's path, OQ-SA10), a Coin Flip's pick is then the signed move's, and the
+  verdict requires check 10 to match (OQ-SA12): an ended config round whose
+  check 10 is not "matches" is the V-8 reason `actions-not-checked`, before
+  `payout-not-recomputed`. A Coin Flip round with no signed action (a `canceled`
+  one included) is therefore never V-6. The vendored document carries only the sentence
+  "a closed steps round accepts no action after a losing pick, a last pick or a
+  cash-out, and a cancel is its only action": item 8 checks that, and any
+  other closing rule stays unchecked until the document states it (a
+  `TODO(#292)` in the spec). Item 8 is never run over the `closes` signing vectors (they are not
+  engine sequences; the tests check them without losers); ten open questions).
   Its checks 5 and 7 follow the SuperEngine fairness kernel, kernelVersion 1
   (public; SHA-256 commitments and seed via Web Crypto, StepsDerive with the raw
   `keccak256` that `signing` exports). ShuffleDraw's input checks, hashed
@@ -594,13 +671,17 @@ structure below.
   `verify-body.ts` refuses a body either one holds for); `verifyRound` hands it to
   `verifyBookRound` (`book-checks.ts`): checks 1, 5 (plain SHA-256), 6 (with
   `entropy.chainId` held to the pin), and 7 (the seed, via `book-fairness.ts`)
-  recomputed, 2 to 4 `not-applicable`, 8 (the draw) not checked (since the
-  2026-11-17 sync the API sends the rows as `book.table`, at most 250,000,
-  which `verify-book.ts` validates and keeps none of; redrawing the row and
-  recomputing `merkleRoot` from them is a later increment,
-  `TODO(verify page, #156)`),
-  and an ended `won`/`lost` one is V-8's
-  `book-draw` reason, never V-6. The verdict's types and the parts both kinds
+  recomputed, 2 to 4 `not-applicable`, 8 (the draw) recomputed from `book.table`
+  (the API sends the rows, at most 250,000, which `verify-book.ts` keeps as
+  text; `checkBookDraw` in `book-fairness.ts` redraws the row from `reveal.seed`
+  and recomputes the table's commitment; no table, check 8 not checked;
+  `multiplierMilli` not a multiple of 10 is a mismatch of the commitment),
+  and check 8 also compares the payout (`floor(baseBet × multiplierMilli /
+  1000)`, `baseBet = bet / book.cost`, `bigint` only; a bet not divisible is a
+  mismatch) and the won or lost label, from the page's own redraw (OQ-B12,
+  #291); an ended `won`/`lost` one with check 8 matching and the rest passing is
+  V-6, and V-8's `book-payout` reason only while check 8 is not checked (no
+  table). The verdict's types and the parts both kinds
   of round share live in `round-report.ts`.
 - **The wallet-delegated action key** (#220; RFC-006 archived and ADR-012
   accepted on 2026-11-20; S3 merged, S2 and S4 to S7 built by #220's pull
@@ -609,9 +690,9 @@ structure below.
   A player may sign, once per session, a `KeyDelegation` naming the shell's
   own action key (now drawn at the session's open, W-9); every start carries
   it, W-22's resend too. All wallet code is in `apps/signing-page`, on its own
-  origin on another registrable domain (Pages `se-signer-stage` and the
-  production project, the `pages-prod` secret `PAGES_SIGNER_PROJECT`;
-  `pages.dev` origins, no custom domain; the origins are secrets), shipped under `signer/` in the Wrapper's artifact, never served on
+  origin on another registrable domain (its own Pages project: staging's is the `pages-stage`
+  secret `PAGES_SIGNER_PROJECT`, production's the `pages-prod` one; no custom
+  domain is assumed; origins are deployment configuration, not confidential, never in the repository), shipped under `signer/` in the Wrapper's artifact, never served on
   the Wrapper's site; `connect-src 'self'` for its configuration document, no
   API, no COOP. The Wrapper opens it under the click, talks `se.delegation/1`
   (a third route of the one listener; same-window messages dropped), and the

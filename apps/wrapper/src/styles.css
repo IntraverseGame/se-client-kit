@@ -224,6 +224,8 @@ body {
 
 .se-bet-slot {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   align-items: center;
   justify-content: end;
   grid-area: bet;
@@ -732,7 +734,8 @@ h2.se-heading {
   color: var(--se-accent);
 }
 
-.se-autoplay:disabled {
+.se-autoplay:disabled,
+.se-autoplay[aria-disabled="true"] {
   cursor: not-allowed;
   opacity: 0.55;
 }
@@ -757,6 +760,80 @@ h2.se-heading {
   display: flex;
   align-items: center;
   gap: 0.375rem;
+}
+
+/* The free-bet switch (W-74), beside the stepper; on, the stake replaces it. */
+.se-freebet {
+  display: flex;
+  gap: 0.375rem;
+  align-items: center;
+}
+
+.se-freebet__switch,
+.se-freebet__select {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: 0.0625rem solid var(--se-line);
+  border-radius: var(--se-control-radius);
+  background: var(--se-control);
+  color: var(--se-fg);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.se-freebet__switch {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.se-freebet__switch[aria-checked="true"] {
+  border-color: var(--se-accent);
+  color: var(--se-strong);
+}
+
+.se-freebet__select {
+  max-width: 11rem;
+  padding: 0 0.5rem;
+}
+
+.se-freebet__track {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  width: 1.75rem;
+  height: 1rem;
+  padding: 0.125rem;
+  border-radius: var(--se-pill);
+  background: var(--se-line);
+}
+
+.se-freebet__thumb {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--se-muted);
+  transition: transform 0.15s;
+}
+
+.se-freebet__switch[aria-checked="true"] .se-freebet__track {
+  background: var(--se-accent);
+}
+
+.se-freebet__switch[aria-checked="true"] .se-freebet__thumb {
+  background: var(--se-on-accent);
+  transform: translateX(0.75rem);
+}
+
+.se-freebet__switch:disabled,
+.se-freebet__select:disabled {
+  color: var(--se-muted);
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 .se-stepper {

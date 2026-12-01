@@ -36,7 +36,10 @@ operator page the least height its content needs (a minimum for the iframe's
 box), and offers the operator's lobby and deposit as the player's own links
 between rounds, in the bar's menu, and the lobby alone when the session ended
 (then in the bar itself) or the round cannot go on (it failed verification or is
-out of sync, for example).
+out of sync, for example). When a session that was open ends, the screen also
+says that a round still in play ends by its rules and its result reaches the
+player's balance; it names no round (W-40a); a launch with no code or a rejected
+code does not say it.
 
 The control bar is one dark line: a menu (the lobby, the deposit, and this
 session's time and rounds), the balance, a bet stepper over the Snapshot's own
@@ -50,12 +53,16 @@ over the bottom of the stage: a game that declares the `inset` capability in its
 book rounds is offered only when the environment configuration's `autoplay`
 field turns it on; it stops on any error, a connection problem, a changed round,
 a balance below the bet, or when the page is hidden, and keeps nothing past the
-page. Linking a wallet to the session is offered only when the environment
-configuration names a signing page (`signingPageOrigin`) and the build holds a
-notice it may offer: the menu's "Link a wallet" opens a consent dialog that
-shows the exact text the wallet signs, then a window on the signing page, where
-the wallet is reached; the Wrapper itself holds no wallet code, and nothing
-about the link is stored.
+page. When the player has a usable free-bet grant, a "Free bet" switch sits
+beside the bet: on, the bet is the grant's stake (shown as "Free bet · n left"),
+and a select appears for two or more grants; autoplay stays paid from the
+balance, so the switch turns it off. The grants are read when the session opens,
+after each round, and after a refused free-bet start, never polled. Linking a
+wallet to the session is offered only when the environment configuration names a
+signing page (`signingPageOrigin`) and the build holds a notice it may offer:
+the menu's "Link a wallet" opens a consent dialog that shows the exact text the
+wallet signs, then a window on the signing page, where the wallet is reached;
+the Wrapper itself holds no wallet code, and nothing about the link is stored.
 
 ## What it guarantees
 
@@ -95,8 +102,9 @@ stylesheet with Subresource Integrity and carries a Content Security Policy in a
 `<meta>` element. It also carries the verify page under `verify/`, built on its
 own and held to the same rules, with its own policy. Beside the pages,
 `headers.json` holds the recommended response headers by path: `/*` for the
-Wrapper (a strict `Content-Security-Policy`, `Referrer-Policy: no-referrer`, a
-`Permissions-Policy`, `Strict-Transport-Security`, and
+Wrapper (a strict `Content-Security-Policy`, `Referrer-Policy: no-referrer`,
+`X-Content-Type-Options: nosniff`, a `Permissions-Policy`,
+`Strict-Transport-Security`, and
 `Cross-Origin-Opener-Policy: same-origin-allow-popups`, which keeps the signing
 window it opens), `/verify/*` for the verify page (its own policy and
 `Cross-Origin-Opener-Policy: same-origin`), and `/signer/*` for the signing page

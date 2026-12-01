@@ -113,11 +113,11 @@ the specs' headings.
   - [Book playback](./wrapper/book-playback.md) — W-50 to W-56 (#146, decided
     2026-10-28): a book round's base-mode playback, nothing signed, its checks,
     the RTP
-  - [The single screen](./wrapper/the-single-screen.md) — W-57 to W-61 (RFC-004,
-    decided 2026-10-30; RFC-005's control bar, version 2, built on its
-    recommendations): the stage over one control bar, every state's place in it,
-    the height and the floating bar, when the frame takes input, the round
-    receipt (W-59), the state edge (W-60), autoplay (W-61)
+  - [The single screen](./wrapper/the-single-screen.md) — W-57 to W-61 and W-74
+    (RFC-004, decided 2026-10-30; RFC-005's control bar, version 2, decided
+    2026-11-30): the stage over one control bar, every state's place in it, the
+    height and the floating bar, when the frame takes input, the round receipt
+    (W-59), the state edge (W-60), autoplay (W-61), the free-bet picker (W-74)
   - [Error and degraded states](./wrapper.md#error-and-degraded-states) — W-41
     to W-44
   - [Accessibility](./wrapper.md#accessibility) — W-45 to W-48
@@ -134,9 +134,9 @@ the specs' headings.
 - [Errors and edge cases](./wrapper.md#errors-and-edge-cases) ·
   [Security](./wrapper.md#security) ·
   [Observability](./wrapper.md#observability) ·
-  [Test plan](./wrapper.md#test-plan) (T-1 to T-51) ·
+  [Test plan](./wrapper.md#test-plan) (T-1 to T-52) ·
   [What this spec does not own](./wrapper.md#what-this-spec-does-not-own) ·
-  [Decided questions](./wrapper.md#decided-questions) (OQ-1 to OQ-8) ·
+  [Decided questions](./wrapper.md#decided-questions) (OQ-1 to OQ-9) ·
   [References](./wrapper.md#references)
 
 ### [Verify page](./verify-page.md)
@@ -155,6 +155,10 @@ the specs' headings.
   - [Book rounds](./verify-page.md#book-rounds-v-18-to-v-21) — V-18 to V-21
   - [The key delegation](./verify-page.md#the-key-delegation-v-22) — V-22, check
     9
+  - [The signed actions](./verify-page/the-signed-actions.md) — V-23, check 10
+    (#292; items 1 to 9 built, item 8 over the closing-rules sentence the
+    document carries; six decisions of 2026-11-30, two settled by the backend
+    with its text vendored at the synced version, ten open questions)
   - [What is built](./verify-page.md#what-is-built)
   - [Accessibility](./verify-page.md#accessibility-v-14) — V-14
   - [Build and release](./verify-page.md#build-and-release-v-15-to-v-17) — V-15
@@ -162,7 +166,7 @@ the specs' headings.
 - [Errors and edge cases](./verify-page.md#errors-and-edge-cases) ·
   [Security](./verify-page.md#security) ·
   [Observability](./verify-page.md#observability) ·
-  [Test plan](./verify-page.md#test-plan) (VT-1 to VT-16) ·
+  [Test plan](./verify-page.md#test-plan) (VT-1 to VT-17) ·
   [Decisions](./verify-page.md#decisions) (D-1 to D-9) ·
   [References](./verify-page.md#references)
 

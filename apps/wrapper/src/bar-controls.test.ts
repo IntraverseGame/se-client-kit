@@ -157,7 +157,13 @@ describe("the state edge (W-60)", () => {
       ],
     ).toBe("sweep");
     expect(barAfter("coinflip-resolving").bar.dataset["edge"]).toBe("sweep");
-    expect(barAfter("coinflip-won", HELD).bar.dataset["edge"]).toBe("won");
+    // The flash is a win against the stake (W-31, #246), so the check holds one.
+    expect(
+      barAfter("coinflip-won-payout", {
+        ...HELD,
+        bet: { value: "100", unit: "EUR" },
+      }).bar.dataset["edge"],
+    ).toBe("won");
     const offline = barAfter("coinflip-idle");
     offline.app.accept({ kind: "network" }, "poll");
     expect(offline.bar.dataset["edge"]).toBe("problem");

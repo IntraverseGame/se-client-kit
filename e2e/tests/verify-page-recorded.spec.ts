@@ -1,8 +1,9 @@
 // VT-5 (specs/verify-page.md), the rows for rounds the backend recorded: a
 // `won` and a `lost` Coin Flip round with their reveals, served by the e2e fake
 // of the verify API, so the page recomputes checks 5 and 7 (the payout
-// included) and they match, and a tampered copy of each names the check that
-// fails. The configuration pins
+// included) and check 10 (the signed actions, V-23: their path and tile read
+// against the terms and the replay), they match and the round matches, and a
+// tampered copy of each names the check that fails. The configuration pins
 // what the recordings carry (`harness/recorded-rounds.ts`), and the fake RPC
 // endpoints give block N its recorded hash. The page is the Wrapper's release
 // bundle's `verify/` (unmodified); a bundle without it fails the rows with a
@@ -36,6 +37,7 @@ const CHECK = {
   5: "5. Commitment and reveal",
   6: "6. Block N",
   7: "7. Seed and outcome",
+  10: "10. Signed actions",
 } as const;
 
 const KINDS = ["won", "lost"] as const satisfies readonly RecordedKind[];
@@ -72,7 +74,7 @@ test.describe("the verify page, for rounds the backend recorded (VT-5)", () => {
       await verifyPage.open(page, roundId);
       await expect(heading(page, TEXT.matches)).toBeVisible();
       await Promise.all(
-        ([1, 2, 3, 4, 5, 6, 7] as const).map(id =>
+        ([1, 2, 3, 4, 5, 6, 7, 10] as const).map(id =>
           expect(
             page.getByRole("heading", { level: 3, name: `${String(id)}.` }),
           ).toContainText("matches"),
@@ -85,6 +87,31 @@ test.describe("the verify page, for rounds the backend recorded (VT-5)", () => {
       const summary = page.locator(".vp-summary");
       await expect(summary).toContainText(PAYOUT[kind]);
       await expect(summary).not.toContainText("not checked");
+      // Check 10 (V-23): items 1 to 9 match for the recorded action (its path
+      // is [0], its text "pick row 0 tile 0", and the replay played node 0,
+      // option 0; item 8 ran over the losers check 7 derived), so the page says
+      // the round's key signed the actions.
+      const item = page.locator(".vp-check").filter({
+        has: page.getByRole("heading", { level: 3, name: `${CHECK[10]}:` }),
+      });
+      await expect(checkHeading(page, CHECK[10])).toContainText("matches");
+      const names = item.locator(".vp-comparison__name");
+      await expect(names).toHaveCount(9);
+      await Promise.all(
+        (await names.all()).map(name => expect(name).toContainText("matches")),
+      );
+      await expect(item.locator("ol.vp-actions > li")).toHaveCount(1);
+      await expect(item).toContainText("signed by the round's key");
+      await expect(item).toContainText(
+        "The round's action key signed these actions",
+      );
+      await expect(item.locator("ol.vp-played > li")).toHaveText([
+        "node 0, option 0",
+      ]);
+      await expect(item).toContainText("The closing rules: matches");
+      await expect(page.locator("body")).toContainText(
+        "but not that the list of signed actions is complete",
+      );
       // Check 6 read the recorded block from both endpoints.
       await expect(page.getByText(recordedBlock().hash).first()).toBeVisible();
       expect(
@@ -101,11 +128,34 @@ test.describe("the verify page, for rounds the backend recorded (VT-5)", () => {
       expect(fakeVerifyApi.reads()).toEqual([{ roundId, answered: "round" }]);
     });
 
+    test(`reads the signed pick for check 7 when a recorded ${kind} round's replay option is tampered`, async ({
+      page,
+      fakeVerifyApi,
+      verifyPage,
+    }) => {
+      const roundId = recordedRoundId(kind);
+      fakeVerifyApi.answerEvery(roundId, {
+        kind: "round",
+        body: tamperedRecordedRound(kind, "replayOption"),
+      });
+      await verifyPage.open(page, roundId);
+      await expect(heading(page, TEXT.mismatch)).toBeVisible();
+      // Item 9 fails, naming both values; check 7 read the signed pick.
+      await expect(checkHeading(page, CHECK[10])).toContainText(
+        "does not match",
+      );
+      await expect(checkHeading(page, CHECK[7])).toContainText("matches");
+    });
+
     for (const [tamper, check] of [
       ["loser", 7],
       ["payout", 7],
       ["roundSecret", 5],
-    ] as const satisfies readonly (readonly [RecordedTamper, 5 | 7])[]) {
+      ["actionText", 10],
+      ["actionSignature", 10],
+      ["transcriptHash", 10],
+      ["replayOption", 10],
+    ] as const satisfies readonly (readonly [RecordedTamper, 5 | 7 | 10])[]) {
       test(`names check ${String(check)} when a recorded ${kind} round's ${tamper} is tampered`, async ({
         page,
         fakeVerifyApi,

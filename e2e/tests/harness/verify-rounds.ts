@@ -5,9 +5,12 @@
 // copied into a file: the vector is read through `contracts`' test-only entry,
 // and a tampered round is a change of one field of a deep copy.
 //
-// The matching round is that vector's round as `canceled`, without reveals:
-// checks 1 to 4 and 6 are recomputed and match (the fake RPC endpoints give
-// block N's hash), checks 5 and 7 are "not checked" (V-12, V-13). A `won` or
+// The matching round is that vector's round as `canceled`, without reveals,
+// closed by the vendored `signed-action/coinflip-cancel` vector's own signed
+// cancel (its one action, over the round's `T_0`): checks 1 to 4 and 6 are
+// recomputed and match (the fake RPC endpoints give block N's hash), checks 5
+// and 7 are "not checked" (V-12, V-13), and check 10 matches (V-23), so the
+// round reaches V-6. A `won` or
 // `lost` round that matches cannot be built from the vendored vectors: its
 // `roundSecretHash` is signed into `newRound`, so a reveal that hashes to it
 // needs a round the backend signed with that reveal (an open question in the
@@ -15,7 +18,7 @@
 
 import type { RoundPins } from "./environment-config.ts";
 import { ROUND, ROUND_PINS, ROUND_VECTOR } from "./round-vector.ts";
-import { validVector } from "./vectors.ts";
+import { signedCancel, validVector } from "./vectors.ts";
 
 type Json = Record<string, unknown>;
 
@@ -84,6 +87,29 @@ const encodeNewRound = (n: Json): string =>
     word(String(n["actionKey"])),
     word(String(n["payoutTermsHash"])),
   ].join("")}`;
+
+const CANCEL_VECTOR = "coinflip-cancel";
+
+/**
+ * The signed actions of a canceled round: the vendored cancel vector's own
+ * signed cancel of this round over its `T_0`, the round's only action.
+ */
+const closingActions = (): Json => {
+  const cancel = signedCancel(CANCEL_VECTOR);
+  return {
+    actions: [
+      {
+        sequence: 1,
+        kind: "cancel",
+        action: "cancel",
+        path: [],
+        previous: cancel.previous,
+        signature: cancel.signature,
+      },
+    ],
+    transcriptHash: cancel.structHash,
+  };
+};
 
 /**
  * The Snapshot as the verify API's `RoundVerification` body. The vendored round
@@ -158,7 +184,7 @@ const verifyBody = (snapshot: Json): Json => {
               : { seed: fairness["seed"] }),
           },
         }),
-    actions: [],
+    ...(status === "canceled" ? closingActions() : { actions: [] }),
     ...(status === "canceled"
       ? { recomputed: { kind: "none", steps: [] } }
       : {}),
@@ -206,11 +232,13 @@ export const unknownKernelRound = (): Json => {
 };
 
 /**
- * The matching round for a game of one step with three options, so it is not
- * the one shape the page recomputes (A-3): `game.terms.nodes` has one node of
- * three options. The `shape` stays empty, as the matching round's does.
+ * The matching round for a game of one step with three options, a shape other
+ * than Coin Flip's (A-3, V-8, #290): `game.terms.nodes` has one node of three
+ * options. The `shape` stays empty, as the matching round's does. It is
+ * canceled and carries no reveal, so check 7 is not checked and its payout and
+ * status are not recomputed.
  */
-export const unsupportedShapeRound = (): Json => {
+export const otherShapeRound = (): Json => {
   const round = matchingRound();
   const nodes = field(field(round, "game"), "terms")["nodes"] as Json[];
   for (const node of nodes) node["options"] = 3;

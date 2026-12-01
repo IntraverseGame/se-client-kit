@@ -9,14 +9,14 @@ package's error type, the validation of the chain part of the environment
 configuration, the game bridge with the `se.controller/1` message types, the
 operator channel with the `se.operator/1` message types, the Snapshot reader,
 and the session: `takeLaunchCode`, `discardLaunchCode`, and `openPlaySession`,
-whose use cases (`read`, `checkAgain`, `start`, `cashOut`, a run of autoplay of
-book rounds, the game's pick through `mountGame`) and read-only round state
-(with the required cancel's state) are what a UI gets. Key custody, the signer
-lock, the transcript state, the play token and its refresh, the chain tip check,
-the round's `CreateRoundAuth` and `T_0` checks, and the one cancel a round that
-failed only its tip check requires are built and tested inside the package and
-are not exposed. The bind mode is a provisional input until the contract that
-carries it is published.
+whose use cases (`read`, `checkAgain`, `start`, `grants`, `cashOut`, a run of
+autoplay of book rounds, the game's pick through `mountGame`) and read-only
+round state (with the required cancel's state) are what a UI gets. Key custody,
+the signer lock, the transcript state, the play token and its refresh, the chain
+tip check, the round's `CreateRoundAuth` and `T_0` checks, and the one cancel a
+round that failed only its tip check requires are built and tested inside the
+package and are not exposed. The bind mode is a provisional input until the
+contract that carries it is published.
 
 ## Install
 
@@ -79,6 +79,12 @@ if (opening.kind === "open") {
   // One start at a time: a second while one is in flight is refused `busy`,
   // and one while the held round is not over `round-exists`; nothing is sent.
   render(await opening.session.start(bet));
+  // A free bet: `grants()` reads the player's usable grants (the Play API's
+  // `GET /play/v1/grants`, validated; `[]` when the read fails). Start with a
+  // grant's `stake` as the bet and its `grantId` as the second argument: the
+  // start sends `grantId`; without it the round is paid from the balance.
+  const [grant] = await opening.session.grants();
+  // if (grant) render(await opening.session.start(grant.stake, grant.grantId));
 }
 ```
 
@@ -156,7 +162,7 @@ mountUi({ snapshots: reader }); // the UI gets `read` and `latest`, nothing else
 
 // In the UI:
 const read = await snapshots.read();
-if (read.kind === "snapshot") render(read.snapshot); // validated
+if (read.kind === "snapshot") render(read.snapshot); // validated, within bounds
 else if (read.kind === "problem") showProblem(read.problem); // validated
 else if (read.kind === "network") showConnectionProblem();
 else showGenericError(); // rejected: not rendered
@@ -259,11 +265,13 @@ else showGenericError(); // rejected: not rendered
     with a `SessionOpening`: `open` with a `PlaySession`, or `no-launch-code`,
     `redeem-failed`, `other-tab`, `unsupported`, or `key-generation` (the action
     key, drawn at the open, could not be drawn). A `PlaySession` is what a UI
-    plays through: `read`, `checkAgain`, `start`, `cashOut`, `round`,
-    `gameOrigin`, `mountGame`, `autoplay`, `stopAutoplay`, `autoplayState`,
-    `onAutoplay`, the wallet delegation's `delegation`, `delegationOffer`,
-    `beginDelegation`, `receiveDelegation`, `dropDelegation`, and
-    `onDelegation`, `onChange`, `onEnd`, `ended`, and `end`.
+    plays through: `read`, `checkAgain`, `start`, `grants` (the usable free-bet
+    grants as `FreeBetGrant[]`, the first page, validated; none, never an error,
+    when the read fails or the session ended), `cashOut`, `round`, `gameOrigin`,
+    `mountGame`, `autoplay`, `stopAutoplay`, `autoplayState`, `onAutoplay`, the
+    wallet delegation's `delegation`, `delegationOffer`, `beginDelegation`,
+    `receiveDelegation`, `dropDelegation`, and `onDelegation`, `onChange`,
+    `onEnd`, `ended`, and `end`.
     - `autoplay({ count, bet, minIntervalMs })` begins a run of book rounds:
       `count` starts of the bet, each copied from the latest Snapshot's own
       amount, the next only `minIntervalMs` after the previous result. It
@@ -297,13 +305,16 @@ else showGenericError(); // rejected: not rendered
       `config.kind`, or `config.model`: it was not read in, and until the page
       is reloaded the session reads, signs, starts, and forwards nothing).
     - `round()` gives the read-only `RoundState`, when there is a round:
-      `roundId`, `verdict`, `outOfSync`, `cashOutOffered`, `cancel`, and, when
-      set, `shown` (what a `failed` verdict tells the player), `failure`,
-      `tipFailure`, and `delegationFailure` (which check refused the round, as a
-      machine code a UI labels: `RoundFailure`, `RoundTipFailure`,
-      `DelegationFailure`), `unconfirmed` (a lost resend, settled only by a
-      read) and `pending` (the move or cash-out signed and not yet seen applied,
-      with no signature, key, or bytes in it).
+      `roundId`, `bet` (the bet the round's start sent: `value` in base units
+      and `unit`, for a config and a book round), `grantId` (the grant the start
+      carried, when it was a free bet), `verdict`, `outOfSync`,
+      `cashOutOffered`, `cancel`, and, when set, `shown` (what a `failed`
+      verdict tells the player), `failure`, `tipFailure`, and
+      `delegationFailure` (which check refused the round, as a machine code a UI
+      labels: `RoundFailure`, `RoundTipFailure`, `DelegationFailure`),
+      `unconfirmed` (a lost resend, settled only by a read) and `pending` (the
+      move or cash-out signed and not yet seen applied, with no signature, key,
+      or bytes in it).
     - `mountGame({ frame, listen, onIncompatible, onCopy?, onCapabilities?, insetBottom? })`
       mounts the bridge with the session's own game origin, allow-list,
       environment, and pick use case. It answers

@@ -56,7 +56,7 @@ describe("forwarding", () => {
     expect(await bytesOf(init.body)).toEqual(body);
   });
 
-  it("passes the other headers through unchanged", async () => {
+  it("passes the allow-listed headers through unchanged, and no other", async () => {
     const { send, sent } = recorder();
     await proxyRequest(
       new Request(`${SITE}/play/v1/sessions:refresh`, {
@@ -64,8 +64,10 @@ describe("forwarding", () => {
         headers: {
           Authorization: "Bearer test-only-not-a-token",
           "Content-Type": "application/json",
-          "Idempotency-Key": "k-1",
           Accept: "application/json",
+          "Accept-Language": "en",
+          Origin: "https://site.example.test",
+          "X-Custom": "1",
         },
         body: "{}",
       }),
@@ -73,10 +75,12 @@ describe("forwarding", () => {
       send,
     );
     const headers = new Headers(onlySent(sent).init.headers);
-    expect(headers.get("Authorization")).toBe("Bearer test-only-not-a-token");
-    expect(headers.get("Content-Type")).toBe("application/json");
-    expect(headers.get("Idempotency-Key")).toBe("k-1");
-    expect(headers.get("Accept")).toBe("application/json");
+    expect(Object.fromEntries(headers)).toEqual({
+      authorization: "Bearer test-only-not-a-token",
+      "content-type": "application/json",
+      accept: "application/json",
+      "accept-language": "en",
+    });
   });
 
   it("asks for no caching on the forwarded request, and sets nothing else", async () => {
@@ -99,7 +103,7 @@ describe("forwarding", () => {
 });
 
 describe("the answer", () => {
-  it("keeps the upstream's status, headers, and body, adding no caching header", async () => {
+  it("keeps the upstream's status, body, and allow-listed headers, adding no caching header to a GET", async () => {
     const upstream = new Response('{"ok":true}', {
       status: 409,
       statusText: "Conflict",
@@ -107,10 +111,7 @@ describe("the answer", () => {
     });
     const { send } = recorder(() => upstream);
     const response = await proxyRequest(
-      new Request(`${SITE}/play/v1/rounds:start`, {
-        method: "POST",
-        body: "{}",
-      }),
+      new Request(`${SITE}/verify/v1/rounds/r`),
       environment(),
       send,
     );
@@ -121,7 +122,6 @@ describe("the answer", () => {
       "content-security-policy",
       "content-type",
       "x-content-type-options",
-      "x-test",
     ]);
     expect(response.headers.get("Cache-Control")).toBeNull();
   });
@@ -161,21 +161,93 @@ describe("the answer", () => {
     expect(hasProxyHeaders(response)).toBe(true);
   });
 
-  it("returns a redirect as it is, not followed", async () => {
-    const upstream = new Response(null, {
-      status: 302,
-      headers: { Location: "https://elsewhere.example.test/" },
+  it.each([301, 302, 303, 307, 308])(
+    "answers a bare 502 for an upstream %i, never returning its Location",
+    async status => {
+      const upstream = new Response(null, {
+        status,
+        headers: { Location: "https://elsewhere.example.test/" },
+      });
+      const { send, sent } = recorder(() => upstream);
+      const response = await proxyRequest(
+        new Request(`${SITE}/verify/v1/rounds/r`),
+        environment(),
+        send,
+      );
+      expect(onlySent(sent).init.redirect).toBe("manual");
+      expect(response.status).toBe(502);
+      expect(await response.text()).toBe("");
+      expect(response.headers.get("Location")).toBeNull();
+      expect(hasProxyHeaders(response)).toBe(true);
+    },
+  );
+
+  it("returns only the allow-listed headers of the upstream's answer", async () => {
+    const headers = new Headers({
+      "Content-Type": "application/problem+json",
+      "Cache-Control": "no-cache",
+      ETag: '"abc"',
+      "Retry-After": "7",
+      Date: "Mon, 30 Nov 2026 10:00:00 GMT",
+      Vary: "Accept",
+      Server: "internal-edge",
+      Via: "1.1 internal",
+      Link: "<https://elsewhere.example.test/>; rel=preload",
+      "Clear-Site-Data": '"cache"',
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Credentials": "true",
+      "X-Powered-By": "x",
+      "X-Request-Id": "r-1",
     });
-    const { send } = recorder(() => upstream);
+    headers.append("Set-Cookie", "a=1");
+    const { send } = recorder(
+      () => new Response("{}", { status: 429, headers }),
+    );
     const response = await proxyRequest(
       new Request(`${SITE}/verify/v1/rounds/r`),
       environment(),
       send,
     );
-    expect(response.status).toBe(302);
-    expect(response.headers.get("Location")).toBe(
-      "https://elsewhere.example.test/",
+    expect(response.status).toBe(429);
+    expect([...response.headers.keys()].toSorted()).toEqual([
+      "cache-control",
+      "content-security-policy",
+      "content-type",
+      "date",
+      "etag",
+      "retry-after",
+      "vary",
+      "x-content-type-options",
+    ]);
+    expect(response.headers.get("Retry-After")).toBe("7");
+    expect(response.headers.get("Cache-Control")).toBe("no-cache");
+  });
+
+  it("sets Cache-Control: no-store on a POST answer, over the upstream's", async () => {
+    const { send } = recorder(
+      () => new Response("{}", { headers: { "Cache-Control": "max-age=60" } }),
     );
-    expect(hasProxyHeaders(response)).toBe(true);
+    const response = await proxyRequest(
+      new Request(`${SITE}/play/v1/rounds:start`, {
+        method: "POST",
+        body: "{}",
+      }),
+      environment(),
+      send,
+    );
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+  });
+
+  it("sets Cache-Control: no-store on a POST answer that has none upstream", async () => {
+    const { send } = recorder();
+    const response = await proxyRequest(
+      new Request(`${SITE}/play/v1/rounds:start`, {
+        method: "POST",
+        body: "{}",
+      }),
+      environment(),
+      send,
+    );
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
   });
 });

@@ -22,7 +22,15 @@ const local = (environment: string): Record<string, unknown> =>
     environment,
     minRpcQuorum: 1,
     rpcEndpoints: {
-      [SOURCE]: [{ provider: "anvil", url: "http://localhost:8545" }],
+      [SOURCE]: [
+        {
+          provider: "anvil",
+          url:
+            environment === "local"
+              ? "http://localhost:8545"
+              : "https://rpc.example/base",
+        },
+      ],
     },
   });
 
@@ -105,6 +113,28 @@ describe("validateChainConfig", () => {
       expect(issuesOf(configDocument({ rpcEndpoints }))).toEqual([
         { code: "shared-provider", field: "rpcEndpoints.base" },
       ]);
+    });
+
+    it("refuses two endpoints of one source with the same origin, whatever their names and paths", () => {
+      const rpcEndpoints = {
+        [SOURCE]: [
+          { provider: "p1", url: "https://a.example/one" },
+          { provider: "p2", url: "https://A.example/two" },
+        ],
+      };
+      expect(issuesOf(configDocument({ rpcEndpoints }))).toEqual([
+        { code: "shared-provider", field: "rpcEndpoints.base" },
+      ]);
+    });
+
+    it("accepts two endpoints on one host at different ports", () => {
+      const rpcEndpoints = {
+        [SOURCE]: [
+          { provider: "p1", url: "https://a.example/one" },
+          { provider: "p2", url: "https://a.example:8443/two" },
+        ],
+      };
+      expect(issueCodes(configDocument({ rpcEndpoints }))).toEqual([]);
     });
 
     it("compares provider names without case", () => {

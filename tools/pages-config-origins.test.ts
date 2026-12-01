@@ -100,9 +100,7 @@ const CASES: readonly (readonly [string, Case])[] = [
   ["an underscore in an RPC host", { rpc: [RPC, "https://rpc_2.example/b"] }],
   ["a leading hyphen in an RPC host", { rpc: [RPC, "https://-rpc2.example/"] }],
   ["an IPv6 RPC host", { rpc: [RPC, "https://[::1]:8545/"] }],
-  ["a loopback http RPC endpoint", { rpc: [RPC, "http://localhost:8545/"] }],
   ["an underscore in a game origin", { game: "https://game_1.example" }],
-  ["a loopback http game origin", { game: "http://localhost:5173" }],
   ["a game origin with a port", { game: "https://game.example:8443" }],
   ["an underscore in an operator origin", { operator: "https://op_1.example" }],
   ["no operator origin", { operator: "" }],
@@ -170,4 +168,24 @@ describe("the configuration tool against the deploy's headers step", () => {
       ).toEqual([]);
     },
   );
+
+  // Loopback http is allowed only when the document's environment is `local`
+  // (apps/wrapper/src/config-urls.ts), and the Pages configurations are for
+  // `production` and `staging`: the tool's own https rule refuses it, as the
+  // step does, and the Wrapper validators refuse the documents built from it
+  // too, so these cases are not held to "no issue but the https rule".
+  it.each([
+    ["a loopback http RPC endpoint", { rpc: [RPC, "http://localhost:8545/"] }],
+    ["a loopback http game origin", { game: "http://localhost:5173" }],
+  ] as const)("refuses %s", (_what, values) => {
+    const inputs = inputsOf(values);
+    for (const production of [true, false]) {
+      expect(
+        issuesIn(inputs, production).some(issue =>
+          issue.includes(" not-https-origin at "),
+        ),
+      ).toBe(true);
+    }
+    expect(stepStatus(values)).not.toBe(0);
+  });
 });

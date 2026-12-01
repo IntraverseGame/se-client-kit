@@ -186,6 +186,12 @@ test.beforeAll(async () => {
   await expectNothingAccepts(DEAD_PROXY.server);
 });
 
+// Each proof starts one or two browsers of its own (the block, then its
+// control), one at a time machine-wide behind the start lock every worker's
+// starts queue at (harness/browser-start.ts): the time is that queue and the
+// launches, no wait to narrow, and past 30 s in Firefox on a busy host (#233).
+test.slow(true, "one or two browsers of its own, one at a time (#233)");
+
 test.describe("Firefox and WebKit: traffic outside the routes", () => {
   test.skip(
     ({ browserName }) => browserName === "chromium",

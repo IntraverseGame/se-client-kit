@@ -50,7 +50,7 @@ test.describe("T-15: offline during a signed action", () => {
     fakePlayApi.answer(
       "continueRound",
       { kind: "network-failure", expect: pickCheck },
-      { kind: "snapshot", vector: "coinflip-won", expect: pickCheck },
+      { kind: "snapshot", vector: "coinflip-won-payout", expect: pickCheck },
     );
     await callTails(page);
     // The transport repeats it after its backoff, on the page's clock.

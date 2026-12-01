@@ -65,6 +65,8 @@ export type Unconfirmed = "move" | "cash-out";
 
 export type RoundFlow = RoundActions & {
   readonly roundId: string;
+  readonly bet: TrackedRound["request"]["bet"];
+  readonly grantId: TrackedRound["request"]["grantId"] | undefined;
   readonly verdict: RoundTracking["verdict"];
   /** The transcript state's phase, or `unopened` before it may sign. */
   readonly phase: () => ReturnType<Signer["phase"]> | "unopened";
@@ -264,6 +266,8 @@ export const createRoundFlow = (
   return redacting({
     ...actions,
     roundId: round.roundId,
+    bet: round.request.bet,
+    grantId: round.request.grantId,
     verdict: tracking.verdict,
     phase: (): ReturnType<Signer["phase"]> | "unopened" =>
       tracking.signer()?.phase() ?? "unopened",

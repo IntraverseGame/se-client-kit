@@ -273,6 +273,20 @@ describe("what the game refuses (schema refusal)", () => {
     ],
     ["a step with an extra field", step({ tileStyle: "x" })],
     ["a step with no options", step({ optionCount: 0 })],
+    ["more options than the game builds tiles for", step({ optionCount: 33 })],
+    ["an option count of two billion", step({ optionCount: 2_000_000_000 })],
+    [
+      "more steps than the game builds rows for",
+      withFields(active, {
+        config: {
+          kind: "steps",
+          steps: Array.from({ length: 101 }, (_, index) => ({
+            ...active.config.steps[0],
+            index,
+          })),
+        },
+      }),
+    ],
     ["a selected index out of range", step({ selectedIndex: 2 })],
     ["a losing index out of range", step({ losingIndex: 2 })],
     [

@@ -30,6 +30,15 @@ export const STATUSES: readonly RoundStatus[] = Object.freeze([
   "canceled",
 ]);
 
+/**
+ * How many options one step may have. The vendored rounds have 2 to 4; the
+ * board builds a button per option, so a Snapshot is bounded, not trusted.
+ */
+export const MAX_STEP_OPTIONS = 32;
+
+/** How many steps (rows) a `steps` config may have. */
+export const MAX_STEPS = 100;
+
 const parseStep = (value: unknown): GameStep | undefined => {
   const fields = plainFields(value);
   if (
@@ -51,6 +60,7 @@ const parseStep = (value: unknown): GameStep | undefined => {
     !isIndex(index) ||
     !isIndex(optionCount) ||
     optionCount < 1 ||
+    optionCount > MAX_STEP_OPTIONS ||
     !isMultiplier(multiplier) ||
     !optionalIndexBelow(selectedIndex, optionCount) ||
     !optionalIndexBelow(losingIndex, optionCount)
@@ -109,6 +119,7 @@ const parseConfig = (value: unknown): GameSnapshot["config"] | undefined => {
   }
   const items = arrayItems(fields.get("steps"));
   if (fields.get("kind") !== "steps" || items === undefined) return undefined;
+  if (items.length > MAX_STEPS) return undefined;
   const steps: GameStep[] = [];
   for (const item of items) {
     const step = parseStep(item);

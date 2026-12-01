@@ -146,18 +146,25 @@ describe("boot", () => {
     expect(b.records.map(record => record.code)).toEqual(["production-quorum"]);
   });
 
-  it.each(["local", "preview"])(
-    "starts %s with minRpcQuorum 1 and the degraded indicator",
-    async environment => {
-      const b = booted(
-        [ok(localDocument({ environment }))],
-        true,
-        LOCAL_ORIGIN,
-      );
-      expect(await kindOf(b.result)).toBe("configured");
-      expect(b.host.textContent).toContain(m["notice.chainNotIndependent"]);
-    },
-  );
+  it("starts local with minRpcQuorum 1 and the degraded indicator", async () => {
+    const b = booted([ok(localDocument())], true, LOCAL_ORIGIN);
+    expect(await kindOf(b.result)).toBe("configured");
+    expect(b.host.textContent).toContain(m["notice.chainNotIndependent"]);
+  });
+
+  it("starts preview with minRpcQuorum 1 and the degraded indicator", async () => {
+    const b = booted([
+      ok(
+        environmentDocument({
+          environment: "preview",
+          minRpcQuorum: 1,
+          rpcEndpoints: { [SOURCE]: endpoints(1) },
+        }),
+      ),
+    ]);
+    expect(await kindOf(b.result)).toBe("configured");
+    expect(b.host.textContent).toContain(m["notice.chainNotIndependent"]);
+  });
 
   it("refuses a source with fewer endpoints than minRpcQuorum (W-26b)", async () => {
     const b = booted([

@@ -3,9 +3,9 @@
 - Status: accepted (the decision taken by the human on 2026-11-17, in #220, and
   its open points, RFC-006 Q1, Q2, Q4, Q5, and Q-e, answered by the code owner
   the same day; accepted by the human on 2026-11-20 with RFC-006, with decision
-  3's hosting set to two Pages projects at their `pages.dev` origins and no
-  custom domain; amended 2026-11-24, #248: the Wrapper and the verify page send
-  a `Cross-Origin-Opener-Policy`, the signing page still none)
+  3's hosting set to two Pages projects at their Pages origins and no custom
+  domain; amended 2026-11-24, #248: the Wrapper and the verify page send a
+  `Cross-Origin-Opener-Policy`, the signing page still none)
 - Date: 2026-11-20 (proposed 2026-11-17)
 - Relates to: [RFC-006](../rfcs/archived/RFC-006-wallet-delegated-action-key.md)
   (the wallet-delegated action key),
@@ -61,13 +61,13 @@
    production, as the Wrapper's does. The Pages configuration job builds both
    documents from one input, as it builds the sites' policies, so they cannot
    disagree; the two sites deploy together and roll back together. Hosting
-   (decided by the human, 2026-11-20): Cloudflare Pages, the project
-   `se-signer-stage` for staging and, for production, the production project
-   (the `pages-prod` secret `PAGES_SIGNER_PROJECT`), each served at its own
-   `pages.dev` origin, with no custom domain. A `pages.dev` origin is on another
-   registrable domain than the Wrapper's custom hostname, so it meets
-   decision 2. The origins are configuration values, set by the infrastructure
-   owner and never written in this repository.
+   (decided by the human, 2026-11-20): Cloudflare Pages, the project the staging
+   project (the `pages-stage` secret `PAGES_SIGNER_PROJECT`) and, for
+   production, the production project (the `pages-prod` secret of the same
+   name), each served at its own Pages origin, with no custom domain. A Pages
+   origin is on another registrable domain than the Wrapper's custom hostname,
+   so it meets decision 2. The origins are configuration values, set by the
+   hosting maintainers and never written in this repository.
 4. **Opened only as the Wrapper's popup**, unnamed, from the player's confirm
    click, and it talks to the Wrapper only through `se.delegation/1`, with
    source and origin checks on both sides (RFC-006 section 4). It takes its

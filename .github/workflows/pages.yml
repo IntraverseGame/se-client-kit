@@ -2,13 +2,13 @@ name: Pages
 
 # Deploys `main` to the staging Cloudflare Pages projects (ADR-008;
 # runbook/client-kit-release.md, Deploy to Cloudflare Pages): the Wrapper to
-# `se-wrapper-stage` and the verify page to `se-verifier-stage`, each on its
+# the Wrapper project and the verify page to the verifier project, each on its
 # own hostname, each with the same-origin API proxy (apps/pages-proxy) as its
 # `_worker.js` and its own `environment-config.json`; and the reference game
-# (apps/reference-game) to `se-games-stage`, at its root, static only (no
+# (apps/reference-game) to the game project, at its root, static only (no
 # worker, no routes, no configuration document); and, only when the
 # environment names it (`PAGES_SIGNER_ORIGIN`), the wallet signing page to
-# `se-signer-stage` (specs/signing-page.md, SP-15): the artifact's `signer/`
+# the signing project (specs/signing-page.md, SP-15): the artifact's `signer/`
 # with a copy of its page at the root, its own configuration document, and no
 # worker, routes, or redirects. Three jobs, split like the release (ADR-005):
 # the job that uses the token runs no repository code.
@@ -18,16 +18,19 @@ name: Pages
 #     requires one digest, builds the proxy worker with `tsc`, and hands the
 #     three files, with their digests, to the deploy job;
 #   - `config-stage` (environment `pages-stage`; it references only the
-#     configuration secrets, never the token: an accepted risk for staging,
-#     ADR-008, Risks accepted) builds the
+#     configuration secrets and the configuration key, never the token: an
+#     accepted risk for staging, ADR-008, Risks accepted) builds the
 #     two sites' environment configuration documents from the environment's
 #     values and validates them with the Wrapper's own validator
 #     (apps/wrapper/pages-config-cli.ts), and, with `PAGES_SIGNER_ORIGIN`, a
 #     third, the signing page's, which it validates with the page's own
-#     validator (apps/signing-page/config-check-cli.ts), and hands them on with
-#     their digests;
+#     validator (apps/signing-page/config-check-cli.ts), and hands them on
+#     encrypted with the environment's `PAGES_CONFIG_KEY` (an Actions artifact
+#     of this public repository can be downloaded by anyone), with the digests
+#     of the encrypted files;
 #   - `deploy-stage` (environment `pages-stage`) runs no repository script and
-#     no build: it checks every download against its digest, unpacks the
+#     no build: it checks every download against its digest, decrypts the
+#     configuration documents with the same key, unpacks the
 #     artifacts, lays out the three sites (four with the signing page's), adds
 #     the worker, the Wrapper's and the verifier's configuration documents and
 #     `_routes.json`, the signing page's document, and each site's `_headers`
@@ -44,9 +47,14 @@ name: Pages
 # environment must exist, protected, before this runs (a run that names an
 # environment that does not exist creates it unprotected). To hold a Pages
 # rollback, disable this workflow (runbook). The site origins, the RPC
-# endpoints, and the origin lists are secrets of the environment, so the logs
-# mask them. The proxy's upstream (SE_API_UPSTREAM_ORIGIN) is a variable of each Pages
-# project, set there by the infrastructure owner; it is never in this
+# endpoints, and the origin lists are secrets of the environment (deployment
+# configuration; the logs mask them, incidentally). The project names (`PAGES_WRAPPER_PROJECT`,
+# `PAGES_VERIFIER_PROJECT`, `PAGES_GAME_PROJECT`, and, with a signing page,
+# `PAGES_SIGNER_PROJECT`) are secrets of the environment too: deployment
+# configuration, kept out of the repository (a project name is its Pages
+# hostname label); neither is confidential. The
+# proxy's upstream (SE_API_UPSTREAM_ORIGIN) is a variable of each Pages
+# project, set there by the Pages administrator; it is never in this
 # repository or in CI.
 on:
   push:
@@ -170,7 +178,10 @@ jobs:
   # token. Running repository code in the environment that holds the token is
   # accepted for staging only (ADR-008, Risks accepted); production builds its
   # configuration in a separate environment. The documents are public once
-  # deployed (each site serves its own); the upload is kept one day.
+  # deployed (each site serves its own), not before: an Actions artifact of this
+  # public repository can be downloaded by anyone, so only encrypted files are
+  # uploaded (with `PAGES_CONFIG_KEY`, a secret of this environment), kept one
+  # day.
   config-stage:
     name: config-stage
     if: github.ref == 'refs/heads/main'
@@ -206,9 +217,19 @@ jobs:
           PAGES_SIGNER_ORIGIN: ${{ secrets.PAGES_SIGNER_ORIGIN }}
           PAGES_ACCEPT_PENDING_NOTICES:
             ${{ secrets.PAGES_ACCEPT_PENDING_NOTICES }}
+          PAGES_CONFIG_KEY: ${{ secrets.PAGES_CONFIG_KEY }}
         shell: bash
         run: |
           set -euo pipefail
+          # Fails first, by name; prints no value.
+          if [ -z "${PAGES_CONFIG_KEY:-}" ]; then
+            echo "::error::The configuration environment has no PAGES_CONFIG_KEY (runbook/client-kit-release.md, Deploy to Cloudflare Pages)."
+            exit 1
+          fi
+          if ! [[ $PAGES_CONFIG_KEY =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::The configuration environment's PAGES_CONFIG_KEY is not 64 lowercase hexadecimal characters (openssl rand -hex 32)."
+            exit 1
+          fi
           out="$RUNNER_TEMP/pages-config"
           pnpm exec tsx apps/wrapper/pages-config-cli.ts --out "$out"
           sites="wrapper verifier"
@@ -219,20 +240,31 @@ jobs:
               --file "$out/signer-environment-config.json"
             sites="$sites signer"
           fi
+          # Only the encrypted files are uploaded, and their digests are the
+          # job's outputs (the plaintext's would let a guessed document be
+          # confirmed offline). `key-check` lets a job in another environment
+          # check that it holds the same key without either printing it.
           for site in $sites; do
-            digest="sha256:$(sha256sum "$out/${site}-environment-config.json" | cut -d ' ' -f 1)"
+            document="$out/${site}-environment-config.json"
+            openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt \
+              -pass env:PAGES_CONFIG_KEY -in "$document" -out "${document}.enc"
+            digest="sha256:$(sha256sum "${document}.enc" | cut -d ' ' -f 1)"
             echo "${site}-config-digest=${digest}" >> "$GITHUB_OUTPUT"
-            echo "${site} configuration document: ${digest}"
+            echo "${site} configuration document, encrypted: ${digest}"
           done
+          key_check="$(printf 'pages-config-key-check:%s' "$PAGES_CONFIG_KEY" | sha256sum | cut -d ' ' -f 1)"
+          echo "key-check=${key_check}" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: ${{ runner.temp }}/pages-config/wrapper-environment-config.json
+          path:
+            ${{ runner.temp }}/pages-config/wrapper-environment-config.json.enc
           archive: false
           if-no-files-found: error
           retention-days: 1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: ${{ runner.temp }}/pages-config/verifier-environment-config.json
+          path:
+            ${{ runner.temp }}/pages-config/verifier-environment-config.json.enc
           archive: false
           if-no-files-found: error
           retention-days: 1
@@ -240,7 +272,8 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.config.outputs.signer-config-digest != ''
         with:
-          path: ${{ runner.temp }}/pages-config/signer-environment-config.json
+          path:
+            ${{ runner.temp }}/pages-config/signer-environment-config.json.enc
           archive: false
           if-no-files-found: error
           retention-days: 1
@@ -255,28 +288,54 @@ jobs:
     permissions:
       # The checkout, for the lockfile that pins wrangler. Nothing else.
       contents: read
-    env:
-      # Public names (Direct Upload projects, production branch `main`).
-      WRAPPER_PROJECT: se-wrapper-stage
-      VERIFIER_PROJECT: se-verifier-stage
-      GAME_PROJECT: se-games-stage
-      SIGNER_PROJECT: se-signer-stage
     steps:
-      # Fails at once, by name, when the token or the account id is missing;
-      # prints no value. Both are secrets, so the logs mask them.
+      # Fails at once, by name, when a setting is missing or a project name is
+      # not one; prints no value. All are secrets, so the logs mask them. The
+      # signing page's project is required only when the configuration job
+      # wrote its document (PAGES_SIGNER_ORIGIN).
       - name: Require the Pages settings
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRAPPER_PROJECT: ${{ secrets.PAGES_WRAPPER_PROJECT }}
+          VERIFIER_PROJECT: ${{ secrets.PAGES_VERIFIER_PROJECT }}
+          GAME_PROJECT: ${{ secrets.PAGES_GAME_PROJECT }}
+          SIGNER_PROJECT: ${{ secrets.PAGES_SIGNER_PROJECT }}
+          PAGES_CONFIG_KEY: ${{ secrets.PAGES_CONFIG_KEY }}
+          SIGNER_CONFIG_DIGEST:
+            ${{ needs.config-stage.outputs.signer-config-digest }}
         shell: bash
         run: |
           set -euo pipefail
           missing=0
-          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID WRAPPER_PROJECT VERIFIER_PROJECT GAME_PROJECT PAGES_CONFIG_KEY; do
             if [ -z "${!name:-}" ]; then
               echo "::error::The pages-stage environment has no ${name} (runbook/client-kit-release.md, Deploy to Cloudflare Pages)."
               missing=1
             fi
+          done
+          if [ -n "${SIGNER_CONFIG_DIGEST:-}" ] && [ -z "${SIGNER_PROJECT:-}" ]; then
+            echo "::error::The pages-stage environment has no SIGNER_PROJECT, and its configuration names a signing page (runbook/client-kit-release.md, Turning on the wallet delegation)."
+            missing=1
+          fi
+          # A Pages project name is its Pages hostname label: lowercase
+          # letters, digits, and inner dashes, 1 to 63 characters.
+          names="WRAPPER_PROJECT VERIFIER_PROJECT GAME_PROJECT SIGNER_PROJECT"
+          for name in $names; do
+            if [ -n "${!name:-}" ] && ! [[ ${!name} =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]]; then
+              echo "::error::The pages-stage environment's ${name} is not a Pages project name (lowercase letters, digits, and inner dashes, at most 63 characters)."
+              missing=1
+            fi
+          done
+          # Two sites never share a project: the second upload would replace
+          # the first.
+          for first in $names; do
+            for second in $names; do
+              if [[ $first < $second ]] && [ -n "${!first:-}" ] && [ "${!first}" = "${!second:-}" ]; then
+                echo "::error::The pages-stage environment's ${first} and ${second} name the same project."
+                missing=1
+              fi
+            done
           done
           exit "$missing"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -302,17 +361,71 @@ jobs:
           path: ${{ runner.temp }}/download
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: wrapper-environment-config.json
+          name: wrapper-environment-config.json.enc
           path: ${{ runner.temp }}/download
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: verifier-environment-config.json
+          name: verifier-environment-config.json.enc
           path: ${{ runner.temp }}/download
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: needs.config-stage.outputs.signer-config-digest != ''
         with:
-          name: signer-environment-config.json
+          name: signer-environment-config.json.enc
           path: ${{ runner.temp }}/download
+      # The configuration documents come from `config-stage` encrypted: each
+      # download is checked against its job's digest, then decrypted with the
+      # environment's `PAGES_CONFIG_KEY` (openssl, the runner's own; no
+      # repository code), and must be a JSON object. The signing page's only
+      # with its digest. The same script in pages.yml and pages-prod.yml
+      # (tools/pages-config-decrypt.test.ts runs it).
+      - name: Check and decrypt the configuration documents
+        env:
+          PAGES_CONFIG_KEY: ${{ secrets.PAGES_CONFIG_KEY }}
+          WRAPPER_CONFIG_DIGEST:
+            ${{ needs.config-stage.outputs.wrapper-config-digest }}
+          VERIFIER_CONFIG_DIGEST:
+            ${{ needs.config-stage.outputs.verifier-config-digest }}
+          SIGNER_CONFIG_DIGEST:
+            ${{ needs.config-stage.outputs.signer-config-digest }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${PAGES_CONFIG_KEY:-}" ]; then
+            echo "::error::The deploy environment has no PAGES_CONFIG_KEY."
+            exit 1
+          fi
+          if ! [[ $PAGES_CONFIG_KEY =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::The deploy environment's PAGES_CONFIG_KEY is not 64 lowercase hexadecimal characters."
+            exit 1
+          fi
+          download="$RUNNER_TEMP/download"
+          for pair in "wrapper:$WRAPPER_CONFIG_DIGEST" \
+            "verifier:$VERIFIER_CONFIG_DIGEST" \
+            "signer:${SIGNER_CONFIG_DIGEST:-}"; do
+            site="${pair%%:*}"
+            expected="${pair#*:}"
+            if [ "$site" = signer ] && [ -z "$expected" ]; then
+              continue
+            fi
+            file="${site}-environment-config.json"
+            if ! [[ $expected =~ ^sha256:[0-9a-f]{64}$ ]]; then
+              echo "::error::No digest for ${file}."
+              exit 1
+            fi
+            if [ ! -f "$download/${file}.enc" ] \
+              || [ "sha256:$(sha256sum "$download/${file}.enc" | cut -d ' ' -f 1)" != "$expected" ]; then
+              echo "::error::The downloaded ${file}.enc is not the one its job made."
+              exit 1
+            fi
+            if ! openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
+              -pass env:PAGES_CONFIG_KEY \
+              -in "$download/${file}.enc" -out "$download/$file" 2> /dev/null \
+              || ! jq --exit-status 'type == "object"' "$download/$file" > /dev/null 2>&1; then
+              rm -f "$download/$file"
+              echo "::error::The downloaded ${file}.enc does not decrypt with PAGES_CONFIG_KEY."
+              exit 1
+            fi
+          done
       # The same bytes the build job made (its digests): the artifact unpacked unchanged as
       # the Wrapper's site. The verifier's site is the artifact's `verify/`
       # directory, unchanged, plus a copy of its page at the root: the page's
@@ -327,10 +440,6 @@ jobs:
           WRAPPER_FILE_NAME: ${{ needs.build.outputs.wrapper-file-name }}
           GAME_DIGEST: ${{ needs.build.outputs.game-digest }}
           WORKER_DIGEST: ${{ needs.build.outputs.worker-digest }}
-          WRAPPER_CONFIG_DIGEST:
-            ${{ needs.config-stage.outputs.wrapper-config-digest }}
-          VERIFIER_CONFIG_DIGEST:
-            ${{ needs.config-stage.outputs.verifier-config-digest }}
         shell: bash
         run: |
           set -euo pipefail
@@ -347,9 +456,7 @@ jobs:
           download="$RUNNER_TEMP/download"
           worker="$download/_worker.js"
           for pair in "se-client-reference-game.tar:$GAME_DIGEST" \
-            "_worker.js:$WORKER_DIGEST" \
-            "wrapper-environment-config.json:$WRAPPER_CONFIG_DIGEST" \
-            "verifier-environment-config.json:$VERIFIER_CONFIG_DIGEST"; do
+            "_worker.js:$WORKER_DIGEST"; do
             file="${pair%%:*}"
             expected="${pair#*:}"
             if [ "sha256:$(sha256sum "$download/$file" | cut -d ' ' -f 1)" != "$expected" ]; then
@@ -451,13 +558,8 @@ jobs:
           fi
           if [ -n "${SIGNER_CONFIG_DIGEST:-}" ]; then
             document="$RUNNER_TEMP/download/signer-environment-config.json"
-            if ! [[ $SIGNER_CONFIG_DIGEST =~ ^sha256:[0-9a-f]{64}$ ]]; then
-              echo "::error::No digest for signer-environment-config.json."
-              exit 1
-            fi
-            if [ ! -f "$document" ] \
-              || [ "sha256:$(sha256sum "$document" | cut -d ' ' -f 1)" != "$SIGNER_CONFIG_DIGEST" ]; then
-              echo "::error::The downloaded signer-environment-config.json is not the one its job made."
+            if [ ! -f "$document" ]; then
+              echo "::error::The signing page's configuration document was not decrypted."
               exit 1
             fi
             if [ ! -f "$wrapper/signer/index.html" ]; then
@@ -706,6 +808,10 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRAPPER_PROJECT: ${{ secrets.PAGES_WRAPPER_PROJECT }}
+          VERIFIER_PROJECT: ${{ secrets.PAGES_VERIFIER_PROJECT }}
+          GAME_PROJECT: ${{ secrets.PAGES_GAME_PROJECT }}
+          SIGNER_PROJECT: ${{ secrets.PAGES_SIGNER_PROJECT }}
           WRANGLER_SEND_METRICS: "false"
         shell: bash
         run: |

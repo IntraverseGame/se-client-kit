@@ -2,9 +2,9 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { afterAll, afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
-import { installStub, removeStubs } from "./fixtures/stub-bin.ts";
+import { installStub } from "./fixtures/stub-bin.ts";
 import { runStep } from "./fixtures/workflow-step.ts";
 import { release } from "./release-workflow-lines.ts";
 import { jobRange, keyLine, scalarAt, stepNamed } from "./workflow-text.ts";
@@ -24,7 +24,6 @@ const [from, to] = stepNamed(
 const script = scalarAt(release, keyLine(release, from, to, 8, "run"));
 
 const directories: string[] = [];
-afterAll(removeStubs);
 afterEach(() => {
   for (const directory of directories.splice(0)) {
     rmSync(directory, { recursive: true, force: true });

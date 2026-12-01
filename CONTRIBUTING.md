@@ -41,9 +41,10 @@ pnpm typecheck
 pnpm build                       # packages: tsdown (bundled ESM with .js.map, and .d.ts); the apps: Vite, and tsc for pages-proxy
 pnpm changeset                   # add release notes for a change to a published package
 pnpm release:dry-run             # the release dry run: versions, tarballs, Wrapper digest; publishes nothing
+pnpm contracts:drift             # the lock against what each environment serves (the scheduled job; reaches the network; never part of pnpm check)
 ```
 
-**Tasks and the cache.** Every script above is a
+**Tasks and the cache.** Every script above, `contracts:drift` aside, is a
 [wireit](https://github.com/google/wireit) script: its `command`, input `files`,
 `output`, and `dependencies` are declared in the `wireit` section of the
 `package.json` that owns it, so `pnpm check` runs only what changed. Skipped

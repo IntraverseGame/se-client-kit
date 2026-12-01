@@ -77,7 +77,7 @@ describe("the report (V-6 to V-8)", () => {
     expect(ui.text()).toContain(ROUND_ID);
     expect(ui.text()).toContain(M["round.shapeOneStep"]);
     expect(ui.text()).toContain(`${M["round.result"]}${M["result.won"]}`);
-    expect(ui.text()).toContain(`${M["round.payout"]}€1.94`);
+    expect(ui.text()).toContain(`${M["round.payoutFull"]}€1.94`);
     expect(ui.text()).not.toContain(`€1.94 (${M["check.notChecked"]})`);
   });
 
@@ -153,12 +153,12 @@ describe("the report (V-6 to V-8)", () => {
     expect(ui.text()).toContain(`${M["unknownKernel.text"]} 7`);
   });
 
-  it("V-8: an unsupported shape says so and shows no shape row", () => {
+  it("V-8: a shape whose payout is not recomputed says so, shows no shape row, and labels the result as the API's", () => {
     const ui = mount();
     ui.show({
       kind: "report",
       report: report(
-        { kind: "not-recomputable", reason: "unsupported-shape" },
+        { kind: "not-recomputable", reason: "payout-not-recomputed" },
         {
           evidence: evidence({
             terms: [
@@ -166,15 +166,18 @@ describe("the report (V-6 to V-8)", () => {
               { options: 2, losers: 1, next: [] },
             ],
             steps: [
-              { optionCount: 2, selectedIndex: 1, losingIndex: 0 },
-              { optionCount: 2, selectedIndex: 0, losingIndex: 1 },
+              { node: 0, optionCount: 2, selectedIndex: 1, losers: [0] },
+              { node: 1, optionCount: 2, selectedIndex: 0, losers: [1] },
             ],
           }),
         },
       ),
     });
-    expect(ui.text()).toContain(M["unsupportedShape.text"]);
+    expect(ui.text()).toContain(M["payoutNotRecomputed.text"]);
     expect(ui.text()).not.toContain(M["round.shapeOneStep"]);
+    expect(ui.text()).toContain(
+      `${M["round.payout"]} (${M["round.asReported"]})`,
+    );
   });
 
   it("shows the development indicator beside check 6, not dismissable", () => {

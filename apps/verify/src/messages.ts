@@ -29,6 +29,15 @@ export const MESSAGES = {
   "matches.heading": "This round matches its evidence",
   "matches.text":
     "Every check that applies to this round was recomputed in your browser and matches.",
+  "matches.actions":
+    "The round's action key signed these actions, in order. This page checked that none follows a losing pick, a last pick, or a cash-out and that a cancel is alone, but not that the list of signed actions is complete or any other closing rule. The key is not shown to be the player's.",
+
+  // V-6a: a canceled book round's "matches", whose cancel no signed action
+  // authenticates.
+  "matchesCancel.heading":
+    "This round matches its evidence, but its cancellation is not authenticated",
+  "matchesCancel.text":
+    "Every check that applies to this round was recomputed in your browser and matches. The round was canceled, but this page found no cancel signed by the round's key, so it does not establish that the player canceled it.",
 
   "mismatch.heading": "This round does not match its evidence",
   "mismatch.text":
@@ -55,13 +64,18 @@ export const MESSAGES = {
   "unknownKernel.text":
     "This page cannot recompute rounds of this kernel version. Nothing was derived for it. Kernel version:",
 
-  "unsupportedShape.heading": "This round cannot be recomputed",
-  "unsupportedShape.text":
-    "This page recomputes rounds of one step with two options only. The checks below are what could be checked.",
+  "payoutNotRecomputed.heading":
+    "This round's payout and status were not recomputed",
+  "payoutNotRecomputed.text":
+    "The checks below are what this page recomputed. It did not recompute the payout or the won, lost, or cashed-out status (check 7 says why). The steps and options played are the round's signed path, checked by check 10, but not that the list of signed actions is complete or any other closing rule. The result and the payout below are the verify API's, so the result is not established.",
 
-  "bookDraw.heading": "This round's draw was not recomputed",
-  "bookDraw.text":
-    "This page recomputed the round secret's commitment, block N, and the seed. The drawn row, its multiplier, and the payout are the verify API's, and this page did not check them, so the result below is not established.",
+  "actionsNotChecked.heading": "This round's signed actions were not checked",
+  "actionsNotChecked.text":
+    "The checks below are what this page recomputed. It could not check the round's signed actions in full (check 10 says why), so the steps and options played are not established, and neither is the result.",
+
+  "bookPayout.heading": "This round's payout and result were not recomputed",
+  "bookPayout.text":
+    "This page recomputed the round secret's commitment, block N, and the seed; the check called The draw says whether it also redrew the row, the table's commitment, the payout, and the won or lost label. It could not do so for this round, so the payout and the won or lost result below are the verify API's, and this page did not check them, so the result is not established.",
 
   "notFound.heading": "Round not found",
   "notFound.text": "The verification service has no round with this id:",
@@ -89,6 +103,9 @@ export const MESSAGES = {
   "round.result": "Result",
   "round.reason": "Reason",
   "round.payout": "Payout",
+  "round.payoutFull": "Payout (the game's full payout, not the credit)",
+  "payout.isFull":
+    "The payout compared is the game's full payout, never the credit (the winnings only): the verify read knows nothing of a free-bet grant.",
   "round.kernelVersion": "Kernel version",
 
   "result.won": "won",
@@ -140,6 +157,70 @@ export const MESSAGES = {
   "delegation.list": "this page's list",
   "delegation.asGiven": "as given",
   "delegation.expiryAfter": "expiry after acceptedAt",
+
+  // Check 10's texts (V-23): staging drafts, reviewed before production offers
+  // the check, as check 9's are. The page says the round's key signed the
+  // actions, never that the player did.
+  "actions.statement":
+    "The round's action key signed these actions, in this order, each over the one before.",
+  "actions.key": "Action key",
+  "actions.heading": "The signed actions",
+  "actions.signedByKey": "signed by the round's key",
+  "actions.signedByOther": "signed by",
+  "actions.expected": "the round's action key",
+  "actions.recovered": "recovered from the signature",
+  "actions.refused": "a signature that was refused",
+  "actions.unauthenticated": "not authenticated",
+  "actions.omitted": "Actions not listed here:",
+  "actions.waits": "The signed actions are published at the round's close.",
+  "actions.none": "The round carries no signed action to check.",
+  "actions.overLimit":
+    "The round has more signed actions than this page checks (the limit is 1000).",
+  "actions.missing": "was not available to recompute the signed actions",
+  "actions.order": "order of the sequence numbers",
+  "actions.chain": "previous hash",
+  "actions.signature": "signature recovers to the round's key",
+  "actions.transcript": "transcriptHash",
+  "actions.lastHash": "the last action's struct hash",
+  "actions.refusedNote": "A value was refused",
+  "actions.item5": "The grammar of each action's text",
+  "actions.item6": "The path each action signed",
+  "actions.item7": "Each pick inside the game's terms",
+  "actions.item8": "The closing rules",
+  "actions.item9": "The replay agrees with the signed path",
+  "actions.emptyPath": "a move needs a non-empty path",
+  "actions.invalidPath":
+    "a path of node ids, each a whole number from 0 to 255",
+  "actions.signedPath": "the signed path",
+  "actions.outsideGrammar": "not checked: a text is outside the grammar",
+  "actions.needsItems": "not checked: the items before it must match.",
+  "actions.noReplay": "not checked: the body carries no replay.",
+  "actions.notRead": "not checked: the actions were not read.",
+  "actions.oneOf": "one of",
+  "actions.noNext": "none",
+  "actions.noNode": "a node of the terms",
+  "actions.below": "below",
+  "actions.replayPath": "the verify API's replay",
+  "actions.stepCount": "number of steps",
+  "actions.played": "The path the signed actions played",
+  "actions.nodeLabel": "node",
+  "actions.tileLabel": "option",
+  "actions.omittedSteps": "Steps not listed here:",
+  "actions.endLost": "The last signed move lost step",
+  "actions.endCashOut": "A cash-out was signed after this many steps:",
+  "actions.endSurvived": "The last step was survived.",
+  "actions.endCancel": "A cancel was signed.",
+  "actions.endOpen":
+    "The actions stop with the round open: it was closed otherwise.",
+  "actions.endNote":
+    "This says what the actions end with, not that the ending was legal.",
+  "actions.noLosers": "not checked: check 7 derived no losers to read.",
+  "actions.afterLosingPick": "no action after a losing pick",
+  "actions.afterLastPick": "no action after a last pick",
+  "actions.afterCashOut": "no action after a cash-out",
+  "actions.cancelAlone": "a cancel is the only action",
+  "actions.completeness":
+    "That the list is complete is not checked: no signed statement of the last action.",
 
   "notChecked.heading": "Not checked by this page",
   "notChecked.text":

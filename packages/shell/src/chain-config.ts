@@ -117,6 +117,7 @@ type Issues = ChainConfigIssue[];
 
 const readEndpoints = (
   value: unknown,
+  local: boolean,
   issues: Issues,
 ): Map<string, readonly RpcEndpoint[]> | undefined => {
   if (!isRecord(value) || Object.keys(value).length === 0) {
@@ -131,7 +132,7 @@ const readEndpoints = (
       continue;
     }
     const endpoints = (list as readonly unknown[]).map(entry =>
-      readEndpoint(entry),
+      readEndpoint(entry, local),
     );
     if (endpoints.some(e => e === undefined)) {
       issues.push({ code: "invalid-endpoints", field });
@@ -208,7 +209,11 @@ export const validateChainConfig = (document: unknown): ChainConfigResult => {
     issues.push({ code: "invalid-domain", field: "registryDomain" });
   }
   const quorum = readQuorum(own(fields, "minRpcQuorum"), environment, issues);
-  const endpoints = readEndpoints(own(fields, "rpcEndpoints"), issues);
+  const endpoints = readEndpoints(
+    own(fields, "rpcEndpoints"),
+    environment === "local",
+    issues,
+  );
   const pinned = readSources(
     fields,
     endpoints ?? new Map(),

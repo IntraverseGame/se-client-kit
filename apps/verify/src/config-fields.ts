@@ -43,7 +43,15 @@ export const hasExactly = (
 export const isCount = (value: unknown, minimum: number): value is number =>
   typeof value === "number" && Number.isSafeInteger(value) && value >= minimum;
 
-export const readEndpoint = (value: unknown): RpcEndpoint | undefined => {
+/**
+ * An RPC endpoint: `https:`, or, when `local` (the document's `environment` is
+ * `local`), `http:` on a loopback host. `preview` and `production` accept
+ * `https:` only, as the Wrapper's reader does.
+ */
+export const readEndpoint = (
+  value: unknown,
+  local: boolean,
+): RpcEndpoint | undefined => {
   if (!isRecord(value)) return undefined;
   const provider = own(value, "provider");
   const url = own(value, "url");
@@ -51,18 +59,32 @@ export const readEndpoint = (value: unknown): RpcEndpoint | undefined => {
     typeof provider !== "string" ||
     !NAME.test(provider) ||
     typeof url !== "string" ||
-    !(HTTPS_URL.test(url) || LOOPBACK_HTTP_URL.test(url))
+    !(HTTPS_URL.test(url) || (local && LOOPBACK_HTTP_URL.test(url)))
   ) {
     return undefined;
   }
   return Object.freeze({ provider, url });
 };
 
-/** Two endpoints of one source share a provider (without case) or a URL. */
+/** An endpoint's origin (scheme, host, port), or its lowercase text if none. */
+const originOf = (url: string): string => {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return url.toLowerCase();
+  }
+};
+
+/**
+ * Two endpoints of one source share a provider when their names match (without
+ * case), their URLs match (without case), or their URLs have the same origin: a
+ * host serving two paths is one operator, whatever the names say.
+ */
 export const shareProvider = (endpoints: readonly RpcEndpoint[]): boolean =>
   new Set(endpoints.map(e => e.provider.toLowerCase())).size <
     endpoints.length ||
-  new Set(endpoints.map(e => e.url.toLowerCase())).size < endpoints.length;
+  new Set(endpoints.map(e => e.url.toLowerCase())).size < endpoints.length ||
+  new Set(endpoints.map(e => originOf(e.url))).size < endpoints.length;
 
 /** A reader of an integer of at least `minimum`. */
 export const readCount =
@@ -100,10 +122,12 @@ export const readPerSource = <T>(
 };
 
 /**
- * An absolute `https:` URL, or `http:` on a loopback host, with no credentials,
- * query, or fragment, written as the URL parser serializes it.
+ * An absolute `https:` URL, or, when `local` (the document's `environment` is
+ * `local`), `http:` on a loopback host, with no credentials, query, or
+ * fragment, written as the URL parser serializes it. `preview` and `production`
+ * accept `https:` only, as the Wrapper's reader does.
  */
-export const readUrl = (value: unknown): URL | undefined => {
+export const readUrl = (value: unknown, local: boolean): URL | undefined => {
   if (typeof value !== "string") return undefined;
   let url: URL;
   try {
@@ -113,13 +137,12 @@ export const readUrl = (value: unknown): URL | undefined => {
   }
   const secure =
     url.protocol === "https:" ||
-    (url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname));
+    (local && url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname));
   const canonical = url.href === value || url.href === `${value}/`;
+  // `search` and `hash` are empty for a lone trailing `?` or `#` too, which
+  // `href` keeps, so the text itself must hold neither.
   const plain =
-    url.username === "" &&
-    url.password === "" &&
-    url.search === "" &&
-    url.hash === "";
+    url.username === "" && url.password === "" && !/[?#]/u.test(value);
   return secure && canonical && plain ? url : undefined;
 };
 
@@ -127,8 +150,9 @@ export const readUrl = (value: unknown): URL | undefined => {
 export const readApiBase = (
   value: unknown,
   suffix: string,
+  local: boolean,
 ): string | undefined => {
-  const url = readUrl(value);
+  const url = readUrl(value, local);
   return url !== undefined &&
     typeof value === "string" &&
     url.href === value &&
@@ -145,15 +169,16 @@ export const readOwnApiBase = (
   value: unknown,
   suffix: string,
   ownOrigin: string,
+  local: boolean,
 ): string | undefined => {
-  const base = readApiBase(value, suffix);
+  const base = readApiBase(value, suffix, local);
   return base !== undefined && new URL(base).origin === ownOrigin
     ? base
     : undefined;
 };
 
-const readOrigin = (value: unknown): string | undefined => {
-  const url = readUrl(value);
+const readOrigin = (value: unknown, local: boolean): string | undefined => {
+  const url = readUrl(value, local);
   return url !== undefined && url.origin === value
     ? (value as string)
     : undefined;
@@ -163,9 +188,10 @@ const readOrigin = (value: unknown): string | undefined => {
 export const readOrigins = (
   value: unknown,
   minimum: number,
+  local: boolean,
 ): readonly string[] | undefined => {
   if (!Array.isArray(value) || value.length < minimum) return undefined;
-  const origins = (value as readonly unknown[]).map(o => readOrigin(o));
+  const origins = (value as readonly unknown[]).map(o => readOrigin(o, local));
   if (origins.some(origin => origin === undefined)) return undefined;
   const list = origins as string[];
   return new Set(list).size === list.length ? Object.freeze(list) : undefined;

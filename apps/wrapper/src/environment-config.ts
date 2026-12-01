@@ -157,17 +157,21 @@ export const validateEnvironmentConfig = (
       ...chain.issues.map(issue => ({ code: issue.code, field: issue.field })),
     );
   }
-  const playApiBaseUrl = readPlayApiBase(own(fields, "playApiBaseUrl"));
+  // Loopback `http:` is read in a `local` document only (the shell's rule for
+  // RPC endpoints, the signing page's, and W-37's).
+  const local = own(fields, "environment") === "local";
+  const playApiBaseUrl = readPlayApiBase(own(fields, "playApiBaseUrl"), local);
   if (playApiBaseUrl === undefined) {
     issues.push({ code: "invalid-play-api-base", field: "playApiBaseUrl" });
   }
-  const verifyBaseUrl = readVerifyBase(own(fields, "verifyBaseUrl"));
+  const verifyBaseUrl = readVerifyBase(own(fields, "verifyBaseUrl"), local);
   if (verifyBaseUrl === undefined) {
     issues.push({ code: "invalid-verify-base", field: "verifyBaseUrl" });
   }
   const verifyApiBaseUrl = readVerifyApiBase(
     own(fields, "verifyApiBaseUrl"),
     ownOrigin,
+    local,
   );
   if (verifyApiBaseUrl === undefined) {
     issues.push({
@@ -175,11 +179,11 @@ export const validateEnvironmentConfig = (
       field: "verifyApiBaseUrl",
     });
   }
-  const gameOrigins = readOrigins(own(fields, "gameOrigins"), 1);
+  const gameOrigins = readOrigins(own(fields, "gameOrigins"), 1, local);
   if (gameOrigins === undefined) {
     issues.push({ code: "invalid-game-origins", field: "gameOrigins" });
   }
-  const operatorOrigins = readOrigins(own(fields, "operatorOrigins"), 0);
+  const operatorOrigins = readOrigins(own(fields, "operatorOrigins"), 0, local);
   if (operatorOrigins === undefined) {
     issues.push({ code: "invalid-operator-origins", field: "operatorOrigins" });
   }

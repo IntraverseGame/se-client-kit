@@ -21,16 +21,16 @@ const bookReport = (
   replace: readonly CheckResult[] = [],
 ) =>
   report(
-    { kind: "not-recomputable", reason: "book-draw" },
+    { kind: "not-recomputable", reason: "book-payout" },
     { evidence: bookEvidence(overrides), checks: checks(...replace) },
   );
 
 describe("V-8's book reason (V-20)", () => {
-  it("says the draw was not recomputed, and offers no retry", () => {
+  it("says the payout and result were not recomputed, and offers no retry", () => {
     const ui = mount();
     ui.show({ kind: "report", report: bookReport() });
-    expect(ui.heading()).toContain(M["bookDraw.heading"]);
-    expect(ui.text()).toContain(M["bookDraw.text"]);
+    expect(ui.heading()).toContain(M["bookPayout.heading"]);
+    expect(ui.text()).toContain(M["bookPayout.text"]);
     expect(ui.controls()).toEqual([]);
     expect(ui.alert()).toBe("");
   });
@@ -83,7 +83,32 @@ describe("V-8's book reason (V-20)", () => {
     });
     expect(ui.heading()).toContain(M["matches.heading"]);
     expect(ui.text()).toContain(`${M["round.result"]}${M["result.canceled"]}`);
+    // A book round has no signed actions: V-6 says nothing of them (V-18).
+    expect(ui.text()).not.toContain(M["matches.actions"]);
   });
+});
+
+describe("a won or lost book round at V-6 (#291)", () => {
+  it.each(["won", "lost"] as const)(
+    "shows a %s result and the game's full payout as recomputed, not as reported",
+    status => {
+      const ui = mount();
+      ui.show({
+        kind: "report",
+        report: report(
+          { kind: "matches" },
+          { evidence: bookEvidence({ status }) },
+        ),
+      });
+      expect(ui.heading()).toContain(M["matches.heading"]);
+      expect(ui.text()).toContain(
+        `${M["round.result"]}${M[`result.${status}`]}`,
+      );
+      expect(ui.text()).toContain(`${M["round.payoutFull"]}2 EUR`);
+      expect(ui.text()).not.toContain(M["round.asReported"]);
+      expect(ui.text()).not.toContain(`${M["check.notChecked"]})`);
+    },
+  );
 });
 
 describe("a book round's checks (V-19)", () => {

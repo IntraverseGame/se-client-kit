@@ -123,7 +123,7 @@ describe("what a book round shows (W-54)", () => {
 
   it("won: the result and the payout as formatted, never computed from the multiplier", () => {
     const ui = shown(book("won", 3));
-    expect(statusHeading(ui.host)).toBe(m["status.won"]);
+    expect(statusHeading(ui.host)).toBe(m["status.settled"]);
     expect(allText(ui.host)).toContain(`${m["label.payout"]} €1.94`);
     // ×1.94 of the €1.00 bet would also read €1.94: the multiplier is the
     // game's display, so the Wrapper never shows it.
@@ -170,7 +170,7 @@ describe("what a book round shows (W-54)", () => {
     });
     await ui.step(500);
     expect(ui.reads()).toBe(2);
-    expect(statusHeading(ui.host)).toBe(m["status.won"]);
+    expect(statusHeading(ui.host)).toBe(m["status.settled"]);
     await ui.step(10_000);
     expect(ui.reads()).toBe(2);
   });
@@ -244,7 +244,7 @@ describe("the game frame on a book round (W-55)", () => {
     expect(noticeShown(ui)).toBe(true);
     expect(allText(ui.host)).toContain(m["notice.gameCantShow"]);
     // The Wrapper's own view stays: the result, the payout, the round id.
-    expect(statusHeading(ui.host)).toBe(m["status.won"]);
+    expect(statusHeading(ui.host)).toBe(m["status.settled"]);
     expect(allText(ui.host)).toContain("€1.94");
     openReceipt(ui.host);
     expect(allText(ui.host)).toContain(ROUND_ID);

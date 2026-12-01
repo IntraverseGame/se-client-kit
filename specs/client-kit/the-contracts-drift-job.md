@@ -13,8 +13,8 @@ backend serves. The `contracts-drift` job closes that gap: on a schedule, it
 reads the manifest the backend publishes on each environment's public origin and
 compares every entry of the lock with it, by name and SHA-256.
 
-It reads public files only, holds no credential for any repository, and changes
-nothing: it reports, and a person runs the sync
+It reads public files only, sends no credential, holds none for any repository,
+and changes nothing (the lock included): it reports, and a person runs the sync
 ([runbook](../../runbook/client-kit-release.md#sync-a-contract-into-the-kit)).
 It is not a test. It is never part of `pnpm check`, of `ci-ok`, or of the
 release.
@@ -25,14 +25,17 @@ In scope: the lock entries whose source is the backend, which publishes them:
 the Play and verify OpenAPI documents, the Snapshot schema `se.snapshot/1` and
 its vectors (`valid/`, `invalid/`, `signature/`, `typed-data/`,
 `signed-action/`), the fairness kernel's public sets (`kernel/public/v1/*`), and
-the Solana entropy reads (`entropy/v1/solana/*`).
+the Solana entropy reads (`entropy/v1/solana/*`), and the `key-delegation/v1`
+notices and vectors.
 
 Out of scope:
 
 - **The signing vectors** (`test/vectors/signing.json`). The contracts
   repository owns and releases them, and the backend does not publish them. The
-  job lists their entry as not covered.
-  <!-- TODO(contracts, #138): whether the contracts repository publishes test/vectors/signing.json at a public location with a content hash; until it does, that entry's drift is checked by the person who runs the sync. -->
+  job lists their entry as not covered. Their drift is checked by the person who
+  runs the sync, until that repository publishes them at a public location with
+  a content hash; no such location exists today, and the manifest of the backend
+  lists none.
 - **The sync itself.** The job opens no pull request and copies nothing. The
   sync still reads committed files from a local checkout at a ref (rule 1), so
   the lock keeps naming the exact source commit.
@@ -41,42 +44,49 @@ Out of scope:
 
 ## Where the contracts are published
 
-The backend serves each file it publishes, and a manifest that lists them, from
-the public origin of each environment, without authentication. The deployment
-serves the files it was built from, so what a location returns is the contract
-that environment runs. Each file is served as the exact bytes committed at its
-source, the bytes the kit's sync copies: no environment rewrites a file (for
-example by adding an OpenAPI `servers` block or its own host), so one file has
-one SHA-256 in every environment.
+The backend serves each file it publishes, and a manifest that lists them, under
+`/swagger/` on the public origin of each environment, without authentication
+(its `specs/contract-publication.md` owns the locations). Each file is served as
+the exact bytes committed at its source, so one file has one SHA-256 in every
+environment. Each file has a strong ETag, the manifest is served with
+`Cache-Control: no-cache`, and the version segment is part of the path. The
+`<class>` of a vector is `valid`, `invalid`, `signature`, `typed-data`, or
+`signed-action`.
 
-<!-- TODO(contracts, #138): the backend hands over the locations (planned by 2026-11-27). Fill in each location below as handed over, confirm each against what staging serves, and confirm that production's edge serves the same paths. Confirm with the handover that the served bytes are the committed source bytes, with no per-environment rewriting (such as an OpenAPI `servers` block), and that a manifest hash is of the decoded body (after any content encoding is removed). -->
+| Published file                                       | Location (a path on the environment's public origin)        | Name in the manifest (the lock's `sourceName`) |
+| ---------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------- |
+| The manifest                                         | `/swagger/contracts/manifest.json`                          | not listed                                     |
+| The `/play/v1` OpenAPI document                      | `/swagger/play.yaml`                                        | `play/v1 OpenAPI document`                     |
+| The `/verify/v1` OpenAPI document                    | `/swagger/verify.yaml`                                      | `verify/v1 OpenAPI document`                   |
+| The `se.snapshot/1` schema                           | `/swagger/contracts/snapshot/v1/se.snapshot.v1.schema.json` | `se.snapshot/1 schema`                         |
+| An `se.snapshot/1` vector                            | `/swagger/contracts/snapshot/v1/vectors/<class>/<file>`     | `se.snapshot/1 vectors/<class>/<file>`         |
+| A Solana entropy read                                | `/swagger/contracts/entropy/v1/solana/<case>.json`          | `entropy/v1/solana/<case>`                     |
+| A public set of the fairness kernel, kernelVersion 1 | `/swagger/contracts/kernel/v1/<set>.json`                   | `kernel/public/v1/<set>`                       |
+| The `key-delegation/v1` notices                      | `/swagger/contracts/key-delegation/v1/notices.json`         | `key-delegation/v1 notices`                    |
+| The `key-delegation/v1` vectors                      | `/swagger/contracts/key-delegation/v1/vectors.json`         | `key-delegation/v1 vectors`                    |
+| The PlayerStart vectors                              | `/swagger/contracts/player-start/v1/vectors.json`           | `player-start/v1 vectors`                      |
+| The PlayerStart receipt vectors                      | `/swagger/contracts/player-start/v1/start-receipts.json`    | `player-start/v1 receipt vectors`              |
 
-| Published file                                       | Location (a path on the environment's public origin)                                                                                     | Name in the manifest (the lock's `sourceName`) |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| The manifest                                         | <!-- TODO(contracts, #138): the manifest's path. -->                                                                                     | not listed                                     |
-| The `/play/v1` OpenAPI document                      | <!-- TODO(contracts, #138): the path. -->                                                                                                | `play/v1 OpenAPI document`                     |
-| The `/verify/v1` OpenAPI document                    | <!-- TODO(contracts, #138): the path. -->                                                                                                | `verify/v1 OpenAPI document`                   |
-| The `se.snapshot/1` schema                           | <!-- TODO(contracts, #138): the path. -->                                                                                                | `se.snapshot/1 schema`                         |
-| An `se.snapshot/1` vector                            | <!-- TODO(contracts, #138): the path pattern (by class and file). -->                                                                    | `se.snapshot/1 vectors/<class>/<file>`         |
-| A Solana entropy read                                | `entropy/v1/solana/<case>.json` under the backend's published contracts location <!-- TODO(contracts, #138): the location's prefix. -->  | `entropy/v1/solana/<case>`                     |
-| A public set of the fairness kernel, kernelVersion 1 | <!-- TODO(contracts, #138): the path pattern (by set). -->                                                                               | `kernel/public/v1/<set>`                       |
-| The `key-delegation/v1` notices                      | `key-delegation/v1/notices.json` under the backend's published contracts location <!-- TODO(contracts, #138): the location's prefix. --> | `key-delegation/v1 notices`                    |
-| The `key-delegation/v1` vectors                      | `key-delegation/v1/vectors.json` under the same location                                                                                 | `key-delegation/v1 vectors`                    |
+The kit does not vendor the PlayerStart files today, so the job reports them as
+not vendored. The job reads the manifest only: a file's location matters to a
+person who reads it, not to the comparison, which goes by name.
 
-The job reads the manifest only: a file's location matters to a person who reads
-it, not to the comparison, which goes by name.
+**Production.** Staging forwards `/swagger` today. Production's edge must
+forward at least `/swagger/play.yaml`, `/swagger/verify.yaml`, and
+`/swagger/contracts/*`; that is a deployment action, not the kit's (the backend
+tracks it). Until it does, leave production's origin secret unset: the job skips
+it. Set while the edge does not forward the paths, production fails as an
+environment the job could not check.
 
 **Versions.** Every published file belongs to one version of its contract, which
 its name states: `play/v1`, `verify/v1`, `se.snapshot/1`, `kernel/public/v1`,
-`entropy/v1`, or `key-delegation/v1`. Within a version a file changes only
-additively (rule 4): it keeps its name and location, and its SHA-256 changes. A
-breaking change is a new version under a new name and location, and the old
-version's location keeps serving through its deprecation window
-([Errors and edge cases](../client-kit.md#errors-and-edge-cases)).
+`entropy/v1`, `key-delegation/v1`, or `player-start/v1`. Within a version a file
+changes only additively (rule 4): it keeps its name and location, and its
+SHA-256 changes. A breaking change is a new version under a new name and
+location, and the old version's location keeps serving through its deprecation
+window ([Errors and edge cases](../client-kit.md#errors-and-edge-cases)).
 
 ## The manifest
-
-<!-- TODO(contracts, #138): confirm the manifest's shape below against the backend's handover, and that every name the backend publishes fits the name grammar below. -->
 
 A JSON object:
 
@@ -94,9 +104,11 @@ A JSON object:
 digit, a space, `.`, `/`, `-`, or `_`, and its first character is a letter or a
 digit (`^[A-Za-z0-9][A-Za-z0-9 ./_-]{0,199}$`). Every name the lock pins fits it
 (for example `play/v1 OpenAPI document`, `se.snapshot/1 vectors/valid/<file>`,
-`kernel/public/v1/seed`). The grammar keeps what the job prints from the
-manifest to characters that cannot open an annotation command, a Markdown or
-HTML construct, or a new line.
+`kernel/public/v1/seed`; a test holds every pinned name to it). A name the
+backend publishes outside it refuses the whole manifest, so the run fails and
+the grammar is revisited with the backend. The grammar keeps what the job prints
+from the manifest to characters that cannot open an annotation command, a
+Markdown or HTML construct, or a new line.
 
 The job ignores members it does not know (a new optional member is additive). It
 refuses, as a manifest it cannot read: a body that is not JSON, a
@@ -111,59 +123,88 @@ entry is refused whole: the job prints nothing from it, the bad entry included.
 Its inputs are `packages/contracts/contracts.lock.json` at the commit of `main`
 the run checked out, the groups of `tools/contracts-groups.ts` (which entries
 are vectors), and the manifest of each environment. It matches each lock entry
-whose `source` is the backend repository (`source: "se-backend"` in the lock)
-with the manifest entry of the same name (`sourceName` equals `name`) and
-compares their SHA-256. It does not download the files, and it does not compare
-the lock's `sourceCommit`: the manifest names no commit.
+whose `source` is the backend repository (its `source` in the lock) with the
+manifest entry of the same name (`sourceName` equals `name`) and compares their
+SHA-256. It does not download the files, and it does not compare the lock's
+`sourceCommit`: the manifest names no commit.
 
-| Finding          | When                                                                                                                | Severity |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------- | -------- |
-| in sync          | a pinned name is served with the same SHA-256                                                                       | none     |
-| changed document | a pinned OpenAPI document, the Snapshot schema, or the key-delegation notices is served with another SHA-256        | warning  |
-| changed vector   | a pinned vector file, kernel set, Solana entropy read, or the key-delegation vectors is served with another SHA-256 | failure  |
-| not served       | a pinned name is not in the manifest                                                                                | warning  |
-| not vendored     | a name in the manifest is not pinned                                                                                | warning  |
-| not covered      | a lock entry whose source is not the backend (the signing vectors)                                                  | notice   |
+**What a hash cannot tell.** A different SHA-256 says that the bytes differ, not
+whether the change is additive or breaking, and the job does not claim to know.
+It rests on two facts it can read without opening a file. First, the name states
+the version, and the backend's rule is that within a version files change only
+additively and that a breaking change is a new version at a new name and
+location; so a changed hash under a name the kit pins is a change within its
+version, and a new version, or a pinned name that is gone, is the visible sign
+of a break. Second, the kit's own rule 1: a released vector file is never
+edited, so a changed hash of a vector file contradicts the kit's rule, whatever
+the backend calls it. The job therefore reports a difference as drift, names the
+file's version (it is in the name), and leaves the diff to the sync: it never
+calls a change "additive" or "breaking" by its content.
 
-- **A changed document** is a change within its version, additive by rule 4: the
-  kit syncs it. It is also what the job sees when the kit synced first and the
-  environment has not deployed that change yet (the kit-first order), so it is a
-  warning.
-- **A changed vector** breaks the rule that vectors are append-only: the served
-  file was edited, or the kit's copy is wrong. Before the first release the
-  backend may still edit a vector (rule 1's `--allow-vector-change`), and the
-  failure stays until the kit has synced it and the environment serves it.
-- **Not served**: the kit synced a file the environment has not deployed yet
-  (kit first), or the backend removed the file or retired its version, which a
-  released version never does. The job cannot tell the two apart, so it is a
-  warning and the person who reads it checks which.
-- **Not vendored**: a new vector, a new kernel set, or a new version of a
-  contract. The kit syncs what it needs; a new version is a decision of its own.
+| Finding          | When                                                                                                                                       | Severity |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
+| in sync          | a pinned name is served with the same SHA-256                                                                                              | none     |
+| `drift-document` | a pinned OpenAPI document, the Snapshot schema, or the key-delegation notices is served with another SHA-256 (a change within its version) | warning  |
+| `drift-vector`   | a pinned vector file, kernel set, Solana entropy read, or the key-delegation vectors is served with another SHA-256                        | failure  |
+| `missing`        | a pinned name is not in the manifest                                                                                                       | failure  |
+| `new-version`    | a name in the manifest is not pinned, and the lock pins its contract only at other versions (for example `se.snapshot/2 schema`)           | failure  |
+| `not-vendored`   | any other name in the manifest that is not pinned (a new vector, a new kernel set, a contract the kit does not use)                        | warning  |
+| `not-covered`    | a lock entry whose source is not the backend (the signing vectors)                                                                         | notice   |
+
+A name's contract and version are read from it: the contract is what precedes
+its version segment (`play`, `verify`, `se.snapshot`, `kernel/public`,
+`entropy`, `key-delegation`, `player-start`), the version is the segment itself
+(`v1`, `1`). A name without a version segment is `not-vendored` at most.
+
+- **`drift-document`** is a change within a version, additive by the backend's
+  rule: the kit syncs it. It is also what the job sees when the kit synced first
+  and the environment has not deployed that change yet, so it is a warning.
+- **`drift-vector`**: the served file was edited, or the kit's copy is wrong.
+  Before the first release the backend may still edit a vector (rule 1's
+  `--allow-vector-change`), and the failure stays until the kit has synced it
+  and the environment serves it.
+- **`missing`**: the backend removed the file or retired its version, which a
+  released version never does, or the kit synced a file the environment has not
+  deployed yet (kit first). The job cannot tell the two apart; both fail until
+  they are settled, and the person who reads it checks which.
+- **`new-version`**: a breaking change published at a new location. The old
+  version keeps serving through its deprecation window, so nothing the kit pins
+  is wrong yet, and the run fails so that moving to the new version is decided
+  and not missed.
+- **`not-vendored`**: the kit syncs what it needs; it is not an error that the
+  backend publishes more than the kit uses.
 
 ## When it runs
 
 - Once a day, on a schedule (`schedule`, at a fixed minute that is not on the
-  hour), and on demand (`workflow_dispatch`), from `main` only.
+  hour), and on demand (`workflow_dispatch`), from `main` only (the job's
+  condition is the ref `refs/heads/main`, so a manual run from another branch
+  does nothing).
 - Never on a pull request or a push: a sync pull request is often ahead of the
   deployments (kit first), and the answer depends on what is deployed, not on
-  the change.
+  the change. A pull request from a fork has no secrets, so the job could not
+  check anything there either.
 - A drift report never blocks a merge, a release, or a deploy.
 
 ## The environments it checks
 
-Staging and production, each by the public origin of its API (`https:`, the
-host, and an optional port, with no path, so no trailing `/`). The two origins
-are secrets of the GitHub environment `contracts-drift`,
-`CONTRACTS_ORIGIN_STAGING` and `CONTRACTS_ORIGIN_PRODUCTION`. They are not
-credentials: they are secrets so that no hostname is written in this repository
-or in a public run log (Actions masks a secret's value). The environment allows
-`main` only and needs no reviewer, since the job deploys nothing.
+Staging and production, each by the origin of its API (`https:`, the host, and
+an optional port, with no path, so no trailing `/`). An origin is an internal
+hostname, so it is never written in this repository, in a log, or in a report.
+The two origins are **repository secrets** (Settings, Secrets and variables,
+Actions, Secrets), `CONTRACTS_ORIGIN_STAGING` and `CONTRACTS_ORIGIN_PRODUCTION`.
+They are not credentials; they are secrets so that Actions masks them in every
+log, which a variable would not. The workflow reads them through `secrets.*`
+into the one step's environment and nowhere else, and the job needs no GitHub
+environment. A workflow that runs on a pull request from a fork gets no secrets;
+this one does not run on a pull request at all (see
+[When it runs](#when-it-runs)): only on `schedule` and `workflow_dispatch`, from
+`main`, in this repository.
 
-<!-- TODO(contracts, #138): the public origin of each environment's API, given to the org owners out of band and never written here; and whether production serves the files before the go-live or only from it. -->
-
-- An environment whose secret is unset is skipped, with a notice in the summary.
-  A run with neither set fails: it checked nothing.
-- An origin that is not an `https:` origin (another scheme, a path, a trailing
+- An environment whose secret is unset or empty is skipped, with a notice in the
+  log, the summary, and an annotation. The job never fails for it, even when
+  both are unset: it checked nothing and says so.
+- A value that is not an `https:` origin (another scheme, a path, a trailing
   `/`, a query, a fragment, or user information) fails that environment before
   any request is made. A trailing `/` is refused, not trimmed, as the Pages
   deploy refuses it in its origin secrets.
@@ -183,158 +224,144 @@ or in a public run log (Actions masks a secret's value). The environment allows
 - The body is data: parsed as JSON and checked as above, never evaluated,
   written to the repository, or echoed.
 
-<!-- TODO(contracts, #138): whether the backend's edge challenges, blocks, or rate-limits requests from GitHub-hosted runners to these paths, and whether it expects a particular User-Agent. -->
+The backend expects no particular `User-Agent`. An edge that challenges, blocks,
+or rate-limits the runner answers with a 4xx or a 5xx, which fails that
+environment as could not check; the first run by hand (runbook) shows it.
 
 ## What it reports
 
 - **The run log** is the complete record: one line per finding other than in
-  sync, with the environment, the finding, the name, the two hashes, and the
-  commit, as in the summary below. Each line starts with the environment label,
+  sync, `<environment>: <finding> <name> kit=<12 hex> served=<12 hex>` (a `-`
+  for a hash the side does not have), and one line per environment that was
+  skipped or could not be checked. Each line starts with the environment label,
   so no line can start a workflow command.
 - **The job summary.** Per environment: whether it was checked, skipped, or
-  could not be checked; the count of each finding (always complete); and one row
-  per finding other than in sync: the finding, the name, the kit's SHA-256 and
-  the served one (each its first 12 hex digits), and the lock's `sourceCommit`
-  (its first 7). The name and the served hash come from the manifest, so they
-  are printed only after the manifest passed its checks (the name grammar, 64
-  hex digits); the other values come from the lock, which is public already.
-- **The summary is bounded.** GitHub refuses a step summary over 1 MiB, and the
-  job still passes, so a summary that is too large would vanish without a sign.
-  The job writes at most 500 rows per environment, failure findings first, then
-  warnings, then notices, each kind by name. A row is at most 400 bytes (a name
-  of at most 200 characters, fixed-length hashes and commit), so the whole
-  summary stays under 512 KiB. When rows are cut, that environment's section
-  says so in its heading: the list is incomplete, how many findings of each kind
-  are not listed, and that the run log lists all of them. The annotation of each
-  kind that lost rows says the same. A run that passes with warnings never looks
-  complete when rows were cut.
-- **Every cell is escaped for Markdown and HTML.** The name is written as a code
-  span (one backtick on each side): the name grammar allows no backtick, `|`,
-  `\`, `<`, or line break, so the span cannot close early, split the cell, or
-  hold markup, and nothing in a code span is autolinked (a name such as
-  `www.example.com` stays text) or read as a character reference. The writer
-  checks the name grammar again before it writes a name, and refuses a name that
-  breaks it. In every other cell, each character other than an ASCII letter, a
-  digit, a space, `.`, `/`, or `-` is written as a numeric character reference
-  (`&#NN;`). So no cell can add a column, a link, an image, or markup.
-- **Annotations, grouped by kind.** GitHub keeps at most 10 warning and 10 error
-  annotations per step, so the job writes one annotation per environment and
-  finding kind, not one per finding: `::warning::` for a warning kind,
-  `::error::` for a failure kind or an environment it could not check, and
-  `::notice::` for a notice or a skipped environment. Each names the
-  environment, the finding, and its count, and points to the summary (and, when
-  the summary cut that kind's rows, to the run log); that is at most 6 warnings
-  (three kinds), 4 errors, and 4 notices for the two environments. Every
-  annotation's data is escaped as the workflow commands require (`%` as `%25`,
-  `\r` as `%0D`, `\n` as `%0A`) before it is written.
+  could not be checked; the count of in sync and of each finding (always
+  complete); and one row per finding other than in sync: the finding, the name,
+  and the two hashes (each its first 12 hex digits). The name and the served
+  hash come from the manifest, so they are printed only after the manifest
+  passed its checks (the name grammar, 64 hex digits); the kit's hash comes from
+  the lock, which is public already.
+- **The summary is bounded.** The job writes at most 100 rows per environment,
+  failure findings first, then warnings, then notices (the findings are sorted
+  that way). When rows are cut, the section says so: the list is incomplete, and
+  how many findings are in the run log only. A row is at most about 300 bytes (a
+  name of at most 200 characters), so the summary stays far below GitHub's 1 MiB
+  limit.
+- **A name is a code span.** The name grammar allows no backtick, `|`, `\`, `<`,
+  or line break, so the span cannot close early, split the cell, or hold markup,
+  and nothing in a code span is autolinked (a name such as `www.example.com`
+  stays text). Every other cell is a finding id, a fixed text, or hex digits.
+- **Annotations, grouped.** One annotation per environment and finding kind, not
+  one per finding (GitHub keeps at most 10 of each severity per step):
+  `::warning::` for a warning kind, `::error::` for a failure kind or an
+  environment it could not check, `::notice::` for a notice or a skipped
+  environment. Each is fixed text and a count
+  (`staging: 3 not-vendored; see the job summary and the run log`); a name or a
+  hash from the manifest never appears in an annotation, so none needs escaping.
 - **The run fails** when any environment has a failure finding or could not be
   checked: a network error or timeout after its retry, a 4xx or 5xx, a body over
-  the limit, or a manifest it cannot read (above). It also fails when neither
-  origin is set. The summary tells "could not check" apart from drift. Otherwise
-  the run passes, warnings included.
+  the limit, an origin that is not an https origin, or a manifest it cannot read
+  (above). The summary tells "could not check" apart from drift. Otherwise the
+  run passes, warnings included, and passes when both origins are unset.
 
 GitHub notifies a failed scheduled run as it does any other; the job writes no
-issue, comment, or pull request.
+issue, comment, or pull request, and never rewrites the lock: re-vendoring stays
+a sync, a human-reviewed pull request.
 
 ## Errors and edge cases
 
 - **The manifest is briefly behind.** Between a backend merge and its deployment
   the environment serves the previous files. That is the right answer to "what
   does this environment serve", and the next run sees the deployment.
-- **The kit is ahead.** After a kit-first sync, the job reports a changed
-  document or a not served name until the environment deploys it (warnings).
+- **The kit is ahead.** After a kit-first sync, the job reports a
+  `drift-document` (warning) or a `missing` name (failure) until the environment
+  deploys it. Syncing after the environment deploys avoids it.
 - **A new version appears** (a new name such as a second Snapshot schema
-  version): not vendored, a warning. Moving to it is a kit change of its own.
+  version): `new-version`, a failure. Moving to it is a kit change of its own;
+  the run stays red until it is decided (a sync of the new version, or the
+  decision to wait, which the backend's deprecation window allows).
 - **The manifest version rises.** The run fails (a manifest it cannot read)
   until the job's reader is updated to the new version.
-- **Both origins unset**, before the environments are configured: the run fails.
-  The workflow lands with the secrets set (runbook).
+- **Both origins unset**, before the secrets are configured: the run passes with
+  two notices.
 
 ## Security
 
 - The job's `permissions` are `contents: read` only, and it checks out with
   `persist-credentials: false`. It holds no token but the default read-only
-  `GITHUB_TOKEN`, and no credential for any repository or service. Every Action
-  is pinned by full commit SHA, and it installs through the local setup action
-  (frozen lockfile, lifecycle scripts off), like every other job
+  `GITHUB_TOKEN`, and no credential for any repository or service. It sends no
+  credential to the backend and reads public files only. Every Action is pinned
+  by full commit SHA, and it installs through the local setup action (frozen
+  lockfile, lifecycle scripts off), like every other job
   ([Supply chain](./supply-chain.md)).
 - It never prints an origin, a request or response header, or any part of a body
   other than a validated name and hash (a manifest entry's `name` that passed
   the name grammar, and its `sha256` that is 64 hex digits). An error names the
   environment (`staging` or `production`) and the status code or the kind of
-  error.
+  error, in text the job wrote itself: the message of a caught error (which can
+  carry the request URL) and the URL are never printed or kept, and neither is
+  the manifest's path. The origins are masked secrets as well, so Actions hides
+  one even if a value leaked into a line; the job does not rely on that.
 - What it fetches is untrusted data. Nothing fetched is executed, imported,
-  written to the working tree, or uploaded as an artifact.
+  written to the working tree, or uploaded as an artifact. The only file it
+  writes is the job summary, and it never writes the lock.
 
 ## Observability
 
 The job emits its run log, its job summary, and its annotations, all public.
-They hold the environment labels, the public names, the hashes, and the lock's
-commits, and never an origin, a header, or any part of a body other than a
-validated name and hash. It emits no telemetry.
+They hold the environment labels, the public names, and the hashes, and never an
+origin, a header, or any part of a body other than a validated name and hash. It
+emits no telemetry.
 
 ## Implementation
 
-- The comparison is a pure function in `tools/` over the lock entries, the
-  groups, and a parsed manifest, returning the findings. A second pure function
-  parses and checks a manifest, and a third writes the log lines, the summary,
-  and the annotations with their escaping and the row cap. Their unit tests
-  (`pnpm test`, hermetic, no network, no real clock) cover every finding and its
-  severity, every manifest refusal, the ignoring of an unknown member, the not
-  covered signing vectors, the escaping (a name such as `www.example.com`
-  included), the summary's row cap and how it marks a cut list, and that no
-  origin appears in the report.
-- A command-line script, `tools/check-contracts-drift.ts`, reads the origins
-  from the environment, fetches the manifests, and writes the log lines, the
-  summary, and the annotations. Its request layer takes `fetch`, the clock, and
-  the timers (`setTimeout` and `clearTimeout`, or an injected `sleep` and an
-  `AbortSignal` factory) as parameters, so the tests drive the 30-second timeout
-  and the 30-second retry delay with fakes and never wait or reach the network.
-  The root script `pnpm run contracts:drift` runs it
+- `tools/contracts-drift.ts` holds the pure parts: the manifest reader and the
+  comparison over the lock entries, the groups, and a parsed manifest.
+  `tools/contracts-drift-run.ts` holds the request layer (it takes `fetch` and
+  `sleep` as parameters, so the tests never wait or reach the network) and the
+  loop over the environments. `tools/contracts-drift-report.ts` writes the log,
+  the summary, and the annotations. `tools/check-contracts-drift.ts` is the
+  command-line script: it reads the origins from the environment and the lock
+  from `packages/contracts`.
+- The root script `pnpm run contracts:drift` runs it
   (`tsx tools/check-contracts-drift.ts`); it is a plain script, not a wireit
-  script, and not part of `pnpm check`.
+  script, and not part of `pnpm check` (it reaches the network). Its unit tests
+  (`tools/contracts-drift*.test.ts`, run by `pnpm test`) are hermetic.
 - The workflow `.github/workflows/contracts-drift.yml` runs
-  `pnpm run contracts:drift`, as above. It adds no dependency.
+  `pnpm run contracts:drift`, with the two secrets as the environment of that
+  one step. It adds no dependency.
 
 Acceptance criteria:
 
 1. A lock and a manifest that agree give a passing run with every backend entry
    in sync and the signing vectors not covered.
 2. Each finding of the table above is produced by its case, with its severity,
-   and only a failure finding or a check that could not be made fails the run.
+   and only a failure finding or a check that could not be made fails the run; a
+   name is matched by name, never by path.
 3. Each manifest refusal above fails that environment as could not check, and
    the other environment is still checked.
-4. A redirect, a 4xx, a 5xx after its retry, a timeout after its retry, and a
-   body over 1 MiB (counted while reading, with a wrong or absent
-   `Content-Length`) each fail that environment as could not check; the tests
-   use an injected `fetch`, clock, and timers, and take no real time.
-5. An unset origin is skipped with a notice; with both unset the run fails.
-6. No origin, header, or part of a body other than a validated name and hash
-   appears in the log, the summary, or an annotation.
+4. A redirect or a network error, a 4xx, a 5xx after its retry, a timeout, and a
+   body over 1 MiB (counted while reading, with a wrong `Content-Length`) each
+   fail that environment as could not check; a 5xx is retried once after 30
+   seconds and a 4xx is not; the tests use an injected `fetch` and `sleep`, and
+   take no real time.
+5. An unset origin is skipped with a notice and never fails the run, with both
+   unset too; an origin that is not an https origin fails before any request.
+6. The request carries no credential (only `Accept` and `User-Agent`), and no
+   origin, header, or part of a body other than a validated name and hash
+   appears in the log, the summary, or an annotation; a test runs every error
+   path (a network error whose message holds the request URL, a timeout, a 4xx,
+   a 5xx, a redirect, an oversized and an unreadable body, a refused origin) and
+   finds the origin string in none of the output.
 7. The workflow runs on `schedule` and `workflow_dispatch` only, with
-   `contents: read`, in the `contracts-drift` environment, and is not part of
-   `ci-ok`.
-8. A manifest with a `name` that breaks the name grammar (a character outside
-   it, such as `%`, `|`, `` ` ``, `<`, `:`, a carriage return, or a new line; an
-   empty name; or a name over 200 characters) is refused whole, and nothing from
-   it is printed.
-9. Annotation data is escaped (`%`, `\r`, `\n`), and every summary cell is
-   escaped for Markdown and HTML (the name as a code span, every other cell by
-   character reference); a test feeds both writers the characters they escape
-   and checks the output. A not vendored name `www.example.com` is written as
-   `` `www.example.com` ``, and no table cell outside a code span holds `www.`,
-   `:`, or `@`, so no cell can autolink.
-10. Annotations are grouped by environment and finding kind, so a run with more
-    than 10 findings of one severity still writes at most one annotation per
-    environment and kind (no more than 6 of any severity), and the summary lists
-    every finding while it is within its row cap.
-11. A manifest with more findings than the row cap (for example 600 not vendored
-    names of 200 characters, in both environments) gives a summary under 512 KiB
-    with 500 rows per environment, failure findings first. Each environment's
-    section says its list is incomplete and how many findings of each kind are
-    not listed, the annotation of each kind that lost rows says so, and the run
-    log lists all 600 of each environment. The run still passes (warnings only),
-    and no part of the report calls it complete.
+   `contents: read`, reads the origins from `secrets.*` into that step's
+   environment only, and is not part of `ci.yml` or `pnpm check`.
+8. A manifest with a `name` that breaks the name grammar is refused whole.
+9. A name is written as a code span (`www.example.com` stays
+   `` `www.example.com` ``); a list over 100 rows says it is incomplete, and the
+   log lists every finding.
+10. A run writes nothing to the lock (its SHA-256 is the same after the run).
 
 ## References
 

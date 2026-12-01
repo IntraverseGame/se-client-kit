@@ -15,7 +15,7 @@ import {
 } from "./harness/verify-solana-page.ts";
 
 const TEXT = {
-  bookDraw: "This round's draw was not recomputed",
+  bookDraw: "This round's payout and result were not recomputed",
   chainUnverified: "This round could not be verified against the chain",
   mismatch: "This round does not match its evidence",
 } as const;

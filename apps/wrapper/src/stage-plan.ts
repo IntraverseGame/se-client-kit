@@ -83,6 +83,14 @@ const BLOCKING_COVERS: Readonly<
     alert: true,
     focusOnPlayer: true,
   },
+  // W-40a: a session that was open and ended says what becomes of a round in play.
+  "session-lapsed": {
+    heading: "state.sessionEnded",
+    detail: "state.sessionLapsedDetail",
+    icon: "info",
+    alert: true,
+    focusOnPlayer: true,
+  },
   "other-tab": {
     heading: "state.otherTab",
     detail: "state.otherTabDetail",

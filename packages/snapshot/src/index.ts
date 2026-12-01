@@ -6,6 +6,14 @@ export {
   compareAmounts,
   parseBaseUnits,
 } from "./amount.ts";
+export {
+  checkPlayProblemBounds,
+  checkSnapshotBounds,
+  EVENT_DATA_MAX_DEPTH,
+  EVENT_DATA_MAX_VALUES,
+  MAX_OPTION_COUNT,
+  PROBLEM_LIMITS,
+} from "./bounds.ts";
 export type { ValidationIssue } from "./evaluator/evaluator.ts";
 export {
   type ActiveSnapshot,

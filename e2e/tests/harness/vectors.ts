@@ -19,6 +19,7 @@
 
 import {
   entropyVectors,
+  kernelVectors,
   snapshotVectors,
 } from "@intraverse/se-client-contracts/testing";
 
@@ -124,7 +125,7 @@ const textOf = (
   where: string,
 ): string => {
   const value = record[key];
-  if (typeof value !== "string") throw new Error(`${where}: no ${key}`);
+  if (typeof value !== "string") throw new TypeError(`${where}: no ${key}`);
   return value;
 };
 
@@ -157,6 +158,27 @@ export const signedActionSignature = (name: string): string =>
   textOf(fieldOf(signedAction(name), "signature", name), "hex", name);
 
 /**
+ * The signed cancel of the `signed-action/` vector `name`: the transcript head
+ * it was signed over (`previous`), its signature, and its struct hash (the head
+ * after it).
+ */
+export const signedCancel = (
+  name: string,
+): {
+  readonly previous: string;
+  readonly signature: string;
+  readonly structHash: string;
+} => {
+  const file = signedAction(name);
+  const message = fieldOf(fieldOf(file, "eip712", name), "message", name);
+  return {
+    previous: textOf(message, "previous", name),
+    signature: textOf(fieldOf(file, "signature", name), "hex", name),
+    structHash: textOf(file, "structHash", name),
+  };
+};
+
+/**
  * The public test key the `signed-action/` vector `name` was signed with, and
  * its address. Public by design and test-only: it holds nothing. Read at run
  * time only; never copy it into a file.
@@ -169,4 +191,13 @@ export const signedActionTestKey = (
     privateKey: textOf(key, "privateKey", name),
     address: textOf(key, "address", name),
   };
+};
+
+/** A kernel vector of a public set (`kernel/public/v1/<set>`), as vendored. */
+export const kernelVector = (set: string, name: string): unknown => {
+  const found = (
+    kernelVectors.v1[set] as { vectors: { vector: string }[] }
+  ).vectors.find(v => v.vector === `kernel/public/v1/${set}/${name}`);
+  if (found === undefined) throw new Error(`no kernel vector ${set}/${name}`);
+  return found;
 };

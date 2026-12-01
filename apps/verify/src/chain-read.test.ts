@@ -53,6 +53,40 @@ describe("readBlockHashByQuorum", () => {
     expect(f.delays.every(ms => ms === RPC_TIMEOUT_MS)).toBe(true);
   });
 
+  it("sends each call as the Solana read does: no credentials, cache, referrer, or redirect", async () => {
+    const f = fake({});
+    await run(f, config(urls(2)));
+    expect(f.inits.length).toBeGreaterThan(0);
+    for (const init of f.inits) {
+      expect(init).toMatchObject({
+        method: "POST",
+        credentials: "omit",
+        cache: "no-store",
+        referrerPolicy: "no-referrer",
+        redirect: "error",
+      });
+    }
+  });
+
+  it.each([
+    ["a 201 status", { status: 201 }],
+    ["a body past the size cap", { oversize: true }],
+  ])("treats %s as no answer", async (_, behavior) => {
+    const u = urls(3);
+    const result = await run(
+      fake({
+        [u[0] as string]: behavior,
+        [u[1] as string]: behavior,
+      }),
+      config(u),
+    );
+    expect(result).toMatchObject({ ok: false, reason: "too-few" });
+    expect(result.answers.slice(0, 2)).toEqual([
+      expect.objectContaining({ chainId: undefined, blockHash: undefined }),
+      expect.objectContaining({ chainId: undefined, blockHash: undefined }),
+    ]);
+  });
+
   it("passes with exactly minRpcQuorum answering and none disagreeing", async () => {
     const u = urls(3);
     const f = fake({ [u[2] as string]: { hang: true } });

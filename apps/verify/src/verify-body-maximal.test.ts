@@ -14,7 +14,7 @@ import {
   propertiesAt,
   schemaText,
 } from "../../../tools/verify-api-document.ts";
-import { bookBody } from "./fixtures/book-body.ts";
+import { BOOK_TABLE, bookBody } from "./fixtures/book-body.ts";
 import { asRecord, delegatedBody } from "./fixtures/verify-body.ts";
 import { parseEvidence } from "./verify-body.ts";
 import { CHECK_NAMES } from "./verify-readers.ts";
@@ -23,6 +23,22 @@ type Json = Record<string, unknown>;
 
 const HASH = `0x${"ab".repeat(32)}`;
 const AMOUNT = { amount: "194", currency: "EUR", decimals: 2 };
+
+const SIGNED_START = {
+  playerStart: {
+    round: HASH,
+    session: HASH,
+    currency: HASH,
+    stake: "100",
+    secretHash: HASH,
+    clientSeed: HASH,
+    cluster: HASH,
+    slot: "400000000",
+    blockhash: HASH,
+    slotSource: 1,
+  },
+  signature: `0x${"ab".repeat(65)}`,
+};
 
 /** Every check name once, each with a detail. */
 const CHECKS = CHECK_NAMES.map(name => ({
@@ -49,6 +65,17 @@ const withOptionals = (body: Json): Json => ({
     configuration: "0x0102",
   },
   transcriptHash: HASH,
+  closeAuthorization: {
+    payout: { ...AMOUNT },
+    expired: false,
+    resultHash: HASH,
+    lastActionHash: HASH,
+    expiry: 1_800_000_000,
+    signature: `0x${"ab".repeat(65)}`,
+  },
+  signedStart: SIGNED_START,
+  receivedStarts: [{ ...SIGNED_START, code: "SECOND_START" }],
+  startRefusal: "START_TIMEOUT",
   recomputed: { ...asRecord(body["recomputed"]), payout: { ...AMOUNT } },
   checks: CHECKS,
 });
@@ -79,6 +106,9 @@ const missingOptionals = (body: Json, except: readonly string[]): string[] => {
     ...Object.entries(NESTED).flatMap(([field, schema]) =>
       lacking(body[field], schema, `${field}.`),
     ),
+    ...(body["receivedStarts"] as readonly unknown[]).flatMap(start =>
+      lacking(start, "ReceivedStart", "receivedStarts[]."),
+    ),
     ...(body["checks"] as readonly unknown[]).flatMap(check =>
       lacking(check, "Check", "checks[]."),
     ),
@@ -101,6 +131,18 @@ const maximalBookBody = async (): Promise<Json> => {
   const body = withOptionals(await bookBody());
   return {
     ...body,
+    // The default book body carries no table (check 8 is then not checked).
+    book: {
+      ...asRecord(body["book"]),
+      table: BOOK_TABLE.table,
+      actionKey: `0x${"56".repeat(20)}`,
+      resultHash: HASH,
+      createdHash: HASH,
+      registry: {
+        chainId: "31337",
+        verifyingContract: `0x${"12".repeat(20)}`,
+      },
+    },
     seedHash: HASH,
     commitment: {
       ...asRecord(body["commitment"]),
@@ -146,6 +188,19 @@ describe("a body with every optional field the document defines", () => {
     expect(evidence?.keyDelegation?.noticeId).toBe("en-draft-1");
     expect(evidence?.closeReason).toBe("expired");
     expect(evidence?.payout?.value).toBe(194n);
+    // Check 10's evidence (V-23): the signed actions and the transcript head.
+    expect(evidence?.actions).toEqual(body["actions"]);
+    expect(evidence?.transcriptHash).toBe(body["transcriptHash"]);
+    // The close authorization and the signed start are carried, never checked
+    // (V-23, V-24): a payout as a bigint, the stake and slot as text.
+    expect(evidence?.closeAuthorization).toMatchObject({
+      payout: { value: 194n, formatted: "1.94 EUR", unit: "EUR" },
+      expired: false,
+      expiry: 1_800_000_000,
+    });
+    expect(evidence?.signedStart?.playerStart.stake).toBe("100");
+    expect(evidence?.receivedStarts?.[0]?.code).toBe("SECOND_START");
+    expect(evidence?.startRefusal).toBe("START_TIMEOUT");
   });
 
   it("looks at every object schema that has an optional field", () => {
@@ -160,6 +215,7 @@ describe("a body with every optional field the document defines", () => {
         "RoundVerification",
         ...Object.values(NESTED),
         "Check",
+        "ReceivedStart",
         "BookVerification",
         "Problem",
       ].toSorted(),

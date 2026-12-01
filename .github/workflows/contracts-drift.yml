@@ -1,0 +1,40 @@
+name: Contracts drift
+
+# The lock's SHA-256 per file against the manifest each environment serves
+# (specs/client-kit/the-contracts-drift-job.md). It reads one public file per
+# environment, sends no credential, and never rewrites the lock. Not part of
+# ci.yml or `pnpm check` (it reaches the network), and never on a pull request
+# or a push: a sync pull request is often ahead of the deployments.
+on:
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  # No task cache in CI (#53; ci.yml).
+  WIREIT_CACHE: none
+
+jobs:
+  contracts-drift:
+    name: contracts-drift
+    # A manual run from another branch would compare that branch's lock.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # An origin is an internal hostname: a masked repository secret, read
+      # here and nowhere else, and never printed by the job. One that is unset
+      # is skipped with a notice.
+      - run: pnpm run contracts:drift
+        env:
+          CONTRACTS_ORIGIN_STAGING: ${{ secrets.CONTRACTS_ORIGIN_STAGING }}
+          CONTRACTS_ORIGIN_PRODUCTION:
+            ${{ secrets.CONTRACTS_ORIGIN_PRODUCTION }}

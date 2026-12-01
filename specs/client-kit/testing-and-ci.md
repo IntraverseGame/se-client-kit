@@ -22,8 +22,8 @@ bundle, its manifest, a size budget, a check that the same bundle is what e2e
 runs and what is released (no test or per-environment build), and a check that
 no vector reaches any bundle or release output); `e2e-fake` (Playwright against
 the in-repo fake Play API, which answers from the contract's vectors, one job
-per browser project: Chromium, Firefox, and WebKit); `audit`
-(`pnpm audit --prod`, failing on high and critical advisories only);
+per browser project: Chromium, Firefox, and WebKit); `audit` (`pnpm audit`,
+every dependency, failing on high and critical advisories only);
 `dependency-review` (pull requests only); `release-dry-run` (the release dry
 run: changesets applied on a scratch copy, the five tarballs packed and checked
 and imported as a consumer would, the Wrapper artifact built twice with one
@@ -35,41 +35,43 @@ provenance: `changesets-mode` decides, `version` opens the bump pull request,
 Wrapper, attach it to its release, and deploy it;
 [release runbook](../../runbook/client-kit-release.md#release)). The contracts
 drift check is a separate workflow too, `contracts-drift` (once a day and on
-demand, never on a pull request, not part of `ci-ok`): it compares
-`contracts.lock.json` with the manifest each environment serves, and fails on a
-changed vector, on an environment it could not check (a network error or timeout
-after its retry, a 4xx or 5xx, a body over its limit, or a manifest it cannot
-read), and when neither origin is set
+demand, never on a pull request, not part of `ci-ok`, and not part of
+`pnpm check`, which stays offline): it compares `contracts.lock.json` with the
+manifest each environment serves, and fails on a changed vector, a pinned name
+the manifest no longer lists, a new version of a pinned contract, and an
+environment it could not check (a network error or timeout after its retry, a
+4xx or 5xx, a body over its limit, or a manifest it cannot read); a changed
+document or a name the kit does not pin is a warning, and an environment whose
+origin secret is unset is skipped with a notice
 ([The contracts drift job](./the-contracts-drift-job.md)).
 
 Today `contracts` runs the test-only-entry import check, the hash check against
 `contracts.lock.json`, and the generated-files diff (the Snapshot types, the
-Play API document's types, and the vector catalog). `contracts-drift` is
-specified and not built yet (#138). `build` builds every workspace (the
-Wrapper's build writes and checks its manifest), and the job also runs
-`pnpm check:build-output` (the no-vector content check, now over the vendored
-vectors), `pnpm check:package-files`, and `pnpm check:size-budget` (below).
-`e2e-fake` is a matrix of three jobs side by side, one per Playwright project
-(`chromium`, `firefox`, `webkit`; their checks are named `e2e-fake (chromium)`
-and so on), all aggregated by `ci-ok` (the `main` ruleset requires no status
-check, so `ci-ok` is the one check to keep green before merging); each installs
-only its own browser (`playwright install --with-deps <project>`, at the
-`@playwright/test` version the lockfile pins; before it, apt is set to time out
-a stalled download after 30 seconds and retry it three times, and to wait up to
-a minute for the package lock, because the download has hung until the job's
-timeout; each install attempt is bounded to 10 minutes and retried once, after
-clearing what a killed attempt left behind, and a second failure or timeout
-fails the job; the job's limit is 30 minutes) and runs only that project
-(`SE_E2E_PROJECT`, read by the e2e package's `test` script). Each runs the e2e
-harness's own tests, a smoke run on the Wrapper's release bundle, the browser
-rows of the Wrapper's test plan that run on the fake Play API, and a smoke run
-on the reference game's build; the others are pending
-([The e2e harness](#the-e2e-harness)). The workflows hold no secret, run with
-`permissions: {}` at the top and `contents: read` per job (in the release
-workflow, `changesets-mode` adds `pull-requests: read`; `version` has
-`contents: write` and `pull-requests: write`; `publish` has `contents: write`
-and `id-token: write`, for provenance and trusted publishing; `attest` adds
-`id-token: write` and `attestations: write`; `wrapper-assets` has
+Play API document's types, and the vector catalog). `build` builds every
+workspace (the Wrapper's build writes and checks its manifest), and the job also
+runs `pnpm check:build-output` (the no-vector content check, now over the
+vendored vectors), `pnpm check:package-files`, and `pnpm check:size-budget`
+(below). `e2e-fake` is a matrix of three jobs side by side, one per Playwright
+project (`chromium`, `firefox`, `webkit`; their checks are named
+`e2e-fake (chromium)` and so on), all aggregated by `ci-ok` (the `main` ruleset
+requires no status check, so `ci-ok` is the one check to keep green before
+merging); each installs only its own browser
+(`playwright install --with-deps <project>`, at the `@playwright/test` version
+the lockfile pins; before it, apt is set to time out a stalled download after 30
+seconds and retry it three times, and to wait up to a minute for the package
+lock, because the download has hung until the job's timeout; each install
+attempt is bounded to 10 minutes and retried once, after clearing what a killed
+attempt left behind, and a second failure or timeout fails the job; the job's
+limit is 30 minutes) and runs only that project (`SE_E2E_PROJECT`, read by the
+e2e package's `test` script). Each runs the e2e harness's own tests, a smoke run
+on the Wrapper's release bundle, the browser rows of the Wrapper's test plan
+that run on the fake Play API, and a smoke run on the reference game's build;
+the others are pending ([The e2e harness](#the-e2e-harness)). The workflows hold
+no secret, run with `permissions: {}` at the top and `contents: read` per job
+(in the release workflow, `changesets-mode` adds `pull-requests: read`;
+`version` has `contents: write` and `pull-requests: write`; `publish` has
+`contents: write` and `id-token: write`, for provenance and trusted publishing;
+`attest` adds `id-token: write` and `attestations: write`; `wrapper-assets` has
 `contents: write`; no job holds both a pull-request write and an OIDC token),
 and pin every Action by full commit SHA, on the Actions allow-list
 ([supply chain](./supply-chain.md), Pinned toolchain;
@@ -140,12 +142,16 @@ is held apart from the Wrapper's: the files under `verify/` do not count in the
 two measurements above, and have two of their own, checked by the same three
 places with the same rules. Their limits were set by the human on 2026-10-20
 from the first build of the real page, about 25% over its measurement of 119788
-and 39199 bytes (150000 and 49152), and raised by the human on 2026-11-20 to
-make room for the Solana read (RFC-007 slice 4), about 25% over the 150909 and
-48928 bytes measured that day:
+and 39199 bytes (150000 and 49152), raised by the human on 2026-11-20 to make
+room for the Solana read (RFC-007 slice 4), about 25% over the 150909 and 48928
+bytes measured that day, and raised to 192 KiB (196608 bytes) by the TPO on
+2026-12-01 with the steps payout (#290), after checks 8, 10 and the book payout
+used the headroom; the gzip limit scales with it, 60 KiB to 63 KiB, rounded to a
+whole KiB. The budget is what keeps the page small enough to review and quick to
+load, so each raise is a decision recorded here and in `tools/size-budget.ts`:
 
-- verify output: 188416 bytes. Every file under `verify/`, uncompressed.
-- verify page, gzip: 61440 bytes. `verify/index.html` and every `.js` and `.css`
+- verify output: 196608 bytes. Every file under `verify/`, uncompressed.
+- verify page, gzip: 64512 bytes. `verify/index.html` and every `.js` and `.css`
   file under `verify/`, each compressed on its own with gzip at zlib's default
   level and summed.
 
@@ -625,20 +631,22 @@ development-only, so it may import the test-only entry of `contracts`.
   harness's own checks have their tests (`round-harness.spec.ts`). One part of
   one row is pending: `e2e/tests/pending.spec.ts` is where a row that cannot run
   yet is declared with `test.fixme`, reported as skipped, never as passed, and
-  it lists the part of T-42 that replays a Solana signature vector (the backend
-  has published none yet). Every spec file runs in all three projects except the
-  proofs of the blocks (above): `hermetic-workers.spec.ts` in Chromium only, and
-  `hermetic-proxy.spec.ts` and `hermetic-webrtc.spec.ts` in Firefox and WebKit
-  only, each skipped elsewhere with its reason. One browser behavior is pinned
-  per project, since the Wrapper works around it: a parent's `focus()` while its
-  frame has the focus (W-46's move from the game frame to the result or error
-  heading) moves the focus in Chromium, WebKit, and, from Playwright 1.65 (its
-  Firefox 159.0 build), Playwright's Firefox; Playwright 1.64's Firefox build
-  (157.0) left it in the frame. Both Firefox builds run frames in their parent's
-  process (`fission.webContentIsolationStrategy` 0). A release Firefox (159)
-  moves it without the blur, checked by hand. The Wrapper keeps blurring the
-  frame element first so the move does not depend on the browser; with the blur
-  it moves in every project (`focus-from-frame.spec.ts`, `FOCUS_FROM_FRAME` in
+  it lists the part of T-42 that replays the Solana `signature/` vectors
+  (published but not yet vendored: they wait for the shell's Solana
+  `createRoundAuth` target check, RFC-007). Every spec file runs in all three
+  projects except the proofs of the blocks (above): `hermetic-workers.spec.ts`
+  in Chromium only, and `hermetic-proxy.spec.ts` and `hermetic-webrtc.spec.ts`
+  in Firefox and WebKit only, each skipped elsewhere with its reason. One
+  browser behavior is pinned per project, since the Wrapper works around it: a
+  parent's `focus()` while its frame has the focus (W-46's move from the game
+  frame to the result or error heading) moves the focus in Chromium, WebKit,
+  and, from Playwright 1.65 (its Firefox 159.0 build), Playwright's Firefox;
+  Playwright 1.64's Firefox build (157.0) left it in the frame. Both Firefox
+  builds run frames in their parent's process
+  (`fission.webContentIsolationStrategy` 0). A release Firefox (159) moves it
+  without the blur, checked by hand. The Wrapper keeps blurring the frame
+  element first so the move does not depend on the browser; with the blur it
+  moves in every project (`focus-from-frame.spec.ts`, `FOCUS_FROM_FRAME` in
   `harness/frame-focus.ts`, one stdout line). T-14 asserts the full W-46 rule in
   every project: the result heading focused, the game's heading not focused, and
   the game's document without focus. T-9a's e2e cases
@@ -887,21 +895,21 @@ backend repository.
   that implemented RFC-002; the pin is now a commit at or after the pull request
   that anchored the spec selection to the tests directory, the merge commit
   `0693bc7961318b500a2fed91f09021128a24b35c` (the runbook records it).
-- **The first real run** (the backend's, at kit commit `9c305bbd`, against its
-  preview stack) passed T-10, T-11, and T-12 and the preview-guard specs in 19.1
-  s in all, each preview spec in 1.3 to 1.6 s. One failure came from the
-  checkout path, which had a `preview` directory in it: Playwright matches a
-  string `testMatch` or `testIgnore` against the file's absolute path, so
-  `preview/**` selected every spec for the preview project (and would have
-  ignored every spec in the fake ones). The project's `testMatch` and the fake
-  projects' `testIgnore` are now one regular expression anchored to the tests
-  directory's absolute path, and `tools/e2e-preview-checkout-path.test.ts` runs
-  Playwright's listing in a copy whose path has a `preview` directory to show
-  the selection is the same wherever the repository is checked out.
-- **The run at the pin** (the backend's, on 2026-10-26, at kit commit
-  `0693bc79`, against a freshly started preview stack, outside the backend's CI
-  job) selected exactly T-10, T-11, and T-12, and all three passed in about 1.5
-  s. The backend's job has not run the mode in CI yet.
+- **The first real run** (the backend's, against its preview stack) passed T-10,
+  T-11, and T-12 and the preview-guard specs in 19.1 s in all, each preview spec
+  in 1.3 to 1.6 s. One failure came from the checkout path, which had a
+  `preview` directory in it: Playwright matches a string `testMatch` or
+  `testIgnore` against the file's absolute path, so `preview/**` selected every
+  spec for the preview project (and would have ignored every spec in the fake
+  ones). The project's `testMatch` and the fake projects' `testIgnore` are now
+  one regular expression anchored to the tests directory's absolute path, and
+  `tools/e2e-preview-checkout-path.test.ts` runs Playwright's listing in a copy
+  whose path has a `preview` directory to show the selection is the same
+  wherever the repository is checked out.
+- **The run at the pin** (the backend's, against a freshly started preview
+  stack, outside the backend's CI job) selected exactly T-10, T-11, and T-12,
+  and all three passed in about 1.5 s. The backend's job has not run the mode in
+  CI yet.
 - **The numbers**, set from the first run with headroom for a cold stack: the
   per-test timeout is 2 minutes, the run timeout 15 minutes, the launch hook's
   15 s, and the wait for one step of a round 30 s; each is one constant

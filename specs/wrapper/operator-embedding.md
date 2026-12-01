@@ -210,12 +210,12 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
   leaves a margin of about 35 s. No contract change. Both are the Wrapper's
   default, configurable timeouts (the 10 s is provisional), and the 60 s holds
   only while they stay at or below those defaults: if they are raised, the
-  launch code's lifetime must be raised too (b6e1e48). So the backend MUST be
-  told first whenever either is raised, whether by a change of the Wrapper's
-  default or by an environment's configuration (the backend's TPO, 2026-10-18).
-  A configuration document that stays unreachable can still outlast the code;
-  the redeem is then refused and the Wrapper shows the session-ended state with
-  the relaunch instruction (W-2).
+  launch code's lifetime must be raised too. So the backend MUST be told first
+  whenever either is raised, whether by a change of the Wrapper's default or by
+  an environment's configuration (the backend's TPO, 2026-10-18). A
+  configuration document that stays unreachable can still outlast the code; the
+  redeem is then refused and the Wrapper shows the session-ended state with the
+  relaunch instruction (W-2).
 
   **A missing or invalid handshake.** Every message that fails a check (source,
   origin, schema) is ignored and the timer keeps running; nothing is ever posted
@@ -312,7 +312,7 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
   | `idle`, and a typed error or the generic error shown at `idle`, `INSUFFICIENT_FUNDS` included (W-42)                                                            | yes                                     | yes     |
   | `starting`, `active`, `resolving`, or any state with a signed action not yet seen applied (W-15)                                                                | no                                      | no      |
   | `won`, `lost`, `canceled` (the round id and verify link shown, W-39), and a typed error shown beside them (`INSUFFICIENT_FUNDS` on the next start, for example) | yes                                     | yes     |
-  | session ended (the relaunch instruction of W-1a and W-2)                                                                                                        | yes, labelled as the way to relaunch    | no      |
+  | session ended (the relaunch instruction of W-1a and W-2; `session-lapsed` is the same cover with W-40a's notice)                                                | yes, labelled as the way to relaunch    | no      |
   | open in another tab, round failed verification, out of sync, Snapshot rejected, a changed session (W-44, W-53)                                                  | yes, from the latest validated Snapshot | no      |
   | connection problem (W-43), "game not compatible" (W-38), the generic error (W-42) outside `idle`                                                                | no                                      | no      |
   | "this browser cannot keep your session safe" (W-14), "could not verify the chain" (W-26a), and any other state, including one a later spec adds                 | no                                      | no      |
@@ -459,10 +459,10 @@ handshake (W-49c).
 - **Any listed origin may frame any launch.** The Wrapper does not bind a
   session to the operator origin that launched it. Decided "not now" on
   2026-10-18 (RFC-001 Q11, confirmed by the backend's TPO, and recorded in the
-  backend's documentation at b6e1e48): there is no operator-origin binding in
-  the first release; a later contract change may serve the session's operator
-  origin on `sessions:redeem`. The single-use launch code, which only the
-  launching operator receives, is the guard.
+  backend's documentation): there is no operator-origin binding in the first
+  release; a later contract change may serve the session's operator origin on
+  `sessions:redeem`. The single-use launch code, which only the launching
+  operator receives, is the guard.
 - **Spoofing from the game.** A game message has the game frame as its source
   and D as its origin: dispatch routes it to the controller bridge only, and D
   is never on `operatorOrigins`. The game can post to the operator page

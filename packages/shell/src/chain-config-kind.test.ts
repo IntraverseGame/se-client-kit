@@ -38,7 +38,7 @@ const stagingDocument = (
       solana: [{ provider: "p2", url: "https://rpc2.example/solana" }],
     },
     entropyChainKind: { anvil: "evm", solana: "solana" },
-    entropyChainId: { anvil: 50312, solana: 101 },
+    entropyChainId: { anvil: 31337, solana: 101 },
     tipLagMargin: { anvil: 100, solana: 64 },
     ...overrides,
   });
@@ -169,7 +169,7 @@ describe("several entropy sources of either kind", () => {
     expect(config.degraded).toBe(true);
     expect(config.sources["anvil"]).toEqual({
       kind: "evm",
-      chainId: 50312n,
+      chainId: 31337n,
       endpoints: [{ provider: "p1", url: "https://rpc1.example/anvil" }],
       tipLagMargin: 100n,
     });
@@ -184,7 +184,7 @@ describe("several entropy sources of either kind", () => {
 
   it("holds each source to its own kind's rules", () => {
     const document = stagingDocument({
-      entropyChainId: { anvil: 101, solana: 50312 },
+      entropyChainId: { anvil: 101, solana: 31337 },
     });
     expect(issuesOf(document)).toEqual([mismatch("anvil"), mismatch("solana")]);
   });

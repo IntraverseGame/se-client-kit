@@ -25,14 +25,17 @@ const load = async (name: string): Promise<Readonly<Record<string, Fields>>> =>
     pathToFileURL(join(root, "apps", "verify", "src", name)).href
   )) as Readonly<Record<string, Fields>>;
 
-const [body, parts, game, amount, book, delegation] = await Promise.all([
-  load("verify-body.ts"),
-  load("verify-parts.ts"),
-  load("verify-game.ts"),
-  load("verify-amount.ts"),
-  load("verify-book.ts"),
-  load("verify-delegation.ts"),
-]);
+const [body, parts, game, amount, book, delegation, close, start] =
+  await Promise.all([
+    load("verify-body.ts"),
+    load("verify-parts.ts"),
+    load("verify-game.ts"),
+    load("verify-amount.ts"),
+    load("verify-book.ts"),
+    load("verify-delegation.ts"),
+    load("verify-close-authorization.ts"),
+    load("verify-signed-start.ts"),
+  ]);
 
 /** Each object schema of the document, with the reader's field object. */
 const READERS: Readonly<Record<string, Fields | undefined>> = {
@@ -54,6 +57,11 @@ const READERS: Readonly<Record<string, Fields | undefined>> = {
   BookTableRow: book["BOOK_TABLE_ROW_FIELDS"],
   BookVerification: book["BOOK_VERIFICATION_FIELDS"],
   KeyDelegationEvidence: delegation["KEY_DELEGATION_FIELDS"],
+  CloseAuthorization: close["CLOSE_AUTHORIZATION_FIELDS"],
+  SignedPlayerStart: start["SIGNED_PLAYER_START_FIELDS"],
+  ReceivedStart: start["RECEIVED_START_FIELDS"],
+  PlayerStart: start["PLAYER_START_FIELDS"],
+  DrawRegistryDomain: start["DRAW_REGISTRY_DOMAIN_FIELDS"],
 };
 
 /**

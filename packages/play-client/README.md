@@ -74,7 +74,9 @@ try {
     `startRound(transport, body, options)`, `continueRound`, `cashOutRound`,
     `cancelRound` (never repeated: after a lost response or a `503`, read the
     Snapshot before you send the cancel again), and
-    `getSnapshot(transport, options)`. Each resolves with
+    `getSnapshot(transport, options)`, and `listGrants(transport, options)` (the
+    player's usable free-bet grants, the first page, a read repeated as
+    `getSnapshot` is). Each resolves with
     `{ body, receivedAtMs, clockOffsetMs }`. The redeem and refresh answers are
     checked and typed; their new play token is handed to the `seal` you pass
     (`(token: string) => T`) and the answer holds only what it returns
@@ -84,7 +86,7 @@ try {
     origin is the shell's check. When the server sends one, it also holds
     `gamePath`, the path of the game's page on that origin (starting and ending
     with `/`), checked against the document's rule; none means the root. A
-    Snapshot answer is `unknown`.
+    Snapshot answer, and the grants answer, is `unknown`.
     - `getRoundVerification(transport, roundId, { signal? })` reads
       `GET /verify/v1/rounds/{roundId}` (no credential, a read, repeated as one
       is). Make its transport with `verifyApiBaseUrl` as the `baseUrl`; the
@@ -144,7 +146,8 @@ try {
 - It never interprets a Snapshot it returns. It reads only the fields of a
   redeem or refresh answer the shell needs, and drops any other.
 - The base (`playApiBaseUrl`) ends with `/play/v1`; the operations' paths are
-  below it.
+  below it. Both are read as the URL parser writes them: a backslash, a dot
+  segment (literal or encoded), or an encoded `/` or `\` is refused.
 - An error carries the method, the path, the status, and the `requestId` of a
   request, never its headers or its body. No query string or fragment is sent,
   and a secret must never be placed in a path: error messages carry the path.

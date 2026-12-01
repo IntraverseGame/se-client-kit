@@ -50,6 +50,12 @@ import {
   TEXT,
 } from "./harness/wrapper-page.ts";
 
+/** The reads that may follow the last pick: signing nothing. */
+const READS: ReadonlySet<string | undefined> = new Set([
+  "getSnapshot",
+  "listGrants",
+]);
+
 /** The round's step-1 quote and its close, read at run time. */
 const QUOTE = amountOf(CASH_OR_CRASH.step1, "cashOutValue");
 const CASH_OUT_PAYOUT = amountOf(CASH_OR_CRASH.won, "payout");
@@ -184,11 +190,13 @@ test.describe("T-12: a cash-out and a last-row win", () => {
     const lastPick = fakePlayApi.served.findLastIndex(
       entry => entry.operationId === "continueRound",
     );
+    const after = fakePlayApi.served.slice(lastPick + 1);
+    // Reads only: the Snapshot, and the grants after the round (W-74).
+    expect(after.filter(entry => !READS.has(entry.operationId))).toEqual([]);
+    // The grants are read once after a round ends, never polled.
     expect(
-      fakePlayApi.served
-        .slice(lastPick + 1)
-        .filter(entry => entry.operationId !== "getSnapshot"),
-    ).toEqual([]);
+      after.filter(entry => entry.operationId === "listGrants").length,
+    ).toBeLessThanOrEqual(1);
     expect(await auditAccessibility(page)).toEqual([]);
   });
 });

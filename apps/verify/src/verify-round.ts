@@ -15,10 +15,14 @@ import {
 import { checkBlock } from "./block-check.ts";
 import { verifyBookRound } from "./book-checks.ts";
 import { type ChainReadDeps, throwIfAborted } from "./chain-read.ts";
-import { type CheckResult, notChecked } from "./check-result.ts";
+import {
+  type CheckResult,
+  notChecked,
+  STATUS_COMPARISON,
+} from "./check-result.ts";
 import type { VerifyConfig } from "./environment-config.ts";
 import { recomputeFairness } from "./fairness-run.ts";
-import { checkKeyDelegation } from "./key-delegation-check.ts";
+import { laterChecks } from "./later-checks.ts";
 import { isOneStepTwoOptions, type RoundEvidence } from "./round-evidence.ts";
 import {
   ENDED,
@@ -41,24 +45,43 @@ export const verdictOf = (
     // "not ended" (no "check again").
     return { kind: "not-recomputable", reason: evidence.closure };
   }
-  if (!isOneStepTwoOptions(evidence)) {
-    // A-3 (specs/verify-page.md, decided 2026-10-20): a round that is not a
-    // one-step, two-option config round is its own V-8 reason, with no retry.
-    return { kind: "not-recomputable", reason: "unsupported-shape" };
-  }
   if (!isKnownKernel(evidence.kernelVersion)) {
     return { kind: "not-recomputable", reason: "unknown-kernel" };
   }
-  return ENDED.has(evidence.status)
+  if (!ENDED.has(evidence.status)) {
+    return { kind: "not-recomputable", reason: "not-ended" };
+  }
+  // V-23: an ended config round whose signed actions were not checked in full
+  // has no path fixed by what the key signed, so it never "matches" and is not
+  // a payout question yet (the path is what its payout would be computed over).
+  if (checks.find(c => c.id === 10)?.status !== "matches") {
+    return { kind: "not-recomputable", reason: "actions-not-checked" };
+  }
+  // A-3 (specs/verify-page.md): a round of another shape than one step of two
+  // options "matches" only when check 7 recomputed its status over the signed
+  // path, which it shows as a `status` comparison (V-12 item 7, #290); an end
+  // the vectors and the document do not cover has none and is
+  // `payout-not-recomputed`.
+  // A won or lost round whose check 5 or 7 did not run (a path too long to
+  // derive) has nothing recomputed to match: never "matches" either.
+  const unrun = checks.some(
+    c => (c.id === 5 || c.id === 7) && c.status === "not-checked",
+  );
+  const recomputed = checks
+    .find(c => c.id === 7)
+    ?.comparisons.some(c => c.name === STATUS_COMPARISON);
+  return recomputed === true ||
+    (isOneStepTwoOptions(evidence) &&
+      (evidence.status === "canceled" || !unrun))
     ? { kind: "matches" }
-    : { kind: "not-recomputable", reason: "not-ended" };
+    : { kind: "not-recomputable", reason: "payout-not-recomputed" };
 };
 
 /**
  * Runs the checks of V-12 that apply to `evidence`, asked for as `asked`.
- * Checks 1 to 4 and 6 do not depend on the kernel version; 5 and 7 run only for
- * a one-step, two-option round of a kernel version the page implements that has
- * ended, and are otherwise shown as not checked, with the reason. When `signal`
+ * Checks 1 to 4 and 6 do not depend on the kernel version; 5 and 7 run for a
+ * config round of a kernel version the page implements that has ended, of any
+ * shape, and are otherwise shown as not checked, with the reason. When `signal`
  * aborts, the chain requests in flight end and the run rejects with an
  * `AbortError`: an aborted run has no report, not a failed check.
  */
@@ -83,9 +106,7 @@ export const verifyRound = async (
   const signature = checkSignature(evidence, config);
   const block = await checkBlock(deps, config, evidence, signal);
   const runnable =
-    isOneStepTwoOptions(evidence) &&
-    isKnownKernel(evidence.kernelVersion) &&
-    ENDED.has(evidence.status);
+    isKnownKernel(evidence.kernelVersion) && ENDED.has(evidence.status);
   const [commitments, outcome] = runnable
     ? await recomputeFairness(evidence, block.agreed)
     : [
@@ -104,19 +125,10 @@ export const verifyRound = async (
     outcome,
   ];
   const ended = ENDED.has(evidence.status);
-  const delegation = evidence.keyDelegation;
-  // Check 9 (V-22) is fixed at the start: it does not wait for the round's end.
+  // Checks 9 and 10 (V-22, V-23) follow, each waiting as its own spec says.
   const checks = [
     ...(ended ? all : all.map(check => waitsForEnd(check))),
-    ...(delegation === undefined
-      ? []
-      : [
-          checkKeyDelegation(
-            delegation,
-            evidence.createRoundAuth?.newRound,
-            ended,
-          ),
-        ]),
+    ...laterChecks(evidence, config, signature.created, ended, outcome.losers),
   ];
   return {
     roundId: asked,

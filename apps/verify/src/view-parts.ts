@@ -3,6 +3,7 @@
 // monospaced, with a copy control.
 
 import type { CheckStatus, Detail } from "./check-result.ts";
+import { visibleText } from "./display-text.ts";
 import { type Builder, type Child, icon, type IconName } from "./dom.ts";
 import { MESSAGES as M, type MessageKey } from "./messages.ts";
 
@@ -76,7 +77,7 @@ export const iconOf = (p: Parts, name: IconName): Element =>
  */
 export const value = (p: Parts, label: string, text: string): HTMLElement => {
   if (!HEX_VALUE.test(text)) {
-    return p.el("span", { class: "vp-value" }, [text]);
+    return p.el("span", { class: "vp-value" }, [visibleText(text)]);
   }
   const copy = p.el(
     "button",
@@ -106,7 +107,7 @@ export const value = (p: Parts, label: string, text: string): HTMLElement => {
 
 export const row = (p: Parts, label: string, text: string): HTMLElement =>
   p.el("div", { class: "vp-row" }, [
-    p.el("dt", { class: "vp-row__label" }, [label]),
+    p.el("dt", { class: "vp-row__label" }, [visibleText(label)]),
     p.el("dd", { class: "vp-row__value" }, [value(p, label, text)]),
   ]);
 
@@ -132,5 +133,16 @@ export const retryButton = (p: Parts, key: MessageKey): HTMLElement => {
   return button;
 };
 
+/** A paragraph: its text children are shown with control characters escaped. */
 export const paragraph = (p: Parts, children: readonly Child[]): HTMLElement =>
-  p.el("p", { class: "vp-text" }, children);
+  p.el(
+    "p",
+    { class: "vp-text" },
+    children.map(child =>
+      typeof child === "string" ? visibleText(child) : child,
+    ),
+  );
+
+/** A span of text from the network, with control characters escaped. */
+export const span = (p: Parts, text: string): HTMLElement =>
+  p.el("span", {}, [visibleText(text)]);

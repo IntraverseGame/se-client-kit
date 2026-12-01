@@ -25,7 +25,8 @@
     "check:package-files": "wireit",
     "check:size-budget": "wireit",
     "check:readmes": "wireit",
-    "release:dry-run": "wireit"
+    "release:dry-run": "wireit",
+    "contracts:drift": "tsx tools/check-contracts-drift.ts"
   },
   "wireit": {
     "check": {
@@ -352,16 +353,16 @@
     "jsdom": "31.0.0",
     "json-schema-to-typescript": "16.0.0",
     "openapi-typescript": "6.7.6",
-    "oxfmt": "0.78.0",
-    "oxlint": "1.91.0",
-    "stylelint": "17.16.0",
+    "oxfmt": "0.79.0",
+    "oxlint": "1.94.0",
+    "stylelint": "18.0.0",
     "tsdown": "0.23.7",
     "tsx": "4.23.15",
     "typescript": "7.0.2",
     "vite": "8.3.5",
-    "vitest": "5.1.0",
+    "vitest": "5.1.1",
     "wireit": "0.15.0",
-    "wrangler": "4.160.1"
+    "wrangler": "4.165.0"
   },
   "engines": {
     "node": ">=24.20.0"

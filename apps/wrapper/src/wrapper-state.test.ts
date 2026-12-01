@@ -81,7 +81,7 @@ describe("acceptProblem (W-42)", () => {
     code => {
       expect(
         acceptProblem(withRound(), { code, retryable: false }).blocking,
-      ).toBe("session-ended");
+      ).toBe("session-lapsed");
     },
   );
 

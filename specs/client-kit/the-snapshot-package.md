@@ -91,6 +91,26 @@ Part of the [Client kit spec](../client-kit.md), section
   `bigint` (`undefined` otherwise). `compareAmounts` compares two amounts of the
   same `unit` and `decimals` as `bigint` (`undefined` when they differ). No
   helper reads `normalized` or a multiplier.
+- **Bounds** (consumer-side sanity checks; the validators stay the schema's
+  verdict alone). The schema leaves some numbers and strings unbounded, and a
+  consumer that renders or stores a validated value must not take them on trust.
+  `checkSnapshotBounds(snapshot)` and `checkPlayProblemBounds(problem)` take a
+  validated value and return `{ ok: true, value }` (the same value) or
+  `{ ok: false, issues }`, each issue
+  `{ instancePath, schemaPath: "", keyword: "bounds" }`, location only. They
+  never replace the validators and a vendored `valid/` vector passes both
+  (`bounds.test.ts`). The bounds: `version`, `step`, every step's `index`,
+  `selectedIndex`, and `losingIndex`, `draw.index`, every event's `index`, and
+  `blockNumber` are safe integers (at most 2^53 - 1); a step's `optionCount` is
+  at most `MAX_OPTION_COUNT` (256, the schema's step limit); a URL
+  (`context.links`, `blockExplorerUrl`, `explorerUrl`, `proofLink`) has a host
+  and no userinfo (the part of the authority before an `@`); the events' `data`
+  of a Snapshot nest at most `EVENT_DATA_MAX_DEPTH` (32, the `data` object being
+  level 1) and hold at most `EVENT_DATA_MAX_VALUES` (10 000) values together, as
+  W-38 bounds the Wrapper's copy; a Play API error's `type`, `title`, `detail`,
+  `instance`, and `requestId` are at most `PROBLEM_LIMITS` code units (2048,
+  256, 4096, 2048, 128), and the Snapshot a `ROUND_ACTIVE` error carries is
+  checked at `/snapshot/...`.
 - **What it emits.** Nothing: no logging, no telemetry, no storage. The issues
   are returned to the caller.
 - **Tests.** The vector runner (T-5) replays every `valid/` and `invalid/`

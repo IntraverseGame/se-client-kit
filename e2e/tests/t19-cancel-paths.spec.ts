@@ -9,7 +9,7 @@
 // one is stale, W-29), or 30 reads of `resolving` ("still resolving
 // — contact support", then a "check again" that finds the result of a round
 // that had closed before the cancel arrived). A round that had closed before
-// the cancel arrived (se-backend b47b286) is never shown as canceled by the
+// the cancel arrived is never shown as canceled by the
 // player: `canceled` with `closeReason: "expired"` reads "this round failed
 // verification" and the time limit's line, and `won` or `lost` its result with
 // "this round failed verification; it closed before the cancel arrived". Every
@@ -148,7 +148,7 @@ test.describe("T-19: the required cancel", () => {
     fakeRpc,
   }) => {
     fakeRpc.behave("p2", "other-hash");
-    scriptCancel(fakePlayApi, [snapshotAnswer("coinflip-won")]);
+    scriptCancel(fakePlayApi, [snapshotAnswer("coinflip-won-payout")]);
     await launchAndStart(page, fakePlayApi);
     await expect(statusHeading(page)).toHaveText(TEXT.won, {
       timeout: 15_000,
@@ -222,6 +222,12 @@ test.describe("T-19: the required cancel", () => {
     fakePlayApi,
     fakeRpc,
   }) => {
+    // 13 s in Firefox alone (4 s in Chromium): 30 clock ticks, each waiting for
+    // its read, and two audits; past the 30 s default on a busy host (#233).
+    test.slow(
+      true,
+      "30 clock ticks, each waiting for its read, and two audits",
+    );
     fakeRpc.behave("p2", "other-hash");
     scriptCancel(fakePlayApi, []);
     fakePlayApi.answerEvery("getSnapshot", resolving);

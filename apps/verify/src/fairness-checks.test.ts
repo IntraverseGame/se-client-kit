@@ -11,12 +11,25 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   type CommitmentEvidence,
   checkCommitments,
-  checkSeedAndOutcome,
   type KernelCheck,
-  type OutcomeEvidence,
 } from "./fairness-checks.ts";
-import { expectedSteps, field, vectorsOf } from "./fixtures/kernel-vectors.ts";
+import { field } from "./fixtures/kernel-vectors.ts";
+import {
+  BLOCK_VALUE,
+  hash,
+  LOSING,
+  ROUND_SECRET,
+  ROUND_SECRET_HASH,
+  SEED,
+  SEED_HASH,
+  vector,
+} from "./fixtures/reference-reveals.ts";
 import type { Hash32 } from "./hex.ts";
+import {
+  type CoinFlipEvidence,
+  checkSeedAndOutcome,
+  type OutcomeEvidence,
+} from "./seed-outcome-check.ts";
 
 vi.mock("@intraverse/se-client-signing", async importOriginal => {
   const actual = await importOriginal<{
@@ -33,35 +46,7 @@ afterEach(() => {
   vi.mocked(keccak256).mockClear();
 });
 
-const vector = (set: string, id: string) => {
-  const found = vectorsOf(set).find(v => v.id === `kernel/public/v1/${id}`);
-  if (found === undefined) throw new TypeError(`no vector ${id}`);
-  return found;
-};
-
-const hash = (hex: string): Hash32 => `0x${hex}`;
-
-const reference = vector("seed", "seed/reference");
 const swapped = vector("seed", "seed/swapped");
-const BLOCK_VALUE = hash(field(reference.input, "blockValue", reference.id));
-const ROUND_SECRET = hash(field(reference.input, "secret", reference.id));
-const SEED = hash(field(reference.expected, "seed", reference.id));
-const SEED_HASH = hash(field(reference.expected, "seedHash", reference.id));
-// The reference secret's commitment, from `kernel/public/v1/round-secret-hash`.
-const commitment = vector("round-secret-hash", "round-secret-hash/reference");
-if (
-  field(commitment.input, "secret", commitment.id) !==
-  field(reference.input, "secret", reference.id)
-)
-  throw new TypeError("the commitment vector names another secret");
-const ROUND_SECRET_HASH = hash(
-  field(commitment.expected, "roundSecretHash", commitment.id),
-);
-
-// Coin Flip's losing index for the reference seed: step 0 of the chain of
-// n = 2, k = 1 nodes, from the reference seed.
-const chain = vector("derive", "derive/deepest-chain-25");
-const LOSING = expectedSteps(chain)[0]?.losers[0] ?? -1;
 const WINNING_PICK = 1 - LOSING;
 
 /** Flip the last hex digit of a hash. */
@@ -90,15 +75,12 @@ const COMMITMENTS: CommitmentEvidence = {
 const pays = vector("coin-flip-payout", "coin-flip-payout/b1000000");
 const terms = pays.input["terms"] as Record<string, unknown>;
 const EUR = { decimals: 2, currency: "EUR" };
+const BET = BigInt(field(pays.input, "bet", pays.id));
 
-const WON: OutcomeEvidence = {
-  blockValue: BLOCK_VALUE,
-  roundSecret: ROUND_SECRET,
-  seed: SEED,
-  status: "won",
+const COIN: CoinFlipEvidence = {
   selectedIndex: WINNING_PICK,
-  losingIndex: LOSING,
-  bet: { value: BigInt(field(pays.input, "bet", pays.id)), ...EUR },
+  bet: { value: BET, ...EUR },
+  authorizedBet: { value: BET, currency: "EUR" },
   payoutTerms: {
     houseEdgeWad: String(terms["houseEdgeWad"]),
     maxMultiplierMilli: Number(terms["maxMultiplierMilli"]),
@@ -106,12 +88,20 @@ const WON: OutcomeEvidence = {
   payout: "19400 EUR",
 };
 
-describe("the vectors behind the cases", () => {
-  it("are the reference seed's, with Coin Flip's (2, 1) at step 0", () => {
-    expect(chain.input["seed"]).toBe(SEED.slice(2));
-    expect([0, 1]).toContain(LOSING);
-  });
-});
+const WON: OutcomeEvidence = {
+  blockValue: BLOCK_VALUE,
+  roundSecret: ROUND_SECRET,
+  seed: SEED,
+  status: "won",
+  steps: [{ n: 2, k: 1, losers: [LOSING] }],
+  coinFlip: COIN,
+};
+
+/** `WON` with changes to what only a one-step, two-option round has. */
+const coinOf = (
+  change: Partial<CoinFlipEvidence>,
+  over: Partial<OutcomeEvidence> = {},
+): OutcomeEvidence => ({ ...WON, ...over, coinFlip: { ...COIN, ...change } });
 
 describe("check 5: commitment and reveal", () => {
   it("matches the reference reveals and their commitments", async () => {
@@ -170,15 +160,15 @@ describe("check 7: seed and outcome", () => {
     expect(won).toMatchObject({
       kind: "recomputed",
       matches: true,
-      values: { seed: SEED, losingIndex: String(LOSING) },
+      values: { seed: SEED, "step 1 losers": String(LOSING) },
     });
-    expect(compared(won)).toEqual(["seed", "losingIndex", "status", "payout"]);
-    const lost = await checkSeedAndOutcome(1, {
-      ...WON,
-      status: "lost",
-      selectedIndex: LOSING,
-      payout: "0 EUR",
-    });
+    expect(compared(won).join()).toBe(
+      "seed,step 1 losers,status,bet amount,bet currency,payout",
+    );
+    const lost = await checkSeedAndOutcome(
+      1,
+      coinOf({ selectedIndex: LOSING, payout: "0 EUR" }, { status: "lost" }),
+    );
     expect(lost).toMatchObject({ kind: "recomputed", matches: true });
   });
 
@@ -195,12 +185,12 @@ describe("check 7: seed and outcome", () => {
     expect(failed(reversed)).toContain("seed");
   });
 
-  it("fails a losing index that is not the derived one", async () => {
+  it("fails a step's losers that are not the derived ones", async () => {
     const check = await checkSeedAndOutcome(1, {
       ...WON,
-      losingIndex: WINNING_PICK,
+      steps: [{ n: 2, k: 1, losers: [WINNING_PICK] }],
     });
-    expect(failed(check)).toEqual(["losingIndex"]);
+    expect(failed(check)).toEqual(["step 1 losers"]);
   });
 
   it("fails a status that does not follow from the pick", async () => {
@@ -209,17 +199,17 @@ describe("check 7: seed and outcome", () => {
     ).toEqual(["status"]);
     // The payout follows the recomputed outcome (a loss pays 0), not the status.
     expect(
-      failed(await checkSeedAndOutcome(1, { ...WON, selectedIndex: LOSING })),
+      failed(await checkSeedAndOutcome(1, coinOf({ selectedIndex: LOSING }))),
     ).toEqual(["status", "payout"]);
   });
 
   it.each([2, -1, 0.5, Number.NaN])(
     "fails the status of a pick of %s, outside Coin Flip's [0, 2)",
     async pick => {
-      const check = await checkSeedAndOutcome(1, {
-        ...WON,
-        selectedIndex: pick,
-      });
+      const check = await checkSeedAndOutcome(
+        1,
+        coinOf({ selectedIndex: pick }),
+      );
       expect(failed(check)).toEqual(["status", "payout"]);
       expect(check).toMatchObject({
         comparisons: expect.arrayContaining([
@@ -229,33 +219,43 @@ describe("check 7: seed and outcome", () => {
     },
   );
 
-  it("fails an ended round without its pick or its losing index", async () => {
-    const { selectedIndex: _pick, ...noPick } = WON;
-    expect(failed(await checkSeedAndOutcome(1, noPick))).toEqual([
-      "status",
-      "payout",
-    ]);
-    const { losingIndex: _losing, ...noLosing } = WON;
-    expect(failed(await checkSeedAndOutcome(1, noLosing))).toEqual([
-      "losingIndex",
-    ]);
+  it("fails an ended round without its pick", async () => {
+    expect(
+      failed(
+        await checkSeedAndOutcome(1, coinOf({ selectedIndex: undefined })),
+      ),
+    ).toEqual(["status", "payout"]);
   });
 
-  it("recomputes a canceled round's seed and losing index, with no status to compare", async () => {
-    const { selectedIndex: _pick, losingIndex: _losing, ...rest } = WON;
-    const check = await checkSeedAndOutcome(1, { ...rest, status: "canceled" });
+  it.each([
+    ["a replay that names no losers", [{ n: 2, k: 1, losers: undefined }]],
+    ["a replay that played no step", []],
+  ])("fails an ended round with %s", async (_, steps) => {
+    const check = await checkSeedAndOutcome(1, { ...WON, steps });
+    expect(failed(check)).toEqual(["step 1 losers"]);
+    expect(check).toMatchObject({
+      values: { "step 1 losers": String(LOSING) },
+    });
+  });
+
+  it("recomputes a canceled round's seed and losers, with no status to compare", async () => {
+    const canceled = coinOf(
+      { selectedIndex: undefined },
+      { status: "canceled", steps: [{ n: 2, k: 1, losers: [] }] },
+    );
+    const check = await checkSeedAndOutcome(1, canceled);
     expect(check).toMatchObject({
       kind: "recomputed",
       matches: true,
-      values: { seed: SEED, losingIndex: String(LOSING) },
+      values: { seed: SEED, "step 1 losers": String(LOSING) },
     });
+    // The replay names no losers: shown, not compared.
     expect(compared(check)).toEqual(["seed"]);
     const withIndex = await checkSeedAndOutcome(1, {
-      ...rest,
-      status: "canceled",
-      losingIndex: WINNING_PICK,
+      ...canceled,
+      steps: [{ n: 2, k: 1, losers: [WINNING_PICK] }],
     });
-    expect(failed(withIndex)).toEqual(["losingIndex"]);
+    expect(failed(withIndex)).toEqual(["step 1 losers"]);
   });
 
   it("refuses a block value that is not 32 bytes", async () => {

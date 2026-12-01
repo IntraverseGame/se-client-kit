@@ -27,6 +27,8 @@ describe("playApiBaseUrl", () => {
     ["http://se.example/play/v1", "plain http off loopback"],
     ["https://user@se.example/play/v1", "credentials"],
     ["https://se.example/play/v1?x=1", "a query"],
+    ["https://se.example/play/v1?", "a lone trailing ?"],
+    ["https://se.example/play/v1#", "a lone trailing #"],
     ["/play/v1", "a relative URL"],
     [42, "a number"],
   ])("refuses playApiBaseUrl %s (%s)", (value, _reason) => {

@@ -156,34 +156,46 @@ export const POLITE_STATES: readonly Case[] = [
     [],
   ],
   [
-    "unsupported-shape",
+    "actions-not-checked",
+    {
+      kind: "report",
+      report: report({
+        kind: "not-recomputable",
+        reason: "actions-not-checked",
+      }),
+    },
+    M["actionsNotChecked.heading"],
+    [],
+  ],
+  [
+    "payout-not-recomputed",
     {
       kind: "report",
       report: report(
-        { kind: "not-recomputable", reason: "unsupported-shape" },
+        { kind: "not-recomputable", reason: "payout-not-recomputed" },
         {
           evidence: evidence({
             steps: [
-              { optionCount: 2, selectedIndex: 1, losingIndex: 0 },
-              { optionCount: 2, selectedIndex: 0, losingIndex: 1 },
+              { node: 0, optionCount: 2, selectedIndex: 1, losers: [0] },
+              { node: 1, optionCount: 2, selectedIndex: 0, losers: [1] },
             ],
           }),
         },
       ),
     },
-    M["unsupportedShape.heading"],
+    M["payoutNotRecomputed.heading"],
     [],
   ],
   [
-    "book-draw",
+    "book-payout",
     {
       kind: "report",
       report: report(
-        { kind: "not-recomputable", reason: "book-draw" },
+        { kind: "not-recomputable", reason: "book-payout" },
         { evidence: bookEvidence() },
       ),
     },
-    M["bookDraw.heading"],
+    M["bookPayout.heading"],
     [],
   ],
   [

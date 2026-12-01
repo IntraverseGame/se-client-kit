@@ -5,18 +5,20 @@
 - Date: 2026-10-27 (proposed and accepted the same day, in the pull request that
   builds it; amended 2026-10-27 by the human's deploy policy: staging deploys on
   every push to `main` with no gate, and production deploys when the changesets
-  version pull request is merged; amended 2026-10-27: a third staging project,
-  `se-games-stage`, serves the reference game; follow-up references updated
-  2026-10-28: staging's RPC and lag margin stated, production's moved to #133;
-  updated again 2026-10-28: staging's entropy chain moves to Somnia's public
-  testnet, read through its public RPC, with a lag margin of 100 blocks; amended
-  2026-11-03: the optional `earlierPins`, in the verifier's document only;
-  amended 2026-11-06: a `book-slot-v1` launch plays book rounds since #146;
-  amended 2026-11-24, #245: the proxy also drops `Cookie` and the other
-  client-IP and port headers, and removes `Set-Cookie` from its answers)
+  version pull request is merged; amended 2026-10-27: a third staging project
+  serves the reference game; follow-up references updated 2026-10-28: staging's
+  RPC and lag margin stated, production's moved to #133; updated again
+  2026-10-28: staging's entropy chain moves to a public testnet, read through
+  its public RPC; amended 2026-11-03: the optional `earlierPins`, in the
+  verifier's document only; amended 2026-11-06: a `book-slot-v1` launch plays
+  book rounds since #146; amended 2026-11-24, #245: the proxy also drops
+  `Cookie` and the other client-IP and port headers, and removes `Set-Cookie`
+  from its answers; amended 2026-11-30, a security audit: staging's four project
+  names are secrets of `pages-stage`, and the configuration documents travel
+  between jobs encrypted)
 - Deciders: the TPO (Pages hosting, the push model, the kit-owned proxy, the
   verify page on its own site), the human maintainer (the deploy tool, the
-  secrets, the proxy hardening, acceptance), the infrastructure owner (the
+  secrets, the proxy hardening, acceptance), the hosting maintainers (the
   Cloudflare projects, token, and environment)
 - Supersedes: [ADR-001](./ADR-001-toolchain-and-signing.md) decision 9 (a pull
   deploy on the SuperEngine side; no deploy credential in this repository)
@@ -32,9 +34,9 @@ the SuperEngine side pulls a released Wrapper by tag and digest, and that this
 repository holds no deploy credential. The SuperEngine side decided otherwise
 (issue #133, from the backend's Cloudflare edge work): the Wrapper and the
 verify page are hosted on Cloudflare Pages from the start, and **this
-repository's CI deploys them from `main`**. The infrastructure owner has
+repository's CI deploys them from `main`**. The hosting maintainers have
 created, in the shared Cloudflare account, two Direct Upload Pages projects with
-production branch `main`, `se-wrapper-stage` and `se-verifier-stage`, each on
+production branch `main`, one for the Wrapper and one for the verifier, each on
 its own subdomain, and the API token. Production projects come later.
 
 The two sites' hostnames differ from the API's, and the API sends no CORS
@@ -112,8 +114,9 @@ fix is merged, instead of unsetting the variable.
   the account id. It builds the shell and runs
   `apps/wrapper/pages-config-cli.ts`, which builds the two sites' environment
   configuration documents and validates each with the Wrapper's own validator
-  for its site's origin (decision 5). It uploads them, kept one day, and exposes
-  their digests. It runs repository code in the environment that holds the
+  for its site's origin (decision 5). It uploads them encrypted (decision 5,
+  amendment note of 2026-11-30), kept one day, and exposes the digests of the
+  encrypted files. It runs repository code in the environment that holds the
   token: an accepted risk for staging ([Risks accepted](#risks-accepted)).
 - **`deploy-stage`**: `contents: read`, `environment: pages-stage`. It runs, in
   order:
@@ -136,8 +139,45 @@ fix is merged, instead of unsetting the variable.
 **Secrets of `pages-stage`, all read with `secrets.`**: the token
 (`CLOUDFLARE_API_TOKEN`) and the account id (`CLOUDFLARE_ACCOUNT_ID`, a secret
 so that no log shows it) for the deploy step, and the configuration values for
-the config job (decision 5). The project names are public and are written in the
-workflow (`se-wrapper-stage`, `se-verifier-stage`).
+the config job (decision 5). The project names were public and written in the
+workflow; they are secrets since the amendment note of 2026-11-30, below.
+
+Amendment note (2026-11-30, a security audit): **the four staging project names
+are secrets of `pages-stage`** (`PAGES_WRAPPER_PROJECT`,
+`PAGES_VERIFIER_PROJECT`, `PAGES_GAME_PROJECT`, and `PAGES_SIGNER_PROJECT`, the
+last only with a signing page), read as production's are from `pages-prod`
+([ADR-009](./ADR-009-production-pages-deploy-trigger-and-source.md), decision
+3). A Pages project's name is its Pages hostname label, so it is a site's
+origin: both are deployment configuration (one repository, many deployments), so
+they are set as environment secrets and not committed; they are not confidential
+(the amendment note of 2026-12-01, below). The deploy's "Require the Pages
+settings" step fails first, by name, when a name is missing, holds each to the
+label shape (lowercase letters, digits, and inner dashes, at most 63
+characters), and refuses two sites on one project. The staging game's origin is
+configuration too, no longer written in the repository (decision 3's note stands
+as history). The four secrets, and `PAGES_CONFIG_KEY` (decision 5), are set
+before the change merges
+([runbook](../runbook/client-kit-release.md#deploy-to-cloudflare-pages)): its
+merge is a push to `main`, which deploys staging.
+
+Amendment note (2026-12-01, decided by the human): **the deployed origins of the
+Pages sites (the Wrapper, the verifier, the signing page, the reference game)
+are not confidential.** They are public by nature: they appear in response
+headers, in CSP lists, and in the configuration document the browser fetches,
+and each Pages project is also reachable at its default `<project>.pages.dev`
+hostname. Some sites deliberately use `*.pages.dev` origins because they need an
+origin outside the Wrapper's own registrable domain (the signing page, ADR-012;
+the game, whose origin W-37 refuses on the Wrapper's site). The controls are
+therefore not secrecy: they are the CSP `frame-ancestors` and `connect-src`
+lists, the origin allowlists (the operator, game, signing page, and Wrapper
+origins in the configuration document), W-37, the signing page's origin check,
+and the backend's own checks. The origins and project names stay out of the
+repository and are set as environment secrets, as deployment configuration
+rather than as confidentiality; their masking in logs is incidental hygiene.
+Unchanged, and genuinely secret: the `CONTRACTS_ORIGIN_*` secrets and any
+backend or internal hostname, and the RPC providers' endpoints and keys. The
+earlier notes' phrases "the origins are secrets" and "derivable" read in this
+light.
 
 **Staging only for now.** Production later is a deploy environment
 (`pages-prod`, with the token and the account id), a separate configuration
@@ -162,27 +202,29 @@ specify.
 ### 3. The two sites
 
 Amendment note (2026-10-27, the reference game on staging): **a third staging
-project, `se-games-stage`** (Direct Upload, production branch `main`, no custom
-domain, created by the infrastructure owner), serves the reference game at its
-`pages.dev` origin, `https://se-games-stage.pages.dev`, which the backend's
-catalog names for `coin-flip-v1`, `cash-or-crash-v1`, and `book-slot-v1`, and
-which `PAGES_GAME_ORIGINS` holds. That origin is public and is written in the
-repository; the Wrapper's and the verifier's hostnames still are not. Its W-37
-comparison key (ADR-007) is `pages.dev`, which the Wrapper's custom hostname
-does not share. The build job keeps the release dry run's two scratch copies
-(`--keep`) and makes the reference game's artifact
-(`se-client-reference-game.tar`, a deterministic tar of its `vite build` output)
-from each (`tools/reference-game-artifact-cli.ts`), requiring one digest; the
-deploy job downloads it (a fifth download), checks it against that digest,
-unpacks it unchanged at the site's root (the Wrapper frames `<game origin>/`,
-W-37), refuses one without `index.html` or with a Pages control file or a
-configuration document, and uploads it with `--branch main`. The site has no
-worker, no `_routes.json`, and no configuration document. Its `_headers`
-(decision 6) is the game page's own `<meta>` policy plus `frame-ancestors` the
-Wrapper's origin (read from the Wrapper's validated configuration document) and
-the operator origins (`frame-ancestors` checks every ancestor, so an operator
-that embeds the Wrapper must be listed; the Wrapper alone when there are none),
-the Wrapper's own `Permissions-Policy`, `Referrer-Policy: no-referrer`, and
+project** (Direct Upload, production branch `main`, no custom domain, created by
+the hosting maintainers), serves the reference game at its Pages origin,
+`<game origin>`, which the backend's catalog names for `coin-flip-v1`,
+`cash-or-crash-v1`, and `book-slot-v1`, and which `PAGES_GAME_ORIGINS` holds.
+That origin was written in the repository; since the amendment note of
+2026-11-30 (decision 2) it is deployment configuration, never written there,
+like the Wrapper's and the verifier's hostnames (not a confidential value; see
+the note of 2026-12-01). Its W-37 comparison key (ADR-007) is the Pages
+registrable domain, which the Wrapper's custom hostname does not share. The
+build job keeps the release dry run's two scratch copies (`--keep`) and makes
+the reference game's artifact (`se-client-reference-game.tar`, a deterministic
+tar of its `vite build` output) from each
+(`tools/reference-game-artifact-cli.ts`), requiring one digest; the deploy job
+downloads it (a fifth download), checks it against that digest, unpacks it
+unchanged at the site's root (the Wrapper frames `<game origin>/`, W-37),
+refuses one without `index.html` or with a Pages control file or a configuration
+document, and uploads it with `--branch main`. The site has no worker, no
+`_routes.json`, and no configuration document. Its `_headers` (decision 6) is
+the game page's own `<meta>` policy plus `frame-ancestors` the Wrapper's origin
+(read from the Wrapper's validated configuration document) and the operator
+origins (`frame-ancestors` checks every ancestor, so an operator that embeds the
+Wrapper must be listed; the Wrapper alone when there are none), the Wrapper's
+own `Permissions-Policy`, `Referrer-Policy: no-referrer`, and
 `X-Content-Type-Options: nosniff`; decided by the human, 2026-10-27. The policy
 cannot stop a listed operator from framing the game directly; the game's own
 parent check (`parentOrigin` against `location.ancestorOrigins`) and the
@@ -198,10 +240,10 @@ W-52, which replaced W-26's `missing` refusal
 ([Book playback](../specs/wrapper/book-playback.md)). The site, its layout, and
 its headers are unchanged.
 
-- **`se-wrapper-stage`**: the Wrapper artifact, unpacked unchanged: the Wrapper
-  at `/`, and the artifact's copy of the verify page at `/verify/`.
-- **`se-verifier-stage`**: the artifact's `verify/` directory, unchanged, and a
-  copy of `verify/index.html` at the root. The verify page is built with base
+- **The Wrapper's project**: the Wrapper artifact, unpacked unchanged: the
+  Wrapper at `/`, and the artifact's copy of the verify page at `/verify/`.
+- **The verifier's project**: the artifact's `verify/` directory, unchanged, and
+  a copy of `verify/index.html` at the root. The verify page is built with base
   `/verify/` (its scripts and stylesheets are referenced as `/verify/...`, each
   with SRI), so its files stay under `verify/`. Pages serves the root page for
   every path that is not a file (no `404.html`), so
@@ -267,9 +309,31 @@ validator (repository code, which imports the shell), and not in the `build`
 job, because their values are environment secrets the build job has no access
 to. The job references only the configuration secrets (see
 [Risks accepted](#risks-accepted) for what that does and does not guarantee).
-The two documents are uploaded as workflow artifacts, which any signed-in GitHub
-user can download for a day; that is acceptable because they are public once
-deployed (each site serves its own).
+The two documents were uploaded as workflow artifacts, which any signed-in
+GitHub user can download for a day, on the ground that they are public once
+deployed (each site serves its own); the amendment note below supersedes that.
+
+Amendment note (2026-11-30, a security audit): **the documents are uploaded
+encrypted, never in the clear.** An Actions artifact of a public repository can
+be downloaded by any signed-in GitHub user, and a document holds origins that
+are secrets until its site deploys, and for good when a run fails or is
+cancelled; a digest of a plain document in a log would also let a guessed
+document be confirmed offline. The configuration job encrypts each document
+(`openssl enc`, AES-256-CBC, PBKDF2 with 600,000 iterations, a random salt)
+under `PAGES_CONFIG_KEY`, a secret of `pages-stage` (exactly 64 lowercase
+hexadecimal characters, `openssl rand -hex 32`, as in production, where a
+fingerprint of the key is logged, ADR-009; production's is a secret of both its
+environments, ADR-009's note of the same date), uploads only the encrypted
+files, and outputs the digest of each encrypted file, never of a document. The
+deploy job checks each download against that digest, decrypts it with the same
+secret using the runner's `openssl` (no repository code, so the split of
+decision 2 stands), and requires a JSON object. The documents are still built
+where the repository code runs and the token does not; they are not rebuilt in
+the deploy job, the alternative rejected under Alternatives considered (it would
+run repository code next to the token), which production could not do either:
+its configuration secrets are in an environment the deploy job cannot read. The
+encryption keeps an artifact unreadable; it is not a signature, and integrity
+stays with the digest chain, as for every other hand-off.
 
 From the `pages-stage` secrets:
 
@@ -298,9 +362,8 @@ Derived, never configured: `playApiBaseUrl` is the Wrapper's origin plus
 `/play/v1` (both documents); `verifyApiBaseUrl` is each site's own origin plus
 `/verify/v1`; `verifyBaseUrl` is the verifier's origin plus `/verify` (both
 documents), so the Wrapper's verify link opens the verifier's site. The
-`tipLagMargin` of staging is the infrastructure owner's value in
-`PAGES_CHAIN_PINS`: 100 blocks on Somnia's public testnet, chain id 50312 (the
-backend, 2026-10-28; production's is #133's).
+`tipLagMargin` of staging is a value of the `PAGES_CHAIN_PINS` configuration
+(production's is #133's).
 
 ### 6. The headers: a `_headers` file per site
 
@@ -347,13 +410,13 @@ workflow's.
 ### 8. Staging runs as `preview`, with a quorum of one
 
 Staging moves no real money (the human, 2026-10-27). While staging reads one RPC
-provider (Somnia's public testnet RPC since 2026-10-28; production's providers
-are #133's), its configuration is `environment: "preview"` with `minRpcQuorum`
-1, accepted by the TPO (2026-10-27): W-26a's local or preview exception applies
-(the degraded indicator, `tipCheck: "degraded"`), and the tip check passes with
-that one endpoint. Production must be `environment: "production"` with
-`minRpcQuorum` of at least 2, which the Wrapper's boot rule already enforces
-(W-26a). Recorded in [specs/wrapper.md](../specs/wrapper.md#configuration).
+provider (production's providers are #133's), its configuration is
+`environment: "preview"` with `minRpcQuorum` 1, accepted by the TPO
+(2026-10-27): W-26a's local or preview exception applies (the degraded
+indicator, `tipCheck: "degraded"`), and the tip check passes with that one
+endpoint. Production must be `environment: "production"` with `minRpcQuorum` of
+at least 2, which the Wrapper's boot rule already enforces (W-26a). Recorded in
+[specs/wrapper.md](../specs/wrapper.md#configuration).
 
 ## Alternatives considered
 
@@ -404,8 +467,8 @@ that one endpoint. Production must be `environment: "production"` with
   digest, and (ADR-005) attestation; Pages serves `main`.
 - **Follow-ups**: the Actions allow-list of ADR-005 lists `download-artifact`
   when it is built; the first-deploy checks of the runbook. Staging's RPC and
-  lag margin are settled (2026-10-28: Somnia's public testnet RPC, one provider;
-  a lag margin of 100 blocks); production's are #133's.
+  lag margin are settled (one provider and a configured lag margin);
+  production's are #133's.
 
 ## Risks accepted
 
@@ -418,6 +481,13 @@ that one endpoint. Production must be `environment: "production"` with
   covers. Accepted for staging by the human on 2026-10-27. To be revisited
   before production: production must build its configuration in a separate
   environment that holds no deploy credential.
+- **The staging projects' default `pages.dev` hostnames stay reachable.** They
+  serve the deployed site and the API proxy. Accepted for staging (2026-12-01),
+  because the controls are the CSP lists, the origin allowlists, W-37, the
+  signing page's origin check, and the backend's own checks, not secrecy of the
+  origin. To be decided for production when its projects are created
+  ([ADR-009](./ADR-009-production-pages-deploy-trigger-and-source.md), amendment
+  note of 2026-12-01; the runbook's production checklist).
 
 ## Decided questions
 
@@ -433,8 +503,9 @@ that one endpoint. Production must be `environment: "production"` with
   disabling the workflow (the human, 2026-10-27; decision 2, amendment note).
 - Production deploys when the changesets version pull request is merged (the
   human, 2026-10-27; decision 2, amendment note); not built yet (#133).
-- The origin lists, the site origins, and the account id are secrets (decisions
-  2 and 5).
+- The origin lists, the site origins, and the account id are environment secrets
+  (decisions 2 and 5): deployment configuration, not confidentiality for the
+  origins (amendment note of 2026-12-01); the account id stays secret.
 - Two projects, the verify page on its own site (decision 3).
 
 ## References

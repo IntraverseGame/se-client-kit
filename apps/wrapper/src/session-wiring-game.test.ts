@@ -19,9 +19,9 @@ describe("answers outside a call, and the end", () => {
     });
     ui.fake.change(snapshotRead("coinflip-won"));
     await ui.settle();
-    expect(statusHeading(ui.host)).toBe(m["status.won"]);
+    expect(statusHeading(ui.host)).toBe(m["status.settled"]);
     expect(globalThis.document.activeElement?.textContent).toContain(
-      m["status.won"],
+      m["status.settled"],
     );
   });
 
@@ -31,14 +31,14 @@ describe("answers outside a call, and the end", () => {
     });
     ui.fake.endNow();
     await ui.settle();
-    expect(allText(ui.host)).toContain(m["state.sessionEnded"]);
+    expect(allText(ui.host)).toContain(m["state.sessionLapsedDetail"]);
   });
 
   it("a read after the end shows the session-ended state", async () => {
     const ui = await wired(fake => {
       fake.reads.push({ kind: "session-ended" });
     });
-    expect(allText(ui.host)).toContain(m["state.sessionEnded"]);
+    expect(allText(ui.host)).toContain(m["state.sessionLapsedDetail"]);
   });
 });
 

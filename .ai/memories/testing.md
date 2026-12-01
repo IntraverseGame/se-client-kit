@@ -1,6 +1,6 @@
 ---
 description: How tests are organized and how to add one. Read before writing or changing tests.
-last-verified: 2026-11-24 (the wallet-linked staging round run by an agent, relayed or headless, its pitfalls and pass criteria; a voided staging round from a backend delay; earlier: 2026-11-23 (Playwright 1.65: its Firefox build moves the focus out of a focused frame on a parent's `focus()`, `FOCUS_FROM_FRAME` all "moves to the element"; earlier: 2026-11-21 (RFC-007 slice 7: the `prod-check` scripts test's production pins are Solana-only, as production's first document; #220 S7: VT-16 on the verify page, the closed body reader; #220 S6b: T-47 in apps/signing-page, T-50's signing-page half in two specs, the WebKit-on-macOS keyboard note; earlier: 2026-11-20 (#220: T-43 to T-51 and VT-16 for the wallet delegation, the replay wallet over the vendored key-delegation vectors; earlier the same day: 2026-11-20 (RFC-007 slice 4, VT-13 and VT-14: base58's vectors, the verify page's Solana chain read on a fake endpoint set and a manual clock; slices 2 and 3, T-40 and T-41: the Solana tip check against `fixtures/fake-solana-rpc.ts`, the Wrapper transport's Solana calls; RFC-007 slice 1, T-39: the chain kind's parity cases, `production-cluster` in both validators, `tools/solana-clusters.test.ts`, the fail-closed guards' tests over self-consistent rounds (the verify page's `fixtures/issued-round.ts`); earlier: 2026-11-18, `tools/commit-msg-hook.test.ts` over `.githooks/commit-msg`, a `test:tools` input; 2026-11-17, T-36: the play token's lifecycle in the browser, `t36-token-lifecycle.spec.ts`, on a page clock paused before load; the fake's `advanceServerTime`, `setTokenLifetime` (`harness/fake-play-time.ts`), and `Served.tokenIndex`; the paused-clock caveat re-checked in Chromium, WebKit, and Firefox, and corrected; RFC-006 slice S3: T-37 and T-38, `signing`'s `key-delegation*.test.ts` and `same-hex.test.ts` over the provisional constants in `fixtures/provisional-key-delegation.ts` until S2 vendors the `key-delegation/v1` vectors; the production check before publish: `tools/pages-prod-check-workflow.test.ts`, `tools/pages-prod-check-scripts.test.ts`, `tools/pages-config-origins.test.ts`, `apps/wrapper/src/pages-config-rules.test.ts`; contracts sync: `book-table.test.ts` validates `book.table`, `verify-api-patterns.test.ts` holds `BookTableRow` and the 250,000-row cap to the document, `contracts-lock.test.ts`'s `KERNEL_SETS` gains `book-table-commitment`, the e2e fakes list nine kernel sets and carry a made-up `table`; 2026-11-13, RFC-005: T-29 to T-35; the shell's `controller-layout.test.ts`, `autoplay-run.test.ts` over `fixtures/autoplay.ts`, `play-session-autoplay.test.ts`; the Wrapper's `bet-stepper.test.ts`, `fairness.test.ts`, `fairness-view.test.ts`, `autoplay-bar.test.ts`, `bar-controls.test.ts`, `stage-layout.test.ts`, `environment-config-autoplay.test.ts`, the rewritten `stylesheet-contrast.test.ts`; `fixtures/screen.ts`'s `controls` leaves out the bar's furniture; `wired` takes a document and a stage layout; earlier: 2026-11-10, ADR-011: a framed Wrapper whose `location.ancestorOrigins` proves a single listed parent opens with no `hello`, still required where the list is missing; earlier: 2026-11-09, the Snapshot schema's `cashOutValue` and its vectors synced from se-backend `c4a4801`, the Wrapper's rendering of it now live; T-12 and `t27-cash-out-amount.spec.ts` over the vendored quote vector; earlier: 2026-11-03, VT-12, `earlierPins`: `tools/config-parity.test.ts` holds the page and the Pages tool to one rule for the field the Wrapper refuses; check 3's tests use the vector's pair as the earlier pair, since it is the only pair with a signature; 2026-10-30, cash-out-value.test.ts, the cash-out value on the bar's control; earlier: 2026-10-30, the single screen, RFC-004: the readiness signal of the e2e helpers, `fixtures/screen.ts`, T-25, T-27, T-28's Wrapper half, `t14a-inert-frame.spec.ts`; earlier: 2026-10-29, kernel sets of se-backend bc4f4adf, #156: check 5 replays `round-secret-hash`; earlier: verify book rounds, #156: VT-11's `book-*.test.ts` over `fixtures/book-body.ts` and `fixtures/book-run.ts`, check 5 and 7 replaying `kernel/public/v1/seed`, the canned book rounds and `verifyRounds: "book"`, `verify-page-book.spec.ts`, VT-6's book round; Snapshot contract re-vendor at se-backend `80ac5b8`: T-5 also checks that every issue of an `invalid/` vector is at or below its `failsAt`; 2026-10-28, #133: the release and production workflow tests of ADR-009; #146 book contract re-vendor: the placeholder filters removed, T-24's `won` and `lost` runs on `valid/book-lifecycle-*` in all three projects, at se-backend `65f9086`; 2026-10-27, preview run evidence: the run at the pin, the browser names not yet measured on the job runner; preview mode of the e2e suite pull request, RFC-002: the `preview` project, `preview-support/`, `preview-guard/`, `tools/e2e-preview-*.test.ts`, the reference game plays any `steps` round; verify e2e rows VT-6 to VT-8 pull request: the link, accessibility, and policy and SRI specs, the `verifyPolicy` option; recorded verify rounds pull request: the backend's won and lost rounds in the e2e fake; verify API document pull request: the verify API document vendored into `contracts`, `apps/verify` reads its `RoundVerification`; verify e2e fake pull request: the fake verify API, the canned rounds, VT-5's rows; verify page states pull request: the states, view, checks 1 to 4, and verify API read tests of `apps/verify`; operator launch contract pull request, #42: T-9a's unit, component, and e2e cases, the fake operator page, the mutation checks; verify kernel pull request: `apps/verify` replays `kernelVectors.v1`; re-read after a drop pull request: T-20, `snapshot-reread.test.ts`, the fake's `snapshot-version`; fairness kernel vectors pull request: `kernelVectors.v1`, replayed by no test until the verify page; e2e fake round pull request: the round harness, the fake RPC, the round rows; reference game import guard pull request: the exact Vite helper ids and the copied-asset cases of `build.test.ts`; shell cancel fold-in pull request: the session cancel tests over disagreeing RPC endpoints, the Wrapper's cancel-states tests, the mutation checks; Wrapper session pull request: the session's tests on a manual wall clock, the Wrapper's fake session, the browser rows on the release bundle, `redeemAgain`; reference game pull request: the game's unit, component, and build tests, the game-page e2e smoke, the type-only subpath check; release dry run pull request: the tarball check, the tar module, the Wrapper artifact; shell round flows pull request: the scripted Play API transport and the typedData vectors through the flow; e2e harness pull request: the fake Play API, the secret scan, axe, the network control; Wrapper configuration and rendering pull request: the component tests; play-client cancel pull request: the cancel cases; shell entropy chain id pull request: the tip check's chain id; play-client operations pull request: the fake Play API server)))))
+last-verified: 2026-11-30 (the verify page's book payout and won or lost label in check 8, #291, OQ-B12: unit tests over the 38 vendored `book-draw` vectors and page-written bodies; the verify page's check 10, items 1 to 9: unit tests over the signing vectors, page-written lists on the vendored `derive` terms, an ephemeral `createSigner` key, and the five recorded steps bodies, the verdict requiring check 10 to match, #292; test layers, harness, and CI jobs reviewed against the code)
 ---
 
 # Testing (agent context)
@@ -39,11 +39,30 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   in full by `coin-flip-payout.test.ts` (plus the input checks no vector
   reaches), and check 7's payout comparison by `outcome-payout.test.ts`
   (OQ-B9); `fairness-checks.test.ts`'s Coin Flip evidence takes its bet and
-  terms from that set. `weighted-draw`, `book-draw`, and
-  `book-table-commitment` are vendored but replayed by no test: the page does
-  not redraw a book round or recompute its table's commitment yet (OQ-B8; the
-  verify API's `book.table` is validated by `book-table.test.ts` and not
-  used). The kit has no rule that a vendored set must be replayed: the catalog
+  terms from that set. `fairness-run-steps.test.ts` replays every `derive`
+  vector as a played path (the seven under the reference seed through
+  `recomputeFairness`, with `seed/reference` and `round-secret-hash/reference`
+  as reveals, the other two seeds through `compareLosers`), and holds a
+  page-written Cash or Crash `[3, 3, 4]` glue round that, with no signed
+  action, reaches V-8's `payout-not-recomputed`, never "matches" (#290).
+  `steps-outcome-check.test.ts` runs the same board with signed picks through
+  `recomputeFairness` and `verdictOf`: every end the sources cover, a case per
+  tamper (a payout one base unit off, `won` with a losing pick, `lost` with a
+  cash-out, a payout above the cap, another bet), and every end they do not;
+  `steps-end.test.ts` is the end reader alone. `weighted-draw` and `book-draw` (its draw, and the payout of every vector that has one; the three vectors whose
+  error is the payout's are replayed for their draw and for the payout's refusal) are replayed by
+  `weighted-draw.test.ts`, `book-table-commitment` by `table-commitment.test.ts`,
+  and `steps-payout` (every vector replayed with its own values, plus the page's
+  own domain refusals) by `steps-payout-vectors.test.ts`; the five recorded
+  verify bodies by
+  `recorded-steps-bodies.test.ts` (the body reader, `closeAuthorization`
+  included; their `randomness_target` and `onchain_record` checks cannot be
+  reproduced against a cluster); and check 8 end to end by `book-draw-check.test.ts` over page-written glue
+  fixtures (a vendored draw with the page's commitments, vendored commitments
+  with the page's draw: each half is pinned by the vectors; `settleTo` sets the
+  body's label and payout from the drawn multiplier, and `fixtureC` takes rows
+  for the payout and label tamper cases, #291). `book-table.test.ts`
+  validates `book.table`. The kit has no rule that a vendored set must be replayed: the catalog
   imports every set, and `tools/contracts-lock.test.ts`'s `KERNEL_SETS` checks
   each is locked under its set id. The e2e recorded rounds have a `payout` tamper (check
   7). A book round's
@@ -219,7 +238,9 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   or `actionKey` makes the canonical signature recover another wallet (`wallet`
   fails, `signature` still matches). `verify-body-closed.test.ts` adds a field
   at every closed object of the document; it deep-copies the base body first,
-  since the book fixture shares `BOOK_TABLE`'s rows between bodies.
+  since the book fixture shares `BOOK_TABLE`'s rows between bodies. The default
+  `bookBody` carries no `book.table` (so check 8 is not checked and its made-up
+  commitments are only shown); a test that needs a table sets one.
   `tools/verify-api-fields.test.ts` holds each reader's exported `*_FIELDS`
   object to its schema's `properties` in the vendored document (a line-based
   read of the YAML, no parser, shared in `tools/verify-api-document.ts`) and
@@ -286,7 +307,7 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   `EXCLUDE` (IPv6 without brackets). Playwright 1.64.0 loads the config in the
   runner and in every worker. Preview specs never import the fake Play API, the
   fake verify API, the fake RPC, or the round checks; no `harness/` module
-  imports `preview-support/`. The backend's first real run (kit commit `9c305bbd`)
+  imports `preview-support/`. The backend's first real run
   passed T-10, T-11, and T-12 and the preview-guard specs in 19.1 s; its one
   failure was the checkout path having a `preview` directory in it: Playwright
   matches a string `testMatch`/`testIgnore` against the absolute path, so
@@ -296,7 +317,7 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   `tools/e2e-preview-checkout-path.test.ts` lists specs with the real Playwright
   in a copy whose path has a `preview` directory. Timeouts are set from that run
   (test 2 minutes, run 15 minutes, hook 15 s, step 30 s). The run at the pin
-  (`0693bc79`, 2026-10-26, not in the backend's CI job) selected exactly T-10 to T-12 and passed in
+  (a local run, not in a CI job) selected exactly T-10 to T-12 and passed in
   about 1.5 s; the backend's job has not run in CI yet, so the browser's four
   environment names are not yet measured on its runner. Runbook:
   `runbook/preview-e2e.md`.
@@ -546,6 +567,12 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   hangs at `browser.newContext`, or a launch that times out before any test, is
   this; `test.slow()` or a longer timeout cannot fix it. Stand-ins for these
   tests: `harness/stand-in-starts.ts`.
+  A test whose own work is long is `test.slow(true, reason)`, the reason on
+  the call: it triples the 30 s default for that test alone, and no assertion
+  or wait changes. T-19's 30 reads (13 s in Firefox alone: 30 clock ticks, each
+  waiting for its read, and two audits) and `hermetic-proxy.spec.ts` (one or two
+  browsers of the test's own, behind the start lock) ran past 30 s in Firefox
+  on a busy host (#233).
 - **The Solana e2e** (RFC-007, T-42, VT-15): `harness/fake-solana-rpc.ts` is a
   Playwright route per Solana endpoint (`environment-config.ts`'s
   `SOLANA_RPC_ENDPOINTS`, `s1` and `s2`), answering from `harness/solana-ledger.ts`,
@@ -562,8 +589,10 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   `snapshot-document`; its `readyHash` is the one constant the harness holds,
   and a wrong value fails check 5 so the round never reaches `ready`. The verify
   page's rows use `harness/verify-solana-page.ts`'s `test` (`solanaCase`,
-  `solanaDocument`, `solanaRpc`, `solanaVerifyPage`) and `solanaBookRound`. No
-  Solana signature vector exists yet, so a Solana cancel is
+  `solanaDocument`, `solanaRpc`, `solanaVerifyPage`) and `solanaBookRound`. The
+  two Solana `signature/` vectors are published and not vendored yet (they wait
+  for the shell's Solana `createRoundAuth` target check); no Solana
+  `signed-action/` vector exists or is needed. A Solana cancel is
   checked for its round, its `typedData`, and a 65-byte signature, and the
   byte-for-byte row is pending in `pending.spec.ts`.
 - **The verify page's e2e** uses `harness/verify-page.ts`'s `test` (the shared
@@ -577,12 +606,33 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   page's headings start with their icon's text, so match a name by what it
   contains. A matching `won` or `lost` round cannot be built from the vectors;
   `harness/recorded-rounds.ts` serves two the backend recorded
-  (`harness/recorded-rounds/*.json`, 2026-10-20, anvil; fixtures, not `contracts`
+  (`harness/recorded-rounds/*.json`, fixtures, not `contracts`
   vectors, kept as recorded and ignored by the formatter): set
   `test.use({ verifyRounds: "recorded" })` to pin their signer, registry, and
   entropy source and give block N its recorded hash on `verifyRpc`; the rows are
   `verify-page-recorded.spec.ts` (checks 5 and 7 recomputed and matching, a
-  tampered loser names check 7, a tampered round secret check 5). Book rounds
+  tampered loser names check 7, a tampered round secret check 5; check 10
+  matches for the recorded action (its path, tile, and the replay agree), so the
+  round reads "matches" end to end, and a tampered action text, signature,
+  `transcriptHash`, or replay option names check 10, V-23).
+  `harness/verify-rounds.ts`' matching round carries the vendored
+  `signed-action/coinflip-cancel` vector's own signed cancel (a canned round
+  with no signed action is V-8's `actions-not-checked`: `noActionRound`,
+  `harness/verify-actions-rounds.ts`; `verify-page-actions.spec.ts`). The unit
+  tests of check 10 (`signed-actions-check.test.ts` over `signing.json`'s
+  rounds, `signed-actions-limits.test.ts`, `render-actions.test.ts`, and, for
+  items 5 to 7 and 9, `signed-grammar.test.ts`, `signed-path.test.ts`,
+  `signed-replay.test.ts`, `fairness-run-signed-path.test.ts`, and, for item 8,
+  `signed-closing.test.ts` over page-written lists, fixture
+  `fixtures/signed-lists.ts`; the `closes` rounds of `signing.json` are checked
+  without losers, since they are signing vectors and not engine sequences, and
+  `recorded-steps-check10.test.ts` runs checks 3, 5, 7, and 10 over each
+  recorded steps body, `verifyBodies.v1`, with tampered copies for item 8) take signatures from
+  the vendored vectors and sign any other list with an ephemeral `createSigner`
+  key made in the test, never a key in a file (OQ-SA15; fixture
+  `fixtures/signed-actions.ts`). `fixtures/verify-body.ts` gives the vendored
+  round's canceled copy the vendored signed cancel, so the unit tests that need
+  a round to match (check 9, `earlierPins`) keep it. Book rounds
   (#156): `harness/verify-book-rounds.ts` builds `bookRound(ending)` and
   `tamperedBookRound(ending, check)` (5 to 8) from `valid/book-lifecycle-won`
   and `-lost`, computing `commitment.roundSecretHash` and `reveal.seed` with
@@ -591,7 +641,8 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   vector's `blockValue` (`harness/verify-round-sets.ts` resolves each
   `verifyRounds` value's pins and block). The rows are
   `verify-page-book.spec.ts` (V-8's book reason, a tampered copy per check,
-  axe) and `fake-verify-book-rounds.spec.ts`;
+  `bookRoundWithTable`: the lost ending over the vendored one-row table reaches
+  V-6 and its payout or label tampered names check 8, axe) and `fake-verify-book-rounds.spec.ts`;
   `verify-page-earlier-pins.spec.ts` is VT-12's browser rows, serving its own
   document over the fixture's; `harness/json-paths.ts`'s
   `changedPaths` holds a tampered copy to one changed field. In the unit
@@ -688,16 +739,22 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   `tools/fixtures/workflow-step.ts`, which runs it as Actions runs
   `shell: bash` (`bash --noprofile --norc -eo pipefail`): a test without `-e`
   once missed a step that failed in Actions. Their stub executables come from
-  `tools/fixtures/stub-bin.ts` (`installStub`, and `removeStubs` in
-  `afterAll`): each distinct stub body is written once per test file and
-  hard-linked into each test's directory, read-only (0o555) so no test can
-  write through a link into the shared file, its data in files beside it or in
-  its environment (`STUB_DIR`, `NPM_STUB_VERSION`), never in a new body per
-  test. macOS assesses every new executable file on its first exec (140 to
-  240 ms idle, seconds under `pnpm check`'s load, one system daemon for all
-  processes), so a fresh stub per test made these files time out at Vitest's
-  5 s (#192). The first exec of each stub body in a file still pays that
-  check; after it, a test takes 10 to 100 ms.
+  `tools/fixtures/stub-bin.ts` (`installStub`): each distinct stub body is
+  written once, to a store of the user's in the temporary directory that
+  lasts across test files and runs (named for the user's id, refused if
+  another user owns it), and hard-linked into each test's
+  directory, read-only (0o555) so no test can write through a link into the
+  shared file, its data in files beside it or in its environment (`STUB_DIR`,
+  `NPM_STUB_VERSION`), never in a new body per test. macOS assesses every new
+  executable file on its first exec (140 to 560 ms idle, seconds under
+  `pnpm check`'s load, one system daemon for all processes), so a fresh stub
+  per test, or per test file, made these files time out at Vitest's 5 s
+  (#192): a test file's first test was 0.5 to 2 s under load, after the
+  store it is 0.1 to 0.3 s, and only the first run on a machine pays the
+  check, once for each body. A test that needs an executable takes it from
+  the store, never from a `chmod` of its own file (`pages-signer-upload`'s
+  wrangler stub did). The store directory holds nothing but those files and is safe to
+  delete; the next run makes it again (and pays the first-exec check once).
   `tools/release-assets-guard.test.ts` runs the wrapper-assets job's release
   guard with a stub `gh` serving pages of releases through jq (exactly one
   release with the tag and neither file goes on; files already attached, no
@@ -889,12 +946,39 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   `vitest` typecheck through a `tsconfig.test.json` with `types: ["node"]`,
   so the library's own `tsconfig.json` keeps Node globals out of `src`.
 
+- **Free bets (W-74, T-53 to T-55).** The e2e fake Play API answers
+  `listGrants` with `{ grants: [] }` when nothing is scripted (a session with no
+  grants, so every other spec is unchanged), serves `{ kind: "grants", grants }`
+  answers, and remembers their stakes: a start with a served grant's id must
+  carry its stake as `bet` (else an unexpected call and a 400), and a stale or
+  never-served grant is answered 422 `FAILED_PRECONDITION`
+  (`fakePlayApi.staleGrant(id)`). `harness/free-bet-grants.ts` builds grants
+  whose stake is the Coin Flip idle Snapshot's own default bet. The vectors
+  share one round id, so a second round of one test cannot become playable
+  (the Wrapper drops a Snapshot of the same round at the same `version`):
+  `t55-free-bet.spec.ts` plays one round per test. The shell's `grants()` runs
+  on `fixtures/fake-play.ts`; the Wrapper's component tests give the fake
+  session `grantAnswers` (a queue, the last repeats) and count `grantReads()`.
+  Every Wrapper session now reads the grants after its redeem and before its
+  first Snapshot read, and once after each round ends: a spec that lists the
+  fake's calls in order (`t36`'s `OPENING_CALLS`) includes `listGrants`, and one
+  that asserts "only reads after the last move" (t12, t15) allows it.
+
 ## Rules of thumb
 
 - Deterministic and hermetic; no secrets; tests never import another package's
   internals. The one exception to hermetic is the preview-stack e2e (Wrapper
   tests T-10 to T-12), which runs from the backend-owned job and is never part
   of `pnpm check`.
+- A test must survive `pnpm check`'s load (everything at once, a load average
+  of 20 to 60 on a dev machine), where Vitest gives a test 5 s and Playwright
+  30 s. Setup that is the same for every test is made once and shared
+  read-only: the stub executables (`tools/fixtures/stub-bin.ts`), and the 150
+  seeded sessions of `packages/shell/src/transcript-property.test.ts`, which
+  the refusals test reads from the per-seed tests instead of running again
+  (1.4 s in one test under load, 0 ms shared; #232). A timeout or
+  `test.slow(true, reason)` is the last lever, with its reason on the same
+  line, never a way to hide setup that can be shared.
 - Assert on typed error `code`s, not messages; on money as strings or `bigint`.
 - The payout display (W-31) is tested over the `valid/` vectors that carry
   one (`apps/wrapper/src/payout.test.ts`, and the cancel closures in
@@ -957,8 +1041,7 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   shell's allow-list pool). The #146 re-vendor removed the
   `book-playback-resolving-placeholder` filters #161 had added; a book round at
   `active`, `resolving`, or `canceled` is now `invalid/book-status-*`.
-- **Every vendored `invalid/` vector breaks only its own rule** (se-backend
-  `80ac5b8`): T-5 (`packages/snapshot/src/vectors.test.ts`) checks that the
+- **Every vendored `invalid/` vector breaks only its own rule**: T-5 (`packages/snapshot/src/vectors.test.ts`) checks that the
   first issue is at `failsAt` and, separately, that every issue the validator
   reports (it collects all of them) is at `failsAt` or below it. A vector that
   also fails elsewhere is the backend's to replace (as
@@ -1058,9 +1141,10 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   cached result.
 - CI jobs (`.github/workflows/ci.yml`): `lint`, `format`, `typecheck`, `unit`,
   `allow-list`, `contracts`, `build`, `e2e-fake` (a matrix, so its checks are
-  `e2e-fake (chromium)`, `e2e-fake (firefox)`, `e2e-fake (webkit)`), `audit` (fails only on high and critical advisories; the weekly `audit.yml` reports every severity), `dependency-review` (pull requests only),
+  `e2e-fake (chromium)`, `e2e-fake (firefox)`, `e2e-fake (webkit)`), `audit` (full `pnpm audit --audit-level high`, not `--prod`: it fails on high and critical advisories in every dependency; the weekly `audit.yml` reports every severity), `dependency-review` (pull requests only),
   and the aggregate `ci-ok`. `release` is its own workflow (`release.yml`).
-  `contracts-drift` is specified
-  ([the spec](../../specs/client-kit/the-contracts-drift-job.md)) and not built
-  yet (#138): its own workflow (schedule and on demand), never in `ci-ok` or
-  `pnpm check`; its pure functions get hermetic unit tests.
+  `contracts-drift` ([the spec](../../specs/client-kit/the-contracts-drift-job.md))
+  is its own workflow (schedule and on demand), never in `ci-ok` or
+  `pnpm check`; its manifest reader, comparison, request layer, and report are
+  tested in `tools/contracts-drift*.test.ts` over a fake `fetch` and `sleep`
+  (`tools/fixtures/contracts-drift.ts`), with no network and no wait.

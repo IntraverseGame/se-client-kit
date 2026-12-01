@@ -37,7 +37,7 @@ const stagingDocument = (
       solana: endpoints(2),
     },
     entropyChainKind: { anvil: "evm", solana: "solana" },
-    entropyChainId: { anvil: 50312, solana: 101 },
+    entropyChainId: { anvil: 31337, solana: 101 },
     tipLagMargin: { anvil: 100, solana: 64 },
     ...overrides,
   });
@@ -111,7 +111,7 @@ const DOCUMENTS: readonly (readonly [string, unknown])[] = [
   ],
   [
     "an evm and a solana source, each on the other's chain",
-    stagingDocument({ entropyChainId: { anvil: 101, solana: 50312 } }),
+    stagingDocument({ entropyChainId: { anvil: 101, solana: 31337 } }),
   ],
   [
     "an evm and a solana source, one below the quorum",

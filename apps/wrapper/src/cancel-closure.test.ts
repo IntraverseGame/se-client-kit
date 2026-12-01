@@ -1,5 +1,5 @@
-// A required cancel that loses to the round's closure (W-25, W-33; se-backend
-// b47b286, decided in human review 2026-10-19): the cancel is never honored.
+// A required cancel that loses to the round's closure (W-25, W-33; decided in human
+// review 2026-10-19): the cancel is never honored.
 // After the shell's cancel was sent, a round that ends `canceled` with
 // `closeReason: "expired"` shows "this round failed verification" and the time
 // limit's line, never "and was canceled"; one that ends `won` or `lost` shows
@@ -77,7 +77,7 @@ describe("after the shell's cancel was sent (W-33)", () => {
   });
 
   it.each([
-    ["won", "coinflip-won", "status.won"],
+    ["won", "coinflip-won", "status.settled"],
     ["lost", "coinflip-lost", "status.lost"],
   ] as const)(
     "shows a %s result with its note, the round id, the verify link, and the next bet",

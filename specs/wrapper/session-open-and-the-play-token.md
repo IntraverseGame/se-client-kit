@@ -112,10 +112,10 @@ nothing (the code is never sent) and shows the configuration-error state. The
 launch code lives 60 s from the operator's Launch call (the backend's TPO,
 2026-10-18), which covers that wait. That 60 s holds only while the Wrapper's
 default, configurable timeouts stay at or below their defaults, W-43's 15 s for
-the configuration and the 10 s handshake (b6e1e48); raising either, by a change
-of the default or by an environment's configuration, requires telling the
-backend first (the backend's TPO, 2026-10-18). The Wrapper's entry calls the
-shell's `takeLaunchCode` first, before it fetches the environment configuration
+the configuration and the 10 s handshake; raising either, by a change of the
+default or by an environment's configuration, requires telling the backend first
+(the backend's TPO, 2026-10-18). The Wrapper's entry calls the shell's
+`takeLaunchCode` first, before it fetches the environment configuration
 document, so the fragment is gone before any request or log line (W-1). The code
 stays sealed (it prints `[redacted]`) and only the shell's `openPlaySession`
 reveals it, for the one redeem, then forgets it. When the Wrapper opens no

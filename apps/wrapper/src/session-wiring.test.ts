@@ -54,6 +54,16 @@ describe("opening the session (W-1a, W-2, W-9, W-14)", () => {
     expect(allText(ui.host)).toContain(m["state.sessionEndedDetail"]);
   });
 
+  it.each<SessionOpening["kind"]>([
+    "no-launch-code",
+    "redeem-failed",
+    "key-generation",
+  ])("%s says nothing of a round in play (W-40a)", kind => {
+    const ui = mount();
+    showOpening(ui.app, { kind } as SessionOpening);
+    expect(allText(ui.host)).not.toContain("still in play");
+  });
+
   it("an open session is returned", () => {
     const fake = createFakeSession();
     expect(
@@ -156,7 +166,7 @@ describe("the intents (W-22, W-24)", () => {
     buttonNamed(ui.host, m["action.cashOut"])?.click();
     await ui.settle();
     expect(ui.fake.cashOuts()).toBe(1);
-    expect(statusHeading(ui.host)).toBe(m["status.won"]);
+    expect(statusHeading(ui.host)).toBe(m["status.settled"]);
   });
 
   it("a second cash-out while one is in flight does nothing", async () => {

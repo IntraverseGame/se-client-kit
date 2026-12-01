@@ -123,6 +123,7 @@ describe("the single screen, the covers (T-25)", () => {
 
   it.each([
     ["session-ended", "state.sessionEnded"],
+    ["session-lapsed", "state.sessionEnded"],
     ["other-tab", "state.otherTab"],
     ["session-changed", "state.verificationFailed"],
   ] as const)(

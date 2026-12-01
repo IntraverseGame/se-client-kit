@@ -8,12 +8,14 @@
 import { createHash } from "node:crypto";
 
 import { changedPaths } from "./harness/json-paths.ts";
+import { kernelVector } from "./harness/vectors.ts";
 import {
   BOOK_BLOCK_VALUE,
   BOOK_ENDINGS,
   BOOK_ROUND_ID,
   bookEnding,
   bookRound,
+  bookRoundWithTable,
   tamperedBookRound,
 } from "./harness/verify-book-rounds.ts";
 import { expect, test } from "./harness/verify-page.ts";
@@ -23,6 +25,25 @@ const sha256 = (...values: readonly string[]): string =>
   `0x${createHash("sha256")
     .update(Buffer.concat(values.map(v => Buffer.from(v.slice(2), "hex"))))
     .digest("hex")}`;
+
+test("the one-row table of bookRoundWithTable is the vendored vector's", () => {
+  const vector = kernelVector("book-table-commitment", "one-row") as {
+    input: { rows: { id: string; weight: string; payoutMultiplier: string }[] };
+    expected: { merkleRoot: string; entryCount: number; totalWeight: string };
+  };
+  const { book } = bookRoundWithTable() as { book: Record<string, unknown> };
+  const [row] = vector.input.rows;
+  expect(book["table"]).toEqual([
+    {
+      id: row?.id,
+      weight: row?.weight,
+      multiplierMilli: String(BigInt(row?.payoutMultiplier ?? "") * 10n),
+    },
+  ]);
+  expect(book["merkleRoot"]).toBe(`0x${vector.expected.merkleRoot}`);
+  expect(book["entryCount"]).toBe(vector.expected.entryCount);
+  expect(book["totalWeight"]).toBe(vector.expected.totalWeight);
+});
 
 test.describe("the canned book rounds (#156)", () => {
   for (const ending of BOOK_ENDINGS) {

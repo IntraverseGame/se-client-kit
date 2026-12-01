@@ -5,6 +5,12 @@
 // maps the document's fields to them. Amounts are `bigint` (base units), never
 // a `number`.
 
+import type {
+  CloseAuthorizationEvidence,
+  ReceivedStartEvidence,
+  SignedStartEvidence,
+} from "./round-evidence-start.ts";
+
 export type RoundStatus =
   | "idle"
   | "starting"
@@ -58,11 +64,17 @@ export type TermsNodeEvidence = {
   readonly next: readonly number[];
 };
 
-/** One step the round played: the node's options, the pick, and the loser. */
+/**
+ * One step the round played, from `recomputed.steps` (the API's replay): its
+ * node, the node's option count, the pick, and the losers the replay names.
+ */
 export type StepEvidence = {
+  /** The node's index in `game.terms.nodes`. */
+  readonly node: number;
   readonly optionCount: number;
   readonly selectedIndex?: number | undefined;
-  readonly losingIndex?: number | undefined;
+  /** The step's losing options as the replay lists them (`k` of them). */
+  readonly losers: readonly number[];
 };
 
 export type PayoutEvidence = {
@@ -128,10 +140,18 @@ export type DrawnRowEvidence = {
   readonly multiplierMilli: string;
 };
 
+/** A row of `book.table` (`BookTableRow`, V-21), each value base-10 text. */
+export type TableRowEvidence = {
+  readonly id: string;
+  readonly weight: string;
+  readonly multiplierMilli: string;
+};
+
 /**
  * A book round's own evidence (`BookVerification`, V-18 to V-21), with what a
- * book round's checks read that a config round reads elsewhere. Of it, only the
- * seed is recomputed (check 7); the rest is shown, not checked (V-13).
+ * book round's checks read that a config round reads elsewhere. Of it, the seed
+ * is recomputed (check 7), and the drawn row and the table's commitments are
+ * (check 8) when the table is present; the rest is shown, not checked (V-13).
  */
 export type BookEvidence = {
   /** `book.mode`, shown as text. */
@@ -141,6 +161,11 @@ export type BookEvidence = {
   /** `book.cost`, a whole number or a fraction, kept as its text. */
   readonly cost?: string | undefined;
   readonly merkleRoot?: string | undefined;
+  /**
+   * `book.table`: every row in table order, the row's position being its index.
+   * Absent when the body carries none (a table of more than 250,000 rows).
+   */
+  readonly table?: readonly TableRowEvidence[] | undefined;
   readonly entryCount?: bigint | undefined;
   readonly totalWeight?: bigint | undefined;
   /** `game.packageHash`. */
@@ -150,6 +175,13 @@ export type BookEvidence = {
    * with `drawn` for consistency only (check 8).
    */
   readonly apiDraw?: DrawnRowEvidence | undefined;
+  /** `book.actionKey`, `resultHash`, `createdHash`, `registry`: unchecked. */
+  readonly actionKey?: string | undefined;
+  readonly resultHash?: string | undefined;
+  readonly createdHash?: string | undefined;
+  readonly registry?:
+    | { readonly chainId: string; readonly verifyingContract: string }
+    | undefined;
   /** `entropy.chainId`, compared with the pinned chain id (check 6). */
   readonly entropyChainId?: number | undefined;
   /**
@@ -180,6 +212,22 @@ export type KeyDelegationEvidence = {
   readonly acceptedAt: number;
 };
 
+/**
+ * One signed action (`SignedAction`, V-23): the kind it was signed as, its text
+ * and path, the transcript head it was signed over, and its signature. Shown as
+ * text, never markup.
+ */
+export type SignedActionEvidence = {
+  /** From 1. */
+  readonly sequence: number;
+  readonly kind: "action" | "cash_out" | "cancel";
+  readonly action: string;
+  /** Integers 0 to 255. */
+  readonly path: readonly number[];
+  readonly previous: string;
+  readonly signature: string;
+};
+
 /** The round's public evidence, from the verify API's `RoundVerification`. */
 export type RoundEvidence = {
   readonly roundId: string;
@@ -207,6 +255,8 @@ export type RoundEvidence = {
   readonly bet?: BetEvidence | undefined;
   /** The steps the kernel's replay played (`recomputed.steps`), by the API. */
   readonly steps: readonly StepEvidence[];
+  /** Whether the body carries `recomputed` (the replay item 9 compares with). */
+  readonly hasReplay: boolean;
   /**
    * The entropy block and the round-secret commitment; absent when the round is
    * not bound to a block yet, or never was.
@@ -215,27 +265,36 @@ export type RoundEvidence = {
   readonly fairnessProof?: FairnessProofEvidence | undefined;
   readonly createRoundAuth?: CreateRoundAuthEvidence | undefined;
   readonly record?: RecordEvidence | undefined;
+  /** `actions`: the accepted signed actions, in order (check 10, V-23). */
+  readonly actions: readonly SignedActionEvidence[];
+  /** `transcriptHash`: the struct hash of the last signed action. */
+  readonly transcriptHash?: string | undefined;
   /** Set for a book round only: a body that carries `book` (V-18). */
   readonly book?: BookEvidence | undefined;
   /** Set for a config round started with a key delegation only (V-22). */
   readonly keyDelegation?: KeyDelegationEvidence | undefined;
+  /** Carried as the document gives them; no check uses them yet (V-23/24). */
+  readonly closeAuthorization?: CloseAuthorizationEvidence | undefined;
+  readonly signedStart?: SignedStartEvidence | undefined;
+  readonly receivedStarts?: readonly ReceivedStartEvidence[] | undefined;
+  readonly startRefusal?: string | undefined;
 };
 
 /**
- * A one-step, two-option config round with one loser: the only shape this page
- * recomputes (A-3, specs/verify-page.md). It reads the game's payout terms (one
- * last node of two options of which one loses) and the config shape (empty, or
- * the two options); no game is named.
+ * A one-step, two-option config round with one loser, the shape whose status
+ * and payout the page recomputes from the signed move alone (A-3); any other
+ * shape gets them over the signed path (check 7, #290). It reads the game's
+ * payout terms (one last node of two options of which one loses) and the config
+ * shape (empty, or the two options); no game is named.
  */
 export const isOneStepTwoOptions = (evidence: RoundEvidence): boolean => {
   const [node] = evidence.terms;
-  const [chosen] = evidence.shape;
   return (
     evidence.terms.length === 1 &&
     node?.options === 2 &&
     node.losers === 1 &&
     node.next.length === 0 &&
     (evidence.shape.length === 0 ||
-      (evidence.shape.length === 1 && chosen === 2))
+      (evidence.shape.length === 1 && evidence.shape[0] === 2))
   );
 };

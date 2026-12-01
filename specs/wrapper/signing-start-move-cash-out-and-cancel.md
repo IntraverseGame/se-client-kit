@@ -39,9 +39,12 @@ Part of the [Wrapper spec](../wrapper.md), section
 - **W-22.** **Start.** The shell starts a round with the Play API's `start`
   verb, a fresh `idempotencyKey` (within the Play API's length limits), the bet
   as an `AmountRequest` (`value`, `unit`, copied from the Snapshot's own
-  `Amount` fields, never typed or computed from a float), the action key's
-  address, and, while a wallet's delegation is registered for the session, its
-  `keyDelegation` (`wallet`, `expiry`, `noticeHash`, `signature`; W-70). A
+  `Amount` fields, or, for a free bet, from the grant's own `stake` that the
+  shell's `grants` use case gave (W-74), never typed or computed from a float),
+  the action key's address, a `grantId` only when the caller starts a free bet
+  (a free-bet grant's id, whose `stake` is then the bet; absent otherwise, never
+  `null`; #280), and, while a wallet's delegation is registered for the session,
+  its `keyDelegation` (`wallet`, `expiry`, `noticeHash`, `signature`; W-70). A
   player-signed `PlayerStart` is **deferred** (a config round's bind needs no
   signed start), so the first release has no signed start. "Sign start" is read
   as: the shell generates the key and presents its address in the `start` call
@@ -52,28 +55,29 @@ Part of the [Wrapper spec](../wrapper.md), section
   own repeats, got no response, a 503 `UNAVAILABLE` (whatever its `retryable`),
   a 503 with no problem body, or a 500 `INTERNAL`, the shell sends it again
   right away, once, with the same `idempotencyKey` and the same body (W-36), its
-  `keyDelegation` included, so the resend never causes a 409 `CONFLICT` (W-70).
-  The signer lock is checked again before the resend, as before the first send:
-  a page that lost it sends nothing more (`lock-not-held`), and a session that
-  ended sends nothing more either. The Play API document (since se-backend
-  `075b850`) says that after a lost response, `UNAVAILABLE`, or `INTERNAL` the
-  round may already have been started, that the same key and body answer it
-  (even when it has ended), so sending them again is safe, and that a resend may
-  fail the same way, with `GET /play/v1/snapshot` showing the round either way.
-  A 503 with no problem body is the kit's own reading of a lost response.
-  Without the resend the round could exist while the shell holds nothing, and
-  the player's next start (a new key) would be answered `ROUND_ACTIVE` with a
-  round the shell cannot sign in. The resend's answer is read as a first answer
-  is (the round it answers, an ended one included, is the round the shell
-  holds), and a failure of the resend is handled as a first failure is (a
-  `ROUND_ACTIVE` answer shows that round, which the shell does not hold, W-42);
-  the shell never sends the start a third time (the transport's own repeats
-  aside: `start` is a call it repeats with the same bytes). Nothing else earns
-  the resend: a 500 with another code, a 400, a 409 (`ROUND_ACTIVE` and
-  `CONFLICT` included), a 422, an answer that is not a Snapshot of a round, or a
-  start voided before any money moved (a 503 of another code, such as
-  `FUNDING_UNCONFIRMED` or `ENTROPY_UNAVAILABLE`), which the document says to
-  retry with a new key: that is the player's next start, never the shell's.
+  `grantId` and `keyDelegation` included, so the resend never causes a 409
+  `CONFLICT` (W-70). The signer lock is checked again before the resend, as
+  before the first send: a page that lost it sends nothing more
+  (`lock-not-held`), and a session that ended sends nothing more either. The
+  Play API document (since the contract's source) says that after a lost
+  response, `UNAVAILABLE`, or `INTERNAL` the round may already have been
+  started, that the same key and body answer it (even when it has ended), so
+  sending them again is safe, and that a resend may fail the same way, with
+  `GET /play/v1/snapshot` showing the round either way. A 503 with no problem
+  body is the kit's own reading of a lost response. Without the resend the round
+  could exist while the shell holds nothing, and the player's next start (a new
+  key) would be answered `ROUND_ACTIVE` with a round the shell cannot sign in.
+  The resend's answer is read as a first answer is (the round it answers, an
+  ended one included, is the round the shell holds), and a failure of the resend
+  is handled as a first failure is (a `ROUND_ACTIVE` answer shows that round,
+  which the shell does not hold, W-42); the shell never sends the start a third
+  time (the transport's own repeats aside: `start` is a call it repeats with the
+  same bytes). Nothing else earns the resend: a 500 with another code, a 400, a
+  409 (`ROUND_ACTIVE` and `CONFLICT` included), a 422, an answer that is not a
+  Snapshot of a round, or a start voided before any money moved (a 503 of
+  another code, such as `FUNDING_UNCONFIRMED` or `ENTROPY_UNAVAILABLE`), which
+  the document says to retry with a new key: that is the player's next start,
+  never the shell's.
 - **W-23.** **Move.** The game sends a validated pick request (W-38); the shell
   checks it is legal in the Snapshot it holds (the step exists, the option is in
   range, the status is `active`), builds the canonical action, signs
@@ -142,7 +146,7 @@ Part of the [Wrapper spec](../wrapper.md), section
   the counted reads decide, an `active` read gives `not-taken`, and a `canceled`
   read gives `sent` (decided in human review, 2026-10-18). A 500 `INTERNAL`
   marked `retryable: false` is read the same way: the Play API document (since
-  se-backend `65504f5`) says that after a lost response, `UNAVAILABLE`, or
+  the contract's source) says that after a lost response, `UNAVAILABLE`, or
   `INTERNAL` the cancel may already have been taken, and to read the Snapshot
   before sending it again. So a failed read after it is settling too, and while
   the round stays `resolving` the counted reads end in `check-later`. After a
@@ -162,7 +166,7 @@ Part of the [Wrapper spec](../wrapper.md), section
 
   **After the shell's own cancel: `resolving` settles, `canceled` is final.**
   This follows the Snapshot contract `se.snapshot/1` as vendored from the
-  backend's b27afc5, whose meaning changed (schema unchanged;
+  backend's earlier version, whose meaning changed (schema unchanged;
   [how the kit gets its contracts](../client-kit/how-the-kit-gets-its-contracts.md),
   rule 4): after the player's cancel the answer and the Snapshot show
   `resolving` until the engine answers the cancel; then the round shows
@@ -170,18 +174,19 @@ Part of the [Wrapper spec](../wrapper.md), section
   pending), or `active` (the cancel did not take). A re-read can still show
   `resolving`. A cancel resent while the round is `resolving` is a 422
   `FAILED_PRECONDITION`, after which the client reads the Snapshot. Since the
-  Play API document of se-backend `726f0a2`, a re-read after the round ended
+  Play API document of the contract's source, a re-read after the round ended
   keeps showing it (`canceled`, or `won` or `lost` with its `payout`) until the
   next `rounds:start`. `idle` never follows `active` (the backend, 2026-10-19):
   a round is voided only while it is `starting`, and a round that reached
   `active` leaves it only by play, by its expiry (`canceled` with
   `closeReason: "expired"`), or by the player's cancel. Since the Play API
-  document of se-backend `b47b286`, a cancel that arrives after the engine had
+  document of the contract's source, a cancel that arrives after the engine had
   closed the round settles by that closure: the answer, or a later read after
   `resolving`, is `won` or `lost` with its `payout`, or `canceled` with
   `closeReason: "expired"` (the bet refunded), and the cancel is never honored.
   (Decided by human review, 2026-10-18; the read of the last round restated from
-  `726f0a2`, the cancel that loses to a closure from `b47b286`.)
+  the synced version, the cancel that loses to a closure from the synced
+  version.)
 
   - From the moment the cancel is signed until it settles (its call, a resend,
     and the read after a failed call included), every Snapshot of the round that
@@ -208,18 +213,19 @@ Part of the [Wrapper spec](../wrapper.md), section
     one included:
     - `canceled` (with or without a `closeReason`), `won`, and `lost` are final:
       the round's result, read into the round, with no error (`won`, `lost`, and
-      `canceled` with `closeReason: "expired"` also come, since `b47b286`, for a
-      round that had already closed before the cancel arrived: the cancel was
-      never honored);
+      `canceled` with `closeReason: "expired"` also come, since the synced
+      version, for a round that had already closed before the cancel arrived:
+      the cancel was never honored);
     - `active`, at any step, is **`not-taken`** ("the cancel did not take"): the
       cancel path ends, nothing is resent, the round shows "this round failed
       verification" (W-26) and ends by its expiry rule;
-    - `idle` is **`ended`**: the round ended with no result to claim. Since
-      `726f0a2` this is not expected (an ended round is read with its result,
-      and `idle` never follows `active`); the shell keeps it as a defensive
-      fallback. The Wrapper shows a neutral "round ended", with no win, loss,
-      refund, or bet-returned amount and no result claim, and the next bet
-      beside it (W-31); the balance updates through the normal path (W-32).
+    - `idle` is **`ended`**: the round ended with no result to claim. Since the
+      synced version this is not expected (an ended round is read with its
+      result, and `idle` never follows `active`); the shell keeps it as a
+      defensive fallback. The Wrapper shows a neutral "round ended", with no
+      win, loss, refund, or bet-returned amount and no result claim, and the
+      next bet beside it (W-31); the balance updates through the normal path
+      (W-32).
     - `resolving` settles nothing and is read into the round (W-35 polls it);
       another round's Snapshot and a failed read settle nothing.
   - After an unknown outcome (a lost send: no answer, or a 503 not marked
@@ -250,14 +256,14 @@ Part of the [Wrapper spec](../wrapper.md), section
   - After **30** counted reads without one that settles it, the cancel is
     **`check-later`**: the round stays `resolving` with no end. The Play API
     document says a round that had already closed before the cancel arrived
-    settles by that closure (since se-backend `b47b286`), and that a round the
+    settles by that closure (since the contract's source), and that a round the
     engine cannot settle on its own stays `resolving` until it is resolved
-    manually, the Snapshot showing `resolving` until the round ends (since
-    `65504f5`). The Wrapper shows "still resolving — contact support" with the
-    round id and the verify link, and no result, no "your bet was returned", and
-    no final display; the fast poll stops. A "check again" read the player asks
-    for, and a slow background read every 30 s (W-35), each read once under the
-    same rules and may still settle it.
+    manually, the Snapshot showing `resolving` until the round ends (since the
+    synced version). The Wrapper shows "still resolving — contact support" with
+    the round id and the verify link, and no result, no "your bet was returned",
+    and no final display; the fast poll stops. A "check again" read the player
+    asks for, and a slow background read every 30 s (W-35), each read once under
+    the same rules and may still settle it.
   - While the cancel is `in-flight`, `settling`, or `check-later`, the shell
     MUST NOT start a new round for the session (the round is not over), whatever
     the session last read (an `idle` or another round's read included). `ended`
@@ -479,23 +485,22 @@ Part of the [Wrapper spec](../wrapper.md), section
   - **Independent** means providers run by different organizations on separate
     infrastructure: the configuration names each endpoint's provider, and the
     shell refuses a configuration in which two endpoints of one entropy source
-    share a provider (names compared without case) or a URL. The configuration
-    schema also refuses an entropy source whose configured endpoint count is
-    below `minRpcQuorum`, so a quorum can never be unreachable by configuration,
-    an entropy source without its pinned `entropyChainId` or its
-    `entropyChainKind`, and one whose kind disagrees with its key or its chain
-    (below).
+    share a provider (names compared without case), a URL, or an origin. The
+    configuration schema also refuses an entropy source whose configured
+    endpoint count is below `minRpcQuorum`, so a quorum can never be unreachable
+    by configuration, an entropy source without its pinned `entropyChainId` or
+    its `entropyChainKind`, and one whose kind disagrees with its key or its
+    chain (below).
   - **The lag margin per environment** (the `tipLagMargin` configuration value,
     in blocks per entropy source; the backend, 2026-10-28). The value is set per
     configuration document, not per `environment` value. The local chain uses 0
-    and the backend's preview stack (anvil) uses 2. Staging, also `preview` but
-    on Somnia's public testnet (chain id 50312), uses **100** (the backend's
-    value: about 10 s at about 10 blocks a second, the backend, 2026-10-28):
-    config games bind at the tip, so a margin of 2 is far too small there. Book
-    rounds bind further ahead there (about 3 s), so a book draw takes about 3 s
-    longer on staging (the backend, 2026-10-28). Production's value is derived
-    from the measured RPC lag, owned by the backend.
-    <!-- TODO(hosting, #133): deferred to #133 (owner: infrastructure owner; the measurement: backend). Production's `tipLagMargin` per entropy source: for its Solana source, 64 slots, provisional (the Solana note below; RFC-007, Q1), until the backend's measurement on the contracted providers (se-backend#471) replaces it; a configuration value, set in production's configuration document. Reason: not measured yet; production is to come. -->
+    and the backend's preview stack (anvil) uses a small one. Staging, also
+    `preview` but on a public test chain, uses a larger value of the
+    configuration (the backend's): config games bind at the tip, so the preview
+    stack's margin is far too small there. Book rounds bind further ahead there,
+    so a book draw takes longer on staging. Production's value is derived from
+    the measured RPC lag, owned by the backend.
+    <!-- TODO(hosting, #133): deferred to #133 (owner: the deployment; the measurement: backend). Production's `tipLagMargin` per entropy source: for its Solana source, a provisional value (the Solana note below; RFC-007, Q1), until the backend's measurement replaces it; a configuration value, set in production's configuration document. Reason: not measured yet; production is to come. -->
   - **Solana sources.** Production's entropy source is Solana mainnet-beta
     (decided by the human owner, 2026-11-18, #235). The configuration says which
     protocol each entropy source speaks (`entropyChainKind`, `evm` or `solana`,
@@ -511,8 +516,8 @@ Part of the [Wrapper spec](../wrapper.md), section
     configuration may list sources of both kinds at once, each held to these
     rules on its own, and at most one `solana` source. `tipLagMargin` is in the
     source's unit: slots for a `solana` source. Production's Solana
-    `tipLagMargin` is 64 slots, provisional, until the backend's measurement on
-    the contracted providers (se-backend#471) replaces it (RFC-007, Q1).
+    `tipLagMargin` is provisional, until the backend's measurement replaces it
+    (RFC-007, Q1).
   - **The Solana tip check** (RFC-007, section 3). Each round is checked by its
     own source's kind: the shell looks up the round's `source` in the
     configuration and reads a `solana` source as follows, and an `evm` source as
