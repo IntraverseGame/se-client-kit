@@ -64,6 +64,11 @@ export type MessageKey =
   | "state.sessionEnded"
   | "state.sessionEndedDetail"
   | "state.sessionLapsedDetail"
+  | "earlier.starting"
+  | "earlier.active"
+  | "earlier.resolving"
+  | "earlier.ended"
+  | "earlier.canceled"
   | "state.otherTab"
   | "state.otherTabDetail"
   | "state.unsupported"
@@ -169,6 +174,15 @@ const EN: Messages = {
     "To play again, relaunch the game from the lobby.",
   "state.sessionLapsedDetail":
     "To play again, relaunch the game from the lobby. A round still in play ends by its rules, and its result reaches your balance.",
+  // An earlier page's round, as the redeem answer named it (W-40a, OQ-13).
+  "earlier.starting":
+    "A round of yours was in progress when you left. As of launch: starting. Verify it here.",
+  "earlier.active":
+    "A round of yours was in progress when you left. As of launch: in play. Verify it here.",
+  "earlier.resolving":
+    "A round of yours was in progress when you left. As of launch: resolving. Verify it here.",
+  "earlier.ended": "As of launch: a round of yours ended while you were away.",
+  "earlier.canceled": "As of launch: a round of yours was canceled.",
   "state.otherTab": "This session is open in another tab",
   "state.otherTabDetail": "Continue playing in the other tab.",
   "state.unsupported": "This browser cannot keep your session safe",

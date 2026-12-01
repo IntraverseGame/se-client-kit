@@ -21,6 +21,11 @@ export type PlaySessionParts = {
    * matched by D only.
    */
   readonly gamePath: string;
+  /**
+   * The player's latest earlier round as the redeem answer named it (W-40a,
+   * #247), fixed at open; none when it named none or a dropped member.
+   */
+  readonly previousRound?: ReturnType<PlaySession["previousRound"]>;
   /** The configuration's allow-list of game origins, fixed at open (W-37). */
   readonly gameOrigins: readonly string[];
   /** The Wrapper's own origin, the SE origin, fixed at open. */

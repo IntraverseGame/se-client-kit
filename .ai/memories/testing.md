@@ -946,7 +946,10 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   cancel), so the shared failure tests assert they are not repeated.
   The e2e suite's fake Play API (`e2e/tests/harness/`) is separate (e2e may
   not import `play-client`) but follows the same design: tables held to the
-  document's generated types, strict bodies, and the token rule.
+  document's generated types, strict bodies, and the token rule. One member is
+  written from outside the document: the redeem's `previousRound` (T-56c, W-40a),
+  only when a test calls `redeemNaming`, until the backend ships it and the
+  document is re-vendored; no run proves the backend (the preview project does).
 - **Property tests** use a seeded generator, never `Math.random`: the
   `snapshot` package's `src/test/arbitrary.ts` (mulberry32, arbitrary JSON and
   one-change mutations of a document). A package's tests that need types from

@@ -25,38 +25,8 @@ import type {
 } from "./delegation-types.ts";
 import type { ShellErrorCode } from "./errors.ts";
 import type { Bet } from "./round-start.ts";
-import type { TipFailure, VerificationFailure } from "./round-verification.ts";
+import type { RoundFailure, RoundTipFailure } from "./round-verification.ts";
 import type { FreeBetGrant, SnapshotRead } from "./snapshot-read.ts";
-
-/**
- * Which check refused a round (a machine code; the Wrapper gives each a player
- * label, W-48, RFC-005): one of W-26's five check reasons (`missing`,
- * `pinned-mismatch`, `cross-field`, `recover-mismatch`, `ready-mismatch`),
- * `reissued` (a re-issue, W-26), `tip-check` (W-26a, W-26b; `tipFailure` says
- * why), `delegation` (W-72; `delegationFailure` says why), or `changed` (a book
- * round whose record changed, W-52).
- */
-export type RoundFailure = VerificationFailure | "changed";
-
-/** Why the tip check failed (W-26a, W-26b), or `bind` for the bind rule alone. */
-export type RoundTipFailure = TipFailure;
-
-/** Why no session opened, or the session that did. */
-export type SessionOpening =
-  /** The fragment held no launch code (W-1a): nothing was sent. */
-  | { readonly kind: "no-launch-code" }
-  /** The redeem was refused or got no answer; it is never repeated (W-2). */
-  | { readonly kind: "redeem-failed" }
-  /** Another tab holds the session's signer lock (W-14). */
-  | { readonly kind: "other-tab" }
-  /** The browser has no usable Web Locks API: nothing is signed (W-14). */
-  | { readonly kind: "unsupported" }
-  /**
-   * The action key, drawn at the open (W-9), could not be drawn: the lock is
-   * released, the token forgotten, and nothing is read or signed.
-   */
-  | { readonly kind: "key-generation" }
-  | { readonly kind: "open"; readonly session: PlaySession };
 
 /** A use case's answer, as the UI renders it. */
 export type SessionRead =
@@ -277,6 +247,34 @@ export type PlaySession = {
    * checks it.
    */
   readonly gameOrigin: () => string;
+  /**
+   * The player's latest round in the game from an earlier session, as the
+   * redeem answer named it, or `undefined` when it named none or a member
+   * play-client dropped (W-40a, #247): its id, its status as of the launch,
+   * `closeReason` (`expired`) and `payout` (on `won` and `lost`, in that
+   * round's own currency) when present. Frozen, fixed at the open, never
+   * refreshed: a pure read, nothing stored, logged, or sent. A session that
+   * ended still gives it.
+   */
+  readonly previousRound: () =>
+    | {
+        readonly roundId: string;
+        readonly status:
+          | "starting"
+          | "active"
+          | "resolving"
+          | "won"
+          | "lost"
+          | "canceled";
+        readonly closeReason?: "expired";
+        readonly payout?: {
+          readonly value: string;
+          readonly decimals: number;
+          readonly unit: string;
+          readonly formatted: string;
+        };
+      }
+    | undefined;
   /**
    * Mounts the game's controller bridge for D, with the session's pick use
    * case, allow-list, and own origin (W-37).

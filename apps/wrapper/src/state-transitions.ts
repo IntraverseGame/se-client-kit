@@ -12,6 +12,12 @@ const withoutEndedRound = ({
   ...rest
 }: WrapperState): WrapperState => rest;
 
+/** The earlier page's round goes once a round of this page shows (W-40a). */
+export const withoutEarlierRound = ({
+  earlierRound: _earlier,
+  ...rest
+}: WrapperState): WrapperState => rest;
+
 const withoutProblem = ({
   problem: _problem,
   ...rest

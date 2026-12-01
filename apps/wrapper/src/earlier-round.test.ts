@@ -1,0 +1,240 @@
+// T-56b, the Wrapper's half (W-40a, #247; OQ-12 to OQ-15, OQ-17, OQ-18): the
+// round the redeem answer named is a note at `idle`, worded from its status as
+// of the launch and led by "As of launch", with the shortened round id, its
+// copy control, and the verify page's link (W-39); a launch that names none
+// shows none; it goes once a round of this page shows; nothing is stored.
+
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import {
+  allText,
+  buttonNamed,
+  linkNamed,
+  mount,
+  statusHeading,
+} from "./fixtures/app.ts";
+import { type PreviousRound, snapshotRead } from "./fixtures/fake-session.ts";
+import { snapshotVector, withFields } from "./fixtures/vectors.ts";
+import { wired } from "./fixtures/wired.ts";
+import { messagesFor } from "./messages.ts";
+
+const m = messagesFor("en").messages;
+
+const ROUND_ID = "01927c5e-3a4b-7c8d-9e0f-1a2b3c4d5e6f";
+const payout = (value: string, formatted: string) => ({
+  value,
+  decimals: 2,
+  unit: "EUR",
+  formatted,
+});
+
+const earlier = (
+  status: PreviousRound["status"],
+  more: Partial<PreviousRound> = {},
+): PreviousRound => ({ roundId: ROUND_ID, status, ...more });
+
+/** The UI wired to a session whose redeem named `round`, on its `idle` read. */
+const launched = (round?: PreviousRound) =>
+  wired(fake => {
+    fake.setPreviousRound(round);
+    fake.reads.push(snapshotRead("coinflip-idle"));
+  });
+
+/** The earlier round's note: the status line's detail. */
+const noteOf = (host: HTMLElement): string =>
+  host.querySelector(".se-status .se-detail")?.textContent ?? "";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("what the idle bar says of an earlier round (W-40a, OQ-13)", () => {
+  it.each([
+    ["starting", "starting"],
+    ["active", "in play"],
+    ["resolving", "resolving"],
+  ] as const)(
+    "a round %s at the launch says '%s', as of launch",
+    async (status, word) => {
+      const ui = await launched(earlier(status));
+      expect(noteOf(ui.host)).toBe(
+        `A round of yours was in progress when you left. As of launch: ${word}. Verify it here.`,
+      );
+    },
+  );
+
+  it.each([
+    ["won", {}, "Round over."],
+    ["lost", {}, "You lost."],
+    ["won", { payout: payout("0", "€0.00") }, "You lost."],
+    ["lost", { payout: payout("0", "€0.00") }, "You lost."],
+    ["won", { payout: payout("194", "€1.94") }, "Round over. Payout: €1.94"],
+    // The departure from W-31's text (OQ-13): never "You lost" beside money.
+    ["lost", { payout: payout("50", "€0.50") }, "Round over. Payout: €0.50"],
+  ] as const)("a %s round with %j reads '%s'", async (status, more, words) => {
+    const ui = await launched(earlier(status, more));
+    expect(noteOf(ui.host)).toBe(
+      `As of launch: a round of yours ended while you were away. ${words}`,
+    );
+    expect(allText(ui.host)).not.toContain(m["status.won"]);
+  });
+
+  it("shows a payout in its own currency, as given", async () => {
+    const ui = await launched(
+      earlier("won", {
+        payout: { ...payout("1500", "1,500 USDT"), unit: "USDT", decimals: 3 },
+      }),
+    );
+    expect(noteOf(ui.host)).toContain("Payout: 1,500 USDT");
+  });
+
+  it("a canceled round says so and makes no claim about the bet", async () => {
+    const ui = await launched(earlier("canceled"));
+    expect(noteOf(ui.host)).toBe(m["earlier.canceled"]);
+    expect(noteOf(ui.host)).not.toContain("bet");
+  });
+
+  it("the time limit adds its line when the round was canceled by it", async () => {
+    const ui = await launched(earlier("canceled", { closeReason: "expired" }));
+    expect(noteOf(ui.host)).toBe(
+      `${m["earlier.canceled"]} ${m["detail.expired"]}`,
+    );
+  });
+
+  it.each([
+    ["won", {}, "Round over."],
+    ["lost", {}, "You lost."],
+    ["won", { payout: payout("194", "€1.94") }, "Round over. Payout: €1.94"],
+    ["lost", { payout: payout("0", "€0.00") }, "You lost."],
+  ] as const)(
+    "a %s round with %j closed by the time limit adds its line after '%s'",
+    async (status, more, words) => {
+      const ui = await launched(
+        earlier(status, { ...more, closeReason: "expired" }),
+      );
+      expect(noteOf(ui.host)).toBe(
+        `As of launch: a round of yours ended while you were away. ${words} ${m["detail.expired"]}`,
+      );
+    },
+  );
+
+  it.each(["starting", "won", "lost", "canceled"] as const)(
+    "keeps the idle heading and the next bet beside a %s round",
+    async status => {
+      const ui = await launched(earlier(status));
+      expect(statusHeading(ui.host)).toBe(m["status.idle"]);
+      expect(buttonNamed(ui.host, m["action.placeBet"])).toBeDefined();
+    },
+  );
+
+  it("offers the id shortened, copies it in full, and links the verify page", async () => {
+    const ui = await launched(
+      earlier("won", { payout: payout("194", "€1.94") }),
+    );
+    const line = ui.host.querySelector(".se-round");
+    expect(line?.querySelector(".se-round-id")?.getAttribute("title")).toBe(
+      ROUND_ID,
+    );
+    expect(line?.textContent).toContain(ROUND_ID.slice(-8));
+    const link = linkNamed(ui.host, m["action.verify"]);
+    expect(link?.getAttribute("href")).toBe(
+      `https://verify.example/rounds/${ROUND_ID}`,
+    );
+    expect(link?.getAttribute("target")).toBe("_blank");
+    expect(link?.getAttribute("rel")).toBe("noopener noreferrer");
+    buttonNamed(ui.host, m["action.copyRoundId"])?.click();
+    await ui.settle();
+    expect(ui.copied).toEqual([ROUND_ID]);
+  });
+
+  it("is plain text: no alert, no live region, no focus moved", async () => {
+    const ui = await launched(earlier("active"));
+    expect(ui.host.querySelector('[role="alert"]:not(:empty)')).toBeNull();
+    expect(
+      ui.host.querySelector(".se-status [aria-live], .se-round [aria-live]"),
+    ).toBeNull();
+    expect(globalThis.document.activeElement).toBe(globalThis.document.body);
+  });
+});
+
+describe("a launch that names no earlier round shows none (W-40a)", () => {
+  it("has no note, no round line, and no verify link", async () => {
+    const ui = await launched();
+    expect(statusHeading(ui.host)).toBe(m["status.idle"]);
+    expect(ui.host.querySelector(".se-status .se-detail")).toBeNull();
+    expect(ui.host.querySelector(".se-round")?.textContent).toBe("");
+    expect(linkNamed(ui.host, m["action.verify"])).toBeUndefined();
+  });
+});
+
+describe("how long it stays (W-40a, W-40)", () => {
+  const idle = snapshotVector("coinflip-idle");
+
+  it("stays through later idle reads and a refused start", () => {
+    const ui = mount();
+    ui.app.earlierRound(earlier("active"));
+    ui.app.accept({ kind: "snapshot", snapshot: idle }, "poll");
+    ui.app.accept(
+      {
+        kind: "snapshot",
+        snapshot: withFields(idle, { version: idle.version + 1 }),
+      },
+      "poll",
+    );
+    ui.app.accept(
+      {
+        kind: "problem",
+        problem: {
+          code: "INSUFFICIENT_FUNDS",
+          retryable: false,
+          requestId: "r",
+        },
+      },
+      "player",
+    );
+    expect(noteOf(ui.host)).toContain("As of launch: in play");
+    expect(ui.app.state().earlierRound?.roundId).toBe(ROUND_ID);
+  });
+
+  it("goes for good once a round of this page shows", () => {
+    const ui = mount();
+    ui.app.earlierRound(earlier("active"));
+    ui.app.accept({ kind: "snapshot", snapshot: idle }, "poll");
+    ui.app.accept(
+      {
+        kind: "snapshot",
+        snapshot: withFields(snapshotVector("coinflip-starting"), {
+          version: idle.version + 1,
+        }),
+      },
+      "player",
+    );
+    expect(allText(ui.host)).not.toContain("As of launch");
+    expect(ui.app.state().earlierRound).toBeUndefined();
+    // A later `idle` read does not bring it back.
+    ui.app.accept(
+      {
+        kind: "snapshot",
+        snapshot: withFields(idle, { version: idle.version + 2 }),
+      },
+      "poll",
+    );
+    expect(allText(ui.host)).not.toContain("As of launch");
+    expect(ui.host.querySelector(".se-round")?.textContent).toBe("");
+  });
+});
+
+describe("nothing of it is stored or called (W-40a, W-3)", () => {
+  it("writes no storage and no cookie, and the session is only read", async () => {
+    const local = vi.spyOn(Storage.prototype, "setItem");
+    const cookie = vi.spyOn(globalThis.document, "cookie", "set");
+    const ui = await launched(
+      earlier("won", { payout: payout("194", "€1.94") }),
+    );
+    buttonNamed(ui.host, m["action.copyRoundId"])?.click();
+    expect(local).not.toHaveBeenCalled();
+    expect(cookie).not.toHaveBeenCalled();
+    expect(globalThis.location.hash).toBe("");
+    expect(ui.fake.starts).toEqual([]);
+  });
+});

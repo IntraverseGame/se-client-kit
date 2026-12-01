@@ -204,8 +204,12 @@ structure below.
   closes; status as of launch; `verifyPath` checked, not followed), not yet in the vendored Play
   API document (waiting for the backend's implementation): the kit's view, wording, and the reader that
   drops a malformed member without failing the redeem are specified and
-  decided (OQ-12 to OQ-18, TPO 2026-12-01; the verify link is the verify page's, T-56a to T-56c), built when the document carries
-  it; `localStorage` was rejected, and OQ-1, W-11, and W-12 stand. A
+  decided (OQ-12 to OQ-18, TPO 2026-12-01; the verify link is the verify page's, T-56a to T-56c) and built against the fake: `previous-round.ts` in
+  `play-client` (the type is hand-written until the document carries the member),
+  `PlaySession.previousRound()` in the shell (its type an inline structural copy of play-client's, as `session-types.ts` is at the dependency limit), `earlier-round-view.ts` and
+  `bar-parts.ts` in the Wrapper, and the e2e fake's `redeemNaming` writes the
+  member outside the document; re-vendor and replace all three when it ships;
+  `localStorage` was rejected, and OQ-1, W-11, and W-12 stand. A
   response can arrive carrying a lower `version` than the one last shown (a
   stale or overlapping one; the preview run on a real stack saw the counter
   never go down among responses that did not overlap); the Wrapper drops it

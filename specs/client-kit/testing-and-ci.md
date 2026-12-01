@@ -303,18 +303,20 @@ development-only, so it may import the test-only entry of `contracts`.
   The reference game's build (`apps/reference-game/dist`, unmodified) is served
   at the game origin D, `https://game.e2e-games.test`, on another registrable
   domain (W-37), for every test (`e2e/tests/harness/serve-origins.ts`): it is
-  the fake Play API's redeem `gameOrigin` and the configuration's only
-  `gameOrigins` entry, so every Wrapper session mounts it. The release's signing
-  page (`apps/wrapper/dist/signer/`, unmodified, with a root copy of its page)
-  is served at `https://signer.e2e-signer.test`, on another registrable domain
-  than the Wrapper's, with the `/signer/*` rule's headers of the release's
-  `headers.json` as response headers and its own configuration document
-  (`wrapperOrigins` the Wrapper's origin, `acceptPendingNotices` `true`); the
-  Wrapper's document names it as `signingPageOrigin` only in the tests of the
-  wallet delegation (T-50), so every other test runs with no delegation offered,
-  as before. A test that serves another game at D registers its route after
-  these. The bundle holds no environment values, so the harness also serves the
-  Wrapper's environment configuration document at the path the Wrapper reads
+  the fake Play API's redeem `gameOrigin` (the redeem also answers the earlier
+  round of W-40a, outside the vendored document, when a test asks, T-56c) and
+  the configuration's only `gameOrigins` entry, so every Wrapper session mounts
+  it. The release's signing page (`apps/wrapper/dist/signer/`, unmodified, with
+  a root copy of its page) is served at `https://signer.e2e-signer.test`, on
+  another registrable domain than the Wrapper's, with the `/signer/*` rule's
+  headers of the release's `headers.json` as response headers and its own
+  configuration document (`wrapperOrigins` the Wrapper's origin,
+  `acceptPendingNotices` `true`); the Wrapper's document names it as
+  `signingPageOrigin` only in the tests of the wallet delegation (T-50), so
+  every other test runs with no delegation offered, as before. A test that
+  serves another game at D registers its route after these. The bundle holds no
+  environment values, so the harness also serves the Wrapper's environment
+  configuration document at the path the Wrapper reads
   (`/environment-config.json`, provisional like the Wrapper's own path): a valid
   `preview` document (`e2e/tests/harness/environment-config.ts`) whose
   `playApiBaseUrl` is the fake Play API's and whose other hosts are all under

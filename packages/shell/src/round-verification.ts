@@ -256,3 +256,16 @@ export const createRoundVerification = (
     delegationEvidence: delegation.evidence,
   });
 };
+
+/**
+ * Which check refused a round (a machine code; the Wrapper gives each a player
+ * label, W-48, RFC-005): one of W-26's five check reasons (`missing`,
+ * `pinned-mismatch`, `cross-field`, `recover-mismatch`, `ready-mismatch`),
+ * `reissued` (a re-issue, W-26), `tip-check` (W-26a, W-26b; `tipFailure` says
+ * why), `delegation` (W-72; `delegationFailure` says why), or `changed` (a book
+ * round whose record changed, W-52).
+ */
+export type RoundFailure = VerificationFailure | "changed";
+
+/** Why the tip check failed (W-26a, W-26b), or `bind` for the bind rule alone. */
+export type RoundTipFailure = TipFailure;

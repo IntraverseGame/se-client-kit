@@ -16,7 +16,9 @@ import {
   type RoundActionRequest,
   type StartRoundRequest,
 } from "./play-api.ts";
+import { type PreviousRound, readPreviousRound } from "./previous-round.ts";
 import { ProtocolError } from "./protocol-error.ts";
+import { field, isRecord } from "./record.ts";
 import { isGameOrigin, isGamePath } from "./redeem-fields.ts";
 import type { RetryClass } from "./retry.ts";
 import { parseDeadline } from "./token-schedule.ts";
@@ -54,6 +56,15 @@ export type Sealed<Answer extends { readonly playToken: string }, S> = Omit<
   "playToken"
 > & { readonly playToken: S };
 
+/**
+ * The redeem answer with its `playToken` sealed, and the earlier round the
+ * backend named, when it did (`previousRound`, W-40a; it is not in the vendored
+ * document yet, see previous-round.ts).
+ */
+export type RedeemedSession<S> = Sealed<RedeemLaunchCodeResponse, S> & {
+  readonly previousRound?: PreviousRound;
+};
+
 export type RedeemCallOptions<S> = CallOptions & {
   readonly seal: Seal<S>;
 };
@@ -68,14 +79,6 @@ export type RefreshCallOptions<S> = AuthorizedCallOptions & {
 };
 
 const SESSION_ID = /^ses_[0-9a-f]{32}$/u;
-
-const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-const field = (
-  record: Readonly<Record<string, unknown>>,
-  key: string,
-): unknown => (Object.hasOwn(record, key) ? record[key] : undefined);
 
 const isToken = (value: unknown): value is string =>
   typeof value === "string" && value.length > 0;
@@ -105,14 +108,17 @@ const mismatch = (id: PlayOperationId, status: number): ProtocolError =>
  * needs (`sessionId` as `ses_` and 32 hex digits, a non-empty `playToken`, both
  * deadlines as RFC 3339 timestamps with a zone, and `gameOrigin` of 1 to 267
  * characters), or a `gamePath` that breaks the document's rule; an answer
- * without `gamePath` is returned without one (the origin's root). The token is
- * returned only as `options.seal` made it.
+ * without `gamePath` is returned without one (the origin's root). The optional
+ * `previousRound` is returned when it meets the design (`readPreviousRound`)
+ * and dropped when it does not: it never fails a redeem whose code is spent.
+ * Any other member is dropped. The token is returned only as `options.seal`
+ * made it.
  */
 export const redeemLaunchCode = async <S>(
   transport: Transport,
   body: RedeemLaunchCodeRequest,
   options: RedeemCallOptions<S>,
-): Promise<PlayResult<Sealed<RedeemLaunchCodeResponse, S>>> => {
+): Promise<PlayResult<RedeemedSession<S>>> => {
   const response = await transport.send({
     ...PLAY_ROUTES.redeemLaunchCode,
     body,
@@ -127,6 +133,7 @@ export const redeemLaunchCode = async <S>(
   const sessionExpiresAt = field(answer, "sessionExpiresAt");
   const gameOrigin = field(answer, "gameOrigin");
   const gamePath = field(answer, "gamePath");
+  const previousRound = readPreviousRound(field(answer, "previousRound"));
   if (
     typeof sessionId !== "string" ||
     !SESSION_ID.test(sessionId) ||
@@ -147,6 +154,7 @@ export const redeemLaunchCode = async <S>(
       sessionExpiresAt,
       gameOrigin,
       ...(gamePath === undefined ? {} : { gamePath }),
+      ...(previousRound === undefined ? {} : { previousRound }),
     }),
   );
 };

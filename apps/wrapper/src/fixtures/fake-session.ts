@@ -46,6 +46,11 @@ export const snapshotRead = (name: string): SessionRead => ({
   snapshot: validSnapshot(name),
 });
 
+/** The earlier round a session names (`PlaySession.previousRound`, W-40a). */
+export type PreviousRound = NonNullable<
+  ReturnType<PlaySession["previousRound"]>
+>;
+
 export type FakeSession = {
   readonly session: PlaySession;
   /** What the next reads answer, in order (the last one repeats). */
@@ -65,6 +70,8 @@ export type FakeSession = {
   readonly answerStart: (read: SessionRead) => void;
   readonly answerCashOut: (read: SessionRead) => void;
   readonly setRound: (round: RoundState | undefined) => void;
+  /** The earlier round the stand-in's redeem named (W-40a), none by default. */
+  readonly setPreviousRound: (round: PreviousRound | undefined) => void;
   readonly setMount: (answer: (options: GameMountOptions) => GameMount) => void;
   readonly mounts: GameMountOptions[];
   /** Fires an answer that arrives outside a call (a game's pick, by default). */
@@ -117,6 +124,7 @@ export const createFakeSession = (): FakeSession => {
   let checks = 0;
   let served = 0;
   let round: RoundState | undefined;
+  let previous: PreviousRound | undefined;
   let ended = false;
   let mount = refuseMount;
   const autoplays: AutoplayRequest[] = [];
@@ -161,6 +169,7 @@ export const createFakeSession = (): FakeSession => {
     // Nothing offered unless a test offers it (W-62 to W-71).
     ...delegation.members,
     gameOrigin: () => FAKE_GAME_ORIGIN,
+    previousRound: () => previous,
     mountGame: options => {
       mounts.push(options);
       return mount(options);
@@ -204,6 +213,9 @@ export const createFakeSession = (): FakeSession => {
     answerCashOut: read => cashOutAnswers.push(read),
     setRound: value => {
       round = value;
+    },
+    setPreviousRound: value => {
+      previous = value;
     },
     setMount: answer => {
       mount = answer;

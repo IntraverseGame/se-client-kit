@@ -28,13 +28,12 @@ import type { Route } from "@playwright/test";
 
 import { answerPlayer } from "./fake-play-answers.ts";
 import { createFakeGrants } from "./fake-play-grants.ts";
-import { responder } from "./fake-play-responses.ts";
+import { createRedeems, responder } from "./fake-play-responses.ts";
 import { createServerTime } from "./fake-play-time.ts";
 import type {
   FakePlayApi,
   FakePlayApiOptions,
   FakeSecret,
-  RedeemSession,
   Served,
 } from "./fake-play-types.ts";
 import {
@@ -66,9 +65,7 @@ export const createFakePlayApi = (options: FakePlayApiOptions): FakePlayApi => {
   const sessionId = `ses_${hex32(seed, "session")}`;
   const issued: string[] = [];
   const valid = new Set<string>();
-  // The real API redeems a code once; `redeemAgain` adds one for T-17.
-  let redeemsLeft = 1;
-  let redeemSession: RedeemSession | undefined;
+  const redeems = createRedeems();
   let isCut = false;
   const time = createServerTime(now);
   const served: Served[] = [];
@@ -115,7 +112,7 @@ export const createFakePlayApi = (options: FakePlayApiOptions): FakePlayApi => {
 
   const redeem = async (route: Route, body: unknown): Promise<void> => {
     const code = (body as { readonly launchCode: unknown }).launchCode;
-    if (redeemsLeft === 0 || code !== launchCode) {
+    if (code !== launchCode || !redeems.take()) {
       await own(
         route,
         "redeemLaunchCode",
@@ -124,16 +121,15 @@ export const createFakePlayApi = (options: FakePlayApiOptions): FakePlayApi => {
       );
       return;
     }
-    redeemsLeft -= 1;
     const response: PlaySuccessBody<"redeemLaunchCode"> = {
-      sessionId: redeemSession?.sessionId ?? sessionId,
+      sessionId: redeems.session()?.sessionId ?? sessionId,
       playToken: issueToken(),
       tokenExpiresAt: time.tokenExpiresAt(),
       sessionExpiresAt:
-        redeemSession?.sessionExpiresAt ?? time.sessionExpiresAt(),
+        redeems.session()?.sessionExpiresAt ?? time.sessionExpiresAt(),
       ...REDEEM_GAME,
     };
-    await json(route, 200, response);
+    await json(route, 200, redeems.answer(response));
   };
 
   const refresh = async (route: Route, presented: string): Promise<void> => {
@@ -257,12 +253,7 @@ export const createFakePlayApi = (options: FakePlayApiOptions): FakePlayApi => {
     cut: () => {
       isCut = true;
     },
-    redeemAgain: () => {
-      redeemsLeft += 1;
-    },
-    redeemAs: session => {
-      redeemSession = session;
-    },
+    ...redeems.controls,
     restore: () => {
       isCut = false;
     },

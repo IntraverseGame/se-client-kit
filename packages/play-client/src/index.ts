@@ -17,6 +17,7 @@ export {
   type CallOptions,
   type PlayResult,
   type RedeemCallOptions,
+  type RedeemedSession,
   type RefreshCallOptions,
   type Seal,
   type Sealed,
@@ -45,6 +46,7 @@ export {
   type RoundActionRequest,
   type StartRoundRequest,
 } from "./play-api.ts";
+export type { PreviousRound, PreviousRoundStatus } from "./previous-round.ts";
 export { ProblemError } from "./problem-error.ts";
 export {
   SESSION_ENDING_CODES,

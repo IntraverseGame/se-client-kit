@@ -134,12 +134,11 @@ export type {
   GameMount,
   GameMountOptions,
   PlaySession,
-  RoundFailure,
   RoundState,
-  RoundTipFailure,
-  SessionOpening,
   SessionRead,
 } from "./session-types.ts";
+export type { RoundFailure, RoundTipFailure } from "./round-verification.ts";
+export type { SessionOpening } from "./session-opening.ts";
 export type { Bet } from "./round-start.ts";
 export type {
   Clock,
