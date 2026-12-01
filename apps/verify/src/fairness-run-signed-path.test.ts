@@ -20,9 +20,18 @@ import { bytesFromHash } from "./hex.ts";
 import type { StepEvidence } from "./round-evidence.ts";
 
 const board = roundOf(vectorByName("derive", "derive/board-3-3-4"), SEED);
-const names = (check: CheckResult): string[] =>
-  check.comparisons.map(c => c.name);
+// The comparisons of the seed and the played steps' losers: the path is what
+// these tests are about, not the status and the payout that follow it (#290).
+const pathOf = (check: CheckResult) =>
+  check.comparisons.filter(
+    c => c.name === "seed" || c.name.endsWith(" losers"),
+  );
+const names = (check: CheckResult): string[] => pathOf(check).map(c => c.name);
 const failedNames = (check: CheckResult): string[] =>
+  pathOf(check)
+    .filter(c => !c.matches)
+    .map(c => c.name);
+const failedOf = (check: CheckResult): string[] =>
   check.comparisons.filter(c => !c.matches).map(c => c.name);
 const outcome = async (
   evidence: Parameters<typeof recomputeFairness>[0],
@@ -33,7 +42,7 @@ describe("check 7's path, the signed one when items 5 to 7 matched", () => {
 
   it("compares the signed path's steps, with the replay's losers", async () => {
     const seven = await outcome(signed);
-    expect(seven.status).toBe("matches");
+    expect(pathOf(seven).every(c => c.matches)).toBe(true);
     expect(names(seven)).toEqual([
       "seed",
       "step 1 losers",
@@ -46,7 +55,7 @@ describe("check 7's path, the signed one when items 5 to 7 matched", () => {
     // Two signed picks; the replay's third step is not compared.
     const seven = await outcome({ ...board, actions: picks([0, 1], [0, 0]) });
     expect(names(seven)).toEqual(["seed", "step 1 losers", "step 2 losers"]);
-    expect(seven.status).toBe("matches");
+    expect(pathOf(seven).every(c => c.matches)).toBe(true);
   });
 
   it("falls back to the replay's path with no signed action", async () => {
@@ -104,13 +113,13 @@ describe("a Coin Flip's pick (V-12 item 7)", () => {
       ...flip,
       actions: picks([0], [1 - loser]),
     });
-    expect(failedNames(seven)).not.toContain("status");
+    expect(failedOf(seven)).not.toContain("status");
   });
 
   it("is the replay's when no signed path matched", async () => {
-    expect(failedNames(await outcome(flip))).toContain("status");
+    expect(failedOf(await outcome(flip))).toContain("status");
     expect(
-      failedNames(await outcome({ ...flip, actions: picks([0], [5]) })),
+      failedOf(await outcome({ ...flip, actions: picks([0], [5]) })),
     ).toContain("status");
   });
 });

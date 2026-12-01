@@ -59,7 +59,8 @@ const MAX_PLAYED_STEPS = 1000;
  * shape, with block N's agreed hash (`undefined` when check 6 has none). Check
  * 7 derives the path the signed actions play when check 10's items 5 to 7
  * matched, and the API's replay otherwise (V-23, OQ-SA10). Check 7's status and
- * payout are recomputed for a one-step, two-option round only.
+ * payout are recomputed for a one-step, two-option round (Coin Flip's rule) and
+ * for any other shape over the signed path only (#290).
  */
 export const recomputeFairness = async (
   evidence: RoundEvidence,
@@ -114,6 +115,13 @@ export const recomputeFairness = async (
       notChecked(7, "The played path is too long for this page to derive."),
     ];
   }
+  const amounts = {
+    bet: evidence.bet,
+    authorizedBet: authorizedBetOf(evidence),
+    payoutTerms: evidence.payoutTerms,
+    payout: evidence.payout?.formatted,
+  };
+  const coinFlip = isOneStepTwoOptions(evidence);
   const outcome = fromKernel(
     7,
     await checkSeedAndOutcome(version, {
@@ -122,18 +130,25 @@ export const recomputeFairness = async (
       seed,
       status,
       steps,
-      coinFlip: isOneStepTwoOptions(evidence)
+      coinFlip: coinFlip
         ? {
+            ...amounts,
             selectedIndex:
               signed === undefined
                 ? evidence.steps[0]?.selectedIndex
                 : signed[0]?.option,
-            bet: evidence.bet,
-            authorizedBet: authorizedBetOf(evidence),
-            payoutTerms: evidence.payoutTerms,
-            payout: evidence.payout?.formatted,
           }
         : undefined,
+      signedSteps:
+        signed === undefined || coinFlip
+          ? undefined
+          : {
+              ...amounts,
+              picks: signed,
+              last: evidence.actions.at(-1)?.kind,
+              terms,
+              expired: evidence.closeReason === "expired",
+            },
     }),
   );
   return [commitments, outcome];

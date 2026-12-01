@@ -424,8 +424,10 @@ structure below.
   come from a local test stack, so their `randomness_target` and
   `onchain_record` checks cannot be reproduced against a cluster: use a body
   only where a check's inputs are in it (so no e2e row serves one). Check 3
-  matches under the body's own registry pair, never the page's. `steps-payout`
-  is vendored and not replayed (#290).
+  matches under the body's own registry pair, never the page's.
+  `recorded-steps-payout.test.ts` runs each body to "matches" (#290, checks 2
+  and 6 stood in), and `steps-payout` is replayed whole by
+  `steps-payout-vectors.test.ts`.
 - The fairness kernel's public vector sets (the SuperEngine fairness kernel,
   kernelVersion 1: `kernel/public/v1/seed`, `shuffle-draw`, `steps-derive`,
   `derive`, `round-secret-hash`, `coin-flip-payout`, `weighted-draw`,
@@ -596,10 +598,19 @@ structure below.
   step's losers (StepsDerive over `game.terms.nodes` and the path of
   `recomputed.steps`, the evidence keeping each step's `node` and full `losers`)
   run for a config round of any shape (`fairness-run.ts`, `compareLosers` in
-  `fairness-checks.ts`); only a one-step, two-option round (`isOneStepTwoOptions`)
-  also gets check 7's status and payout, and any other ended round is V-8's
-  `payout-not-recomputed` (never "matches"; its payout and status wait for the
-  backend, #290; the played path is the round's signed path, #292: check 10, V-23,
+  `fairness-checks.ts`); a one-step, two-option round (`isOneStepTwoOptions`)
+  gets check 7's status and payout by Coin Flip's own rule, and any other shape
+  gets them over the signed path (#290: `steps-end.ts` reads how the last signed
+  action, check 7's losers, and `closeReason` end the round; `steps-payout.ts`
+  is the kernel's `stepsPayout` schedule, replayed from
+  `kernel/public/v1/steps-payout`; a cancel is `canceled`, a losing pick `lost`
+  paying 0, a cash-out or a surviving last pick `won`, a time limit after a
+  surviving pick `won` at or above the bet and `lost` below it, the payout the
+  game's full payout, never the credit; V-12 item 7, OQ-SP1 to OQ-SP6), and
+  "matches" needs check 7's `status` comparison (`STATUS_COMPARISON`, read by
+  `verdictOf`); an end the vectors and the document do not cover is V-8's
+  `payout-not-recomputed` (check 7's note says why; never a mismatch). The
+  played path is the round's signed path, #292: check 10, V-23,
   `specs/verify-page/the-signed-actions.md`): its items 1 to 4 (order, chain from
   the recomputed `T_0`, signatures under the registry pair check 3 selected,
   transcript head; `signed-actions-check.ts`, with `signed-hash.ts` recomputing

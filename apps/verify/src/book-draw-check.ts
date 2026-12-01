@@ -15,6 +15,7 @@ import {
 } from "./check-result.ts";
 import type { Comparison } from "./fairness-checks.ts";
 import type { Hash32 } from "./hex.ts";
+import { MESSAGES as M } from "./messages.ts";
 import type {
   BetEvidence,
   BookEvidence,
@@ -33,8 +34,7 @@ export const CANNOT_RECOMPUTE = "It cannot be recomputed for this round.";
 const DRAW_DIFFERS = "The verify API's recorded row and its own redraw differ.";
 
 /** The payout is the game's full payout, so it can exceed the Snapshot's credit. */
-const PAYOUT_IS_FULL =
-  "The payout compared is the game's full payout, never the credit (the winnings only): the verify read knows nothing of a free-bet grant.";
+const PAYOUT_IS_FULL = M["payout.isFull"];
 
 const DRAW_AGREES =
   "The verify API's recorded and redrawn rows agree (not recomputed by this page).";

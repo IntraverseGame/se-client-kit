@@ -6,6 +6,12 @@ import type { ChainReadFailure } from "./chain-read.ts";
 import type { Comparison } from "./fairness-checks.ts";
 
 /**
+ * The name of check 7's status comparison: the verdict reads its presence as
+ * "check 7 recomputed the status" (V-6, V-8).
+ */
+export const STATUS_COMPARISON = "status";
+
+/**
  * The checks of V-12, V-19, and V-22, by their number; 8 is a book round's
  * only, and 9 a delegated config round's only, and 10 a config round's signed
  * actions.

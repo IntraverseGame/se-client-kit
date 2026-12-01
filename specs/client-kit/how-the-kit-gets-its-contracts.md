@@ -645,12 +645,13 @@ Rules:
    recorded them on a local test stack, no cluster holds their entropy value, so
    a test uses them only where a check's inputs are in the body (the reader,
    check 5, check 7, and the items of check 10), never to expect `matches` end
-   to end on checks 2 and 6. `kernel/public/v1/steps-payout` (the payout
-   schedule of a steps game of more than one node) is vendored with them, a new
-   group, `kernelVectors.v1["steps-payout"]` on the test-only entry; the kit
-   checks that it is vendored and has the shape its description gives and does
-   not recompute a multi-step payout (#290). The generator gained `verifyBodies`
-   for the catalog. The sources file of rule 1 needs one entry per new group
+   to end on checks 2 and 6 (the verify page's test stands in for them with
+   `matches`, #290). `kernel/public/v1/steps-payout` (the payout schedule of a
+   steps game of more than one node) is vendored with them, a new group,
+   `kernelVectors.v1["steps-payout"]` on the test-only entry; the kit replays
+   all of it, with its own values, through the page's schedule, which check 7
+   uses for a multi-step round (#290). The generator gained `verifyBodies` for
+   the catalog. The sources file of rule 1 needs one entry per new group
    (`verify-body-<case>` and `kernel-vectors-steps-payout`).
 
 5. **Review before publish.** Every file copied into this public repository is
