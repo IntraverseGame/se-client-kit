@@ -9,7 +9,9 @@
 // 7 and 9 (`signed-grammar.ts`, `signed-path.ts`): the texts' grammar, the played
 // path, the picks inside the terms, and the replay's agreement. Item 8, the
 // closing rules (`signed-closing.ts`), reads the picks' losers, which check 7
-// derived for the signed path. The check "matches" when items 1 to 9 match.
+// derived for the signed path. Item 10, the engine's signed close statement
+// (`signed-close-authorization.ts`), when the body carries one, fixes the last
+// action. The check "matches" when items 1 to 9 and, when present, 10 match.
 // Hex values compare as bytes
 // (`sameHex`). A value `signing` refuses is a mismatch naming the action's
 // sequence, never an exception. Pure: no clock, no fetch.
@@ -27,10 +29,14 @@ import {
   notChecked,
   settled,
 } from "./check-result.ts";
-import type { Comparison } from "./fairness-checks.ts";
 import { MESSAGES as M } from "./messages.ts";
 import type { PinPair } from "./pin-pairs.ts";
 import type { RoundEvidence, SignedActionEvidence } from "./round-evidence.ts";
+import {
+  type CloseItem,
+  closeItem,
+  ZERO_HASH,
+} from "./signed-close-authorization.ts";
 import { item8 } from "./signed-closing.ts";
 import { firstFailing, isNotChecked } from "./signed-grammar.ts";
 import {
@@ -42,11 +48,20 @@ import {
 } from "./signed-hash.ts";
 import { endOf, MAX_ACTIONS, readSignedPath } from "./signed-path.ts";
 
+type Comparison = CheckResult["comparisons"][number];
+
 /** The most action rows the page renders, whatever the body holds (V-23). */
 export const MAX_DISPLAYED_ACTIONS = 100;
 
-/** The items the page did not check, as listed under the check (V-13). */
-const uncheckedItems = (reasons: readonly (string | undefined)[]): string[] => [
+/**
+ * The items the page did not check, as listed under the check (V-13); the
+ * list's completeness is one unless the close authorization names its last
+ * action, and the close authorization's own unchecked fields follow.
+ */
+const uncheckedItems = (
+  reasons: readonly (string | undefined)[],
+  close?: CloseItem,
+): string[] => [
   ...[
     M["actions.item5"],
     M["actions.item6"],
@@ -57,8 +72,16 @@ const uncheckedItems = (reasons: readonly (string | undefined)[]): string[] => [
     const reason = reasons[i];
     return reason === undefined ? [] : [`${item}: ${reason}`];
   }),
-  M["actions.completeness"],
+  ...(close?.complete === true ? [] : [M["actions.completeness"]]),
+  ...(close?.unchecked ?? []),
 ];
+
+const refusedClose = (close: CloseItem | undefined): string[] =>
+  close?.refusal === undefined
+    ? []
+    : [
+        `${M["actions.refusedNote"]} (the close authorization, ${close.refusal})`,
+      ];
 
 /** Every item the signed actions give is unread: no list, or one too long. */
 const UNREAD = uncheckedItems(
@@ -97,6 +120,7 @@ export const checkSignedActions = (
   created: Bytes32 | undefined,
   ended: boolean,
   losers?: readonly (readonly number[])[],
+  payout?: string,
 ): CheckResult => {
   if (!ended) return notChecked(10, M["actions.waits"]);
   const newRound = evidence.createRoundAuth?.newRound;
@@ -126,12 +150,38 @@ export const checkSignedActions = (
   }
   const key = newRound.actionKey.toLowerCase();
   const { actions } = evidence;
-  const shownBase = { key, total: actions.length };
+  const shownBase = { key, total: actions.length, complete: false };
+  const separator = domainSeparator({
+    name: DOMAIN_NAME,
+    version: DOMAIN_VERSION,
+    chainId: pins.registryDomain.chainId,
+    verifyingContract: pins.registryDomain.verifyingContract,
+  });
+  const round = newRound.roundId as Bytes32;
+  const { closeAuthorization: auth } = evidence;
+  const closeFor = (lastHash: string | undefined): CloseItem | undefined =>
+    auth === undefined
+      ? undefined
+      : closeItem(auth, {
+          round,
+          separator,
+          signer: pins.runtimeSigner,
+          lastHash,
+          expired: evidence.closeReason === "expired",
+          bet: evidence.bet,
+          payout,
+        });
   if (actions.length === 0) {
-    return {
-      ...notChecked(10, M["actions.none"]),
-      actions: { ...shownBase, rows: [], unchecked: UNREAD },
-    };
+    const shown = { ...shownBase, rows: [], unchecked: UNREAD };
+    // Nothing signed to check, but a close statement that names an action is
+    // a list with every action dropped: a mismatch.
+    const close = closeFor(ZERO_HASH);
+    return close?.comparisons.some(c => !c.matches) === true
+      ? settled(10, close.comparisons, {
+          note: refusedClose(close)[0],
+          actions: shown,
+        })
+      : { ...notChecked(10, M["actions.none"]), actions: shown };
   }
   if (actions.length > MAX_ACTIONS) {
     return {
@@ -146,13 +196,6 @@ export const checkSignedActions = (
     };
   }
 
-  const separator = domainSeparator({
-    name: DOMAIN_NAME,
-    version: DOMAIN_VERSION,
-    chainId: pins.registryDomain.chainId,
-    verifyingContract: pins.registryDomain.verifyingContract,
-  });
-  const round = newRound.roundId as Bytes32;
   const t0 = hashReady({ created, seedHash: seedHash as Bytes32 });
   const done = actions.map(a => recompute(a, round, separator));
 
@@ -208,15 +251,20 @@ export const checkSignedActions = (
   const reasons = items.map(item =>
     isNotChecked(item) ? item.notChecked : undefined,
   );
+  const close = closeFor(last?.structHash);
+  if (close !== undefined) comparisons.push(...close.comparisons);
 
-  const refused = actions.flatMap((a, i) => {
-    const field = done[i]?.refusal;
-    return field === undefined
-      ? []
-      : [
-          `${M["actions.refusedNote"]} (action ${String(a.sequence)}, ${field})`,
-        ];
-  });
+  const refused = [
+    ...actions.flatMap((a, i) => {
+      const field = done[i]?.refusal;
+      return field === undefined
+        ? []
+        : [
+            `${M["actions.refusedNote"]} (action ${String(a.sequence)}, ${field})`,
+          ];
+    }),
+    ...refusedClose(close),
+  ];
   const note =
     refused.length === 0
       ? undefined
@@ -225,10 +273,11 @@ export const checkSignedActions = (
   const end = endOf(evidence, played, losers);
   const shown = {
     ...shownBase,
+    complete: close?.complete === true,
     rows: actions
       .slice(0, MAX_DISPLAYED_ACTIONS)
       .map((a, i) => rowOf(a, done[i], key)),
-    unchecked: uncheckedItems(reasons),
+    unchecked: uncheckedItems(reasons, close),
     ...(played === undefined
       ? {}
       : {

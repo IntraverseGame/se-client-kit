@@ -1,6 +1,6 @@
 ---
 description: Package boundaries, key custody, how contracts and vectors flow, and decisions an agent must not "fix". Read before changing structure or adding packages.
-last-verified: 2026-11-30 (the verify page's book payout and won or lost label in check 8, #291, OQ-B12; the verify page's check 10, items 1 to 9 (`signed-closing.ts`: item 8 checks the closing-rules sentence the vendored document carries and no more, #292); architecture, package map, and contracts sections reviewed against the code)
+last-verified: 2026-12-01 (the verify page's book payout and won or lost label in check 8, #291, OQ-B12; the verify page's check 10, items 1 to 10 (`signed-closing.ts`: item 8 checks the closing-rules sentence the vendored document carries and no more; `signed-close-authorization.ts`: item 10 checks the engine's signed close statement, #292); architecture, package map, and contracts sections reviewed against the code)
 ---
 
 # Architecture (agent context)
@@ -416,7 +416,8 @@ structure below.
 - The five recorded verify bodies `verify/v1/<case>` (`steps-cancel`,
   `steps-cash-out`, `steps-expired`, `steps-full-depth-win`, `steps-loss`; one
   group each, locked under `verify/v1/<case>`, vendored with the
-  verify document's one closing-rules sentence and `closeAuthorization`) are test data under
+  verify document's one closing-rules sentence and `closeAuthorization`, which four of them carry and
+  check 10's item 10 verifies) are test data under
   `vectors/verify/v1/`, on the test-only entry as `verifyBodies.v1`; only the
   verify page's tests read them (`recorded-steps-bodies.test.ts`, the reader;
   `recorded-steps-check10.test.ts`, check 10 over each through the page's own
@@ -635,7 +636,19 @@ structure below.
   cash-out, and a cancel is its only action": item 8 checks that, and any
   other closing rule stays unchecked until the document states it (a
   `TODO(#292)` in the spec). Item 8 is never run over the `closes` signing vectors (they are not
-  engine sequences; the tests check them without losers); ten open questions).
+  engine sequences; the tests check them without losers). Item 10 (`signed-close-authorization.ts`,
+  `closeAuthorization`, OQ-SA17 to OQ-SA21): the signature recovers (strict) to the
+  pinned runtime signer of the registry pair check 3 selected, never to the body's
+  `commitment.adminSigner`, over `hashCloseRoundAuth` of `newRound.roundId`, the payout's base units,
+  `expired`, `resultHash`, `lastActionHash`, and `expiry`; `lastActionHash` equals the last action's
+  recomputed struct hash (32 zero bytes with none); the payout (written in the bet's decimals and
+  currency) equals check 7's recomputed payout (`PAYOUT_COMPARISON`), "not checked" when check 7
+  recomputed none; `expired` equals `closeReason`. `resultHash` is shown as not checked (the document
+  does not say what it is computed from) and `expiry` is never compared (no clock). Item 10 matching
+  sets `ActionsShown.complete`, which lifts "completeness not checked" in V-6 and V-8's
+  `payout-not-recomputed` text; a round with no close authorization keeps the label and check 10 is
+  unaffected; a mismatch is check 10's (V-7). `laterChecks` takes check 7's result for the losers and
+  the payout; fifteen open questions).
   Its checks 5 and 7 follow the SuperEngine fairness kernel, kernelVersion 1
   (public; SHA-256 commitments and seed via Web Crypto, StepsDerive with the raw
   `keccak256` that `signing` exports). ShuffleDraw's input checks, hashed

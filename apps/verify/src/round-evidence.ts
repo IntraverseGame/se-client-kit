@@ -273,7 +273,7 @@ export type RoundEvidence = {
   readonly book?: BookEvidence | undefined;
   /** Set for a config round started with a key delegation only (V-22). */
   readonly keyDelegation?: KeyDelegationEvidence | undefined;
-  /** Carried as the document gives them; no check uses them yet (V-23/24). */
+  /** Check 10's item 10 reads `closeAuthorization`; the rest is carried. */
   readonly closeAuthorization?: CloseAuthorizationEvidence | undefined;
   readonly signedStart?: SignedStartEvidence | undefined;
   readonly receivedStarts?: readonly ReceivedStartEvidence[] | undefined;

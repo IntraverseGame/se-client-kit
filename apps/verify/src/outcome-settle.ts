@@ -2,7 +2,7 @@
 // comparisons of a round that pays, and the status and payout of a round of
 // another shape than Coin Flip's over its signed path (#290).
 
-import { STATUS_COMPARISON } from "./check-result.ts";
+import { PAYOUT_COMPARISON, STATUS_COMPARISON } from "./check-result.ts";
 import { compare, type EndedStatus } from "./fairness-checks.ts";
 import type { Kernel } from "./kernels.ts";
 import { MESSAGES as M } from "./messages.ts";
@@ -76,7 +76,7 @@ export const settle = (
         bet?.value.toString(),
       ),
       compare("bet currency", authorizedBet?.currency, bet?.currency),
-      compare("payout", written, amounts.payout),
+      compare(PAYOUT_COMPARISON, written, amounts.payout),
     ],
     value,
     written,

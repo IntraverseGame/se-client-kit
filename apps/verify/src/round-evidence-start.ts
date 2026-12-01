@@ -1,14 +1,17 @@
 // The verify API body's close authorization and signed-start fields as the page
 // holds them (V-23, V-24), apart from the round's other evidence
 // (`round-evidence.ts`). Amounts are `bigint`, and a stake or a slot stays
-// base-10 text, never a `number`. Carried, and used by no check yet.
+// base-10 text, never a `number`. The close authorization is checked by check
+// 10's item 10; the signed start and the received starts are carried, and used
+// by no check yet.
 
 import type { PayoutEvidence } from "./round-evidence.ts";
 
 /**
  * The engine's signed statement of the round's close (`closeAuthorization`,
- * V-23): carried as the document gives it, never checked yet. The payout is
- * shown as a payout is; the hashes, the expiry, and the signature are as sent.
+ * V-23): carried as the document gives it and checked by check 10's item 10.
+ * The payout is shown as a payout is; the hashes, the expiry, and the signature
+ * are as sent.
  */
 export type CloseAuthorizationEvidence = {
   readonly payout: PayoutEvidence;

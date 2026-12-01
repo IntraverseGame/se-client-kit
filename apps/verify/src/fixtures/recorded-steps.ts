@@ -8,7 +8,7 @@
 import { verifyBodies } from "@intraverse/se-client-contracts/testing";
 
 import { checkSignature } from "../auth-checks.ts";
-import type { CheckResult } from "../check-result.ts";
+import { type CheckResult, PAYOUT_COMPARISON } from "../check-result.ts";
 import { recomputeFairness } from "../fairness-run.ts";
 import { MESSAGES as M } from "../messages.ts";
 import type { RoundEvidence, SignedActionEvidence } from "../round-evidence.ts";
@@ -55,6 +55,7 @@ export const runRecorded = async (
     signature.created,
     true,
     outcome.losers,
+    outcome.comparisons.find(c => c.name === PAYOUT_COMPARISON)?.recomputed,
   );
   return {
     evidence,

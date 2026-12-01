@@ -2,8 +2,8 @@
 // document, V-23): the engine's signed statement of a round's close, read by
 // the closed `shape` of `verify-readers.ts`. The payout is an `Amount`, read as
 // `bigint`; the expiry is a time, read as a safe integer. Carried in the
-// evidence and used by no check yet (the list's completeness stays "not
-// checked", the signed actions' spec). Pure; `verify-body.ts` reads the rest.
+// evidence and checked by check 10's item 10 (`signed-close-authorization.ts`).
+// Pure; `verify-body.ts` reads the rest.
 
 import type { CloseAuthorizationEvidence } from "./round-evidence-start.ts";
 import { amount, formatAmount } from "./verify-amount.ts";

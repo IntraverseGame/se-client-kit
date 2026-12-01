@@ -9,6 +9,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { CheckResult } from "./check-result.ts";
+import { closeExpiredFlipped } from "./fixtures/recorded-close.ts";
 import {
   RECORDED_NAMES as NAMES,
   type RecordedName,
@@ -155,10 +156,21 @@ describe("a tampered copy of a recorded body names check 7", () => {
     expect(failed(outcome)).toEqual(["payout"]);
   });
 
+  it.each(NAMES.filter(name => name !== "steps-cancel"))(
+    "%s: a close statement that does not fit makes the verdict a mismatch of check 10",
+    async name => {
+      const { verdict } = await run(name, closeExpiredFlipped);
+      expect(verdict).toEqual({ kind: "mismatch", failed: [10] });
+    },
+  );
+
   it("steps-expired without its time limit stops at a surviving pick: not recomputed, never a match", async () => {
+    // The close statement is removed with it: its signed `expired` flag would
+    // otherwise name the missing time limit (`recorded-steps-check10.test.ts`).
     const { outcome, verdict } = await run("steps-expired", e => ({
       ...e,
       closeReason: undefined,
+      closeAuthorization: undefined,
     }));
     expect(outcome.status).toBe("matches");
     expect(compared(outcome, "status")).toBeUndefined();

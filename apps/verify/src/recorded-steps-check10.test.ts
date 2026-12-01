@@ -7,6 +7,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  closeExpiredFlipped,
+  closePayoutPlusOne,
+  closeSignatureOf,
+  failedNames,
+  withClose,
+} from "./fixtures/recorded-close.ts";
+import {
   appended,
   RECORDED_NAMES as NAMES,
   runRecorded as run,
@@ -26,9 +33,110 @@ describe("check 10 over the recorded steps bodies", () => {
       expect(check10.comparisons.filter(c => !c.matches)).toEqual([]);
       expect(check10.status).toBe("matches");
       expect(item8?.matches).toBe(true);
-      expect(check10.actions?.unchecked).toEqual([M["actions.completeness"]]);
     },
   );
+
+  // Item 10: the engine's signed close statement recovers to the pinned
+  // signer, names the last action, and agrees on the payout and `expired`.
+  it.each(NAMES.filter(name => name !== "steps-cancel"))(
+    "%s: the close statement matches and lifts the completeness label",
+    async name => {
+      const { check10 } = await run(name);
+      const close = check10.comparisons.filter(c =>
+        c.name.startsWith("close authorization"),
+      );
+      expect(close.map(c => c.name)).toEqual([
+        M["actions.closeSignature"],
+        M["actions.closeLast"],
+        M["actions.closePayout"],
+        M["actions.closeExpired"],
+      ]);
+      expect(close.every(c => c.matches)).toBe(true);
+      expect(check10.actions?.complete).toBe(true);
+      expect(check10.actions?.unchecked).toEqual([
+        M["actions.closeResultHash"],
+      ]);
+    },
+  );
+
+  it("the canceled body carries no close statement and keeps the label", async () => {
+    const { check10, evidence } = await run("steps-cancel");
+    expect(evidence.closeAuthorization).toBeUndefined();
+    expect(check10.actions?.complete).toBe(false);
+    expect(check10.actions?.unchecked).toEqual([M["actions.completeness"]]);
+  });
+
+  describe("the recorded close statements, tampered", () => {
+    const NAME = {
+      signature: M["actions.closeSignature"],
+      last: M["actions.closeLast"],
+      payout: M["actions.closePayout"],
+      expired: M["actions.closeExpired"],
+    };
+
+    it("another body's signature is not this round's", async () => {
+      expect(
+        await failedNames(
+          "steps-cash-out",
+          withClose({ signature: await closeSignatureOf("steps-loss") }),
+        ),
+      ).toEqual([NAME.signature]);
+    });
+
+    it("a changed lastActionHash fails the signature and the hash", async () => {
+      expect(
+        await failedNames(
+          "steps-cash-out",
+          withClose({ lastActionHash: `0x${"00".repeat(32)}` }),
+        ),
+      ).toEqual([NAME.signature, NAME.last]);
+    });
+
+    it("a payout off by one base unit fails the signature and the payout", async () => {
+      expect(await failedNames("steps-cash-out", closePayoutPlusOne)).toEqual([
+        NAME.signature,
+        NAME.payout,
+      ]);
+    });
+
+    it("a flipped expired flag fails the signature and expired", async () => {
+      expect(await failedNames("steps-cash-out", closeExpiredFlipped)).toEqual([
+        NAME.signature,
+        NAME.expired,
+      ]);
+    });
+
+    it("the time limit stripped from the body is caught by the signed expired flag", async () => {
+      expect(
+        await failedNames("steps-expired", e => ({
+          ...e,
+          closeReason: undefined,
+        })),
+      ).toEqual([NAME.expired]);
+    });
+
+    it("a last action dropped from the list: the statement names one the list lacks", async () => {
+      const { check10 } = await run("steps-cash-out", e => ({
+        ...e,
+        actions: e.actions.slice(0, 2),
+      }));
+      expect(
+        check10.comparisons.filter(c => !c.matches).map(c => c.name),
+      ).toContain(NAME.last);
+      expect(check10.status).toBe("mismatch");
+      expect(check10.actions?.complete).toBe(false);
+    });
+
+    it("a body with the statement removed keeps the label and still matches", async () => {
+      const { check10 } = await run("steps-cash-out", e => ({
+        ...e,
+        closeAuthorization: undefined,
+      }));
+      expect(check10.status).toBe("matches");
+      expect(check10.actions?.complete).toBe(false);
+      expect(check10.actions?.unchecked).toEqual([M["actions.completeness"]]);
+    });
+  });
 
   it("an action after the cash-out is a mismatch of item 8 naming it", async () => {
     const { check10, item8 } = await run(
