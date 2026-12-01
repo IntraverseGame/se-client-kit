@@ -1,6 +1,6 @@
 ---
 description: Package boundaries, key custody, how contracts and vectors flow, and decisions an agent must not "fix". Read before changing structure or adding packages.
-last-verified: 2026-12-01 (the verify page's book payout and won or lost label in check 8, #291, OQ-B12; the verify page's check 10, items 1 to 10 (`signed-closing.ts`: item 8 checks the closing-rules sentence the vendored document carries and no more; `signed-close-authorization.ts`: item 10 checks the engine's signed close statement, #292); architecture, package map, and contracts sections reviewed against the code)
+last-verified: 2026-12-01 (the verify API document re-vendored with the four book-draw vectors named in the status description, #244; the verify page's book payout and won or lost label in check 8, #291, OQ-B12; the verify page's check 10, items 1 to 10 (`signed-closing.ts`: item 8 checks the closing-rules sentence the vendored document carries and no more; `signed-close-authorization.ts`: item 10 checks the engine's signed close statement, #292); architecture, package map, and contracts sections reviewed against the code)
 ---
 
 # Architecture (agent context)

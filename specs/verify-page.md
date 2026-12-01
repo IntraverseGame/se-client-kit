@@ -1159,7 +1159,12 @@ count, and total weight as the server reports them, beside what it recomputed.
        API's values: the redraw is the multiplier source, and a redraw that
        differs from `book.drawn` already fails the check). The label is `won`
        when that multiplier is above 0, also when the payout floors to 0, and
-       `lost` only at 0; the comparison is the status the body gives (`won` or
+       `lost` only at 0 (the four `kernel/public/v1/book-draw` vectors
+       `payout-zero-multiplier`, `payout-floor-to-zero`, `payout-bet-max` and
+       `payout-multiplier-max` pin those multipliers and their payouts: a zero
+       multiplier is `lost`, a payout that floors to zero is still `won`, and
+       the bet maximum and the multiplier maximum are `won`; the label is not a
+       kernel output); the comparison is the status the body gives (`won` or
        `lost`; a `canceled` round drew no row). The payout is below. A round the
        page cannot settle (a refused bet or cost, below) is a mismatch that
        names the refusal. **Work and responsiveness.** A table of 250,000 rows

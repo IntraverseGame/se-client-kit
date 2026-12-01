@@ -26,8 +26,8 @@
       "path": "src/schemas/verify.v1.openapi.yaml",
       "source": "backend",
       "sourceName": "verify/v1 OpenAPI document",
-      "sourceCommit": "a849e7ee8c3e86981268f847406909d6874e131e",
-      "sha256": "a4c3058000409dab4136f1c3b0d315bb358a66d568c9a0c74d35e609057288d1"
+      "sourceCommit": "d64adc05d634643a820e3950e2302723a6d9d09a",
+      "sha256": "bb4f510e181714492472453732c73bffdf4d24de99096eea4bed302845c8621b"
     },
     {
       "path": "src/vectors/entropy/v1/solana/produced-slot.json",

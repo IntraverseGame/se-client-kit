@@ -1,6 +1,6 @@
 ---
 description: How tests are organized and how to add one. Read before writing or changing tests.
-last-verified: 2026-12-01 (the verify page's book payout and won or lost label in check 8, #291, OQ-B12: unit tests over the 38 vendored `book-draw` vectors and page-written bodies; the verify page's check 10, items 1 to 10 (item 10: `signed-close-authorization.test.ts` over the six vendored `closeRound` vectors, the four recorded bodies' close statements, and ephemeral `createSigner` keys): unit tests over the signing vectors, page-written lists on the vendored `derive` terms, an ephemeral `createSigner` key, and the five recorded steps bodies, the verdict requiring check 10 to match, #292; test layers, harness, and CI jobs reviewed against the code)
+last-verified: 2026-12-01 (the verify API document re-vendored with the four book-draw vectors named in the status description, #244; the verify page's book payout and won or lost label in check 8, #291, OQ-B12: unit tests over the 38 vendored `book-draw` vectors and page-written bodies; the verify page's check 10, items 1 to 10 (item 10: `signed-close-authorization.test.ts` over the six vendored `closeRound` vectors, the four recorded bodies' close statements, and ephemeral `createSigner` keys): unit tests over the signing vectors, page-written lists on the vendored `derive` terms, an ephemeral `createSigner` key, and the five recorded steps bodies, the verdict requiring check 10 to match, #292; test layers, harness, and CI jobs reviewed against the code)
 ---
 
 # Testing (agent context)
