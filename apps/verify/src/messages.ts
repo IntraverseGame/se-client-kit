@@ -67,7 +67,7 @@ export const MESSAGES = {
   "payoutNotRecomputed.heading":
     "This round's payout and status were not recomputed",
   "payoutNotRecomputed.text":
-    "The checks below are what this page recomputed. It did not recompute the payout or the won, lost, or cashed-out status. The steps and options played are the round's signed path, checked by check 10, but not that the list of signed actions is complete or any other closing rule. The result and the payout below are the verify API's, so the result is not established.",
+    "The checks below are what this page recomputed. It did not recompute the payout or the won, lost, or cashed-out status (check 7 says why). The steps and options played are the round's signed path, checked by check 10, but not that the list of signed actions is complete or any other closing rule. The result and the payout below are the verify API's, so the result is not established.",
 
   "actionsNotChecked.heading": "This round's signed actions were not checked",
   "actionsNotChecked.text":
@@ -104,6 +104,8 @@ export const MESSAGES = {
   "round.reason": "Reason",
   "round.payout": "Payout",
   "round.payoutFull": "Payout (the game's full payout, not the credit)",
+  "payout.isFull":
+    "The payout compared is the game's full payout, never the credit (the winnings only): the verify read knows nothing of a free-bet grant.",
   "round.kernelVersion": "Kernel version",
 
   "result.won": "won",

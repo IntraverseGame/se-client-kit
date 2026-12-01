@@ -1,9 +1,11 @@
 // Check 7 (seed and outcome) of a config round (specs/verify-page.md, V-12),
 // keyed on the round's kernel version (V-12a): the seed and each played step's
-// losers hold for any shape of terms, and the status and the payout are Coin
-// Flip's alone (a one-step, two-option round). Check 5 and the shared helpers
-// are in `fairness-checks.ts`.
+// losers hold for any shape of terms; the status and the payout are Coin Flip's
+// own rule (a one-step, two-option round) or, over the signed path, the steps
+// payout schedule's (#290). Check 5 and the shared helpers are in
+// `fairness-checks.ts`.
 
+import { STATUS_COMPARISON } from "./check-result.ts";
 import {
   compare,
   type Comparison,
@@ -16,8 +18,13 @@ import { hashFromBytes, type Hash32 } from "./hex.ts";
 import { KernelError } from "./kernel-error.ts";
 import type { Kernel } from "./kernels.ts";
 import { payoutOf } from "./outcome-payout.ts";
-import type { BetEvidence, PayoutTermsEvidence } from "./round-evidence.ts";
-import { formatAmount } from "./verify-amount.ts";
+import {
+  type AmountEvidence,
+  settle,
+  settleSteps,
+  type StepsEvidence,
+} from "./outcome-settle.ts";
+import { endOfSteps } from "./steps-end.ts";
 
 /** One step of the played path: its node's `(n, k)` and the replay's losers. */
 export type PlayedStep = {
@@ -30,35 +37,13 @@ export type PlayedStep = {
 };
 
 /**
- * What only a one-step, two-option round is recomputed for (Coin Flip's shape,
- * `isOneStepTwoOptions`): the status its pick gives and the payout that gives.
+ * What only a one-step, two-option round is recomputed for by Coin Flip's own
+ * rule (`isOneStepTwoOptions`): the status its pick gives and the payout that
+ * gives.
  */
-export type CoinFlipEvidence = {
+export type CoinFlipEvidence = AmountEvidence & {
   /** `recomputed.steps[0].option`, the player's pick. */
   readonly selectedIndex?: number | undefined;
-  /**
-   * The body's `bet`, the verify API's own claim: the payout is written in its
-   * decimals and currency, and it is used only once it equals `authorizedBet`.
-   */
-  readonly bet?: BetEvidence | undefined;
-  /**
-   * The bet the signed `newRound` carries (`betAmount` and `currency`), the
-   * only authenticated one; `undefined` when the round has no signed
-   * authorization, which fails the bet comparisons (V-12, item 7).
-   */
-  readonly authorizedBet?: AuthorizedBet | undefined;
-  /** `game.terms`' house edge and multiplier cap, for the payout. */
-  readonly payoutTerms?: PayoutTermsEvidence | undefined;
-  /** `payout`'s amount as the page writes it (V-6), when the body has one. */
-  readonly payout?: string | undefined;
-};
-
-/** The bet the backend signed in `newRound`: base units and the currency. */
-export type AuthorizedBet = {
-  /** `newRound.betAmount`, base units. */
-  readonly value: bigint;
-  /** `newRound.currency`, the signed unit text. */
-  readonly currency: string;
 };
 
 /** Check 7's evidence, with both reveals. */
@@ -75,12 +60,24 @@ export type OutcomeEvidence = {
   readonly status: EndedStatus;
   /** The played path, from `recomputed.steps` and `game.terms.nodes`. */
   readonly steps: readonly PlayedStep[];
-  /** Set for a one-step, two-option round only: the rest is not recomputed. */
+  /** Set for a one-step, two-option round only. */
   readonly coinFlip?: CoinFlipEvidence | undefined;
+  /**
+   * Set for a round of another shape whose played path is the signed one (check
+   * 10's items 5 to 7 matched); without it nothing of the status and the payout
+   * is recomputed.
+   */
+  readonly signedSteps?: StepsEvidence | undefined;
 };
 
 /** Coin Flip's one step: two options, one of which loses. */
 const ONE_STEP_TWO_OPTIONS = [{ n: 2, k: 1 }] as const;
+
+const NO_SIGNED_PATH =
+  "The status and the payout are recomputed over the signed path, and none was read (check 10).";
+
+const NOT_COVERED =
+  "The status and the payout are not recomputed: the signed actions end this round in a way the vendored steps payout vectors and the verify API document do not cover.";
 
 /**
  * The status a pick gives against the losing index, or `undefined` when there
@@ -139,16 +136,18 @@ export const compareLosers = (
  * compares a step's losers only when the evidence carries them (a step whose
  * node has losers and whose replay names none is shown, not compared).
  *
- * Only a one-step, two-option round (`coinFlip` set) goes on: it is `won` when
- * the pick is not the losing index, `lost` when it is, which equals its status
- * (a pick that is not a whole number in [0, 2) fails that comparison), and, for
+ * A one-step, two-option round (`coinFlip` set) goes on: it is `won` when the
+ * pick is not the losing index, `lost` when it is, which equals its status (a
+ * pick that is not a whole number in [0, 2) fails that comparison), and, for
  * `won` and `lost`, the payout follows from that outcome: 0 when the pick
  * loses, Coin Flip's schedule over `game.terms` and the bet when it survives,
  * written in the bet's decimals and currency and compared with the body's
  * `payout` (decided by the human, 2026-10-29, OQ-B9). The bet is the signed
  * `newRound`'s: the body's `bet` must equal its amount and currency, or the bet
- * comparisons fail and no payout is derived from it. For any other shape the
- * status and the payout are not recomputed (#290), and the result says so.
+ * comparisons fail and no payout is derived from it. A round of another shape
+ * with a signed path (`signedSteps`) is compared the same way over its signed
+ * actions' end (#290); without one, or with an end the sources do not cover,
+ * the status and the payout are not recomputed, and the result says so.
  */
 export const checkSeedAndOutcome = (
   kernelVersion: number,
@@ -158,7 +157,7 @@ export const checkSeedAndOutcome = (
     const blockValue = decode("blockValue", evidence.blockValue);
     const secret = decode("roundSecret", evidence.roundSecret);
     const seed = await kernel.seed(blockValue, secret);
-    const { coinFlip } = evidence;
+    const { coinFlip, signedSteps } = evidence;
     const canceled = evidence.status === "canceled";
     // A won or lost Coin Flip round whose replay played no step still has its
     // one step; a canceled round derives nothing for an empty path.
@@ -175,11 +174,22 @@ export const checkSeedAndOutcome = (
     comparisons.unshift(compare("seed", values["seed"], evidence.seed));
     const losers = derived.map(step => step.losers);
     if (coinFlip === undefined) {
+      const end =
+        signedSteps === undefined ? undefined : endOfSteps(signedSteps, losers);
+      if (signedSteps === undefined || end === undefined) {
+        return {
+          comparisons,
+          values,
+          losers,
+          note: signedSteps === undefined ? NO_SIGNED_PATH : NOT_COVERED,
+        };
+      }
+      const settled = settleSteps(kernel, signedSteps, end, evidence.status);
       return {
-        comparisons,
-        values,
+        comparisons: [...comparisons, ...settled.comparisons],
+        values: { ...values, ...settled.values },
         losers,
-        note: "The status and the payout are not recomputed for this shape (#290).",
+        note: settled.note,
       };
     }
     if (canceled) return { comparisons, values, losers };
@@ -190,37 +200,17 @@ export const checkSeedAndOutcome = (
       losingIndex,
       ONE_STEP_TWO_OPTIONS[0].n,
     );
-    comparisons.push(compare("status", outcome, evidence.status));
-    // The body's bet is unauthenticated: it must equal the signed one in base
-    // units and currency before the payout is computed from it (fail closed).
-    const { bet, authorizedBet } = coinFlip;
-    comparisons.push(
-      compare(
-        "bet amount",
-        authorizedBet?.value.toString(),
-        bet?.value.toString(),
-      ),
-      compare("bet currency", authorizedBet?.currency, bet?.currency),
+    comparisons.push(compare(STATUS_COMPARISON, outcome, evidence.status));
+    const { payoutTerms } = coinFlip;
+    const paid = settle(coinFlip, bet =>
+      payoutOf(kernel, outcome, bet, payoutTerms),
     );
-    const authentic =
-      bet !== undefined &&
-      authorizedBet !== undefined &&
-      bet.value === authorizedBet.value &&
-      bet.currency === authorizedBet.currency;
-    const payout = payoutOf(
-      kernel,
-      outcome,
-      authentic ? bet : undefined,
-      coinFlip.payoutTerms,
-    );
-    const written =
-      payout === undefined || !authentic
-        ? undefined
-        : formatAmount(payout, bet.decimals, bet.currency);
-    comparisons.push(compare("payout", written, coinFlip.payout));
     return {
-      comparisons,
-      values: written === undefined ? values : { ...values, payout: written },
+      comparisons: [...comparisons, ...paid.comparisons],
+      values:
+        paid.written === undefined
+          ? values
+          : { ...values, payout: paid.written },
       losers,
     };
   });

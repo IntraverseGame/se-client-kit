@@ -282,10 +282,10 @@ export type RoundEvidence = {
 
 /**
  * A one-step, two-option config round with one loser, the shape whose status
- * and payout the page recomputes (A-3, specs/verify-page.md); any other shape
- * has only its seed and per-step losers recomputed (check 7, #290). It reads
- * the game's payout terms (one last node of two options of which one loses) and
- * the config shape (empty, or the two options); no game is named.
+ * and payout the page recomputes from the signed move alone (A-3); any other
+ * shape gets them over the signed path (check 7, #290). It reads the game's
+ * payout terms (one last node of two options of which one loses) and the config
+ * shape (empty, or the two options); no game is named.
  */
 export const isOneStepTwoOptions = (evidence: RoundEvidence): boolean => {
   const [node] = evidence.terms;

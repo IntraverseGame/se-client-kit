@@ -15,7 +15,11 @@ import {
 import { checkBlock } from "./block-check.ts";
 import { verifyBookRound } from "./book-checks.ts";
 import { type ChainReadDeps, throwIfAborted } from "./chain-read.ts";
-import { type CheckResult, notChecked } from "./check-result.ts";
+import {
+  type CheckResult,
+  notChecked,
+  STATUS_COMPARISON,
+} from "./check-result.ts";
 import type { VerifyConfig } from "./environment-config.ts";
 import { recomputeFairness } from "./fairness-run.ts";
 import { laterChecks } from "./later-checks.ts";
@@ -53,17 +57,22 @@ export const verdictOf = (
   if (checks.find(c => c.id === 10)?.status !== "matches") {
     return { kind: "not-recomputable", reason: "actions-not-checked" };
   }
-  // A-3 (specs/verify-page.md): an ended round of another shape than one step
-  // of two options has no recomputed status or payout, so it never "matches".
-  // They wait for the backend's multi-step payout schedule and status rule
-  // (#290); until then such a round never matches.
+  // A-3 (specs/verify-page.md): a round of another shape than one step of two
+  // options "matches" only when check 7 recomputed its status over the signed
+  // path, which it shows as a `status` comparison (V-12 item 7, #290); an end
+  // the vectors and the document do not cover has none and is
+  // `payout-not-recomputed`.
   // A won or lost round whose check 5 or 7 did not run (a path too long to
   // derive) has nothing recomputed to match: never "matches" either.
   const unrun = checks.some(
     c => (c.id === 5 || c.id === 7) && c.status === "not-checked",
   );
-  return isOneStepTwoOptions(evidence) &&
-    (evidence.status === "canceled" || !unrun)
+  const recomputed = checks
+    .find(c => c.id === 7)
+    ?.comparisons.some(c => c.name === STATUS_COMPARISON);
+  return recomputed === true ||
+    (isOneStepTwoOptions(evidence) &&
+      (evidence.status === "canceled" || !unrun))
     ? { kind: "matches" }
     : { kind: "not-recomputable", reason: "payout-not-recomputed" };
 };

@@ -13,6 +13,7 @@ import {
   type StepTerms,
   stepsDerive,
 } from "./steps-derive.ts";
+import { stepsSchedule } from "./steps-payout.ts";
 import { tableCommitment } from "./table-commitment.ts";
 import {
   type BookDraw,
@@ -40,6 +41,8 @@ export type Kernel = {
   ) => StepLosers[];
   /** Coin Flip's payout for a bet that survives its one step. */
   readonly coinFlipPayout: (terms: CoinFlipTerms, bet: bigint) => CoinFlipStep;
+  /** The payout schedule of a steps game of more than one node. */
+  readonly stepsPayout: typeof stepsSchedule;
   /** A book round's Draw over the table's rows in row order (version 1). */
   readonly bookDraw: (seed: Uint8Array, rows: readonly DrawRow[]) => BookDraw;
   /** A book round's Payout of a base bet at the drawn row's multiplier. */
@@ -55,6 +58,7 @@ const KERNEL_V1: Kernel = Object.freeze({
   seedHash: seedHashOf,
   stepsDerive,
   coinFlipPayout: coinFlipSchedule,
+  stepsPayout: stepsSchedule,
   // kernelVersion 1 is drawAlgorithmVersion 1.
   bookDraw: (seed, rows) => bookDraw(1n, seed, rows),
   bookPayout,

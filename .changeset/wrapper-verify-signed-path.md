@@ -20,6 +20,7 @@ wait for the backend's published text). An ended round whose signed actions
 were not checked in full (no signed action, a text outside the grammar, no
 replay in the answer, more than 1000 actions) is no longer shown as matching: it
 reads "not recomputable", with its own reason, before the payout reason. A
-round of another shape whose check 10 matches still reads "not recomputable" for
-its payout and status, and now says its played path is the round's signed path.
+round of another shape whose check 10 matches reads "not recomputable" for its
+payout and status until #290 (the steps payout entry of the same release builds
+it), and now says its played path is the round's signed path.
 The actions are listed with the path they play (up to 100 rows each).

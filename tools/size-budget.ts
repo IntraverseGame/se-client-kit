@@ -56,12 +56,15 @@ export const VERIFY_PAGE_GZIP = "verify page, gzip";
  * The verify page's budget, in bytes (decided by the human, 2026-10-20: about
  * 25% over the 119788 and 39199 bytes its first build measured; raised by the
  * human on 2026-11-20 for the Solana read, RFC-007 slice 4, about 25% over the
- * 150909 and 48928 bytes measured that day; V-16, D-3). A change is a reviewed
- * change to this list and the spec's together.
+ * 150909 and 48928 bytes measured that day; raised to 192 KiB and 63 KiB by the
+ * TPO on 2026-12-01 with the steps payout (#290), after checks 8 and 10 and the
+ * book payout used the headroom; V-16, D-3). The budget keeps the page small
+ * enough to review and quick to load, so its growth is a decision. A change is
+ * a reviewed change to this list and the spec's together.
  */
 export const VERIFY_BUDGET: readonly Budget[] = [
-  { name: VERIFY_OUTPUT, limit: 188_416 },
-  { name: VERIFY_PAGE_GZIP, limit: 61_440 },
+  { name: VERIFY_OUTPUT, limit: 196_608 },
+  { name: VERIFY_PAGE_GZIP, limit: 64_512 },
 ];
 
 /** Every file under `signer/`, uncompressed (specs/signing-page.md, SP-14). */

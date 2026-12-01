@@ -32,10 +32,11 @@ const reported = (report: RoundReport): Detail[] => {
 };
 
 /**
- * V-6: the round id, the shape, the result, and the payout (a Coin Flip round's
- * `won` or `lost` payout was recomputed by check 7, OQ-B9; any other payout is
- * labelled not checked); for V-20's book reason (`asReported`), the result and
- * the payout labelled as the verify API's.
+ * V-6: the round id, the shape, the result, and the payout (a `won` or `lost`
+ * payout was recomputed by check 7, OQ-B9 and #290, or by check 8 for a book
+ * round, and is labelled the game's full payout, never the credit; any other
+ * payout is labelled not checked); for V-20's book reason (`asReported`), the
+ * result and the payout labelled as the verify API's.
  */
 export const summary = (
   p: Parts,
@@ -70,10 +71,7 @@ export const summary = (
     if (evidence.payout !== undefined) {
       const recomputed = evidence.status !== "canceled";
       entries.push({
-        label:
-          evidence.book === undefined
-            ? M["round.payout"]
-            : M["round.payoutFull"],
+        label: M["round.payoutFull"],
         value: recomputed
           ? evidence.payout.formatted
           : `${evidence.payout.formatted} (${M["check.notChecked"]})`,

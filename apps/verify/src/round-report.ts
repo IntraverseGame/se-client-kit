@@ -41,8 +41,10 @@ export type Verdict =
          */
         | "actions-not-checked"
         /**
-         * An ended config round of another shape than one step of two options:
-         * its payout and status were not recomputed (V-8, #290).
+         * An ended config round whose payout and status check 7 did not
+         * recompute: an end the vendored steps payout vectors and the verify
+         * API document do not cover, or no signed path to settle over (V-8,
+         * #290).
          */
         | "payout-not-recomputed"
         | "voided"

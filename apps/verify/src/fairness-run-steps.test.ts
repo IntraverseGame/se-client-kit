@@ -120,7 +120,7 @@ describe("kernel/public/v1/derive through the page", () => {
         "seed",
         ...evidence.steps.map((_step, j) => `step ${String(j + 1)} losers`),
       ]);
-      expect(seven.note).toMatch(/not recomputed for this shape \(#290\)/u);
+      expect(seven.note).toMatch(/recomputed over the signed path/u);
       expect(seven.details?.slice(1).map(d => d.value)).toEqual(
         shownLosers(derived),
       );

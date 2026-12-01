@@ -77,7 +77,7 @@ describe("the report (V-6 to V-8)", () => {
     expect(ui.text()).toContain(ROUND_ID);
     expect(ui.text()).toContain(M["round.shapeOneStep"]);
     expect(ui.text()).toContain(`${M["round.result"]}${M["result.won"]}`);
-    expect(ui.text()).toContain(`${M["round.payout"]}€1.94`);
+    expect(ui.text()).toContain(`${M["round.payoutFull"]}€1.94`);
     expect(ui.text()).not.toContain(`€1.94 (${M["check.notChecked"]})`);
   });
 

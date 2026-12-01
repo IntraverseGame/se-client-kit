@@ -12,5 +12,6 @@ check 10, and the round, a mismatch that names the action. Item 8 replaces the
 earlier line "this page does not check the closing rules yet". The page still
 says that it did not check that the list of signed actions is complete, or any
 other closing rule.
-A round of more than one step whose check 10 matches still reads "not
-recomputable" for its payout and status (#290).
+A round of more than one step whose check 10 matches reads "not recomputable"
+for its payout and status until #290, which the steps payout entry of the same
+release builds.

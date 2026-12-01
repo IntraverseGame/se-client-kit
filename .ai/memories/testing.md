@@ -43,12 +43,18 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   vector as a played path (the seven under the reference seed through
   `recomputeFairness`, with `seed/reference` and `round-secret-hash/reference`
   as reveals, the other two seeds through `compareLosers`), and holds a
-  page-written Cash or Crash `[3, 3, 4]` glue round that reaches V-8's
-  `payout-not-recomputed`, never "matches" (#290). `weighted-draw` and `book-draw` (its draw, and the payout of every vector that has one; the three vectors whose
+  page-written Cash or Crash `[3, 3, 4]` glue round that, with no signed
+  action, reaches V-8's `payout-not-recomputed`, never "matches" (#290).
+  `steps-outcome-check.test.ts` runs the same board with signed picks through
+  `recomputeFairness` and `verdictOf`: every end the sources cover, a case per
+  tamper (a payout one base unit off, `won` with a losing pick, `lost` with a
+  cash-out, a payout above the cap, another bet), and every end they do not;
+  `steps-end.test.ts` is the end reader alone. `weighted-draw` and `book-draw` (its draw, and the payout of every vector that has one; the three vectors whose
   error is the payout's are replayed for their draw and for the payout's refusal) are replayed by
   `weighted-draw.test.ts`, `book-table-commitment` by `table-commitment.test.ts`,
-  and `steps-payout` (vendored, not replayed: #290) by `steps-payout-vectors.test.ts`
-  (its shape only); the five recorded verify bodies by
+  and `steps-payout` (every vector replayed with its own values, plus the page's
+  own domain refusals) by `steps-payout-vectors.test.ts`; the five recorded
+  verify bodies by
   `recorded-steps-bodies.test.ts` (the body reader, `closeAuthorization`
   included; their `randomness_target` and `onchain_record` checks cannot be
   reproduced against a cluster); and check 8 end to end by `book-draw-check.test.ts` over page-written glue

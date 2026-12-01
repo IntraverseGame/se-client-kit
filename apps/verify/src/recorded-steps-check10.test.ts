@@ -1,96 +1,18 @@
 // V-23, VT-17: check 10 over the five recorded verify bodies `verify/v1/<case>`
-// (vendored, test-only), run by the page's own check functions: check 3's
-// `created` under the body's own registry pair (the bodies come from a local
-// test stack, so their pair is not the page's), check 5 and check 7's losers
-// over the body's reveals with its entropy value as block N's hash, then check
-// 10. They are the first multi-step signed rounds: check 10 matches for each
-// with item 8 run, and the round still ends at `payout-not-recomputed` (#290).
-// Checks 2 and 6 cannot be reproduced here and are stand-ins in the verdict.
+// (vendored, test-only), run by the page's own check functions
+// (`fixtures/recorded-steps.ts`). They are the first multi-step signed rounds:
+// check 10 matches for each with item 8 run, and a tampered copy names the rule
+// it breaks. Their verdict is `recorded-steps-payout.test.ts`'s (#290).
 
-import { verifyBodies } from "@intraverse/se-client-contracts/testing";
 import { describe, expect, it } from "vitest";
 
-import { checkSignature } from "./auth-checks.ts";
-import { recomputeFairness } from "./fairness-run.ts";
-import { configFor } from "./fixtures/rounds.ts";
+import {
+  appended,
+  RECORDED_NAMES as NAMES,
+  runRecorded as run,
+  signedAction as signed,
+} from "./fixtures/recorded-steps.ts";
 import { MESSAGES as M } from "./messages.ts";
-import type { RoundEvidence, SignedActionEvidence } from "./round-evidence.ts";
-import { checkSignedActions } from "./signed-actions-check.ts";
-import { parseEvidence } from "./verify-body.ts";
-import { verdictOf } from "./verify-round.ts";
-
-type Name = keyof typeof verifyBodies.v1;
-type Body = {
-  readonly commitment: {
-    readonly adminSigner: string;
-    readonly registryChainId: number;
-    readonly registryAddress: string;
-  };
-  readonly entropy: { readonly value: string };
-};
-
-const NAMES = Object.keys(verifyBodies.v1).toSorted() as Name[];
-const ZERO32 = `0x${"00".repeat(32)}`;
-const ZERO65 = `0x${"00".repeat(65)}`;
-
-/** Checks 3, 5, 7, and 10 over a recorded body, as the page runs them. */
-const run = async (
-  name: Name,
-  change: (evidence: RoundEvidence) => RoundEvidence = e => e,
-) => {
-  const body = verifyBodies.v1[name] as unknown as Body;
-  const evidence = change(parseEvidence(body) as RoundEvidence);
-  const config = configFor({
-    signer: body.commitment.adminSigner,
-    chainId: body.commitment.registryChainId,
-    verifyingContract: body.commitment.registryAddress,
-  } as Parameters<typeof configFor>[0]);
-  const signature = checkSignature(evidence, config);
-  const [commitments, outcome] = await recomputeFairness(
-    evidence,
-    body.entropy.value as Parameters<typeof recomputeFairness>[1],
-  );
-  const check10 = checkSignedActions(
-    evidence,
-    config,
-    signature.created,
-    true,
-    outcome.losers,
-  );
-  return {
-    evidence,
-    signature,
-    commitments,
-    outcome,
-    check10,
-    item8: check10.comparisons.find(c => c.name.startsWith(M["actions.item8"])),
-  };
-};
-
-/**
- * The body's actions with `extra` appended (a tamper: its signature is not
- * checked by item 8).
- */
-const appended =
-  (...extra: SignedActionEvidence[]) =>
-  (evidence: RoundEvidence): RoundEvidence => ({
-    ...evidence,
-    actions: [...evidence.actions, ...extra],
-  });
-
-const signed = (
-  sequence: number,
-  kind: SignedActionEvidence["kind"],
-  action: string,
-  path: readonly number[],
-): SignedActionEvidence => ({
-  sequence,
-  kind,
-  action,
-  path,
-  previous: ZERO32,
-  signature: ZERO65,
-});
 
 describe("check 10 over the recorded steps bodies", () => {
   it.each(NAMES)(
@@ -105,25 +27,6 @@ describe("check 10 over the recorded steps bodies", () => {
       expect(check10.status).toBe("matches");
       expect(item8?.matches).toBe(true);
       expect(check10.actions?.unchecked).toEqual([M["actions.completeness"]]);
-    },
-  );
-
-  it.each(NAMES)(
-    "%s: the verdict is payout-not-recomputed (#290), never a match",
-    async name => {
-      const { evidence, signature, commitments, outcome, check10 } =
-        await run(name);
-      expect(
-        verdictOf(evidence, [
-          { id: 1, title: "stand-in", status: "matches", comparisons: [] },
-          { id: 2, title: "stand-in", status: "matches", comparisons: [] },
-          signature.result,
-          { id: 6, title: "stand-in", status: "matches", comparisons: [] },
-          commitments,
-          outcome,
-          check10,
-        ]),
-      ).toEqual({ kind: "not-recomputable", reason: "payout-not-recomputed" });
     },
   );
 

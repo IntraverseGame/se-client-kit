@@ -327,7 +327,7 @@ Several agents and people work in one clone at once. Rules:
   the human on 2026-10-18 and raised on 2026-11-13 for RFC-005
   (`WRAPPER_BUDGET`), plus two of the verify page's
   under `verify/` (`verify output`, `verify page, gzip`; `VERIFY_BUDGET`,
-  limits 188416 and 61440, raised 2026-11-20 for the Solana read about 25% over 150909 and 48928, first set 2026-10-20 at 150000 and 49152; V-16, D-3), counted apart from the
+  limits 196608 and 64512, raised to 192 KiB by the TPO on 2026-12-01 with the steps payout (#290), after checks 8, 10 and the book payout used the headroom (gzip 60 to 63 KiB, rounded to a whole KiB); before: 188416 and 61440 raised 2026-11-20 for the Solana read about 25% over 150909 and 48928, first set 2026-10-20 at 150000 and 49152; V-16, D-3), counted apart from the
   Wrapper's, and two of the signing page's under `signer/` (`signer output`,
   `signer page, gzip`; `SIGNER_BUDGET`, SP-14: limits 78848 and 29696 set
   from the first build's 62565 and 23469, approved by the human on
