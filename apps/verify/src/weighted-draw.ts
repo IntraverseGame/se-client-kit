@@ -1,7 +1,7 @@
 // WeightedDraw and the book Draw, the SuperEngine fairness kernel, kernelVersion
 // 1 (drawAlgorithmVersion 1; specs/verify-page.md, V-19 check 8), pinned by the
 // public vector sets `kernel/public/v1/weighted-draw` and
-// `kernel/public/v1/book-draw` (the draw half: the payout is not recomputed).
+// `kernel/public/v1/book-draw` (the draw and the payout of a base bet).
 
 import { keccak256 } from "@intraverse/se-client-signing";
 
@@ -104,4 +104,23 @@ export const bookDraw = (
   if (row === undefined)
     throw new RangeError("the drawn row is not in the table");
   return { ...drawn, multiplierMilli: row.multiplierMilli };
+};
+
+const MAX_UINT128 = (1n << 128n) - 1n;
+
+/**
+ * The book Payout of a base bet: `floor(baseBet x multiplierMilli / 1000)`,
+ * `bet-out-of-range` unless the base bet is in `1..2^128 - 1`, and
+ * `payout-too-large` when the payout is above `2^128 - 1`.
+ */
+export const bookPayout = (
+  baseBet: bigint,
+  multiplierMilli: bigint,
+): bigint => {
+  if (baseBet < 1n || baseBet > MAX_UINT128) {
+    throw new KernelError("bet-out-of-range");
+  }
+  const payout = (baseBet * multiplierMilli) / 1000n;
+  if (payout > MAX_UINT128) throw new KernelError("payout-too-large");
+  return payout;
 };

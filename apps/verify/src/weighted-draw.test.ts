@@ -1,7 +1,6 @@
 // VT-2 (specs/verify-page.md): WeightedDraw and the book Draw against the
 // fairness kernel's public vector sets `kernel/public/v1/weighted-draw` and
-// `kernel/public/v1/book-draw` (the draw half: the payout is not recomputed,
-// OQ-B2).
+// `kernel/public/v1/book-draw` (the draw and the payout of a base bet, #291).
 
 import { describe, expect, it } from "vitest";
 
@@ -15,7 +14,12 @@ import {
 import { bytesFromHex } from "./hex.ts";
 import { KernelError } from "./kernel-error.ts";
 import { kernelFor } from "./kernels.ts";
-import { type BookDraw, bookDraw, weightedDraw } from "./weighted-draw.ts";
+import {
+  type BookDraw,
+  bookDraw,
+  bookPayout,
+  weightedDraw,
+} from "./weighted-draw.ts";
 
 const seedOf = (vector: KernelVector): Uint8Array => {
   const bytes = bytesFromHex(field(vector.input, "seed", vector.id));
@@ -68,7 +72,11 @@ describe("kernel/public/v1/weighted-draw", () => {
   );
 });
 
-describe("kernel/public/v1/book-draw (the draw half)", () => {
+/** The set's `bet`, the kernel's base bet. */
+const betOf = (vector: KernelVector): bigint =>
+  BigInt(field(vector.input, "bet", vector.id));
+
+describe("kernel/public/v1/book-draw", () => {
   it("has the vendored set's 38 vectors, 11 of them errors", () => {
     expect(bookSet).toHaveLength(38);
     expect(bookSet.filter(v => v.error !== undefined)).toHaveLength(11);
@@ -88,9 +96,17 @@ describe("kernel/public/v1/book-draw (the draw half)", () => {
     },
   );
 
+  it.each(bookSet.filter(v => v.error === undefined).map(v => [v.id, v]))(
+    "%s: the payout of the drawn row's multiplier",
+    (_, vector) => {
+      expect(bookPayout(betOf(vector), call(vector).multiplierMilli)).toBe(
+        BigInt(field(vector.expected, "payout", vector.id)),
+      );
+    },
+  );
+
   // The payout's errors (`bet-out-of-range`, `payout-too-large`) are not the
-  // draw's: the page does not recompute a book payout, so those vectors are
-  // replayed for their draw, which succeeds.
+  // draw's: their draw succeeds and the payout is refused with the error.
   const PAYOUT_ERRORS = new Set(["bet-out-of-range", "payout-too-large"]);
   const drawErrors = bookSet.filter(
     v => v.error !== undefined && !PAYOUT_ERRORS.has(v.error),
@@ -111,9 +127,11 @@ describe("kernel/public/v1/book-draw (the draw half)", () => {
   );
 
   it.each(payoutErrors.map(v => [v.id, v]))(
-    "%s: its draw, which the payout's error does not touch, succeeds",
+    "%s: its draw succeeds and its payout is refused with the vector's error",
     (_, vector) => {
-      expect(errorOf(() => call(vector))).toBeUndefined();
+      expect(
+        errorOf(() => bookPayout(betOf(vector), call(vector).multiplierMilli)),
+      ).toBe(vector.error);
     },
   );
 });
@@ -126,6 +144,9 @@ describe("kernel version 1", () => {
     const { rows } = bookTableOf(vector);
     expect(kernelFor(1)?.bookDraw(seedOf(vector), rows)).toEqual(
       bookDraw(1n, seedOf(vector), rows),
+    );
+    expect(kernelFor(1)?.bookPayout(1999n, 1999n)).toBe(
+      bookPayout(1999n, 1999n),
     );
   });
 });

@@ -7,8 +7,10 @@
 // checked when the body carries no table (more than 250,000 rows come with
 // their commitments only). The API's recorded row and its own redraw
 // (`recomputed.draw`) are compared with each other only, never trusted.
-// Nothing here establishes a book round's payout or its won or lost label
-// (#291): an ended one is V-8's book reason (V-20).
+// Check 8 also compares the round's payout and its won or lost label with what
+// the redrawn row gives (#291), so an ended `won` or `lost` round reaches
+// `matches` when all of its checks ran and matched; it is V-8's book reason
+// while any check is not checked (V-20).
 
 import { checkBlock } from "./block-check.ts";
 import {
@@ -142,9 +144,10 @@ const recomputeBook = async (
 /**
  * The verdict of a book round (V-20): a failed check first (V-7); then voided
  * or refused, an unknown kernel version, and a round that has not ended, as for
- * a config round (V-8); then `canceled` matches (V-6), and an ended `won` or
- * `lost` round is V-8's book reason: its payout and its won or lost label are
- * not recomputed (#291), whatever check 8 recomputed.
+ * a config round (V-8); then `canceled` matches, qualified as unsigned (V-6a),
+ * and an ended `won` or `lost` round matches when no check is "not checked"
+ * (check 8 compared its payout and label), and is V-8's book reason otherwise
+ * (#291).
  */
 export const bookVerdictOf = (
   evidence: RoundEvidence,
@@ -162,9 +165,12 @@ export const bookVerdictOf = (
     return { kind: "not-recomputable", reason: "not-ended" };
   }
   // A book round has no signed action to authenticate its cancel (V-6a).
-  return evidence.status === "canceled"
-    ? { kind: "matches", unsigned: "cancel" }
-    : { kind: "not-recomputable", reason: "book-payout" };
+  if (evidence.status === "canceled") {
+    return { kind: "matches", unsigned: "cancel" };
+  }
+  return checks.find(c => c.id === 8)?.status === "not-checked"
+    ? { kind: "not-recomputable", reason: "book-payout" }
+    : { kind: "matches" };
 };
 
 /**

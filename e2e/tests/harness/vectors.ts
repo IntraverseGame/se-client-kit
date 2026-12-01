@@ -19,6 +19,7 @@
 
 import {
   entropyVectors,
+  kernelVectors,
   snapshotVectors,
 } from "@intraverse/se-client-contracts/testing";
 
@@ -190,4 +191,13 @@ export const signedActionTestKey = (
     privateKey: textOf(key, "privateKey", name),
     address: textOf(key, "address", name),
   };
+};
+
+/** A kernel vector of a public set (`kernel/public/v1/<set>`), as vendored. */
+export const kernelVector = (set: string, name: string): unknown => {
+  const found = (
+    kernelVectors.v1[set] as { vectors: { vector: string }[] }
+  ).vectors.find(v => v.vector === `kernel/public/v1/${set}/${name}`);
+  if (found === undefined) throw new Error(`no kernel vector ${set}/${name}`);
+  return found;
 };

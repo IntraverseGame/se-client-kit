@@ -2,11 +2,14 @@
 // page in a browser, against the e2e fake of the verify API serving the canned
 // book rounds (verify-book-rounds.ts, from the vendored `valid/book-lifecycle-won`
 // and `-lost` vectors) and the fake RPC endpoints giving block N the vector's
-// `blockValue`. An ended book round reaches V-8's book reason, never V-10: the
-// page recomputes the round secret's commitment, block N, and the seed, says
-// checks 2 to 4 do not apply and check 8 is not checked, and shows the result
-// and the payout as the verify API reports them. A tampered copy names the
-// check it fails (5, 6, 7, or 8). The book reason passes the axe scan (VT-7).
+// `blockValue`. An ended book round without a table reaches V-8's book reason,
+// never V-10: the page recomputes the round secret's commitment, block N, and
+// the seed, says checks 2 to 4 do not apply and check 8 is not checked, and
+// shows the result and the payout as the verify API reports them. With a table
+// (`bookRoundWithTable`) check 8 recomputes the row, the label, and the payout
+// and the round reaches V-6 (#291); a payout one base unit off, or the label won
+// at multiplier 0, names check 8. A tampered copy names the check it fails (5,
+// 6, 7, or 8). The book reason passes the axe scan (VT-7).
 
 import type { Page } from "@playwright/test";
 
@@ -16,6 +19,7 @@ import {
   BOOK_ROUND_ID,
   bookEnding,
   bookRound,
+  bookRoundWithTable,
   tamperedBookRound,
   type TamperedBookCheck,
 } from "./harness/verify-book-rounds.ts";
@@ -28,6 +32,7 @@ import {
 
 const TEXT = {
   bookDraw: "This round's payout and result were not recomputed",
+  matches: "This round matches its evidence",
   mismatch: "This round does not match its evidence",
   apiError: "The verification service could not answer",
   asReported: "as the verify API reports it",
@@ -129,6 +134,57 @@ test.describe("the verify page, book rounds (VT-5, #156)", () => {
         );
       });
     }
+  }
+});
+
+test.describe("a book round with its table (#291)", () => {
+  test("lost at multiplier 0: check 8 recomputes the row, the payout, and the label, and V-6 shows them", async ({
+    page,
+    fakeVerifyApi,
+    verifyPage,
+  }) => {
+    fakeVerifyApi.answerEvery(BOOK_ROUND_ID, {
+      kind: "round",
+      body: bookRoundWithTable(),
+    });
+    await verifyPage.open(page, BOOK_ROUND_ID);
+    await expect(heading(page, TEXT.matches)).toBeVisible();
+    await Promise.all(
+      ([1, 5, 6, 7, 8] as const).map(id =>
+        expect(checkHeading(page, CHECK[id])).toContainText("matches"),
+      ),
+    );
+    await expect(page.getByText("Result", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Payout (the game's full payout, not the credit)"),
+    ).toBeVisible();
+    await expect(page.getByText(`Result (${TEXT.asReported})`)).toHaveCount(0);
+  });
+
+  const TAMPERS: readonly [string, (body: Record<string, unknown>) => void][] =
+    [
+      [
+        "a payout one base unit off",
+        b => void (b["payout"] = { ...(b["payout"] as object), amount: "1" }),
+      ],
+      ["the label won at multiplier 0", b => void (b["status"] = "won")],
+    ];
+  for (const [name, change] of TAMPERS) {
+    test(`${name} names check 8`, async ({
+      page,
+      fakeVerifyApi,
+      verifyPage,
+    }) => {
+      fakeVerifyApi.answerEvery(BOOK_ROUND_ID, {
+        kind: "round",
+        body: bookRoundWithTable(change),
+      });
+      await verifyPage.open(page, BOOK_ROUND_ID);
+      await expect(heading(page, TEXT.mismatch)).toBeVisible();
+      await expect(checkHeading(page, CHECK[8])).toContainText(
+        "does not match",
+      );
+    });
   }
 });
 

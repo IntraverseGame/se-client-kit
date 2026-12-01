@@ -1,6 +1,6 @@
 ---
 description: How tests are organized and how to add one. Read before writing or changing tests.
-last-verified: 2026-11-30 (test layers, harness, and CI jobs reviewed against the code)
+last-verified: 2026-11-30 (the verify page's book payout and won or lost label in check 8, #291, OQ-B12: unit tests over the 38 vendored `book-draw` vectors and page-written bodies; test layers, harness, and CI jobs reviewed against the code)
 ---
 
 # Testing (agent context)
@@ -44,8 +44,8 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   `recomputeFairness`, with `seed/reference` and `round-secret-hash/reference`
   as reveals, the other two seeds through `compareLosers`), and holds a
   page-written Cash or Crash `[3, 3, 4]` glue round that reaches V-8's
-  `payout-not-recomputed`, never "matches" (#290). `weighted-draw` and `book-draw` (its draw half; the three vectors whose
-  error is the payout's are replayed for their draw) are replayed by
+  `payout-not-recomputed`, never "matches" (#290). `weighted-draw` and `book-draw` (its draw, and the payout of every vector that has one; the three vectors whose
+  error is the payout's are replayed for their draw and for the payout's refusal) are replayed by
   `weighted-draw.test.ts`, `book-table-commitment` by `table-commitment.test.ts`,
   and `steps-payout` (vendored, not replayed: #290) by `steps-payout-vectors.test.ts`
   (its shape only); the five recorded verify bodies by
@@ -53,7 +53,9 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   included; their `randomness_target` and `onchain_record` checks cannot be
   reproduced against a cluster); and check 8 end to end by `book-draw-check.test.ts` over page-written glue
   fixtures (a vendored draw with the page's commitments, vendored commitments
-  with the page's draw: each half is pinned by the vectors). `book-table.test.ts`
+  with the page's draw: each half is pinned by the vectors; `settleTo` sets the
+  body's label and payout from the drawn multiplier, and `fixtureC` takes rows
+  for the payout and label tamper cases, #291). `book-table.test.ts`
   validates `book.table`. The kit has no rule that a vendored set must be replayed: the catalog
   imports every set, and `tools/contracts-lock.test.ts`'s `KERNEL_SETS` checks
   each is locked under its set id. The e2e recorded rounds have a `payout` tamper (check
@@ -629,7 +631,8 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   vector's `blockValue` (`harness/verify-round-sets.ts` resolves each
   `verifyRounds` value's pins and block). The rows are
   `verify-page-book.spec.ts` (V-8's book reason, a tampered copy per check,
-  axe) and `fake-verify-book-rounds.spec.ts`;
+  `bookRoundWithTable`: the lost ending over the vendored one-row table reaches
+  V-6 and its payout or label tampered names check 8, axe) and `fake-verify-book-rounds.spec.ts`;
   `verify-page-earlier-pins.spec.ts` is VT-12's browser rows, serving its own
   document over the fixture's; `harness/json-paths.ts`'s
   `changedPaths` holds a tampered copy to one changed field. In the unit

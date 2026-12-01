@@ -1,6 +1,7 @@
 // Check 8 of a book round, the draw (specs/verify-page.md, V-19): the table's
-// commitment and the drawn row recomputed from `book.table` and `reveal.seed`
-// (`book-fairness.ts`), or not checked, with its reason. The API's own two rows
+// commitment, the drawn row, and what that row settles (the won or lost label
+// and the payout) recomputed from `book.table`, `reveal.seed`, `bet` and
+// `book.cost` (`book-fairness.ts`), or not checked, with its reason. The API's own two rows
 // (`book.drawn` and `recomputed.draw`) are compared with each other only,
 // never trusted and never the page's result.
 
@@ -15,8 +16,10 @@ import {
 import type { Comparison } from "./fairness-checks.ts";
 import type { Hash32 } from "./hex.ts";
 import type {
+  BetEvidence,
   BookEvidence,
   DrawnRowEvidence,
+  PayoutEvidence,
   RoundEvidence,
 } from "./round-evidence.ts";
 import { ENDED, fromKernel, isKnownKernel } from "./round-report.ts";
@@ -28,6 +31,10 @@ export const DRAW_NOT_CHECKED =
 export const CANNOT_RECOMPUTE = "It cannot be recomputed for this round.";
 
 const DRAW_DIFFERS = "The verify API's recorded row and its own redraw differ.";
+
+/** The payout is the game's full payout, so it can exceed the Snapshot's credit. */
+const PAYOUT_IS_FULL =
+  "The payout compared is the game's full payout, never the credit (the winnings only): the verify read knows nothing of a free-bet grant.";
 
 const DRAW_AGREES =
   "The verify API's recorded and redrawn rows agree (not recomputed by this page).";
@@ -117,9 +124,12 @@ export const checkDraw = async (
     presence("book.merkleRoot", book.merkleRoot),
     presence("book.entryCount", book.entryCount?.toString()),
     presence("book.totalWeight", book.totalWeight?.toString()),
+    presence("book.cost", book.cost),
+    presence("bet", evidence.bet?.value.toString()),
+    presence("payout", evidence.payout?.formatted),
   ]);
   if (absent !== undefined) return absent;
-  const result = fromKernel(
+  const kernelResult = fromKernel(
     8,
     await checkBookDraw(
       evidence.kernelVersion,
@@ -130,10 +140,20 @@ export const checkDraw = async (
         merkleRoot: book.merkleRoot as string,
         entryCount: book.entryCount as bigint,
         totalWeight: book.totalWeight as bigint,
+        settlement: {
+          bet: evidence.bet as BetEvidence,
+          cost: book.cost as string,
+          payout: (evidence.payout as PayoutEvidence).formatted,
+          status: evidence.status,
+        },
       },
       signal,
     ),
   );
+  const result = {
+    ...kernelResult,
+    note: [kernelResult.note, PAYOUT_IS_FULL].filter(Boolean).join(" "),
+  };
   if (apiDiffers) {
     return {
       ...result,

@@ -32,6 +32,8 @@ describe.each([
       "merkleRoot",
       "entryCount",
       "totalWeight",
+      "status",
+      "payout",
     ]);
     expect(check.comparisons.every(c => c.labels === undefined)).toBe(true);
   });
@@ -149,7 +151,7 @@ describe.each([
   it("the API's agreeing redraw is a note and adds no comparison", async () => {
     const check = checkOf(await run(await make()), 8);
     expect(check.note).toContain("recorded and redrawn rows agree");
-    expect(check.comparisons).toHaveLength(5);
+    expect(check.comparisons).toHaveLength(7);
   });
 
   it("ignores recomputed.draw when it is absent", async () => {
@@ -157,7 +159,7 @@ describe.each([
     Reflect.deleteProperty(asRecord(body["recomputed"]), "draw");
     const check = checkOf(await run(body), 8);
     expect(check.status).toBe("matches");
-    expect(check.note).toBeUndefined();
+    expect(check.note).not.toContain("recorded and redrawn rows agree");
   });
 
   it("a round of an unknown kernel version is not recomputed", async () => {
@@ -184,11 +186,18 @@ describe.each([
 });
 
 describe("a round whose check 8 recomputes to a match (fixture C)", () => {
-  it('passes checks 5 to 8 and still ends at V-8\'s book reason, never "matches"', async () => {
+  it("passes checks 5 to 8 and reaches V-6 with its payout and label compared", async () => {
     const report = await run(await fixtureC());
     expect(
       [5, 6, 7, 8].map(id => checkOf(report, id as 5 | 6 | 7 | 8).status),
     ).toEqual(["matches", "matches", "matches", "matches"]);
+    expect(report.verdict).toEqual({ kind: "matches" });
+  });
+
+  it("without the table, check 8 is not checked and the round stays at V-8's book reason", async () => {
+    const body = await fixtureC();
+    Reflect.deleteProperty(book(body), "table");
+    const report = await run(body);
     expect(report.verdict).toEqual({
       kind: "not-recomputable",
       reason: "book-payout",
@@ -225,6 +234,7 @@ describe("check 8 is paced and abortable", () => {
           mode: "m",
           packageHash: "p",
           seed: `0x${"ab".repeat(32)}`,
+          cost: "1",
           drawn: { index: 0n, multiplierMilli: "10" },
           merkleRoot: `0x${"00".repeat(32)}`,
           entryCount: BigInt(BLOCK + 1),
