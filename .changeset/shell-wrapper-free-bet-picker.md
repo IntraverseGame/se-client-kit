@@ -4,11 +4,13 @@
 ---
 
 The shell gives `PlaySession.grants()`: the player's usable free-bet grants, the
-first page of the Play API's `listGrants`, validated strictly (the document's
+Play API's `listGrants` (every page, see the paging entry of the same release),
+validated strictly (the document's
 fields exactly; a grant that is not valid refuses the whole list) and returned
 as `FreeBetGrant[]` in the server's order, with the stake as strings (its
 display-only `normalized` is dropped). A read that fails, an invalid answer, and
-a session that ended or changed give `[]`; it never throws.
+a session that ended or changed give `[]`; anything else rejects, and the
+Wrapper treats a rejection as no grants.
 
 The Wrapper offers a free bet: a "Free bet" switch in the control bar, beside
 the bet, appears only while the player has a usable grant. On, the bet is fixed

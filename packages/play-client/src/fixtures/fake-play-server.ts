@@ -86,10 +86,11 @@ export type FakePlayServer = {
 
 const OPERATIONS = Object.keys(PLAY_ROUTES) as PlayOperationId[];
 
+// The route is the URL below its query string.
 const routeOf = (url: string, method: string): PlayOperationId | undefined =>
   OPERATIONS.find(
     id =>
-      `${BASE_URL}${PLAY_ROUTES[id].path}` === url &&
+      `${BASE_URL}${PLAY_ROUTES[id].path}` === url.split("?")[0] &&
       PLAY_ROUTES[id].method === method,
   );
 

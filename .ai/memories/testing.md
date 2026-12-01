@@ -969,7 +969,16 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   Every Wrapper session now reads the grants after its redeem and before its
   first Snapshot read, and once after each round ends: a spec that lists the
   fake's calls in order (`t36`'s `OPENING_CALLS`) includes `listGrants`, and one
-  that asserts "only reads after the last move" (t12, t15) allows it.
+  that asserts "only reads after the last move" (t12, t15) allows it. The fake
+  pages a `grants` answer as the document says (`fake-play-grant-pages.ts`:
+  `pageSize` 1 to 100, default 50, an opaque `pageToken`, else 400; its token
+  holds `+`, `/`, `&`, and `=` so an unencoded one fails), and `served` records
+  each request's `query`. An `answer` serves one request, so a list longer than
+  a page needs `answerEvery`; a failed later page is `answer(grants, own-problem)`
+  (`t55-free-bet-pages.spec.ts`, with `manyGrants(n)` from `free-bet-grants.ts`).
+  The shell's paging runs on `fixtures/fake-play.ts` (`grant-paging.test.ts`:
+  the bound, a later page's failure, a repeated id); its recorded request has the
+  `query`.
 
 ## Rules of thumb
 

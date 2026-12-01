@@ -80,9 +80,11 @@ if (opening.kind === "open") {
   // and one while the held round is not over `round-exists`; nothing is sent.
   render(await opening.session.start(bet));
   // A free bet: `grants()` reads the player's usable grants (the Play API's
-  // `GET /play/v1/grants`, validated; `[]` when the read fails). Start with a
-  // grant's `stake` as the bet and its `grantId` as the second argument: the
-  // start sends `grantId`; without it the round is paid from the balance.
+  // `GET /play/v1/grants`, up to ten pages of 100, validated; `[]` when the
+  // first page fails or the session ended, the pages already read when a later
+  // page fails). Start with a grant's `stake` as the bet and its `grantId` as the second
+  // argument: the start sends `grantId`; without it the round is paid from the
+  // balance.
   const [grant] = await opening.session.grants();
   // if (grant) render(await opening.session.start(grant.stake, grant.grantId));
 }
@@ -266,10 +268,13 @@ else showGenericError(); // rejected: not rendered
     `redeem-failed`, `other-tab`, `unsupported`, or `key-generation` (the action
     key, drawn at the open, could not be drawn). A `PlaySession` is what a UI
     plays through: `read`, `checkAgain`, `start`, `grants` (the usable free-bet
-    grants as `FreeBetGrant[]`, the first page, validated; none, never an error,
-    when the read fails or the session ended), `cashOut`, `round`, `gameOrigin`,
-    `mountGame`, `autoplay`, `stopAutoplay`, `autoplayState`, `onAutoplay`, the
-    wallet delegation's `delegation`, `delegationOffer`, `beginDelegation`,
+    grants as `FreeBetGrant[]`, validated, page after page by `nextPageToken`,
+    at most 10 pages of 100; none when the first page fails or the session
+    ended; a later page that fails while the session stands keeps the pages
+    already read; a failure that is not the Play API's rejects, and the Wrapper
+    treats a rejection as none), `cashOut`, `round`, `gameOrigin`, `mountGame`,
+    `autoplay`, `stopAutoplay`, `autoplayState`, `onAutoplay`, the wallet
+    delegation's `delegation`, `delegationOffer`, `beginDelegation`,
     `receiveDelegation`, `dropDelegation`, and `onDelegation`, `onChange`,
     `onEnd`, `ended`, and `end`.
     - `autoplay({ count, bet, minIntervalMs })` begins a run of book rounds:
@@ -326,17 +331,18 @@ else showGenericError(); // rejected: not rendered
     - `isRoundOver` tells whether a Snapshot's round is over.
       `PlaySessionOptions`, `SessionParts`, `GameMount`, `GameMountOptions`, and
       `Bet` type the rest.
-  - `createSnapshotReader({ transport, authorization })` gives the UI read-only
-    Snapshot reads: `read()` calls the Play API's `getSnapshot` and resolves
-    with `snapshot` (it passed the Snapshot validator), `problem` (a typed Play
-    API error that passed validation), `rejected` (anything that did not), or
-    `network` (no response); `latest()` is the last validated Snapshot.
-    `SnapshotRead`, `SnapshotReader`, and `SnapshotReaderOptions` type it, and
-    `ValidSnapshot` and `ValidPlayProblem` are re-exported from
-    `@intraverse/se-client-snapshot`. It returns data only: no key, no token, no
-    signing capability. Only the shell or the Wrapper's composition root, which
-    owns the session, builds one; the UI receives the reader object, never its
-    options.
+  - `createSnapshotReader({ transport, authorization, stop? })` gives the UI
+    read-only Snapshot reads: `read()` calls the Play API's `getSnapshot` and
+    resolves with `snapshot` (it passed the Snapshot validator), `problem` (a
+    typed Play API error that passed validation), `rejected` (anything that did
+    not), or `network` (no response); `latest()` is the last validated Snapshot;
+    `grants()` reads the free-bet grants page by page, and a `stop` that answers
+    `true` before a page ends it with `[]`. `SnapshotRead`, `SnapshotReader`,
+    and `SnapshotReaderOptions` type it, and `ValidSnapshot` and
+    `ValidPlayProblem` are re-exported from `@intraverse/se-client-snapshot`. It
+    returns data only: no key, no token, no signing capability. Only the shell
+    or the Wrapper's composition root, which owns the session, builds one; the
+    UI receives the reader object, never its options.
   - `ShellError` is the error the package throws, with a stable `code`
     (`ShellErrorCode`) and a fixed message per code that never carries an input
     value.

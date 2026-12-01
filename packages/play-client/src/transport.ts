@@ -18,6 +18,7 @@ import {
   checkBaseUrl,
   parseJson,
   platformAbortController,
+  queryString,
 } from "./request-rules.ts";
 import {
   DEFAULT_RETRY_CONFIG,
@@ -58,6 +59,11 @@ type PlayRequestBase = {
   readonly method: HttpMethod;
   /** A path below the base, `/...`, with no query string or fragment. */
   readonly path: string;
+  /**
+   * The query string's parameters, apart from the path so that no error carries
+   * them: each key and value is percent-encoded. The same on every repeat.
+   */
+  readonly query?: Readonly<Record<string, string>>;
   /** Sent as JSON. The same value is sent on every repeat. */
   readonly body?: unknown;
   readonly authorization?: Authorization;
@@ -141,6 +147,7 @@ export const createTransport = (options: TransportOptions): Transport => {
 
   const exchange = async (
     request: PlayRequest,
+    url: string,
     init: RequestInitLike,
     controller: AbortControllerLike | undefined,
   ): Promise<{ readonly response: ResponseLike; readonly text: string }> => {
@@ -159,7 +166,7 @@ export const createTransport = (options: TransportOptions): Transport => {
     const call = (async () => {
       let response: ResponseLike;
       try {
-        response = await options.fetch(`${baseUrl}${request.path}`, init);
+        response = await options.fetch(url, init);
       } catch {
         throw new NetworkError(request, "network");
       }
@@ -184,6 +191,7 @@ export const createTransport = (options: TransportOptions): Transport => {
 
   const attempt = async (
     request: PlayRequest,
+    url: string,
     body: string | undefined,
   ): Promise<PlayResponse> => {
     const headers: Record<string, string> = {
@@ -206,7 +214,7 @@ export const createTransport = (options: TransportOptions): Transport => {
       ...(body === undefined ? {} : { body }),
       ...(controller === undefined ? {} : { signal: controller.signal }),
     };
-    const { response, text } = await exchange(request, init, controller);
+    const { response, text } = await exchange(request, url, init, controller);
     const receivedAtMs = clock.now();
     const parsed = parseJson(text);
     const { status } = response;
@@ -238,6 +246,7 @@ export const createTransport = (options: TransportOptions): Transport => {
   const send = async (request: PlayRequest): Promise<PlayResponse> => {
     assertPath(request.path);
     assertDeadline(request);
+    const url = `${baseUrl}${request.path}${queryString(request.query)}`;
     const body =
       request.body === undefined ? undefined : JSON.stringify(request.body);
     for (let attemptNumber = 1; ; attemptNumber += 1) {
@@ -246,7 +255,7 @@ export const createTransport = (options: TransportOptions): Transport => {
       }
       try {
         // oxlint-disable-next-line no-await-in-loop -- a retry must follow the failed attempt, never run beside it
-        return await attempt(request, body);
+        return await attempt(request, url, body);
       } catch (error) {
         if (
           !isPlayClientError(error) ||

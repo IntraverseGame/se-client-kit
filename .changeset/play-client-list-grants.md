@@ -3,7 +3,7 @@
 ---
 
 `listGrants(transport, options)` reads the free-bet grants the session's player
-can use (`GET /play/v1/grants`): the first page, a read repeated on a lost
+can use (`GET /play/v1/grants`): one page, a read repeated on a lost
 response or a retryable problem, answered as `unknown` for the caller to
-validate. The transport takes no query, so the server's default page size
-applies.
+validate. Its `pageSize` and `pageToken` options are in the paging entry of
+the same release.

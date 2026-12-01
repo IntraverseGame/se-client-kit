@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { json } from "./fixtures/fake-play-api.ts";
-import { authorized, createHarness, type Harness } from "./fixtures/harness.ts";
+import {
+  authorized,
+  createHarness,
+  shownForms,
+  type Harness,
+} from "./fixtures/harness.ts";
 import {
   BASE_URL,
   FIXTURE_TOKEN,
@@ -9,7 +14,9 @@ import {
   START_MS,
   longToken,
 } from "./fixtures/session.ts";
+import { NetworkError } from "./network-error.ts";
 import { ProtocolError } from "./protocol-error.ts";
+import { DEFAULT_RETRY_CONFIG } from "./retry.ts";
 import { parseDeadline, refreshAtMs } from "./token-schedule.ts";
 
 let h: Harness;
@@ -83,6 +90,74 @@ describe("request options (W-3)", () => {
   ])("refuses the path %s and sends nothing", async path => {
     await expect(
       h.transport.send({ method: "GET", path, retry: "idempotent" }),
+    ).rejects.toThrow(TypeError);
+    expect(h.api.requests).toHaveLength(0);
+  });
+
+  it("sends no query for no parameter, and percent-encodes each key and value after the path", async () => {
+    h.api.reply(json(200, {}), json(200, {}), json(200, {}));
+    await h.transport.send({
+      method: "GET",
+      path: "/grants",
+      query: {},
+      retry: "idempotent",
+    });
+    await h.transport.send({
+      method: "GET",
+      path: "/grants",
+      query: { pageSize: "100", "a b": "x&y=z+/#é ?%" },
+      retry: "idempotent",
+    });
+    expect(h.request(0).url).toBe(`${BASE_URL}/grants`);
+    expect(h.request(1).url).toBe(
+      `${BASE_URL}/grants?pageSize=100&a%20b=x%26y%3Dz%2B%2F%23%C3%A9%20%3F%25`,
+    );
+  });
+
+  it("keeps the query out of an error and sends it again unchanged on a repeat", async () => {
+    h.api.reply({ kind: "network-failure" });
+    const { error } = await h.settle(
+      h.transport.send({
+        method: "GET",
+        path: "/grants",
+        query: { pageToken: "opaque-page-token" },
+        retry: "never",
+      }),
+    );
+    expect(error).toBeInstanceOf(NetworkError);
+    for (const shown of shownForms(error)) {
+      expect(shown).not.toContain("opaque-page-token");
+    }
+    expect(h.request(0).url).toBe(
+      `${BASE_URL}/grants?pageToken=opaque-page-token`,
+    );
+  });
+
+  it("repeats a read with the same query", async () => {
+    h.api.reply({ kind: "network-failure" }, json(200, {}));
+    await h.settle(
+      h.transport.send({
+        method: "GET",
+        path: "/grants",
+        query: { pageToken: "t" },
+        retry: "idempotent",
+      }),
+      DEFAULT_RETRY_CONFIG.initialDelayMs,
+    );
+    expect(h.api.requests.map(request => request.url)).toEqual([
+      `${BASE_URL}/grants?pageToken=t`,
+      `${BASE_URL}/grants?pageToken=t`,
+    ]);
+  });
+
+  it("refuses a query value that cannot be encoded, and sends nothing", async () => {
+    await expect(
+      h.transport.send({
+        method: "GET",
+        path: "/grants",
+        query: { pageToken: "\uD800" },
+        retry: "idempotent",
+      }),
     ).rejects.toThrow(TypeError);
     expect(h.api.requests).toHaveLength(0);
   });

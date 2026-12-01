@@ -4,12 +4,12 @@
 
 import type { ErrorCode } from "@intraverse/se-client-contracts";
 
+import { listGrants } from "../operations-grants.ts";
 import {
   cancelRound,
   cashOutRound,
   continueRound,
   getSnapshot,
-  listGrants,
   redeemLaunchCode,
   refreshPlayToken,
   startRound,

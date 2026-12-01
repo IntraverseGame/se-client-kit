@@ -32,11 +32,19 @@ brackets):
   surfaces as a `NetworkError` (`network`), which is how the platform `fetch`
   reports it; a 3xx response that a `fetch` hands back anyway is a
   `ProtocolError`. A path is absolute below the configured base, and a path with
-  a query string or a fragment is refused: no query string or fragment is sent,
-  and a secret is never placed in a path, because error messages carry the path.
-  A path must also be written as the URL parser writes it: a backslash, a `.` or
-  `..` segment (literal or percent-encoded, such as `%2e%2e`), and a
-  percent-encoded `/` or `\` (`%2f`, `%5c`) are refused before anything is sent.
+  a query string or a fragment is refused: no fragment is sent, and a secret is
+  never placed in a path, because error messages carry the path. A request that
+  needs a query carries it apart from the path, as `query`, a record of text
+  values (`listGrants`' `pageSize` and `pageToken`, the only user,
+  [OQ-10](../wrapper.md#decided-questions)): the transport writes each key and
+  value percent-encoded (`encodeURIComponent`) after the path, in the record's
+  order, and nothing when the record is empty or absent. The query is not part
+  of the path an error carries, so it never reaches a message or the JSON form
+  of an error, and it is the same on every repeat. Nothing secret goes in a
+  query: the play token is only ever the `Authorization` header. A path must
+  also be written as the URL parser writes it: a backslash, a `.` or `..`
+  segment (literal or percent-encoded, such as `%2e%2e`), and a percent-encoded
+  `/` or `\` (`%2f`, `%5c`) are refused before anything is sent.
 - **Timeout and cancel.** Every attempt, the body read included, times out
   (default 15 s, W-43) and is aborted through the platform `AbortController`
   when there is one. A request may carry the caller's abort signal: aborting it
@@ -125,16 +133,20 @@ one shape (a move at the cash-out route), and a type test keeps it so.
 | `cashOutRound`     | `POST /rounds:cashOut`   | `idempotent` | play token | the round's Snapshot, `unknown`                                                                                                 |
 | `cancelRound`      | `POST /rounds:cancel`    | `never`      | play token | the round's Snapshot, `unknown`                                                                                                 |
 | `getSnapshot`      | `GET /snapshot`          | `idempotent` | play token | the session's Snapshot, `unknown`                                                                                               |
-| `listGrants`       | `GET /grants`            | `idempotent` | play token | the free-bet grants' first page, `unknown`                                                                                      |
+| `listGrants`       | `GET /grants`            | `idempotent` | play token | one page of the free-bet grants, `unknown`                                                                                      |
 
 `PLAY_ROUTES` lists every operation of the document, including `listGrants`
-(`GET /grants`, the free-bet grants). `listGrants(transport, options)` sends no
-query (the transport takes none, so the server's default page size and its first
-page) and answers the body as `unknown`: the `shell`'s validator types it
-(W-74), as the `snapshot` package's does a Snapshot. The shell's `start` takes a
-`grantId` from its caller and sends it as the document's optional `grantId` (a
-free bet, #280); the caller gets the id and its stake from the shell's `grants`
-use case.
+(`GET /grants`, the free-bet grants). `listGrants(transport, options)` reads one
+page and answers the body as `unknown`: the `shell`'s validator types it (W-74),
+as the `snapshot` package's does a Snapshot. Its options are the authorized
+call's plus the document's two optional query parameters: `pageSize` (an
+integer, 1 to 100; the server's default, 50, when absent) and `pageToken` (the
+previous page's `nextPageToken`, opaque, 1 to 512 characters). Neither is
+checked here: the server answers `INVALID_ARGUMENT` for a value it refuses. The
+paging itself (following `nextPageToken`, its bound) is the shell's, not this
+layer's. The shell's `start` takes a `grantId` from its caller and sends it as
+the document's optional `grantId` (a free bet, #280); the caller gets the id and
+its stake from the shell's `grants` use case.
 
 - **Answers.** Each resolves with `{ body, receivedAtMs, clockOffsetMs }` (the
   last two for the token schedule, W-6). A Snapshot answer is the parsed body,

@@ -75,6 +75,28 @@ export const assertPath = (path: string): void => {
   }
 };
 
+/**
+ * `?key=value&...` with every key and value percent-encoded, or `""` for no
+ * parameter. Throws a `TypeError` for text that cannot be encoded (a lone
+ * surrogate): nothing is sent.
+ */
+export const queryString = (
+  query: Readonly<Record<string, string>> | undefined,
+): string => {
+  const entries = Object.entries(query ?? {});
+  if (entries.length === 0) return "";
+  try {
+    return `?${entries
+      .map(
+        ([key, value]) =>
+          `${encodeURIComponent(key)}=${encodeURIComponent(value)}`,
+      )
+      .join("&")}`;
+  } catch {
+    throw new TypeError("a query parameter is not well-formed text");
+  }
+};
+
 /** A refresh names the old token's deadline (W-7). */
 export const assertDeadline = (request: {
   readonly retry: string;

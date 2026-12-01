@@ -163,6 +163,7 @@ export const createFakePlayApi = (options: FakePlayApiOptions): FakePlayApi => {
       operationId,
       method,
       url: `${url.origin}${url.pathname}`,
+      query: Object.fromEntries(url.searchParams),
       authorized: token !== undefined && valid.has(token),
       tokenIndex: issueIndex(issued, token),
       body,

@@ -100,9 +100,14 @@ type AnswerKind<Id extends PlayOperationId> =
   | (Id extends "listGrants"
       ? {
           /**
-           * 200 with these grants (W-74). The fake remembers their stakes: a
-           * start with one of their ids must carry that stake as its `bet`, and
-           * `staleGrant` makes one fail the start.
+           * 200 with these grants (W-74), as the page the request's `pageSize`
+           * and `pageToken` name (50 grants when it names no size, the rest
+           * behind an opaque `nextPageToken`; a value the document does not
+           * allow is 400). The answer is one request's: a list longer than a
+           * page needs `answerEvery`, which serves every page. The fake
+           * remembers their stakes: a start with one of their ids must carry
+           * that stake as its `bet`, and `staleGrant` makes one fail the
+           * start.
            */
           readonly kind: "grants";
           readonly grants: readonly PlayGrant[];

@@ -12,6 +12,8 @@ export type Served = {
   readonly operationId: PlayOperationId | undefined;
   readonly method: string;
   readonly url: string;
+  /** The query string's parameters, by name (none: `{}`). */
+  readonly query: Readonly<Record<string, string>>;
   readonly authorized: boolean;
   /**
    * Which of the fake's play tokens the call presented, by issue order (0 is

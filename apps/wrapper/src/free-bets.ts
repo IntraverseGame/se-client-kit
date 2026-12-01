@@ -24,7 +24,10 @@ export const markFreeBetStart = (problem: object): void => {
 export const isFreeBetStart = (problem: object): boolean =>
   freeBetStarts.has(problem);
 
-/** The shell's grants read: it never rejects, but a port that does is none. */
+/**
+ * The shell's grants read: it rejects only for a non-Play-API failure, and a
+ * port that rejects is none.
+ */
 export type GrantsPort = () => Promise<readonly ShownGrant[]>;
 
 export type FreeBets = {
