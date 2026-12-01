@@ -156,6 +156,29 @@ describe("compare", () => {
     ]);
   });
 
+  it("warns, never fails, on the published names the kit does not vendor", () => {
+    const names = [
+      "kernel/public/v1/book-seed",
+      "player-start/v1 vectors",
+      "player-start/v1 receipt vectors",
+      "verify/v1/steps-new",
+      "kernel/public/v1/new-set",
+      "se.snapshot/1 vectors/typed-data/new.json",
+    ];
+    const pinned = [
+      entry("a", "verify/v1 OpenAPI document", hex("1")),
+      entry("b", "kernel/public/v1/seed", hex("2")),
+      entry("c", "se.snapshot/1 schema", hex("3")),
+    ];
+    const files = Object.fromEntries([
+      ...pinned.map(e => [e.sourceName, e.sha256]),
+      ...names.map(name => [name, hex("9")]),
+    ]);
+    const { findings } = compare(pinned, served(files));
+    expect(findings.map(f => f.kind)).toEqual(names.map(() => "not-vendored"));
+    expect(findings.map(f => f.name).toSorted()).toEqual(names.toSorted());
+  });
+
   it("lists an entry of another source as not covered, never as drift", () => {
     expect(compare([SIGNING], served({}))).toEqual({
       findings: [

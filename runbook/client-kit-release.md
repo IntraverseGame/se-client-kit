@@ -253,11 +253,14 @@ repository.
    request; the backend maintainers give it. The workflow runs only on its
    schedule and by hand, from `main`; it never runs on a pull request, which
    from a fork would have no secrets.
-2. Leave production's secret unset until production's edge forwards
-   `/swagger/play.yaml`, `/swagger/verify.yaml`, and `/swagger/contracts/*` (the
-   Pages administrator's action, tracked by the backend): the job skips an unset
-   origin with a notice. Set while the edge does not forward them, the job fails
-   for production as an environment it could not check.
+2. Every environment's edge forwards `/swagger` by one prefix rule, not a list
+   of files, so a newly published file needs no edge change. The remaining step
+   is a check at production cutover and after each deploy: fetch the manifest
+   and every file it lists through the production hostname and compare each
+   SHA-256 (not yet run). Leave production's secret unset until that check
+   passes: the job skips an unset origin with a notice. Set while production
+   does not serve the files, the job fails for production as an environment it
+   could not check.
 3. Run the workflow once by hand (Actions, `contracts-drift`, Run workflow, on
    `main`) and read its summary: every backend entry in sync, or each finding
    explained (below). From then on it runs once a day.
