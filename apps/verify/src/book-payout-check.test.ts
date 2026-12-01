@@ -5,9 +5,12 @@
 
 import { describe, expect, it } from "vitest";
 
+import { settle } from "./book-fairness.ts";
 import { checkOf, type Json, run } from "./fixtures/book-run.ts";
 import { fixtureC } from "./fixtures/book-table-body.ts";
+import { field, vectorsOf } from "./fixtures/kernel-vectors.ts";
 import { asRecord } from "./fixtures/verify-body.ts";
+import { type Kernel, kernelFor } from "./kernels.ts";
 
 const book = (body: Json): Json => asRecord(body["book"]);
 
@@ -120,5 +123,45 @@ describe("check 8's payout and won or lost label (#291)", () => {
 
   it("says the payout is the game's full payout, never the credit", async () => {
     expect((await check8(await fixtureC())).note).toContain("full payout");
+  });
+
+  // The four vendored payout vectors pin the label rule: the vendored verify
+  // document names them for `RoundVerification.status`.
+  const LABELS: Record<string, string> = {
+    "payout-zero-multiplier": "lost",
+    "payout-floor-to-zero": "won",
+    "payout-bet-max": "won",
+    "payout-multiplier-max": "won",
+  };
+  const pinned = vectorsOf("book-draw").filter(v =>
+    Object.keys(LABELS).some(n => v.id.endsWith(`/${n}`)),
+  );
+
+  it("the four vectors are vendored", () => {
+    expect(pinned).toHaveLength(4);
+  });
+
+  // The page refuses a table row that is not a multiple of 10 milli (check 8's
+  // table commitment), so 333 and the maximum reach the label through `settle`.
+  it.each(pinned.map(v => [v.id, v]))("the label over %s", (id, v) => {
+    const table = asRecord(v.input["table"]);
+    const [entry] = table["entries"] as [{ multiplierMilli: string }];
+    const kernel = kernelFor(1) as Kernel;
+    const bet = {
+      value: BigInt(field(v.input, "bet", id)),
+      decimals: 0,
+      currency: "X",
+    };
+    const label = LABELS[id.split("/").at(-1) as string] as string;
+    const { comparisons } = settle(kernel, BigInt(entry.multiplierMilli), {
+      bet,
+      cost: "1",
+      payout: `${field(v.expected, "payout", id)} X`,
+      status: label,
+    });
+    expect(comparisons.map(c => [c.name, c.matches])).toEqual([
+      ["status", true],
+      ["payout", true],
+    ]);
   });
 });

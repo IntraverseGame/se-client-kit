@@ -590,6 +590,19 @@ Rules:
    old commits on purpose (deferred until the shell's Solana check lands). The
    `contracts-drift` job warns of them as files not vendored until then.
 
+   **The verify document's `status` description names four vectors** (#244; the
+   verify API document alone, at the backend's `main`, on 2026-12-01; the Play
+   API document, the Snapshot schema and every vector stay at their commits).
+   `RoundVerification.status` now says that the `book-draw` vectors
+   `payout-zero-multiplier`, `payout-floor-to-zero`, `payout-bet-max` and
+   `payout-multiplier-max` pin the multipliers of the won or lost label and
+   their payouts: a zero multiplier is `lost`, a payout that floors to zero is
+   still `won`, and the bet maximum and the multiplier maximum are `won`. The
+   label is not a kernel output (the kernel gives the multiplier and the
+   payout). Only that sentence changed; the generated `verify.ts` differs only
+   in that doc comment, and no consumer changed. The verify page's test replays
+   the four vector rows through check 8.
+
    **The verify document's closing-rules sentence, the close authorization, and
    the recorded steps bodies** (#292; the verify API document, the five bodies,
    and `kernel/public/v1/steps-payout` synced from the contract's source, which
@@ -600,10 +613,13 @@ Rules:
    document only). The verify document, as vendored, says:
    - `RoundVerification.status`: a book round is `won` when its drawn row's
      multiplier is above 0 (also below ×1, also when the payout floors to 0) and
-     `lost` only at 0; a steps round is `lost` on a losing pick, `won` on a
-     surviving last pick or a cash-out, and after a time limit `won` at or above
-     the bet and `lost` below it; a closed steps round accepts no action after a
-     losing pick, a last pick, or a cash-out, and a cancel is its only action.
+     `lost` only at 0 (the vectors `payout-zero-multiplier`,
+     `payout-floor-to-zero`, `payout-bet-max` and `payout-multiplier-max` of
+     `kernel/public/v1/book-draw` pin those multipliers and their payouts); a
+     steps round is `lost` on a losing pick, `won` on a surviving last pick or a
+     cash-out, and after a time limit `won` at or above the bet and `lost` below
+     it; a closed steps round accepts no action after a losing pick, a last
+     pick, or a cash-out, and a cancel is its only action.
    - `RoundVerification.payout`: a book round's is
      `floor(baseBet × multiplierMilli / 1000)` with `baseBet` the bet divided by
      `book.cost`; a free-bet round shows the game's full payout, never the

@@ -146,11 +146,14 @@ const baseBetOf = (bet: bigint, cost: string): bigint => {
 /**
  * The label and the payout the redrawn multiplier gives, against the round's:
  * `won` for a multiplier above 0 (also when the payout floors to 0), `lost`
- * only at 0, and `floor(baseBet x multiplierMilli / 1000)` for the base bet
- * `bet / cost`. A refused input (a bet that is not a whole number of base bets,
- * a payout the kernel refuses) is a mismatch that says why.
+ * only at 0 (the vendored `book-draw` vectors `payout-zero-multiplier`,
+ * `payout-floor-to-zero`, `payout-bet-max` and `payout-multiplier-max` pin
+ * those multipliers and payouts), and `floor(baseBet x multiplierMilli / 1000)`
+ * for the base bet `bet / cost`. A refused input (a bet that is not a whole
+ * number of base bets, a payout the kernel refuses) is a mismatch that says
+ * why.
  */
-const settle = (
+export const settle = (
   kernel: Kernel,
   multiplierMilli: bigint,
   { bet, cost, payout, status }: DrawEvidence["settlement"],

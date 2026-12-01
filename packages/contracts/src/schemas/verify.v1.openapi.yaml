@@ -145,7 +145,10 @@ components:
             or `rejectCode`. A book round is `won` when its drawn row's
             multiplier is above 0, also below ×1 and also when the payout
             floors to 0, and `lost` only when the multiplier is 0
-            (`book.drawn.multiplierMilli`). A steps round is `lost` on a
+            (`book.drawn.multiplierMilli`; the vectors `payout-zero-multiplier`,
+            `payout-floor-to-zero`, `payout-bet-max` and `payout-multiplier-max`
+            of `kernel/public/v1/book-draw` pin those multipliers and their
+            payouts). A steps round is `lost` on a
             losing pick, `won` on a surviving last pick or a cash-out; after a
             time limit it is `won` at or above the bet and `lost` below it.
             A closed steps round accepts no action after a losing pick, a last
