@@ -5,8 +5,10 @@
 import { describe, expect, it } from "vitest";
 
 import { ShellError } from "./errors.ts";
+import { bookSnapshot } from "./fixtures/book.ts";
 import { lost, ok, problem } from "./fixtures/fake-play.ts";
 import { open, sessionOf } from "./fixtures/play-session.ts";
+import { snapshot } from "./fixtures/vectors.ts";
 
 const grant = {
   grantId: "01927c5e-8b3a-7f21-9c4d-5e6f7a8b9c0d",
@@ -128,5 +130,41 @@ describe("PlaySession.grants, over pages (W-74)", () => {
       throw new ShellError("session-ended");
     });
     expect(await session.grants()).toEqual([]);
+  });
+
+  it("sends no second page when the session ended while the first was pending", async () => {
+    const opened = await open();
+    const session = sessionOf(opened);
+    opened.play.answer("listGrants", () => {
+      session.end();
+      return {
+        status: 200,
+        body: { grants: [grant], nextPageToken: "t" },
+        receivedAtMs: 0,
+        clockOffsetMs: undefined,
+      };
+    });
+    expect(await session.grants()).toEqual([]);
+    expect(opened.play.sent("listGrants")).toHaveLength(1);
+  });
+
+  it("sends no second page when the session changed while the first was pending", async () => {
+    const opened = await open();
+    const session = sessionOf(opened);
+    opened.play.answer("getSnapshot", ok(snapshot("idle")));
+    await session.read();
+    opened.play.answer("listGrants", async () => {
+      // Another game's Snapshot: the session is changed (W-53), its token not ended.
+      opened.play.answer("getSnapshot", ok(bookSnapshot("idle")));
+      await session.read();
+      return {
+        status: 200,
+        body: { grants: [grant], nextPageToken: "t" },
+        receivedAtMs: 0,
+        clockOffsetMs: undefined,
+      };
+    });
+    expect(await session.grants()).toEqual([]);
+    expect(opened.play.sent("listGrants")).toHaveLength(1);
   });
 });

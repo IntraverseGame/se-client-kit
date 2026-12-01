@@ -10,5 +10,7 @@ than a page of grants is offered all of them in the Wrapper's picker. A grant id
 seen on two pages is kept once. A first page that fails (no response, a Play API
 problem, a body that is not a valid grant list) still gives `[]`; a later page
 that fails the same way ends the read and keeps the pages already read. A
-session that ends during the read gives `[]` from `PlaySession.grants()`. The
+session that ends or changes during the read gives `[]` from
+`PlaySession.grants()` and sends no further page (`createSnapshotReader` takes
+an optional `stop` predicate for it). The
 page token is opaque, passed on as the server gave it, and never logged.

@@ -191,15 +191,16 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
     the stake's `normalized` is dropped and no amount is a `number`. A read
     whose first page fails (no response, a typed error, an invalid body) and an
     ended or changed session (closed before the read, or during it, whichever
-    page it was on) answer `[]` and send nothing when the session is closed (a
-    failure that is not the Play API's rejects, and the Wrapper treats a
-    rejection as no grants); a failure of a later page while the session stands
-    (no response, a typed error, an invalid body) ends the read and answers the
-    pages already read, the session's end being the first rule's and answering
-    `[]`; it is not a start or a cash-out, so it is never refused `busy`, and it
-    does not touch the round, the transcript, or the game. It signs nothing,
-    logs nothing, and the list is advice: a start with one of its grants may
-    still be refused `FAILED_PRECONDITION`;
+    page it was on: the session is asked before each page, and a closed one
+    sends no further request) answer `[]` and send nothing when the session is
+    closed (a failure that is not the Play API's rejects, and the Wrapper treats
+    a rejection as no grants); a failure of a later page while the session
+    stands (no response, a typed error, an invalid body) ends the read and
+    answers the pages already read, the session's end being the first rule's and
+    answering `[]`; it is not a start or a cash-out, so it is never refused
+    `busy`, and it does not touch the round, the transcript, or the game. It
+    signs nothing, logs nothing, and the list is advice: a start with one of its
+    grants may still be refused `FAILED_PRECONDITION`;
   - `cashOut()`: the flow's cash-out, on the player's request only; its answer
     is the round's latest Snapshot, or the call's new failure. A `cashOut` while
     a start or a cash-out is in flight is `refused` with `busy`, and nothing
@@ -316,24 +317,26 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
   otherwise `isRoundOver` of the latest Snapshot; the Wrapper applies the same
   rule to the cancel state the session gives (`RoundState.cancel`).
 - **The Snapshot reader (W-28, W-42, W-43).** `createSnapshotReader` takes the
-  Play API transport and the play token's `Authorization` and returns `read()`
-  and `latest()`. `read()` calls `getSnapshot` and resolves with one of:
-  `snapshot` (the body passed the `snapshot` validator and
-  `checkSnapshotBounds`), `problem` (a problem body that passed the
-  `PlayProblem` validator and `checkPlayProblemBounds`, a `ROUND_ACTIVE` one
-  with its embedded Snapshot validated and bounded too), `rejected` (a body that
-  did not validate, or that a bound of the snapshot package's Bounds refuses, or
-  a response the client could not read; a bounded-out body is a malformed
-  response, with no issue kept). Every Snapshot a round flow takes from a Play
-  API answer takes the same two steps, and a bound's refusal is
-  `snapshot-rejected` there, or `network` (no response). `latest()` is the last
-  Snapshot a read validated. What it returns is data: no key, no token (the
-  reader never calls the `Authorization` itself; the transport does, per
-  attempt), and no signing capability. The reader is frozen and prints
-  `[redacted]`, and it logs nothing. Only the shell or the Wrapper's composition
-  root, which owns the session, builds a reader (decided in human review,
-  2026-10-17): only the reader object reaches the UI, never its options, the
-  transport, or the `Authorization`.
+  Play API transport and the play token's `Authorization` (and, optionally, a
+  `stop` predicate the grants read asks before each page: `true` ends it with no
+  further request and answers `[]`, the session's own end or change, which the
+  token alone does not show) and returns `read()`, `latest()`, and `grants()`.
+  `read()` calls `getSnapshot` and resolves with one of: `snapshot` (the body
+  passed the `snapshot` validator and `checkSnapshotBounds`), `problem` (a
+  problem body that passed the `PlayProblem` validator and
+  `checkPlayProblemBounds`, a `ROUND_ACTIVE` one with its embedded Snapshot
+  validated and bounded too), `rejected` (a body that did not validate, or that
+  a bound of the snapshot package's Bounds refuses, or a response the client
+  could not read; a bounded-out body is a malformed response, with no issue
+  kept). Every Snapshot a round flow takes from a Play API answer takes the same
+  two steps, and a bound's refusal is `snapshot-rejected` there, or `network`
+  (no response). `latest()` is the last Snapshot a read validated. What it
+  returns is data: no key, no token (the reader never calls the `Authorization`
+  itself; the transport does, per attempt), and no signing capability. The
+  reader is frozen and prints `[redacted]`, and it logs nothing. Only the shell
+  or the Wrapper's composition root, which owns the session, builds a reader
+  (decided in human review, 2026-10-17): only the reader object reaches the UI,
+  never its options, the transport, or the `Authorization`.
 - **Redacting types (W-4).** Everything that holds a secret, or a closure over
   the key, prints `[redacted]` under `String()`, `JSON.stringify`, template
   literals, `Symbol.toPrimitive`, and Node's inspect hook

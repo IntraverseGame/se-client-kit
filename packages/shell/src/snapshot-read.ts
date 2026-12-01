@@ -57,6 +57,12 @@ export type SnapshotReaderOptions = {
   readonly transport: Transport;
   /** The play token's `Authorization` value, read once per attempt. */
   readonly authorization: Authorization;
+  /**
+   * Asked before each page of the grants read: when it answers `true` the read
+   * ends at once, sending no further request, and answers `[]` (the session
+   * ended or changed, which the token alone does not show).
+   */
+  readonly stop?: () => boolean;
 };
 
 export type SnapshotReader = {
@@ -67,14 +73,15 @@ export type SnapshotReader = {
   /**
    * The usable free-bet grants (`listGrants`), validated: every page, in turn,
    * by `nextPageToken`, up to `MAX_GRANT_PAGES` pages, a grant id seen again
-   * kept once at its first place; a token that repeats the one just sent, or a
-   * page that adds no new grant, ends the read. `[]` when the first page fails
-   * with a Play API failure (no response, a typed error, a body that is not a
-   * valid grant list); a later page that fails so, or whose request finds the
-   * session ended, ends the read and answers the pages already read. It rejects
-   * for anything else: a `ShellError` on the first page, or any error that is
-   * not the Play API's (`PlaySession.grants()` turns an ended session into
-   * `[]`; the Wrapper treats a rejection as no grants).
+   * kept once at its first place; `options.stop` is asked before each page and
+   * a `true` ends the read with `[]`; a token that repeats the one just sent,
+   * or a page that adds no new grant, ends the read. `[]` when the first page
+   * fails with a Play API failure (no response, a typed error, a body that is
+   * not a valid grant list); a later page that fails so, or whose request finds
+   * the session ended, ends the read and answers the pages already read. It
+   * rejects for anything else: a `ShellError` on the first page, or any error
+   * that is not the Play API's (`PlaySession.grants()` turns an ended session
+   * into `[]`; the Wrapper treats a rejection as no grants).
    */
   readonly grants: () => Promise<readonly FreeBetGrant[]>;
 };
@@ -129,6 +136,7 @@ export const createSnapshotReader = (
     const found = new Map<string, FreeBetGrant>();
     let pageToken: string | undefined;
     for (let page = 1; page <= MAX_GRANT_PAGES; page += 1) {
+      if (options.stop?.() === true) return [];
       let got: GrantPage | undefined;
       try {
         // oxlint-disable-next-line no-await-in-loop -- a page's token comes from the page before it

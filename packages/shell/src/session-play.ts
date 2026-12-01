@@ -58,6 +58,7 @@ export const createPlaySession = (
   const reader = createSnapshotReader({
     transport: flowOptions.transport,
     authorization: flowOptions.authorization,
+    stop: () => closed() !== undefined,
   });
   const reads = createSessionReads({
     reader,
@@ -198,7 +199,7 @@ export const createPlaySession = (
       ? Promise.resolve(refused("busy"))
       : seen(startNow(bet, grantId));
 
-  // The usable free-bet grants (W-74): none once the session is closed.
+  // The usable free-bet grants (W-74): none once closed; no page is asked then.
   const grants = async (): Promise<readonly FreeBetGrant[]> => {
     if (closed() !== undefined) return [];
     let found: readonly FreeBetGrant[];
