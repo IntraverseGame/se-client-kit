@@ -139,9 +139,12 @@ org owners apply the settings; ask them for each.
 8. **Turn the publish path on**, only after steps 5 to 7 and the trusted
    publishers exist:
    - the five libraries' `package.json` have no `"private": true` and their
-     READMEs no "not published to npm yet" line (done in a reviewed pull
-     request). The publish command still refuses a private package, but the
-     variable below, not `private`, is the switch;
+     READMEs no "not published to npm yet" line (done: the libraries were made
+     publishable in a reviewed pull request, and `pnpm check:readmes` holds the
+     README rule; the Wrapper stays `private`, it is never on npm). The publish
+     command still refuses a private package or a version still at `0.0.0`, but
+     the variable below, not `private`, is the switch. The first version comes
+     from merging the bump pull request, which carries the pending changesets;
    - an org owner sets the repository **variable** (not a secret)
      `RELEASE_PUBLISH_ENABLED` to `true`. Until it is `true`, the workflow's
      `publish` job and every job after it are skipped, and neither the `release`
@@ -167,7 +170,7 @@ org owners apply the settings; ask them for each.
      document); the variable waits for them too;
    - after the first real publish, the one-time rehearsal in
      [Roll back or deprecate](#roll-back-or-deprecate) (#208).
-   <!-- TODO(org owners, #154): RELEASE_PUBLISH_ENABLED, once steps 5 to 7 are done, the trusted publishers exist, and the production environments hold their secrets (#133). -->
+   <!-- TODO(org owners, #154): before RELEASE_PUBLISH_ENABLED is set to `true`: the npm trusted publisher of each of the five packages (step 6), the OIDC precondition (step 7), the production Pages projects and the secrets of `pages-prod` and `pages-prod-config` (#133, the production checklist under Deploy to Cloudflare Pages), and production's first chain document (above). The environments `release`, `attest`, `pages-prod` and `pages-prod-config` exist, restricted to `main`; `release` and `pages-prod` have their required reviewers. -->
 
 ### Sync a contract into the kit
 
