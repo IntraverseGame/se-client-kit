@@ -62,12 +62,13 @@ test.describe("check 10 on the canned rounds (VT-17)", () => {
     await expect(item.locator("ol.vp-actions > li")).toHaveCount(1);
     // A cancel plays no step.
     await expect(item.locator("ol.vp-played")).toHaveCount(0);
-    await expect(item).toContainText("The closing rules: not checked");
+    // A cancel alone is item 8's own comparison, and needs no loser.
+    await expect(item).toContainText("The closing rules, action 1: matches");
     await expect(item).toContainText(
       "That the list is complete is not checked",
     );
     await expect(page.locator("body")).toContainText(
-      "did not check that the list of signed actions is complete",
+      "but not that the list of signed actions is complete",
     );
   });
 

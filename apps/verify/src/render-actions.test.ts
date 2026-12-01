@@ -24,8 +24,16 @@ import {
 } from "./signed-actions-check.ts";
 import { MAX_ACTIONS } from "./signed-path.ts";
 
-const check10 = (round: SignedRound, evidence = round.evidence): CheckResult =>
-  checkSignedActions(evidence, round.pins, round.created, true);
+const check10 = (
+  round: SignedRound,
+  evidence = round.evidence,
+  losers?: readonly (readonly number[])[],
+): CheckResult =>
+  checkSignedActions(evidence, round.pins, round.created, true, losers);
+
+/** Check 7's losers when every one of `count` picks survives (tile 2 loses). */
+const surviving = (count: number): number[][] =>
+  Array.from({ length: count }, () => [2]);
 
 const shown = (result: CheckResult) => {
   const ui = mount();
@@ -68,7 +76,7 @@ const filler = (count: number, base: SignedRound) =>
 describe("check 10's display", () => {
   it("shows the statement and the key in full only when the check matches", () => {
     const round = ephemeralRound(3);
-    const { item } = shown(check10(round));
+    const { item } = shown(check10(round, round.evidence, surviving(3)));
     expect(item.querySelector("h3")?.textContent).toContain(
       `10. Signed actions: ${M["check.matches"]}`,
     );
@@ -83,34 +91,50 @@ describe("check 10's display", () => {
     expect(item.textContent).toContain(M["actions.signedByKey"]);
   });
 
-  it("items 1 to 7 and 9 matching: the statement, the path played, item 8 and the list's completeness not checked", () => {
-    const { item, ui } = shown(check10(worked));
+  it("items 1 to 9 matching: the statement, the path played, item 8's comparison, the list's completeness not checked", () => {
+    const round = ephemeralRound(3);
+    const { item, ui } = shown(check10(round, round.evidence, surviving(3)));
     expect(item.querySelector("h3")?.textContent).toContain(
       `10. Signed actions: ${M["check.matches"]}`,
     );
     expect(item.textContent).toContain(STATEMENT);
     const names = [...item.querySelectorAll(".vp-comparison__name")];
-    expect(names).toHaveLength(8);
+    expect(names).toHaveLength(9);
     expect(names.every(n => n.textContent.endsWith(M["check.matches"]))).toBe(
+      true,
+    );
+    expect(names.some(n => n.textContent.includes(M["actions.item8"]))).toBe(
       true,
     );
     // The path the signed actions played, node and option of each step.
     const played = [...item.querySelectorAll("ol.vp-played > li")];
     expect(played.map(li => li.textContent)).toEqual([
-      "node 0, option 2",
-      "node 1, option 2",
-      "node 2, option 2",
+      "node 0, option 1",
+      "node 1, option 0",
+      "node 2, option 1",
     ]);
-    // Item 8 is not built: listed as not checked, never a comparison.
-    expect(item.textContent).toContain(
-      `${M["actions.item8"]}: ${M["actions.item8Reason"]}`,
-    );
+    // Item 8 ran: it is a comparison, not a "not checked" line.
+    expect(item.textContent).not.toContain(M["actions.noLosers"]);
     expect(item.textContent).toContain(M["actions.completeness"]);
     expect(item.textContent).not.toContain(M["actions.needsItems"]);
     // The end of the actions, as information only.
-    expect(item.textContent).toContain(`${M["actions.endCashOut"]} 3`);
+    expect(item.textContent).toContain(M["actions.endSurvived"]);
     expect(item.textContent).toContain(M["actions.endNote"]);
     expect(ui.heading()).toBe(M["matches.heading"]);
+  });
+
+  it("a violation of the closing rules shows item 8's two values and no statement", () => {
+    const round = ephemeralRound(3);
+    // Pick 2 (tile 0) loses, and a third action follows it.
+    const { item } = shown(check10(round, round.evidence, [[2], [0], [2]]));
+    expect(item.querySelector("h3")?.textContent).toContain(
+      `10. Signed actions: ${M["check.mismatch"]}`,
+    );
+    expect(item.textContent).not.toContain(STATEMENT);
+    expect(item.textContent).toContain(`${M["actions.item8"]}, action 3`);
+    expect(item.textContent).toContain(
+      `${M["actions.afterLosingPick"]} (action 2)`,
+    );
   });
 
   it("an action outside the grammar: not checked, no statement, items 5 to 9 say why, rows shown", () => {

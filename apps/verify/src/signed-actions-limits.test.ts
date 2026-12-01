@@ -15,6 +15,10 @@ import {
 } from "./signed-actions-check.ts";
 import { MAX_ACTIONS } from "./signed-path.ts";
 
+/** Each of `count` picks (tiles 0 and 1) survives: its node's loser is tile 2. */
+const survivingLosers = (count: number): number[][] =>
+  Array.from({ length: count }, () => [2]);
+
 describe("check 10 over an ephemeral key's list", () => {
   it("matches for 250 actions and lists only 100 rows", () => {
     const round = ephemeralRound(250);
@@ -23,6 +27,7 @@ describe("check 10 over an ephemeral key's list", () => {
       round.pins,
       round.created,
       true,
+      survivingLosers(250),
     );
     expect(result.comparisons.filter(c => !c.matches)).toEqual([]);
     expect(result.status).toBe("matches");

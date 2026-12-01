@@ -75,12 +75,13 @@ describe("check 10 in a round's run (V-23)", () => {
     );
     const result = check10(report);
     expect(result?.comparisons.every(c => c.matches)).toBe(true);
-    // Items 1 to 4, then 5, 6, 7, and 9; item 8 is shown, never compared.
-    expect(result?.comparisons).toHaveLength(8);
-    expect(result?.status).toBe("matches");
-    expect(result?.actions?.unchecked).toContain(
-      `${M["actions.item8"]}: ${M["actions.item8Reason"]}`,
+    // Items 1 to 4, then 5 to 9: a cancel alone is item 8's own comparison.
+    expect(result?.comparisons).toHaveLength(9);
+    expect(result?.comparisons.map(c => c.name)).toContain(
+      `${M["actions.item8"]}, action 1`,
     );
+    expect(result?.status).toBe("matches");
+    expect(result?.actions?.unchecked).toEqual([M["actions.completeness"]]);
     expect(report.verdict).toEqual({ kind: "matches" });
   });
 

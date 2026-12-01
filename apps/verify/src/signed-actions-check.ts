@@ -8,9 +8,9 @@
 // last action's struct hash (`signed-hash.ts` recomputes each action). Items 5 to
 // 7 and 9 (`signed-grammar.ts`, `signed-path.ts`): the texts' grammar, the played
 // path, the picks inside the terms, and the replay's agreement. Item 8, the
-// closing rules, is not built (the TODO(#292) in the spec): it is shown "not
-// checked" and never changes the result. The check "matches" when items 1 to 7
-// and 9 match. Hex values compare as bytes
+// closing rules (`signed-closing.ts`), reads the picks' losers, which check 7
+// derived for the signed path. The check "matches" when items 1 to 9 match.
+// Hex values compare as bytes
 // (`sameHex`). A value `signing` refuses is a mismatch naming the action's
 // sequence, never an exception. Pure: no clock, no fetch.
 
@@ -31,6 +31,7 @@ import type { Comparison } from "./fairness-checks.ts";
 import { MESSAGES as M } from "./messages.ts";
 import type { PinPair } from "./pin-pairs.ts";
 import type { RoundEvidence, SignedActionEvidence } from "./round-evidence.ts";
+import { item8 } from "./signed-closing.ts";
 import { firstFailing, isNotChecked } from "./signed-grammar.ts";
 import {
   byBytes,
@@ -50,18 +51,18 @@ const uncheckedItems = (reasons: readonly (string | undefined)[]): string[] => [
     M["actions.item5"],
     M["actions.item6"],
     M["actions.item7"],
+    M["actions.item8"],
     M["actions.item9"],
   ].flatMap((item, i) => {
     const reason = reasons[i];
     return reason === undefined ? [] : [`${item}: ${reason}`];
   }),
-  `${M["actions.item8"]}: ${M["actions.item8Reason"]}`,
   M["actions.completeness"],
 ];
 
 /** Every item the signed actions give is unread: no list, or one too long. */
 const UNREAD = uncheckedItems(
-  Array.from({ length: 4 }, () => M["actions.notRead"]),
+  Array.from({ length: 5 }, () => M["actions.notRead"]),
 );
 
 const rowOf = (
@@ -199,7 +200,8 @@ export const checkSignedActions = (
   comparisons.push(transcript);
 
   const path = readSignedPath(evidence);
-  const items = [path.grammar, path.path, path.terms, path.replay];
+  const closing = item8(evidence, path.played, losers);
+  const items = [path.grammar, path.path, path.terms, closing, path.replay];
   comparisons.push(
     ...items.flatMap(item => (isNotChecked(item) ? [] : [item])),
   );
@@ -218,7 +220,7 @@ export const checkSignedActions = (
   const note =
     refused.length === 0
       ? undefined
-      : `${refused[0] as string}${refused.length > 1 ? `; ${String(refused.length - 1)} ${M["actions.refusedMore"]}` : ""}.`;
+      : `${refused[0] as string}${refused.length > 1 ? ` (+${String(refused.length - 1)})` : ""}.`;
   const { played } = path;
   const end = endOf(evidence, played, losers);
   const shown = {
@@ -236,7 +238,7 @@ export const checkSignedActions = (
     ...(end === undefined ? {} : { end }),
   };
   const result = settled(10, comparisons, { note, actions: shown });
-  // Items 5 to 7 and 9 not run (the texts, a missing replay): not "matches".
+  // An item that did not run (the texts, the losers, a missing replay): not "matches".
   return result.status === "matches" && reasons.some(r => r !== undefined)
     ? { ...result, status: "not-checked" }
     : result;

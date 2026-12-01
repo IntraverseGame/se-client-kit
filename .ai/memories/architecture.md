@@ -1,6 +1,6 @@
 ---
 description: Package boundaries, key custody, how contracts and vectors flow, and decisions an agent must not "fix". Read before changing structure or adding packages.
-last-verified: 2026-11-30 (the verify page's book payout and won or lost label in check 8, #291, OQ-B12; architecture, package map, and contracts sections reviewed against the code)
+last-verified: 2026-11-30 (the verify page's book payout and won or lost label in check 8, #291, OQ-B12; the verify page's check 10, items 1 to 9 (`signed-closing.ts`: item 8 checks the closing-rules sentence the vendored document carries and no more, #292); architecture, package map, and contracts sections reviewed against the code)
 ---
 
 # Architecture (agent context)
@@ -416,13 +416,16 @@ structure below.
 - The five recorded verify bodies `verify/v1/<case>` (`steps-cancel`,
   `steps-cash-out`, `steps-expired`, `steps-full-depth-win`, `steps-loss`; one
   group each, locked under `verify/v1/<case>`, vendored with the
-  verify document's closing rules and `closeAuthorization`) are test data under
+  verify document's one closing-rules sentence and `closeAuthorization`) are test data under
   `vectors/verify/v1/`, on the test-only entry as `verifyBodies.v1`; only the
-  verify page's reader test reads them (`recorded-steps-bodies.test.ts`). They
+  verify page's tests read them (`recorded-steps-bodies.test.ts`, the reader;
+  `recorded-steps-check10.test.ts`, check 10 over each through the page's own
+  check functions, with checks 2 and 6 as stand-ins in the verdict). They
   come from a local test stack, so their `randomness_target` and
   `onchain_record` checks cannot be reproduced against a cluster: use a body
-  only where a check's inputs are in it. `steps-payout` is vendored and not
-  replayed (#290).
+  only where a check's inputs are in it (so no e2e row serves one). Check 3
+  matches under the body's own registry pair, never the page's. `steps-payout`
+  is vendored and not replayed (#290).
 - The fairness kernel's public vector sets (the SuperEngine fairness kernel,
   kernelVersion 1: `kernel/public/v1/seed`, `shuffle-draw`, `steps-derive`,
   `derive`, `round-secret-hash`, `coin-flip-payout`, `weighted-draw`,
@@ -602,7 +605,10 @@ structure below.
   transcript head; `signed-actions-check.ts`, with `signed-hash.ts` recomputing
   one action) and items 5 to 7 and 9 (the texts' grammar, rebuilt with
   `actionGrammar`; the played path; each pick inside the terms; the replay's
-  agreement; `signed-grammar.ts`, `signed-path.ts`) are built, with
+  agreement; `signed-grammar.ts`, `signed-path.ts`) are built, and item 8 (`signed-closing.ts`:
+  no action after a losing pick, a last pick, or a cash-out, and a cancel is
+  its only action, over the losers check 7 derives and passes through
+  `laterChecks`), with
   `later-checks.ts` wiring checks 9 and 10 into `verifyRound` and
   `actions-view.ts` showing it. The backend's path reading (a path entry is a
   node id; the tile only in the text `pick row <r> tile <o>`) is the code's, and a
@@ -613,10 +619,12 @@ structure below.
   verdict requires check 10 to match (OQ-SA12): an ended config round whose
   check 10 is not "matches" is the V-8 reason `actions-not-checked`, before
   `payout-not-recomputed`. A Coin Flip round with no signed action (a `canceled`
-  one included) is therefore never V-6. The backend settled the closing rules
-  that day and its document text is vendored at the synced version, but item 8 is not
-  built, so it stays "not checked" (a `TODO(#292)` in the spec) and never
-  changes the result; ten open questions).
+  one included) is therefore never V-6. The vendored document carries only the sentence
+  "a closed steps round accepts no action after a losing pick, a last pick or a
+  cash-out, and a cancel is its only action": item 8 checks that, and any
+  other closing rule stays unchecked until the document states it (a
+  `TODO(#292)` in the spec). Item 8 is never run over the `closes` signing vectors (they are not
+  engine sequences; the tests check them without losers); ten open questions).
   Its checks 5 and 7 follow the SuperEngine fairness kernel, kernelVersion 1
   (public; SHA-256 commitments and seed via Web Crypto, StepsDerive with the raw
   `keccak256` that `signing` exports). ShuffleDraw's input checks, hashed
