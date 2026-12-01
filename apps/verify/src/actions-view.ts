@@ -27,6 +27,9 @@ export const actionsPart = (
     ? [
         paragraph(p, [M["actions.statement"]]),
         rows(p, [{ label: M["actions.key"], value: shown.key }]),
+        ...(shown.complete
+          ? [paragraph(p, [M["actions.closeStatement"]])]
+          : []),
       ]
     : []),
   ...shown.unchecked.map(item =>

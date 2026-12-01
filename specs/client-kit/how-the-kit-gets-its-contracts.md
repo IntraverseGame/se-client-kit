@@ -619,7 +619,10 @@ Rules:
      statement of the close; a verifier that recovers the signature to
      `commitment.adminSigner` and finds `lastActionHash` equal to
      `transcriptHash` (32 zero bytes with no action) knows no later action was
-     dropped. The verify page reads and keeps it and uses it in no check yet.
+     dropped. The verify page reads it and uses it in item 10 of its check 10
+     (the signature against the pinned signer, `lastActionHash` against the last
+     action's hash, and the payout and `expired`; `resultHash` is not
+     recomputed).
    - Additive fields of a signed-start book round, all optional: `signedStart`,
      `receivedStarts`, `startRefusal`, the `startHash` request parameter, the
      `received_starts` check name (the check names are now an

@@ -106,6 +106,9 @@ const failedNames = (
 
 export const reportView = (p: Parts, report: RoundReport): View => {
   const verdict: Verdict = report.verdict;
+  // V-6, V-8: the close authorization names the signed list's last action.
+  const complete =
+    report.checks.find(c => c.id === 10)?.actions?.complete === true;
   const details = [
     ...checksList(p, report.checks),
     ...notCheckedSection(p, report.evidence, report.checks),
@@ -120,7 +123,11 @@ export const reportView = (p: Parts, report: RoundReport): View => {
           paragraph(p, [M[`${key}.text`]]),
           // A config round only: a book round has no signed actions (V-18).
           ...(report.evidence.book === undefined
-            ? [paragraph(p, [M["matches.actions"]])]
+            ? [
+                paragraph(p, [
+                  M[complete ? "matches.actionsComplete" : "matches.actions"],
+                ]),
+              ]
             : []),
           summary(p, report, true),
           ...details,
@@ -219,7 +226,13 @@ export const reportView = (p: Parts, report: RoundReport): View => {
             heading: M["payoutNotRecomputed.heading"],
             icon: "info",
             body: [
-              paragraph(p, [M["payoutNotRecomputed.text"]]),
+              paragraph(p, [
+                M[
+                  complete
+                    ? "payoutNotRecomputed.textComplete"
+                    : "payoutNotRecomputed.text"
+                ],
+              ]),
               summary(p, report, false, true),
               ...details,
             ],

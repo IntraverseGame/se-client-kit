@@ -128,7 +128,7 @@ export const verifyRound = async (
   // Checks 9 and 10 (V-22, V-23) follow, each waiting as its own spec says.
   const checks = [
     ...(ended ? all : all.map(check => waitsForEnd(check))),
-    ...laterChecks(evidence, config, signature.created, ended, outcome.losers),
+    ...laterChecks(evidence, config, signature.created, ended, outcome),
   ];
   return {
     roundId: asked,

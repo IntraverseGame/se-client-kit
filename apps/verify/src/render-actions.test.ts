@@ -7,8 +7,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { CheckResult } from "./check-result.ts";
-import { checks, report } from "./fixtures/page.ts";
-import { mount } from "./fixtures/render.ts";
+import { shown, surviving } from "./fixtures/check10-view.ts";
 import {
   ephemeralRound,
   type SignedRound,
@@ -30,28 +29,6 @@ const check10 = (
   losers?: readonly (readonly number[])[],
 ): CheckResult =>
   checkSignedActions(evidence, round.pins, round.created, true, losers);
-
-/** Check 7's losers when every one of `count` picks survives (tile 2 loses). */
-const surviving = (count: number): number[][] =>
-  Array.from({ length: count }, () => [2]);
-
-const shown = (result: CheckResult) => {
-  const ui = mount();
-  ui.show({
-    kind: "report",
-    report: report(
-      result.status === "mismatch"
-        ? { kind: "mismatch", failed: [10] }
-        : { kind: "matches" },
-      { checks: [...checks(), result] },
-    ),
-  });
-  const item = [...ui.host.querySelectorAll<HTMLElement>(".vp-check")].find(i =>
-    i.querySelector("h3")?.textContent.includes("10. Signed actions"),
-  );
-  if (item === undefined) throw new TypeError("no check 10 in the page");
-  return { ui, item };
-};
 
 const STATEMENT = M["actions.statement"];
 const rowsOf = (item: HTMLElement): readonly Element[] => [

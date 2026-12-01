@@ -94,6 +94,7 @@ describe("text from the verify API, escaped (V-14)", () => {
           },
         ],
         unchecked: [],
+        complete: false,
       },
     };
     const ui = shown({ kind: "matches" }, { checks: [...checks(), check10] });

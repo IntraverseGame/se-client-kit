@@ -1,6 +1,6 @@
 ---
 description: How tests are organized and how to add one. Read before writing or changing tests.
-last-verified: 2026-11-30 (the verify page's book payout and won or lost label in check 8, #291, OQ-B12: unit tests over the 38 vendored `book-draw` vectors and page-written bodies; the verify page's check 10, items 1 to 9: unit tests over the signing vectors, page-written lists on the vendored `derive` terms, an ephemeral `createSigner` key, and the five recorded steps bodies, the verdict requiring check 10 to match, #292; test layers, harness, and CI jobs reviewed against the code)
+last-verified: 2026-12-01 (the verify page's book payout and won or lost label in check 8, #291, OQ-B12: unit tests over the 38 vendored `book-draw` vectors and page-written bodies; the verify page's check 10, items 1 to 10 (item 10: `signed-close-authorization.test.ts` over the six vendored `closeRound` vectors, the four recorded bodies' close statements, and ephemeral `createSigner` keys): unit tests over the signing vectors, page-written lists on the vendored `derive` terms, an ephemeral `createSigner` key, and the five recorded steps bodies, the verdict requiring check 10 to match, #292; test layers, harness, and CI jobs reviewed against the code)
 ---
 
 # Testing (agent context)
@@ -614,7 +614,9 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   tampered loser names check 7, a tampered round secret check 5; check 10
   matches for the recorded action (its path, tile, and the replay agree), so the
   round reads "matches" end to end, and a tampered action text, signature,
-  `transcriptHash`, or replay option names check 10, V-23).
+  `transcriptHash`, replay option, or an added close authorization the pinned
+  signer did not sign names check 10, V-23; the recordings carry no close
+  authorization, so a matched one is unit-tested only).
   `harness/verify-rounds.ts`' matching round carries the vendored
   `signed-action/coinflip-cancel` vector's own signed cancel (a canned round
   with no signed action is V-8's `actions-not-checked`: `noActionRound`,
@@ -627,7 +629,12 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   `fixtures/signed-lists.ts`; the `closes` rounds of `signing.json` are checked
   without losers, since they are signing vectors and not engine sequences, and
   `recorded-steps-check10.test.ts` runs checks 3, 5, 7, and 10 over each
-  recorded steps body, `verifyBodies.v1`, with tampered copies for item 8) take signatures from
+  recorded steps body, `verifyBodies.v1`, with tampered copies for item 8 and
+  for item 10's close statement, and `signed-close-authorization.test.ts` runs
+  item 10 over the six `closeRound` rounds of `signing.json` (`vectorCloses`)
+  and over lists whose close statement an ephemeral `createSigner` key signs
+  (`closedRound`: each field changed under a valid signature and after
+  signing)) take signatures from
   the vendored vectors and sign any other list with an ephemeral `createSigner`
   key made in the test, never a key in a file (OQ-SA15; fixture
   `fixtures/signed-actions.ts`). `fixtures/verify-body.ts` gives the vendored
