@@ -124,16 +124,16 @@ gives for its `operationId`: a route the document does not serve, at that
 method, for that `operationId`, does not compile, even between two operations of
 one shape (a move at the cash-out route), and a type test keeps it so.
 
-| Function           | Route                    | Retry class  | Credential | Answers                                                                                                                         |
-| ------------------ | ------------------------ | ------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `redeemLaunchCode` | `POST /sessions:redeem`  | `never`      | none       | `sessionId`, the sealed `playToken`, `tokenExpiresAt`, `sessionExpiresAt`, `gameOrigin`, and `gamePath` when the answer has one |
-| `refreshPlayToken` | `POST /sessions:refresh` | `refresh`    | play token | the sealed `playToken`, `tokenExpiresAt`                                                                                        |
-| `startRound`       | `POST /rounds:start`     | `start`      | play token | the round's Snapshot, `unknown`                                                                                                 |
-| `continueRound`    | `POST /rounds:continue`  | `idempotent` | play token | the round's Snapshot, `unknown`                                                                                                 |
-| `cashOutRound`     | `POST /rounds:cashOut`   | `idempotent` | play token | the round's Snapshot, `unknown`                                                                                                 |
-| `cancelRound`      | `POST /rounds:cancel`    | `never`      | play token | the round's Snapshot, `unknown`                                                                                                 |
-| `getSnapshot`      | `GET /snapshot`          | `idempotent` | play token | the session's Snapshot, `unknown`                                                                                               |
-| `listGrants`       | `GET /grants`            | `idempotent` | play token | one page of the free-bet grants, `unknown`                                                                                      |
+| Function           | Route                    | Retry class  | Credential | Answers                                                                                                                                                                          |
+| ------------------ | ------------------------ | ------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `redeemLaunchCode` | `POST /sessions:redeem`  | `never`      | none       | `sessionId`, the sealed `playToken`, `tokenExpiresAt`, `sessionExpiresAt`, `gameOrigin`, `gamePath` when the answer has one, and `previousRound` when it has a valid one (below) |
+| `refreshPlayToken` | `POST /sessions:refresh` | `refresh`    | play token | the sealed `playToken`, `tokenExpiresAt`                                                                                                                                         |
+| `startRound`       | `POST /rounds:start`     | `start`      | play token | the round's Snapshot, `unknown`                                                                                                                                                  |
+| `continueRound`    | `POST /rounds:continue`  | `idempotent` | play token | the round's Snapshot, `unknown`                                                                                                                                                  |
+| `cashOutRound`     | `POST /rounds:cashOut`   | `idempotent` | play token | the round's Snapshot, `unknown`                                                                                                                                                  |
+| `cancelRound`      | `POST /rounds:cancel`    | `never`      | play token | the round's Snapshot, `unknown`                                                                                                                                                  |
+| `getSnapshot`      | `GET /snapshot`          | `idempotent` | play token | the session's Snapshot, `unknown`                                                                                                                                                |
+| `listGrants`       | `GET /grants`            | `idempotent` | play token | one page of the free-bet grants, `unknown`                                                                                                                                       |
 
 `PLAY_ROUTES` lists every operation of the document, including `listGrants`
 (`GET /grants`, the free-bet grants). `listGrants(transport, options)` reads one
@@ -167,6 +167,26 @@ its stake from the shell's `grants` use case.
   `tokenExpiresAt`. Anything else is a `ProtocolError` whose message names the
   method, path, and status only. The answer is a new frozen object of exactly
   those fields: a field the document does not list is dropped, never passed on.
+- **The redeem's `previousRound`** (W-40a, #247; OQ-16; **the backend's accepted
+  design, not yet in the vendored Play API document; the kit builds against it
+  when the document carries it**). The redeem answer may carry an optional
+  `previousRound` naming the player's latest round in the game from another
+  session. The reader reads named fields only: an older kit must ignore the
+  member, and a redeem body with an unknown extra member must still redeem (the
+  reader does so today, and T-56a proves it). Read: `roundId` (the round id's
+  canonical text), `status` (a Snapshot round status, never `idle`), and
+  `verifyPath` (exactly `/verify/v1/rounds/` and the member's own `roundId`: a
+  path, no scheme, host, query, or fragment; validated for shape only),
+  required; `closeReason` (only `expired`) and `payout` (an `Amount`, on `won`
+  and `lost` only), optional. The member is advice: a member that is not an
+  object, lacks or misreads a required field, or breaks one of these rules is
+  **dropped**, and the redeem still succeeds with no `previousRound`; it never
+  becomes a `ProtocolError`. An unknown key inside a valid member is ignored.
+  The result is a frozen copy of `roundId`, `status`, `closeReason`, and
+  `payout` only, never the body's object; `verifyPath` is checked and not passed
+  on, and this layer builds no URL (the Wrapper builds the verify-page link from
+  the round id as for its own rounds, W-39, OQ-18). The member is read from the
+  redeem only, never from a Snapshot answer. Nothing of it is stored or logged.
 - **The token is sealed** (W-3, W-4; decided by human review, 2026-10-17). The
   redeem and the refresh take a `seal: (token: string) => T` from the caller,
   generic in `T`, and call it once with the new play token of a valid answer,

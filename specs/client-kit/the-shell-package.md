@@ -251,6 +251,19 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
     that declared `inset` through the bridge's rules (RFC-005; nothing on a
     changed session's closed bridge); `mountGame` refuses `session-ended` once
     the session ended;
+  - `previousRound()` (W-40a, #247; OQ-12 to OQ-18; **the backend's accepted
+    design, not yet in the vendored Play API document; the kit builds against it
+    when the document carries it**): the redeem answer's `previousRound` as
+    play-client read it (a frozen `roundId`, `status`, and `closeReason` and
+    `payout` when present), or `undefined` when the answer had none or a
+    malformed one (play-client drops it, and the open never fails because of it;
+    OQ-16). It is fixed at the open, as D is: a pure read, no call, never
+    refreshed, so its `status` is as of the launch and the Wrapper words it so;
+    it is not taken from any Snapshot, and a session that ended still gives it.
+    The shell keeps it in memory only, with nothing stored, logged, or sent
+    (W-11, W-12), and adds no URL (`verifyPath` is checked by play-client and
+    not passed on; the Wrapper builds the verify-page link from `roundId`, W-39,
+    OQ-18). It is not part of `RoundState` and no round flow reads it;
   - **autoplay** (RFC-005, W-61; the run lives in the shell, decided
     2026-11-30): `autoplay({ count, bet, minIntervalMs })` begins a run of book
     rounds (`autoplay-run.ts`, its bet rules `autoplay-bet.ts`) and answers

@@ -455,12 +455,94 @@ Part of the [Wrapper spec](../wrapper.md), section
   that. The notice names no round, shows no round id and no verify link, and
   gives no verdict about the round. It is plain text in the cover, which is
   already the one alert (W-46); it starts no timer, writes no storage (W-11,
-  W-12), and makes no call. **Decided, not built:** the Play API will answer a
-  new session with the player's latest round of the same game from an earlier
-  session, while it is not final and for 24 hours after it ends (its round id,
-  its status, and on `won` or `lost` its payout), scoped to the session's
-  operator, player, and game; the Wrapper will show it with its round id and
-  verify link (W-39). The Wrapper keeps nothing for this: `localStorage` for the
-  last round id was considered and rejected (OQ-9), and OQ-1, W-11, and W-12
-  stand.
-  <!-- TODO(play-api, #247): deferred to #247 (owner: the client kit; waits for the backend's contract change, which the TPO is opening as a backend issue). Re-vendor the Play API document, show the earlier round's state, id, and verify link, and add the e2e reload case. Reason: the Play API answers only for the presented token's session today (W-2). -->
+  W-12), and makes no call.
+
+  **Decided, not built (the backend's accepted design, 2026-12-01; not yet in
+  the vendored Play API document; the kit builds against it when the document
+  carries it):** the launch-code redeem answer, and only it (never the
+  Snapshot), may carry an optional `previousRound`, advice about the player's
+  latest round in this game from _another_ session. It is a closed object:
+  `roundId`, `status` (a Snapshot round status, never `idle`), and `verifyPath`
+  (a path on the Play API's origin, `/verify/v1/rounds/{roundId}`) are required;
+  `closeReason` (only `expired`) and `payout` (an `Amount` in that earlier
+  round's own currency, on `won` and `lost` only) are optional. It names the
+  latest such round in creation order, while it is `starting`, `active`, or
+  `resolving` at any age and for 24 hours after it closed (`won`, `lost`,
+  `canceled`). It is absent when there is nothing to show, for a demo session,
+  and when the backend could not read it: the redeem never fails because of it.
+  A voided or rejected round is not shown (the Snapshot shows it `idle`), and no
+  older round is put in its place. Its `status` is as of the launch and is not
+  refreshed in that session; `verifyPath` is live (the kit does not follow it).
+  It carries no time field. The Wrapper shows what the member says and nothing
+  it does not say: no age, no verdict beyond W-31's words, no claim about the
+  bet.
+  - **Where the Wrapper reads it.** The play-client's redeem reader
+    ([the request layer](../client-kit/the-play-client-request-layer.md)) reads
+    the named fields only and gives the shell a `previousRound` or none; the
+    shell keeps it for the session's life and gives it as
+    `PlaySession.previousRound()`
+    ([the shell package](../client-kit/the-shell-package.md)). It is advice, so
+    a member that is not understood is dropped (the Wrapper then behaves as for
+    an absent one) and never fails the redeem, while a corrupt remainder of the
+    body still does (OQ-16: a deliberate departure from the strict rule, since
+    the member is advice). An older kit must ignore the unknown member and still
+    redeem; the reader reads named fields today, and T-56a proves it.
+  - **The view** (OQ-12 to OQ-18, decided by the TPO, 2026-12-01). A note on the
+    **new session's start screen**: in the `idle` state, in the status area
+    beneath "Place your bet", before the player has started a round in this
+    session. It is not on the session-ended cover, which belongs to the earlier
+    page and has no new session to read it from. It disables nothing, and it
+    goes, as W-40's round id does, once the Snapshot of a round the player
+    started in this session is shown. It offers the round id shortened as in
+    W-59, with its copy control for the full id (W-39), and a verify link, which
+    is the verify page's link of W-39 built from the round id as for the
+    Wrapper's own rounds (`verifyUrlFor`; OQ-18). `verifyPath` is validated for
+    shape only (its round id equals the member's `roundId`) and no URL is built
+    from it. Words, English, led by "As of launch":
+    - `starting`, `active`, `resolving`: "A round of yours was in progress when
+      you left. As of launch: starting (in play, resolving). Verify it here.";
+    - `won`, `lost`: "A round of yours ended while you were away." with the
+      result worded as W-31 words a round whose stake the shell does not know
+      (it cannot tell a payout below the stake from a win, so "You won" is never
+      used), row by row, the payout compared as a `bigint` (W-34): payout 0 on
+      either status reads "You lost" (W-31: a payout of 0 reads "You lost"
+      whatever the stake), with no amount; no payout reads "You lost" on `lost`
+      and "Round over" on `won`, with no amount; a payout above 0 reads "Round
+      over" on `won` (W-31) and, (OQ-13, the departure from W-31's text), also
+      on `lost`, since W-31's "You lost" beside a payout would read as a loss
+      next to money paid, and then shows "Payout" with its `formatted`, the
+      game's full payout. An amount shows only when the payout is above 0;
+    - `canceled`: "A round of yours was canceled." and no claim about the bet:
+      the member carries no stake and no payout for a canceled round, so W-31's
+      "your bet was returned" would say what it does not;
+    - `closeReason: "expired"` adds "The time limit ended this round." (W-33). A
+      payout is shown as its own `formatted`, in the earlier round's currency:
+      never converted, added to or compared with the session's balance or bet,
+      and no currency is inferred.
+  - **Accessibility** (OQ-14). The note is plain text in the bar's status area:
+    no `role="alert"` (the cover keeps the one alert, W-46) and no live region,
+    because it is there at launch, not a change the player is waiting on; it
+    takes no focus and moves none; its link and copy control are in the tab
+    order after the status line. (OQ-14) The note sits in reading order directly
+    before the bet stepper, so it is read before the controls. Its icon, if any,
+    has a text alternative (W-47).
+  - **Nothing is persisted.** The Wrapper keeps nothing for this: the member
+    lives in memory in the session and is gone with the page; `localStorage` for
+    the last round id was considered and rejected (OQ-9), and OQ-1, W-11, and
+    W-12 stand. The view starts no timer and makes no call (a link is followed
+    by the player).
+  - **The interim notice** (OQ-15). It stays as built, unchanged, wherever no
+    round is named: the session-ended cover of a session that was open, which
+    never shows the view, and a reload (no code). It is a page of the earlier
+    session; the view shows on the page of the relaunch, which is a new session,
+    so the two never meet in one page. A relaunch whose redeem names a round
+    shows the view in place of any interim wording; one that names none shows
+    nothing.
+
+  **Blocked on the backend:** the Play API document does not carry the member
+  yet, so the kit does not re-vendor, and cannot run it against a real backend,
+  until the backend's implementation ships. The reader, the view, and their
+  tests are built against the in-repo fake, which carries the member ahead of
+  the document; the drift and conformance checks cover it once the document
+  does.
+  <!-- TODO(play-api, #247): blocked on the backend's implementation. Re-vendor the Play API document when it carries `previousRound`, then build the reader (T-56a), the view (T-56b), and the e2e rows (T-56c) to this paragraph's design and OQ-12 to OQ-18. -->

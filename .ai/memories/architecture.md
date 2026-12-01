@@ -198,10 +198,14 @@ structure below.
   the round the player started from them shows (W-31, W-40). An earlier
   session's round after a relaunch (OQ-9, #247, decided 2026-11-30): the
   session-ended cover (`session-lapsed`, only for a session that was open) says a round in play still ends by its rules and its
-  result reaches the balance, naming none (W-40a); the Play API will later
-  answer for it (latest round, while not final and 24 hours after it ends),
-  which waits for a backend contract change; `localStorage` was rejected, and
-  OQ-1, W-11, and W-12 stand. A
+  result reaches the balance, naming none (W-40a). The backend accepted, on
+  2026-12-01, an optional `previousRound` on the redeem answer only (the
+  player's latest earlier round of the game, while open and 24 hours after it
+  closes; status as of launch; `verifyPath` checked, not followed), not yet in the vendored Play
+  API document (waiting for the backend's implementation): the kit's view, wording, and the reader that
+  drops a malformed member without failing the redeem are specified and
+  decided (OQ-12 to OQ-18, TPO 2026-12-01; the verify link is the verify page's, T-56a to T-56c), built when the document carries
+  it; `localStorage` was rejected, and OQ-1, W-11, and W-12 stand. A
   response can arrive carrying a lower `version` than the one last shown (a
   stale or overlapping one; the preview run on a real stack saw the counter
   never go down among responses that did not overlap); the Wrapper drops it
