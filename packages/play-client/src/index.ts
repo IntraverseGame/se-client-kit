@@ -10,7 +10,6 @@ export {
   cashOutRound,
   continueRound,
   getSnapshot,
-  listGrants,
   redeemLaunchCode,
   refreshPlayToken,
   startRound,
@@ -22,6 +21,7 @@ export {
   type Seal,
   type Sealed,
 } from "./operations.ts";
+export { listGrants, type ListGrantsOptions } from "./operations-grants.ts";
 export type {
   AbortControllerLike,
   AbortSignalLike,

@@ -3,6 +3,7 @@
 
 import type { Route } from "@playwright/test";
 
+import { grantPage } from "./fake-play-grant-pages.ts";
 import type { Responder } from "./fake-play-responses.ts";
 import {
   type Answer,
@@ -25,9 +26,16 @@ export const answerPlayer =
     switch (answer.kind) {
       case "grants": {
         onGrants(answer.grants);
-        const list: PlaySuccessBody<"listGrants"> = {
-          grants: [...answer.grants],
-        };
+        // The page the request's query names, or the document's 400 for a
+        // value it does not allow.
+        const list: PlaySuccessBody<"listGrants"> | undefined = grantPage(
+          answer.grants,
+          new URL(route.request().url()).searchParams,
+        );
+        if (list === undefined) {
+          await problem(route, ownProblem("INVALID_ARGUMENT", 400));
+          return;
+        }
         await json(route, 200, list);
         return;
       }

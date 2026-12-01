@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { validateGrantList } from "./grant-list.ts";
+import { validateGrantPage } from "./grant-list.ts";
 
 const stake = {
   value: "20",
@@ -26,9 +26,9 @@ const second = {
   expiresAt: "2026-12-02T00:00:00+01:00",
 };
 
-describe("validateGrantList", () => {
+describe("validateGrantPage", () => {
   it("keeps the grants in order, the stake as text, and drops `normalized`", () => {
-    expect(validateGrantList({ grants: [grant, second] })).toEqual([
+    expect(validateGrantPage({ grants: [grant, second] })?.grants).toEqual([
       {
         ...grant,
         stake: { value: "20", decimals: 2, unit: "EUR", formatted: "€0.20" },
@@ -40,18 +40,24 @@ describe("validateGrantList", () => {
     ]);
   });
 
-  it("takes an empty list, and a next page token it does not keep", () => {
-    expect(validateGrantList({ grants: [] })).toEqual([]);
-    expect(validateGrantList({ grants: [], nextPageToken: "t" })).toEqual([]);
+  it("takes an empty list, and the next page token as it came (absent on the last page)", () => {
+    const last = validateGrantPage({ grants: [] });
+    expect(last).toEqual({ grants: [] });
+    expect(last).not.toHaveProperty("nextPageToken");
+    const token = "a+/=&é😀 ".repeat(56);
+    expect(validateGrantPage({ grants: [], nextPageToken: token })).toEqual({
+      grants: [],
+      nextPageToken: token,
+    });
   });
 
   it("keeps a stake above 2^53 as the string it came as", () => {
     const big =
       "115792089237316195423570985008687907853269984665640564039457584007913129639935";
-    const grants = validateGrantList({
+    const grants = validateGrantPage({
       grants: [{ ...grant, stake: { ...stake, value: big } }],
     });
-    expect(grants?.[0]?.stake.value).toBe(big);
+    expect(grants?.grants[0]?.stake.value).toBe(big);
   });
 
   const refused: readonly (readonly [string, unknown])[] = [
@@ -61,6 +67,14 @@ describe("validateGrantList", () => {
     ["an extra field", { grants: [], extra: 1 }],
     ["an empty page token", { grants: [], nextPageToken: "" }],
     ["a page token that is not text", { grants: [], nextPageToken: 1 }],
+    [
+      "a page token over 512 characters",
+      { grants: [], nextPageToken: "t".repeat(513) },
+    ],
+    [
+      "a page token with a lone surrogate",
+      { grants: [], nextPageToken: "t\uD800" },
+    ],
     ["a grant that is not an object", { grants: [null] }],
     ["a grant with an extra field", { grants: [{ ...grant, extra: 1 }] }],
     [
@@ -141,12 +155,12 @@ describe("validateGrantList", () => {
   ];
 
   it.each(refused)("refuses the whole answer for %s", (_name, body) => {
-    expect(validateGrantList(body)).toBeUndefined();
+    expect(validateGrantPage(body)).toBeUndefined();
   });
 
   it("refuses the whole answer when only one grant is bad", () => {
     expect(
-      validateGrantList({ grants: [grant, { ...second, usesRemaining: 0 }] }),
+      validateGrantPage({ grants: [grant, { ...second, usesRemaining: 0 }] }),
     ).toBeUndefined();
   });
 });

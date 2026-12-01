@@ -211,13 +211,15 @@ export type PlaySession = {
    */
   readonly start: (bet: Bet, grantId?: string) => Promise<SessionRead>;
   /**
-   * The player's usable free-bet grants (W-74), the first page of the Play
-   * API's `listGrants` in its order (soonest `expiresAt`, then `grantId`),
-   * validated strictly. A grant's `stake` is the `bet` of a start with its
-   * `grantId`. A read that fails or is not valid, and a session that ended or
-   * changed, answer `[]`: it never throws and never shows an error. It is not a
-   * start or a cash-out (never `busy`), signs nothing, and touches no round.
-   * The list is advice, not a reservation: a start may still be refused
+   * The player's usable free-bet grants (W-74), every page of the Play API's
+   * `listGrants` in its order (soonest `expiresAt`, then `grantId`), followed
+   * by `nextPageToken` up to 10 pages of 100 grants, validated strictly. A
+   * grant's `stake` is the `bet` of a start with its `grantId`. A read whose
+   * first page fails or is not valid, and a session that ended or changed,
+   * answer `[]`; a later page that fails ends the read and keeps the pages
+   * already read. It never throws and never shows an error. It is not a start
+   * or a cash-out (never `busy`), signs nothing, and touches no round. The list
+   * is advice, not a reservation: a start may still be refused
    * `FAILED_PRECONDITION`.
    */
   readonly grants: () => Promise<readonly FreeBetGrant[]>;

@@ -74,9 +74,11 @@ try {
     `startRound(transport, body, options)`, `continueRound`, `cashOutRound`,
     `cancelRound` (never repeated: after a lost response or a `503`, read the
     Snapshot before you send the cancel again), and
-    `getSnapshot(transport, options)`, and `listGrants(transport, options)` (the
-    player's usable free-bet grants, the first page, a read repeated as
-    `getSnapshot` is). Each resolves with
+    `getSnapshot(transport, options)`, and `listGrants(transport, options)` (one
+    page of the player's usable free-bet grants, a read repeated as
+    `getSnapshot` is; `options` may add the document's `pageSize` and
+    `pageToken`, the previous page's `nextPageToken`, and the caller follows the
+    token, as the shell does). Each resolves with
     `{ body, receivedAtMs, clockOffsetMs }`. The redeem and refresh answers are
     checked and typed; their new play token is handed to the `seal` you pass
     (`(token: string) => T`) and the answer holds only what it returns
@@ -101,14 +103,16 @@ try {
     `RefreshPlayTokenResponse`, `StartRoundRequest`, `RoundActionRequest`, and
     the generic `PlayRequestBody` and `PlaySuccessBody` by `PlayOperationId`.
   - `createTransport` takes an `https:` base (plain `http:` only on a loopback
-    host) and sends one request with `credentials: "omit"`, `cache: "no-store"`,
-    `referrerPolicy: "no-referrer"`, and `redirect: "error"`. It times the
-    request out (`DEFAULT_REQUEST_TIMEOUT_MS`, 15 s), stops it when the
-    request's `signal` aborts, and repeats it by its retry class: `never` (a
-    launch-code redeem, a cancel), `refresh` (which must name the old token's
-    deadline as `notAfterMs`), or `idempotent`. Only a lost response or a
-    problem whose `retryable` is `true` is repeated, with the same bytes, a
-    bounded number of times with backoff (`DEFAULT_RETRY_CONFIG`, provisional).
+    host) and sends one request (a request may carry a `query`, a record of text
+    values written percent-encoded after its path) with `credentials: "omit"`,
+    `cache: "no-store"`, `referrerPolicy: "no-referrer"`, and
+    `redirect: "error"`. It times the request out (`DEFAULT_REQUEST_TIMEOUT_MS`,
+    15 s), stops it when the request's `signal` aborts, and repeats it by its
+    retry class: `never` (a launch-code redeem, a cancel), `refresh` (which must
+    name the old token's deadline as `notAfterMs`), or `idempotent`. Only a lost
+    response or a problem whose `retryable` is `true` is repeated, with the same
+    bytes, a bounded number of times with backoff (`DEFAULT_RETRY_CONFIG`,
+    provisional).
   - `bearerAuthorization` builds the `Authorization` value from a token:
     `Bearer <token>`.
   - `NetworkError` (no response: `timeout`, `network`, or `aborted`; a refused
@@ -128,9 +132,9 @@ try {
     without.
   - `newIntent` draws an idempotency key from a random source you pass.
   - Types: `Authorization`, `AuthorizedCallOptions`, `CallOptions`,
-    `CancelSignal`, `Clock`, `FetchLike` and the other platform shapes,
-    `HttpMethod`, `Intent`, `NetworkFailure`, `PlayResult`, `PlayRoute`,
-    `RedeemCallOptions`, `RefreshCallOptions`, `Seal`, `Sealed`,
+    `ListGrantsOptions`, `CancelSignal`, `Clock`, `FetchLike` and the other
+    platform shapes, `HttpMethod`, `Intent`, `NetworkFailure`, `PlayResult`,
+    `PlayRoute`, `RedeemCallOptions`, `RefreshCallOptions`, `Seal`, `Sealed`,
     `PlayClientError`, `PlayRequest`, `PlayResponse`, `ProblemSummary`,
     `RandomUuid`, `RefreshConfig`, `RequestDescription`, `RetryClass`,
     `RetryConfig`, `TokenDeadline`, `Transport`, `TransportOptions`.
@@ -149,8 +153,10 @@ try {
   below it. Both are read as the URL parser writes them: a backslash, a dot
   segment (literal or encoded), or an encoded `/` or `\` is refused.
 - An error carries the method, the path, the status, and the `requestId` of a
-  request, never its headers or its body. No query string or fragment is sent,
-  and a secret must never be placed in a path: error messages carry the path.
+  request, never its headers, its body, or its query. No fragment is sent, a
+  path holds no query string (a request's `query` is its own field), and a
+  secret must never be placed in a path or a query: error messages carry the
+  path.
 - A redirect is never followed, so the token is never sent on to another URL.
 - Amounts are strings or `bigint`, never `number`; the client sends JSON as
   given and never touches an amount.

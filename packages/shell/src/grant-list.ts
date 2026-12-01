@@ -35,6 +35,8 @@ const UNIT = /^[A-Z0-9]{2,10}(?:-[A-Z0-9]{2,10})?$/u;
 const MAX_DECIMALS = 77;
 const MAX_FORMATTED = 64;
 const MAX_PAGE_TOKEN = 512;
+// In `u` mode this matches a lone surrogate only: a pair is one code point.
+const LONE_SURROGATE = /[\uD800-\uDFFF]/u;
 
 const isFields = (value: unknown): value is Fields =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -116,14 +118,20 @@ const grantOf = (value: unknown): FreeBetGrant | undefined => {
   });
 };
 
+/** One validated page of a `listGrants` answer. */
+export type GrantPage = {
+  readonly grants: readonly FreeBetGrant[];
+  /** The opaque token of the next page, absent on the last page. */
+  readonly nextPageToken?: string;
+};
+
 /**
- * The grants of a `listGrants` body, in the server's order, or `undefined` when
- * the body is not a valid `GrantList` (the whole answer is refused).
- * `nextPageToken` is validated and not kept: only the first page is read.
+ * One page of a `listGrants` body: its grants in the server's order and its
+ * `nextPageToken`, if any (non-empty, at most 512 characters, well-formed text,
+ * and kept unread for the next request), or `undefined` when the body is not a
+ * valid `GrantList` (the whole answer is refused).
  */
-export const validateGrantList = (
-  body: unknown,
-): readonly FreeBetGrant[] | undefined => {
+export const validateGrantPage = (body: unknown): GrantPage | undefined => {
   if (
     !isFields(body) ||
     !hasKeys(body, ["grants"], ["nextPageToken"]) ||
@@ -136,7 +144,8 @@ export const validateGrantList = (
     Object.hasOwn(body, "nextPageToken") &&
     (typeof token !== "string" ||
       token.length === 0 ||
-      token.length > MAX_PAGE_TOKEN)
+      token.length > MAX_PAGE_TOKEN ||
+      LONE_SURROGATE.test(token))
   ) {
     return undefined;
   }
@@ -146,5 +155,8 @@ export const validateGrantList = (
     if (grant === undefined) return undefined;
     grants.push(grant);
   }
-  return Object.freeze(grants);
+  return Object.freeze({
+    grants: Object.freeze(grants),
+    ...(typeof token === "string" ? { nextPageToken: token } : {}),
+  });
 };

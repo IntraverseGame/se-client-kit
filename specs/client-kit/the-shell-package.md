@@ -167,23 +167,34 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
     a read that shows the round over, `idle`, or another round lets the next
     `start` through;
   - `grants()`: the player's usable free-bet grants (W-74), as
-    `readonly FreeBetGrant[]`, in the server's order (soonest `expiresAt`, then
-    `grantId`). It reads the first page of `listGrants` through the session's
-    transport and token (`play-client`'s `listGrants`, a read repeated as
-    `getSnapshot` is) and validates the body strictly (`grant-list.ts`): the
-    document's `GrantList` and `PlayGrant` fields exactly, `grantId` a lowercase
-    UUIDv7, `stake.value` base units (`parseBaseUnits`), `decimals` an integer
-    from 0 to 77, `unit` the document's pattern, `formatted` 1 to 64 characters,
-    `usesRemaining` and `usesTotal` integers from 1, and `expiresAt` an RFC 3339
-    time with a zone; any other body is refused whole. A `FreeBetGrant` is
+    `readonly FreeBetGrant[]`, in the order read (the server's: soonest
+    `expiresAt`, then `grantId`). It reads the pages of `listGrants` through the
+    session's transport and token (`play-client`'s `listGrants`, a read repeated
+    as `getSnapshot` is) in turn, with `pageSize` 100 and each next page's
+    `pageToken` the previous page's `nextPageToken`, until a page carries none
+    or 10 pages are read (`MAX_GRANT_PAGES`, so at most 1000 grants; the shell
+    then offers the grants it has and says nothing,
+    [OQ-11](../wrapper.md#decided-questions)). The token is opaque: it is passed
+    on unread, never logged, and kept only for the next request of the read. A
+    grant id already read is kept once, at its first place. Each body is
+    validated strictly (`grant-list.ts`): the document's `GrantList` and
+    `PlayGrant` fields exactly, `grantId` a lowercase UUIDv7, `stake.value` base
+    units (`parseBaseUnits`), `decimals` an integer from 0 to 77, `unit` the
+    document's pattern, `formatted` 1 to 64 characters, `usesRemaining` and
+    `usesTotal` integers from 1, `expiresAt` an RFC 3339 time with a zone, and
+    `nextPageToken`, when present, 1 to 512 characters of well-formed text (a
+    lone surrogate could not be sent); any other body is refused whole. A
+    `FreeBetGrant` is
     `{ grantId, stake: { value, decimals, unit, formatted }, usesRemaining, usesTotal, expiresAt }`:
-    the stake's `normalized` is dropped and no amount is a `number`. A read that
-    fails (no response, a typed error, an invalid body) and an ended or changed
-    session answer `[]`, never throw and send nothing when the session is
-    closed; it is not a start or a cash-out, so it is never refused `busy`, and
-    it does not touch the round, the transcript, or the game. It signs nothing,
-    logs nothing, and the list is advice: a start with one of its grants may
-    still be refused `FAILED_PRECONDITION`;
+    the stake's `normalized` is dropped and no amount is a `number`. A read
+    whose first page fails (no response, a typed error, an invalid body) and an
+    ended or changed session answer `[]`, never throw and send nothing when the
+    session is closed; a failure of a later page (the same causes, or the
+    session ending between two pages) ends the read and answers the pages
+    already read; it is not a start or a cash-out, so it is never refused
+    `busy`, and it does not touch the round, the transcript, or the game. It
+    signs nothing, logs nothing, and the list is advice: a start with one of its
+    grants may still be refused `FAILED_PRECONDITION`;
   - `cashOut()`: the flow's cash-out, on the player's request only; its answer
     is the round's latest Snapshot, or the call's new failure. A `cashOut` while
     a start or a cash-out is in flight is `refused` with `busy`, and nothing

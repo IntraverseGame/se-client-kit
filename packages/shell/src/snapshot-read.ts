@@ -1,7 +1,8 @@
 // The Wrapper UI's read-only use cases: the session's Snapshot, read from the
 // Play API and validated (W-28), or the typed Play API error, validated, that
 // answered instead (W-42); and the player's usable free-bet grants (W-74), read
-// and validated the same way, none for any failure. The UI renders only what passed validation: a
+// and validated the same way, page after page within a bound, none for any
+// failure of the first page. The UI renders only what passed validation: a
 // response that did not is `rejected` and is not forwarded, and no response
 // at all is `network` (W-43). Nothing here holds or returns a key, a token, or
 // a signing capability; the play token reaches the call only through the
@@ -22,10 +23,24 @@ import type {
 } from "@intraverse/se-client-snapshot";
 
 import { boundedProblem, boundedSnapshot } from "./bounded-validation.ts";
-import { type FreeBetGrant, validateGrantList } from "./grant-list.ts";
+import { ShellError } from "./errors.ts";
+import {
+  type FreeBetGrant,
+  type GrantPage,
+  validateGrantPage,
+} from "./grant-list.ts";
 import { redacting } from "./redaction.ts";
 
 export type { FreeBetGrant, ValidPlayProblem, ValidSnapshot };
+
+/** The grants of a page: the document's maximum, to read fewer pages. */
+export const GRANT_PAGE_SIZE = 100;
+/**
+ * The most pages one grants read follows, so at most 1000 grants: the list is
+ * advice, not a reservation (W-74), and must not cost a long chain of
+ * requests.
+ */
+export const MAX_GRANT_PAGES = 10;
 
 /** The outcome of one Snapshot read, as the UI receives it. */
 export type SnapshotRead =
@@ -50,9 +65,12 @@ export type SnapshotReader = {
   /** The latest Snapshot a read validated, if any. */
   readonly latest: () => ValidSnapshot | undefined;
   /**
-   * The usable free-bet grants (`listGrants`, the first page), validated; `[]`
-   * for a read that fails (no response, a typed error, a body that is not a
-   * valid grant list). Never throws a Play API client error.
+   * The usable free-bet grants (`listGrants`), validated: every page, in turn,
+   * by `nextPageToken`, up to `MAX_GRANT_PAGES` pages, a grant id seen again
+   * kept once at its first place. `[]` when the first page fails (no response,
+   * a typed error, a body that is not a valid grant list); a later page that
+   * fails (or a session that ended between two pages) ends the read and answers
+   * the pages already read. Never throws a Play API client error.
    */
   readonly grants: () => Promise<readonly FreeBetGrant[]>;
 };
@@ -104,22 +122,40 @@ export const createSnapshotReader = (
     return outcome;
   };
   const grants = async (): Promise<readonly FreeBetGrant[]> => {
-    try {
-      const result = await listGrants(options.transport, {
-        authorization: options.authorization,
-      });
-      return validateGrantList(result.body) ?? [];
-    } catch (error) {
-      // A failed read is none; anything else is not the Play API's.
-      if (
-        error instanceof NetworkError ||
-        error instanceof ProblemError ||
-        error instanceof ProtocolError
-      ) {
-        return [];
+    const found = new Map<string, FreeBetGrant>();
+    let pageToken: string | undefined;
+    for (let page = 1; page <= MAX_GRANT_PAGES; page += 1) {
+      let got: GrantPage | undefined;
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- a page's token comes from the page before it
+        const result = await listGrants(options.transport, {
+          authorization: options.authorization,
+          pageSize: GRANT_PAGE_SIZE,
+          ...(pageToken === undefined ? {} : { pageToken }),
+        });
+        got = validateGrantPage(result.body);
+      } catch (error) {
+        // A failed read ends the read; anything else is not the Play API's. A
+        // session that ended between two pages makes the token unreadable.
+        if (
+          !(
+            error instanceof NetworkError ||
+            error instanceof ProblemError ||
+            error instanceof ProtocolError ||
+            (page > 1 && error instanceof ShellError)
+          )
+        ) {
+          throw error;
+        }
       }
-      throw error;
+      if (got === undefined) break;
+      for (const grant of got.grants) {
+        if (!found.has(grant.grantId)) found.set(grant.grantId, grant);
+      }
+      pageToken = got.nextPageToken;
+      if (pageToken === undefined) break;
     }
+    return Object.freeze([...found.values()]);
   };
   return redacting({
     read,

@@ -4,7 +4,8 @@
 ---
 
 The shell gives `PlaySession.grants()`: the player's usable free-bet grants, the
-first page of the Play API's `listGrants`, validated strictly (the document's
+Play API's `listGrants` (every page, see the paging entry of the same release),
+validated strictly (the document's
 fields exactly; a grant that is not valid refuses the whole list) and returned
 as `FreeBetGrant[]` in the server's order, with the stake as strings (its
 display-only `normalized` is dropped). A read that fails, an invalid answer, and

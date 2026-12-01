@@ -1,12 +1,14 @@
 // T-55, the fake Play API's side (W-74): it answers `listGrants` with the grants
 // it is scripted with, and with none otherwise (a demo session's answer, never
 // an unscripted call); a start with a grant it served must carry the grant's
-// stake as its `bet`; a stale grant, or one it never served, voids the start
+// stake as its `bet`; a `grants` answer is paged as the document says
+// (`pageSize` 1 to 100, default 50, and an opaque `pageToken`; anything else is
+// 400); a stale grant, or one it never served, voids the start
 // with 422 `FAILED_PRECONDITION`, never a Snapshot. The calls are made by a page
 // with `fetch`, as the Wrapper makes them.
 
 import { expect, test } from "./harness/fixtures.ts";
-import { grantOf, STAKE } from "./harness/free-bet-grants.ts";
+import { grantOf, manyGrants, STAKE } from "./harness/free-bet-grants.ts";
 import { PAGES_ORIGIN } from "./harness/origins.ts";
 import { call, openSession } from "./harness/play-calls.ts";
 
@@ -105,6 +107,78 @@ test.describe("the fake Play API and free-bet grants (T-55)", () => {
       expect(body).toMatchObject({ code: "FAILED_PRECONDITION" });
     }
     // 422 is a status the start lists: the document's answer, not unscripted.
+    expect(fakePlayApi.takeUnexpected()).toEqual([]);
+  });
+
+  test("pages a list by pageSize and pageToken, 50 to a page by default", async ({
+    page,
+    fakePlayApi,
+  }) => {
+    const token = await openSession(page, fakePlayApi);
+    const all = manyGrants(120);
+    fakePlayApi.answerEvery("listGrants", { kind: "grants", grants: all });
+    const read = (query: string) =>
+      call(page, `/play/v1/grants${query}`, { method: "GET", token });
+    const first = await read("");
+    const body = first.body as {
+      grants: unknown[];
+      nextPageToken?: string;
+    };
+    expect(first.status).toBe(200);
+    expect(body.grants).toEqual(all.slice(0, 50));
+    expect(typeof body.nextPageToken).toBe("string");
+    const next = await read(
+      `?pageToken=${encodeURIComponent(body.nextPageToken ?? "")}`,
+    );
+    expect(next.body).toMatchObject({ grants: all.slice(50, 100) });
+    const last = await read(
+      `?pageSize=100&pageToken=${encodeURIComponent(
+        (next.body as { nextPageToken: string }).nextPageToken,
+      )}`,
+    );
+    expect(last.body).toEqual({ grants: all.slice(100) });
+    expect((await read("?pageSize=100")).body).toMatchObject({
+      grants: all.slice(0, 100),
+      nextPageToken: expect.any(String),
+    });
+    expect(fakePlayApi.served.slice(-4).map(entry => entry.query)).toEqual([
+      {},
+      { pageToken: body.nextPageToken },
+      {
+        pageSize: "100",
+        pageToken: (next.body as { nextPageToken: string }).nextPageToken,
+      },
+      { pageSize: "100" },
+    ]);
+    expect(fakePlayApi.takeUnexpected()).toEqual([]);
+  });
+
+  test("answers 400 for a page size or a page token the document does not allow", async ({
+    page,
+    fakePlayApi,
+  }) => {
+    const token = await openSession(page, fakePlayApi);
+    fakePlayApi.answerEvery("listGrants", {
+      kind: "grants",
+      grants: manyGrants(3),
+    });
+    const queries = [
+      "?pageSize=0",
+      "?pageSize=101",
+      "?pageSize=x",
+      "?pageSize=1.5",
+      "?pageSize=",
+      "?pageToken=",
+      "?pageToken=never-given",
+    ];
+    const answers = await Promise.all(
+      queries.map(query =>
+        call(page, `/play/v1/grants${query}`, { method: "GET", token }),
+      ),
+    );
+    expect(queries.map((query, i) => [query, answers[i]?.status])).toEqual(
+      queries.map(query => [query, 400]),
+    );
     expect(fakePlayApi.takeUnexpected()).toEqual([]);
   });
 });

@@ -79,3 +79,43 @@ describe("PlaySession.grants (W-74)", () => {
     expect(session.round()).toBeUndefined();
   });
 });
+
+describe("PlaySession.grants, over pages (W-74)", () => {
+  it("answers the grants of every page, in the order read", async () => {
+    const opened = await open();
+    const next = { ...grant, grantId: "01927c5e-8b3a-7f21-9c4d-5e6f7a8b9c0e" };
+    opened.play.answer(
+      "listGrants",
+      ok({ grants: [grant], nextPageToken: "t" }),
+      ok({ grants: [next] }),
+    );
+    const grants = await sessionOf(opened).grants();
+    expect(grants.map(({ grantId }) => grantId)).toEqual([
+      grant.grantId,
+      next.grantId,
+    ]);
+    expect(opened.play.sent("listGrants")[1]?.query).toEqual({
+      pageSize: "100",
+      pageToken: "t",
+    });
+  });
+
+  it("answers no grants, and throws nothing, when the session ended while a later page was read", async () => {
+    const opened = await open();
+    const session = sessionOf(opened);
+    opened.play.answer(
+      "listGrants",
+      ok({ grants: [grant], nextPageToken: "t" }),
+      () => {
+        session.end();
+        return {
+          status: 200,
+          body: { grants: [] },
+          receivedAtMs: 0,
+          clockOffsetMs: undefined,
+        };
+      },
+    );
+    expect(await session.grants()).toEqual([]);
+  });
+});
