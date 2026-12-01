@@ -97,7 +97,10 @@ follow-up change); languages other than English.
     game origins exactly).
   - **The origins are configuration values**, set in the deployment's
     configuration (the Wrapper's `signingPageOrigin`, the signing page's
-    `wrapperOrigins`), never written in this repository.
+    `wrapperOrigins`), never written in this repository. They are deployment
+    configuration, not confidential: the page's default `pages.dev` hostname is
+    its intended origin, and the control is its origin check, not hiding the
+    origin.
 
 ### Its configuration (SP-3)
 

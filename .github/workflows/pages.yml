@@ -47,11 +47,12 @@ name: Pages
 # environment must exist, protected, before this runs (a run that names an
 # environment that does not exist creates it unprotected). To hold a Pages
 # rollback, disable this workflow (runbook). The site origins, the RPC
-# endpoints, and the origin lists are secrets of the environment, so the logs
-# mask them. The project names (`PAGES_WRAPPER_PROJECT`,
+# endpoints, and the origin lists are secrets of the environment (deployment
+# configuration; the logs mask them, incidentally). The project names (`PAGES_WRAPPER_PROJECT`,
 # `PAGES_VERIFIER_PROJECT`, `PAGES_GAME_PROJECT`, and, with a signing page,
-# `PAGES_SIGNER_PROJECT`) are secrets of the environment too: a project name is
-# its Pages hostname label, which would give a site's origin away. The
+# `PAGES_SIGNER_PROJECT`) are secrets of the environment too: deployment
+# configuration, kept out of the repository (a project name is its Pages
+# hostname label); neither is confidential. The
 # proxy's upstream (SE_API_UPSTREAM_ORIGIN) is a variable of each Pages
 # project, set there by the Pages administrator; it is never in this
 # repository or in CI.
