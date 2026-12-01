@@ -668,7 +668,7 @@ structure below.
   it, W-22's resend too. All wallet code is in `apps/signing-page`, on its own
   origin on another registrable domain (its own Pages project: staging's is the `pages-stage`
   secret `PAGES_SIGNER_PROJECT`, production's the `pages-prod` one; no custom
-  domain is assumed; origins are configuration, never in the repository), shipped under `signer/` in the Wrapper's artifact, never served on
+  domain is assumed; origins are deployment configuration, not confidential, never in the repository), shipped under `signer/` in the Wrapper's artifact, never served on
   the Wrapper's site; `connect-src 'self'` for its configuration document, no
   API, no COOP. The Wrapper opens it under the click, talks `se.delegation/1`
   (a third route of the one listener; same-window messages dropped), and the

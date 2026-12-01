@@ -147,16 +147,37 @@ are secrets of `pages-stage`** (`PAGES_WRAPPER_PROJECT`,
 `PAGES_VERIFIER_PROJECT`, `PAGES_GAME_PROJECT`, and `PAGES_SIGNER_PROJECT`, the
 last only with a signing page), read as production's are from `pages-prod`
 ([ADR-009](./ADR-009-production-pages-deploy-trigger-and-source.md), decision
-3). A Pages project's name is its Pages hostname label: written in this public
-repository, it made a site's origin derivable, and the origins are secrets. The
-deploy's "Require the Pages settings" step fails first, by name, when a name is
-missing, holds each to the label shape (lowercase letters, digits, and inner
-dashes, at most 63 characters), and refuses two sites on one project. The
-staging game's origin is configuration too, no longer written in the repository
-(decision 3's note stands as history). The four secrets, and `PAGES_CONFIG_KEY`
-(decision 5), are set before the change merges
+3). A Pages project's name is its Pages hostname label, so it is a site's
+origin: both are deployment configuration (one repository, many deployments), so
+they are set as environment secrets and not committed; they are not confidential
+(the amendment note of 2026-12-01, below). The deploy's "Require the Pages
+settings" step fails first, by name, when a name is missing, holds each to the
+label shape (lowercase letters, digits, and inner dashes, at most 63
+characters), and refuses two sites on one project. The staging game's origin is
+configuration too, no longer written in the repository (decision 3's note stands
+as history). The four secrets, and `PAGES_CONFIG_KEY` (decision 5), are set
+before the change merges
 ([runbook](../runbook/client-kit-release.md#deploy-to-cloudflare-pages)): its
 merge is a push to `main`, which deploys staging.
+
+Amendment note (2026-12-01, decided by the human): **the deployed origins of the
+Pages sites (the Wrapper, the verifier, the signing page, the reference game)
+are not confidential.** They are public by nature: they appear in response
+headers, in CSP lists, and in the configuration document the browser fetches,
+and each Pages project is also reachable at its default `<project>.pages.dev`
+hostname. Some sites deliberately use `*.pages.dev` origins because they need an
+origin outside the Wrapper's own registrable domain (the signing page, ADR-012;
+the game, whose origin W-37 refuses on the Wrapper's site). The controls are
+therefore not secrecy: they are the CSP `frame-ancestors` and `connect-src`
+lists, the origin allowlists (the operator, game, signing page, and Wrapper
+origins in the configuration document), W-37, the signing page's origin check,
+and the backend's own checks. The origins and project names stay out of the
+repository and are set as environment secrets, as deployment configuration
+rather than as confidentiality; their masking in logs is incidental hygiene.
+Unchanged, and genuinely secret: the `CONTRACTS_ORIGIN_*` secrets and any
+backend or internal hostname, and the RPC providers' endpoints and keys. The
+earlier notes' phrases "the origins are secrets" and "derivable" read in this
+light.
 
 **Staging only for now.** Production later is a deploy environment
 (`pages-prod`, with the token and the account id), a separate configuration
@@ -185,13 +206,14 @@ project** (Direct Upload, production branch `main`, no custom domain, created by
 the hosting maintainers), serves the reference game at its Pages origin,
 `<game origin>`, which the backend's catalog names for `coin-flip-v1`,
 `cash-or-crash-v1`, and `book-slot-v1`, and which `PAGES_GAME_ORIGINS` holds.
-That origin was public and written in the repository; since the amendment note
-of 2026-11-30 (decision 2) it is configuration, never written there, like the
-Wrapper's and the verifier's hostnames. Its W-37 comparison key (ADR-007) is the
-Pages registrable domain, which the Wrapper's custom hostname does not share.
-The build job keeps the release dry run's two scratch copies (`--keep`) and
-makes the reference game's artifact (`se-client-reference-game.tar`, a
-deterministic tar of its `vite build` output) from each
+That origin was written in the repository; since the amendment note of
+2026-11-30 (decision 2) it is deployment configuration, never written there,
+like the Wrapper's and the verifier's hostnames (not a confidential value; see
+the note of 2026-12-01). Its W-37 comparison key (ADR-007) is the Pages
+registrable domain, which the Wrapper's custom hostname does not share. The
+build job keeps the release dry run's two scratch copies (`--keep`) and makes
+the reference game's artifact (`se-client-reference-game.tar`, a deterministic
+tar of its `vite build` output) from each
 (`tools/reference-game-artifact-cli.ts`), requiring one digest; the deploy job
 downloads it (a fifth download), checks it against that digest, unpacks it
 unchanged at the site's root (the Wrapper frames `<game origin>/`, W-37),
@@ -459,6 +481,13 @@ at least 2, which the Wrapper's boot rule already enforces (W-26a). Recorded in
   covers. Accepted for staging by the human on 2026-10-27. To be revisited
   before production: production must build its configuration in a separate
   environment that holds no deploy credential.
+- **The staging projects' default `pages.dev` hostnames stay reachable.** They
+  serve the deployed site and the API proxy. Accepted for staging (2026-12-01),
+  because the controls are the CSP lists, the origin allowlists, W-37, the
+  signing page's origin check, and the backend's own checks, not secrecy of the
+  origin. To be decided for production when its projects are created
+  ([ADR-009](./ADR-009-production-pages-deploy-trigger-and-source.md), amendment
+  note of 2026-12-01; the runbook's production checklist).
 
 ## Decided questions
 
@@ -474,8 +503,9 @@ at least 2, which the Wrapper's boot rule already enforces (W-26a). Recorded in
   disabling the workflow (the human, 2026-10-27; decision 2, amendment note).
 - Production deploys when the changesets version pull request is merged (the
   human, 2026-10-27; decision 2, amendment note); not built yet (#133).
-- The origin lists, the site origins, and the account id are secrets (decisions
-  2 and 5).
+- The origin lists, the site origins, and the account id are environment secrets
+  (decisions 2 and 5): deployment configuration, not confidentiality for the
+  origins (amendment note of 2026-12-01); the account id stays secret.
 - Two projects, the verify page on its own site (decision 3).
 
 ## References

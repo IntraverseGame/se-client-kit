@@ -521,6 +521,19 @@ The caller's `production` job grants the most the called jobs may ask for
 (`contents: read`, `attestations: read`, `actions: read`); each job of
 `pages-prod.yml` asks for its own, smaller set.
 
+Amendment note (2026-12-01, decided by the human, ADR-008's note of the same
+date): **a production Pages site's origin and project name are not confidential;
+they are deployment configuration.** The `pages-prod` and `pages-prod-config`
+secrets that hold them stay out of the repository for that reason, not to hide
+the origin. **Before production's first deploy, for each production Pages
+project, record whether its default `pages.dev` hostname is acceptable**, by the
+runbook's checklist (read the project's `subdomain` and `domains` through the
+Cloudflare API, request the default hostname, and, if only a custom domain
+should serve, disable the default hostname or put Cloudflare Access in front).
+No real value is written in the repository. The signing page and the reference
+game are expected to be served from `pages.dev`-style origins on another
+registrable domain, so for them the default hostname is the intended origin.
+
 <!-- TODO(hosting, #133): deferred to #133 (owner: hosting). The production Pages projects and hostnames, the `pages-prod` and configuration environments, the real operator and game origins, the production verifier origin, the RPC providers, and `tipLagMargin`; hostnames and endpoints are shared out of band, never written in this repository. -->
 
 ### 4. Tags and GitHub releases for every published package

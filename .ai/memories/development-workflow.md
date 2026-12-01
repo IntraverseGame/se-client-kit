@@ -181,7 +181,8 @@ Several agents and people work in one clone at once. Rules:
   Staging's project names are the `pages-stage` secrets `PAGES_WRAPPER_PROJECT`,
   `PAGES_VERIFIER_PROJECT`, `PAGES_SIGNER_PROJECT`, and `PAGES_GAME_PROJECT`;
   production's are the `pages-prod` secrets. Origins and project names are
-  configuration, never in the repository. Every
+  deployment configuration (set as secrets, not confidential), never in the
+  repository. Every
   push to `main` deploys staging, always (a human decision): every job's
   only condition is `github.ref == 'refs/heads/main'`, and the workflow reads no
   `vars.` (the test asserts both, and the `push: branches: [main]` trigger).

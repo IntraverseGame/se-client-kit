@@ -604,21 +604,22 @@ the specs, and the workflow call the projects by their role.
   URL the Wrapper's verify link opens. A link from elsewhere to a round uses the
   same base and suffix;
 - `<game project>`: the reference game, at the root of its own Pages origin,
-  `<game origin>` (no custom domain; a secret's value like the others, never
-  written in this repository), where the Wrapper frames it
-  (`<game origin>/?parentOrigin=...`). The backend's catalog names this origin
-  for `coin-flip-v1`, `cash-or-crash-v1`, and `book-slot-v1`. Coin Flip and Cash
-  or Crash are `steps` rounds; a `book-slot-v1` launch is a book round, which
-  the Wrapper and the reference game play in the game's base mode (W-50 to W-56,
-  issue #146): the shell checks it under W-52, which replaced W-26's `missing`
-  refusal, and signs nothing for it;
+  `<game origin>` (no custom domain; deployment configuration, a secret's value
+  like the others, set in the environment and never written in this repository),
+  where the Wrapper frames it (`<game origin>/?parentOrigin=...`). The backend's
+  catalog names this origin for `coin-flip-v1`, `cash-or-crash-v1`, and
+  `book-slot-v1`. Coin Flip and Cash or Crash are `steps` rounds; a
+  `book-slot-v1` launch is a book round, which the Wrapper and the reference
+  game play in the game's base mode (W-50 to W-56, issue #146): the shell checks
+  it under W-52, which replaced W-26's `missing` refusal, and signs nothing for
+  it;
 - `<signer project>`: the wallet signing page
   ([specs/signing-page.md](../specs/signing-page.md)), at the root of its own
-  Pages origin (no custom domain; its origin is a secret's value, never written
-  in this repository), laid out from the Wrapper artifact's `signer/` directory
-  with a root copy of its page. The Wrapper opens it as a popup when a player
-  links a wallet. It is deployed only when `PAGES_SIGNER_ORIGIN` is set, and it
-  has no proxy and no API.
+  Pages origin (no custom domain; its origin is deployment configuration, a
+  secret's value, never written in this repository), laid out from the Wrapper
+  artifact's `signer/` directory with a root copy of its page. The Wrapper opens
+  it as a popup when a player links a wallet. It is deployed only when
+  `PAGES_SIGNER_ORIGIN` is set, and it has no proxy and no API.
 
 The Wrapper's and the verifier's sites carry the same-origin API proxy
 (`apps/pages-proxy`) as their `_worker.js`, their own `environment-config.json`,
@@ -1129,6 +1130,26 @@ skipped and the run ends green with nothing deployed. Fix the cause (a missing
 "Pages production" from `main` with the release's tag, as above.
 <!-- TODO(hosting, #133): deferred to #133 (owner: the Pages administrator). The production projects and hostnames, the secrets of the `pages-prod` and configuration environments, the operator and game origins, the RPC providers, and `tipLagMargin`; shared out of band, never written in this repository. -->
 
+**Before the first deploy: each production project's default hostname.** A Pages
+project is reachable at its default `<project>.pages.dev` hostname as well as at
+any custom domain, and the origin is not confidential (ADR-008, amendment note
+of 2026-12-01): the controls are the CSP lists, the origin allowlists, W-37, the
+signing page's origin check, and the backend's checks. For each production Pages
+project, the Pages administrator records, before the first deploy, whether that
+default hostname is acceptable (ADR-009, amendment note of 2026-12-01):
+
+1. With the Cloudflare API,
+   `GET /accounts/<account id>/pages/projects/<project>` and read `subdomain`
+   and `domains`.
+2. `curl -I https://<subdomain>/`: does the default hostname serve the site?
+3. If only a custom domain should serve, disable the default hostname where the
+   account allows it, or put Cloudflare Access in front of it.
+
+No real value is written in the repository, an issue, or a pull request. The
+signing page and the reference game are expected to be served from
+`pages.dev`-style origins on another registrable domain, so for them the default
+hostname is the intended origin.
+
 **After the first deploy** (the real test: zone-wide settings can still answer
 with a 403 or a challenge page), checks 1 to 4 on the Wrapper's and the
 verifier's sites and check 5 on the game's site (the signing page's site has its
@@ -1221,11 +1242,11 @@ passes first, a browser key's rotation, staging's move to Solana mainnet-beta
 (RFC-007, section 9, step 8, with its canary), and production's first document
 (step 9). For the Pages administrator, a human maintainer with the environment's
 secrets, and a maintainer, who runs the canary. Provider names, endpoint URLs,
-browser keys, and origins are shared out of band and never written in this
-repository, an issue, a pull request, or a log. Until RFC-007's slices 2 and 4
-are deployed, a `solana` source fails closed without calling any endpoint: the
-tip check as `unsupported-chain-kind`, the verify page's check 6 as "could not
-be verified".
+browser keys, and the deployment's origins are shared out of band and never
+written in this repository, an issue, a pull request, or a log. Until RFC-007's
+slices 2 and 4 are deployed, a `solana` source fails closed without calling any
+endpoint: the tip check as `unsupported-chain-kind`, the verify page's check 6
+as "could not be verified".
 
 **A Solana source's endpoints.** The source lives in three secrets, of the same
 names in `pages-stage` and in `pages-prod-config` (the setup's step 4, above):

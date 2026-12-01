@@ -365,12 +365,13 @@ another origin.
    `PAGES_SIGNER_PROJECT`, the last only with a signing page, each a lowercase
    Pages project name, all different; a missing one fails the deploy first, by
    name), the configuration key `PAGES_CONFIG_KEY`, the site origins, the RPC
-   endpoints, and the origin lists are secrets of the same environment, so the
-   public logs show them masked. The environments `pages-stage`,
-   `pages-prod-config`, `pages-prod`, and `release` are restricted to `main`, a
-   required setting. The API's origin is a variable of each Pages project, never
-   in this repository or CI. No hostname and no Pages project name is written in
-   this repository.
+   endpoints, and the origin lists are secrets of the same environment
+   (deployment configuration; the logs mask them as incidental hygiene, not as a
+   control, and a site origin is not confidential: ADR-008, amendment note of
+   2026-12-01). The environments `pages-stage`, `pages-prod-config`,
+   `pages-prod`, and `release` are restricted to `main`, a required setting. The
+   API's origin is a variable of each Pages project, never in this repository or
+   CI. No hostname and no Pages project name is written in this repository.
 4. A rollback is a Pages rollback to an earlier deployment, per project
    ([runbook](../runbook/client-kit-release.md#deploy-to-cloudflare-pages)). The
    Wrapper's and the signing page's projects are rolled back together, to
@@ -725,8 +726,9 @@ registrable domain than the Wrapper's (SP-2, ADR-012).
   for staging and one for production, each served at its own origin, with no
   custom domain. The origins are configuration (`PAGES_SIGNER_ORIGIN` in
   `pages-stage` and in `pages-prod-config`), set in the deployment's
-  configuration, never written in this repository; the project names are secrets
-  too, `PAGES_SIGNER_PROJECT` in `pages-prod` and in `pages-stage`, as the other
+  configuration, never written in this repository; the project names are
+  deployment configuration too (not confidential), set as secrets,
+  `PAGES_SIGNER_PROJECT` in `pages-prod` and in `pages-stage`, as the other
   names are.
 - **Layout.** From the attested Wrapper artifact, unchanged: `signer/` at
   `/signer/`, a copy of `signer/index.html` at the root, its
@@ -758,8 +760,9 @@ request, workflow log, agent output, or release note:
   at run time, and never copy it into a file), connection strings, signing keys,
   npm or deploy credentials;
 - internal hostnames, internal URLs, dashboard links, account identifiers, cloud
-  resource names (including hosting project names: a Pages project name is its
-  `pages.dev` label, so it is a hostname too);
+  resource names (including hosting project names: they are deployment-specific
+  configuration, and a Pages project name is its `pages.dev` label, so it is a
+  hostname too; the reason is not secrecy);
 - deployment status, rollout schedules, and arrangements with named providers;
 - identifiers of private repositories: names, issue numbers, and commit SHAs
   (the lock file's recorded source commit is the single permitted exception;
