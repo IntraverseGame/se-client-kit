@@ -636,29 +636,36 @@ second action is signed at the sequence.
     ([OQ-10](../wrapper.md#decided-questions)). The read is bounded: at most 10
     pages, so at most 1000 grants; a 10th page that still has a `nextPageToken`
     ends the read, and the shell offers the grants it has, the soonest to
-    expire, with no notice ([OQ-11](../wrapper.md#decided-questions)). A page is
-    validated as follows: the document's `GrantList` and `PlayGrant` fields,
-    exactly (a missing, extra, or ill-typed field, a `grantId` that is not a
-    lowercase UUIDv7, a `stake.value` that is not base units, a `usesRemaining`
-    or `usesTotal` below 1, or an `expiresAt` that is not an RFC 3339 time with
-    a zone, refuses the whole answer). The answer is the pages' grants in the
-    order read (the server's: soonest `expiresAt` first, then by `grantId`; a
-    grant whose id was already read is kept once, at its first place, since the
-    document promises no repeat only for a grant that does not change
-    meanwhile), each with its `grantId`, its `stake` as `value`, `decimals`,
-    `unit`, and `formatted` (the display-only `normalized` is dropped: money is
-    a string, never a number, W-34), `usesRemaining`, `usesTotal`, and
-    `expiresAt`. A read whose first page fails (no response, a typed error, an
-    answer that is not valid, a session that ended or changed) answers no
-    grants: nothing is thrown, shown, or logged beyond the shell's redacting
-    logger, and balance-paid play is unaffected. A failure of a later page while
-    the session stands (no response, a typed error, an answer that is not valid)
-    ends the read and answers the pages already read; a session that ends during
-    the read answers no grants, whichever page it was on. A failed later page
-    never discards the pages read and never breaks the screen: the grants listed
-    are usable ones, and the start is the authority; the next read (below)
-    begins again from the first page ([OQ-11](../wrapper.md#decided-questions)).
-    A demo session has none (the server's answer is empty).
+    expire, with no notice ([OQ-11](../wrapper.md#decided-questions)). A page
+    whose `nextPageToken` repeats the token just sent, or that adds no grant not
+    already read, is a loop, not a page, and ends the read the same way. The
+    page count is the read's only bound: there is no overall deadline, and the
+    transport may repeat each page as it does any idempotent read. The picker
+    can hold up to 1000 options, in the server's soonest-expiring order, not
+    capped or relabelled further; that is a known limit, and no test measures
+    its render time. A page is validated as follows: the document's `GrantList`
+    and `PlayGrant` fields, exactly (a missing, extra, or ill-typed field, a
+    `grantId` that is not a lowercase UUIDv7, a `stake.value` that is not base
+    units, a `usesRemaining` or `usesTotal` below 1, or an `expiresAt` that is
+    not an RFC 3339 time with a zone, refuses the whole answer). The answer is
+    the pages' grants in the order read (the server's: soonest `expiresAt`
+    first, then by `grantId`; a grant whose id was already read is kept once, at
+    its first place, since the document promises no repeat only for a grant that
+    does not change meanwhile), each with its `grantId`, its `stake` as `value`,
+    `decimals`, `unit`, and `formatted` (the display-only `normalized` is
+    dropped: money is a string, never a number, W-34), `usesRemaining`,
+    `usesTotal`, and `expiresAt`. A read whose first page fails (no response, a
+    typed error, an answer that is not valid, a session that ended or changed)
+    answers no grants: nothing is thrown, shown, or logged beyond the shell's
+    redacting logger, and balance-paid play is unaffected. A failure of a later
+    page while the session stands (no response, a typed error, an answer that is
+    not valid) ends the read and answers the pages already read; a session that
+    ends during the read answers no grants, whichever page it was on. A failed
+    later page never discards the pages read and never breaks the screen: the
+    grants listed are usable ones, and the start is the authority; the next read
+    (below) begins again from the first page
+    ([OQ-11](../wrapper.md#decided-questions)). A demo session has none (the
+    server's answer is empty).
   - **When.** Once when the session is wired, once after each round ends (its
     own end or the shell's cancel ended it, W-33; a round the page saw open),
     and once after a free-bet start was refused (below). Never polled and never

@@ -176,8 +176,10 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
     then offers the grants it has and says nothing,
     [OQ-11](../wrapper.md#decided-questions)). The token is opaque: it is passed
     on unread, never logged, and kept only for the next request of the read. A
-    grant id already read is kept once, at its first place. Each body is
-    validated strictly (`grant-list.ts`): the document's `GrantList` and
+    grant id already read is kept once, at its first place. A page whose
+    `nextPageToken` repeats the token just sent, or that adds no grant not
+    already read, is a loop, not a page: the read ends with what it has. Each
+    body is validated strictly (`grant-list.ts`): the document's `GrantList` and
     `PlayGrant` fields exactly, `grantId` a lowercase UUIDv7, `stake.value` base
     units (`parseBaseUnits`), `decimals` an integer from 0 to 77, `unit` the
     document's pattern, `formatted` 1 to 64 characters, `usesRemaining` and
@@ -189,14 +191,15 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
     the stake's `normalized` is dropped and no amount is a `number`. A read
     whose first page fails (no response, a typed error, an invalid body) and an
     ended or changed session (closed before the read, or during it, whichever
-    page it was on) answer `[]`, never throw and send nothing when the session
-    is closed; a failure of a later page while the session stands (no response,
-    a typed error, an invalid body) ends the read and answers the pages already
-    read, the session's end being the first rule's and answering `[]`; it is not
-    a start or a cash-out, so it is never refused `busy`, and it does not touch
-    the round, the transcript, or the game. It signs nothing, logs nothing, and
-    the list is advice: a start with one of its grants may still be refused
-    `FAILED_PRECONDITION`;
+    page it was on) answer `[]` and send nothing when the session is closed (a
+    failure that is not the Play API's rejects, and the Wrapper treats a
+    rejection as no grants); a failure of a later page while the session stands
+    (no response, a typed error, an invalid body) ends the read and answers the
+    pages already read, the session's end being the first rule's and answering
+    `[]`; it is not a start or a cash-out, so it is never refused `busy`, and it
+    does not touch the round, the transcript, or the game. It signs nothing,
+    logs nothing, and the list is advice: a start with one of its grants may
+    still be refused `FAILED_PRECONDITION`;
   - `cashOut()`: the flow's cash-out, on the player's request only; its answer
     is the round's latest Snapshot, or the call's new failure. A `cashOut` while
     a start or a cash-out is in flight is `refused` with `busy`, and nothing

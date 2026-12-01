@@ -91,6 +91,41 @@ describe("the grants read, page by page (W-74)", () => {
     );
   });
 
+  it("stops when a page's token repeats the token just sent", async () => {
+    const { play, reader } = setup();
+    play.answer(
+      "listGrants",
+      ok(page(1, 2, "t")),
+      ok(page(3, 4, "t")),
+      ok(page(5, 6)),
+    );
+    expect(ids(await reader.grants())).toEqual([1, 2, 3, 4]);
+    expect(play.sent("listGrants")).toHaveLength(2);
+  });
+
+  it("stops when a page adds no grant it has not read", async () => {
+    const { play, reader } = setup();
+    play.answer(
+      "listGrants",
+      ok(page(1, 2, "t1")),
+      ok(page(1, 2, "t2")),
+      ok(page(3, 4)),
+    );
+    expect(ids(await reader.grants())).toEqual([1, 2]);
+    expect(play.sent("listGrants")).toHaveLength(2);
+  });
+
+  it("stops at an empty page that still names a next page", async () => {
+    const { play, reader } = setup();
+    play.answer(
+      "listGrants",
+      ok(page(1, 1, "t1")),
+      ok({ grants: [], nextPageToken: "t2" }),
+    );
+    expect(ids(await reader.grants())).toEqual([1]);
+    expect(play.sent("listGrants")).toHaveLength(2);
+  });
+
   it("reads again from the first page the next time", async () => {
     const { play, reader } = setup();
     play.answer(

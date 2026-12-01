@@ -34,6 +34,7 @@ const GRANT_ID =
 const UNIT = /^[A-Z0-9]{2,10}(?:-[A-Z0-9]{2,10})?$/u;
 const MAX_DECIMALS = 77;
 const MAX_FORMATTED = 64;
+// The document's `maxLength`, in characters (code points), as JSON Schema counts.
 const MAX_PAGE_TOKEN = 512;
 // In `u` mode this matches a lone surrogate only: a pair is one code point.
 const LONE_SURROGATE = /[\uD800-\uDFFF]/u;
@@ -144,7 +145,7 @@ export const validateGrantPage = (body: unknown): GrantPage | undefined => {
     Object.hasOwn(body, "nextPageToken") &&
     (typeof token !== "string" ||
       token.length === 0 ||
-      token.length > MAX_PAGE_TOKEN ||
+      [...token].length > MAX_PAGE_TOKEN ||
       LONE_SURROGATE.test(token))
   ) {
     return undefined;

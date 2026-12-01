@@ -2,7 +2,9 @@
 // The Wrapper's release bundle reads `listGrants` a page at a time against the
 // fake Play API, which pages as the document says: the picker lists every
 // grant, read in two requests, the second with the first's `nextPageToken`. A
-// player whose second page fails is still offered the first page's grants.
+// player whose second page fails is still offered the first page's grants. The
+// bound (10 pages) and the loop guards are covered by the shell's unit tests
+// only (`grant-paging.test.ts`), not here.
 
 import type { Page } from "@playwright/test";
 
@@ -36,6 +38,14 @@ test.describe("T-55: a player with more grants than a page", () => {
     await expect(
       page.getByRole("switch", { name: /^Free bet/u }),
     ).toBeVisible();
+    // The server's order, soonest expiry first, is the picker's order.
+    const soonestFirst = GRANTS.toSorted((a, b) =>
+      a.expiresAt.localeCompare(b.expiresAt),
+    );
+    expect(GRANTS).toEqual(soonestFirst);
+    expect(new Set(GRANTS.map(({ expiresAt }) => expiresAt)).size).toBe(
+      GRANTS.length,
+    );
     expect(await offered(page)).toEqual(GRANTS.map(({ grantId }) => grantId));
     expect(queries(fakePlayApi)).toEqual([
       { pageSize: "100" },
@@ -61,6 +71,8 @@ test.describe("T-55: a player with more grants than a page", () => {
     expect(await offered(page)).toEqual(
       GRANTS.slice(0, 100).map(({ grantId }) => grantId),
     );
+    // Two requests: the fake's own 500 is not `retryable`, and the transport
+    // repeats a read only on a lost response or a retryable problem.
     expect(servedFor(fakePlayApi, "listGrants")).toHaveLength(2);
     // The failed page is a document status (500), not an unscripted call.
     expect(fakePlayApi.takeUnexpected()).toEqual([]);

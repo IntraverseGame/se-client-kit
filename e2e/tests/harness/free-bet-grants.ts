@@ -31,10 +31,16 @@ export const grantOf = (suffix: string, uses: number): PlayGrant => ({
   expiresAt: "2030-01-01T00:00:00Z",
 });
 
-/** `count` usable grants with ids of their own, in the order a server lists. */
+/**
+ * `count` usable grants with ids and expiry times of their own, in the order a
+ * server lists them: the soonest `expiresAt` first.
+ */
 export const manyGrants = (count: number): readonly PlayGrant[] =>
   Array.from({ length: count }, (_, index) => ({
     ...grantOf("00", 3),
+    expiresAt: new Date(Date.UTC(2030, 0, 1 + index))
+      .toISOString()
+      .replace(".000Z", "Z"),
     grantId: `01927c5e-8b3a-7f21-9c4d-${(index + 1).toString(16).padStart(12, "0")}`,
   }));
 

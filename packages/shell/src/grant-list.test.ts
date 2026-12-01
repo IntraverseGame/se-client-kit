@@ -51,6 +51,18 @@ describe("validateGrantPage", () => {
     });
   });
 
+  it("counts the token's length in characters, as the document does: 512 code points pass, 513 do not", () => {
+    const token = "😀".repeat(512);
+    expect(token).toHaveLength(1024);
+    expect(validateGrantPage({ grants: [], nextPageToken: token })).toEqual({
+      grants: [],
+      nextPageToken: token,
+    });
+    expect(
+      validateGrantPage({ grants: [], nextPageToken: "😀".repeat(513) }),
+    ).toBeUndefined();
+  });
+
   it("keeps a stake above 2^53 as the string it came as", () => {
     const big =
       "115792089237316195423570985008687907853269984665640564039457584007913129639935";
