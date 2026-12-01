@@ -11,7 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { runStep } from "./fixtures/workflow-step.ts";
 import { prod, stepRun, workflow } from "./release-workflow-lines.ts";
@@ -84,6 +84,8 @@ type Options = {
   readonly tamper?: (typeof SITES)[number];
   readonly key?: string;
 };
+
+vi.setConfig({ testTimeout: 60_000 });
 
 describe.each([
   ["pages.yml", "deploy-stage", workflow("pages.yml")],

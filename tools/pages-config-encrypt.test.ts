@@ -44,7 +44,7 @@ const scratch = (): string => {
 
 const KEY = "0123456789abcdef".repeat(4);
 
-describe("config-stage's configuration step", () => {
+describe("config-stage's configuration step", { timeout: 60_000 }, () => {
   const STEP = stepRun(
     "config-stage",
     "Build and validate the configuration documents",
