@@ -32,6 +32,13 @@ export const MESSAGES = {
   "matches.actions":
     "The round's action key signed the actions of this round, in order. This page did not check that the list of signed actions is complete or that it follows the game's closing rules, and the key is not shown to be the player's.",
 
+  // V-6a: a canceled book round's "matches", whose cancel no signed action
+  // authenticates.
+  "matchesCancel.heading":
+    "This round matches its evidence, but its cancellation is not authenticated",
+  "matchesCancel.text":
+    "Every check that applies to this round was recomputed in your browser and matches. The round was canceled, but this page found no cancel signed by the round's key, so it does not establish that the player canceled it.",
+
   "mismatch.heading": "This round does not match its evidence",
   "mismatch.text":
     "At least one check failed, so no result of this round is established. The failed checks are:",

@@ -4,8 +4,8 @@
   code owner; see [Decisions](#decisions))
 - Author: the documenter agent, for human review
 - Created: 2026-11-18
-- Relates to: se-client-kit#235; se-backend#375 (the production RPC providers);
-  W-26, W-26a, W-26b, and W-27 of
+- Relates to: se-client-kit#235; the backend's provider-selection issue; W-26,
+  W-26a, W-26b, and W-27 of
   [signing](../../specs/wrapper/signing-start-move-cash-out-and-cancel.md); W-52
   of [book playback](../../specs/wrapper/book-playback.md); W-43 and the
   [configuration](../../specs/wrapper.md#configuration) of the Wrapper spec;
@@ -33,16 +33,16 @@ drafted. EVM sources, staging's included, keep exactly the behavior they have.
 The semantics come from the backend's specs, cited by name: **the backend's
 Solana entropy spec** (its block selection and reorg policy, Solana section),
 **its Shell bind check**, and **its verify API document**, as confirmed by the
-backend's TPO on 2026-11-10 and answered again from se-backend `4a49ab9d` on
-2026-11-18. The code owner decided every question this draft asked on
-2026-11-18, and two more on the review of 2026-11-19, and the human accepted
-ADR-013 on 2026-11-20 ([Decisions](#decisions)). Section 1 and section 2's
-genesis table are written into the specs by slice 1, section 3 by slices 2 and 3
-(W-26b's Solana tip check and the shell spec), and sections 4 and 5 by slice 4
-(V-12's check 6, with base58, and VT-13 and VT-14); they are normative there,
-and the specs, not this file, are canonical for them. The other sections stay
-here, decided, until their slices (section 9) write them into the specs. What is
-pending from the backend and the infrastructure owner is in
+backend's TPO on 2026-11-10 and answered again from a later version of the
+backend's specs on 2026-11-18. The code owner decided every question this draft
+asked on 2026-11-18, and two more on the review of 2026-11-19, and the human
+accepted ADR-013 on 2026-11-20 ([Decisions](#decisions)). Section 1 and section
+2's genesis table are written into the specs by slice 1, section 3 by slices 2
+and 3 (W-26b's Solana tip check and the shell spec), and sections 4 and 5 by
+slice 4 (V-12's check 6, with base58, and VT-13 and VT-14); they are normative
+there, and the specs, not this file, are canonical for them. The other sections
+stay here, decided, until their slices (section 9) write them into the specs.
+What is pending from the backend and the hosting maintainers is in
 [Unresolved questions](#unresolved-questions).
 
 ## Problem
@@ -57,7 +57,7 @@ pending from the backend and the infrastructure owner is in
   verified.
 - `entropyChainId` is read as an EVM chain id, and nothing in the configuration
   says which protocol a source speaks.
-- Staging works only because its entropy chain, Somnia's public testnet, is EVM.
+- Staging works only because its entropy chain is EVM.
 
 ## Motivation
 
@@ -119,13 +119,13 @@ environment configuration gains one per-source map beside `entropyChainId` and
 "rpcEndpoints":     { "solana": [ { "provider": <name>, "url": <https URL> }, … ] }
 "entropyChainKind": { "solana": "solana" }
 "entropyChainId":   { "solana": 101 }
-"tipLagMargin":     { "solana": 64 }
+"tipLagMargin":     { "solana": "<slots>" }
 ```
 
-Production's `tipLagMargin` for Solana is **64 slots, provisional** (decided,
-Q1): the backend's measurement on the contracted providers (se-backend#548; the
-providers: se-backend#375) replaces it. The field stays required with no default
-in code; 64 is a value of the configuration, never a constant of the kit.
+Production's `tipLagMargin` for Solana is a **provisional** value of the
+configuration (decided, Q1; Q1 gives the derivation): the backend's measurement
+on the chosen providers replaces it. The field stays required with no default in
+code; it is a value of the configuration, never a constant of the kit.
 
 - **`entropyChainKind`**: per source, required for each source and only for
   those, `"evm"` or `"solana"`; no default, as `entropyChainId` and
@@ -151,21 +151,21 @@ in code; 64 is a value of the configuration, never a constant of the kit.
   sources, each keyed by its Snapshot `source` name, each with its own kind,
   `entropyChainId`, endpoints, and `tipLagMargin`, and it may mix `evm` and
   `solana` sources. Staging does so for a while (section 9, step 8): during its
-  switch, its Somnia source stays beside the new `solana` one, which is
+  switch, its EVM source stays beside the new `solana` one, which is
   mainnet-beta (cluster 101), the same chain as production:
 
   ```text
   "entropyChainKind": { "anvil": "evm",  "solana": "solana" }
-  "entropyChainId":   { "anvil": 50312,  "solana": 101 }
-  "tipLagMargin":     { "anvil": 100,    "solana": 64 }
+  "entropyChainId":   { "anvil": "<id>", "solana": 101 }
+  "tipLagMargin":     { "anvil": "<blocks>", "solana": "<slots>" }
   "minRpcQuorum":     1
   ```
 
   After the backend's switch and drain, `anvil` is dropped and `minRpcQuorum`
   raised to 2 (Q16), leaving `solana` alone, as in production. Staging's
-  `solana` margin is the provisional 64 slots (Q1), and its `solana` endpoints
-  are staging keys on two independent providers that staging's own engine does
-  not read, Origin-locked to staging's origins (or, for one of them, a public
+  `solana` margin is the provisional value (Q1), and its `solana` endpoints are
+  staging keys on two independent providers that staging's own engine does not
+  read, Origin-locked to staging's origins (or, for one of them, a public
   keyless endpoint under P-3's staging exception) (P-3, P-6). The rule is per
   environment: an environment's browser endpoints never include the provider its
   own engine reads, so staging's pair may differ from production's.
@@ -550,9 +550,9 @@ is wanted near the Wrapper's origin (ADR-013), so the kit decodes base58 itself.
 ### 6. RPC endpoints a player's browser may call
 
 Normative for every endpoint of a production Solana source (and for staging's or
-preview's, where those use Solana). The infrastructure owner checks them before
-an endpoint enters a configuration document; the runbook gets the checklist
-(slice 7).
+preview's, where those use Solana). The hosting maintainers check them before an
+endpoint enters a configuration document; the runbook gets the checklist (slice
+7).
 
 - **P-1. CORS.** The endpoint answers the CORS preflight of a POST with
   `content-type: application/json` (not a "simple" request, so the browser
@@ -602,7 +602,7 @@ an endpoint enters a configuration document; the runbook gets the checklist
 - **P-5. History** (a production requirement; decided, Q15). The verify page
   checks rounds back to at least the operator's dispute window, and never less
   than 90 days, so each browser endpoint serves finalized `getBlock` and
-  `getBlocksWithLimit` for every slot back that far; se-backend#375's provider
+  `getBlocksWithLimit` for every slot back that far; the backend's provider
   check confirms it. A full archive covers any round the Wrapper's verify link
   (W-39) points at. The verify page's reach is the **shallower** provider's:
   with `minRpcQuorum` 2, a round older than it cannot reach the quorum and shows
@@ -615,8 +615,8 @@ an endpoint enters a configuration document; the runbook gets the checklist
   provider its own environment's engine reads (section 1; the backend's Shell
   bind check: independent RPCs exclude the engine's own; decided by the code
   owner on 2026-11-18). The kit cannot see the engine's provider, so this one is
-  the infrastructure owner's to keep, and the runbook's checklist names it.
-  Before an environment's engine is switched to another provider by hand, that
+  the hosting maintainers' to keep, and the runbook's checklist names it. Before
+  an environment's engine is switched to another provider by hand, that
   provider's browser endpoint in that environment is replaced and redeployed
   first, and the switch waits until every session opened before that redeploy
   has ended (the Play API's longest session; the runbook's **Rotating a browser
@@ -631,8 +631,9 @@ an endpoint enters a configuration document; the runbook gets the checklist
 production document lists a provider before it passes P-1 to P-6): P-1 for both
 providers, and whether each offers an Origin allowlist (P-3); the second
 provider's P-1 to P-6 once it is chosen; P-2's HTTP status for JSON-RPC errors
-for both; and each provider's history against P-5's depth, in se-backend#375.
-<!-- TODO(hosting, se-backend#375): verify P-1 to P-6 for both browser providers with their browser keys, from the Wrapper's and the verifier's origins, before production's document lists them. -->
+for both; and each provider's history against P-5's depth, in the backend's
+provider-selection issue.
+<!-- TODO(hosting, the backend's provider-selection issue): verify P-1 to P-6 for both browser providers with their browser keys, from the Wrapper's and the verifier's origins, before production's document lists them. -->
 
 ### 7. The Snapshot and the verify API
 
@@ -772,7 +773,7 @@ reviewer), writes its rules into the specs in the same change, and keeps
    (the old key stays valid until every session opened before the redeploy has
    ended: the Wrapper reads its configuration once, at boot), the procedure for
    **adding** a Solana source beside an existing one on staging (kind `solana`,
-   cluster 101, a `tipLagMargin` of 64 slots, the existing source kept until
+   cluster 101, a provisional `tipLagMargin`, the existing source kept until
    step 8's fourth sub-step, staging keys Origin-locked to staging's origins
    (or, for one of them, a public keyless endpoint under P-3's staging
    exception)), step 8's five-step order with its canary, and the release dry
@@ -782,26 +783,24 @@ Two steps follow that are operations, not pull requests (a finding in either
 comes back as a pull request through the same workflow):
 
 8. **Staging on Solana mainnet-beta** (decided, Q11; a dependency on the backend
-   and the infrastructure owner). Staging's one engine moves from Somnia to
-   Solana mainnet-beta (cluster 101), the same chain as production. Its `solana`
-   source is kind `solana`, `entropyChainId` 101 (the mainnet genesis hash),
-   `tipLagMargin` 64 slots, provisional, with staging keys on two independent
-   providers that staging's own engine does not read (an environment's browser
-   endpoints never include the provider its own engine reads, so staging's pair
-   may differ from production's), Origin-locked to staging's origins (or, for
-   one of them, a public keyless endpoint under P-3's staging exception). In
-   this order (slice 7 writes it into the release runbook):
+   and the hosting maintainers). Staging's one engine moves to Solana
+   mainnet-beta (cluster 101), the same chain as production. Its `solana` source
+   is kind `solana`, `entropyChainId` 101 (the mainnet genesis hash), a
+   provisional `tipLagMargin`, with staging keys on two independent providers
+   that staging's own engine does not read (an environment's browser endpoints
+   never include the provider its own engine reads, so staging's pair may differ
+   from production's), Origin-locked to staging's origins (or, for one of them,
+   a public keyless endpoint under P-3's staging exception). In this order
+   (slice 7 writes it into the release runbook):
    1. the kit's Solana reader ships to staging: slices 1 to 7 are deployed;
-   2. the infrastructure owner adds the `solana` source to staging's secrets
-      **beside** `anvil` (Somnia: kind `evm`, `entropyChainId` 50312, its one
-      endpoint, 100 blocks), each `solana` endpoint passing P-1 to P-4 from
-      staging's origins, then redeploys. `minRpcQuorum` stays 1. No round names
-      `solana` yet, so nothing changes for players; the configuration only has
-      to be in place before the first Solana round;
-   3. the backend's switch and drain, in se-backend#548 (planned for 2026-11-30
-      to 2026-12-03, after the kit's reader is on staging): the backend's fix,
-      the drain of staging's rounds in flight, then the switch of the engine to
-      mainnet-beta;
+   2. the hosting maintainers add the `solana` source to staging's secrets
+      **beside** `anvil` (kind `evm`, its one endpoint), each `solana` endpoint
+      passing P-1 to P-4 from staging's origins, then redeploys. `minRpcQuorum`
+      stays 1. No round names `solana` yet, so nothing changes for players; the
+      configuration only has to be in place before the first Solana round;
+   3. the backend's switch and drain, in the backend's switch issue (after the
+      kit's reader is on staging): the backend's fix, the drain of staging's
+      rounds in flight, then the switch of the engine to mainnet-beta;
    4. `anvil` is dropped from staging's document and `minRpcQuorum` raised to 2,
       like production: one configuration change, then a new deploy run. Rounds
       from before the switch then show as not matching on staging's verify page:
@@ -813,30 +812,29 @@ comes back as a pull request through the same workflow):
    between steps 2 and 4, W-26a's indicator is on both of its sources.
 
    **Acceptance: the canary** (the gate before production). After step 4, on
-   staging at `minRpcQuorum` 2, the client kit's engineer runs at least 100 Coin
-   Flip config rounds on `solana`, over at least 24 hours; a Cash or Crash round
-   is neither counted nor restarts the count. A round counts only when its tip
-   check passed and the verify page later shows it as matching (V-6). Any other
-   outcome of a Coin Flip round, a failed tip check or a verify page that shows
-   a mismatch or "could not be verified", restarts the count once its cause is
-   found and recorded, and so does a change of provider; a browser key's
-   rotation on the same provider does not. The record (round ids, outcomes,
-   failure codes, causes, and restarts; never a URL, a key, or a hostname) is
-   kept in a public tracking issue of this repository, opened at step 5, and
-   #235 links its result (decided by the code owner on 2026-11-19 and
+   staging at `minRpcQuorum` 2, the client kit's engineer runs the runbook's
+   number of Coin Flip config rounds on `solana`, over the runbook's minimum
+   period; a Cash or Crash round is neither counted nor restarts the count. A
+   round counts only when its tip check passed and the verify page later shows
+   it as matching (V-6). Any other outcome of a Coin Flip round, a failed tip
+   check or a verify page that shows a mismatch or "could not be verified",
+   restarts the count once its cause is found and recorded, and so does a change
+   of provider; a browser key's rotation on the same provider does not. The
+   record (round ids, outcomes, failure codes, causes, and restarts; never a
+   URL, a key, or a hostname) is kept in a public tracking issue of this
+   repository, opened at step 5 (decided by the code owner on 2026-11-19 and
    2026-11-20).
-   <!-- TODO(backend and infrastructure, Q11): staging's mainnet-beta source: the staging keys on two providers staging's own engine does not read, Origin-locked to staging's origins (or, for one of them, a public keyless endpoint under P-3's staging exception); the backend's fix, drain, and switch (se-backend#548, planned 2026-11-30 to 2026-12-03); then the change that drops `anvil` and raises `minRpcQuorum` to 2; then the canary's result. -->
+   <!-- TODO(backend and hosting, Q11): staging's mainnet-beta source: the staging keys on two providers staging's own engine does not read, Origin-locked to staging's origins (or, for one of them, a public keyless endpoint under P-3's staging exception); the backend's fix, drain, and switch (the backend's switch issue); then the change that drops `anvil` and raises `minRpcQuorum` to 2; then the canary's result. -->
 
 9. **Production's first document** (decided by the code owner, 2026-11-18): the
    publish path (se-client-kit#154) stays off until slice 1 is merged and both
    Solana browser providers pass P-1 to P-6, and production's first document
    waits for step 8's canary to pass. Production's `pages-prod-config` then gets
    its first document, Solana-only (the one source `solana`, cluster 101, two
-   endpoints, the `tipLagMargin` of 64 slots, provisional (Q1), or the backend's
-   measurement if it has landed), with no interim document before it. A
-   production round passes the tip check only on a release that carries the
-   Solana tip check (slices 2 and 3). Once production runs on Solana, this RFC
-   is archived.
+   endpoints, the provisional `tipLagMargin` (Q1), or the backend's measurement
+   if it has landed), with no interim document before it. A production round
+   passes the tip check only on a release that carries the Solana tip check
+   (slices 2 and 3). Once production runs on Solana, this RFC is archived.
 
 ## Alternatives
 
@@ -885,8 +883,8 @@ comes back as a pull request through the same workflow):
 - Once `anvil` is dropped, staging's rounds from before the switch show as not
   matching on its verify page, check 2 failing for an unlisted source (accepted
   for staging, Q16).
-- Staging's switch depends on the backend (se-backend#548) and the
-  infrastructure owner, and production's first document waits for its canary.
+- Staging's switch depends on the backend (its switch issue) and the hosting
+  maintainers, and production's first document waits for its canary.
 
 ## Impact
 
@@ -949,26 +947,25 @@ comes back as a pull request through the same workflow):
   kind `evm` whose `entropyChainId` is 101, 102, or 103, and a source keyed
   `solana` of kind `evm`, are now refused (`entropy-chain-kind-mismatch`,
   section 1). No deployed document has either: staging's one source is `anvil`,
-  at 50312.
+  an EVM chain id.
 - **Staging's switch to mainnet-beta** (Q11, Q16; section 9, step 8) comes after
   slices 1 to 7, in step 8's order: the kit's reader; the `solana` source
   (cluster 101) added to staging's secrets (`PAGES_RPC_ENDPOINTS`,
-  `PAGES_RPC_ORIGINS`, and `PAGES_CHAIN_PINS`) beside the Somnia source, at
-  `minRpcQuorum` 1; the backend's switch and drain (se-backend#548); then
-  `anvil` dropped and `minRpcQuorum` raised to 2, in one configuration change
-  and a new deploy run; then the canary. Staging stays degraded, as today, until
-  the fourth of those steps. Once `anvil` is dropped, staging's rounds from
-  before the switch show as not matching on its verify page (check 2 fails for
-  an unlisted source), which is accepted for staging. Staging is `preview`, so
-  `production-cluster` does not apply to it; its `solana` source is cluster 101
-  anyway.
+  `PAGES_RPC_ORIGINS`, and `PAGES_CHAIN_PINS`) beside the existing EVM source,
+  at `minRpcQuorum` 1; the backend's switch and drain; then `anvil` dropped and
+  `minRpcQuorum` raised to 2, in one configuration change and a new deploy run;
+  then the canary. Staging stays degraded, as today, until the fourth of those
+  steps. Once `anvil` is dropped, staging's rounds from before the switch show
+  as not matching on its verify page (check 2 fails for an unlisted source),
+  which is accepted for staging. Staging is `preview`, so `production-cluster`
+  does not apply to it; its `solana` source is cluster 101 anyway.
 - **Production's secrets and the publish path** (decided by the code owner,
   2026-11-18): the publish path (se-client-kit#154) stays off until slice 1 is
   merged and both Solana browser providers pass P-1 to P-6, and production's
   first document waits for step 8's canary (Q11). Production's
   `pages-prod-config` then gets its first document, Solana-only, with the Solana
-  `tipLagMargin` of 64 slots, provisional (Q1); there is no interim document
-  (section 9, step 9).
+  provisional `tipLagMargin` (Q1); there is no interim document (section 9, step
+  9).
 
 ## Decisions
 
@@ -976,7 +973,7 @@ comes back as a pull request through the same workflow):
   backend's Solana entropy spec and its Shell bind check state them.
 - **2026-11-18, the human owner** (#235): production's entropy is Solana
   mainnet-beta, and the kit gets Solana support for INC1.
-- **2026-11-18, the backend** (answers read at se-backend `4a49ab9d`):
+- **2026-11-18, the backend** (answers read at a version of its specs):
   - the Snapshot serves `source`, `blockNumber` (the slot), and
     `roundSecretHash` (and `roundSecret` on `won` or `lost`); `blockValue` and
     `blockExplorerUrl` are not served, so the tip check uses `N` only;
@@ -986,28 +983,27 @@ comes back as a pull request through the same workflow):
     the decoded 32 bytes as it does an EVM block hash;
   - the engine has no cluster check of its own RPC; it endorses the kit's
     genesis-hash pin and will add the same check on its side;
-  - the providers for production are chosen in se-backend#375; the browser makes
-    few calls (one tip check per config round, and the verify page's reads), so
-    rate limits are not a concern.
+  - the providers for production are chosen in the backend's provider-selection
+    issue; the browser makes few calls (one tip check per config round, and the
+    verify page's reads), so rate limits are not a concern.
 - **2026-11-18, the code owner, on the providers**: the browser's two
   independent Solana RPCs are **two independent providers the engine does not
-  use, chosen in se-backend#375**. The provider the engine reads Solana through
-  is excluded from the browser's list while the engine uses it; the backend's
-  Shell bind check stays as written (independent RPCs exclude the engine's own).
-  Section 6 (P-6) states it. Their names are configuration, never written here
+  use, chosen in the backend's provider-selection issue**. The provider the
+  engine reads Solana through is excluded from the browser's list while the
+  engine uses it; the backend's Shell bind check stays as written (independent
+  RPCs exclude the engine's own). Section 6 (P-6) states it. Their names are
+  configuration, never written here
   ([wrapper.md](../../specs/wrapper.md#configuration)).
 - **2026-11-18, the code owner, on this RFC's questions** (numbered as the draft
   asked them; the sections above point at these numbers):
   - **Q1. `tipLagMargin` for Solana**: required per source, in slots, with no
-    default in code. The configured value is **64 slots, provisional** (the
-    backend's answer, decided by the code owner on 2026-11-18): about 13.7 s,
-    from about 1.4 s of the engine's tip staleness plus about 10 s from the bind
-    to the shell's first read of the round, about 53 slots at 0.214 s, rounded
-    up. The backend's measurement on the contracted providers (se-backend#548;
-    the providers: se-backend#375) still follows and replaces it. It is kept as
-    small as the measurement allows: a `tip` bind may name any of that many past
-    slots.
-    <!-- TODO(backend, se-backend#548): replace the provisional 64 slots with the measurement on the contracted providers. -->
+    default in code. The configured value is **provisional** (the backend's
+    answer, decided by the code owner on 2026-11-18): the engine's tip staleness
+    plus the time from the bind to the shell's first read of the round, in
+    slots, rounded up. The backend's measurement on the chosen providers still
+    follows and replaces it. It is kept as small as the measurement allows: a
+    `tip` bind may name any of that many past slots.
+    <!-- TODO(backend): replace the provisional value with the measurement on the chosen providers. -->
   - **Q2. The production providers**: no production document lists a Solana
     provider until P-1 to P-6 pass with its browser key from both origins.
   - **Q3. Solana vectors**: the backend publishes a new contract set,
@@ -1047,19 +1043,19 @@ comes back as a pull request through the same workflow):
     path runs end to end, the Wrapper's tip check and the verify page's check 6,
     against the real chain and providers before production. Staging's pins are
     `entropyChainKind.solana` `solana`, `entropyChainId.solana` 101 (the mainnet
-    genesis hash), and `tipLagMargin.solana` 64, provisional. Its endpoints are
-    staging keys on two independent providers that staging's own engine does not
-    read, Origin-locked to staging's origins (or, for one of them, a public
+    genesis hash), and `tipLagMargin.solana` a provisional value. Its endpoints
+    are staging keys on two independent providers that staging's own engine does
+    not read, Origin-locked to staging's origins (or, for one of them, a public
     keyless endpoint under P-3's staging exception): an environment's browser
     endpoints never include the provider its own engine reads, so staging's pair
     may differ from production's (code owner, 2026-11-18). The backend switches
-    staging's engine in se-backend#548, planned for 2026-11-30 to 2026-12-03,
-    after the kit's reader is on staging. The gate before production is a canary
-    on staging: at least 100 config rounds over at least 24 hours, each passing
-    the tip check and then matching on the verify page, any other outcome
-    restarting the count (section 9, step 8), run by the client kit's engineer;
-    production's first document waits for it. The testnet and devnet pins stay
-    in the kit for local or test use. Section 9's step 8, and Migration.
+    staging's engine in its switch issue, after the kit's reader is on staging.
+    The gate before production is a canary on staging: the runbook's number of
+    config rounds over its minimum period, each passing the tip check and then
+    matching on the verify page, any other outcome restarting the count (section
+    9, step 8), run by the client kit's engineer; production's first document
+    waits for it. The testnet and devnet pins stay in the kit for local or test
+    use. Section 9's step 8, and Migration.
   - **Several entropy sources, of different kinds, at once** (follows from Q11):
     the configuration supports them, each round is read by its own source's
     kind, and the validator's rules and the production rules hold per source
@@ -1075,28 +1071,28 @@ comes back as a pull request through the same workflow):
   - **Q15. How far back the verify page checks a round**: at least the
     operator's dispute window, and never less than 90 days. Every browser Solana
     provider serves finalized `getBlock` and `getBlocksWithLimit` back that far
-    (P-5), and se-backend#375's provider check confirms it.
+    (P-5), and the backend's provider check confirms it.
 - **2026-11-18, the code owner, on the review of this draft**:
   - **Production's secrets and the publish path**: the publish path
     (se-client-kit#154) stays off until slice 1 is merged and both Solana
     browser providers pass P-1 to P-6; production's `pages-prod-config` then
     gets its first document, Solana-only, with no interim document (Migration;
     section 9, step 9). Q11 adds step 8's canary to this gate.
-  - **Issue numbers** (se-backend#375, se-backend#548, and the like) stay in
-    these public documents as bare numbers, without links, as RFC-006 does.
+  - **Issue numbers** of the backend's tracker are not written in these public
+    documents; the issues are named by what they track.
   - **#235's body** is updated by the human, with the code owner's agreement,
     its criterion reworded to "stale" (Q9).
   - **Q16. Staging's quorum** (accepted as written by the code owner on
-    2026-11-20): after staging's engine switch and drain (se-backend#548), the
-    `anvil` (Somnia, 50312) source is removed from staging's document and
-    staging sets `minRpcQuorum` 2, like production, in one configuration change
-    and a new deploy run. The canary starts only after that, so it runs at
-    quorum 2. Staging's rounds from before the switch then show as not matching
-    on its verify page: check 2 fails for a source the configuration does not
-    list (V-7) and check 6 cannot be verified. That is accepted for staging
-    only; production lists `solana` alone from its first document, so it is not
-    affected. The canary counts `solana` rounds only. There is no quorum per
-    source. Section 9's step 8, and Migration.
+    2026-11-20): after staging's engine switch and drain, the `anvil` (EVM)
+    source is removed from staging's document and staging sets `minRpcQuorum` 2,
+    like production, in one configuration change and a new deploy run. The
+    canary starts only after that, so it runs at quorum 2. Staging's rounds from
+    before the switch then show as not matching on its verify page: check 2
+    fails for a source the configuration does not list (V-7) and check 6 cannot
+    be verified. That is accepted for staging only; production lists `solana`
+    alone from its first document, so it is not affected. The canary counts
+    `solana` rounds only. There is no quorum per source. Section 9's step 8, and
+    Migration.
 - **2026-11-19, the code owner, on the review of this draft**:
   - **The production cluster rule** (Q10): both validators refuse a `production`
     document whose `solana` source is not cluster 101 (`production-cluster`), so
@@ -1127,7 +1123,7 @@ comes back as a pull request through the same workflow):
   - **The record**: a dedicated public tracking issue in se-client-kit, opened
     by whoever runs the canary at step 8's fifth sub-step, holds the round ids,
     outcomes, failure codes, causes, and restarts, never a URL, a key, or a
-    hostname; #235 links its result.
+    hostname.
   - **Endpoint changes during the canary**: a browser key's rotation on the same
     provider does not restart the count; a change of provider does.
 - **2026-11-24, the human, on P-3 for staging**: one of **staging's** two
@@ -1140,7 +1136,7 @@ comes back as a pull request through the same workflow):
   the source's quorum one refused call fails the tip check and the round is
   canceled, or check 6 cannot be verified; and its operator may block or change
   it without notice. During the canary (section 9, step 8), such a failure of a
-  Coin Flip round restarts the count and its 24 hours, like any other, so a
+  Coin Flip round restarts the count and its period, like any other, so a
   rate-limited endpoint can delay production's gate: accepted, and the canary's
   rules have no exception for a 429 (the human, 2026-11-25). P-1, P-2 otherwise,
   P-4, P-6, and P-7 still apply; P-3's key-in-the-path rule is moot.
@@ -1157,32 +1153,31 @@ comes back as a pull request through the same workflow):
 None open for the human: ADR-013 was accepted on 2026-11-20
 ([Decisions](#decisions)).
 
-Pending from the backend and the infrastructure owner (values and checks this
-RFC waits on, not questions):
+Pending from the backend and the hosting maintainers (values and checks this RFC
+waits on, not questions):
 
-- **The providers** (se-backend#375): the second of the two is still to be
-  chosen; P-1 to P-6 for both, with their browser keys from both origins,
-  including whether each offers an Origin allowlist (P-3), its HTTP status for
-  JSON-RPC errors (P-2), and its history against P-5's depth (Q15).
+- **The providers** (the backend's provider-selection issue): the second of the
+  two is still to be chosen; P-1 to P-6 for both, with their browser keys from
+  both origins, including whether each offers an Origin allowlist (P-3), its
+  HTTP status for JSON-RPC errors (P-2), and its history against P-5's depth
+  (Q15).
 - **`entropy/solana/v1` and the Solana Snapshot and signature vectors** (Q3):
   published by the backend's slice through its contracts manifest; the kit
   vendors and lock-pins them in slice 6, and the lists of what it may copy gain
   the set there. As built (2026-11-23): the backend published the reads as
-  **`entropy/v1/solana`** (four files, from se-backend `17438b69`) and two
-  Snapshot vectors, `valid/coinflip-won-solana` and
-  `valid/coinflip-won-solana-skipped-slot`, whose `createRoundAuth` carries the
-  public test signer's signature over the Solana target; the kit vendored them
-  in slice 6. The backend has also published two Solana `signature/` vectors
-  (`create-round-auth-accept-solana` and
-  `create-round-auth-entropy-chain-id-solana`); the kit has deliberately not
+  **`entropy/v1/solana`** (four files) and two Snapshot vectors,
+  `valid/coinflip-won-solana` and `valid/coinflip-won-solana-skipped-slot`,
+  whose `createRoundAuth` carries the public test signer's signature over the
+  Solana target; the kit vendored them in slice 6. The backend has also
+  published two Solana `signature/` vectors (`create-round-auth-accept-solana`
+  and `create-round-auth-entropy-chain-id-solana`); the kit has deliberately not
   vendored them yet, until the shell checks a Solana `createRoundAuth` target
   (T-42 stays pending until then). No Solana `signed-action/` vector exists or
   is needed.
 - **Staging's switch to mainnet-beta** (Q11, Q16; section 9, step 8): the
   staging keys on two providers staging's own engine does not read,
   Origin-locked to staging's origins (or, for one of them, a public keyless
-  endpoint under P-3's staging exception), and staging's secrets (the
-  infrastructure owner); the backend's fix, drain, and switch in se-backend#548
-  (planned for 2026-11-30 to 2026-12-03); the change that drops `anvil` and
-  raises `minRpcQuorum` to 2; and the canary's result (the client kit's
-  engineer).
+  endpoint under P-3's staging exception), and staging's secrets (the hosting
+  maintainers); the backend's fix, drain, and switch; the change that drops
+  `anvil` and raises `minRpcQuorum` to 2; and the canary's result (the client
+  kit's engineer).

@@ -16,8 +16,15 @@ import type { RoundEvidence } from "./round-evidence.ts";
 
 /** What the page concludes from its own checks. */
 export type Verdict =
-  /** Every applicable check passed (V-6). */
-  | { readonly kind: "matches" }
+  /**
+   * Every applicable check passed (V-6). `unsigned: "cancel"` qualifies it
+   * (V-6a): a canceled book round's cancel is not authenticated by a signed
+   * action (a book round has none, V-18), so the result does not show the
+   * player canceled it. A config round has no qualification: it reaches V-6
+   * only with check 10 matching, which authenticates its path, picks, or
+   * cancel.
+   */
+  | { readonly kind: "matches"; readonly unsigned?: "cancel" | undefined }
   /** At least one check failed; the page names each (V-7). */
   | { readonly kind: "mismatch"; readonly failed: readonly CheckId[] }
   /** Only check 6 failed: the chain could not be read well enough (V-7). */

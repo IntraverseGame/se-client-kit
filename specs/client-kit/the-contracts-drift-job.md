@@ -51,8 +51,7 @@ the exact bytes committed at its source, so one file has one SHA-256 in every
 environment. Each file has a strong ETag, the manifest is served with
 `Cache-Control: no-cache`, and the version segment is part of the path. The
 `<class>` of a vector is `valid`, `invalid`, `signature`, `typed-data`, or
-`signed-action`. Staging was checked against these locations on 2026-11-30 (per
-#138): the manifest lists 192 files, all return 200, and each SHA-256 matches.
+`signed-action`.
 
 | Published file                                       | Location (a path on the environment's public origin)        | Name in the manifest (the lock's `sourceName`) |
 | ---------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------- |
@@ -74,10 +73,10 @@ person who reads it, not to the comparison, which goes by name.
 
 **Production.** Staging forwards `/swagger` today. Production's edge must
 forward at least `/swagger/play.yaml`, `/swagger/verify.yaml`, and
-`/swagger/contracts/*`; that is the infrastructure owner's action, not the kit's
-(the backend tracks production in se-backend#471). Until it does, leave
-production's origin secret unset: the job skips it. Set while the edge does not
-forward the paths, production fails as an environment the job could not check.
+`/swagger/contracts/*`; that is a deployment action, not the kit's (the backend
+tracks it). Until it does, leave production's origin secret unset: the job skips
+it. Set while the edge does not forward the paths, production fails as an
+environment the job could not check.
 
 **Versions.** Every published file belongs to one version of its contract, which
 its name states: `play/v1`, `verify/v1`, `se.snapshot/1`, `kernel/public/v1`,
@@ -124,10 +123,10 @@ entry is refused whole: the job prints nothing from it, the bad entry included.
 Its inputs are `packages/contracts/contracts.lock.json` at the commit of `main`
 the run checked out, the groups of `tools/contracts-groups.ts` (which entries
 are vectors), and the manifest of each environment. It matches each lock entry
-whose `source` is the backend repository (`source: "se-backend"` in the lock)
-with the manifest entry of the same name (`sourceName` equals `name`) and
-compares their SHA-256. It does not download the files, and it does not compare
-the lock's `sourceCommit`: the manifest names no commit.
+whose `source` is the backend repository (its `source` in the lock) with the
+manifest entry of the same name (`sourceName` equals `name`) and compares their
+SHA-256. It does not download the files, and it does not compare the lock's
+`sourceCommit`: the manifest names no commit.
 
 **What a hash cannot tell.** A different SHA-256 says that the bytes differ, not
 whether the change is additive or breaking, and the job does not claim to know.

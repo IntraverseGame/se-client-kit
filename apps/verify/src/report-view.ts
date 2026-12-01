@@ -18,6 +18,7 @@ import {
   retryButton,
   row,
   rows,
+  span,
   STATUS_ICON,
   STATUS_TEXT,
   type View,
@@ -33,7 +34,7 @@ const comparison = (p: Parts, c: Comparison): HTMLElement =>
       p.el("p", { class: "vp-comparison__name" }, [
         iconOf(p, c.matches ? "matches" : "mismatch"),
         " ",
-        p.el("span", {}, [c.name]),
+        span(p, c.name),
         ": ",
         M[c.matches ? "check.matches" : "check.mismatch"],
       ]),
@@ -110,12 +111,13 @@ export const reportView = (p: Parts, report: RoundReport): View => {
     ...notCheckedSection(p, report.evidence, report.checks),
   ];
   switch (verdict.kind) {
-    case "matches":
+    case "matches": {
+      const key = verdict.unsigned === "cancel" ? "matchesCancel" : "matches";
       return {
-        heading: M["matches.heading"],
+        heading: M[`${key}.heading`],
         icon: "matches",
         body: [
-          paragraph(p, [M["matches.text"]]),
+          paragraph(p, [M[`${key}.text`]]),
           // A config round only: a book round has no signed actions (V-18).
           ...(report.evidence.book === undefined
             ? [paragraph(p, [M["matches.actions"]])]
@@ -124,6 +126,7 @@ export const reportView = (p: Parts, report: RoundReport): View => {
           ...details,
         ],
       };
+    }
     case "mismatch":
       return {
         heading: M["mismatch.heading"],

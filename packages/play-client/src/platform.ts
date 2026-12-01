@@ -45,6 +45,19 @@ export type AbortControllerLike = {
   readonly abort: () => void;
 };
 
+/** The parts of a parsed `URL` the request rules read. */
+export type UrlLike = {
+  readonly href: string;
+  readonly protocol: string;
+  readonly hostname: string;
+  readonly username: string;
+  readonly password: string;
+  readonly pathname: string;
+};
+
+/** The platform `URL` constructor: it throws on text it cannot parse. */
+export type UrlConstructorLike = new (input: string, base?: string) => UrlLike;
+
 /** An opaque timer handle. */
 export type TimerHandle = unknown;
 

@@ -9,6 +9,7 @@ import {
   RPC_TIMEOUT_MS,
   throwIfAborted,
 } from "./chain-read.ts";
+import { readCappedJson } from "./rpc-body.ts";
 
 /** What one call gave: a result, a JSON-RPC error's code, or no answer. */
 export type SolanaReply =
@@ -38,10 +39,11 @@ const replyOf = (body: unknown): SolanaReply => {
 
 /**
  * One call, with its own 15 s timeout on the injected clock: a timeout, a
- * network failure, a status other than 200, a redirect, or a body that is not a
- * JSON-RPC 2.0 response is no answer (`none`). The caller's `signal` is
- * different: when it aborts, the request ends and the call rejects with an
- * `AbortError`, so an abort is never mistaken for a silent endpoint.
+ * network failure, a status other than 200, a redirect, a body past the size
+ * cap, or a body that is not a JSON-RPC 2.0 response is no answer (`none`). The
+ * caller's `signal` is different: when it aborts, the request ends and the call
+ * rejects with an `AbortError`, so an abort is never mistaken for a silent
+ * endpoint.
  */
 export const solanaCall = async (
   deps: ChainReadDeps,
@@ -73,7 +75,8 @@ export const solanaCall = async (
       referrerPolicy: "no-referrer",
       redirect: "error",
     });
-    reply = response.status === 200 ? replyOf(await response.json()) : NONE;
+    reply =
+      response.status === 200 ? replyOf(await readCappedJson(response)) : NONE;
   } catch {
     reply = NONE;
   } finally {

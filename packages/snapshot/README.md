@@ -39,6 +39,12 @@ which returns it as `unknown`) or holding the player's key.
   - A validated Play API error (`ValidPlayProblem`) is discriminated by `code`:
     `ROUND_ACTIVE` carries the open round's validated Snapshot, and `retryable`
     is typed from the code.
+  - `checkSnapshotBounds(snapshot)` and `checkPlayProblemBounds(problem)` take a
+    validated value and refuse what the schema leaves unbounded: an integer
+    beyond 2^53 - 1, an `optionCount` over 256, a URL with userinfo, event
+    `data` nested over 32 levels or holding over 10 000 values, and a Play API
+    error's text over its cap. They return the same value or location-only
+    issues (`keyword: "bounds"`); run them before rendering or storing a value.
   - `parseBaseUnits(value)` reads an amount's base-units string as a `bigint`,
     and `compareAmounts(a, b)` compares two amounts of the same unit and scale.
 

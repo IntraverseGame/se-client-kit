@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   environment,
   hasProxyHeaders,
+  onlySent,
   recorder,
   SITE,
   UPSTREAM,
@@ -141,6 +142,60 @@ describe("each site's prefixes", () => {
   );
 });
 
+describe("methods", () => {
+  it.each(["PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"])(
+    "refuses %s under an API prefix with a bare 405, unforwarded",
+    async method => {
+      const { send, sent } = recorder();
+      const response = await proxyRequest(
+        new Request(`${SITE}/play/v1/rounds:start`, { method }),
+        environment(),
+        send,
+      );
+      expect(response.status).toBe(405);
+      expect(response.headers.get("Allow")).toBe("GET, POST");
+      expect(response.headers.get("Cache-Control")).toBe("no-store");
+      expect(await response.text()).toBe("");
+      expect(hasProxyHeaders(response)).toBe(true);
+      expect(sent).toEqual([]);
+    },
+  );
+
+  it("forwards a GET", async () => {
+    const { send, sent } = recorder();
+    await proxyRequest(
+      new Request(`${SITE}/verify/v1/rounds/r`),
+      environment(),
+      send,
+    );
+    expect(onlySent(sent).init.method).toBe("GET");
+  });
+
+  it("forwards a POST", async () => {
+    const { send, sent } = recorder();
+    await proxyRequest(
+      new Request(`${SITE}/play/v1/rounds:start`, {
+        method: "POST",
+        body: "{}",
+      }),
+      environment(),
+      send,
+    );
+    expect(onlySent(sent).init.method).toBe("POST");
+  });
+
+  it("leaves the static assets' methods to the assets", async () => {
+    const { send, sent } = recorder();
+    const response = await proxyRequest(
+      new Request(`${SITE}/index.html`, { method: "PUT", body: "x" }),
+      environment(),
+      send,
+    );
+    expect(await response.text()).toBe("asset");
+    expect(sent).toEqual([]);
+  });
+});
+
 describe("refused paths", () => {
   it.each([
     "/play/v1/rounds%2fstart",
@@ -149,6 +204,13 @@ describe("refused paths", () => {
     "/play/v1/a%5Cb",
     "/play/v1/a%2eb",
     "/play/v1/a%2Eb",
+    "/play/v1/a%25b",
+    "/play/v1/a%252fb",
+    "/play/v1/a;b",
+    "/play/v1/rounds:start;jsessionid=1",
+    "/verify/v1/rounds/r;x=y",
+    "/play/v1/a%3bb",
+    "/play/v1/a%3Bb",
     "/play/v1//rounds:start",
     "//play/v1/rounds:start",
     "/verify/v1/rounds/r/",
@@ -188,5 +250,6 @@ describe("refused paths", () => {
   it("looks at the path only, not the query", () => {
     expect(isRefusedPath(`${SITE}/play/v1/x?next=%2f%2e`)).toBe(false);
     expect(isRefusedPath(`${SITE}/play/v1/x?a=b//c`)).toBe(false);
+    expect(isRefusedPath(`${SITE}/play/v1/x?a=b;c&d=%25`)).toBe(false);
   });
 });

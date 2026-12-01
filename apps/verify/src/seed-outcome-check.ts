@@ -36,12 +36,29 @@ export type PlayedStep = {
 export type CoinFlipEvidence = {
   /** `recomputed.steps[0].option`, the player's pick. */
   readonly selectedIndex?: number | undefined;
-  /** `bet`, for the payout of a `won` or `lost` round. */
+  /**
+   * The body's `bet`, the verify API's own claim: the payout is written in its
+   * decimals and currency, and it is used only once it equals `authorizedBet`.
+   */
   readonly bet?: BetEvidence | undefined;
+  /**
+   * The bet the signed `newRound` carries (`betAmount` and `currency`), the
+   * only authenticated one; `undefined` when the round has no signed
+   * authorization, which fails the bet comparisons (V-12, item 7).
+   */
+  readonly authorizedBet?: AuthorizedBet | undefined;
   /** `game.terms`' house edge and multiplier cap, for the payout. */
   readonly payoutTerms?: PayoutTermsEvidence | undefined;
   /** `payout`'s amount as the page writes it (V-6), when the body has one. */
   readonly payout?: string | undefined;
+};
+
+/** The bet the backend signed in `newRound`: base units and the currency. */
+export type AuthorizedBet = {
+  /** `newRound.betAmount`, base units. */
+  readonly value: bigint;
+  /** `newRound.currency`, the signed unit text. */
+  readonly currency: string;
 };
 
 /** Check 7's evidence, with both reveals. */
@@ -128,7 +145,9 @@ export const compareLosers = (
  * `won` and `lost`, the payout follows from that outcome: 0 when the pick
  * loses, Coin Flip's schedule over `game.terms` and the bet when it survives,
  * written in the bet's decimals and currency and compared with the body's
- * `payout` (decided by the human, 2026-10-29, OQ-B9). For any other shape the
+ * `payout` (decided by the human, 2026-10-29, OQ-B9). The bet is the signed
+ * `newRound`'s: the body's `bet` must equal its amount and currency, or the bet
+ * comparisons fail and no payout is derived from it. For any other shape the
  * status and the payout are not recomputed (#290), and the result says so.
  */
 export const checkSeedAndOutcome = (
@@ -172,15 +191,30 @@ export const checkSeedAndOutcome = (
       ONE_STEP_TWO_OPTIONS[0].n,
     );
     comparisons.push(compare("status", outcome, evidence.status));
+    // The body's bet is unauthenticated: it must equal the signed one in base
+    // units and currency before the payout is computed from it (fail closed).
+    const { bet, authorizedBet } = coinFlip;
+    comparisons.push(
+      compare(
+        "bet amount",
+        authorizedBet?.value.toString(),
+        bet?.value.toString(),
+      ),
+      compare("bet currency", authorizedBet?.currency, bet?.currency),
+    );
+    const authentic =
+      bet !== undefined &&
+      authorizedBet !== undefined &&
+      bet.value === authorizedBet.value &&
+      bet.currency === authorizedBet.currency;
     const payout = payoutOf(
       kernel,
       outcome,
-      coinFlip.bet,
+      authentic ? bet : undefined,
       coinFlip.payoutTerms,
     );
-    const { bet } = coinFlip;
     const written =
-      payout === undefined || bet === undefined
+      payout === undefined || !authentic
         ? undefined
         : formatAmount(payout, bet.decimals, bet.currency);
     comparisons.push(compare("payout", written, coinFlip.payout));

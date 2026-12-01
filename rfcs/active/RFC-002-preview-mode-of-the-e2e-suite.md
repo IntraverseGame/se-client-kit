@@ -7,7 +7,7 @@
 - Unblocks: the SuperEngine preview-stack job (the backend's tracking issue):
   the Wrapper rows T-10, T-11, and T-12 of
   [`specs/wrapper.md`](../../specs/wrapper.md#test-plan) and so AC1, and a check
-  of W-29 against se-backend 5769365 or later
+  of W-29 against the backend's later contract version
 - Relates to: [OQ-3 and OQ-4](../../specs/wrapper.md#decided-questions) (both
   decided), the two `TODO(preview stack)` markers that were in
   [`specs/client-kit/testing-and-ci.md`](../../specs/client-kit/testing-and-ci.md#where-the-preview-stack-e2e-runs)
@@ -756,15 +756,15 @@ signed-action cash-out vector with its test key. The fake's rule stays: every
 answer is an unmodified vendored `valid/` vector. Until that set was vendored,
 cash-out was covered only by the preview T-12, which is the backend job's.
 
-Q8, landed (kit #139): the set was published at se-backend `6afc690` and
-vendored (`valid/cashorcrash-cash-out-*`, `typed-data/cashorcrash-pick` and
+Q8, landed (kit #139): the set was published by the backend and vendored
+(`valid/cashorcrash-cash-out-*`, `typed-data/cashorcrash-pick` and
 `cashorcrash-cash-out`, `signed-action/cashorcrash-cash-out`). The fake T-12
 cash-out runs (`e2e/tests/t12-cash-out.spec.ts`) on all three fake projects.
 `pending.spec.ts` kept one T-12 entry, the last-surviving-move half of the fake
 row (wrapper.md T-12), since no vendored round ended on its last row.
 
 Q8, fully resolved: the backend published a Cash or Crash `[3,3,4]` round won on
-its last row at se-backend `71edfbe`, and the kit vendored it
+its last row by the backend, and the kit vendored it
 (`valid/cashorcrash-last-row-*`, `typed-data/cashorcrash-last-row-pick-row0` to
 `-row2`; no signed-action vector, since nothing is signed after the last pick).
 The fake T-12's last surviving move runs (`e2e/tests/t12-cash-out.spec.ts`) on

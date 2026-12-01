@@ -96,7 +96,7 @@ describe("the production deploy workflow", () => {
         ]),
       ),
     ).toEqual({
-      "release-check": ["actions: read"],
+      "release-check": ["actions: read", "contents: read"],
       "prod-verify": ["contents: read", "attestations: read"],
       "prod-worker": ["contents: read"],
       "config-prod": ["contents: read"],
@@ -165,7 +165,10 @@ describe("the production deploy workflow", () => {
     const secrets = prod
       .filter(line => line.text.includes("secrets."))
       .map(line => line.text);
-    expect(secrets).toHaveLength(deploy.length * 2 + 9);
+    // The five deploy values in two steps, the configuration key in three
+    // (the deploy's settings and decryption, the configuration job), and the
+    // configuration job's nine values.
+    expect(secrets).toHaveLength(deploy.length * 2 + 9 + 3);
     expect(secrets.filter(text => /CLOUDFLARE|PROJECT/u.test(text))).toEqual([
       ...deploy,
       ...deploy,
@@ -235,11 +238,10 @@ describe("the production deploy workflow", () => {
     for (const pair of [
       '"${WRAPPER_FILE_NAME}:$WRAPPER_DIGEST"',
       '"_worker.js:$WORKER_DIGEST"',
-      '"wrapper-environment-config.json:$WRAPPER_CONFIG_DIGEST"',
-      '"verifier-environment-config.json:$VERIFIER_CONFIG_DIGEST"',
     ]) {
       expect(unpack).toContain(pair);
     }
+    expect(unpack).not.toContain("CONFIG_DIGEST");
     expect(
       stepEnv("deploy-prod", "Check and unpack the artifacts", prod),
     ).toContain(

@@ -3,21 +3,22 @@
 // (advanced mode), next to a `_routes.json` that sends only the site's API
 // paths to it; every other path is a static asset.
 //
-// It forwards a request under one of the site's API prefixes (the project's
-// `SE_API_PATH_PREFIXES`, each one of `/play/v1/` and `/verify/v1/`) to the
-// origin in the project's `SE_API_UPSTREAM_ORIGIN`, and returns the upstream's
-// answer with two security headers set and its `Set-Cookie` removed. The
-// method, the path, the query, and the body pass through unchanged: the body
-// is the incoming stream, never read, parsed, or re-encoded, so a signed
-// action arrives byte for byte. The request headers pass through except
-// `Host`, the incoming `CF-Connecting-IP`, `Cookie`, the hop-by-hop headers,
-// and the headers a backend could read as the client's address, host, scheme,
-// port, path, or method; the client IP goes in `X-Forwarded-For`. A path with
-// an encoded slash, backslash, or dot, or an empty segment, is refused (400)
-// and never forwarded. Nothing is cached.
-// A missing or malformed setting, an upstream that cannot be reached, or an
-// asset read that fails is a 502 with no body. Every answer the proxy makes or
-// forwards carries `PROXY_RESPONSE_HEADERS`. It never throws.
+// It forwards a GET or POST under one of the site's API prefixes (the
+// project's `SE_API_PATH_PREFIXES`, each one of `/play/v1/` and `/verify/v1/`)
+// to the origin in the project's `SE_API_UPSTREAM_ORIGIN`; any other method is
+// a 405. The method, the path, the query, and the body pass through unchanged:
+// the body is the incoming stream, never read, parsed, or re-encoded, so a
+// signed action arrives byte for byte. Only an allow-list of request headers
+// passes (`FORWARDED_REQUEST_HEADERS`); the client IP goes in `X-Forwarded-For`.
+// The answer is rebuilt from the upstream's status, body, and an allow-list of
+// its headers (`FORWARDED_RESPONSE_HEADERS`), with two security headers set,
+// and `Cache-Control: no-store` on every answer to a request that is not a GET;
+// an upstream redirect is a 502, never returned. A path with an encoded slash,
+// backslash, dot, percent sign, or semicolon, a raw semicolon, or an empty
+// segment is refused (400) and never forwarded. Nothing is cached.
+// A missing or malformed setting, an upstream that cannot be reached, a
+// redirect, or an asset read that fails is a 502 with no body. Every answer the
+// proxy makes or forwards carries `PROXY_RESPONSE_HEADERS`. It never throws.
 //
 // One self-contained module (no import), so `tsc` emits it as the deployable
 // file with nothing to bundle. The Pages runtime reads every named export of
@@ -54,39 +55,41 @@ const PROXY_RESPONSE_HEADERS: Readonly<Record<string, string>> = Object.freeze({
   "X-Content-Type-Options": "nosniff",
 });
 
+/** The methods the Play API and the verify API use; any other is a 405. */
+const ALLOWED_METHODS: ReadonlySet<string> = new Set(["GET", "POST"]);
+
 /**
- * Request headers never forwarded: the hop-by-hop headers (and every name
- * `Connection` lists, removed separately), the headers a backend could read as
- * the client's address, host, scheme, port, path, or method, and `Cookie` (the
- * parent domain's cookies would otherwise reach the API; the pages send none).
+ * The only request headers forwarded (lowercase names): what the Play API and
+ * the verify API read, per their documents and the kit's clients. Everything
+ * else is dropped, so a header the client or a browser extension adds, a
+ * `Cookie` of the parent domain, a hop-by-hop header, or one a backend could
+ * read as the client's address, host, scheme, or method never reaches the API.
+ * The client IP is set apart, in `X-Forwarded-For`.
  */
-const DROPPED_REQUEST_HEADERS: readonly string[] = Object.freeze([
-  "host",
-  "cf-connecting-ip",
-  "connection",
-  "keep-alive",
-  "te",
-  "trailer",
-  "transfer-encoding",
-  "upgrade",
-  "forwarded",
-  "x-real-ip",
-  "true-client-ip",
-  "x-client-ip",
-  "client-ip",
-  "x-cluster-client-ip",
-  "cf-connecting-ipv6",
-  "x-forwarded-host",
-  "x-forwarded-proto",
-  "x-forwarded-port",
-  "x-original-url",
-  "x-rewrite-url",
-  "x-http-method-override",
-  "cookie",
+const FORWARDED_REQUEST_HEADERS: readonly string[] = Object.freeze([
+  "accept",
+  "accept-language",
+  "authorization",
+  "content-type",
 ]);
 
-/** An HTTP header name (RFC 9110 `token`). */
-const HEADER_NAME = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/u;
+/**
+ * The only upstream response headers returned (lowercase names): the body's
+ * type and length, the cache directives, the validator, the retry delay of a
+ * 429 or 503 (the verify API's), the `Date` the Play client reads its clock
+ * offset from, and `Vary`. `Location` (a redirect is a 502), `Server`, `Via`,
+ * `Link`, `Clear-Site-Data`, `Set-Cookie`, and every CORS header are never
+ * returned.
+ */
+const FORWARDED_RESPONSE_HEADERS: readonly string[] = Object.freeze([
+  "cache-control",
+  "content-length",
+  "content-type",
+  "date",
+  "etag",
+  "retry-after",
+  "vary",
+]);
 
 /**
  * The site's prefixes from `SE_API_PATH_PREFIXES`, or `null` unless it is a
@@ -107,9 +110,9 @@ export const isApiPath = (pathname: string): boolean =>
 
 /**
  * Whether the request's path, as received, holds an encoded slash, backslash,
- * or dot (`%2f`, `%5c`, `%2e`, any case) or an empty segment: `//` anywhere, or
- * a trailing `/` on an API path (a static path such as `/verify/` keeps its
- * trailing slash).
+ * dot, percent sign, or semicolon (`%2f`, `%5c`, `%2e`, `%25`, `%3b`, any
+ * case), a raw `;`, or an empty segment: `//` anywhere, or a trailing `/` on an
+ * API path (a static path such as `/verify/` keeps its trailing slash).
  */
 export const isRefusedPath = (url: string): boolean => {
   const authority = url.indexOf("//");
@@ -117,7 +120,8 @@ export const isRefusedPath = (url: string): boolean => {
   if (pathStart === -1) return false;
   const path = url.slice(pathStart).split(/[?#]/u)[0] ?? "";
   return (
-    /%(?:2f|5c|2e)/iu.test(path) ||
+    /%(?:2f|5c|2e|25|3b)/iu.test(path) ||
+    path.includes(";") ||
     path.includes("//") ||
     (isApiPath(path) && path.endsWith("/"))
   );
@@ -138,39 +142,39 @@ export const upstreamOriginOf = (value: unknown): string | null => {
   return url.protocol === "https:" && url.origin === value ? value : null;
 };
 
-/** The forwarded request's headers. */
+/**
+ * The forwarded request's headers: the allow-listed ones of `incoming`, and the
+ * client IP (`CF-Connecting-IP`) as `X-Forwarded-For`, never a client's own.
+ */
 export const forwardedHeaders = (incoming: Headers): Headers => {
-  const headers = new Headers(incoming);
-  for (const name of (incoming.get("Connection") ?? "").split(",")) {
-    // A listed token that is not a header name (`a b`) names no header;
-    // `Headers.delete` would throw on it, so it is skipped.
-    const listed = name.trim();
-    if (HEADER_NAME.test(listed)) headers.delete(listed);
-  }
-  for (const name of DROPPED_REQUEST_HEADERS) headers.delete(name);
-  for (const name of Array.from(headers.keys())) {
-    if (name.startsWith("proxy-")) headers.delete(name);
+  const headers = new Headers();
+  for (const name of FORWARDED_REQUEST_HEADERS) {
+    const value = incoming.get(name);
+    if (value !== null) headers.set(name, value);
   }
   const client = incoming.get("CF-Connecting-IP");
-  if (client === null) {
-    headers.delete("X-Forwarded-For");
-  } else {
-    headers.set("X-Forwarded-For", client);
-  }
+  if (client !== null) headers.set("X-Forwarded-For", client);
   return headers;
 };
 
 /**
- * `response` with the proxy's security headers set over its own, and no
- * `Set-Cookie`.
+ * The answer: `response`'s status, status text, and body, its allow-listed
+ * headers, and the proxy's security headers set over them, with `Cache-Control:
+ * no-store` set when `noStore` (any answer to a request that is not a GET).
  */
-export const withProxyHeaders = (response: Response): Response => {
-  const headers = new Headers(response.headers);
+export const withProxyHeaders = (
+  response: Response,
+  noStore: boolean,
+): Response => {
+  const headers = new Headers();
+  for (const name of FORWARDED_RESPONSE_HEADERS) {
+    const value = response.headers.get(name);
+    if (value !== null) headers.set(name, value);
+  }
   for (const [name, value] of Object.entries(PROXY_RESPONSE_HEADERS)) {
     headers.set(name, value);
   }
-  // Removes every `Set-Cookie`: the API sets no cookie on the pages' origin.
-  headers.delete("Set-Cookie");
+  if (noStore) headers.set("Cache-Control", "no-store");
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
@@ -178,9 +182,17 @@ export const withProxyHeaders = (response: Response): Response => {
   });
 };
 
-/** An answer the proxy makes itself: no body, no detail. */
-const bare = (status: 400 | 502): Response =>
-  withProxyHeaders(new Response(null, { status }));
+/** An answer the proxy makes itself: no body, no detail, never cached. */
+const bare = (
+  status: 400 | 405 | 502,
+  extra: Readonly<Record<string, string>> = {},
+): Response => {
+  const answer = withProxyHeaders(new Response(null, { status }), true);
+  for (const [name, value] of Object.entries(extra)) {
+    answer.headers.set(name, value);
+  }
+  return answer;
+};
 
 /** The static asset, or a bare 502 when reading it fails. */
 const asset = async (request: Request, env: ProxyEnv): Promise<Response> => {
@@ -212,6 +224,9 @@ export const proxyRequest = async (
   if (!prefixes.some(prefix => url.pathname.startsWith(prefix))) {
     return asset(request, env);
   }
+  if (!ALLOWED_METHODS.has(request.method)) {
+    return bare(405, { Allow: "GET, POST" });
+  }
   try {
     const init: StreamingInit = {
       method: request.method,
@@ -221,9 +236,12 @@ export const proxyRequest = async (
       cache: "no-store",
       ...(request.body === null ? {} : { duplex: "half" }),
     };
-    return withProxyHeaders(
-      await send(`${origin}${url.pathname}${url.search}`, init),
-    );
+    const upstream = await send(`${origin}${url.pathname}${url.search}`, init);
+    // The proxy follows no redirect and returns none: no `Location` leaves it.
+    if (upstream.status >= 300 && upstream.status <= 399) {
+      return bare(502);
+    }
+    return withProxyHeaders(upstream, request.method !== "GET");
   } catch {
     return bare(502);
   }

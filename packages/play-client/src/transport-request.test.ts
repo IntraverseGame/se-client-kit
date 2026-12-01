@@ -68,6 +68,18 @@ describe("request options (W-3)", () => {
     "/a/../b",
     "//host/x",
     "/a b",
+    "/a\\b",
+    "\\a",
+    "/a/%2e%2e/b",
+    "/a/%2E%2E/b",
+    "/a/.%2e/b",
+    "/a/%2e/b",
+    "/a/./b",
+    "/a%2Fb",
+    "/a%2fb",
+    "/a%5Cb",
+    "/a%5cb",
+    "/a//b",
   ])("refuses the path %s and sends nothing", async path => {
     await expect(
       h.transport.send({ method: "GET", path, retry: "idempotent" }),

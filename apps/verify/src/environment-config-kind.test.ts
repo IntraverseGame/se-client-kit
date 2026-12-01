@@ -67,7 +67,7 @@ describe("the chain kind of each entropy source", () => {
         minRpcQuorum: 1,
         rpcEndpoints: { anvil: endpoints(1), solana: endpoints(2) },
         entropyChainKind: { anvil: "evm", solana: "solana" },
-        entropyChainId: { anvil: 50312, solana: 101 },
+        entropyChainId: { anvil: 31337, solana: 101 },
         tipLagMargin: { anvil: 100, solana: 64 },
       }),
     );

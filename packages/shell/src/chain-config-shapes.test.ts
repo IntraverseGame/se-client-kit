@@ -108,10 +108,27 @@ describe("validateChainConfig shapes", () => {
   });
 
   it.each(["http://[::1]", "http://[::1]:8545/", "http://localhost:8545"])(
-    "accepts the loopback http URL %s",
+    "accepts the loopback http URL %s in a local document only",
     url => {
       const rpcEndpoints = twoWith({ provider: "p1", url });
-      expect(issueCodes(configDocument({ rpcEndpoints }))).toEqual([]);
+      expect(
+        issueCodes(configDocument({ environment: "local", rpcEndpoints })),
+      ).toEqual([]);
+      for (const environment of ["preview", "production"]) {
+        expect(
+          issueCodes(configDocument({ environment, rpcEndpoints })),
+        ).toContain("invalid-endpoints");
+      }
+    },
+  );
+
+  it.each(["http://localhost#x", "http://localhost.evil.example/"])(
+    "still refuses the http URL %s in a local document",
+    url => {
+      const rpcEndpoints = twoWith({ provider: "p1", url });
+      expect(
+        issueCodes(configDocument({ environment: "local", rpcEndpoints })),
+      ).toContain("invalid-endpoints");
     },
   );
 

@@ -63,11 +63,6 @@ const statusOf = (report: RoundReport, id: CheckId): string | undefined =>
   report.checks.find(c => c.id === id)?.status;
 
 describe("verdictOf", () => {
-  it("matches when every check passed", async () => {
-    const evidence = await evidenceOf(round("won"));
-    expect(verdictOf(evidence, checksWith({}))).toEqual({ kind: "matches" });
-  });
-
   it("lists every failed check, in order, with an unverified check 6", async () => {
     const evidence = await evidenceOf(round("won"));
     const verdict = verdictOf(

@@ -51,9 +51,11 @@ describe("the upstream origin", () => {
       expect(response.status).toBe(502);
       expect(await response.text()).toBe("");
       expect([...response.headers.keys()].toSorted()).toEqual([
+        "cache-control",
         "content-security-policy",
         "x-content-type-options",
       ]);
+      expect(response.headers.get("Cache-Control")).toBe("no-store");
       expect(hasProxyHeaders(response)).toBe(true);
       expect(sent).toEqual([]);
     },

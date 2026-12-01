@@ -16,13 +16,12 @@ import {
   ProtocolError,
   type Transport,
 } from "@intraverse/se-client-play-client";
-import {
-  type ValidPlayProblem,
-  type ValidSnapshot,
-  validatePlayProblem,
-  validateSnapshot,
+import type {
+  ValidPlayProblem,
+  ValidSnapshot,
 } from "@intraverse/se-client-snapshot";
 
+import { boundedProblem, boundedSnapshot } from "./bounded-validation.ts";
 import { type FreeBetGrant, validateGrantList } from "./grant-list.ts";
 import { redacting } from "./redaction.ts";
 
@@ -61,12 +60,12 @@ export type SnapshotReader = {
 const REJECTED: SnapshotRead = Object.freeze({ kind: "rejected" });
 const NETWORK: SnapshotRead = Object.freeze({ kind: "network" });
 
-/** A response body that should be a Snapshot, validated. */
+/** A response body that should be a Snapshot, validated and within bounds. */
 export const snapshotReadOf = (body: unknown): SnapshotRead => {
-  const result = validateSnapshot(body);
-  return result.ok
-    ? Object.freeze({ kind: "snapshot", snapshot: result.value })
-    : REJECTED;
+  const snapshot = boundedSnapshot(body);
+  return snapshot === undefined
+    ? REJECTED
+    : Object.freeze({ kind: "snapshot", snapshot });
 };
 
 /**
@@ -77,10 +76,10 @@ export const snapshotReadOf = (body: unknown): SnapshotRead => {
 export const snapshotReadOfError = (error: unknown): SnapshotRead => {
   if (error instanceof NetworkError) return NETWORK;
   if (error instanceof ProblemError) {
-    const problem = validatePlayProblem(error.body);
-    return problem.ok
-      ? Object.freeze({ kind: "problem", problem: problem.value })
-      : REJECTED;
+    const problem = boundedProblem(error.body);
+    return problem === undefined
+      ? REJECTED
+      : Object.freeze({ kind: "problem", problem });
   }
   if (error instanceof ProtocolError) return REJECTED;
   throw error;

@@ -11,10 +11,12 @@
   `.github/workflows/pages-prod-check.yml`; and a failed production deploy, the
   window case included, is recovered by a dispatch from `main` with the tag, not
   by a re-run; amended 2026-11-21: `deploy-check` needs `config-check`, which
-  outputs the signing page's configuration digest)
+  outputs the signing page's configuration digest; amended 2026-11-30, a
+  security audit: guards on a redeploy by dispatch, encrypted configuration
+  hand-off, environments restricted to `main`)
 - Deciders: the human maintainer (the release flow, the deploy source, the
-  production environment), the infrastructure owner (the production projects,
-  the `pages-prod` environments, the token), the org owners (the GitHub and npm
+  production environment), the hosting maintainers (the production projects, the
+  `pages-prod` environments, the token), the org owners (the GitHub and npm
   settings of #154)
 - Supersedes: part of
   [ADR-005](./ADR-005-release-attestation-and-artifact-upload.md) (the job
@@ -319,11 +321,12 @@ each other's pending jobs:
 - **`deploy-prod`** (`contents: read`, for the lockfile, as on staging;
   environment `pages-prod`, which holds the token, the account id, and the
   production Pages project names, read as that environment's secrets, and has
-  **no required reviewer**): runs no repository code, refuses any download whose
-  SHA-256 is not the digest its producing job output (the Wrapper tar must be
-  `prod-verify`'s), lays out the Wrapper's and the verifier's sites as on
-  staging, and runs `wrangler pages deploy` per production project. Production
-  serves no reference game; it frames the real game origins.
+  **no required reviewer** for a release's deploy (amended 2026-11-30: a
+  redeploy by dispatch has one, below): runs no repository code, refuses any
+  download whose SHA-256 is not the digest its producing job output (the Wrapper
+  tar must be `prod-verify`'s), lays out the Wrapper's and the verifier's sites
+  as on staging, and runs `wrangler pages deploy` per production project.
+  Production serves no reference game; it frames the real game origins.
 
 Amendment note (2026-11-17, production settings checked before publish; decided
 and accepted by the human, 2026-11-17): **production's settings are checked
@@ -369,21 +372,20 @@ refuses (a host with an uppercase letter or an `_`). So:
     settings" step, word for word. It requires `CLOUDFLARE_API_TOKEN`,
     `CLOUDFLARE_ACCOUNT_ID`, `PAGES_WRAPPER_PROJECT`, and
     `PAGES_VERIFIER_PROJECT` to be set, each project name to be a Pages project
-    name (its `<name>.pages.dev` label: lowercase letters, digits, and inner
-    dashes, at most 63 characters), and the two names to differ, and prints no
-    value. **Why** (the human, 2026-11-17): a missing or malformed deploy
-    setting otherwise fails `deploy-prod` after the npm publish. This names
-    `pages-prod`, the environment that holds the deploy credential, before
-    `publish`; only this inline step runs there, and the token is only required
-    to be set, never used. The token is not verified against Cloudflare's API
-    (see below).
+    name (its Pages label: lowercase letters, digits, and inner dashes, at most
+    63 characters), and the two names to differ, and prints no value. **Why**
+    (the human, 2026-11-17): a missing or malformed deploy setting otherwise
+    fails `deploy-prod` after the npm publish. This names `pages-prod`, the
+    environment that holds the deploy credential, before `publish`; only this
+    inline step runs there, and the token is only required to be set, never
+    used. The token is not verified against Cloudflare's API (see below).
 - The check is a reusable workflow rather than jobs of `release.yml`, so
   `release.yml` still reads no secret: production's values are read only in the
   workflows whose jobs name `pages-prod-config` or `pages-prod`. It is called
   from `release.yml` only, like `pages-prod.yml` (the Actions allow-list's
   exemption for the repository's own reusable workflows). Neither environment
-  has a required reviewer (checked 2026-11-17: a branch policy only), so the
-  check asks for no approval before `publish`'s.
+  has a required reviewer (a branch policy only), so the check asks for no
+  approval before `publish`'s.
 - **What this amends in decision 3** (accepted by the human, 2026-11-17): there,
   repository code runs in `pages-prod-config` only after `prod-verify` has
   verified the attestation of the tag's commit. `config-check` runs before any
@@ -434,7 +436,8 @@ value now also skips `deploy-check`, so a run that fails in `config-check`
 reports one failed job instead of two. The rest of this decision is unchanged.
 
 A manual entry point redeploys a given release by its tag through the same
-verification (a redeploy, or a roll back or forward to a released version): a
+verification (a redeploy, or a roll forward to a released version; amended
+2026-11-30, below: never a roll back, which is a Pages rollback): a
 `workflow_dispatch` of `pages-prod.yml` from `main` with the input `tag` (the
 Wrapper's release tag). **The release always wins** (decided by the human,
 2026-10-28): `release-check` first checks, read-only (`actions: read`), that no
@@ -464,11 +467,61 @@ deployed. The dispatch must be from `main`: from another branch `release-check`
 the run also ends green with nothing deployed. The decision is unchanged; the
 procedure is in the runbook (Deploy to Cloudflare Pages, Production).
 
+Amendment note (2026-11-30, a security audit; for the human's acceptance): three
+changes to the production deploy.
+
+1. **A redeploy by dispatch has code-side guards and a human gate.**
+   `release-check` (now `actions: read` and `contents: read`, for
+   `gh release list`) refuses, on a dispatch only (the release's own call is
+   unchanged): a tag that is not a stable `major.minor.patch` (no prerelease); a
+   tag that is not among the repository's published, non-draft, non-prerelease
+   releases (an API error fails the job, so an error is never read as "no newer
+   release"); and a tag whose version is lower than the highest stable Wrapper
+   version among them, compared part by part as numbers (equal is a redeploy,
+   higher a roll forward). A roll back is therefore a Pages rollback only.
+   `deploy-prod` then refuses a tar whose version is not the tag's. The tar's
+   own files record no version (it is the Wrapper's build output and its
+   integrity manifest), so the version is taken from the tar's file name, which
+   `prod-verify` derived from the tag, and from the Wrapper's `package.json` at
+   the tag's commit (the job's own checkout, read with `jq`, so no repository
+   code runs), from which the release names its tar. A version recorded inside
+   the artifact, which would let the check read the tar's own content, would be
+   a Wrapper change and is not part of this note. The guards are code; the human
+   gate of a dispatch is **a required reviewer on `pages-prod`**, a GitHub
+   setting no workflow can set, and a required setting in the runbook. A
+   release's own deploy and `deploy-check` run in the same environment, so they
+   wait for the same approval; a dispatch-only environment (a second copy of the
+   deploy secrets and a workflow change) would avoid that and is not built.
+2. **The configuration documents are uploaded encrypted, never in the clear.**
+   An Actions artifact of this public repository can be downloaded by anyone
+   (ADR-008, decision 5's note of the same date). `config-prod` encrypts each
+   document with `PAGES_CONFIG_KEY`, a secret of **both** `pages-prod-config`
+   and `pages-prod`, with one value (exactly 64 lowercase hexadecimal
+   characters, `openssl rand -hex 32`, generated for this purpose alone, which
+   every job that reads it enforces); it uploads only the encrypted files and
+   outputs their digests, and `key-check`, the SHA-256 of a fixed label and the
+   key (a 256-bit random key, so the fingerprint in a public log gives nothing
+   to brute-force, which a human-chosen key would not guarantee; it is not the
+   key). `config-check` outputs the same fingerprint, and `deploy-check` and
+   `deploy-prod`'s settings step compare it with their own environment's key, so
+   a missing or different copy stops the release before anything is published
+   (neither value is printed). `deploy-prod` checks each download against its
+   digest and decrypts it with the runner's `openssl`: it still runs no
+   repository code, and `config-prod` still runs in the environment with no
+   deploy credential. Rebuilding the documents in `deploy-prod` is not an option
+   here: their secrets are in an environment the deploy job cannot read, which
+   is the point of the split.
+3. **Every environment the release and the Pages workflows name is restricted to
+   `main`**: `release`, `pages-prod`, `pages-prod-config` (and `pages-stage`,
+   ADR-008). A workflow file on another branch could otherwise name an
+   environment and read its secrets. A required setting in the runbook, which an
+   org owner confirms.
+
 The caller's `production` job grants the most the called jobs may ask for
 (`contents: read`, `attestations: read`, `actions: read`); each job of
 `pages-prod.yml` asks for its own, smaller set.
 
-<!-- TODO(hosting, #133): deferred to #133 (owner: infrastructure owner). The production Pages projects and hostnames, the `pages-prod` and configuration environments, the real operator and game origins, the production verifier origin, the RPC providers, and `tipLagMargin`; hostnames and endpoints are shared out of band, never written in this repository. -->
+<!-- TODO(hosting, #133): deferred to #133 (owner: hosting). The production Pages projects and hostnames, the `pages-prod` and configuration environments, the real operator and game origins, the production verifier origin, the RPC providers, and `tipLagMargin`; hostnames and endpoints are shared out of band, never written in this repository. -->
 
 ### 4. Tags and GitHub releases for every published package
 
@@ -592,9 +645,13 @@ Kept:
 - **The bump pull request has no CI.** Its content is limited to what
   `changeset version` writes (the version-file guard), and CI runs on `main`
   after the merge, before any publish.
-- **The production deploy has no required reviewer** (`pages-prod`): the
-  `release` approval of `publish` is the human gate; the deploy refuses any tar
-  whose attestation does not verify.
+- **The production deploy has no required reviewer for a release's own deploy**
+  (`pages-prod`): the `release` approval of `publish` is the human gate; the
+  deploy refuses any tar whose attestation does not verify. A redeploy by
+  dispatch has a required reviewer on the same environment (amended 2026-11-30,
+  decision 3), a GitHub setting the repository cannot enforce from code; until
+  it is set, a person who can dispatch can redeploy a published, stable release
+  at or above the latest (not an older one, not a prerelease).
 - **No concurrency group on the release workflow.** Two release runs can run at
   once, but only the bump merge M is ever a release candidate, and `publish`
   re-checks the tags, so a duplicate (a later re-run of M's run) stops with
@@ -633,11 +690,11 @@ Kept:
   those jobs, never by attesting from elsewhere. A failed deploy is re-run, or
   redeployed by tag (amended 2026-11-17: redeploy by M's tag, never a re-run;
   see the amendment note in decision 3).
-- **Rollback** is a Pages rollback of each production project, or a redeploy of
-  an earlier release by its tag, verified the same way. A pending release
-  approval, or even a short "nothing to release" run, blocks redeploy-by-tag
-  (its check refuses while a release run is not completed), but not the Pages
-  rollback, which is the first path under Rollback.
+- **Rollback** is a Pages rollback of each production project; a redeploy by
+  dispatch only redeploys or rolls forward (amended 2026-11-30, decision 3). A
+  pending release approval, or even a short "nothing to release" run, blocks
+  redeploy-by-tag (its check refuses while a release run is not completed), but
+  not the Pages rollback.
 
 ## Alternatives considered
 
@@ -686,7 +743,7 @@ The options laid out when this ADR was proposed, and not chosen:
   `tools/release-mode.test.ts`, `tools/release-version-guard.test.ts`,
   `tools/release-assets-guard.test.ts`, `tools/pages-prod-workflow.test.ts`, and
   `tools/actions-allow-list.test.ts`), with the spec, runbook, and memories
-  updated. What stays open is the infrastructure owner's (the
+  updated. What stays open is the hosting maintainers' (the
   `TODO(hosting, #133)` marker in decision 3) and the settings of #154.
 
 ## References

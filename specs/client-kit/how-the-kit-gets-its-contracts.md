@@ -22,11 +22,11 @@ decision 5).
 
 | Contract (by name and version)                                                         | Used by                                               | Form in the kit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | -------------------------------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The Play API `/play/v1` and the verify API read (OpenAPI documents)                    | `play-client`                                         | in `contracts`: the Play and verify documents only, never any other surface's document (both documents, synced from se-backend). Types are generated with a pinned `openapi-typescript` (a development dependency) into committed files in `contracts`; `play-client`'s hand-written thin `fetch` layer sits on them. CI regenerates and fails on a diff.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| The Play API `/play/v1` and the verify API read (OpenAPI documents)                    | `play-client`                                         | in `contracts`: the Play and verify documents only, never any other surface's document (both documents, synced from the contract's source). Types are generated with a pinned `openapi-typescript` (a development dependency) into committed files in `contracts`; `play-client`'s hand-written thin `fetch` layer sits on them. CI regenerates and fails on a diff.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | The Snapshot schema `se.snapshot/1`, its golden vectors, and the published bundle      | `snapshot`                                            | in `contracts`: the schema, types (runtime entry), and the `valid/`, `invalid/`, `signature/`, `typed-data/`, and `signed-action/` vectors (test-only entry; a `signature/` vector is a valid Snapshot with the verdict of the shell's W-26 checks; a `typed-data/` vector is the fields of a signed action and its canonical `typedData` bytes, which `signing` replays; a `signed-action/` vector is one such action signed by an independent signer, Foundry `cast`, with its EIP-712 message, hashes, digest, public test key, and signature, and a test checks that its `typedData` and message are those of the `typed-data/` vector it names). <!-- TODO(Snapshot bundle): the backend specifies a content-hashed bundle (schema plus vectors) for TypeScript consumers; until it is published the kit copies the schema file and the vectors by the same procedure, with the same lock entry. -->                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | The signing vectors (`test/vectors/signing.json`) and the signed-action spec's vectors | `signing`                                             | in `contracts`: the files, unchanged, on the test-only entry                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| The SuperEngine fairness kernel, kernelVersion 1: its public vector sets               | the verify page (VT-2)                                | in `contracts`: the sets `kernel/public/v1/seed` (Seed and SeedHash), `kernel/public/v1/shuffle-draw` (ShuffleDraw alone, with the rule stated in its description), `kernel/public/v1/steps-derive` (StepsDerive over ShuffleDraw), and `kernel/public/v1/derive` (the step losers along a path), `kernel/public/v1/round-secret-hash` (the round secret's commitment), `kernel/public/v1/coin-flip-payout` (Coin Flip's payout schedule), `kernel/public/v1/weighted-draw` (the draw over a book table's weights), `kernel/public/v1/book-draw` (a book round's draw and payout), and `kernel/public/v1/book-table-commitment` (a book table's leaves, Merkle root, entry count, and total weight), one file each under `vectors/kernel/v1/`, unchanged, on the test-only entry (`kernelVectors.v1`); `seed` and `shuffle-draw` locked at se-backend `9294d22`, `steps-derive` and `derive` at `ad36bc4`, the next four at `bc4f4adf`, and `book-table-commitment` at the commit the lock records (`contracts.lock.json` records each set's commit). `kernel/public/v1/steps-payout` (the payout schedule of a steps game of more than one node) is vendored the same way, since the re-vendor of #292, and not replayed yet (#290). The verify page's unit tests (`apps/verify`) replay `seed`, `shuffle-draw`, `steps-derive`, `derive`, `round-secret-hash`, and `coin-flip-payout` against its kernel derivations (check 7 recomputes Coin Flip's payout); the page does not redraw a book round, recompute its table's commitment, or recompute its payout (the verify API now carries the mode's rows, which the page validates and does not use yet), so no test replays `weighted-draw`, `book-draw`, or `book-table-commitment` yet ([verify page](../verify-page.md#what-the-page-recomputes-v-12-v-13)), and the kit holds no other kernel logic.                                               |
-| The Solana entropy reads `entropy/v1/solana`                                           | the verify page (VT-14), the e2e suite (T-42, VT-15)  | in `contracts` since RFC-007's slice 6: the four files `entropy/v1/solana/produced-slot` (a slot with a block), `skipped-slot` (`getBlock` answers -32007, then `getBlocksWithLimit` and the next block), `skipped-slots-long-term-storage` (three skipped slots, -32009), and `skipped-slot-ledger-gap` (a block after the skipped slot whose `parentSlot` is not below it: refused), one file each under `vectors/entropy/v1/solana/`, unchanged, on the test-only entry (`entropyVectors.solana`). Each holds the raw JSON-RPC exchanges of one read of slot `N` (`getSlot` at `finalized`, `getBlock`, and for a skipped slot `getBlocksWithLimit` and the next `getBlock`) and what the read gives (`block`, `valueSlot`, `verifyEntropy`, `randomnessTarget`, or `refusal`); the values are synthetic, not mainnet blocks, and the files have no `getGenesisHash` exchange. The ids inside the files read `entropy/v1/solana/<case>` (the backend's manifest names, which the lock records as `sourceName`); RFC-007 wrote `entropy/solana/v1`. Two Solana Snapshot vectors go with them under `valid/`, `coinflip-won-solana` and `coinflip-won-solana-skipped-slot` (source `solana`, `entropyChainId` 101, the slot as `blockNumber`, a `createRoundAuth` signed over that target by the registry's public test key, and the same action key as the other Coin Flip vectors); both were locked at se-backend `17438b69`. The verify page's unit tests replay the four reads through the Solana chain read, the shell's unit tests replay the two rounds through W-26's checks 1 to 4, and the e2e fake Solana RPC and the Solana round tests lay them over the vendored Coin Flip round's `active` and `resolving` Snapshots. There is no Solana vector in `signature/` or `signed-action/` (the backend has yet to publish one), so no pick or cancel of a Solana round is replayed byte for byte |
+| The SuperEngine fairness kernel, kernelVersion 1: its public vector sets               | the verify page (VT-2)                                | in `contracts`: the sets `kernel/public/v1/seed` (Seed and SeedHash), `kernel/public/v1/shuffle-draw` (ShuffleDraw alone, with the rule stated in its description), `kernel/public/v1/steps-derive` (StepsDerive over ShuffleDraw), and `kernel/public/v1/derive` (the step losers along a path), `kernel/public/v1/round-secret-hash` (the round secret's commitment), `kernel/public/v1/coin-flip-payout` (Coin Flip's payout schedule), `kernel/public/v1/weighted-draw` (the draw over a book table's weights), `kernel/public/v1/book-draw` (a book round's draw and payout), and `kernel/public/v1/book-table-commitment` (a book table's leaves, Merkle root, entry count, and total weight), one file each under `vectors/kernel/v1/`, unchanged, on the test-only entry (`kernelVectors.v1`); `seed` and `shuffle-draw` locked at the contract's source, `steps-derive` and `derive` at the synced version, the next four at the synced version, and `book-table-commitment` at the commit the lock records (`contracts.lock.json` records each set's commit). `kernel/public/v1/steps-payout` (the payout schedule of a steps game of more than one node) is vendored the same way, since the re-vendor of #292, and not replayed yet (#290). The verify page's unit tests (`apps/verify`) replay `seed`, `shuffle-draw`, `steps-derive`, `derive`, `round-secret-hash`, and `coin-flip-payout` against its kernel derivations (check 7 recomputes Coin Flip's payout); the page does not redraw a book round, recompute its table's commitment, or recompute its payout (the verify API now carries the mode's rows, which the page validates and does not use yet), so no test replays `weighted-draw`, `book-draw`, or `book-table-commitment` yet ([verify page](../verify-page.md#what-the-page-recomputes-v-12-v-13)), and the kit holds no other kernel logic.                             |
+| The Solana entropy reads `entropy/v1/solana`                                           | the verify page (VT-14), the e2e suite (T-42, VT-15)  | in `contracts` since RFC-007's slice 6: the four files `entropy/v1/solana/produced-slot` (a slot with a block), `skipped-slot` (`getBlock` answers -32007, then `getBlocksWithLimit` and the next block), `skipped-slots-long-term-storage` (three skipped slots, -32009), and `skipped-slot-ledger-gap` (a block after the skipped slot whose `parentSlot` is not below it: refused), one file each under `vectors/entropy/v1/solana/`, unchanged, on the test-only entry (`entropyVectors.solana`). Each holds the raw JSON-RPC exchanges of one read of slot `N` (`getSlot` at `finalized`, `getBlock`, and for a skipped slot `getBlocksWithLimit` and the next `getBlock`) and what the read gives (`block`, `valueSlot`, `verifyEntropy`, `randomnessTarget`, or `refusal`); the values are synthetic, not mainnet blocks, and the files have no `getGenesisHash` exchange. The ids inside the files read `entropy/v1/solana/<case>` (the backend's manifest names, which the lock records as `sourceName`); RFC-007 wrote `entropy/solana/v1`. Two Solana Snapshot vectors go with them under `valid/`, `coinflip-won-solana` and `coinflip-won-solana-skipped-slot` (source `solana`, `entropyChainId` 101, the slot as `blockNumber`, a `createRoundAuth` signed over that target by the registry's public test key, and the same action key as the other Coin Flip vectors); both were locked at the contract's source. The verify page's unit tests replay the four reads through the Solana chain read, the shell's unit tests replay the two rounds through W-26's checks 1 to 4, and the e2e fake Solana RPC and the Solana round tests lay them over the vendored Coin Flip round's `active` and `resolving` Snapshots. There is no Solana vector in `signature/` or `signed-action/` (the backend has yet to publish one), so no pick or cancel of a Solana round is replayed byte for byte |
 | The recorded verify bodies `verify/v1/<case>`                                          | the verify page's tests                               | in `contracts` since the re-vendor of #292: the five files `verify/v1/steps-cancel`, `steps-cash-out`, `steps-expired`, `steps-full-depth-win`, and `steps-loss`, one file each under `vectors/verify/v1/`, unchanged, on the test-only entry (`verifyBodies.v1`). Each is the verify API's answer for one recorded steps round, as the backend recorded it on a local test stack: the page's body reader reads all five, `closeAuthorization` included (absent from the canceled one). Their `randomness_target` and `onchain_record` checks cannot be reproduced against a cluster, so a test uses a body only where a check's inputs are in it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | The key-delegation contract `key-delegation/v1`: its notices and their vectors         | `signing`, `shell`, the signing page, the verify page | in `contracts` since slice S2 of #220: the notices (`key-delegation/v1 notices`, `src/schemas/key-delegation/v1/notices.json`) on the runtime entry (`keyDelegationNotices`), read through `signing`'s `readKeyDelegationNotices` by `shell`, the signing page, and the verify page; the vectors (`key-delegation/v1 vectors`, `src/vectors/key-delegation/v1/vectors.json`) on the test-only entry (`keyDelegationVectors`), which `signing`, `shell`, the signing page's and the verify page's tests, and the e2e suite replay. The backend serves both under its published contracts location as `key-delegation/v1/notices.json` and `key-delegation/v1/vectors.json`, named so in its manifest. The notices list keeps every entry, matched by id, as the vectors stay (rule 1)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | The environment configuration schema                                                   | the Wrapper                                           | owned by the kit (in `shell`), not copied and not in `contracts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -78,13 +78,13 @@ Rules:
    file it cannot read fails, and no flag lifts this rule. The flag was used six
    times: for the pre-release exception of rule 4, for the signing vectors of
    contracts release 1.0.0 (their `_comment` changed), for the kernel's
-   `kernel/public/v1/seed` set at se-backend `9294d22` (its reference vector's
+   `kernel/public/v1/seed` set at the contract's source (its reference vector's
    description now names the `shuffle-draw` set; its inputs and expected values
-   are unchanged), for a book round's status flow at se-backend `dee6000` and
-   its follow-up at `65f9086`, and for the invalid vectors' own-rule sync at
-   se-backend `80ac5b8` (rule 4). A sync that changes no locked vector needs no
-   flag and is not counted here, the one of 2026-11-17 among them (rule 4).
-   Generated files are rewritten by `tools/generate-contracts.ts --write`.
+   are unchanged), for a book round's status flow at the contract's source and
+   its follow-up at the synced version, and for the invalid vectors' own-rule
+   sync at the contract's source (rule 4). A sync that changes no locked vector
+   needs no flag and is not counted here, the one of 2026-11-17 among them (rule
+   4). Generated files are rewritten by `tools/generate-contracts.ts --write`.
 2. **Verify offline.** The `contracts` job recomputes each copied file's SHA-256
    and fails when it differs from the lock, and fails when the generated types
    in `contracts` differ from a regeneration of the committed documents.
@@ -117,39 +117,39 @@ Rules:
    A change of meaning with no change to the schema is still a contract change:
    the kit restates it in its own specs when it syncs the document or vector
    that carries it. **The cancel's answer** (the Play API document and the
-   `valid/coinflip-resolving-cancel` vector, synced from se-backend `b27afc5`):
+   `valid/coinflip-resolving-cancel` vector, synced from the contract's source):
    `canceled` is final, and once a round shows it its status never changes
    again. A cancel the engine has not answered yet is answered, and read back,
    as `resolving`, with no pick, no reveal, and no `closeReason`, on the
    `readyHash` the cancel was signed on. A later read shows the cancel's
    outcome: `canceled`, or `active` again (a move was applied first, or the
-   engine refused the cancel); since `726f0a2` (below) a read after the round
-   ended keeps showing it. A cancel of a round that is not `active`, one still
-   `resolving` included, is a 422 `FAILED_PRECONDITION`. The schema already
-   allowed all of these, so no field or status was added.
+   engine refused the cancel); since the synced version (below) a read after the
+   round ended keeps showing it. A cancel of a round that is not `active`, one
+   still `resolving` included, is a 422 `FAILED_PRECONDITION`. The schema
+   already allowed all of these, so no field or status was added.
 
    **The last round on the Snapshot read** (the Play API document's
-   `getSnapshot` and `cancelRound` descriptions, synced from se-backend
-   `726f0a2`; no schema, vector, field, or status changed):
-   `GET /play/v1/snapshot` answers the session's most recent round, ended rounds
-   included, until the next `rounds:start` creates another: an open round, or a
-   `won`, `lost`, or `canceled` one with its result (and on `won` and `lost` its
-   `payout`). `idle` means that no round is in progress and none has ended since
-   the last `rounds:start`: the session has no round yet, or its last round was
-   voided or refused. The answer of that `rounds:start` carries the void or
-   refusal reason, and the read never repeats it. After a cancel answered
-   `resolving`, a read shows `resolving` until the engine answers, then
-   `canceled` or `active`, and the round stays the session's last round once it
-   has ended. Before `726f0a2` a read after a round ended showed `idle`. The
-   shell's cancel already reads `canceled`, `won`, and `lost` as the round's
-   result and keeps `idle` as `ended`, a defensive fallback: the backend says
-   `idle` never follows `active` (W-25). The Wrapper offers the next bet beside
-   an ended round's result, from that Snapshot's `bet` (W-31 in
+   `getSnapshot` and `cancelRound` descriptions, synced from the contract's
+   source; no schema, vector, field, or status changed): `GET /play/v1/snapshot`
+   answers the session's most recent round, ended rounds included, until the
+   next `rounds:start` creates another: an open round, or a `won`, `lost`, or
+   `canceled` one with its result (and on `won` and `lost` its `payout`). `idle`
+   means that no round is in progress and none has ended since the last
+   `rounds:start`: the session has no round yet, or its last round was voided or
+   refused. The answer of that `rounds:start` carries the void or refusal
+   reason, and the read never repeats it. After a cancel answered `resolving`, a
+   read shows `resolving` until the engine answers, then `canceled` or `active`,
+   and the round stays the session's last round once it has ended. Before the
+   synced version a read after a round ended showed `idle`. The shell's cancel
+   already reads `canceled`, `won`, and `lost` as the round's result and keeps
+   `idle` as `ended`, a defensive fallback: the backend says `idle` never
+   follows `active` (W-25). The Wrapper offers the next bet beside an ended
+   round's result, from that Snapshot's `bet` (W-31 in
    [Rendering from the Snapshot](../wrapper/rendering-from-the-snapshot.md)).
 
    **A cancel that loses to the round's closure** (the Play API document's
-   `cancelRound` and `getSnapshot` descriptions, synced from se-backend
-   `b47b286`; no schema, vector, field, or status changed): when the engine had
+   `cancelRound` and `getSnapshot` descriptions, synced from the contract's
+   source; no schema, vector, field, or status changed): when the engine had
    already closed the round before the cancel arrived (a final move whose answer
    was lost, or the time limit), the round ends as the engine closed it and the
    cancel is never honored. `rounds:cancel` answers the round's Snapshot with no
@@ -164,8 +164,8 @@ Rules:
    canceled by the player (W-33).
 
    **A cancel that may have been taken, and a round resolved manually** (the
-   Play API document's `cancelRound` description, synced from se-backend
-   `65504f5`; no schema, route, vector, field, or status changed): after a lost
+   Play API document's `cancelRound` description, synced from the contract's
+   source; no schema, route, vector, field, or status changed): after a lost
    response, `UNAVAILABLE`, or `INTERNAL`, the cancel may already have been
    taken, so read `GET /play/v1/snapshot` before sending it again. A round the
    engine cannot settle on its own stays `resolving` until it is resolved
@@ -179,7 +179,7 @@ Rules:
 
    **A start, a move, or a cash-out that may have been taken** (the Play API
    document's `startRound` and `continueRound` descriptions, which
-   `cashOutRound` follows, synced from se-backend `075b850`; no schema, route,
+   `cashOutRound` follows, synced from the contract's source; no schema, route,
    vector, field, or status changed): after a lost response, `UNAVAILABLE`, or
    `INTERNAL`, the round may already have been started, or the move taken; the
    same key and body (for a move, the same key and signed action) answer it, so
@@ -193,7 +193,7 @@ Rules:
    nothing, the action stays pending, and the reads decide.
 
    **A stale action is a 409, and free-bet grants** (the Play API document,
-   synced from se-backend `9ffdcc0`; no Snapshot schema, vector, error code, or
+   synced from the contract's source; no Snapshot schema, vector, error code, or
    existing response status changed): a move or a cash-out with a wrong
    `sequence` or `previous` is now answered 409 `STALE_ACTION`, like another
    action at an accepted sequence, where it was a 400 `INVALID_ARGUMENT`; a
@@ -208,7 +208,7 @@ Rules:
    (W-74); the Wrapper offers the grants it lists.
 
    **The payout** (the Snapshot schema, the Play API document, and the `payout`
-   vectors, synced from se-backend `f8cc92b`): an additive change, a new
+   vectors, synced from the contract's source): an additive change, a new
    optional top-level `payout`, an `Amount` computed by the server and never
    pending, that says what the finished round credited the player. The schema
    allows it on `won` and `lost` only, 0 included (`valid/coinflip-won-payout`,
@@ -228,7 +228,7 @@ Rules:
 
    **The cash-out value** (the Snapshot schema and the `cashOutValue` vectors,
    and the Play API document, whose Snapshot component restates the field,
-   synced from se-backend `c4a4801`; no vendored vector changed): an additive
+   synced from the contract's source; no vendored vector changed): an additive
    change to the Snapshot schema, a new optional top-level `cashOutValue`, an
    `Amount` the server computes, that says what `rounds:cashOut` would credit if
    the player cashed out right then (on a free-bet round the winnings only: the
@@ -260,19 +260,19 @@ Rules:
    exported. Without the field, the control shows the multiplier.
 
    **The Cash or Crash cash-out, and a book game's RTP** (the Snapshot vectors
-   synced from se-backend `6afc690`, and the Snapshot schema with them, last
-   touched at `13bcee0`; the Play and verify documents stay at `9ffdcc0`; no
-   vendored vector changed): the vectors add one Cash or Crash `[3,3,4]` round
-   played to a cash-out, on one signed chain. `valid/cashorcrash-cash-out-*` are
-   four Snapshots of that round (one `roundId`, `CreateRoundAuth`, and
-   `readyHash`): `active` at step 0 (`version` 2), `active` after the first pick
-   survived (3), `resolving` (4), and `won` by the cash-out (5) with `payout`
-   145 (€1.45), the Snapshot's own value. `typed-data/cashorcrash-pick` (row 0
-   tile 2, sequence 1, `previous` the round's `readyHash`, T_0) and
-   `typed-data/cashorcrash-cash-out` (`cash out`, path `[0]`, sequence 2,
-   `previous` the pick's struct hash, T_1) are its actions, and
-   `signed-action/cashorcrash-cash-out` is that cash-out as a `PlayerCashOut`
-   signed by Foundry `cast` with the same public test key as
+   synced from the contract's source, and the Snapshot schema with them, last
+   touched at the synced version; the Play and verify documents stay at the
+   synced version; no vendored vector changed): the vectors add one Cash or
+   Crash `[3,3,4]` round played to a cash-out, on one signed chain.
+   `valid/cashorcrash-cash-out-*` are four Snapshots of that round (one
+   `roundId`, `CreateRoundAuth`, and `readyHash`): `active` at step 0 (`version`
+   2), `active` after the first pick survived (3), `resolving` (4), and `won` by
+   the cash-out (5) with `payout` 145 (€1.45), the Snapshot's own value.
+   `typed-data/cashorcrash-pick` (row 0 tile 2, sequence 1, `previous` the
+   round's `readyHash`, T_0) and `typed-data/cashorcrash-cash-out` (`cash out`,
+   path `[0]`, sequence 2, `previous` the pick's struct hash, T_1) are its
+   actions, and `signed-action/cashorcrash-cash-out` is that cash-out as a
+   `PlayerCashOut` signed by Foundry `cast` with the same public test key as
    `signed-action/coinflip-cancel` (rule 5). The round was issued for the same
    action key, registry signer, and domain as the vendored Coin Flip round. The
    `resolving` Snapshot is a valid shape, but the Play API answers `resolving`
@@ -294,44 +294,46 @@ Rules:
    in [Book playback](../wrapper/book-playback.md), W-56).
 
    **A Cash or Crash round won on its last row** (the Snapshot vectors synced
-   from se-backend `71edfbe`; the Snapshot schema stays at `13bcee0` and the
-   Play and verify documents at `9ffdcc0`, unchanged there; no vendored vector
-   changed): the vectors add a second Cash or Crash `[3,3,4]` round, played
-   through its last row on one signed chain. `valid/cashorcrash-last-row-*` are
-   four Snapshots of that round (one `roundId`, `CreateRoundAuth`, and
-   `readyHash`): `active` at steps 0, 1, and 2 (`version` 2 to 4), each after
-   the pick before it survived, and `won` at step 3 (5) with no `closeReason`,
-   the seed, `roundSecret`, and whole board revealed, and `payout` 289 (€2.89).
-   The kit takes that payout as the Snapshot gives it and computes none.
-   `typed-data/cashorcrash-last-row-pick-row0` (row 0 tile 0, sequence 1,
-   `previous` the round's `readyHash`, T_0), `-row1` (row 1 tile 2, sequence 2,
-   `previous` T_1, the struct hash of row 0's pick on that round), and `-row2`
-   (row 2 tile 1, sequence 3, `previous` T_2) are its actions. The last pick
-   ends the round `won`, so no cash-out follows it and no signed-action vector
-   belongs to this round. The round was issued for the same action key, registry
-   signer, and domain as the vendored Coin Flip round. `signing` replays the
-   three picks and their chain (`last-row-vector.test.ts`), the shell signs them
-   through its round flow and signs nothing after the last
-   (`last-row-vector.test.ts`), and the Wrapper's T-12 plays the round against
-   the fake Play API ([Testing and CI](./testing-and-ci.md)).
+   from the contract's source; the Snapshot schema stays at the synced version
+   and the Play and verify documents at the synced version, unchanged there; no
+   vendored vector changed): the vectors add a second Cash or Crash `[3,3,4]`
+   round, played through its last row on one signed chain.
+   `valid/cashorcrash-last-row-*` are four Snapshots of that round (one
+   `roundId`, `CreateRoundAuth`, and `readyHash`): `active` at steps 0, 1, and 2
+   (`version` 2 to 4), each after the pick before it survived, and `won` at step
+   3 (5) with no `closeReason`, the seed, `roundSecret`, and whole board
+   revealed, and `payout` 289 (€2.89). The kit takes that payout as the Snapshot
+   gives it and computes none. `typed-data/cashorcrash-last-row-pick-row0` (row
+   0 tile 0, sequence 1, `previous` the round's `readyHash`, T_0), `-row1` (row
+   1 tile 2, sequence 2, `previous` T_1, the struct hash of row 0's pick on that
+   round), and `-row2` (row 2 tile 1, sequence 3, `previous` T_2) are its
+   actions. The last pick ends the round `won`, so no cash-out follows it and no
+   signed-action vector belongs to this round. The round was issued for the same
+   action key, registry signer, and domain as the vendored Coin Flip round.
+   `signing` replays the three picks and their chain
+   (`last-row-vector.test.ts`), the shell signs them through its round flow and
+   signs nothing after the last (`last-row-vector.test.ts`), and the Wrapper's
+   T-12 plays the round against the fake Play API
+   ([Testing and CI](./testing-and-ci.md)).
 
    **The signing vectors of contracts release 1.0.0**
    (`test/vectors/signing.json`, synced from the contracts repository at release
-   `1.0.0`, commit `2f060eb`; the lock records `b9c1556`, the last commit that
-   touched the file; contracts pull request 8): an additive change that puts the
-   registry's player cancel in the vectors. The file adds a `PlayerCancel` entry
-   in `types` (type hash `0xacaf7a5a…9ce6`, the one the kit already encodes),
-   `payoutTerms` (six named terms with their hashes), and `closes` (nine full
-   rounds, ending in `closed`, or in `canceled` for the player's cancel). Every
-   older field is unchanged; the file's bytes changed with its `_comment`, so
-   the sync used `--allow-vector-change`. That is allowed only before the first
-   release (`AGENTS.md`: a released version's vector files are never edited),
-   and nothing has been released yet (all packages `0.0.0`, no tags). It is not
-   the OQ-7 exception below. The registry now reverts a payout above `uint128`
-   (`PayoutOverflow`) instead of saturating it; the kit computes no payout, so
-   no kit code changes. The `signing` tests replay what the kit can encode
-   (`close-vectors.test.ts`; the [cryptography spec](./the-cryptography.md) says
-   which parts) and skip `payoutTerms` hashes, for which the kit has no encoder.
+   `1.0.0`, at a commit of the contract's source; the lock records the last
+   commit that touched the file; contracts pull request 8): an additive change
+   that puts the registry's player cancel in the vectors. The file adds a
+   `PlayerCancel` entry in `types` (type hash `0xacaf7a5a…9ce6`, the one the kit
+   already encodes), `payoutTerms` (six named terms with their hashes), and
+   `closes` (nine full rounds, ending in `closed`, or in `canceled` for the
+   player's cancel). Every older field is unchanged; the file's bytes changed
+   with its `_comment`, so the sync used `--allow-vector-change`. That is
+   allowed only before the first release (`AGENTS.md`: a released version's
+   vector files are never edited), and nothing has been released yet (all
+   packages `0.0.0`, no tags). It is not the OQ-7 exception below. The registry
+   now reverts a payout above `uint128` (`PayoutOverflow`) instead of saturating
+   it; the kit computes no payout, so no kit code changes. The `signing` tests
+   replay what the kit can encode (`close-vectors.test.ts`; the
+   [cryptography spec](./the-cryptography.md) says which parts) and skip
+   `payoutTerms` hashes, for which the kit has no encoder.
 
    **One pre-release exception** (decided with
    [OQ-7](../wrapper.md#decided-questions); nothing had shipped against the old
@@ -349,36 +351,37 @@ Rules:
    a released vector file is never edited or removed.
 
    **A book round's status flow** (the Snapshot schema, its vectors, and the
-   Play API and verify API documents synced from se-backend `dee6000`; that sync
-   recorded `dee6000` for the Play document and `13bcee0` for the verify
-   document, the last commits that touched them, and the follow-up below moved
-   the Play document to `f2da535`; a second pre-release change that is not
-   additive, decided in [Book playback](../wrapper/book-playback.md), W-54): the
-   schema refuses a `playback` Snapshot whose `status` is `active`, `resolving`,
-   or `canceled`, so a book round shows `idle`, `starting` (no `proofs`, then
-   `randomnessProof` once bound), then `won` or `lost`, and a round voided or
-   refused before its draw shows `idle`. Its descriptions state that a session
-   keeps one `presentation`, `config.kind`, and `config.model` across its
-   Snapshots (the kit's W-53). The backend removed
-   `valid/book-playback-resolving-placeholder`, a book round at `resolving` from
-   before its book engine, and added `invalid/book-status-active`, `-resolving`,
-   and `-canceled` (`failsAt` `/status`); the kit synced the removal with
-   `--allow-vector-change` (rule 1). No other vendored vector changed. The
-   vectors add one book round of one session: `valid/book-lifecycle-idle` (no
-   round; `config.rtp` 24/25), `-starting-funded` (the bet reserved, no
-   `proofs`), `-starting-bound` (`randomnessProof` without `roundSecret`), and
-   `-lost` (the draw of row 0, multiplier 0, with its events, `roundSecret`, and
-   a `payout` of 0), one `roundId`, `version` 4 to 7. The `snapshot` validator
-   takes the status rule from the schema, the shell's interim rule is gone, and
-   the Wrapper's T-24 plays the round against the fake Play API
+   Play API and verify API documents synced from the contract's source; that
+   sync recorded the synced version for the Play document and the synced version
+   for the verify document, the last commits that touched them, and the
+   follow-up below moved the Play document to the synced version; a second
+   pre-release change that is not additive, decided in
+   [Book playback](../wrapper/book-playback.md), W-54): the schema refuses a
+   `playback` Snapshot whose `status` is `active`, `resolving`, or `canceled`,
+   so a book round shows `idle`, `starting` (no `proofs`, then `randomnessProof`
+   once bound), then `won` or `lost`, and a round voided or refused before its
+   draw shows `idle`. Its descriptions state that a session keeps one
+   `presentation`, `config.kind`, and `config.model` across its Snapshots (the
+   kit's W-53). The backend removed `valid/book-playback-resolving-placeholder`,
+   a book round at `resolving` from before its book engine, and added
+   `invalid/book-status-active`, `-resolving`, and `-canceled` (`failsAt`
+   `/status`); the kit synced the removal with `--allow-vector-change` (rule 1).
+   No other vendored vector changed. The vectors add one book round of one
+   session: `valid/book-lifecycle-idle` (no round; `config.rtp` 24/25),
+   `-starting-funded` (the bet reserved, no `proofs`), `-starting-bound`
+   (`randomnessProof` without `roundSecret`), and `-lost` (the draw of row 0,
+   multiplier 0, with its events, `roundSecret`, and a `payout` of 0), one
+   `roundId`, `version` 4 to 7. The `snapshot` validator takes the status rule
+   from the schema, the shell's interim rule is gone, and the Wrapper's T-24
+   plays the round against the fake Play API
    ([Testing and CI](./testing-and-ci.md)).
 
    **Its follow-up** (the Snapshot vectors and the Play API document synced from
-   se-backend `65f9086`; the lock records `f2da535` for the Play document, the
-   last commit that touched it; the schema and the verify document stay at the
-   commits above): with the status rule, three older book vectors failed at
-   `/status` before their own rule, so their first issue was no longer their
-   `failsAt`, which T-5 requires. The backend removed
+   the contract's source; the lock records the synced version for the Play
+   document, the last commit that touched it; the schema and the verify document
+   stay at the commits above): with the status rule, three older book vectors
+   failed at `/status` before their own rule, so their first issue was no longer
+   their `failsAt`, which T-5 requires. The backend removed
    `invalid/blindness-draw-before-resolution` and
    `invalid/create-round-auth-on-book` (both on a book round at `resolving`) and
    `invalid/blindness-draw-on-canceled` (a draw on `canceled`, which
@@ -401,11 +404,11 @@ Rules:
    sync; #164 reads it, and the Wrapper frames the game at `gameOrigin` followed
    by `gamePath` (W-37).
 
-   The Play API document, last synced at `9ffdcc0`, catches up with the schema
-   and restates it: `BookConfig` gains the optional `rtp` (`BookRtp`, as in the
-   schema since `13bcee0`), and its descriptions state the book status flow
-   (`getSnapshot`, `RoundStatus`, `BookConfig`) and the one presentation per
-   session (`presentation`). One change of meaning: the 422 `Unprocessable`
+   The Play API document, last synced earlier, catches up with the schema and
+   restates it: `BookConfig` gains the optional `rtp` (`BookRtp`, as in the
+   schema since the synced version), and its descriptions state the book status
+   flow (`getSnapshot`, `RoundStatus`, `BookConfig`) and the one presentation
+   per session (`presentation`). One change of meaning: the 422 `Unprocessable`
    response now says that `INSUFFICIENT_FUNDS`, `LIMIT_EXCEEDED`, and
    `PLAYER_RESTRICTED` name a book round's debit the operator refused, while a
    config round's refused debit is still `FAILED_PRECONDITION`. The kit already
@@ -422,7 +425,7 @@ Rules:
    `VerifyApiComponents` carry them; no public type name is added.
 
    **Every invalid vector breaks only its own rule** (the Snapshot schema and
-   vectors synced from se-backend `80ac5b8`; the Play and verify documents, the
+   vectors synced from the contract's source; the Play and verify documents, the
    kernel sets, and the signing vectors stay at the commits above; decided by
    the human, 2026-10-29): each vendored `invalid/` vector breaks only its own
    rule, so every issue is at or below its `failsAt`, and the kit's T-5 checks
@@ -439,9 +442,9 @@ Rules:
    vector changed, and the generated types did not change.
 
    **The kernel's book, commitment, and payout sets** (the whole
-   `kernel/public/v1` bundle and the verify API document synced from se-backend
-   `bc4f4adf`; every other group stays at the commits above; #156): four new
-   sets, `kernel/public/v1/round-secret-hash` (9 vectors),
+   `kernel/public/v1` bundle and the verify API document synced from the
+   contract's source; every other group stays at the commits above; #156): four
+   new sets, `kernel/public/v1/round-secret-hash` (9 vectors),
    `kernel/public/v1/coin-flip-payout` (7), `kernel/public/v1/weighted-draw`
    (59), and `kernel/public/v1/book-draw` (38), each a new group of the sync
    (`tools/contracts-groups.ts`). The first four sets are byte for byte
@@ -451,8 +454,8 @@ Rules:
    appended); the generated `verify.ts` differs only in that doc comment.
    kernelVersion stays 1.
 
-   **A book round's `game.terms`** (the verify API document synced from
-   se-backend `98af0475`; every other group stays at the commits above): `terms`
+   **A book round's `game.terms`** (the verify API document synced from the
+   contract's source; every other group stays at the commits above): `terms`
    leaves `Game`'s `required`, and `Game` gains a description: `terms` is set
    for a config-model round and absent exactly when the answer carries `book`.
    `PayoutTerms` is unchanged, `maxMultiplierMilli`'s `minimum: 1` included. In
@@ -460,15 +463,15 @@ Rules:
    comment. No vector changed. The verify page reads it under V-18
    ([Verify page](../verify-page.md)).
 
-   **A book mode's table in the verify read** (every se-backend group synced
-   from the backend's `main` on 2026-11-17, decided by the human before the
-   first production release, to be synced again from the backend's release
-   commit before cutover; the lock records the last commit that touched each
-   file, so only the two files below moved; the signing vectors stay at the
-   commit above). The verify API document's `BookVerification` gains the
-   optional `table`: every row of the mode's table in table order, at most
-   250,000 (`maxItems`), set with the table fields except for a larger table,
-   which answers its commitments only; each row is a new `BookTableRow` (`id`,
+   **A book mode's table in the verify read** (every backend group synced from
+   the backend's `main` on 2026-11-17, decided by the human before the first
+   production release, to be synced again from the backend's release commit
+   before cutover; the lock records the last commit that touched each file, so
+   only the two files below moved; the signing vectors stay at the commit
+   above). The verify API document's `BookVerification` gains the optional
+   `table`: every row of the mode's table in table order, at most 250,000
+   (`maxItems`), set with the table fields except for a larger table, which
+   answers its commitments only; each row is a new `BookTableRow` (`id`,
    `weight`, and `multiplierMilli`, each required and a base-10 string matching
    `^(0|[1-9][0-9]*)$`; the Merkle leaf takes the package's hundredths, this
    `multiplierMilli` divided by 10). Its `kernel.vectorSets` example appends
@@ -483,23 +486,24 @@ Rules:
    uses none of them yet (V-21; [Verify page](../verify-page.md)), so no test
    replays the new set.
 
-   **The key delegation** (slice S2 of #220; every se-backend group synced from
-   the backend's `main` at `e14dddc` on 2026-11-20, the lock recording the last
-   commit that touched each file: `15c9014` for the key-delegation files and the
-   new Snapshot vectors, `21c392f` for the Play API document and the Snapshot
-   schema, `87551a7` for the verify API document; the signing vectors stay at
-   the commit above). Two new groups, `key-delegation/v1 notices` (a runtime
-   file, not a vector) and `key-delegation/v1 vectors` (append-only), in
-   `tools/contracts-groups.ts`. The notices list holds one entry, `en-draft-1`,
-   with status `pending`: its text is a draft waiting for the backend's legal
-   review, so no environment that refuses pending notices (production, W-63)
-   offers a delegation until a later sync brings an `approved` entry. The
-   vectors are one accepted case (a wallet's signature for the `en-draft-1`
-   notice, the signed-action test key's address as the action key, one session,
-   and one expiry, with its `eth_signTypedData_v4` typed data, struct hash, and
-   digest) and eight refused ones with the code the backend answers (the
-   high-`s` twin, `v` as 0, `v` as 1, another session, another action key, and a
-   zero wallet, each `KEY_DELEGATION_INVALID`; an expiry not after the start,
+   **The key delegation** (slice S2 of #220; every backend group synced from the
+   backend's `main` on 2026-11-20, the lock recording the last commit that
+   touched each file: the synced version for the key-delegation files and the
+   new Snapshot vectors, the synced version for the Play API document and the
+   Snapshot schema, the synced version for the verify API document; the signing
+   vectors stay at the commit above). Two new groups,
+   `key-delegation/v1 notices` (a runtime file, not a vector) and
+   `key-delegation/v1 vectors` (append-only), in `tools/contracts-groups.ts`.
+   The notices list holds one entry, `en-draft-1`, with status `pending`: its
+   text is a draft waiting for the backend's legal review, so no environment
+   that refuses pending notices (production, W-63) offers a delegation until a
+   later sync brings an `approved` entry. The vectors are one accepted case (a
+   wallet's signature for the `en-draft-1` notice, the signed-action test key's
+   address as the action key, one session, and one expiry, with its
+   `eth_signTypedData_v4` typed data, struct hash, and digest) and eight refused
+   ones with the code the backend answers (the high-`s` twin, `v` as 0, `v` as
+   1, another session, another action key, and a zero wallet, each
+   `KEY_DELEGATION_INVALID`; an expiry not after the start,
    `KEY_DELEGATION_EXPIRED`; a notice not in the list,
    `KEY_DELEGATION_NOTICE_UNKNOWN`). The documents gain, additively within `/1`:
    - **the Play API document:** `StartRoundRequest.keyDelegation`, a closed
@@ -549,47 +553,46 @@ Rules:
    release that accepts them (the verify page's S7, which lands in the same pull
    request as S2) is deployed there.
 
-   **The Solana entropy reads and rounds** (RFC-007, slice 6; every se-backend
-   group read at the backend's `17438b69`, its merge commit; the signing vectors
-   stay at the commit above). Four new groups, one per file under
-   `entropy/v1/solana`, in `tools/contracts-groups.ts`, and two new `valid/`
-   Snapshot vectors, `coinflip-won-solana` and
-   `coinflip-won-solana-skipped-slot`: 6 new lock entries, no other entry's
-   content changed, and no locked vector changed, so no `--allow-vector-change`
-   was needed (the lock keeps the commits it already named for the files that
-   did not change). At that slice the backend had published no Solana signature
-   vector (it has since; see the re-vendor below): no `signature/` or
-   `signed-action/` vector of a Solana round (and none is needed), so those
-   parts of T-42 stay pending: the Wrapper's cancel of a Solana round is checked
-   for its round, its `typedData` (the vendored cancel's bytes with the Solana
-   round's `T_0`, derived), and a 65-byte signature, never byte for byte against
-   a vector, and no pick is replayed. What the two Snapshot vectors carry (a
-   `createRoundAuth` signed over the Solana target) is replayed in full. The
-   generator gained `entropyVectors` for the catalog.
+   **The Solana entropy reads and rounds** (RFC-007, slice 6; every backend
+   group read at the backend's merge commit; the signing vectors stay at the
+   commit above). Four new groups, one per file under `entropy/v1/solana`, in
+   `tools/contracts-groups.ts`, and two new `valid/` Snapshot vectors,
+   `coinflip-won-solana` and `coinflip-won-solana-skipped-slot`: 6 new lock
+   entries, no other entry's content changed, and no locked vector changed, so
+   no `--allow-vector-change` was needed (the lock keeps the commits it already
+   named for the files that did not change). At that slice the backend had
+   published no Solana signature vector (it has since; see the re-vendor below):
+   no `signature/` or `signed-action/` vector of a Solana round (and none is
+   needed), so those parts of T-42 stay pending: the Wrapper's cancel of a
+   Solana round is checked for its round, its `typedData` (the vendored cancel's
+   bytes with the Solana round's `T_0`, derived), and a 65-byte signature, never
+   byte for byte against a vector, and no pick is replayed. What the two
+   Snapshot vectors carry (a `createRoundAuth` signed over the Solana target) is
+   replayed in full. The generator gained `entropyVectors` for the catalog.
 
-   **A re-vendor to the published versions** (#244; every se-backend group read
-   at the backend's `main`, `511422d2`, on 2026-11-30; the lock records the last
-   commit that touched each file). The Play API document and the Snapshot schema
-   already matched the backend byte for byte (the key-delegation sync above
-   brought them), so only the verify API document moved, to `beadc18`: the
-   `Entropy` description now says the height is the block on an EVM chain or the
-   slot on Solana. No schema, field, status, code, or vector changed; the
-   generated `verify.ts` differs only in that doc comment. The kit already
-   accepts `proofs.keyDelegation` (the `snapshot` validator, W-28) and the three
-   `KEY_DELEGATION_*` codes (`play-client` and `snapshot` tests), and the verify
-   page's body reader ignores what it does not read, so no consumer changed. The
-   same read found two Snapshot `signature/` vectors the backend added for a
-   Solana round (`create-round-auth-accept-solana` and
-   `create-round-auth-entropy-chain-id-solana`, at `c6be053`); they are **not
-   vendored yet**: the shell does not check a Solana round's `createRoundAuth`
-   target (RFC-007, T-42 stays pending), so its replay of them fails, and they
-   come with that work. The `signature/` lock entries keep their old commits on
-   purpose (deferred until the shell's Solana check lands). The
+   **A re-vendor to the published versions** (#244; every backend group read at
+   the backend's `main`, the synced version, on 2026-11-30; the lock records the
+   last commit that touched each file). The Play API document and the Snapshot
+   schema already matched the backend byte for byte (the key-delegation sync
+   above brought them), so only the verify API document moved, to the synced
+   version: the `Entropy` description now says the height is the block on an EVM
+   chain or the slot on Solana. No schema, field, status, code, or vector
+   changed; the generated `verify.ts` differs only in that doc comment. The kit
+   already accepts `proofs.keyDelegation` (the `snapshot` validator, W-28) and
+   the three `KEY_DELEGATION_*` codes (`play-client` and `snapshot` tests), and
+   the verify page's body reader ignores what it does not read, so no consumer
+   changed. The same read found two Snapshot `signature/` vectors the backend
+   added for a Solana round (`create-round-auth-accept-solana` and
+   `create-round-auth-entropy-chain-id-solana`, at the synced version); they are
+   **not vendored yet**: the shell does not check a Solana round's
+   `createRoundAuth` target (RFC-007, T-42 stays pending), so its replay of them
+   fails, and they come with that work. The `signature/` lock entries keep their
+   old commits on purpose (deferred until the shell's Solana check lands). The
    `contracts-drift` job warns of them as files not vendored until then.
 
    **The verify document's closing rules, the close authorization, and the
    recorded steps bodies** (#292; the verify API document, the five bodies, and
-   `kernel/public/v1/steps-payout` synced from se-backend `a849e7ee`, which the
+   `kernel/public/v1/steps-payout` synced from the contract's source, which the
    backend serves from its published location; the Play API document, the
    Snapshot schema, and every Snapshot vector stay at the commits above, and the
    signed-start flow that the backend's newer Play and Snapshot documents
@@ -637,17 +640,17 @@ Rules:
    (`tools/contracts-groups.ts`, one file each under `src/vectors/verify/v1/`)
    and are append-only like a vector; the drift job treats a changed one as a
    failure. The lock records each under its manifest name (`verify/v1/<case>`),
-   at `a849e7ee`. They are the only vendored verify bodies; the e2e suite's own
-   recorded rounds are not vendored files. Because the backend recorded them on
-   a local test stack, no cluster holds their entropy value, so a test uses them
-   only where a check's inputs are in the body (the reader, check 5, check 7,
-   and the items of check 10), never to expect `matches` end to end on checks 2
-   and 6. `kernel/public/v1/steps-payout` (the payout schedule of a steps game
-   of more than one node) is vendored with them, a new group,
-   `kernelVectors.v1["steps-payout"]` on the test-only entry; the kit checks
-   that it is vendored and has the shape its description gives and does not
-   recompute a multi-step payout (#290). The generator gained `verifyBodies` for
-   the catalog. The sources file of rule 1 needs one entry per new group
+   at the synced version. They are the only vendored verify bodies; the e2e
+   suite's own recorded rounds are not vendored files. Because the backend
+   recorded them on a local test stack, no cluster holds their entropy value, so
+   a test uses them only where a check's inputs are in the body (the reader,
+   check 5, check 7, and the items of check 10), never to expect `matches` end
+   to end on checks 2 and 6. `kernel/public/v1/steps-payout` (the payout
+   schedule of a steps game of more than one node) is vendored with them, a new
+   group, `kernelVectors.v1["steps-payout"]` on the test-only entry; the kit
+   checks that it is vendored and has the shape its description gives and does
+   not recompute a multi-step payout (#290). The generator gained `verifyBodies`
+   for the catalog. The sources file of rule 1 needs one entry per new group
    (`verify-body-<case>` and `kernel-vectors-steps-payout`).
 
 5. **Review before publish.** Every file copied into this public repository is
@@ -671,7 +674,7 @@ Rules:
    values only: hex block values, round secrets, and seeds made for the vectors
    (all-zero, all-`0xff`, and `keccak256` of a short label among them), step
    counts, ShuffleDraw labels (`steps-v1`, `cosmetic-v1`, and made-up ones), and
-   error names; and, in the sets of se-backend `bc4f4adf`, weights and
+   error names; and, in the sets of the contract's source, weights and
    multipliers of made-up book tables, bets, and Coin Flip's terms; and, in
    `book-table-commitment`, the ids, weights, and multipliers of made-up book
    tables with their `keccak256` leaves and Merkle roots (its description states

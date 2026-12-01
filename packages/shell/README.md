@@ -162,7 +162,7 @@ mountUi({ snapshots: reader }); // the UI gets `read` and `latest`, nothing else
 
 // In the UI:
 const read = await snapshots.read();
-if (read.kind === "snapshot") render(read.snapshot); // validated
+if (read.kind === "snapshot") render(read.snapshot); // validated, within bounds
 else if (read.kind === "problem") showProblem(read.problem); // validated
 else if (read.kind === "network") showConnectionProblem();
 else showGenericError(); // rejected: not rendered

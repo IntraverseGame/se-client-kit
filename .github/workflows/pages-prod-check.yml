@@ -11,12 +11,13 @@ name: Pages production check
 # only, never dispatched. Two jobs, one per production environment:
 #
 #   - `config-check` (environment `pages-prod-config`, which holds no deploy
-#     credential, ADR-008, Risks accepted; `contents: read`; no output, no
+#     credential, ADR-008, Risks accepted; `contents: read`; two outputs, no
 #     upload), at the run's own commit, the one `publish` tags: `config-prod`'s
-#     shell build and validation steps, word for word, so the two sites'
+#     shell build, validation, and encryption steps, word for word, so the two sites'
 #     configuration documents (and, with `PAGES_SIGNER_ORIGIN`, the signing
 #     page's, checked by the page's own validator) are built from that
-#     environment's nine secrets (the last two optional) in production mode
+#     environment's nine secrets (the last two optional), and encrypted with
+#     its `PAGES_CONFIG_KEY`, a tenth, in production mode
 #     (`pages-config-cli.ts --production`: `environment` must be `production`,
 #     so W-26a's quorum rule applies, and every origin must be one the deploy's
 #     headers step accepts); then the Wrapper's build, for its `headers.json`,
@@ -26,18 +27,22 @@ name: Pages production check
 #     the tag's commit, after `prod-verify`.
 #   - `deploy-check` (environment `pages-prod`; `permissions: {}`; no
 #     checkout, no repository code, no network call; after `config-check`,
-#     whose one output, the signing page document's digest, says whether
-#     production names a signing page): `deploy-prod`'s own "Require the Pages
-#     settings" step, word for word: the token, the account id, and the two
-#     project names are set (the signing page's too when production names
-#     one), the names are Pages project names, and they differ. It prints no
-#     value.
+#     whose outputs say whether production names a signing page (the signing
+#     page document's digest) and which key the documents were encrypted with
+#     (its fingerprint)): `deploy-prod`'s own "Require the Pages
+#     settings" step, word for word: the token, the account id, the two
+#     project names, and the configuration key are set (the signing page's
+#     project too when production names one), the names are Pages project
+#     names and they differ, and the key is the one `config-check` used. It
+#     prints no value.
 #
 # Nothing here is attested first, unlike `config-prod`: the commit is the
 # release run's own (`github.sha`, the default checkout), not one a tag names,
 # and `publish` runs its code next with more privilege than `config-check` has
-# (accepted by the human, 2026-11-17). Neither environment has a required
-# reviewer, so no approval is asked before `publish`'s.
+# (accepted by the human, 2026-11-17). `pages-prod-config` has no required
+# reviewer, so `config-check` asks for no approval; `pages-prod` has one, the
+# gate of a redeploy by dispatch (pages-prod.yml), which `deploy-check` waits
+# for too, before `publish`'s.
 on:
   workflow_call:
 
@@ -60,6 +65,9 @@ jobs:
       # Empty without a signing page (no PAGES_SIGNER_ORIGIN); deploy-check
       # requires the signing page's project only with one.
       signer-config-digest: ${{ steps.config.outputs.signer-config-digest }}
+      # A fingerprint of `PAGES_CONFIG_KEY`, for deploy-check to check that
+      # `pages-prod` holds the same key.
+      key-check: ${{ steps.config.outputs.key-check }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -84,9 +92,19 @@ jobs:
           PAGES_SIGNER_ORIGIN: ${{ secrets.PAGES_SIGNER_ORIGIN }}
           PAGES_ACCEPT_PENDING_NOTICES:
             ${{ secrets.PAGES_ACCEPT_PENDING_NOTICES }}
+          PAGES_CONFIG_KEY: ${{ secrets.PAGES_CONFIG_KEY }}
         shell: bash
         run: |
           set -euo pipefail
+          # Fails first, by name; prints no value.
+          if [ -z "${PAGES_CONFIG_KEY:-}" ]; then
+            echo "::error::The configuration environment has no PAGES_CONFIG_KEY (runbook/client-kit-release.md, Deploy to Cloudflare Pages)."
+            exit 1
+          fi
+          if ! [[ $PAGES_CONFIG_KEY =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::The configuration environment's PAGES_CONFIG_KEY is not 64 lowercase hexadecimal characters (openssl rand -hex 32)."
+            exit 1
+          fi
           out="$RUNNER_TEMP/pages-config"
           pnpm exec tsx apps/wrapper/pages-config-cli.ts --production --out "$out"
           sites="wrapper verifier"
@@ -97,11 +115,20 @@ jobs:
               --file "$out/signer-environment-config.json"
             sites="$sites signer"
           fi
+          # Only the encrypted files are uploaded, and their digests are the
+          # job's outputs (the plaintext's would let a guessed document be
+          # confirmed offline). `key-check` lets a job in another environment
+          # check that it holds the same key without either printing it.
           for site in $sites; do
-            digest="sha256:$(sha256sum "$out/${site}-environment-config.json" | cut -d ' ' -f 1)"
+            document="$out/${site}-environment-config.json"
+            openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt \
+              -pass env:PAGES_CONFIG_KEY -in "$document" -out "${document}.enc"
+            digest="sha256:$(sha256sum "${document}.enc" | cut -d ' ' -f 1)"
             echo "${site}-config-digest=${digest}" >> "$GITHUB_OUTPUT"
-            echo "${site} configuration document: ${digest}"
+            echo "${site} configuration document, encrypted: ${digest}"
           done
+          key_check="$(printf 'pages-config-key-check:%s' "$PAGES_CONFIG_KEY" | sha256sum | cut -d ' ' -f 1)"
+          echo "key-check=${key_check}" >> "$GITHUB_OUTPUT"
       # The Wrapper's `headers.json`, from its build at this commit (the same
       # build the release's tar is made of).
       - name: Build the Wrapper
@@ -318,13 +345,15 @@ jobs:
           WRAPPER_PROJECT: ${{ secrets.PAGES_WRAPPER_PROJECT }}
           VERIFIER_PROJECT: ${{ secrets.PAGES_VERIFIER_PROJECT }}
           SIGNER_PROJECT: ${{ secrets.PAGES_SIGNER_PROJECT }}
+          PAGES_CONFIG_KEY: ${{ secrets.PAGES_CONFIG_KEY }}
           SIGNER_CONFIG_DIGEST:
             ${{ needs.config-check.outputs.signer-config-digest }}
+          CONFIG_KEY_CHECK: ${{ needs.config-check.outputs.key-check }}
         shell: bash
         run: |
           set -euo pipefail
           missing=0
-          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID WRAPPER_PROJECT VERIFIER_PROJECT; do
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID WRAPPER_PROJECT VERIFIER_PROJECT PAGES_CONFIG_KEY; do
             if [ -z "${!name:-}" ]; then
               echo "::error::The pages-prod environment has no ${name} (runbook/client-kit-release.md, Deploy to Cloudflare Pages)."
               missing=1
@@ -337,7 +366,7 @@ jobs:
             echo "::error::The pages-prod environment has no SIGNER_PROJECT, and production's configuration names a signing page (runbook/client-kit-release.md, Turning on the wallet delegation)."
             missing=1
           fi
-          # A Pages project name is its `<name>.pages.dev` label: lowercase
+          # A Pages project name is its Pages hostname label: lowercase
           # letters, digits, and inner dashes, 1 to 63 characters.
           for name in WRAPPER_PROJECT VERIFIER_PROJECT SIGNER_PROJECT; do
             if [ -n "${!name:-}" ] && ! [[ ${!name} =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]]; then
@@ -355,4 +384,19 @@ jobs:
               missing=1
             fi
           done
+          # The key the configuration job encrypted with is this environment's:
+          # the job's fingerprint of its key is this one's (each environment
+          # holds its own copy of the secret).
+          if [ -n "${PAGES_CONFIG_KEY:-}" ]; then
+            if ! [[ $PAGES_CONFIG_KEY =~ ^[0-9a-f]{64}$ ]]; then
+              echo "::error::The pages-prod environment's PAGES_CONFIG_KEY is not 64 lowercase hexadecimal characters."
+              missing=1
+            else
+              mine="$(printf 'pages-config-key-check:%s' "$PAGES_CONFIG_KEY" | sha256sum | cut -d ' ' -f 1)"
+              if [ "$mine" != "${CONFIG_KEY_CHECK:-}" ]; then
+                echo "::error::The pages-prod environment's PAGES_CONFIG_KEY is not the pages-prod-config environment's."
+                missing=1
+              fi
+            fi
+          fi
           exit "$missing"

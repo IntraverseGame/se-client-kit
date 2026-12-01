@@ -47,6 +47,8 @@ How a game talks to the Wrapper through the controller protocol
 - It learns its parent's origin from the `parentOrigin` query parameter of its
   URL, checked against `location.ancestorOrigins` where the browser has it. When
   it cannot tell, it talks to nobody.
+- It builds at most 32 tiles per row and 100 rows; a Snapshot beyond either is
+  refused like any other malformed one.
 - It renders every status (`idle`, `starting`, `active`, `resolving`, `won`,
   `lost`, `canceled`, and an expired round; on a book round `idle`, `starting`,
   `won`, and `lost`), asks for a pick (a side, or a tile of the row being

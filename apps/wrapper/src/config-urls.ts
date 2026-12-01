@@ -22,10 +22,11 @@ export const own = (
 ): unknown => (Object.hasOwn(record, key) ? record[key] : undefined);
 
 /**
- * An absolute `https:` URL, or `http:` on a loopback host (the shell's rule for
- * RPC endpoints), with no credentials, query, or fragment.
+ * An absolute `https:` URL, or, when `local` (the document's `environment` is
+ * `local`), `http:` on a loopback host, with no credentials, query, or
+ * fragment. `preview` and `production` accept `https:` only.
  */
-const readUrl = (value: unknown): URL | undefined => {
+const readUrl = (value: unknown, local: boolean): URL | undefined => {
   if (typeof value !== "string") {
     return undefined;
   }
@@ -37,20 +38,22 @@ const readUrl = (value: unknown): URL | undefined => {
   }
   const secure =
     url.protocol === "https:" ||
-    (url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname));
+    (local && url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname));
   // `href` is the parser's serialization: a value that is not already written
   // that way (a trailing `?` or `#`, odd casing) is refused, not repaired.
   const canonical = url.href === value || url.href === `${value}/`;
+  // `search` and `hash` are empty for a lone trailing `?` or `#` too, which
+  // `href` keeps, so the text itself must hold neither.
   const plain =
-    url.username === "" &&
-    url.password === "" &&
-    url.search === "" &&
-    url.hash === "";
+    url.username === "" && url.password === "" && !/[?#]/u.test(value);
   return secure && canonical && plain ? url : undefined;
 };
 
-export const readPlayApiBase = (value: unknown): string | undefined => {
-  const url = readUrl(value);
+export const readPlayApiBase = (
+  value: unknown,
+  local: boolean,
+): string | undefined => {
+  const url = readUrl(value, local);
   return url !== undefined &&
     typeof value === "string" &&
     url.href === value &&
@@ -69,8 +72,9 @@ export const readPlayApiBase = (value: unknown): string | undefined => {
 export const readVerifyApiBase = (
   value: unknown,
   ownOrigin: string,
+  local: boolean,
 ): string | undefined => {
-  const url = readUrl(value);
+  const url = readUrl(value, local);
   return url !== undefined &&
     typeof value === "string" &&
     url.href === value &&
@@ -80,23 +84,29 @@ export const readVerifyApiBase = (
     : undefined;
 };
 
-export const readVerifyBase = (value: unknown): string | undefined =>
-  readUrl(value) === undefined ? undefined : (value as string);
+export const readVerifyBase = (
+  value: unknown,
+  local: boolean,
+): string | undefined =>
+  readUrl(value, local) === undefined ? undefined : (value as string);
 
 /** An origin, written exactly as `URL.origin` serializes it. */
-const readOrigin = (value: unknown): string | undefined => {
-  const url = typeof value === "string" ? readUrl(value) : undefined;
+const readOrigin = (value: unknown, local: boolean): string | undefined => {
+  const url = typeof value === "string" ? readUrl(value, local) : undefined;
   return url !== undefined && url.origin === value ? value : undefined;
 };
 
 export const readOrigins = (
   value: unknown,
   minimum: number,
+  local: boolean,
 ): readonly string[] | undefined => {
   if (!Array.isArray(value) || value.length < minimum) {
     return undefined;
   }
-  const origins = (value as readonly unknown[]).map(entry => readOrigin(entry));
+  const origins = (value as readonly unknown[]).map(entry =>
+    readOrigin(entry, local),
+  );
   if (origins.some(origin => origin === undefined)) {
     return undefined;
   }

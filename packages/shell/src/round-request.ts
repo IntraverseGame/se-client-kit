@@ -12,11 +12,9 @@ import {
   type Transport,
 } from "@intraverse/se-client-play-client";
 import type { PlayerMessage } from "@intraverse/se-client-signing";
-import {
-  type ValidSnapshot,
-  validateSnapshot,
-} from "@intraverse/se-client-snapshot";
+import type { ValidSnapshot } from "@intraverse/se-client-snapshot";
 
+import { boundedSnapshot } from "./bounded-validation.ts";
 import { ShellError } from "./errors.ts";
 import type { PendingAction } from "./pending-action.ts";
 import { type TypedDataEncoder, typedDataOf } from "./typed-data.ts";
@@ -39,9 +37,9 @@ export type RoundSnapshot = Exclude<ValidSnapshot, { readonly status: "idle" }>;
 
 /** A validated Snapshot, or `snapshot-rejected` (W-28). */
 export const snapshotOf = (body: unknown): ValidSnapshot => {
-  const result = validateSnapshot(body);
-  if (!result.ok) throw new ShellError("snapshot-rejected");
-  return result.value;
+  const snapshot = boundedSnapshot(body);
+  if (snapshot === undefined) throw new ShellError("snapshot-rejected");
+  return snapshot;
 };
 
 /** A validated Snapshot of a round, or `snapshot-rejected`. */
@@ -75,7 +73,7 @@ export const asksResync = (error: unknown): boolean =>
  * true`, or a 503 with no problem body, which carries no `retryable` at all). A
  * 503 marked `retryable: false` is not an unknown outcome (no resend), as W-42
  * reads `retryable`; the cancel still reads after it (W-25; decided in human
- * review, 2026-10-18). The Play API document (since se-backend 075b850) says a
+ * review, 2026-10-18). The Play API document (in its synced version) says a
  * move or a cash-out may already have been taken after a lost response,
  * `UNAVAILABLE`, or `INTERNAL`, and that resending the same request is safe;
  * the kit stays more conservative and resends neither after a 503 marked
@@ -93,7 +91,7 @@ export const isUnknownOutcome = (error: unknown): boolean =>
  * For the cancel, a problem that is never proof of a refusal, whatever its
  * `retryable`, so the reads decide: a 503 (`UNAVAILABLE`; human review,
  * 2026-10-18) or a 500 `INTERNAL` (human review, 2026-10-19). The Play API
- * document (since se-backend 65504f5) says that after a lost response,
+ * document (in its synced version) says that after a lost response,
  * `UNAVAILABLE`, or `INTERNAL` the cancel may already have been taken. A 500
  * with another code is not.
  */
@@ -107,7 +105,7 @@ export const mayBeStored = (error: unknown): boolean =>
  * body are sent once more, and never a third time, the transport's own repeats
  * aside (W-22, W-36; decided in human review, 2026-10-19): no response, a 503
  * `UNAVAILABLE` whatever its `retryable`, a bare 503, or a 500 `INTERNAL`. The
- * Play API document (since se-backend 075b850) says that after a lost response,
+ * Play API document (in its synced version) says that after a lost response,
  * `UNAVAILABLE`, or `INTERNAL` the round may already have been started, and the
  * same key and body answer it, so sending them again is safe; a bare 503 (no
  * problem body) is the kit's own reading of a lost response. A start voided

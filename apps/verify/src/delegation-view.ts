@@ -6,6 +6,7 @@
 // link means and does not. The comparisons are the check's own.
 
 import type { DelegationShown } from "./check-result.ts";
+import { visibleText } from "./display-text.ts";
 import type { Child } from "./dom.ts";
 import { MESSAGES as M } from "./messages.ts";
 import { iconOf, type Parts, paragraph, rows } from "./view-parts.ts";
@@ -27,7 +28,9 @@ export const delegationPart = (
   shown: DelegationShown,
 ): readonly Child[] => [
   paragraph(p, [M["delegation.statement"]]),
-  p.el("blockquote", { class: "vp-notice" }, [shown.notice]),
+  p.el("blockquote", { class: "vp-notice" }, [
+    visibleText(shown.notice, { keepLineFeed: true }),
+  ]),
   rows(p, [
     { label: M["delegation.wallet"], value: shown.wallet },
     { label: M["delegation.noticeId"], value: shown.noticeId },

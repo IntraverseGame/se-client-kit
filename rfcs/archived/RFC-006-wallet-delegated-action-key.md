@@ -333,12 +333,12 @@ A closed protocol of its own, beside `se.operator/1` and `se.controller/1`.
   the Wrapper's rule: its validator refuses the flag with
   `environment: "production"`, so it never signs a `pending` notice in
   production. The Wrapper's gains `signingPageOrigin`. Hosting (decided by the
-  human, 2026-11-20): Cloudflare Pages, the project `se-signer-stage` for
-  staging and, for production, the production project (the `pages-prod` secret
-  `PAGES_SIGNER_PROJECT`), each at its own `pages.dev` origin, with no custom
-  domain. Its origins are configuration values (the Wrapper's
+  human, 2026-11-20): Cloudflare Pages, the staging project (the `pages-stage`
+  secret `PAGES_SIGNER_PROJECT`) and, for production, the production project
+  (the `pages-prod` secret of the same name), each at its own Pages origin, with
+  no custom domain. Its origins are configuration values (the Wrapper's
   `signingPageOrigin`, the signing page's list of Wrapper origins), set by the
-  infrastructure owner and never written in this repository.
+  hosting maintainers and never written in this repository.
 
 - **One input for both documents.** The Wrapper's `signingPageOrigin`, the
   signing page's list of Wrapper origins, and both pending flags are built from
@@ -884,12 +884,12 @@ Decided by the human, the code owner, on 2026-11-20:
 - **Accepted.** RFC-006 and ADR-012 are accepted, and #220's remaining slices
   (S2, S4, S5, S6, S6b, and S7) are built in one pull request, from the specs
   this RFC was folded into. S3 was merged before (#231).
-- **Hosting.** The signing page is served by Cloudflare Pages, from the project
-  `se-signer-stage` for staging and, for production, the production project (the
-  `pages-prod` secret `PAGES_SIGNER_PROJECT`), each at its own `pages.dev`
-  origin, with no custom domain (this replaces "a Pages project and a custom
-  domain per environment" in section 5 and in ADR-012's decision 3). The origins
-  stay configuration values, never written in this repository.
+- **Hosting.** The signing page is served by Cloudflare Pages, from the staging
+  project (the `pages-stage` secret `PAGES_SIGNER_PROJECT`) and, for production,
+  the production project (the `pages-prod` secret of the same name), each at its
+  own Pages origin, with no custom domain (this replaces "a Pages project and a
+  custom domain per environment" in section 5 and in ADR-012's decision 3). The
+  origins stay configuration values, never written in this repository.
 - **Production.** The only notice in the backend's published list is
   `en-draft-1`, `pending` (legal review), and production accepts no pending
   notice. The kit ships all the code; a production build offers the wallet only

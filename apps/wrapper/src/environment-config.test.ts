@@ -15,8 +15,6 @@ import {
 import {
   endpoints,
   environmentDocument,
-  LOCAL_ORIGIN,
-  localDocument,
   SE_ORIGIN,
   SOURCE,
 } from "./fixtures/environment.ts";
@@ -117,14 +115,17 @@ describe("boot rule W-26a: production needs a quorum of at least 2", () => {
     ).toEqual(["quorum-unreachable"]);
   });
 
-  it.each(["local", "preview"])(
-    "accepts %s with minRpcQuorum 1, marked degraded",
-    environment => {
-      const config = accepted(localDocument({ environment }), LOCAL_ORIGIN);
-      expect(config.chain.minRpcQuorum).toBe(1);
-      expect(config.chain.degraded).toBe(true);
-    },
-  );
+  it("accepts preview with minRpcQuorum 1, marked degraded", () => {
+    const config = accepted(
+      environmentDocument({
+        environment: "preview",
+        minRpcQuorum: 1,
+        rpcEndpoints: { [SOURCE]: endpoints(1) },
+      }),
+    );
+    expect(config.chain.minRpcQuorum).toBe(1);
+    expect(config.chain.degraded).toBe(true);
+  });
 });
 
 describe("boot rule W-26b: every source can reach the quorum", () => {
@@ -185,6 +186,8 @@ describe("the Wrapper's fields", () => {
   it.each([
     ["verify.example", "no scheme"],
     ["https://verify.example/#round", "a fragment"],
+    ["https://verify.example/?", "a lone trailing ?"],
+    ["https://verify.example/#", "a lone trailing #"],
     ["javascript:alert(1)", "another scheme"],
   ])("refuses verifyBaseUrl %s (%s)", (value, _reason) => {
     expect(codes(environmentDocument({ verifyBaseUrl: value }))).toEqual([

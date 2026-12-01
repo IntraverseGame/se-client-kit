@@ -50,6 +50,8 @@ describe("verifyApiBaseUrl", () => {
     ["http://se.example/verify/v1", "plain http off loopback"],
     ["https://user@se.example/verify/v1", "credentials"],
     ["https://se.example/verify/v1?x=1", "a query"],
+    ["https://se.example/verify/v1?", "a lone trailing ?"],
+    ["https://se.example/verify/v1#", "a lone trailing #"],
     ["https://se.example/verify/v1#x", "a fragment"],
     ["https://SE.example/verify/v1", "not in its serialized form"],
     ["/verify/v1", "a relative URL"],

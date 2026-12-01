@@ -22,6 +22,7 @@ import {
 const COIN: CoinFlipEvidence = {
   selectedIndex: 1 - LOSING,
   bet: { value: 100n, decimals: 2, currency: "EUR" },
+  authorizedBet: { value: 100n, currency: "EUR" },
   payoutTerms: {
     houseEdgeWad: "30000000000000000",
     maxMultiplierMilli: 4_294_967_295,
@@ -44,10 +45,15 @@ const withCoin = (
   over: Partial<OutcomeEvidence> = {},
 ): OutcomeEvidence => ({ ...WON, ...over, coinFlip: { ...COIN, ...change } });
 
-const payoutOf = (check: KernelCheck) =>
+const compOf = (check: KernelCheck, name: string) =>
   check.kind === "recomputed"
-    ? check.comparisons.find(c => c.name === "payout")
+    ? check.comparisons.find(c => c.name === name)
     : undefined;
+const payoutOf = (check: KernelCheck) => compOf(check, "payout");
+const failedOf = (check: KernelCheck): string[] =>
+  check.kind === "recomputed"
+    ? check.comparisons.filter(c => !c.matches).map(c => c.name)
+    : [];
 
 describe("check 7's payout", () => {
   it("matches a won round's payout and shows the recomputed one", async () => {
@@ -67,7 +73,10 @@ describe("check 7's payout", () => {
   it("compares amounts, not digits: 1.940 is 1.94", async () => {
     const check = await checkSeedAndOutcome(
       1,
-      withCoin({ bet: { value: 1000n, decimals: 3, currency: "EUR" } }),
+      withCoin({
+        bet: { value: 1000n, decimals: 3, currency: "EUR" },
+        authorizedBet: { value: 1000n, currency: "EUR" },
+      }),
     );
     expect(payoutOf(check)?.matches).toBe(true);
   });
@@ -131,13 +140,19 @@ describe("check 7's payout", () => {
     ],
     [
       "a bet of 0",
-      { bet: { value: 0n, decimals: 2, currency: "EUR" } },
+      {
+        bet: { value: 0n, decimals: 2, currency: "EUR" },
+        authorizedBet: { value: 0n, currency: "EUR" },
+      },
       "bet",
       "bet-out-of-range",
     ],
     [
       "a payout above 2^128 - 1",
-      { bet: { value: (1n << 128n) - 1n, decimals: 2, currency: "EUR" } },
+      {
+        bet: { value: (1n << 128n) - 1n, decimals: 2, currency: "EUR" },
+        authorizedBet: { value: (1n << 128n) - 1n, currency: "EUR" },
+      },
       "payout",
       "payout-too-large",
     ],
@@ -148,6 +163,68 @@ describe("check 7's payout", () => {
       error,
     });
   });
+
+  // The body's `bet` is the verify API's claim; the signed `newRound`'s is the
+  // authorised one. A larger bet would pay more, so it fails the check whatever
+  // payout the body writes for it (a dishonest bet, with a payout to match).
+  it("fails a bet the signed newRound does not carry, and pays from none", async () => {
+    const check = await checkSeedAndOutcome(
+      1,
+      withCoin({
+        bet: { value: 200n, decimals: 2, currency: "EUR" },
+        payout: "3.88 EUR",
+      }),
+    );
+    expect(check).toMatchObject({ kind: "recomputed", matches: false });
+    expect(compOf(check, "bet amount")).toMatchObject({
+      recomputed: "100",
+      evidence: "200",
+      matches: false,
+    });
+    expect(compOf(check, "bet currency")?.matches).toBe(true);
+    // No payout is derived from the unauthenticated bet.
+    expect(payoutOf(check)).toMatchObject({ recomputed: undefined });
+    expect(check).toMatchObject({
+      values: expect.not.objectContaining({ payout: expect.anything() }),
+    });
+  });
+
+  it("fails a bet in another currency than the signed one", async () => {
+    const check = await checkSeedAndOutcome(
+      1,
+      withCoin({
+        bet: { value: 100n, decimals: 2, currency: "USD" },
+        payout: "1.94 USD",
+      }),
+    );
+    expect(check).toMatchObject({ kind: "recomputed", matches: false });
+    expect(failedOf(check)).toContain("bet currency");
+  });
+
+  it("writes the payout in the body's decimals: the same bet read at another scale fails the payout", async () => {
+    const check = await checkSeedAndOutcome(
+      1,
+      withCoin({ bet: { value: 100n, decimals: 0, currency: "EUR" } }),
+    );
+    // Same base units and currency: the bet comparisons match; the payout is
+    // written in the body's decimals and so no longer equals "1.94 EUR".
+    expect(compOf(check, "bet amount")?.matches).toBe(true);
+    expect(payoutOf(check)?.matches).toBe(false);
+  });
+
+  it.each([
+    ["a lost round", { selectedIndex: LOSING, payout: "0 EUR" }, "lost"],
+    ["a won round", {}, "won"],
+  ] as const)(
+    "fails %s with no signed bet to compare with",
+    async (_, change, status) => {
+      const check = await checkSeedAndOutcome(
+        1,
+        withCoin({ ...change, authorizedBet: undefined }, { status }),
+      );
+      expect(check).toMatchObject({ kind: "recomputed", matches: false });
+    },
+  );
 
   it("compares no payout for a canceled round", async () => {
     const check = await checkSeedAndOutcome(1, {

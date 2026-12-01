@@ -3,7 +3,7 @@
 "@intraverse/se-client-play-client": patch
 ---
 
-Sync the Play API document `/play/v1` (from se-backend `075b850`): the start's
+Sync the Play API document `/play/v1` (from the contract's source): the start's
 description now says that after a lost response, `UNAVAILABLE`, or `INTERNAL`
 the round may already have been started, and the same key and body answer it,
 so sending them again is safe; the move's description (which the cash-out

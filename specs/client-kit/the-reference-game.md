@@ -111,11 +111,11 @@ else.
   `default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'`.
   The build has no inline script or style for it to refuse (the build test
   checks both). `frame-ancestors` cannot be set in a `<meta>`; the server that
-  hosts a game sets it. On staging (`se-games-stage`), the Pages deploy serves
-  the page at the origin's root, where the Wrapper frames it, with the same
-  policy as a header plus `frame-ancestors` the Wrapper's origin and the
-  operator origins (every ancestor)
-  ([The game's site](../client-kit.md#the-games-site)).
+  hosts a game sets it. On staging (the staging game project (the `pages-stage`
+  secret `PAGES_GAME_PROJECT`)), the Pages deploy serves the page at the
+  origin's root, where the Wrapper frames it, with the same policy as a header
+  plus `frame-ancestors` the Wrapper's origin and the operator origins (every
+  ancestor) ([The game's site](../client-kit.md#the-games-site)).
 - **The parent's origin** (the reference game's choice, not a protocol rule).
   The Wrapper's mount appends its own origin as `parentOrigin` to the game's URL
   ([W-37](../wrapper/the-game-iframe-and-the-controller-boundary.md), decided in
@@ -171,13 +171,17 @@ else.
   `aria-pressed`. A tile takes a pick only in the row the Snapshot's `step`
   names, while the round is `active` and that row has no `selectedIndex`; every
   other tile is held (`aria-disabled`). A config with no step shows "nothing to
-  play" and takes no pick. The cash-out is the Wrapper's control (W-24), not the
-  game's: the game sends no message for it, and the page says the Wrapper offers
-  it. **The result's words** (#281): the heading of a finished board round says
-  the result as the Wrapper's bar does
-  ([W-31](../wrapper/rendering-from-the-snapshot.md), #246), as a drawn book's
-  does (#279): from the Snapshot's `currentMultiplier`, the multiplier the round
-  last stood at, which the contracts spec and the
+  play" and takes no pick. The page's parser bounds what a Snapshot makes it
+  build: a step has at most `MAX_STEP_OPTIONS` (32) options and a config at most
+  `MAX_STEPS` (100) steps (the vendored rounds have 2 to 4 options and a handful
+  of rows); a copy beyond either is refused whole, like any other bad copy, so a
+  forwarded Snapshot cannot make the board allocate without limit. The cash-out
+  is the Wrapper's control (W-24), not the game's: the game sends no message for
+  it, and the page says the Wrapper offers it. **The result's words** (#281):
+  the heading of a finished board round says the result as the Wrapper's bar
+  does ([W-31](../wrapper/rendering-from-the-snapshot.md), #246), as a drawn
+  book's does (#279): from the Snapshot's `currentMultiplier`, the multiplier
+  the round last stood at, which the contracts spec and the
   `valid/steps-lost-expired-payout` vector show as the round's payout (×0.97
   paying €0.97; no more is claimed), compared raw against 1 (the detail shows it
   with two fraction digits, so ×1.004 reads "You won" beside "×1.00", as for a

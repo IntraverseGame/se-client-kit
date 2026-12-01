@@ -28,7 +28,7 @@ import { type RoundReport, waitsForEnd } from "./round-report.ts";
 import { verifyRound } from "./verify-round.ts";
 
 const HASH = `0x${"ab".repeat(32)}`;
-const ANVIL_CHAIN = 50312;
+const ANVIL_CHAIN = 31337;
 const ANVIL_URLS = ["https://anvil-a.example/", "https://anvil-b.example/"];
 const SOLANA_URLS = ["https://solana-a.example/", "https://solana-b.example/"];
 

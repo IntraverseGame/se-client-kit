@@ -8,7 +8,7 @@ controller-protocol part was decided in
 [RFC-003](../../rfcs/archived/RFC-003-book-playback-over-the-controller-protocol.md)
 (archived). The backend answered on 2026-10-28 which statuses a book round shows
 (W-54) and that a session's presentation never changes (W-53); the Snapshot
-contract states both since se-backend `dee6000`, which the kit vendors
+contract states both since the contract's source, which the kit vendors
 ([How the kit gets its contracts](../client-kit/how-the-kit-gets-its-contracts.md),
 rule 4).
 
@@ -29,7 +29,7 @@ game plays back. The player makes no move during the round.
     scope there). The verify link (W-39) is still shown after a book round ends
     (decided by the human, 2026-10-28); what the page shows for it is that
     issue's
-    <!-- TODO(#156): book rounds on the verify page; the vendored verify API document carries a book round's `book` and `recomputed.draw` since se-backend `13bcee0`, which the page does not read yet. -->.
+    <!-- TODO(#156): book rounds on the verify page; the vendored verify API document carries a book round's `book` and `recomputed.draw` since the contract's source, which the page does not read yet. -->.
 
 - **W-51. Start, and nothing signed.** A book round starts as any round does
   (W-22): the Play API's `start` verb with a fresh `idempotencyKey`, the bet as
@@ -82,7 +82,7 @@ game plays back. The player makes no move during the round.
   `presentation`, `model`, `config.kind`, and `config.model` are those of its
   first validated Snapshot. The backend has stated that `presentation`,
   `config.kind`, and `config.model` never change within a session, and the
-  vendored Snapshot schema and Play API document say so (se-backend `dee6000`:
+  vendored Snapshot schema and Play API document say so (the contract's source:
   "a client may treat a change as a verification failure"). A later Snapshot in
   which any of the four differs is a **changed session**, final for the session
   like the final states of W-44 (decided by the human, 2026-10-28):
@@ -106,7 +106,7 @@ game plays back. The player makes no move during the round.
   `idle`, `starting`, `won`, and `lost`. The draw closes the round from
   `starting` to `won` or `lost` in one step, with no state between; a void or a
   refusal shows `idle` (the backend, 2026-10-28; the vendored Snapshot schema
-  and Play API document state it since se-backend `dee6000`). W-31's table
+  and Play API document state it since the contract's source). W-31's table
   applies, with these differences:
 
   | `status`      | The Wrapper shows on a book round                                                                                                                                                                                                                                                                                                                                                                                       | Input                                    |
@@ -118,12 +118,12 @@ game plays back. The player makes no move during the round.
   A book Snapshot whose `status` is `active`, `resolving`, or `canceled` fails
   validation (W-28: the generic error state; the shell's validation issue names
   `/status`, and the Wrapper adds no log line for it, decided by the human,
-  2026-10-28). The vendored schema refuses the three on a book round (since
-  se-backend `dee6000`), so the `snapshot` validator does, with its first issue
-  at `/status`, and the shell has no rule of its own for it. The sync that
-  brought the rule removed `valid/book-playback-resolving-placeholder` (a
-  pre-release change of a vendored vector, rule 1's `--allow-vector-change`) and
-  added `invalid/book-status-active`, `-resolving`, and `-canceled`.
+  2026-10-28). The vendored schema refuses the three on a book round (since the
+  contract's source), so the `snapshot` validator does, with its first issue at
+  `/status`, and the shell has no rule of its own for it. The sync that brought
+  the rule removed `valid/book-playback-resolving-placeholder` (a pre-release
+  change of a vendored vector, rule 1's `--allow-vector-change`) and added
+  `invalid/book-status-active`, `-resolving`, and `-canceled`.
 
   The payout is the Snapshot's `payout`, shown as its `formatted`. The Wrapper
   MUST NOT compute or show an amount from `config.draw.payoutMultiplier`, the

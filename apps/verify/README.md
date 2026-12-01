@@ -68,6 +68,18 @@ outside the grammar, more than 1000 actions, no replay in the answer) is "not
 recomputable", never "matches"; a mismatch of any item makes the round a
 mismatch.
 
+**A "matches" says what it did not authenticate.** A config round that matches
+has its path, picks, or cancel from the signed actions (check 10 matched), so it
+reads the plain "matches". A canceled book round has no signed action, so its
+"matches" is headed "This round matches its evidence, but its cancellation is
+not authenticated". The payout of a Coin Flip round is computed from the bet the
+backend signed in `newRound`, and the bet the verify API reports must equal it
+(amount and currency), or check 7 fails.
+
+Text the verify API supplies (a notice, a signed action's text, a mode, a
+check's detail) is shown with control and bidirectional characters written as
+`[U+XXXX]`.
+
 ## What it recomputes
 
 For every round it can read, a book round aside (below), the page runs these
@@ -113,7 +125,10 @@ And, for a round of one step with two options only:
   the round's status (`won` or `lost`). For `won` and `lost`, the payout follows
   from that outcome: 0 for a loss, and for a win the payout the kernel gives
   from the game's terms (its house edge and multiplier cap) and the bet,
-  computed in whole base units; it must equal the round's payout.
+  computed in whole base units; it must equal the round's payout. The bet is the
+  one the backend signed in the round's creation (its amount and currency): the
+  bet the verification service reports must equal it, or the check fails and no
+  payout is derived from the reported bet.
 
 A round of another shape, a book round aside, is reported as not recomputable
 once it has ended and no check failed: "This round's payout and status were not
