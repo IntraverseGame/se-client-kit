@@ -19,10 +19,14 @@ reads `start` and `startReceipt`, runs W-79's checks, reads the slot, signs the
 one start, submits it, and keeps its evidence in memory, and gives the Wrapper
 the round's `signedStart` details, `startFailure`, and `setClientSeed`; and the
 Wrapper's views of it (the round's details and the failure lines, W-81; the
-menu's "My seed", W-77). **Not built:** the verify page's checks (V-24). A
-Wrapper built before the shell's support signs nothing for a book round (W-51):
-a signed-start round it is given stays `starting` until the backend voids it at
-its deadline.
+menu's "My seed", W-77); the verify page's checks (V-24); and the browser
+suite's coverage (T-61, VT-21; the e2e harness's signed start,
+[Testing and CI](../client-kit/testing-and-ci.md#the-e2e-harness)). **Found by
+the browser suite, not fixed:** W-81's refusal line for `SIGNED_START_FAILED` is
+never shown, because the read after a void answers `idle` and the Wrapper drops
+the round with its details (T-61's pending case). A Wrapper built before the
+shell's support signs nothing for a book round (W-51): a signed-start round it
+is given stays `starting` until the backend voids it at its deadline.
 
 A **signed-start book round** is a book round (W-50) whose `starting` Snapshot
 carries the top-level `start` member of `se.snapshot/1`: the engine has created
@@ -306,6 +310,8 @@ wager is accepted, and the backend does not turn the flow on for it.
 ## Tests
 
 Row T-57 of the [test plan](../wrapper.md#test-plan) covers W-75's configuration
-field, T-58 `signing`'s cryptography, T-59 the shell's side of W-75 to W-81, and
-T-60 the Wrapper's views. The verify page's checks get their rows with their
-slice.
+field, T-58 `signing`'s cryptography, T-59 the shell's side of W-75 to W-81,
+T-60 the Wrapper's views, and T-61 the flow in a browser, in the Wrapper's
+release bundle against the fake Play API's engine and the fake Solana RPC. The
+verify page's are VT-20 (unit) and VT-21 (browser).
+<!-- TODO(RFC-008, human): W-81's refusal line for SIGNED_START_FAILED: the read after the void answers idle and the Wrapper drops the round's signed-start details, so the line is never shown; decide whether the Wrapper keeps a voided round's details (T-61's pending case). SECOND_START is not a void (the round is unchanged), and the kit never sends a second start, so its line has no browser case. -->

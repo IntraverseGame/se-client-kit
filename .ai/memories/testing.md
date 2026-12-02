@@ -591,6 +591,26 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   waiting for its read, and two audits) and `hermetic-proxy.spec.ts` (one or two
   browsers of the test's own, behind the start lock) ran past 30 s in Firefox
   on a busy host (#233).
+- **The signed-start e2e** (RFC-008, T-61, VT-21): `harness/signed-start-play.ts`'s
+  `test` plays the vendored `player-start/v1` round (`signed-start-round.ts`:
+  its StartIssued/StartReceived, session via `redeemAs`, USD stake as the bet,
+  fallback slot) against the fake Play API's engine (`fake-play-start.ts`,
+  `computed` and `problem-document` answers; auto fixture `startEngine`,
+  `refuseNext`) and the fake Solana RPC's `headBlock` (`slotRead` option, default
+  both -32000 so the vector's fallback is signed). The page clock is installed at
+  `FAKE_NOW` (the signed deadline is past in real time). `nextDraw` scripts the
+  client seed as the draw after the key's (`RandomDraws.isPublic`, not a scan
+  secret). e2e cannot sign or recover (no `signing`, no keccak): field-exact
+  checks only; a slotSource-1 start has no valid receipt. The vector payout is
+  one unit below the stake: the result heading is "Part of your bet returned".
+  W-81's SIGNED_START_FAILED line is unreachable (void read is idle;
+  pending.spec.ts). Engine: off-form body → 400 INVALID_ARGUMENT (round waits);
+  session/currency → WRONG_ROUND; BAD_SIGNATURE only via refuseNext;
+  `failAcceptedAnswer` for the idempotent resend; `starts()` is distinct starts.
+  Verify: `verify-page-signed-start.spec.ts` re-serves the config with
+  `drawRegistryDomain` inside the test body (a `beforeEach` route loses to the
+  fixture's later one); slot 2^63+1 is beyond the chain read (checks 6, 7 not
+  verified).
 - **The Solana e2e** (RFC-007, T-42, VT-15): `harness/fake-solana-rpc.ts` is a
   Playwright route per Solana endpoint (`environment-config.ts`'s
   `SOLANA_RPC_ENDPOINTS`, `s1` and `s2`), answering from `harness/solana-ledger.ts`,

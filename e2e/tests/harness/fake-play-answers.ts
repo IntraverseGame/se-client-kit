@@ -61,6 +61,14 @@ export const answerPlayer =
         await problem(route, ownProblem(answer.code, answer.status));
         return;
       }
+      case "problem-document": {
+        await problem(route, answer.body);
+        return;
+      }
+      case "computed": {
+        // The fake works a computed answer out before it plays one.
+        throw new Error("a computed answer reached the player unresolved");
+      }
       case "network-failure": {
         await route.abort("internetdisconnected");
         return;

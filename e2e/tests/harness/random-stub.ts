@@ -13,7 +13,11 @@
 // round tests give the Wrapper's key draw the signed-action vector's public
 // test key this way (round-play.ts), read at run time and never written to a
 // file. The scripted draw is reported like any other, so the secret scan
-// treats it as the action key it is.
+// treats it as the action key it is. A scripted draw may name the draw of the
+// same length after it (`next`): the signed-start tests give the client seed
+// the `player-start/v1` vector's this way (signed-start-play.ts). This rests on
+// the order of the draws: the client seed is the next 32-byte draw after the
+// action key's (W-77), so a new 32-byte draw between them would take it.
 
 import type { BrowserContext, Frame } from "@playwright/test";
 
@@ -39,12 +43,19 @@ export type RandomDraws = {
    * Fails if one never arrives.
    */
   readonly settled: () => Promise<void>;
+  /**
+   * Whether `draw` is the scripted `next` draw: a client seed (W-77), which is
+   * public and shown in the page, so it is no secret of the scan.
+   */
+  readonly isPublic: (draw: Uint8Array) => boolean;
 };
 
 /** One draw a test scripts: the first of its length in a document of `origin`. */
 export type ScriptedDraw = {
   readonly origin: string;
   readonly bytes: readonly number[];
+  /** The next draw of the same length, when scripted too. */
+  readonly next?: readonly number[];
 };
 
 type StubArgs = {
@@ -67,8 +78,14 @@ const installStub = ({ seed, binding, count, scripted }: StubArgs): void => {
   };
   const documentId = performance.timeOrigin;
   let drawn = 0;
-  let scriptedLeft =
-    scripted !== null && globalThis.location.origin === scripted.origin;
+  // The scripted draws still to come in this document, in order.
+  const queue =
+    scripted !== null && globalThis.location.origin === scripted.origin
+      ? [
+          scripted.bytes,
+          ...(scripted.next === undefined ? [] : [scripted.next]),
+        ]
+      : [];
   Object.defineProperty(globalThis, count, {
     value: (): readonly [number, number] => [documentId, drawn],
   });
@@ -82,13 +99,8 @@ const installStub = ({ seed, binding, count, scripted }: StubArgs): void => {
       array.byteOffset,
       array.byteLength,
     );
-    if (
-      scriptedLeft &&
-      scripted !== null &&
-      scripted.bytes.length === bytes.length
-    ) {
-      scriptedLeft = false;
-      bytes.set(scripted.bytes);
+    if (queue[0]?.length === bytes.length) {
+      bytes.set(queue.shift() ?? []);
     } else {
       for (let index = 0; index < bytes.length; index += 1) {
         bytes[index] = next() & 0xff;
@@ -167,16 +179,22 @@ export const stubRandomValues = async (
       const frames = context.pages().flatMap(page => page.frames());
       await Promise.all(frames.map(frame => settleFrame(frame)));
     },
+    isPublic: draw =>
+      scripted?.next !== undefined &&
+      Buffer.from(draw).equals(Buffer.from(scripted.next)),
   };
 };
 
-/** Every 32-byte draw so far, as a secret: each may be the action key. */
+/**
+ * Every 32-byte draw so far, as a secret: each may be the action key, but for a
+ * scripted public one (a client seed).
+ */
 export const keyDrawSecrets =
   (draws: RandomDraws): SecretSource =>
   () =>
     draws
       .draws()
-      .filter(draw => draw.length === KEY_DRAW_BYTES)
+      .filter(draw => draw.length === KEY_DRAW_BYTES && !draws.isPublic(draw))
       .map((value, index) => ({
         label: `32-byte random draw ${index}`,
         value,

@@ -341,6 +341,18 @@ unchanged.
   contract carries a mode's cost, so the shell takes an optional cost lookup and
   otherwise uses the base mode's cost, 1, which holds under W-50's one-mode
   scope; a priced mode waits for the backend to publish its cost. Now in W-79.
+- **2026-12-02, the kit**: the browser suite covers the flow (slice 7; T-61 and
+  VT-21,
+  [Testing and CI](../../specs/client-kit/testing-and-ci.md#the-e2e-harness)),
+  on the vendored `player-start/v1` round, since the e2e suite cannot sign or
+  recover (it may not import `signing` and has no Keccak or secp256k1): the
+  start's ten fields byte for byte, the seed binding, the slot read and its
+  fallback, the receipt, the failures, the one start per round, and check 11.
+  The signature's recovery stays with `signing`'s vectors and the shell's unit
+  tests, and a kit-sampled start gets no valid receipt in the browser. The run
+  found that W-81's refusal line for `SIGNED_START_FAILED` is never shown: the
+  read after a void answers idle and the Wrapper drops the round's details
+  (declared pending, reported to the human).
 
 ## Unresolved questions
 
