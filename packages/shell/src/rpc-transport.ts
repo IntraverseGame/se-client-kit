@@ -10,11 +10,22 @@ import type { RpcEndpoint } from "./config-fields.ts";
 /** `finalized`, or a block number as a JSON-RPC quantity (`0x`, no leading 0). */
 export type BlockTag = "finalized" | `0x${string}`;
 
+/** The engine's `getBlock` options, exactly: a finalized block, no bodies. */
+export type GetBlockOptions = {
+  readonly commitment: "finalized";
+  readonly encoding: "json";
+  readonly transactionDetails: "none";
+  readonly rewards: false;
+  readonly maxSupportedTransactionVersion: 0;
+};
+
 /**
- * The calls the tip check makes. For an `evm` source, Ethereum JSON-RPC
- * `eth_chainId` (no parameters) and `eth_getBlockByNumber` with the block tag
- * and `false` (no transaction bodies); for a `solana` source, Solana JSON-RPC
- * `getGenesisHash` (no parameters) and `getSlot` at commitment `finalized`.
+ * The calls the tip check and the signed start's slot read make. For an `evm`
+ * source, Ethereum JSON-RPC `eth_chainId` (no parameters) and
+ * `eth_getBlockByNumber` with the block tag and `false` (no transaction
+ * bodies); for a `solana` source, Solana JSON-RPC `getGenesisHash` (no
+ * parameters), `getSlot` at commitment `finalized`, and, for the slot read only
+ * (W-78), `getBlock` of a slot with `GetBlockOptions`.
  */
 export type RpcCall =
   | {
@@ -32,6 +43,10 @@ export type RpcCall =
   | {
       readonly method: "getSlot";
       readonly params: readonly [{ readonly commitment: "finalized" }];
+    }
+  | {
+      readonly method: "getBlock";
+      readonly params: readonly [number, GetBlockOptions];
     };
 
 /**

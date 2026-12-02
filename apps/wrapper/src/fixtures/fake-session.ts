@@ -134,6 +134,7 @@ export const createFakeSession = (): FakeSession => {
       if (served > READ_LIMIT) return new Promise<SessionRead>(() => {});
       return nextRead();
     },
+    setClientSeed: () => false,
     checkAgain: () => {
       checks += 1;
       return nextRead();

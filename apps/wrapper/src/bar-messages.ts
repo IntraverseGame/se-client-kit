@@ -88,6 +88,7 @@ export type BarMessageKey =
   | "fail.reissued"
   | "fail.tip-check"
   | "fail.changed"
+  | "fail.signed-start"
   | "fail.delegation"
   | "fail.unknown"
   | "tip.unknown-source"
@@ -200,6 +201,8 @@ export const EN_BAR: BarMessages = {
   "fail.reissued": "The round's authorization changed after it was checked.",
   "fail.tip-check": "The chain check failed.",
   "fail.changed": "The round's randomness record changed during the round.",
+  // PROVISIONAL (W-79; RFC-008 question 3, refusal labels, stays open).
+  "fail.signed-start": "The round's signed start could not be checked.",
   // W-72's label (a staging draft, as W-65's texts are).
   "fail.delegation": "The wallet link in this round's evidence does not match.",
   "fail.unknown": "A check failed.",

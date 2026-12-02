@@ -53,11 +53,11 @@ Part of the [Wrapper spec](../wrapper.md), section
     ([ADR-012](../../decisions/ADR-012-the-signing-page-on-its-own-origin.md);
     [Signing page](../signing-page.md), SP-9).
   - **A signed start** (W-79, RFC-008). The signed request, its verified
-    issuance, and its receipt are memory-only too, under this rule, until
-    RFC-008 question 2 decides whether a kit-origin store keeps them across a
-    reload. Whatever it decides, the action key and the play token are never
-    persisted.
-    <!-- TODO(RFC-008 Q2, human): reload storage of the signed start; see W-79. -->
+    issuance, its receipt, and the player's next client seed are memory-only
+    too, under this rule (RFC-008 question 2, decided by the TPO on 2026-12-02:
+    memory only for now; a durable store is a later decision). A reload loses
+    them, and the shell signs no start for a round it held before the reload.
+    The action key and the play token are never persisted.
 - **W-12.** What the Wrapper MAY keep after a page is gone: nothing. In
   particular no key, token, launch code, `CreateRoundAuth`, or signed action (a
   signed start included, W-79), no wallet address or delegation (W-73), and no

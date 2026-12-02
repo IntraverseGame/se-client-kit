@@ -24,7 +24,8 @@ import {
   type AutoplayStop,
 } from "./autoplay-types.ts";
 import type { Bet } from "./round-start.ts";
-import type { RoundFailure, SessionRead } from "./session-types.ts";
+import type { RoundFailure } from "./session-round.ts";
+import type { SessionRead } from "./session-types.ts";
 import { isRoundOver } from "./snapshot-reading.ts";
 
 /** The parts of the session the run uses. */

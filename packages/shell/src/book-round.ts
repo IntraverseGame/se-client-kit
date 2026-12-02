@@ -1,7 +1,8 @@
 // A book round (book-playback.md W-50 to W-52): a round of the `playback`
 // presentation, started like any round (W-22: the bet and the action key's
-// address, behind the signer lock) and then only read. Nothing is ever signed
-// for it: no move, no cash-out, and no cancel, so the round holds no
+// address, behind the signer lock) and then read. Nothing is signed for it
+// but, for a signed-start round, its one `PlayerStart` (W-75 to W-81,
+// book-start.ts): no move, no cash-out, and no cancel, so the round holds no
 // transcript state, and a pick or a cash-out is refused with no request sent
 // (W-51). W-26's checks 1 to 5, the tip check, and the re-issue rule do not
 // apply to it, and it has no `T_0` (W-52). In their place the shell checks
@@ -14,13 +15,19 @@
 // first values and each differing one are kept in its evidence. The shell
 // recomputes nothing from `roundSecret`. A change of the session's
 // presentation, model, `config.kind`, or `config.model` is W-53's
-// (session-presentation.ts), checked before this.
+// (session-presentation.ts), checked before this. A signed start that the
+// checks refused fails the round the same way (W-75, W-76, W-79).
 //
 // It emits no log, metric, or event, and its evidence holds no key and no
 // token.
 
 import type { ValidSnapshot } from "@intraverse/se-client-snapshot";
 
+import {
+  type BookStartEvidence,
+  type BookStartOptions,
+  createBookStart,
+} from "./book-start.ts";
 import type { CancelState } from "./cancel-state.ts";
 import type { PickOutcome, PickUseCase } from "./controller-bridge.ts";
 import type { StartRequest } from "./create-round-auth.ts";
@@ -61,6 +68,8 @@ export type BookRoundEvidence = {
   readonly first: BookRoundValues | undefined;
   /** Each distinct set of values that differed from `first`, in order. */
   readonly changes: readonly BookRoundValues[];
+  /** The signed start's evidence (W-76, W-79, W-80); empty for no `start`. */
+  readonly start: BookStartEvidence;
 };
 
 /** A book round the session holds. */
@@ -74,6 +83,15 @@ export type BookRoundOptions = {
    * Absent in the round's own tests.
    */
   readonly admit?: (snapshot: ValidSnapshot) => boolean;
+  /**
+   * What the signed start needs (W-75 to W-81). Absent, a Snapshot carrying
+   * `start` is signed for by nothing, and the round stays `starting` until the
+   * backend ends it.
+   */
+  readonly signedStart?: Omit<
+    BookStartOptions,
+    "observe" | "roundId" | "request"
+  >;
 };
 
 const READY: FlowVerdict = Object.freeze({ state: "ready" });
@@ -136,6 +154,16 @@ export const createBookRound = (
   options: BookRoundOptions = {},
 ): BookRound => {
   const { roundId, request } = round;
+  const signedStart =
+    options.signedStart === undefined
+      ? undefined
+      : createBookStart({
+          ...options.signedStart,
+          roundId,
+          request,
+          // Defined below; called only once a Snapshot was read in.
+          observe: snapshot => observe(snapshot),
+        });
   let latest = first;
   // The round's last read when it was stale (W-29); not read in.
   let stale: ValidSnapshot | undefined;
@@ -164,37 +192,51 @@ export const createBookRound = (
     }
   };
 
-  const observe = (snapshot: ValidSnapshot): Promise<void> => {
+  const observe = async (snapshot: ValidSnapshot): Promise<void> => {
     // `staleRead` describes only the last Snapshot observed.
     stale = undefined;
-    if (snapshot.status === "idle" || snapshot.roundId !== roundId) {
-      return Promise.resolve();
-    }
-    if (options.admit?.(snapshot) === false) return Promise.resolve();
+    if (snapshot.status === "idle" || snapshot.roundId !== roundId) return;
+    if (options.admit?.(snapshot) === false) return;
     // A stale read (a lower `version`, W-29) is ignored before W-52's check:
     // an older `starting` without `randomnessProof` is no change of the round.
     if (isStale(snapshot, latest)) {
       stale = snapshot;
-      return Promise.resolve();
+      return;
     }
     latest = snapshot;
     keepProof(snapshot.proofs?.randomnessProof);
     check(snapshot);
-    return Promise.resolve();
+    // After W-53 and W-52's Snapshot checks (W-79's order).
+    await signedStart?.see(snapshot, changes.length > 0);
+  };
+
+  const verdict = (): FlowVerdict => {
+    if (changes.length > 0) return CHANGED;
+    const startFailure = signedStart?.failure();
+    if (startFailure === undefined) return READY;
+    return Object.freeze({
+      state: "failed",
+      // No usable slot is a chain read that failed (W-78).
+      shown:
+        startFailure === "no-slot" ? "chain-unverified" : "verification-failed",
+      failure: "signed-start",
+      startFailure,
+    });
   };
 
   return redacting({
     roundId,
     bet: request.bet,
     grantId: request.grantId,
-    verdict: (): FlowVerdict => (changes.length > 0 ? CHANGED : READY),
+    verdict,
     // A book round never opens transcript state: it signs nothing.
     phase: (): "unopened" => "unopened",
     latest: (): ValidSnapshot => latest,
     over: (): boolean => isRoundOver(latest),
     // A book round has no cancel (W-51).
     cancel: (): CancelState => "none",
-    lastError: (): Error | undefined => undefined,
+    lastError: (): Error | undefined => signedStart?.lastError(),
+    signedStart: (): BookStartEvidence | undefined => signedStart?.evidence(),
     unconfirmed: (): undefined => undefined,
     pending: (): undefined => undefined,
     staleRead: (): ValidSnapshot | undefined => stale,
@@ -212,6 +254,7 @@ export const createBookRound = (
         randomnessProofs: Object.freeze([...proofs]),
         first: baseline,
         changes: Object.freeze([...changes]),
+        start: signedStart?.evidence() ?? Object.freeze({}),
       }),
   });
 };

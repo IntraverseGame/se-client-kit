@@ -70,8 +70,16 @@ export type SolanaScript = {
    * mainnet-beta's.
    */
   readonly genesisHash?: string | Behavior;
-  /** Its final slot, or a behavior for the `getSlot` call. */
-  readonly slot: bigint | Behavior;
+  /**
+   * Its final slot, or a behavior for the `getSlot` call; a function gives the
+   * slot of each call (a head that moves).
+   */
+  readonly slot: bigint | Behavior | (() => bigint);
+  /**
+   * The `blockhash` (base58) its `getBlock` answers, or a behavior for that
+   * call; by default the call fails (a slot read's `getBlock`, W-78).
+   */
+  readonly blockhash?: string | Behavior;
 };
 
 export type FakeSolanaRpc = {
@@ -138,7 +146,17 @@ export const createFakeSolanaRpc = (
         return respond(key, script.genesisHash ?? MAINNET_GENESIS);
       }
       case "getSlot": {
-        return respond(key, script.slot);
+        const { slot } = script;
+        return respond(key, typeof slot === "function" ? slot() : slot);
+      }
+      case "getBlock": {
+        const { blockhash } = script;
+        if (blockhash === undefined)
+          return Promise.reject(new Error("no block"));
+        return respond(
+          key,
+          typeof blockhash === "string" ? { raw: { blockhash } } : blockhash,
+        );
       }
       default: {
         // A Solana endpoint knows no EVM method.
