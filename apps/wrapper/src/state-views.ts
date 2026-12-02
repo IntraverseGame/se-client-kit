@@ -25,6 +25,8 @@ import {
 import { isFreeBetStart } from "./free-bets.ts";
 import { type MessageKey, type Messages, problemMessage } from "./messages.ts";
 import { roundIdAndVerify } from "./round-id-view.ts";
+import type { ProblemInput } from "./round-input.ts";
+import { refusalLine } from "./start-details.ts";
 import type { DelegationView, ViewOptions } from "./view-options.ts";
 import { isFinal, type WrapperState } from "./wrapper-state.ts";
 
@@ -90,6 +92,8 @@ export type AlertContent = {
   readonly heading: string;
   readonly lines: readonly string[];
   readonly requestId?: string;
+  /** A refused start's code and detail, for W-81's refusal line (W-42). */
+  readonly refusal?: Pick<ProblemInput, "code" | "detail">;
   readonly retry: boolean;
   /** The control's text when it is not "Try again" (a voided start, W-42). */
   readonly retryLabel?: MessageKey;
@@ -148,6 +152,8 @@ export const alertContent = (
       ...(VOIDED_START_CODES.has(problem.code)
         ? { retryLabel: "action.backToStart" as const }
         : {}),
+      // The voided round reads `idle`, so the refusal shows here (W-81).
+      ...(problem.code === "SIGNED_START_FAILED" ? { refusal: problem } : {}),
       ...(other ? { actions: ["continueWithoutWallet"] as const } : {}),
     };
   }
@@ -198,6 +204,9 @@ export const alertView = (
       "error",
       m["icon.error"],
     ),
+    // First, on the alert's one visible row (W-57); the rest scrolls.
+    error.refusal !== undefined &&
+      refusalLine(el, m, error.refusal, { class: "se-detail" }),
     ...error.lines.map(line => el("p", { class: "se-detail" }, [line])),
     error.requestId !== undefined &&
       field(el, m["label.requestId"], error.requestId),

@@ -14,9 +14,7 @@
 // becomes runnable, it moves to its own spec file with a real body on the
 // harness (fixtures.ts) and leaves this list. T-42's replay of the Solana
 // signature vectors waits for the shell's Solana createRoundAuth check; the
-// vectors are published but not yet vendored. T-61's refusal line (W-81) waits
-// for the Wrapper to keep a refused round's signed-start details past the read
-// that follows the void, which answers idle (found by T-61's e2e run).
+// vectors are published but not yet vendored.
 
 import { test } from "./harness/fixtures.ts";
 
@@ -24,10 +22,6 @@ const PENDING: readonly (readonly [string, string])[] = [
   [
     "T-42",
     "the two published Solana signature/ vectors (createRoundAuth) replayed once vendored (no Solana signed-action/ vector exists or is needed): waits for the shell's Solana createRoundAuth target check (RFC-007)",
-  ],
-  [
-    "T-61",
-    "a start refused SIGNED_START_FAILED shows W-81's refusal line with its code and detail in the round's details: the read after the void answers idle, and the Wrapper drops the round and its signed-start details, so only W-42's alert shows (RFC-008, reported to the human; SECOND_START is no void and the kit never sends a second start, so it has no browser case)",
   ],
 ];
 

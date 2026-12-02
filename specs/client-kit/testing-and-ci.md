@@ -763,9 +763,9 @@ development-only, so it may import the test-only entry of `contracts`.
   vector's (the vendored slot, 2^63 + 1, has no exact JSON integer), and on the
   verify page that slot is beyond the chain read, so VT-21's checks 6 and 7 are
   not verified and its verdict is "could not be verified against the chain". The
-  run found that W-81's refusal line for `SIGNED_START_FAILED` is never shown
-  (the read after the void answers idle and the Wrapper drops the round's
-  details); it is declared in `pending.spec.ts`.
+  run found that the voided round reads idle after a `SIGNED_START_FAILED`, so
+  W-81's refusal line shows in the start's failure alert (decided by the TPO,
+  2026-12-02), and the refused case asserts it there.
   <!-- TODO(RFC-008, human): a fake engine that signs fresh StartIssued and StartReceived statements and recovers the PlayerStart needs a decision: let e2e import `signing` (the `e2e/**` lint rule and packages.md), or add a Keccak and secp256k1 development dependency. -->
 - **Locally**, `pnpm exec playwright install chromium` (in `e2e/`) installs the
   browser once; `pnpm test:e2e` runs the `chromium` project unless
