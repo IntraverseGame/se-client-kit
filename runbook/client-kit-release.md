@@ -1644,7 +1644,20 @@ set by the Pages administrator (#133)
   ```
 
   `tipLagMargin` is 64 slots, provisional (Q1), or the backend's measurement on
-  the backend's measurement on production's providers if it has landed;
+  the backend's measurement on production's providers if it has landed; and,
+  once the backend says signed starts are coming for production,
+  `drawRegistryDomain` (W-75, RFC-008): production's draw registry domain, the
+  `{"chainId":<number>,"verifyingContract":"<address>"}` the backend gives for
+  production's engine, under the rules of the `PAGES_CHAIN_PINS` setup above (a
+  pin in the same secret, in both sites' documents; never copied from staging,
+  from `registryDomain`, or from an entropy chain). It is optional and a
+  document without it stays valid, but without it the Wrapper signs no start of
+  a book round and the verify page fails check 11 for a signed-start round
+  (V-24), so a production book game needs it before the backend turns signed
+  starts on. Production's first document has no `earlierPins` entry, and the
+  verify page does not yet read an earlier pair's draw domain (V-24), so a later
+  change of the draw domain fails check 11 for the rounds signed under the
+  earlier one until that is built;
 
 - `PAGES_RPC_ENDPOINTS`: `{"solana":[…]}`, two endpoints on two independent
   providers production's engine does not read (P-6), with production's browser
@@ -1656,7 +1669,8 @@ set by the Pages administrator (#133)
 The release's `prod-check` refuses, before npm publishes, a document that is not
 `production` (`not-production`), a quorum below 2 (`production-quorum`), a
 `solana` source not on cluster 101 (`production-cluster`), a source with fewer
-endpoints than the quorum (`quorum-unreachable`), or an origin the headers step
+endpoints than the quorum (`quorum-unreachable`), a malformed draw registry
+domain (`invalid-domain` at `drawRegistryDomain`), or an origin the headers step
 refuses (`not-https-origin`). After the first deploy, run **After the first
 deploy**'s checks 1 to 4 and check both sites' `<site>/environment-config.json`
 against the values above; then play one round from a test launch
