@@ -13,7 +13,8 @@
   upgraded to 0.15.0; amended 2026-11-11: the generator's `undici` override
   raised from 6.29.0 to 6.29.1 for four advisories; amended 2026-11-16: the
   `wireit@0.15.0` release-age waiver removed; amended 2026-11-17 (#138):
-  decision 5, the backend's publication does not replace vendoring)
+  decision 5, the backend's publication does not replace vendoring; amended
+  2026-12-02: a scoped `ws` override for an advisory)
 
 Amendment note (2026-10-16, toolchain pull request): decision 3 and the
 dependency table named `prettier` for Markdown and YAML because `oxfmt` did not
@@ -124,6 +125,16 @@ high, one medium; listed in [ADR-004](./ADR-004-openapi-typescript-6.md)'s
 amendment note). 6.29.1 is older than the seven-day release age and carries
 provenance like 6.29.0, so neither supply-chain exception list changes. No
 dependency is added; `undici` stays on the allow-list for that override only.
+
+Amendment note (2026-12-02, an advisory in `ws` before 8.23.0): `pnpm audit`
+fails CI on a high-severity advisory (GHSA-37g9-w4hg-h9qr, unbounded automatic
+pong responses) in every `ws` release from 8.0.0 up to 8.22.x. The kit reaches
+`ws` only through `wrangler` > `miniflare`, whose latest release still declares
+8.21.0, so a `wrangler` upgrade does not clear it. A scoped override
+(`miniflare>ws`, in `pnpm-workspace.yaml`, as for `undici`) holds it at 8.23.0.
+`ws` is added to the allow-list for that override only; nothing imports it and
+no dependency of the kit's own is added. It goes when `miniflare`'s declared
+range excludes the vulnerable versions.
 
 Amendment note (2026-11-16, the `wireit` release-age waiver removed): the
 one-time waiver of the release age for `wireit@0.15.0` (the 2026-10-28 note
@@ -373,6 +384,7 @@ from here). This ADR records the kit's own technical decisions.
 | `tsx`                                                                                                                                                                                | development only             | runs the TypeScript scripts under `tools/` with one behavior across Node versions; no lifecycle script (its `esbuild` install script is denied)                                                                                                                                                                        |
 | `stylelint`                                                                                                                                                                          | development only             | lints the CSS of both apps (the Wrapper and the reference game, amended 2026-10-17) for correctness and the CSP-driven constraints; hand-written config, no shared config package or plugin                                                                                                                            |
 | `undici`                                                                                                                                                                             | development only, transitive | the HTTP client `openapi-typescript` 6.x depends on; never used by the generator, and held at 6.29.1 (6.29.0 until amended 2026-11-11) for the generator only (the scoped pnpm override `openapi-typescript>undici`) because its 5.x releases have published advisories ([ADR-004](./ADR-004-openapi-typescript-6.md)) |
+| `ws`                                                                                                                                                                                 | development only, transitive | the WebSocket library `miniflare` (inside `wrangler`) depends on; held at 8.23.0 by a scoped pnpm override (`miniflare>ws`) for an advisory in every earlier release (amended 2026-12-02); never imported by the kit                                                                                                   |
 | `wrangler`                                                                                                                                                                           | development only             | the Cloudflare Pages deploy (`wrangler pages deploy`) in the Pages workflow's deploy job only; its `workerd` install script is denied ([ADR-008](./ADR-008-pages-deploy-with-wrangler.md))                                                                                                                             |
 
 Exact versions are pinned by the lockfile, the `packageManager` field, and

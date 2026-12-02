@@ -23,6 +23,7 @@
     "vite",
     "vitest",
     "wireit",
-    "wrangler"
+    "wrangler",
+    "ws"
   ]
 }
