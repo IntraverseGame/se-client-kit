@@ -8,7 +8,9 @@
 // the consent dialog (delegation-wiring.ts), "Signing window open", which
 // focuses that window, or the line "Wallet linked for this session", read when
 // the menu opens. Opening the menu dismisses a delegation failure's alert
-// (W-69). The popover is not a dialog (popover.ts).
+// (W-69). In a book game, "My seed" (W-77): the player's client seed for the
+// next signed start, set or cleared, and its state. The popover is not a
+// dialog (popover.ts).
 
 import { withCount } from "./bar-messages.ts";
 import { button, type Builder, type Child } from "./dom.ts";
@@ -16,7 +18,11 @@ import { glyph } from "./icons.ts";
 import type { Messages } from "./messages.ts";
 import { type LinkPlan, linkView } from "./operator-links.ts";
 import { popover } from "./popover.ts";
-import type { DelegationView, SessionSummary } from "./view-options.ts";
+import type {
+  DelegationView,
+  SeedView,
+  SessionSummary,
+} from "./view-options.ts";
 
 /** What the menu shows. */
 export type MenuShown = {
@@ -24,6 +30,7 @@ export type MenuShown = {
   readonly links: LinkPlan;
   readonly summary: (() => SessionSummary) | undefined;
   readonly delegation?: DelegationView;
+  readonly seed?: SeedView;
 };
 
 export type MenuView = {
@@ -38,6 +45,10 @@ const minutesText = (m: Messages, minutes: number): string =>
 export const createMenuView = (el: Builder, doc: Document): MenuView => {
   let current: MenuShown | undefined;
   let signature = "";
+  // The seed item's field and state line, updated in place, so the bar's
+  // updates keep the focus and a value being typed (W-77).
+  let seedNow: string | undefined;
+  let showSeed: ((seed?: string) => void) | undefined;
   const menuButton = el("button", {
     type: "button",
     class: "se-menu-button",
@@ -64,7 +75,54 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
       current.delegation === undefined
         ? undefined
         : walletItem(current.delegation, m),
+      current.seed !== undefined && seedItem(current.seed, m),
     ];
+  };
+  /** "My seed" (W-77): the shell's `setClientSeed`, never a value logged. */
+  const seedItem = (view: SeedView, m: Messages): HTMLElement => {
+    const input = el("input", {
+      id: "se-seed",
+      autocomplete: "off",
+      spellcheck: "false",
+      "aria-describedby": "se-seed-hint se-seed-note",
+      "data-focus-key": "seed",
+    });
+    const note = el("p", { id: "se-seed-note", role: "status" });
+    showSeed = (seed): void => {
+      seedNow = seed;
+      input.value = seed ?? "";
+      input.removeAttribute("aria-invalid");
+      note.textContent = m[seed === undefined ? "seed.off" : "seed.on"];
+    };
+    showSeed(view.pending());
+    const form = el("form", { class: "se-seed" }, [
+      el("label", { for: "se-seed" }, [m["seed.label"]]),
+      input,
+      el("p", { id: "se-seed-hint" }, [m["seed.hint"]]),
+      note,
+      el(
+        "button",
+        { type: "submit", class: "se-button", "data-focus-key": "seed-set" },
+        [m["seed.set"]],
+      ),
+      button(el, m["seed.clear"], "seed-clear", () => {
+        view.set(undefined);
+        showSeed?.();
+      }),
+    ]);
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      // 64 hex digits, `0x` optional, any case: the shell's lowercase form.
+      const seed =
+        `0x${input.value.trim().replace(/^0x/iu, "").toLowerCase()}` as const;
+      if (view.set(seed)) {
+        showSeed?.(seed);
+        return;
+      }
+      input.setAttribute("aria-invalid", "true");
+      note.textContent = m["seed.invalid"];
+    });
+    return form;
   };
   /** The delegation's item, by W-64's conditions as they hold now. */
   const walletItem = (view: DelegationView, m: Messages): Child => {
@@ -113,11 +171,18 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
         return;
       }
       menuButton.setAttribute("aria-label", shown.m["menu.open"]);
-      const next = JSON.stringify([shown.links, shown.delegation?.key ?? null]);
+      const next = JSON.stringify([
+        shown.links,
+        shown.delegation?.key ?? null,
+        shown.seed !== undefined,
+      ]);
       if (next !== signature) {
         signature = next;
         pop.refresh();
       }
+      // A signed start consumed the seed: the field reads empty again.
+      const seed = shown.seed?.pending();
+      if (shown.seed !== undefined && seed !== seedNow) showSeed?.(seed);
     },
   });
 };

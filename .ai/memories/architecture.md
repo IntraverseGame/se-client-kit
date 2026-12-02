@@ -502,6 +502,14 @@ structure below.
   reload signs nothing for an earlier round. With no `modeCost` lookup the
   cost is 1, which holds only under W-50's one base mode: a priced mode needs
   the backend's cost first.
+- **The Wrapper's side of the signed start** (W-77, W-81): `RoundCheck` and
+  `EndedRound.verdict` carry `startFailure` and `signedStart`; the round
+  receipt's popover shows them (`startDetails`, `failureText` in
+  `fairness-view.ts`), and the menu's "My seed" (`bar-menu.ts`, book games
+  only) calls the `seed` intent wired in `session-wiring.ts`. The shell has no
+  getter for the pending seed, so `seedViewOf` (`session-read.ts`) mirrors the
+  value it set and drops it once `session.round()`, for a round not seen
+  before, shows a `startHash` with a player's seed: an unsigned start keeps it.
 
 ## Things not to "fix"
 

@@ -20,7 +20,7 @@ import { markFreeBetStart } from "./free-bets.ts";
 import type { MessageDispatch } from "./message-dispatch.ts";
 import { messagesFor } from "./messages.ts";
 import type { ShownAmount, SnapshotRead } from "./round-input.ts";
-import { uiReadOf } from "./session-read.ts";
+import { seedViewOf, uiReadOf } from "./session-read.ts";
 import type { StageLayout } from "./stage-layout.ts";
 import type { ChangeCause } from "./view-options.ts";
 import type { WrapperApp } from "./wrapper-app.ts";
@@ -279,6 +279,8 @@ export const wireSession = (
       stopAutoplay: (): void => {
         session.stopAutoplay("player");
       },
+      // The player's seed for the next signed start (W-77).
+      seed: seedViewOf(session),
     },
   });
   mountGame(options, session);

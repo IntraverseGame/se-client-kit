@@ -91,6 +91,11 @@ export const createBarChrome = (
             ...(options.delegation === undefined
               ? {}
               : { delegation: options.delegation }),
+            // Only a book round has a signed start to take a seed (W-77).
+            ...(options.intents.seed === undefined ||
+            state.snapshot?.presentation !== "playback"
+              ? {}
+              : { seed: options.intents.seed }),
           },
     );
     chip.show(chipOf(state), { el, doc, m, options, announce });
