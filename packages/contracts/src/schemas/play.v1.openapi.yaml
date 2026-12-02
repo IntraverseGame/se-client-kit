@@ -124,9 +124,12 @@ paths:
         every start of the session. It covers this start's `actionKey` and the
         token's session, which it does not repeat. The engine checks it before
         the round exists: a bad one is `KEY_DELEGATION_INVALID`,
-        `KEY_DELEGATION_EXPIRED` or `KEY_DELEGATION_NOTICE_UNKNOWN` (422), and a
-        book game's start with one is `INVALID_ARGUMENT`. It is part of the
-        request: the same key with another `keyDelegation` is `CONFLICT`.
+        `KEY_DELEGATION_EXPIRED` or `KEY_DELEGATION_NOTICE_UNKNOWN` (422).
+        It is part of the request: the same key with another `keyDelegation`
+        is `CONFLICT`.
+
+        **Book rounds.** A `starting` Snapshot with `start` asks the client
+        to sign and submit a `PlayerStart` before `start.expiresAt`.
 
         After a lost response, `UNAVAILABLE` or `INTERNAL`, the round may
         already have been started: the same key and body answer it, so sending
@@ -148,6 +151,43 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /play/v1/rounds:submitStart:
+    post:
+      operationId: submitStart
+      summary: Submit a book round's signed start
+      description: |
+        Submit one signed start for a book round from this session. The first
+        valid start stands. Resending identical signed data returns the round
+        as it stands; different signed data returns `SECOND_START` without
+        changing the round, even after the draw. An invalid first start may
+        void the round as `SIGNED_START_FAILED`. Use the stake and secret hash
+        from the starting Snapshot, and the draw registry's signing domain.
+        Verify `start.issued` before generating or binding the client seed.
+        An acknowledged submission carries `startReceipt` on the Snapshot or
+        problem. The receipt binds the submitted digest, not its arrival time;
+        its signature may differ between resends, its `startHash` does not.
+        Every start the engine receives for the round is stored and published
+        with the round on the verify API. A `503` can answer a start that was
+        taken when only the receipt could not be signed: resend the identical
+        signed data to read the round as it stands with a receipt.
+      tags: [rounds]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SubmitStartRequest" }
+      responses:
+        "200":
+          description: The round's Snapshot.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Snapshot" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/Unprocessable" }
         "500": { $ref: "#/components/responses/InternalError" }
         "503": { $ref: "#/components/responses/Unavailable" }
@@ -413,6 +453,43 @@ components:
             not a trust boundary: exchange messages by `gameOrigin` only. This
             server always sends it; read it as `/` when it is absent.
           example: /coin-flip/
+        previousRound:
+          $ref: "#/components/schemas/PreviousRound"
+    PreviousRound:
+      description: >-
+        The player's latest round of this game from an earlier session of the
+        same operator, as it stood when the code was redeemed: not updated in
+        this session. Present while that round is not final (`starting`,
+        `active`, `resolving`) and for a time after it ended (`won`, `lost`,
+        `canceled`; 24 hours by default).
+        A voided or refused round is never shown, and no older round takes its
+        place. Absent when there is none to show, and when the read failed: the
+        redeem never fails because of it. `GET /play/v1/snapshot` stays the
+        session's own last round.
+      type: object
+      additionalProperties: false
+      required: [roundId, status, verifyPath]
+      properties:
+        roundId:
+          $ref: "#/components/schemas/RoundId"
+        status:
+          description: The round's status at redeem time, as `Snapshot.status`; never `idle`.
+          $ref: "#/components/schemas/RoundStatus"
+        closeReason:
+          description: As `Snapshot.closeReason`.
+          type: string
+          x-extensible-enum: [expired]
+        payout:
+          description: >-
+            What the finished round credited, in the round's own currency and
+            decimals: on `won` and `lost` only, never on `canceled`.
+          $ref: "#/components/schemas/Amount"
+        verifyPath:
+          description: >-
+            The round's public evidence, `/verify/v1/rounds/{roundId}`, on the
+            origin that serves this API. Live, unlike `status`.
+          type: string
+          pattern: "^/verify/v1/rounds/[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
     RefreshResponse:
       type: object
       additionalProperties: false
@@ -527,6 +604,42 @@ components:
           type: string
           format: date-time
           description: The grant can start a round only before this time.
+    SubmitStartRequest:
+      type: object
+      additionalProperties: false
+      required: [roundId, playerStart, signature]
+      properties:
+        roundId: { $ref: "#/components/schemas/RoundId" }
+        playerStart: { $ref: "#/components/schemas/PlayerStart" }
+        signature:
+          type: string
+          description: The 65-byte EIP-712 signature.
+          pattern: "^0x[0-9a-f]{130}$"
+    PlayerStart:
+      type: object
+      additionalProperties: false
+      required: [round, session, currency, stake, secretHash, clientSeed, cluster, slot, blockhash, slotSource]
+      properties:
+        round: { $ref: "#/components/schemas/Hash32" }
+        session: { $ref: "#/components/schemas/Hash32" }
+        currency: { $ref: "#/components/schemas/Hash32" }
+        stake:
+          type: string
+          pattern: "^(0|[1-9][0-9]{0,38})$"
+          description: Reserved stake in base units, decimal uint128.
+        secretHash: { $ref: "#/components/schemas/Hash32" }
+        clientSeed: { $ref: "#/components/schemas/Hash32" }
+        cluster: { $ref: "#/components/schemas/Hash32" }
+        slot:
+          type: string
+          pattern: "^(0|[1-9][0-9]{0,19})$"
+          description: Finalized Solana slot, decimal uint64.
+        blockhash: { $ref: "#/components/schemas/Hash32" }
+        slotSource:
+          type: integer
+          minimum: 0
+          maximum: 255
+          description: 1 for the client's independent RPC, 2 for the engine fallback; all other values are refused.
     RoundActionRequest:
       type: object
       additionalProperties: false
@@ -598,6 +711,10 @@ components:
           $ref: "#/components/schemas/Amount"
         config:
           $ref: "#/components/schemas/GameConfig"
+        start:
+          $ref: "#/components/schemas/BookStart"
+        startReceipt:
+          $ref: "#/components/schemas/StartReceipt"
         proofs:
           $ref: "#/components/schemas/FairnessContext"
     RoundStatus:
@@ -772,6 +889,45 @@ components:
           description: "The losing option. Present only after this step (or the whole round) resolved."
           type: integer
           minimum: 0
+    BookStart:
+      description: "The commitment and signing inputs for a book round awaiting its signed start."
+      type: object
+      required: [secretHash, stake, fallback, expiresAt, issued]
+      additionalProperties: false
+      properties:
+        secretHash:
+          $ref: "#/components/schemas/Hash32"
+        stake:
+          $ref: "#/components/schemas/Uint128"
+        fallback:
+          $ref: "#/components/schemas/BookStartFallback"
+        expiresAt:
+          description: "The fixed submission deadline as an RFC 3339 UTC timestamp."
+          type: string
+          pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z$"
+        issued:
+          $ref: "#/components/schemas/Signature65"
+    StartReceipt:
+      description: "An untimed EIP-712 acknowledgement of a submitted PlayerStart digest."
+      type: object
+      required: [startHash, signature]
+      additionalProperties: false
+      properties:
+        startHash:
+          $ref: "#/components/schemas/Hash32"
+        signature:
+          $ref: "#/components/schemas/Signature65"
+    BookStartFallback:
+      description: "The engine's finalized Solana slot and hash, used only if the player's independent read fails."
+      type: object
+      required: [slot, blockhash]
+      additionalProperties: false
+      properties:
+        slot:
+          type: string
+          pattern: "^(0|[1-9][0-9]{0,19})$"
+        blockhash:
+          $ref: "#/components/schemas/Hash32"
     BookConfig:
       description: "playback presentation of a book game: its Stake package and mode, the mode's exact RTP, and, on won and lost only, the draw with the drawn book's events. A book round is idle, starting, then won or lost; never active, resolving or canceled. kind and model are fixed for the session."
       type: object
@@ -1068,7 +1224,7 @@ components:
           $ref: "#/components/schemas/HttpsUrl"
     ErrorCode:
       type: string
-      x-extensible-enum: [INSUFFICIENT_FUNDS, LIMIT_EXCEEDED, PLAYER_RESTRICTED, FUNDING_UNCONFIRMED, ENTROPY_UNAVAILABLE, PREPARATION_TIMEOUT, SIGNED_START_FAILED, LANE_LIMIT, ROUND_VOIDED, ROUND_ACTIVE, SESSION_EXPIRED, SESSION_REVOKED, KEY_DELEGATION_INVALID, KEY_DELEGATION_EXPIRED, KEY_DELEGATION_NOTICE_UNKNOWN, STALE_ACTION, INVALID_ARGUMENT, NOT_FOUND, CONFLICT, FAILED_PRECONDITION, UNAUTHENTICATED, PERMISSION_DENIED, UNAVAILABLE, UNIMPLEMENTED, INTERNAL, UNKNOWN]
+      x-extensible-enum: [INSUFFICIENT_FUNDS, LIMIT_EXCEEDED, PLAYER_RESTRICTED, FUNDING_UNCONFIRMED, ENTROPY_UNAVAILABLE, PREPARATION_TIMEOUT, SIGNED_START_FAILED, SECOND_START, LANE_LIMIT, ROUND_VOIDED, ROUND_ACTIVE, SESSION_EXPIRED, SESSION_REVOKED, KEY_DELEGATION_INVALID, KEY_DELEGATION_EXPIRED, KEY_DELEGATION_NOTICE_UNKNOWN, STALE_ACTION, INVALID_ARGUMENT, NOT_FOUND, CONFLICT, FAILED_PRECONDITION, UNAUTHENTICATED, PERMISSION_DENIED, UNAVAILABLE, UNIMPLEMENTED, INTERNAL, UNKNOWN]
     PlayProblem:
       description: "Play API error: RFC 9457 problem+json plus a typed code and retryable flag."
       type: object
@@ -1097,6 +1253,8 @@ components:
           type: boolean
         snapshot:
           $ref: "#/components/schemas/Snapshot"
+        startReceipt:
+          $ref: "#/components/schemas/StartReceipt"
     # END snapshotgen
   responses:
     BadRequest:

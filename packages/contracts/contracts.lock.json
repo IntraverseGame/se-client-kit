@@ -12,8 +12,8 @@
       "path": "src/schemas/play.v1.openapi.yaml",
       "source": "backend",
       "sourceName": "play/v1 OpenAPI document",
-      "sourceCommit": "21c392f8c0a7591d9a240db4c7f2dac60837813b",
-      "sha256": "0bbba06527cc1b644a24060cf15a279794fd683719b0a6af44e82e0548a3f588"
+      "sourceCommit": "95c28317bbcc84e2104694f9f6d8b74bdb2b98c4",
+      "sha256": "58e18bb636c9bb892cebc179cf463230941ce483cbc2367ecc96d569946216d2"
     },
     {
       "path": "src/schemas/se.snapshot.v1.schema.json",

@@ -22,6 +22,7 @@ export {
   type Sealed,
 } from "./operations.ts";
 export { listGrants, type ListGrantsOptions } from "./operations-grants.ts";
+export { submitStart } from "./operations-submit-start.ts";
 export type {
   AbortControllerLike,
   AbortSignalLike,
@@ -44,6 +45,7 @@ export {
   type RefreshPlayTokenResponse,
   type RoundActionRequest,
   type StartRoundRequest,
+  type SubmitStartRequest,
 } from "./play-api.ts";
 export { ProblemError } from "./problem-error.ts";
 export {

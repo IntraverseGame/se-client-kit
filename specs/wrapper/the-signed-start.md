@@ -8,9 +8,11 @@ Status: **accepted from
 (se-client-kit#320; the backend's player-seeded book start decision, ADR-068),
 its question 1 decided on 2026-12-02 (W-75). **Built:** the configuration field
 of W-75 (`drawRegistryDomain`, in both validators and the Pages configuration
-tool). **Not built:** everything else here, in later slices of `contracts`,
-`signing`, `play-client`, `shell`, the Wrapper, and the verify page. The
-vendored `se.snapshot/1` already carries `start` and `startReceipt`
+tool), and `play-client`'s `submitStart`, the call W-80 sends (retry class
+`idempotent`; the shell does not call it yet). **Not built:** everything else
+here, in later slices of `signing`, `shell`, the Wrapper, and the verify page.
+The vendored `se.snapshot/1` and Play API document already carry `start`,
+`startReceipt`, and `rounds:submitStart`
 ([How the kit gets its contracts](../client-kit/how-the-kit-gets-its-contracts.md)),
 which the validator accepts and the shell does not read: until a release builds
 W-76 to W-81, the shell signs nothing for a book round (W-51), so a signed-start
@@ -158,11 +160,13 @@ wager is accepted, and the backend does not turn the flow on for it.
   [the `play-client` request layer](../client-kit/the-play-client-request-layer.md)):
   the `bytes32` fields and the signature as hex, `stake` and `slot` as decimal
   strings. After a lost response or `UNAVAILABLE`, the start may already have
-  been taken: the shell resends the identical signed request, never a new one. A
-  resend of `rounds:start` uses the same idempotency key and body (W-22). A
-  different signed start for the round is answered `SECOND_START` and changes
-  nothing; the shell never sends one. When a Snapshot or a problem carries
-  `startReceipt` (`startHash`, `signature`), the shell verifies its
+  been taken: the identical signed request is resent, never a new one
+  (`play-client` repeats it with the same bytes, retry class `idempotent`, and
+  the shell resends the same bytes when those repeats run out). A resend of
+  `rounds:start` uses the same idempotency key and body (W-22). A different
+  signed start for the round is answered `SECOND_START` and changes nothing; the
+  shell never sends one. When a Snapshot or a problem carries `startReceipt`
+  (`startHash`, `signature`), the shell verifies its
   `StartReceived(bytes32 round,bytes32 startHash)` signature against
   `runtimeSigner` under W-75's domain, with `round` the round's and `startHash`
   the EIP-712 digest of the start it submitted (never the receipt bytes of an

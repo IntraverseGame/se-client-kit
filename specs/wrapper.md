@@ -52,7 +52,8 @@ In scope (first release):
   seed, a finalized Solana slot, one `PlayerStart` per round, and its receipt
   ([The signed start](#the-signed-start), W-75 to W-81; accepted from
   [RFC-008](../rfcs/active/RFC-008-signed-start-for-book-rounds.md); only its
-  configuration field, `drawRegistryDomain`, is built);
+  configuration field, `drawRegistryDomain`, and `play-client`'s `submitStart`
+  call are built);
 - verifying the round's `CreateRoundAuth`, and the tip check, before the game is
   shown as ready; `PlayerCancel` when a check fails;
 - rendering from the Snapshot, validated against `se.snapshot/1`;
