@@ -80,6 +80,14 @@ signer.destroy(); // at the end of the session
     each with its `id`, `text`, `noticeHash` (checked against the text), and
     `status`; with the types `KeyDelegationNotice` and `NoticeStatus`. Choosing
     a notice by status, or looking one up by hash, is the caller's.
+  - The signed start of a book round, under the draw registry's domain (passed
+    in, never defaulted): `playerStartHash` (a `PlayerStart`'s `startHash`, its
+    EIP-712 digest), `signPlayerStart` (signs it with a signer's `sign` and
+    returns `{ startHash, signature }`), `recoverPlayerStart` (the address a
+    signature recovers to), and `verifyStartIssued` and `verifyStartReceived`
+    (whether the engine's `StartIssued` or `StartReceived` signature is the
+    given runtime signer's); with the types `PlayerStart`, `SignedPlayerStart`,
+    `StartIssued`, and `StartReceived`.
   - `sameHex`: whether two hex values hold the same bytes, in either case (an
     EIP-55 address and its lowercase spelling match); not constant-time, for
     public values only, never a secret.
@@ -115,6 +123,11 @@ signer.destroy(); // at the end of the session
   error, a serialization, or a log; `destroy` zeroes it (best effort).
 - A transcript never signs two different messages at one sequence: the same
   request returns the same signed bytes, any other request is refused.
+- A `PlayerStart`'s `slotSource` is 1 or 2 only; its `stake` (`uint128`) and
+  `slot` (`uint64`), and a `StartIssued`'s `expiresAt` (`uint64`, whole unix
+  seconds), are a `bigint` or a decimal string in range. A verification returns
+  `false` for a canonical signature by anyone else or over another message or
+  domain, and throws for a malformed value or a non-canonical signature.
 - Every value is checked against its EIP-712 field type; nothing is truncated.
 - `encodeTypedData` is deterministic and refuses an unknown kind, an empty
   action, an action with a lone surrogate, a path entry outside `uint8`, a

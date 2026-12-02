@@ -187,6 +187,18 @@ export const SOURCES: Readonly<Record<string, GroupSource>> = {
     ref: "main",
     path: "d/vectors.json",
   },
+  "player-start-vectors": {
+    name: "backend",
+    repo: "r",
+    ref: "main",
+    path: "t/vectors.json",
+  },
+  "player-start-receipt-vectors": {
+    name: "backend",
+    repo: "r",
+    ref: "main",
+    path: "t/start-receipts.json",
+  },
 };
 
 /** One entry of a notices list. */
@@ -253,6 +265,8 @@ export const memorySource = (): MemorySource => {
     ["e/skipped-slot-ledger-gap.json", '{"e":21}\n'],
     ["d/notices.json", noticesFile(notice("a"))],
     ["d/vectors.json", '{"d":17}\n'],
+    ["t/vectors.json", '{"t":28}\n'],
+    ["t/start-receipts.json", '{"t":29}\n'],
   ]);
   const source: MemorySource = {
     files,

@@ -192,8 +192,10 @@ Enforced by lint import-direction rules (`.oxlintrc.json`, proven by
   `packages/signing/src/fixtures/keys.ts` and in the vendored `signed-action/`
   vectors in `packages/contracts` (`src/vectors/snapshot/signed-action/`), which
   embed the same public test key (anvil account 3, test-only, never funded) and
-  cannot be edited. The e2e suite and the `shell` package's unit tests may pass
-  the signed-action vector's test key to their seeded random stub, read from
+  cannot be edited; `keys.ts` also holds the secp256k1 secret keys 1 and 2, the
+  signers of the `player-start/v1` vectors, public by construction (decided
+  2026-12-02). The e2e suite and the `shell` package's unit tests may pass the
+  signed-action vector's test key to their seeded random stub, read from
   `contracts`' test-only entry at run time, and never copy it into a file.
 - **Money amounts are strings or `bigint`, never JS `number`**, at every
   boundary and in every type. Arithmetic on amounts uses `bigint` in base units.
@@ -207,10 +209,11 @@ Enforced by lint import-direction rules (`.oxlintrc.json`, proven by
   schema and vectors, the signing vectors, the public vector bundle of the
   SuperEngine fairness kernel, kernelVersion 1 (its sets `kernel/public/v1/*`),
   the Solana entropy reads `entropy/v1/solana` (its files
-  `entropy/v1/solana/*`), and the key-delegation contract `key-delegation/v1`
-  (its notices and their vectors) are copied into the `contracts` package, not
-  imported from another repository. Each copy is pinned in a lock file with its
-  source commit and a content hash. No git submodules.
+  `entropy/v1/solana/*`), the key-delegation contract `key-delegation/v1` (its
+  notices and their vectors), and the signed start's vectors `player-start/v1`
+  are copied into the `contracts` package, not imported from another repository.
+  Each copy is pinned in a lock file with its source commit and a content hash.
+  No git submodules.
 - **Vectors are append-only.** A released version's vector files are never
   edited; a vendored vector file records the source commit it came from.
 - Never write to `localStorage`, cookies, or any persistent storage from the
@@ -259,8 +262,9 @@ add, in any file, commit, issue, pull request, log, or agent output:
   specification, the signing vectors, the public vector bundle of the
   SuperEngine fairness kernel, kernelVersion 1, its sets `kernel/public/v1/*`,
   the Solana entropy reads `entropy/v1/solana`, its files `entropy/v1/solana/*`,
-  and the key-delegation contract `key-delegation/v1`, its notices and their
-  vectors) are shared, and only as copies;
+  the key-delegation contract `key-delegation/v1`, its notices and their
+  vectors, and the signed start's vectors `player-start/v1`) are shared, and
+  only as copies;
 - personal data, or the names, emails, or handles of people unless they are
   already public as maintainers or authors;
 - attribution to an AI model or agent (a co-author trailer, a "Generated with"

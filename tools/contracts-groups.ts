@@ -243,4 +243,20 @@ export const GROUPS: readonly Group[] = [
     sourceName: "key-delegation/v1 vectors",
     vectors: true,
   },
+  // The signed start `player-start/v1`: the `PlayerStart` vectors and the
+  // engine's `StartIssued` and `StartReceived` receipt vectors.
+  {
+    id: "player-start-vectors",
+    kind: "file",
+    destination: "src/vectors/player-start/v1/vectors.json",
+    sourceName: "player-start/v1 vectors",
+    vectors: true,
+  },
+  {
+    id: "player-start-receipt-vectors",
+    kind: "file",
+    destination: "src/vectors/player-start/v1/start-receipts.json",
+    sourceName: "player-start/v1 receipt vectors",
+    vectors: true,
+  },
 ];

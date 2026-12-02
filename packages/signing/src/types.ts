@@ -5,7 +5,9 @@
 // vector. A type is added here only with the vector that pins it.
 // `PayoutTerms` reaches the player only as `newRound.payoutTermsHash`, so
 // there is no player-side type to encode. `KeyDelegation` and its chainless
-// domain are pinned by the backend's `key-delegation/v1` values (RFC-006).
+// domain are pinned by the backend's `key-delegation/v1` values (RFC-006);
+// `PlayerStart`, `StartIssued`, and `StartReceived` by its `player-start/v1`
+// vectors and receipt vectors (RFC-008).
 
 import type { StructType } from "./eip712.ts";
 
@@ -111,6 +113,41 @@ export const RECORD_DRAW_AUTH: StructType = {
   fields: [
     { name: "closed", type: "bytes32" },
     { name: "expiry", type: "uint256" },
+  ],
+};
+
+// The signed start of a book round (RFC-008), under the draw registry's domain:
+// the start the action key signs, and the engine's two statements on it.
+export const PLAYER_START: StructType = {
+  name: "PlayerStart",
+  fields: [
+    { name: "round", type: "bytes32" },
+    { name: "session", type: "bytes32" },
+    { name: "currency", type: "bytes32" },
+    { name: "stake", type: "uint128" },
+    { name: "secretHash", type: "bytes32" },
+    { name: "clientSeed", type: "bytes32" },
+    { name: "cluster", type: "bytes32" },
+    { name: "slot", type: "uint64" },
+    { name: "blockhash", type: "bytes32" },
+    { name: "slotSource", type: "uint8" },
+  ],
+};
+
+export const START_ISSUED: StructType = {
+  name: "StartIssued",
+  fields: [
+    { name: "round", type: "bytes32" },
+    { name: "secretHash", type: "bytes32" },
+    { name: "expiresAt", type: "uint64" },
+  ],
+};
+
+export const START_RECEIVED: StructType = {
+  name: "StartReceived",
+  fields: [
+    { name: "round", type: "bytes32" },
+    { name: "startHash", type: "bytes32" },
   ],
 };
 

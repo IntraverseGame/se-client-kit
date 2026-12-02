@@ -67,9 +67,9 @@ environment. Each file has a strong ETag, the manifest is served with
 | The PlayerStart vectors                              | `/swagger/contracts/player-start/v1/vectors.json`           | `player-start/v1 vectors`                      |
 | The PlayerStart receipt vectors                      | `/swagger/contracts/player-start/v1/start-receipts.json`    | `player-start/v1 receipt vectors`              |
 
-The kit does not vendor the PlayerStart files today, so the job reports them as
-not vendored. The job reads the manifest only: a file's location matters to a
-person who reads it, not to the comparison, which goes by name.
+The kit vendors both PlayerStart files (RFC-008's `signing` slice); a changed
+one is a changed vector. The job reads the manifest only: a file's location
+matters to a person who reads it, not to the comparison, which goes by name.
 
 **Production.** Staging's edge is verified by a real fetch (the manifest's 192
 files, every SHA-256 matching; #138). Production's configuration is meant to

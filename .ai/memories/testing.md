@@ -159,6 +159,12 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   `tools/contracts-notices-closed.test.ts` (fail-closed cases), over
   `tools/fixtures/contracts-sync.ts`; `snapshot`'s
   `key-delegation-codes.test.ts` holds the three `KEY_DELEGATION_*` codes.
+  The signed start (RFC-008) replays the vendored `player-start/v1` vectors
+  through `src/fixtures/player-start-vectors.ts` (`player-start-vectors.test.ts`,
+  re-signing with `START_ACTION_KEY` and `START_RUNTIME_KEY`, the secret keys 1
+  and 2, in `src/fixtures/keys.ts`); its refusals are in `signed-start.test.ts`
+  (`PlayerStart`) and `start-receipts.test.ts` (`StartIssued`,
+  `StartReceived`); the sync's groups in `tools/contracts-player-start.test.ts`.
 - **The wallet delegation** (#220; T-43 to T-51, VT-16): no real wallet and
   no key. The accepted key-delegation vector's action key is the
   signed-action test key the seeded random source already gives, so a fake

@@ -29,6 +29,7 @@ decision 5).
 | The Solana entropy reads `entropy/v1/solana`                                           | the verify page (VT-14), the e2e suite (T-42, VT-15)  | in `contracts` since RFC-007's slice 6: the four files `entropy/v1/solana/produced-slot` (a slot with a block), `skipped-slot` (`getBlock` answers -32007, then `getBlocksWithLimit` and the next block), `skipped-slots-long-term-storage` (three skipped slots, -32009), and `skipped-slot-ledger-gap` (a block after the skipped slot whose `parentSlot` is not below it: refused), one file each under `vectors/entropy/v1/solana/`, unchanged, on the test-only entry (`entropyVectors.solana`). Each holds the raw JSON-RPC exchanges of one read of slot `N` (`getSlot` at `finalized`, `getBlock`, and for a skipped slot `getBlocksWithLimit` and the next `getBlock`) and what the read gives (`block`, `valueSlot`, `verifyEntropy`, `randomnessTarget`, or `refusal`); the values are synthetic, not mainnet blocks, and the files have no `getGenesisHash` exchange. The ids inside the files read `entropy/v1/solana/<case>` (the backend's manifest names, which the lock records as `sourceName`); RFC-007 wrote `entropy/solana/v1`. Two Solana Snapshot vectors go with them under `valid/`, `coinflip-won-solana` and `coinflip-won-solana-skipped-slot` (source `solana`, `entropyChainId` 101, the slot as `blockNumber`, a `createRoundAuth` signed over that target by the registry's public test key, and the same action key as the other Coin Flip vectors); both were locked at the contract's source. The verify page's unit tests replay the four reads through the Solana chain read, the shell's unit tests replay the two rounds through W-26's checks 1 to 4, and the e2e fake Solana RPC and the Solana round tests lay them over the vendored Coin Flip round's `active` and `resolving` Snapshots. There is no Solana vector in `signature/` or `signed-action/` (the backend has yet to publish one), so no pick or cancel of a Solana round is replayed byte for byte |
 | The recorded verify bodies `verify/v1/<case>`                                          | the verify page's tests                               | in `contracts` since the re-vendor of #292: the five files `verify/v1/steps-cancel`, `steps-cash-out`, `steps-expired`, `steps-full-depth-win`, and `steps-loss`, one file each under `vectors/verify/v1/`, unchanged, on the test-only entry (`verifyBodies.v1`). Each is the verify API's answer for one recorded steps round, as the backend recorded it on a local test stack: the page's body reader reads all five, `closeAuthorization` included (absent from the canceled one). Their `randomness_target` and `onchain_record` checks cannot be reproduced against a cluster, so a test uses a body only where a check's inputs are in it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | The key-delegation contract `key-delegation/v1`: its notices and their vectors         | `signing`, `shell`, the signing page, the verify page | in `contracts` since slice S2 of #220: the notices (`key-delegation/v1 notices`, `src/schemas/key-delegation/v1/notices.json`) on the runtime entry (`keyDelegationNotices`), read through `signing`'s `readKeyDelegationNotices` by `shell`, the signing page, and the verify page; the vectors (`key-delegation/v1 vectors`, `src/vectors/key-delegation/v1/vectors.json`) on the test-only entry (`keyDelegationVectors`), which `signing`, `shell`, the signing page's and the verify page's tests, and the e2e suite replay. The backend serves both under its published contracts location as `key-delegation/v1/notices.json` and `key-delegation/v1/vectors.json`, named so in its manifest. The notices list keeps every entry, matched by id, as the vectors stay (rule 1)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| The signed start `player-start/v1`: its vectors and receipt vectors                    | `signing`                                             | in `contracts` since RFC-008's `signing` slice (#320): the `PlayerStart` vectors (`player-start/v1 vectors`, `src/vectors/player-start/v1/vectors.json`) and the engine's `StartIssued` and `StartReceived` receipt vectors (`player-start/v1 receipt vectors`, `src/vectors/player-start/v1/start-receipts.json`), unchanged, on the test-only entry (`playerStartVectors.v1`, by file name: `vectors` and `start-receipts`), which `signing` replays ([The cryptography](./the-cryptography.md)). The backend serves them under its published contracts location as `player-start/v1/vectors.json` and `player-start/v1/start-receipts.json`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | The environment configuration schema                                                   | the Wrapper                                           | owned by the kit (in `shell`), not copied and not in `contracts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 Rules:
@@ -60,8 +61,9 @@ Rules:
    `verify/v1/steps-loss` (the recorded verify bodies),
    `entropy/v1/solana/produced-slot`, `entropy/v1/solana/skipped-slot`,
    `entropy/v1/solana/skipped-slots-long-term-storage`, and
-   `entropy/v1/solana/skipped-slot-ledger-gap`, and `key-delegation/v1 notices`
-   and `key-delegation/v1 vectors`, the manifest's names): a path inside a
+   `entropy/v1/solana/skipped-slot-ledger-gap`, `key-delegation/v1 notices` and
+   `key-delegation/v1 vectors`, and `player-start/v1 vectors` and
+   `player-start/v1 receipt vectors`, the manifest's names): a path inside a
    private repository is unpublished backend layout and is never recorded, and a
    test fails on a name that is not one of these. The local checkouts and the
    paths in them are given in a file named by `--sources`, kept outside this
@@ -714,12 +716,11 @@ Rules:
    - **the kernel sets:** their files are byte for byte unchanged; the sync read
      them at the commits the lock names, since their path at the source moved.
 
-   The backend also publishes the signed start's own vectors
-   (`player-start/v1/vectors.json` and `player-start/v1/start-receipts.json`)
-   and the kernel set `kernel/public/v1/book-seed`. No group vendors them yet;
-   they need new groups, with the `signing` and verify-page work that replays
-   them, and the `contracts-drift` job reports them as files not vendored until
-   then.
+   The backend also publishes the kernel set `kernel/public/v1/book-seed`. No
+   group vendors it yet; it needs a new group, with the verify-page work that
+   replays it, and the `contracts-drift` job reports it as a file not vendored
+   until then. The signed start's own vectors (`player-start/v1/vectors.json`
+   and `player-start/v1/start-receipts.json`) are vendored by the record below.
 
    **The Play API document's `submitStart`** (RFC-008, #320; the Play API
    document read at the backend's `main` on 2026-12-02; every other group read
@@ -755,6 +756,32 @@ Rules:
    Solana vectors, as above), the kernel sets (unchanged at the source), and the
    signed start's own vectors and `kernel/public/v1/book-seed` (no group yet).
 
+   **The signed start's own vectors** (RFC-008's `signing` slice, #320; the two
+   new groups read at the backend's `main` on 2026-12-02, every other group at
+   the commit the lock already named, so no locked file moved). Two new groups
+   of the sync, append-only like every vector: `player-start/v1 vectors`
+   (`src/vectors/player-start/v1/vectors.json`) and
+   `player-start/v1 receipt vectors`
+   (`src/vectors/player-start/v1/start-receipts.json`), in
+   `tools/contracts-groups.ts`; the lock records both at the synced version. The
+   first is one signed `PlayerStart` under a draw registry domain (local chain
+   31337), with its `encodeType`, type hash, domain separator, struct hash,
+   `startHash` (the start's EIP-712 digest), signature, and signer, a stake and
+   a slot beyond 2^53, and the round secret, seed, and result hash that a
+   verifier recomputes from it; the second is the engine's `StartIssued` and
+   `StartReceived` for that round and start, each with its message, digest, and
+   signature, and the runtime signer. `signing` replays both
+   ([The cryptography](./the-cryptography.md)); the seed and the result hash are
+   the verify page's, which uses none of them yet. The generator gained
+   `playerStartVectors` for the catalog, and the sources file of rule 1 needs
+   one entry per new group (`player-start-vectors` and
+   `player-start-receipt-vectors`). No locked vector changed, so no
+   `--allow-vector-change` was needed.
+
+   Still held back at their commits: the Snapshot `signature/` vectors (the two
+   Solana vectors, as above), the kernel sets (unchanged at the source), and
+   `kernel/public/v1/book-seed` (no group yet; the verify page's slice).
+
 5. **Review before publish.** Every file copied into this public repository is
    reviewed as
    [Never in the public repository](../client-kit.md#never-in-the-public-repository)
@@ -771,6 +798,15 @@ Rules:
    never funded, and the copies stay byte for byte (vectors are append-only), so
    it is never removed or reworded here; any other key in a copied file is
    refused in review.
+
+   Decided (TPO, 2026-12-02): the `player-start/v1` vectors name only their
+   signers' addresses, those of the secp256k1 secret keys 1 (the start's action
+   key) and 2 (the runtime signer of the receipts), the smallest scalars. They
+   are public by construction, test-only and never funded, and they live in
+   `packages/signing/src/fixtures/keys.ts` alone, so the tests can re-sign each
+   vector and reproduce its signature byte for byte; a test proves each derives
+   the address its vector gives. The AGENTS.md exception covers them as public
+   development keys the vectors were signed with.
 
    The fairness kernel's vectors (kernelVersion 1) hold test inputs and expected
    values only: hex block values, round secrets, and seeds made for the vectors
@@ -809,6 +845,15 @@ Rules:
    mnemonic's account 1; its key is not in the file, and none is needed to
    recover). They name no host, person, or path; the review checks that the next
    sync's do not either.
+
+   The signed start's vectors hold made-up round, session, and seed values, the
+   ASCII currency `USD`, a Solana cluster's public genesis hash, a slot and a
+   blockhash made for the vectors, a round secret made for the vectors, hashes,
+   signatures, the local chain id 31337 and the made-up verifying contract
+   `0x1111…1111`, and the addresses of their two signers, those of the secp256k1
+   secret keys 1 and 2 (the smallest scalars, public by construction; no key is
+   in the files, and `signing`'s fixtures hold the two for its re-signing test).
+   They name no host, person, or path.
 
    Accepted (human review, 2026-10-16): the signing vectors' `_comment` fields
    name the contracts repository's test tooling. These are names, not contents;

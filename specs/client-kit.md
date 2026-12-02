@@ -57,6 +57,10 @@ The kit is a repository of packages and apps. These are its ownership lines.
   - the key-delegation contract `key-delegation/v1`: its notices and their
     vectors ([RFC-006](../rfcs/archived/RFC-006-wallet-delegated-action-key.md),
     accepted; vendored since slice S2 of #220);
+  - the signed start's vectors `player-start/v1` (its `PlayerStart` vectors and
+    the engine's receipt vectors;
+    [RFC-008](../rfcs/active/RFC-008-signed-start-for-book-rounds.md); vendored
+    since its `signing` slice);
   - every rule of what the backend accepts, and its error codes;
   - the preview stack the end-to-end tests run against, and the deploy of a
     released Wrapper to the SuperEngine origin.
@@ -778,12 +782,12 @@ request, workflow log, agent output, or release note:
   document, the Snapshot schema bundle, the signed-action specification, the
   signing vectors, the public vector bundle of the SuperEngine fairness kernel,
   kernelVersion 1 (its sets `kernel/public/v1/*`), the Solana entropy reads
-  `entropy/v1/solana`, and the key-delegation contract `key-delegation/v1`, its
-  notices and their vectors) are shared, and only as copies; no operator,
-  wallet, or admin API document, no internal module names or designs. That
-  "wallet" names a backend API document; `key-delegation/v1` is not one: it is
-  the player-facing contract a player's own browser wallet signs (RFC-006), and
-  it may be copied;
+  `entropy/v1/solana`, the key-delegation contract `key-delegation/v1`, its
+  notices and their vectors, and the signed start's vectors `player-start/v1`)
+  are shared, and only as copies; no operator, wallet, or admin API document, no
+  internal module names or designs. That "wallet" names a backend API document;
+  `key-delegation/v1` is not one: it is the player-facing contract a player's
+  own browser wallet signs (RFC-006), and it may be copied;
 - anything about an operator's credentials or contracts, or a player's data;
 - unreleased security findings (they go through `SECURITY.md`).
 
@@ -875,7 +879,8 @@ workflow's logs are public and hold no secret.
 - Backend-owned contracts, by name and version: the Play API `/play/v1`; the
   Snapshot schema `se.snapshot/1` and its bundle; the signed-action spec; the
   signing vectors; the Solana entropy reads `entropy/v1/solana`; the
-  key-delegation contract `key-delegation/v1`, its notices and their vectors.
+  key-delegation contract `key-delegation/v1`, its notices and their vectors;
+  the signed start's vectors `player-start/v1`.
 - [signing-page.md](./signing-page.md) (the wallet signing page),
   [RFC-006](../rfcs/archived/RFC-006-wallet-delegated-action-key.md),
   [ADR-012](../decisions/ADR-012-the-signing-page-on-its-own-origin.md).

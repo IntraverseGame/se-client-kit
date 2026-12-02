@@ -200,6 +200,8 @@ import vector193 from "./verify/v1/steps-cash-out.json" with { type: "json" };
 import vector194 from "./verify/v1/steps-expired.json" with { type: "json" };
 import vector195 from "./verify/v1/steps-full-depth-win.json" with { type: "json" };
 import vector196 from "./verify/v1/steps-loss.json" with { type: "json" };
+import vector197 from "./player-start/v1/start-receipts.json" with { type: "json" };
+import vector198 from "./player-start/v1/vectors.json" with { type: "json" };
 import signing from "./signing.json" with { type: "json" };
 import keyDelegationV1 from "./key-delegation/v1/vectors.json" with { type: "json" };
 
@@ -232,6 +234,14 @@ export type EntropyVectors = {
 
 export type VerifyBodies = {
   /** The recorded verify API bodies `verify/v1/<case>`, by file name. */
+  readonly v1: VectorSet;
+};
+
+export type PlayerStartVectors = {
+  /**
+   * The signed start `player-start/v1`, by file name: `vectors` (the
+   * `PlayerStart` vectors) and `start-receipts` (the receipt vectors).
+   */
   readonly v1: VectorSet;
 };
 
@@ -464,6 +474,13 @@ export const verifyBodies: VerifyBodies = {
     "steps-expired": vector194,
     "steps-full-depth-win": vector195,
     "steps-loss": vector196,
+  },
+};
+
+export const playerStartVectors: PlayerStartVectors = {
+  v1: {
+    "start-receipts": vector197,
+    "vectors": vector198,
   },
 };
 

@@ -135,6 +135,20 @@
       "sha256": "16cc1818f9714c4cd4fd8b97dbedb39e59f900fa786ac0d73caf54cfd98a6e32"
     },
     {
+      "path": "src/vectors/player-start/v1/start-receipts.json",
+      "source": "backend",
+      "sourceName": "player-start/v1 receipt vectors",
+      "sourceCommit": "e80b7ebb217be4d8e4a8352612e77c896e99af90",
+      "sha256": "a2c316ff9a9dc59eef5335018f8ee53f6b4ac82b8a87ef78a3d83d5a54fdda8d"
+    },
+    {
+      "path": "src/vectors/player-start/v1/vectors.json",
+      "source": "backend",
+      "sourceName": "player-start/v1 vectors",
+      "sourceCommit": "e80b7ebb217be4d8e4a8352612e77c896e99af90",
+      "sha256": "4f7daa5a5e46dcca14ed63cce697fd53cb7d76bff43d76b22188def1ff2c213a"
+    },
+    {
       "path": "src/vectors/signing.json",
       "source": "se-contracts",
       "sourceName": "test/vectors/signing.json",
