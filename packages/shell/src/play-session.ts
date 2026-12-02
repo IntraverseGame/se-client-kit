@@ -29,13 +29,13 @@ import {
   sealSecret,
 } from "./redaction.ts";
 import type { RoundFlowOptions } from "./round-flow.ts";
+import type { SessionOpening } from "./session-opening.ts";
 import type {
   PlaySessionOptions,
   SessionOverOptions,
 } from "./session-options.ts";
 import { createPlaySession } from "./session-play.ts";
 import { sessionSignedStart, sessionTipCheck } from "./session-tip.ts";
-import type { SessionOpening } from "./session-types.ts";
 import { openKeyedSession } from "./signing-session.ts";
 import { createTokenKeeper } from "./token-keeper.ts";
 
@@ -94,6 +94,8 @@ export const openSessionOver = async (
   // does the path of the game's page on D: none is D's root.
   const { sessionId, playToken, tokenExpiresAt, gameOrigin } = redeemed.body;
   const gamePath = redeemed.body.gamePath ?? ROOT_GAME_PATH;
+  // The earlier round the answer named, if it named a valid one (W-40a).
+  const { previousRound } = redeemed.body;
 
   const { registryDomain } = options.config;
   // The key is drawn here, once the lock is held (W-9).
@@ -168,6 +170,7 @@ export const openSessionOver = async (
     randomUuid: options.randomUuid,
     gameOrigin,
     gamePath,
+    ...(previousRound === undefined ? {} : { previousRound }),
     gameOrigins: options.gameOrigins,
     ownOrigin: options.ownOrigin,
     // The accepted configuration's, never the UI's (W-37's loopback exemption).

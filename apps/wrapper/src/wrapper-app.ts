@@ -259,6 +259,9 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
     accept: (read: SnapshotRead, cause: ChangeCause): void => {
       take(read, cause);
     },
+    earlierRound: (round): void => {
+      apply({ ...state, earlierRound: round }, "poll");
+    },
     block: (blocking: BlockingState, cause: ChangeCause = "poll"): void => {
       apply(block(state, blocking), cause);
     },

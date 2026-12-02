@@ -83,10 +83,7 @@ export const createPlaySession = (
     roundOpen: holdsOpenRound,
   });
 
-  /**
-   * Runs one start or cash-out at a time: while one is in flight, another is
-   * refused `busy` and nothing is signed or sent.
-   */
+  /** One start or cash-out at a time: another is refused `busy`, unsent. */
   const oneAtATime = async (
     action: () => Promise<SessionRead>,
   ): Promise<SessionRead> => {
@@ -274,6 +271,7 @@ export const createPlaySession = (
     onAutoplay: autoplay.onState,
     round: reads.round,
     gameOrigin: (): string => parts.gameOrigin,
+    previousRound: () => parts.previousRound,
     mountGame: mounting.mountGame,
     onChange: (
       listener: (outcome: SessionRead, source: ChangeSource) => void,

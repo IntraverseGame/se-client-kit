@@ -96,6 +96,73 @@ describe("the game origin D comes from the redeem answer (W-37)", () => {
   });
 });
 
+const EARLIER = {
+  roundId: "01927c5e-3a4b-7c8d-9e0f-1a2b3c4d5e6f",
+  status: "won",
+  payout: {
+    value: "194",
+    decimals: 2,
+    unit: "EUR",
+    normalized: 1.94,
+    formatted: "€1.94",
+  },
+} as const;
+
+/** The fixture's redeem answer with `member` as its `previousRound`. */
+const withPreviousRound =
+  (member: unknown): Responder =>
+  async request => {
+    const answer = await redeemed(() => NOW)(request);
+    return {
+      ...answer,
+      body: {
+        ...(answer.body as Record<string, unknown>),
+        previousRound: member,
+      },
+    };
+  };
+
+describe("the earlier round of the redeem answer (W-40a, T-56a)", () => {
+  const named = {
+    ...EARLIER,
+    verifyPath: `/verify/v1/rounds/${EARLIER.roundId}`,
+  };
+
+  it("gives the round the answer named as previousRound(), frozen and unchanged", async () => {
+    const session = sessionOf(
+      await open({
+        redeem: withPreviousRound({ ...named, endedAt: "later" }),
+      }),
+    );
+    const first = session.previousRound();
+    expect(first).toEqual(EARLIER);
+    expect(Object.isFrozen(first)).toBe(true);
+    expect(session.previousRound()).toBe(first);
+    session.end();
+    expect(session.previousRound()).toBe(first);
+  });
+
+  it("gives none when the answer names none", async () => {
+    expect(sessionOf(await open()).previousRound()).toBeUndefined();
+  });
+
+  it.each([
+    ["a status of idle", { ...named, status: "idle", payout: undefined }],
+    [
+      "a verify path of another round",
+      { ...named, verifyPath: "/verify/v1/rounds/x" },
+    ],
+    ["a non-object member", "round"],
+  ])(
+    "opens the session with none for a member with %s",
+    async (_what, member) => {
+      const opened = await open({ redeem: withPreviousRound(member) });
+      expect(opened.opening.kind).toBe("open");
+      expect(sessionOf(opened).previousRound()).toBeUndefined();
+    },
+  );
+});
+
 describe("the signer lock (W-14)", () => {
   it("a second tab of the session opens nothing: no read, no refresh", async () => {
     const locks = createFakeLockManager();

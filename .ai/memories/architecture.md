@@ -202,12 +202,17 @@ structure below.
   2026-12-01, an optional `previousRound` on the redeem answer only (the
   player's latest earlier round of the game, while open and 24 hours after it
   closes; status as of launch; `verifyPath` checked, not followed), in the
-  vendored Play API document since the `submitStart` sync (not built yet): the
-  kit's view, wording, and the reader that drops a malformed member without
-  failing the redeem are specified and decided (OQ-12 to OQ-18, TPO
-  2026-12-01; the verify link is the verify page's, T-56a to T-56c), and the
-  reader, the view and the e2e rows are still to be built; `localStorage` was
-  rejected, and OQ-1, W-11, and W-12 stand. A
+  vendored Play API document since the `submitStart` sync: the kit's view,
+  wording, and the reader that drops a malformed member without failing the
+  redeem are specified and decided (OQ-12 to OQ-18, TPO 2026-12-01; the verify
+  link is the verify page's, T-56a to T-56c) and built against the fake:
+  `previous-round.ts` in `play-client` (its type still hand-written, not yet the
+  generated one), `PlaySession.previousRound()` in the shell (its type an inline
+  structural copy of play-client's, as `session-types.ts` is at the dependency
+  limit), `earlier-round-view.ts` and `bar-parts.ts` in the Wrapper, and the e2e
+  fake's `redeemNaming` writes the member from a hand-written type; replace all
+  three with the generated type; `localStorage` was rejected, and OQ-1, W-11,
+  and W-12 stand. A
   response can arrive carrying a lower `version` than the one last shown (a
   stale or overlapping one; the preview run on a real stack saw the counter
   never go down among responses that did not overlap); the Wrapper drops it

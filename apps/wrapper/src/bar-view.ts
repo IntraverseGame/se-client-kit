@@ -14,25 +14,19 @@
 // has it, Space starts a round (Q5), never a cash-out.
 
 import { createBarChrome } from "./bar-chrome.ts";
+import { barParts } from "./bar-parts.ts";
 import { markOverflow, spaceStarts } from "./bar-slots.ts";
 import { edgeOf, waitingDetail } from "./bar-state.ts";
 import { createBetModel } from "./bet-stepper.ts";
 import {
   ALERT_HEADING_ID,
-  type BarParts,
   type Builder,
   field,
   type Sections,
   STATUS_HEADING_ID,
 } from "./dom.ts";
 import type { Localized } from "./messages.ts";
-import { roundView } from "./round-view.ts";
-import {
-  type AlertContent,
-  alertContent,
-  alertView,
-  blockingView,
-} from "./state-views.ts";
+import { type AlertContent, alertContent, alertView } from "./state-views.ts";
 import type { ViewOptions } from "./view-options.ts";
 import { isFinal, type WrapperState } from "./wrapper-state.ts";
 
@@ -104,42 +98,6 @@ export const createBarView = (
   spaceStarts(element);
   let barKey = "";
   let controlsShown = "";
-
-  /** The slots of `input`'s state. */
-  const parts = (
-    input: BarInput,
-    showsRound: boolean,
-    cancelEnded: boolean,
-    detail: string | undefined,
-  ): BarParts => {
-    const { state, options, localized } = input;
-    const m = localized.messages;
-    const { snapshot } = state;
-    const shown =
-      showsRound && snapshot !== undefined
-        ? roundView(
-            el,
-            doc,
-            localized,
-            snapshot,
-            options.intents,
-            { model, options },
-            state.check,
-            cancelEnded,
-            detail,
-          )
-        : blockingView(el, doc, m, state, options, announce);
-    // The ended round's id, its copy control, and the verify link (W-39,
-    // W-40) are the round receipt's (bar-chrome.ts); a state on the cover
-    // gives its own round line.
-    return {
-      ...shown,
-      status:
-        !showsRound && detail !== undefined && shown.status.length > 0
-          ? [...shown.status, el("p", { class: "se-detail" }, [detail])]
-          : shown.status,
-    };
-  };
 
   /** The alert line: its role first, then its content (W-57). */
   const showAlert = (input: BarInput, error: AlertContent | undefined) => {
@@ -224,6 +182,7 @@ export const createBarView = (
       cancelEnded,
       detail ?? null,
       isFinal(state) ? null : (state.endedRound ?? null),
+      state.earlierRound ?? null,
     ]);
     // A call in flight or a run of autoplay changes the stepper and the start
     // control only (busy), never the status line, whose heading keeps the
@@ -245,7 +204,13 @@ export const createBarView = (
     if (changed || controlsKey !== controlsShown) {
       barKey = key;
       controlsShown = controlsKey;
-      const shown = parts(input, showsRound, cancelEnded, detail);
+      const shown = barParts(
+        { el, doc, model, announce },
+        input,
+        showsRound,
+        cancelEnded,
+        detail,
+      );
       section(status, key, () => shown.status);
       section(betSlot, controlsKey, () => shown.bet);
       section(controls, controlsKey, () => shown.controls);

@@ -92,7 +92,7 @@ export const resultWords = (
  * from throwing, as `bet-options.ts` does).
  */
 export const shownPayout = (
-  snapshot: SnapshotInput,
+  snapshot: Pick<SnapshotInput, "payout" | "status">,
 ): ShownAmount | undefined => {
   const { payout, status } = snapshot;
   if (payout === undefined) return undefined;

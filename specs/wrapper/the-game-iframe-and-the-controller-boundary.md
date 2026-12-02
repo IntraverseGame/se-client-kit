@@ -457,25 +457,24 @@ Part of the [Wrapper spec](../wrapper.md), section
   already the one alert (W-46); it starts no timer, writes no storage (W-11,
   W-12), and makes no call.
 
-  **Decided, not built (the backend's accepted design, 2026-12-01; in the
-  vendored Play API document since the sync of `submitStart`; the kit builds
-  against it):** the launch-code redeem answer, and only it (never the
-  Snapshot), may carry an optional `previousRound`, advice about the player's
-  latest round in this game from _another_ session. It is a closed object:
-  `roundId`, `status` (a Snapshot round status, never `idle`), and `verifyPath`
-  (a path on the Play API's origin, `/verify/v1/rounds/{roundId}`) are required;
-  `closeReason` (only `expired`) and `payout` (an `Amount` in that earlier
-  round's own currency, on `won` and `lost` only) are optional. It names the
-  latest such round in creation order, while it is `starting`, `active`, or
-  `resolving` at any age and for 24 hours after it closed (`won`, `lost`,
-  `canceled`). It is absent when there is nothing to show, for a demo session,
-  and when the backend could not read it: the redeem never fails because of it.
-  A voided or rejected round is not shown (the Snapshot shows it `idle`), and no
-  older round is put in its place. Its `status` is as of the launch and is not
-  refreshed in that session; `verifyPath` is live (the kit does not follow it).
-  It carries no time field. The Wrapper shows what the member says and nothing
-  it does not say: no age, no verdict beyond W-31's words, no claim about the
-  bet.
+  **Built against the fake (the backend's accepted design, 2026-12-01; in the
+  vendored Play API document since the sync of `submitStart`):** the launch-code
+  redeem answer, and only it (never the Snapshot), may carry an optional
+  `previousRound`, advice about the player's latest round in this game from
+  _another_ session. It is a closed object: `roundId`, `status` (a Snapshot
+  round status, never `idle`), and `verifyPath` (a path on the Play API's
+  origin, `/verify/v1/rounds/{roundId}`) are required; `closeReason` (only
+  `expired`) and `payout` (an `Amount` in that earlier round's own currency, on
+  `won` and `lost` only) are optional. It names the latest such round in
+  creation order, while it is `starting`, `active`, or `resolving` at any age
+  and for 24 hours after it closed (`won`, `lost`, `canceled`). It is absent
+  when there is nothing to show, for a demo session, and when the backend could
+  not read it: the redeem never fails because of it. A voided or rejected round
+  is not shown (the Snapshot shows it `idle`), and no older round is put in its
+  place. Its `status` is as of the launch and is not refreshed in that session;
+  `verifyPath` is live (the kit does not follow it). It carries no time field.
+  The Wrapper shows what the member says and nothing it does not say: no age, no
+  verdict beyond W-31's words, no claim about the bet.
   - **Where the Wrapper reads it.** The play-client's redeem reader
     ([the request layer](../client-kit/the-play-client-request-layer.md)) reads
     the named fields only and gives the shell a `previousRound` or none; the
@@ -523,9 +522,10 @@ Part of the [Wrapper spec](../wrapper.md), section
     no `role="alert"` (the cover keeps the one alert, W-46) and no live region,
     because it is there at launch, not a change the player is waiting on; it
     takes no focus and moves none; its link and copy control are in the tab
-    order after the status line. (OQ-14) The note sits in reading order directly
-    before the bet stepper, so it is read before the controls. Its icon, if any,
-    has a text alternative (W-47).
+    order after the status line. (OQ-14) The note sits in the status area, in
+    reading order after the status line, so its link and copy control tab after
+    the bet stepper; its placement is revisited in the controller's redesign.
+    Its icon, if any, has a text alternative (W-47).
   - **Nothing is persisted.** The Wrapper keeps nothing for this: the member
     lives in memory in the session and is gone with the page; `localStorage` for
     the last round id was considered and rejected (OQ-9), and OQ-1, W-11, and
@@ -539,11 +539,12 @@ Part of the [Wrapper spec](../wrapper.md), section
     shows the view in place of any interim wording; one that names none shows
     nothing.
 
-  **Not built yet:** the vendored Play API document carries the member since the
-  sync of `submitStart`
-  ([How the kit gets its contracts](../client-kit/how-the-kit-gets-its-contracts.md));
-  `play-client`'s redeem reader still drops it, as any member it does not name.
-  The reader, the view, and their tests are still to be built to this
-  paragraph's design; the drift and conformance checks cover the member through
+  **Blocked on the backend:** the vendored Play API document carries the member
+  since the sync of `submitStart`
+  ([How the kit gets its contracts](../client-kit/how-the-kit-gets-its-contracts.md)),
+  but the kit cannot run it against a real backend until the backend's
+  implementation ships. The reader, the view, and their tests are built against
+  the in-repo fake, from hand-written types of the member that the generated one
+  is still to replace; the drift and conformance checks cover the member through
   the document.
-  <!-- TODO(play-api, #247): the document now carries `previousRound`; build the reader (T-56a), the view (T-56b), and the e2e rows (T-56c) to this paragraph's design and OQ-12 to OQ-18. -->
+  <!-- TODO(play-api, #247): blocked on the backend's implementation. The document now carries `previousRound`: replace the hand-written `PreviousRound` type in `play-client`, the inline structural copy of it in `PlaySession.previousRound` (`packages/shell/src/session-types.ts`, which cannot import it without passing the dependency limit), and the e2e fake's hand-written member (`redeemNaming`) with the generated type; the preview e2e project proves it against a real stack. -->

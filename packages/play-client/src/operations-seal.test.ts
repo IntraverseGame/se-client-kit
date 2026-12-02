@@ -19,6 +19,7 @@ import {
 import { FIXTURE_TOKEN, START_MS } from "./fixtures/session.ts";
 import {
   type PlayResult,
+  type RedeemedSession,
   redeemLaunchCode,
   refreshPlayToken,
   type Sealed,
@@ -40,9 +41,7 @@ type StringKeys<T> = {
   [K in keyof T]-?: T[K] extends string ? K : never;
 }[keyof T];
 
-const redeem = (): Promise<
-  PlayResult<Sealed<RedeemLaunchCodeResponse, TestSealed>>
-> => {
+const redeem = (): Promise<PlayResult<RedeemedSession<TestSealed>>> => {
   h.server.answer("redeemLaunchCode", { kind: "success", body: redeemAnswer });
   return redeemLaunchCode(
     h.transport,

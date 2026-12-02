@@ -271,12 +271,14 @@ else showGenericError(); // rejected: not rendered
     with a `SessionOpening`: `open` with a `PlaySession`, or `no-launch-code`,
     `redeem-failed`, `other-tab`, `unsupported`, or `key-generation` (the action
     key, drawn at the open, could not be drawn). A `PlaySession` is what a UI
-    plays through: `read`, `checkAgain`, `start`, `grants` (the usable free-bet
-    grants as `FreeBetGrant[]`, validated, page after page by `nextPageToken`,
-    at most 10 pages of 100; none when the first page fails or the session
-    ended; a later page that fails while the session stands keeps the pages
-    already read; a failure that is not the Play API's rejects, and the Wrapper
-    treats a rejection as none), `cashOut`, `round`, `gameOrigin`, `mountGame`,
+    plays through: `read`, `checkAgain`, `start`, `previousRound` (the earlier
+    round the redeem answer named, as play-client read it, or none; fixed at the
+    open, never refreshed), `grants` (the usable free-bet grants as
+    `FreeBetGrant[]`, validated, page after page by `nextPageToken`, at most 10
+    pages of 100; none when the first page fails or the session ended; a later
+    page that fails while the session stands keeps the pages already read; a
+    failure that is not the Play API's rejects, and the Wrapper treats a
+    rejection as none), `cashOut`, `round`, `gameOrigin`, `mountGame`,
     `autoplay`, `stopAutoplay`, `autoplayState`, `onAutoplay`, the wallet
     delegation's `delegation`, `delegationOffer`, `beginDelegation`,
     `receiveDelegation`, `dropDelegation`, and `onDelegation`, `onChange`,

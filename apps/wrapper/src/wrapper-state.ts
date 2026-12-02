@@ -4,6 +4,7 @@
 
 import {
   type CancelState,
+  type EarlierRound,
   type ProblemInput,
   type RoundCheck,
   roundEnded,
@@ -16,6 +17,7 @@ import {
   endRound,
   gameCopied,
   leaveEndedRound,
+  withoutEarlierRound,
 } from "./state-transitions.ts";
 
 /**
@@ -73,6 +75,8 @@ export type WrapperState = {
   /** The latest `playback` copy failed closed (W-38, W-55; stage-plan.ts). */
   readonly gameCopyFailed?: true;
   readonly endedRound?: EndedRound;
+  /** An earlier page's round, shown at `idle` until a round of this one is. */
+  readonly earlierRound?: EarlierRound;
   /** The typed error of the last call, shown beside the round (W-42). */
   readonly problem?: ProblemInput;
   /** A request got no response (W-43); cleared by the next response. */
@@ -214,6 +218,8 @@ export const acceptSnapshot = (
   if (state.snapshot?.status !== snapshot.status) {
     next = { ...next, slow: false };
   }
+  // The player's own round shows: the earlier page's goes, for good (W-40a).
+  if (snapshot.status !== "idle") next = withoutEarlierRound(next);
   if (roundEnded(snapshot, check?.cancel)) {
     next = endRound(next, snapshot, check);
   }

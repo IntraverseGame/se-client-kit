@@ -36,6 +36,33 @@ export type RedeemSession = {
   readonly sessionExpiresAt: string;
 };
 
+/**
+ * The redeem answer's optional `previousRound` (W-40a, #247), as the backend's
+ * accepted design gives it. It is NOT in the vendored Play API document yet, so
+ * it is the one member the fake writes from outside the contract, and only when
+ * a test asks (`redeemNaming`); it goes when the document is re-vendored with
+ * the member and this type is the generated one.
+ */
+export type PreviousRoundAnswer = {
+  readonly roundId: string;
+  readonly status:
+    | "starting"
+    | "active"
+    | "resolving"
+    | "won"
+    | "lost"
+    | "canceled";
+  readonly closeReason?: "expired";
+  readonly payout?: {
+    readonly value: string;
+    readonly decimals: number;
+    readonly unit: string;
+    readonly normalized: number;
+    readonly formatted: string;
+  };
+  readonly verifyPath: string;
+};
+
 export type FakePlayApiOptions = {
   /** The Play API base, ending with `/play/v1`, as the configuration gives it. */
   readonly playApiBaseUrl: string;
@@ -92,6 +119,12 @@ export type FakePlayApi = {
    * T-50 opens the key-delegation vector's session.
    */
   readonly redeemAs: (session: RedeemSession) => void;
+  /**
+   * The next redeems also answer `previousRound` (W-40a, T-56), until called
+   * with `undefined`: the one member the fake writes outside the vendored
+   * document (`PreviousRoundAnswer`).
+   */
+  readonly redeemNaming: (round: PreviousRoundAnswer | undefined) => void;
   readonly restore: () => void;
   /**
    * Moves the server's time on by `ms` (0 or more), as the server's clock moves

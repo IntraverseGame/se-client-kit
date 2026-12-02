@@ -134,9 +134,9 @@ export type {
   GameMount,
   GameMountOptions,
   PlaySession,
-  SessionOpening,
   SessionRead,
 } from "./session-types.ts";
+export type { SessionOpening } from "./session-opening.ts";
 export type {
   RoundFailure,
   RoundState,

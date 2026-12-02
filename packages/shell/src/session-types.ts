@@ -25,23 +25,6 @@ import type { Bet } from "./round-start.ts";
 import type { RoundState } from "./session-round.ts";
 import type { FreeBetGrant, SnapshotRead } from "./snapshot-read.ts";
 
-/** Why no session opened, or the session that did. */
-export type SessionOpening =
-  /** The fragment held no launch code (W-1a): nothing was sent. */
-  | { readonly kind: "no-launch-code" }
-  /** The redeem was refused or got no answer; it is never repeated (W-2). */
-  | { readonly kind: "redeem-failed" }
-  /** Another tab holds the session's signer lock (W-14). */
-  | { readonly kind: "other-tab" }
-  /** The browser has no usable Web Locks API: nothing is signed (W-14). */
-  | { readonly kind: "unsupported" }
-  /**
-   * The action key, drawn at the open (W-9), could not be drawn: the lock is
-   * released, the token forgotten, and nothing is read or signed.
-   */
-  | { readonly kind: "key-generation" }
-  | { readonly kind: "open"; readonly session: PlaySession };
-
 /** A use case's answer, as the UI renders it. */
 export type SessionRead =
   | SnapshotRead
@@ -196,6 +179,34 @@ export type PlaySession = {
    * checks it.
    */
   readonly gameOrigin: () => string;
+  /**
+   * The player's latest round in the game from an earlier session, as the
+   * redeem answer named it, or `undefined` when it named none or a member
+   * play-client dropped (W-40a, #247): its id, its status as of the launch,
+   * `closeReason` (`expired`) and `payout` (on `won` and `lost`, in that
+   * round's own currency) when present. Frozen, fixed at the open, never
+   * refreshed: a pure read, nothing stored, logged, or sent. A session that
+   * ended still gives it.
+   */
+  readonly previousRound: () =>
+    | {
+        readonly roundId: string;
+        readonly status:
+          | "starting"
+          | "active"
+          | "resolving"
+          | "won"
+          | "lost"
+          | "canceled";
+        readonly closeReason?: "expired";
+        readonly payout?: {
+          readonly value: string;
+          readonly decimals: number;
+          readonly unit: string;
+          readonly formatted: string;
+        };
+      }
+    | undefined;
   /**
    * Mounts the game's controller bridge for D, with the session's pick use
    * case, allow-list, and own origin (W-37).

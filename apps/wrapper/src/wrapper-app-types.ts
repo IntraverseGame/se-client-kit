@@ -3,7 +3,7 @@
 
 import type { Connectivity } from "./connectivity.ts";
 import type { EnvironmentConfig } from "./environment-config.ts";
-import type { SnapshotRead } from "./round-input.ts";
+import type { EarlierRound, SnapshotRead } from "./round-input.ts";
 import type { PollConfig } from "./snapshot-poller.ts";
 import type { Timers } from "./timers.ts";
 import type {
@@ -53,6 +53,11 @@ export type WrapperApp = {
   }) => void;
   /** A read the Wrapper did not poll for, such as the answer to an action. */
   readonly accept: (read: SnapshotRead, cause: ChangeCause) => void;
+  /**
+   * The earlier round the redeem answer named (W-40a), shown at `idle` until a
+   * round of this page shows. It is kept in memory only.
+   */
+  readonly earlierRound: (round: EarlierRound) => void;
   /** Shows a blocking state (W-44). */
   readonly block: (state: BlockingState, cause?: ChangeCause) => void;
   /** The game's `hello` did not declare what the Wrapper sends (W-38). */

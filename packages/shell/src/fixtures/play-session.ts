@@ -12,7 +12,7 @@ import {
 import { takeLaunchCode } from "../launch-code.ts";
 import { openSessionOver } from "../play-session.ts";
 import type { SessionParts } from "../session-options.ts";
-import type { PlaySession, SessionOpening } from "../session-types.ts";
+import type { PlaySession } from "../session-types.ts";
 import { createFakeLockManager } from "./fake-locks.ts";
 import { createFakePlay, type FakePlay, type Responder } from "./fake-play.ts";
 import { recordingRandom, seededUuids } from "./seeded.ts";
@@ -53,7 +53,7 @@ export const redeemed =
   });
 
 export type Opened = {
-  readonly opening: SessionOpening;
+  readonly opening: Awaited<ReturnType<typeof openSessionOver>>;
   readonly play: FakePlay;
   readonly events: readonly string[];
   readonly clock: ReturnType<typeof createWallClock>;
