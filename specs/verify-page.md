@@ -1403,13 +1403,28 @@ them yet, and a signed-start book round is checked as any book round (V-19).
   1. checks that the signed `round` is the round asked for, and the signed
      `currency` and `stake` equal the body's `bet.currency` and `bet.amount`
      (the reserved stake of a book round); checks the signature against
-     `book.actionKey` under the configured `drawRegistryDomain` (W-75), with
-     W-21's canonical-signature rules; and verifies the key delegation when the
-     body carries one (V-22), its action key and its session binding included.
-     The session binding uses session context the page holds independently, when
-     it has some; without it, or a verified delegation, the page reports the
-     session binding as not verified: the public record has no separate session
-     field for every book round;
+     `book.actionKey` under the configured (current) `drawRegistryDomain`
+     (W-75), with W-21's canonical-signature rules. Two limits are stated, not
+     hidden:
+     - **The key's binding.** `book.actionKey` comes from the verify response
+       alone. A book round carries no key delegation (V-10, V-22), and the
+       `PlayerStart` fields do not include the action key, so no value the page
+       holds independently binds the key to the player. The check shows that the
+       key the response names signed the start, not that the key is the
+       player's. <!-- TODO(RFC-008, human): decide whether a book round's action key must be bound to a value authenticated independently of the verify response, and its source; until decided the assurance is the limited one stated here. -->
+     - **Earlier draw domains.** The page uses the configured (current)
+       `drawRegistryDomain` only. Check 3 selects an earlier pair from the
+       round's `domain` and `signer` alone, so it cannot tell apart earlier
+       entries that differ only in `drawRegistryDomain`, and V-24 does not use
+       an earlier entry's draw domain: a round signed under an earlier draw
+       domain fails this check against the current
+       one. <!-- TODO(RFC-008, human): select the draw domain of an earlier pair (deciding how entries that share a registry domain and signer are told apart) before the draw domain is first rotated. -->
+
+     A book round has no key delegation, so V-24 has no delegation check and the
+     page always reports the session binding as not verified: the public record
+     has no session field for a book round and the page holds none
+     independently;
+
   2. checks that the revealed `s` hashes to the round's commitment (V-19's
      check 5) and that the signed `secretHash` equals that commitment;
   3. checks the signed `cluster` against the configured Solana cluster's genesis

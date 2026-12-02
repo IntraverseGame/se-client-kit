@@ -117,8 +117,9 @@ wager is accepted, and the backend does not turn the flow on for it.
   - `session` is the shell's authenticated session, in the `bytes32` form
     `KeyDelegation.sessionId` uses (its 16 UUIDv7 bytes, left-aligned and
     zero-padded); the Snapshot's session MUST equal it. `currency` comes from
-    the start's own `bet.unit`. The submission body carries neither a session
-    nor a round id.
+    the start's own `bet.unit`. The submission body (W-80) names the round in
+    `roundId`; the session is carried only inside the signed `playerStart`,
+    never as a separate field.
   - `stake` is checked, then signed: the start's `bet.value` times the cost of
     the verified package and mode, in exact `bigint` arithmetic on the cost
     fraction, MUST equal `start.stake` read as `bigint` (a base bet of `100` and
