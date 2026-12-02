@@ -730,7 +730,11 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
   too): a `playback` copy that fails closed is neither kept nor sent, the game
   keeps the last copy it was sent (sent at the `hello` if none was yet), and the
   optional `onCopy(copied)` option tells the Wrapper `false`, then `true` once a
-  later copy is built.
+  later copy is built. **The signed start** (W-75 to W-81, RFC-008) is not
+  built: the shell does not read a Snapshot's `start` or `startReceipt` and
+  signs nothing for a book round. When built, it keeps the signed request, the
+  verified `StartIssued`, and the verified receipt with the round, in memory
+  only (W-11, W-79), never the key or the token anywhere else.
 - **The operator channel (W-49b to W-49d, ADR-006).**
   `createOperatorChannel({ parent })` takes the operator page's window (only its
   `postMessage`) and touches no global; the Wrapper routes the page's `message`
@@ -852,7 +856,9 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
   zeroes the key bytes (best effort), releases the lock, and refuses every later
   signature with `session-ended`; the signed actions stay readable for the
   player-started export (W-27). Nothing is written to storage, a cookie, a URL,
-  or a global.
+  or a global; a signed start's request and evidence are no exception until
+  RFC-008's question 2 is decided (W-11, W-79), and the key and the token never
+  are.
 - **The signer lock (W-14).** The session requests `se:signer:<sessionId>` once
   through the injected `navigator.locks` (exclusive, `ifAvailable: true`) and
   holds it until the session ends. The session id must be 1 to 256 printable

@@ -1,10 +1,13 @@
 // A registry domain and the signer that signs under it, as one pair (V-3b): the
-// current pair and the earlier ones of the configuration document, how a document's
-// `earlierPins` is read, and which pair a round's answer selects for check 3. The
-// answer only selects among the pairs the document holds; it never adds one.
+// current pair and the earlier ones of the configuration document, how a
+// document's pins and `earlierPins` are read, and which pair a round's answer
+// selects for check 3. The answer only selects among the pairs the document
+// holds; it never adds one. A pair may also pin the draw registry's domain
+// (W-75), part of what makes two pairs the same; no check reads it yet.
 
 import type { Detail } from "./check-result.ts";
 import {
+  type Fields,
   hasExactly,
   isCount,
   isRecord,
@@ -14,19 +17,33 @@ import {
 import { MESSAGES as M } from "./messages.ts";
 import type { CreateRoundAuthEvidence } from "./round-evidence.ts";
 
+export type Domain = {
+  readonly chainId: bigint;
+  readonly verifyingContract: `0x${string}`;
+};
+
 export type PinPair = {
   /** The address that signs `CreateRoundAuth` (lowercase). */
   readonly runtimeSigner: `0x${string}`;
-  readonly registryDomain: {
-    readonly chainId: bigint;
-    readonly verifyingContract: `0x${string}`;
-  };
+  readonly registryDomain: Domain;
+  /** The draw registry's domain (W-75), when pinned. */
+  readonly drawRegistryDomain?: Domain;
 };
 
-export const readDomain = (
-  value: unknown,
-): PinPair["registryDomain"] | undefined => {
-  if (!isRecord(value)) return undefined;
+/** An issue of the pins, naming a field or an entry, never a value. */
+export type PinIssue = {
+  readonly code: "invalid-signer" | "invalid-domain" | "invalid-earlier-pins";
+  readonly field: string;
+};
+
+/** A domain; `exact` also refuses a field beyond its two (an earlier pin's). */
+const readDomain = (value: unknown, exact = false): Domain | undefined => {
+  if (
+    !isRecord(value) ||
+    (exact && !hasExactly(value, ["chainId", "verifyingContract"]))
+  ) {
+    return undefined;
+  }
   const chainId = own(value, "chainId");
   const verifyingContract = readAddress(own(value, "verifyingContract"));
   return isCount(chainId, 1) && verifyingContract !== undefined
@@ -34,41 +51,58 @@ export const readDomain = (
     : undefined;
 };
 
-/** One `earlierPins` entry: exactly a domain and a signer, each valid. */
+/** The optional `drawRegistryDomain` of `fields` (W-75): `null` when absent. */
+const readDraw = (fields: Fields, exact: boolean) =>
+  Object.hasOwn(fields, "drawRegistryDomain")
+    ? readDomain(own(fields, "drawRegistryDomain"), exact)
+    : null;
+
+const makePair = (
+  registryDomain: Domain,
+  runtimeSigner: `0x${string}`,
+  draw: Domain | null,
+): PinPair =>
+  Object.freeze({
+    registryDomain,
+    runtimeSigner,
+    ...(draw && { drawRegistryDomain: draw }),
+  });
+
+/**
+ * One `earlierPins` entry: exactly a domain and a signer, each valid, and
+ * optionally a draw domain (W-75).
+ */
 const readPair = (value: unknown): PinPair | undefined => {
+  if (!isRecord(value)) return undefined;
+  const draw = readDraw(value, true);
+  const names = ["registryDomain", "runtimeSigner"];
   if (
-    !isRecord(value) ||
-    !hasExactly(value, ["registryDomain", "runtimeSigner"])
+    !hasExactly(value, draw === null ? names : [...names, "drawRegistryDomain"])
   ) {
     return undefined;
   }
-  const domain = own(value, "registryDomain");
-  if (
-    !isRecord(domain) ||
-    !hasExactly(domain, ["chainId", "verifyingContract"])
-  ) {
-    return undefined;
-  }
-  const registryDomain = readDomain(domain);
+  const registryDomain = readDomain(own(value, "registryDomain"), true);
   const runtimeSigner = readAddress(own(value, "runtimeSigner"));
-  return registryDomain !== undefined && runtimeSigner !== undefined
-    ? Object.freeze({ registryDomain, runtimeSigner })
+  return registryDomain !== undefined &&
+    runtimeSigner !== undefined &&
+    draw !== undefined
+    ? makePair(registryDomain, runtimeSigner, draw)
     : undefined;
 };
 
-const pairKey = ({ registryDomain, runtimeSigner }: PinPair): string =>
-  [
-    registryDomain.chainId.toString(),
-    registryDomain.verifyingContract,
-    runtimeSigner,
-  ].join(" ");
+const pairKey = ({
+  registryDomain: d,
+  runtimeSigner,
+  drawRegistryDomain: w,
+}: PinPair): string =>
+  `${String(d.chainId)} ${d.verifyingContract} ${runtimeSigner} ${w === undefined ? "-" : `${String(w.chainId)} ${w.verifyingContract}`}`;
 
 /**
  * `earlierPins`: absent is an empty list. Each entry is a pair, and none is the
  * current pair or repeats another. `refused` names the field, or an entry by
  * its index, never a value.
  */
-export const readEarlierPins = (
+const readEarlierPins = (
   value: unknown,
   current: PinPair | undefined,
 ): {
@@ -92,6 +126,47 @@ export const readEarlierPins = (
     }
   }
   return { pairs: Object.freeze(pairs), refused };
+};
+
+/**
+ * The document's pins (V-3, V-3b, W-75): `runtimeSigner`, `registryDomain`, the
+ * optional `drawRegistryDomain` under `registryDomain`'s rule, and
+ * `earlierPins`. `current` is `undefined` when one of the three is malformed.
+ */
+export const readPins = (
+  fields: Fields,
+): {
+  readonly current: PinPair | undefined;
+  readonly earlierPins: readonly PinPair[];
+  readonly issues: readonly PinIssue[];
+} => {
+  const issues: PinIssue[] = [];
+  const runtimeSigner = readAddress(own(fields, "runtimeSigner"));
+  const registryDomain = readDomain(own(fields, "registryDomain"));
+  const draw = readDraw(fields, false);
+  if (runtimeSigner === undefined) {
+    issues.push({ code: "invalid-signer", field: "runtimeSigner" });
+  }
+  if (registryDomain === undefined) {
+    issues.push({ code: "invalid-domain", field: "registryDomain" });
+  }
+  if (draw === undefined) {
+    issues.push({ code: "invalid-domain", field: "drawRegistryDomain" });
+  }
+  const current =
+    runtimeSigner === undefined ||
+    registryDomain === undefined ||
+    draw === undefined
+      ? undefined
+      : makePair(registryDomain, runtimeSigner, draw);
+  const earlier = readEarlierPins(own(fields, "earlierPins"), current);
+  issues.push(
+    ...earlier.refused.map(field => ({
+      code: "invalid-earlier-pins" as const,
+      field,
+    })),
+  );
+  return { current, earlierPins: earlier.pairs, issues };
 };
 
 /** Whether the round's domain and signer, together, are the pair `pins`. */

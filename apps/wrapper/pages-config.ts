@@ -27,9 +27,11 @@
 // - `signingPageOrigin` and `acceptPendingNotices`: the Wrapper's only, and
 //   only with `PAGES_SIGNER_ORIGIN`, which also builds a third document, the
 //   signing page's (pages-signer-config.ts; specs/signing-page.md, SP-15).
-// The chain pins, the RPC endpoints, and the game and operator origins are the
-// same in both, and the deploy job derives each site's CSP lists from these
-// documents, so the policy and the configuration cannot disagree.
+// The chain pins (the optional `drawRegistryDomain` among them, W-75, written
+// after `registryDomain` when set), the RPC endpoints, and the game and
+// operator origins are the same in both, and the deploy job derives each site's
+// CSP lists from these documents, so the policy and the configuration cannot
+// disagree.
 //
 // An issue names an input or a field and a code, never a value: the values are
 // hostnames kept out of the logs.
@@ -72,6 +74,7 @@ export const CHAIN_PIN_FIELDS: readonly string[] = Object.freeze([
   "environment",
   "runtimeSigner",
   "registryDomain",
+  "drawRegistryDomain",
   "earlierPins",
   "entropyChainKind",
   "entropyChainId",

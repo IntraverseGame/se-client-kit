@@ -509,21 +509,28 @@ a list entry by its index) with the code, never a value.
 
 - `PAGES_CHAIN_PINS` holds the chain pins only (`environment`, `runtimeSigner`,
   `registryDomain`, `entropyChainKind`, `entropyChainId`, `minRpcQuorum`,
-  `tipLagMargin`, and the optional `earlierPins`; `CHAIN_PIN_FIELDS` in
-  `apps/wrapper/pages-config.ts`); `PAGES_RPC_ORIGINS` must list exactly the
-  origins of `PAGES_RPC_ENDPOINTS`' URLs, which hold every source's endpoints
-  under its key.
+  `tipLagMargin`, and the optional `drawRegistryDomain` and `earlierPins`;
+  `CHAIN_PIN_FIELDS` in `apps/wrapper/pages-config.ts`); `PAGES_RPC_ORIGINS`
+  must list exactly the origins of `PAGES_RPC_ENDPOINTS`' URLs, which hold every
+  source's endpoints under its key.
+- `drawRegistryDomain` (W-75, RFC-008), when set, goes into both documents right
+  after `registryDomain`, under the validators' rule for it (`chainId` an
+  integer from 1 to 2^53 - 1, `verifyingContract` a non-zero address; a
+  malformed one fails the job as `invalid-domain` at `drawRegistryDomain`, for
+  each site). Unset, the documents are what they are without it.
 - `earlierPins`, a list of `{ registryDomain, runtimeSigner }` pairs
   ([verify page](./verify-page.md), V-3b), goes into the verifier's document
   only, as its last field, since the Wrapper's validator refuses it. An absent
   or empty list writes no field, so the document is what it is without one. Each
-  entry is exactly a pair, its values under the Wrapper's validator in the
-  current pair's place; an entry that is the current pair, or that repeats
-  another (addresses compared without case), fails the job. The current pair is
-  refused because it is the mark of a half-done edit: the outgoing pair appended
-  while the current pins were left unchanged. An issue names the entry by its
-  index and, for a malformed signer or domain, that schema field; never a value,
-  or a field name the entry supplies.
+  entry is exactly a pair, optionally with a `drawRegistryDomain` of exactly
+  `{ chainId, verifyingContract }`, its values under the Wrapper's validator in
+  the current pair's place; an entry that is the current pair (its draw domain
+  included: the same one, or none on both), or that repeats another (addresses
+  compared without case), fails the job. The current pair is refused because it
+  is the mark of a half-done edit: the outgoing pair appended while the current
+  pins were left unchanged. An issue names the entry by its index and, for a
+  malformed signer or domain, that schema field; never a value, or a field name
+  the entry supplies.
 - `playApiBaseUrl` is the Wrapper's origin plus `/play/v1` in both documents;
   `verifyApiBaseUrl` is each site's own origin plus `/verify/v1` (its own
   proxy); `verifyBaseUrl` is the verifier's origin plus `/verify` in both, so

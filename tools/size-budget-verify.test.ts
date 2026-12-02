@@ -67,12 +67,12 @@ describe("the verify page's budget", () => {
       new Map([
         ["index.html", html],
         ["verify/index.html", html],
-        ["verify/assets/a.js", new Uint8Array(196_608)],
+        ["verify/assets/a.js", new Uint8Array(204_800)],
         ["signer/index.html", html],
       ]),
     );
     expect(report.problems).toEqual([
-      `verify output: ${String(196_608 + html.byteLength)} bytes, over its size budget of 196608 bytes by ${String(html.byteLength)}`,
+      `verify output: ${String(204_800 + html.byteLength)} bytes, over its size budget of 204800 bytes by ${String(html.byteLength)}`,
     ]);
   });
 });

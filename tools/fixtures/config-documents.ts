@@ -49,7 +49,7 @@ export const configDocument = (
 };
 
 /** An earlier pair of `configDocument()`'s, by its values and no other. */
-const EARLIER_PAIR = {
+export const EARLIER_PAIR = {
   registryDomain: {
     chainId: 127,
     verifyingContract: "0xd5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5",
@@ -57,7 +57,7 @@ const EARLIER_PAIR = {
   runtimeSigner: "0x4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f",
 };
 
-const CURRENT_PAIR = {
+export const CURRENT_PAIR = {
   registryDomain: configDocument()["registryDomain"],
   runtimeSigner: configDocument()["runtimeSigner"],
 };

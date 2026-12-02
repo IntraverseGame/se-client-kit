@@ -1,6 +1,7 @@
 # RFC-008 — A signed start for book rounds
 
-- Status: draft
+- Status: active (accepted 2026-12-02 for the kit, se-client-kit#320, and folded
+  into the specs; questions 2 to 4 open; see [Decisions](#decisions))
 - Author: amirosein-union
 - Created: 2026-11-26
 - Relates to: the backend's accepted player-seeded book start decision (ADR-068,
@@ -16,7 +17,8 @@ The backend has accepted a player-signed start to replace the book round's
 timestamp gate. The engine issues a commitment to its secret first. The shell
 then signs over that commitment, a client seed, and a finalized Solana slot. The
 verify page uses the signed start and the revealed secret to recompute the draw.
-This RFC proposes the kit changes; it does not change current kit behavior.
+This RFC proposed the kit changes; its durable content now lives in the specs
+([Decisions](#decisions)), which hold where the two differ.
 
 ## Problem
 
@@ -298,10 +300,34 @@ unchanged.
 - The verifier continues to support legacy evidence if it encounters a round
   bound under the future-block mode.
 
+## Decisions
+
+- **2026-12-02, the TPO** (se-client-kit#320): the proposal is accepted for the
+  kit and folded into the specs, spec first; the slices (`signing`,
+  `play-client`, `shell`, the Wrapper's UI, and the verify page's checks) are
+  built later. The release order of Migration considerations stands, and old
+  Wrappers fail closed. Now in:
+  [The signed start](../../specs/wrapper/the-signed-start.md) (W-75 to W-81);
+  the amendments of W-11, W-12, W-22, W-26b, W-27, W-51, W-52, and OQ-5
+  ([wrapper.md](../../specs/wrapper.md)); V-3, V-3b, and V-24
+  ([verify page](../../specs/verify-page.md)); `submitStart`
+  ([the `play-client` request layer](../../specs/client-kit/the-play-client-request-layer.md));
+  and the Pages configuration
+  ([client-kit.md](../../specs/client-kit.md#the-pages-sites-configuration)).
+- **2026-12-02, the TPO, question 1**: the draw registry's domain is pinned by a
+  new optional top-level `drawRegistryDomain` (`{ chainId, verifyingContract }`,
+  the shape and rules of `registryDomain`: a chain id from 1 to 2^53 - 1, a
+  non-zero contract address, no fallback to the config registry or an entropy
+  chain) in `PAGES_CHAIN_PINS` and in both sites' `environment-config.json`; an
+  `earlierPins` entry may carry one too. It is the field name the backend's
+  preview Wrapper document already emits. The trusted signer is the
+  configuration's `runtimeSigner`. Now in W-75, V-3, and V-3b; built in both
+  validators and the Pages configuration tool.
+
 ## Unresolved questions
 
-1. **The draw registry's domain and runtime signer.** How does the shell obtain
-   the trusted domain and signer before verifying issuance?
+1. ~~**The draw registry's domain and runtime signer.**~~ Decided 2026-12-02
+   ([Decisions](#decisions)): `drawRegistryDomain`, with `runtimeSigner`.
 2. **Reload storage.** Which kit-origin store keeps the signed request and
    receipts across a reload, and when are they cleared?
 3. **Refusal labels.** Which of the backend's refusal codes need their own

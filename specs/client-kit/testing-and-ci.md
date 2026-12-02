@@ -144,13 +144,17 @@ places with the same rules. Their limits were set by the human on 2026-10-20
 from the first build of the real page, about 25% over its measurement of 119788
 and 39199 bytes (150000 and 49152), raised by the human on 2026-11-20 to make
 room for the Solana read (RFC-007 slice 4), about 25% over the 150909 and 48928
-bytes measured that day, and raised to 192 KiB (196608 bytes) by the TPO on
+bytes measured that day, raised to 192 KiB (196608 bytes) by the TPO on
 2026-12-01 with the steps payout (#290), after checks 8, 10 and the book payout
-used the headroom; the gzip limit scales with it, 60 KiB to 63 KiB, rounded to a
-whole KiB. The budget is what keeps the page small enough to review and quick to
+used the headroom, and raised to 200 KiB (204800 bytes, output only) by the TPO
+on 2026-12-02 with the signed start (RFC-008): the page embeds the vendored
+Snapshot schema, which gained the signed-start definitions, and the page's
+signed-start checks (V-24) are still to come. The gzip limit scales with the
+first raise, 60 KiB to 63 KiB, rounded to a whole KiB, and did not move with the
+second. The budget is what keeps the page small enough to review and quick to
 load, so each raise is a decision recorded here and in `tools/size-budget.ts`:
 
-- verify output: 196608 bytes. Every file under `verify/`, uncompressed.
+- verify output: 204800 bytes. Every file under `verify/`, uncompressed.
 - verify page, gzip: 64512 bytes. `verify/index.html` and every `.js` and `.css`
   file under `verify/`, each compressed on its own with gzip at zlib's default
   level and summed.

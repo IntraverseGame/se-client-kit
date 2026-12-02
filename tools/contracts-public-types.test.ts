@@ -16,10 +16,21 @@ type GeneratedModule = {
 };
 
 const MODULES: readonly GeneratedModule[] = [
-  // `Snapshot1` is the generator's structural copy of `Snapshot`, and
-  // `Amount1` and `Amount2` its copies of `Amount` for `payout` and
-  // `cashOutValue` (each a `$ref` with its own description).
-  { file: "snapshot.ts", notPublic: ["Amount1", "Amount2", "Snapshot1"] },
+  // `Snapshot1` is the generator's structural copy of `Snapshot`, `Amount1`
+  // and `Amount2` its copies of `Amount` for `payout` and `cashOutValue`, and
+  // `StartReceipt1` and `StartReceipt2` its copies of `StartReceipt` for
+  // `Snapshot1.startReceipt` and `PlayProblem.startReceipt` (each a `$ref`
+  // with its own description).
+  {
+    file: "snapshot.ts",
+    notPublic: [
+      "Amount1",
+      "Amount2",
+      "Snapshot1",
+      "StartReceipt1",
+      "StartReceipt2",
+    ],
+  },
   // The Play API document has no webhooks, no `$defs`, and no external
   // documents: all three are empty.
   { file: "play.ts", notPublic: ["$defs", "external", "webhooks"] },
