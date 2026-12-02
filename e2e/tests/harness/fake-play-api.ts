@@ -15,6 +15,8 @@
 //   vector holds, with a listed status) are typed by the document's types;
 // - the one exception is `invalid-snapshot`, an `invalid/` vector served on
 //   purpose for W-28's rejected Snapshot.
+// - a `computed` answer (fake-play-start.ts) is worked out from the body, then
+//   checked as a queued one; a `problem-document` has a listed status.
 //
 // An answer may check the request it answers (`expect`): the round tests check
 // a signed move and cancel byte for byte against the vendored vectors. A body
@@ -113,6 +115,24 @@ export const createFakePlayApi = (options: FakePlayApiOptions): FakePlayApi => {
   const nextAnswer = (id: PlayOperationId): Answer | undefined =>
     queues.get(id)?.shift() ?? fallbacks.get(id);
 
+  /** The answer to play (a computed one worked out), or why it is refused. */
+  const resolve = (
+    id: PlayOperationId,
+    scripted: Answer | undefined,
+    body: unknown,
+  ): Answer | string | undefined => {
+    const refusal = scripted?.expect?.(body);
+    if (refusal !== undefined) return refusal;
+    if (scripted?.kind !== "computed") return scripted;
+    const computed = scripted.answer(body);
+    try {
+      checkAnswer(id, computed);
+    } catch (error) {
+      return error instanceof Error ? error.message : "a refused answer";
+    }
+    return resolve(id, computed, body);
+  };
+
   const redeem = async (route: Route, body: unknown): Promise<void> => {
     const code = (body as { readonly launchCode: unknown }).launchCode;
     if (redeemsLeft === 0 || code !== launchCode) {
@@ -206,10 +226,10 @@ export const createFakePlayApi = (options: FakePlayApiOptions): FakePlayApi => {
       await problem(route, refused.problem);
       return;
     }
-    const answer = nextAnswer(operationId);
-    const refusal = answer?.expect?.(body);
-    if (refusal !== undefined) {
-      unexpected.push(`${operationId}: ${refusal}`);
+    const scripted = nextAnswer(operationId);
+    const answer = resolve(operationId, scripted, body);
+    if (typeof answer === "string") {
+      unexpected.push(`${operationId}: ${answer}`);
       await problem(route, ownProblem("INVALID_ARGUMENT", 400));
       return;
     }
