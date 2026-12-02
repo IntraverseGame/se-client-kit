@@ -37,9 +37,11 @@ logic packages read it and never write to it.
   notices, `key-delegation/v1 notices`, which the shell, the signing page, and
   the verify page read at run time, and its vectors,
   `key-delegation/v1 vectors`, which `signing`, the shell, and the e2e suite
-  replay in tests), the types generated from the documents and the schema
-  (`openapi-typescript` for the OpenAPI documents, with `exportType` so every
-  object is a `type` alias, and `emptyObjectsUnknown` so an object schema
+  replay in tests), the signed start's vectors `player-start/v1`
+  (`player-start/v1 vectors` and `player-start/v1 receipt vectors`, which
+  `signing` replays in tests), the types generated from the documents and the
+  schema (`openapi-typescript` for the OpenAPI documents, with `exportType` so
+  every object is a `type` alias, and `emptyObjectsUnknown` so an object schema
   without properties is a record of `unknown` values; a leftover
   `export interface` fails the generation; `openapi-typescript` is pinned at
   6.7.6, which has no TypeScript dependency, reads the document from a `file:`
@@ -83,15 +85,17 @@ logic packages read it and never write to it.
   `skipped-slots-long-term-storage.json`, and `skipped-slot-ledger-gap.json`,
   recorded in the lock under their manifest names
   (`entropy/v1/solana/produced-slot`, and so on, one group each in
-  `tools/contracts-groups.ts`); and `vectors/key-delegation/v1/vectors.json`,
-  recorded as `key-delegation/v1 vectors`), and any module that only the
-  test-only entry uses. Nothing else belongs in `src/`. A module that both
-  entries import is a runtime module by definition, so it lives under `schemas/`
-  or `generated/` and holds no vector data. (`test/vectors/...` is the path in
-  the backend's contracts repository, which is already public by name;
-  `contracts.lock.json` records each artifact's public name and the path in this
-  package, never a path inside a private repository.) Today the runtime modules
-  are `schemas/snapshot.ts` (the schema as data of unknown shape),
+  `tools/contracts-groups.ts`); `vectors/key-delegation/v1/vectors.json`,
+  recorded as `key-delegation/v1 vectors`; and `vectors/player-start/v1/`, the
+  files `vectors.json` and `start-receipts.json`, recorded as
+  `player-start/v1 vectors` and `player-start/v1 receipt vectors`), and any
+  module that only the test-only entry uses. Nothing else belongs in `src/`. A
+  module that both entries import is a runtime module by definition, so it lives
+  under `schemas/` or `generated/` and holds no vector data. (`test/vectors/...`
+  is the path in the backend's contracts repository, which is already public by
+  name; `contracts.lock.json` records each artifact's public name and the path
+  in this package, never a path inside a private repository.) Today the runtime
+  modules are `schemas/snapshot.ts` (the schema as data of unknown shape),
   `schemas/key-delegation-notices.ts` (the notices document as data of unknown
   shape, exported as `keyDelegationNotices`; its readers check it with
   `signing`'s `readKeyDelegationNotices`, since `contracts` holds no logic),
@@ -109,8 +113,10 @@ logic packages read it and never write to it.
   `verify/v1/`, keyed by file name: the five cases above), `entropyVectors`
   (`solana` from `entropy/v1/solana/`, keyed by file name: `produced-slot`,
   `skipped-slot`, `skipped-slots-long-term-storage`, and
-  `skipped-slot-ledger-gap`), and `keyDelegationVectors` (`v1`, the
-  `key-delegation/v1 vectors` file as data of unknown shape).
+  `skipped-slot-ledger-gap`), `keyDelegationVectors` (`v1`, the
+  `key-delegation/v1 vectors` file as data of unknown shape), and
+  `playerStartVectors` (`v1` from `player-start/v1/`, keyed by file name:
+  `vectors` and `start-receipts`).
 
 - **Tarball.** What is published is the allow-list of check 3 below. The
   manifest still exports `./testing` for the kit's own tests; the published

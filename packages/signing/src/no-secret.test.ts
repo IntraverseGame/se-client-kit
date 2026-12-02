@@ -9,8 +9,17 @@ import {
   separator,
 } from "./fixtures/helpers.ts";
 import { PLAYER_KEY, scriptedRandom } from "./fixtures/keys.ts";
+import {
+  receiptVectors,
+  startVector,
+} from "./fixtures/player-start-vectors.ts";
 import { vectors } from "./fixtures/vectors.ts";
 import { recoverAddress } from "./signature.ts";
+import {
+  type PlayerStart,
+  signPlayerStart,
+  verifyStartIssued,
+} from "./signed-start.ts";
 import { createSigner } from "./signer.ts";
 import { createTranscript } from "./transcript.ts";
 
@@ -141,5 +150,36 @@ describe("key material", () => {
         caught(() => recoverAddress(digest, signature.slice(0, 130)));
       }),
     ).toBe(0);
+  });
+
+  it("never appears in an error or a log call of the signed start", () => {
+    const { domain, message } = startVector;
+    const { message: issued, signature } = receiptVectors.issued;
+    const signer = playerSigner();
+    const sign = (start: PlayerStart): unknown =>
+      caught(() => signPlayerStart(domain, start, signer.sign));
+    let errors: unknown[] = [];
+    expect(
+      logCalls(() => {
+        signPlayerStart(domain, message, signer.sign);
+        verifyStartIssued(domain, issued, signature, receiptVectors.signer);
+        errors = [
+          sign({ ...message, clientSeed: `0x${PLAYER_KEY}0` }),
+          sign({ ...message, stake: `${BigInt(`0x${PLAYER_KEY}`)}` }),
+          caught(() =>
+            verifyStartIssued(
+              domain,
+              { ...issued, secretHash: `0x${PLAYER_KEY}` },
+              `0x${PLAYER_KEY}`,
+              receiptVectors.signer,
+            ),
+          ),
+        ];
+        signer.destroy();
+        errors.push(sign(message));
+      }),
+    ).toBe(0);
+    expect(errors).toHaveLength(4);
+    expect(leaks(errors.flatMap(error => renderError(error)))).toEqual([]);
   });
 });

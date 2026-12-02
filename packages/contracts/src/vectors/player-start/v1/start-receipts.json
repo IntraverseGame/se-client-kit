@@ -1,0 +1,26 @@
+{
+  "domain": {
+    "name": "SuperEngine",
+    "version": "1",
+    "chainId": 31337,
+    "verifyingContract": "0x1111111111111111111111111111111111111111"
+  },
+  "signer": "0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF",
+  "StartIssued": {
+    "message": {
+      "round": "0x0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+      "secretHash": "0x648aa5c579fb30f38af744d97d6ec840c7a91277a499a0d780f3e7314eca090b",
+      "expiresAt": "1795773610"
+    },
+    "digest": "0xb178326ebb590f6dfdfca83fae82c09070ab2f7883c0af396c334cb4d51176c2",
+    "signature": "0xb1d223460646843b84ae3279f0403bbfaa6311263f17b18c4a66adfcc12cfbe924817ddb3a8d7338d5fa04be51fcba7683bbc055154390ad75d4934ae5a29eb81c"
+  },
+  "StartReceived": {
+    "message": {
+      "round": "0x0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+      "startHash": "0x29f1174ac9164e51574f5b15625c278bb2631e817ce9a9487ebb0b63e34be4d8"
+    },
+    "digest": "0xbed374e0c7245027c23318bcae56eb0fdc6a7cb6be606310f26121dfb14bce0e",
+    "signature": "0x93a5665f6762e109e91bfc41bdf2e9b84ee7fb4bea6a03501e4caf8b02a81efb512762436e419055cb0fd4d1dc79fe6e8cefccefdd03c94d827a8b607e0f95871b"
+  }
+}

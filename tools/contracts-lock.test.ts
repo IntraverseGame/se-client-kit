@@ -86,6 +86,8 @@ describe("sync", () => {
       ...ENTROPY_PATHS,
       ...KERNEL_SETS.map(set => kernelPath(set)),
       "src/vectors/key-delegation/v1/vectors.json",
+      "src/vectors/player-start/v1/start-receipts.json",
+      "src/vectors/player-start/v1/vectors.json",
       "src/vectors/signing.json",
       "src/vectors/snapshot/invalid/b.json",
       "src/vectors/snapshot/signature/d.json",

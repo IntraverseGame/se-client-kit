@@ -46,6 +46,17 @@ export {
 } from "./messages.ts";
 export { recoverAddress, type Signature } from "./signature.ts";
 export {
+  type PlayerStart,
+  playerStartHash,
+  recoverPlayerStart,
+  type SignedPlayerStart,
+  signPlayerStart,
+  type StartIssued,
+  type StartReceived,
+  verifyStartIssued,
+  verifyStartReceived,
+} from "./signed-start.ts";
+export {
   createSigner,
   type RandomSource,
   type Signer,

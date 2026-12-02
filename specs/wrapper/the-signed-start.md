@@ -8,11 +8,14 @@ Status: **accepted from
 (se-client-kit#320; the backend's player-seeded book start decision, ADR-068),
 its question 1 decided on 2026-12-02 (W-75). **Built:** the configuration field
 of W-75 (`drawRegistryDomain`, in both validators and the Pages configuration
-tool), and `play-client`'s `submitStart`, the call W-80 sends (retry class
-`idempotent`; the shell does not call it yet). **Not built:** everything else
-here, in later slices of `signing`, `shell`, the Wrapper, and the verify page.
-The vendored `se.snapshot/1` and Play API document already carry `start`,
-`startReceipt`, and `rounds:submitStart`
+tool), `play-client`'s `submitStart`, the call W-80 sends (retry class
+`idempotent`; the shell does not call it yet), and `signing`'s support for W-76,
+W-79, and W-80 (`verifyStartIssued`, `playerStartHash`, `signPlayerStart`, and
+`verifyStartReceived`, replaying the vendored `player-start/v1` vectors;
+[The cryptography](../client-kit/the-cryptography.md); the shell does not call
+them yet). **Not built:** everything else here, in later slices of `shell`, the
+Wrapper, and the verify page. The vendored `se.snapshot/1` and Play API document
+already carry `start`, `startReceipt`, and `rounds:submitStart`
 ([How the kit gets its contracts](../client-kit/how-the-kit-gets-its-contracts.md)),
 which the validator accepts and the shell does not read: until a release builds
 W-76 to W-81, the shell signs nothing for a book round (W-51), so a signed-start
@@ -112,7 +115,9 @@ wager is accepted, and the backend does not turn the flow on for it.
   session's action key under W-75's domain:
   `PlayerStart(bytes32 round,bytes32 session,bytes32 currency,uint128 stake,bytes32 secretHash,bytes32 clientSeed,bytes32 cluster,uint64 slot,bytes32 blockhash,uint8 slotSource)`.
   The vendored signing contract gives the exact encodings and the vectors
-  `signing` replays (W-20); the shell signs nothing before they are vendored.
+  `signing` replays (W-20): the `player-start/v1` vectors, vendored with
+  `signing`'s support for this type
+  ([The cryptography](../client-kit/the-cryptography.md)).
   - `round` is the registry encoding of the `roundId` the backend assigned, the
     one W-76 verified, never the start's idempotency key. A response, for a bet
     the shell already tracks, that names another round is not signed.
