@@ -1,7 +1,12 @@
-// The Solana tip check's readers of untrusted JSON-RPC results (W-26b; RFC-007
-// section 3): a genesis hash and a final slot. Anything that is not exactly
-// one is no answer. The shell compares genesis hashes as strings and never
-// decodes base58.
+// The Solana reads' readers of untrusted JSON-RPC results (W-26b, W-78;
+// RFC-007 section 3): a genesis hash, a final slot, and a block's blockhash.
+// Anything that is not exactly one is no answer. The tip check compares
+// genesis hashes as strings; only the signed start's slot read decodes base58,
+// a blockhash into its `bytes32` (base58.ts).
+
+import type { Bytes32 } from "@intraverse/se-client-signing";
+
+import { base58Bytes32 } from "./base58.ts";
 
 // The base58 alphabet (Bitcoin's 58 characters), 32 to 44 of them: the
 // lengths of the base58 text of any 32 bytes.
@@ -26,4 +31,12 @@ export const readGenesisHash = (value: unknown): string | undefined =>
 export const readSlot = (value: unknown): bigint | undefined =>
   typeof value === "number" && Number.isSafeInteger(value) && value >= 0
     ? BigInt(value)
+    : undefined;
+
+// Reads the blockhash of a `getBlock` result: an object whose `blockhash` is
+// the base58 text of exactly 32 bytes, as `0x` and lowercase hex. A null result
+// (no block) or anything else is no answer.
+export const readBlockhash = (value: unknown): Bytes32 | undefined =>
+  typeof value === "object" && value !== null && !Array.isArray(value)
+    ? base58Bytes32((value as { readonly blockhash?: unknown }).blockhash)
     : undefined;

@@ -1384,6 +1384,27 @@ h2.se-heading {
   font-variant-numeric: tabular-nums;
 }
 
+/* The menu's "My seed" (W-77): its field, hint, state line, and controls. */
+.se-seed {
+  display: grid;
+  gap: 0.375rem;
+  margin-top: 0.625rem;
+  padding-top: 0.625rem;
+  border-top: 0.0625rem solid var(--se-line);
+}
+
+.se-seed input {
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  border: 0.0625rem solid var(--se-line);
+  border-radius: var(--se-control-radius);
+  background: var(--se-control);
+  color: var(--se-fg);
+  font:
+    0.8125rem ui-monospace,
+    monospace;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

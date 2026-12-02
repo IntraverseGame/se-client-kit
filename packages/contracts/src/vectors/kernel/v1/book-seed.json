@@ -1,0 +1,30 @@
+{
+  "set": "kernel/public/v1/book-seed",
+  "kernelVersion": 1,
+  "spec": "SuperEngine fairness kernel, kernelVersion 1: Player-seeded book draw",
+  "description": "SHA-256(\"RFC021/seed/v1\" || roundId || blockhash || secret || clientSeed); the tag is ASCII and all other inputs are 32 bytes",
+  "vectors": [
+    {
+      "vector": "kernel/public/v1/book-seed/signed-start-v1",
+      "description": "A signed start with independently hashed seed inputs",
+      "input": {
+        "roundId": "0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+        "blockhash": "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4",
+        "secret": "0303030303030303030303030303030303030303030303030303030303030303",
+        "clientSeed": "5959595959595959595959595959595959595959595959595959595959595959"
+      },
+      "expected": { "seed": "812ad0eba98d17ff334a49fab41f0b86fff686c0ca87b46aee1da2c8b2e0b0e6" }
+    },
+    {
+      "vector": "kernel/public/v1/book-seed/signed-start-v1-round-changed",
+      "description": "The same entropy inputs with a different round id",
+      "input": {
+        "roundId": "0192f0c4a1b27c3d8e9f00112233aabc00000000000000000000000000000000",
+        "blockhash": "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4",
+        "secret": "0303030303030303030303030303030303030303030303030303030303030303",
+        "clientSeed": "5959595959595959595959595959595959595959595959595959595959595959"
+      },
+      "expected": { "seed": "06a80df9d316c3676524407fea8af07870df6fb281a80320dfbc3003aeec9b5a" }
+    }
+  ]
+}

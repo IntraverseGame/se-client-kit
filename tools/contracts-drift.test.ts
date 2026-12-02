@@ -117,13 +117,13 @@ describe("compare", () => {
         [DOCUMENT.sourceName]: DOCUMENT.sha256,
         "play/v1 other": hex("4"),
         "play/v2 OpenAPI document": hex("5"),
-        "player-start/v1 vectors": hex("6"),
+        "playground/v1 vectors": hex("6"),
         "unversioned thing": hex("7"),
       }),
     ).toEqual([
       ["new-version", "play/v2 OpenAPI document"],
       ["not-vendored", "play/v1 other"],
-      ["not-vendored", "player-start/v1 vectors"],
+      ["not-vendored", "playground/v1 vectors"],
       ["not-vendored", "unversioned thing"],
     ]);
   });
@@ -159,8 +159,6 @@ describe("compare", () => {
   it("warns, never fails, on the published names the kit does not vendor", () => {
     const names = [
       "kernel/public/v1/book-seed",
-      "player-start/v1 vectors",
-      "player-start/v1 receipt vectors",
       "verify/v1/steps-new",
       "kernel/public/v1/new-set",
       "se.snapshot/1 vectors/typed-data/new.json",

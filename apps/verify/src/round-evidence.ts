@@ -175,7 +175,7 @@ export type BookEvidence = {
    * with `drawn` for consistency only (check 8).
    */
   readonly apiDraw?: DrawnRowEvidence | undefined;
-  /** `book.actionKey`, `resultHash`, `createdHash`, `registry`: unchecked. */
+  /** `actionKey` and `resultHash`: check 11 (V-24); the rest unchecked. */
   readonly actionKey?: string | undefined;
   readonly resultHash?: string | undefined;
   readonly createdHash?: string | undefined;

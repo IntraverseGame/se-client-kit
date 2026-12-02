@@ -31,18 +31,21 @@ game plays back. The player makes no move during the round.
     issue's
     <!-- TODO(#156): book rounds on the verify page; the vendored verify API document carries a book round's `book` and `recomputed.draw` since the contract's source, which the page does not read yet. -->.
 
-- **W-51. Start, and nothing signed.** A book round starts as any round does
-  (W-22): the Play API's `start` verb with a fresh `idempotencyKey`, the bet as
-  an `AmountRequest` copied from the Snapshot's own `Amount` fields, and the
-  action key's address in `actionKey`, which the Play API document requires on
-  every start. W-22's single resend applies unchanged. The key is generated and
-  held as for any round (W-9 to W-13), and the start is serialized behind the
-  signer lock (W-14). Nothing is ever signed for a book round: no
-  `PlayerAction`, no `PlayerCashOut`, and no `PlayerCancel`. The transcript
-  (W-15 to W-19) is not used, and the shell refuses a pick, a cash-out, or a
-  cancel of a book round with no request sent: a pick and a cash-out are
-  answered `not_legal` (decided by the human, 2026-10-28), and a book round has
-  no cancel path at all.
+- **W-51. Start, and nothing signed but a signed start.** A book round starts as
+  any round does (W-22): the Play API's `start` verb with a fresh
+  `idempotencyKey`, the bet as an `AmountRequest` copied from the Snapshot's own
+  `Amount` fields, and the action key's address in `actionKey`, which the Play
+  API document requires on every start. W-22's single resend applies unchanged.
+  The key is generated and held as for any round (W-9 to W-13), and the start is
+  serialized behind the signer lock (W-14). Nothing is ever signed for a book
+  round but, on a signed-start book round only (its `starting` Snapshot carries
+  `start`; RFC-008), its one `PlayerStart`
+  ([The signed start](./the-signed-start.md), W-75 to W-81): no `PlayerAction`,
+  no `PlayerCashOut`, and no `PlayerCancel`. The transcript (W-15 to W-19) is
+  not used, and the shell refuses a pick, a cash-out, or a cancel of a book
+  round with no request sent: a pick and a cash-out are answered `not_legal`
+  (decided by the human, 2026-10-28), and a book round has no cancel path at
+  all.
 
 - **W-52. What the shell checks on a book round.** A book Snapshot never carries
   `proofs.createRoundAuth` or `proofs.fairnessProof`; the schema rejects one
@@ -52,9 +55,12 @@ game plays back. The player makes no move during the round.
   and `lost` carry `randomnessProof` with `roundSecret` (the schema requires
   it). So:
   - W-26's checks 1 to 5, the tip check (W-26a, W-26b), and the re-issue rule do
-    not apply to a book round, and no `T_0` exists. The shell no longer refuses
-    a book round as `missing`; this replaces the decision of 2026-10-17 (W-26),
-    which held only while the first release shipped config games only.
+    not apply to a book round, and no `T_0` exists. A signed-start book round
+    reads its slot through W-26a's and W-26b's endpoints and quorum only (W-78),
+    and its own checks (W-76, W-79) follow these Snapshot checks. The shell no
+    longer refuses a book round as `missing`; this replaces the decision of
+    2026-10-17 (W-26), which held only while the first release shipped config
+    games only.
   - **Consistency of one round** (the kit's own rule). Once a Snapshot of the
     round carries `proofs.randomnessProof`, every later Snapshot of the same
     `roundId` MUST carry the same `source`, `blockNumber`, and
@@ -76,7 +82,11 @@ game plays back. The player makes no move during the round.
     later issue (W-50).
   - The round's evidence (W-27) for a book round is its Snapshots'
     `randomnessProof` and the start's request (`idempotencyKey`, bet, action
-    key's address); it holds no signed action.
+    key's address); it holds no signed action. For a signed-start book round it
+    also holds the signed start (the `PlayerStart`, its signature, and the
+    client seed and slot it binds), the verified `StartIssued`, and the verified
+    `StartReceived` receipt when one came (W-76, W-79, W-80), and still no other
+    signed action.
 
 - **W-53. One presentation per session** (the kit's own rule). The session's
   `presentation`, `model`, `config.kind`, and `config.model` are those of its

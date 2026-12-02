@@ -36,11 +36,13 @@ export const WRAPPER_PAGE_GZIP = "wrapper page, gzip";
  * The Wrapper's budget, in bytes (decided by the human, 2026-10-18: about 25%
  * over the 161873 and 52650 bytes measured that day; raised by the human on
  * 2026-11-13 for RFC-005, about 25% over the 231808 and 73299 bytes measured
- * that day). A change is a reviewed change to this list and the spec's
- * together.
+ * that day; the output raised from 280 KiB to 296 KiB on 2026-12-02 by the TPO:
+ * the signed start's details rows, seed setting and failure strings (RFC-008),
+ * which measured 288763 bytes that day). A change is a reviewed change to this
+ * list and the spec's together.
  */
 export const WRAPPER_BUDGET: readonly Budget[] = [
-  { name: WRAPPER_OUTPUT, limit: 286_720 },
+  { name: WRAPPER_OUTPUT, limit: 303_104 },
   { name: WRAPPER_PAGE_GZIP, limit: 92_160 },
 ];
 
@@ -58,12 +60,15 @@ export const VERIFY_PAGE_GZIP = "verify page, gzip";
  * human on 2026-11-20 for the Solana read, RFC-007 slice 4, about 25% over the
  * 150909 and 48928 bytes measured that day; raised to 192 KiB and 63 KiB by the
  * TPO on 2026-12-01 with the steps payout (#290), after checks 8 and 10 and the
- * book payout used the headroom; V-16, D-3). The budget keeps the page small
+ * book payout used the headroom; the output raised to 200 KiB (204800 bytes) by
+ * the TPO on 2026-12-02 with the signed start (RFC-008), the page embedding the
+ * vendored Snapshot schema that gained the signed-start definitions, which
+ * measured 197010 bytes that day; V-16, D-3). The budget keeps the page small
  * enough to review and quick to load, so its growth is a decision. A change is
  * a reviewed change to this list and the spec's together.
  */
 export const VERIFY_BUDGET: readonly Budget[] = [
-  { name: VERIFY_OUTPUT, limit: 196_608 },
+  { name: VERIFY_OUTPUT, limit: 204_800 },
   { name: VERIFY_PAGE_GZIP, limit: 64_512 },
 ];
 

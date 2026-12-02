@@ -51,9 +51,13 @@ export type EndedRound = {
   readonly status: Extract<RoundStatus, "won" | "lost" | "canceled"> | "ended";
   /**
    * The shell's last verdict of the round when it ended, for the round receipt
-   * (W-59): a failure stays a failure after the round ends.
+   * (W-59): a failure stays a failure after the round ends, and the details of
+   * its signed start stay too (W-77).
    */
-  readonly verdict?: Pick<RoundCheck, "verdict" | "failure" | "tipFailure">;
+  readonly verdict?: Pick<
+    RoundCheck,
+    "verdict" | "failure" | "tipFailure" | "startFailure" | "signedStart"
+  >;
 };
 
 export type WrapperState = {

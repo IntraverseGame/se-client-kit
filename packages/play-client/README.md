@@ -71,14 +71,15 @@ try {
     `redeemLaunchCode(transport, { launchCode }, { seal })` (no credential,
     never repeated),
     `refreshPlayToken(transport, { authorization, seal, notAfterMs })`,
-    `startRound(transport, body, options)`, `continueRound`, `cashOutRound`,
-    `cancelRound` (never repeated: after a lost response or a `503`, read the
-    Snapshot before you send the cancel again), and
-    `getSnapshot(transport, options)`, and `listGrants(transport, options)` (one
-    page of the player's usable free-bet grants, a read repeated as
-    `getSnapshot` is; `options` may add the document's `pageSize` and
-    `pageToken`, the previous page's `nextPageToken`, and the caller follows the
-    token, as the shell does). Each resolves with
+    `startRound(transport, body, options)`, `submitStart` (a book round's signed
+    start, passed unread; a repeat sends the identical bytes, which answer the
+    round as it stands), `continueRound`, `cashOutRound`, `cancelRound` (never
+    repeated: after a lost response or a `503`, read the Snapshot before you
+    send the cancel again), and `getSnapshot(transport, options)`, and
+    `listGrants(transport, options)` (one page of the player's usable free-bet
+    grants, a read repeated as `getSnapshot` is; `options` may add the
+    document's `pageSize` and `pageToken`, the previous page's `nextPageToken`,
+    and the caller follows the token, as the shell does). Each resolves with
     `{ body, receivedAtMs, clockOffsetMs }`. The redeem and refresh answers are
     checked and typed; their new play token is handed to the `seal` you pass
     (`(token: string) => T`) and the answer holds only what it returns
@@ -106,8 +107,9 @@ try {
   - `PLAY_ROUTES` is each operation's method and path below the base, checked
     against the document at compile time. The wire types are the document's
     generated types: `RedeemLaunchCodeRequest`, `RedeemLaunchCodeResponse`,
-    `RefreshPlayTokenResponse`, `StartRoundRequest`, `RoundActionRequest`, and
-    the generic `PlayRequestBody` and `PlaySuccessBody` by `PlayOperationId`.
+    `RefreshPlayTokenResponse`, `StartRoundRequest`, `SubmitStartRequest`,
+    `RoundActionRequest`, and the generic `PlayRequestBody` and
+    `PlaySuccessBody` by `PlayOperationId`.
   - `createTransport` takes an `https:` base (plain `http:` only on a loopback
     host) and sends one request (a request may carry a `query`, a record of text
     values written percent-encoded after its path) with `credentials: "omit"`,

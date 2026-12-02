@@ -39,6 +39,8 @@
     "payout": { "description": "What the finished round credits the player, in base units: on won and lost only; 0 when nothing is credited. Computed by the server; never derived from a multiplier.", "$ref": "#/$defs/Amount" },
     "cashOutValue": { "description": "What cashing out now credits the player, in base units: on an active steps round after its first step only. It is a quote, not money held: a losing pick takes it away. Computed by the server; never derived from a multiplier. Optional in /1 (added 2026-10-30).", "$ref": "#/$defs/Amount" },
     "config": { "$ref": "#/$defs/GameConfig" },
+    "start": { "$ref": "#/$defs/BookStart" },
+    "startReceipt": { "description": "Returned by rounds:submitStart when the engine acknowledges the signed start.", "$ref": "#/$defs/StartReceipt" },
     "proofs": { "$ref": "#/$defs/FairnessContext" }
   },
   "allOf": [
@@ -58,6 +60,16 @@
       "$comment": "playback status flow: a book round has no move and no player cancel, and its draw is recorded together with its won or lost status, so a client sees idle, starting (no proofs, then randomnessProof once bound), then won or lost. It is never active, resolving or canceled; a round voided or refused before its draw shows idle.",
       "if": { "properties": { "presentation": { "const": "playback" } } },
       "then": { "properties": { "status": { "not": { "enum": ["active", "resolving", "canceled"] } } } }
+    },
+    {
+      "if": { "required": ["start"] },
+      "then": {
+        "properties": {
+          "status": { "const": "starting" },
+          "model": { "const": "book" },
+          "presentation": { "const": "playback" }
+        }
+      }
     },
     {
       "$comment": "idle: no round in front of the player, so no round-scoped fields. proofs is rejected at its own location only, so a proof served on idle (a round creation authorization included) is named where it sits, and once.",
@@ -369,6 +381,46 @@
         }
       }
     },
+    "BookStart": {
+      "description": "The commitment and signing inputs for a book round awaiting its signed start.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["secretHash", "stake", "fallback", "expiresAt", "issued"],
+      "properties": {
+        "secretHash": { "$ref": "#/$defs/Hash32" },
+        "stake": {
+          "description": "The reserved stake in base units (not the base bet used for payouts).",
+          "$ref": "#/$defs/Uint128"
+        },
+        "fallback": { "$ref": "#/$defs/BookStartFallback" },
+        "expiresAt": {
+          "description": "The fixed submission deadline as an RFC 3339 UTC timestamp.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z$"
+        },
+        "issued": { "description": "The engine's EIP-712 StartIssued signature under the draw registry domain.", "$ref": "#/$defs/Signature65" }
+      }
+    },
+    "StartReceipt": {
+      "description": "An untimed EIP-712 acknowledgement of a submitted PlayerStart digest.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["startHash", "signature"],
+      "properties": {
+        "startHash": { "$ref": "#/$defs/Hash32" },
+        "signature": { "$ref": "#/$defs/Signature65" }
+      }
+    },
+    "BookStartFallback": {
+      "description": "The engine's finalized Solana slot and hash, used only if the player's independent read fails.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["slot", "blockhash"],
+      "properties": {
+        "slot": { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+        "blockhash": { "$ref": "#/$defs/Hash32" }
+      }
+    },
     "BookConfig": {
       "description": "playback presentation of a book game: its Stake package and mode, the mode's exact RTP, and, on won and lost only, the draw with the drawn book's events. A book round is idle, starting, then won or lost; never active, resolving or canceled. kind and model are fixed for the session.",
       "type": "object",
@@ -600,6 +652,7 @@
         "ENTROPY_UNAVAILABLE",
         "PREPARATION_TIMEOUT",
         "SIGNED_START_FAILED",
+        "SECOND_START",
         "LANE_LIMIT",
         "ROUND_VOIDED",
         "ROUND_ACTIVE",
@@ -635,7 +688,8 @@
         "requestId": { "type": "string" },
         "code": { "$ref": "#/$defs/ErrorCode" },
         "retryable": { "type": "boolean" },
-        "snapshot": { "description": "ROUND_ACTIVE only: the open round, so the client can resume it.", "$ref": "#" }
+        "snapshot": { "description": "ROUND_ACTIVE only: the open round, so the client can resume it.", "$ref": "#" },
+        "startReceipt": { "description": "An engine acknowledgement on a rounds:submitStart problem after receipt.", "$ref": "#/$defs/StartReceipt" }
       },
       "allOf": [
         {

@@ -11,9 +11,17 @@ import {
   isRoundOver,
   type RoundFailure,
   type RoundTipFailure,
+  type SignedStartState,
+  type StartFailure,
 } from "@intraverse/se-client-shell";
 
-export type { CancelState, RoundFailure, RoundTipFailure };
+export type {
+  CancelState,
+  RoundFailure,
+  RoundTipFailure,
+  SignedStartState,
+  StartFailure,
+};
 
 /** `Amount`: the fields used for a decision (`value`) and for display. */
 export type ShownAmount = {
@@ -168,6 +176,11 @@ export type ProblemInput = {
   readonly retryable: boolean;
   /** Shown in every error state, so support can find the call (W-41). */
   readonly requestId?: string;
+  /**
+   * The backend's text, bounded by validation; shown only, as data, in the
+   * refusal line of a `SIGNED_START_FAILED` start (W-81), never elsewhere.
+   */
+  readonly detail?: string;
   /** `ROUND_ACTIVE` only: the open round, validated with the problem. */
   readonly snapshot?: SnapshotInput;
 };
@@ -194,6 +207,13 @@ export type RoundCheck = {
    */
   readonly failure?: RoundFailure;
   readonly tipFailure?: RoundTipFailure;
+  /** When `failure` is `signed-start`: why no start was signed (W-79). */
+  readonly startFailure?: StartFailure;
+  /**
+   * A signed-start book round's start (W-77 to W-81): its seed, slot, receipt,
+   * and refusal, public values for the round's details. Absent otherwise.
+   */
+  readonly signedStart?: SignedStartState;
   /** W-19's out-of-sync state (W-44). */
   readonly outOfSync: boolean;
   /** The cash-out control is offered (W-24). */

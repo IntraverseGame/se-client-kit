@@ -4,16 +4,17 @@
 
 import type { ErrorCode } from "@intraverse/se-client-contracts";
 
-import { listGrants } from "../operations-grants.ts";
 import {
   cancelRound,
   cashOutRound,
   continueRound,
   getSnapshot,
+  listGrants,
   redeemLaunchCode,
   refreshPlayToken,
   startRound,
-} from "../operations.ts";
+  submitStart,
+} from "../index.ts";
 import type { PlayOperationId } from "../play-api.ts";
 import { DEFAULT_RETRY_CONFIG } from "../retry.ts";
 import { DEFAULT_REQUEST_TIMEOUT_MS } from "../transport.ts";
@@ -25,6 +26,7 @@ import {
   redeemAnswer,
   refreshAnswer,
   startBody,
+  submitStartBody,
 } from "./play-bodies.ts";
 import type { ServerHarness } from "./server-harness.ts";
 import { START_MS } from "./session.ts";
@@ -153,6 +155,14 @@ export const PROBLEMS = {
     [500, "INTERNAL"],
     [503, "UNAVAILABLE"],
   ],
+  submitStart: [
+    [400, "INVALID_ARGUMENT"],
+    [401, "UNAUTHENTICATED"],
+    [404, "NOT_FOUND"],
+    [422, "SECOND_START"],
+    [500, "INTERNAL"],
+    [503, "UNAVAILABLE"],
+  ],
   listGrants: [
     [400, "INVALID_ARGUMENT"],
     [401, "UNAUTHENTICATED"],
@@ -196,6 +206,16 @@ export const CASES: readonly Case[] = [
         signal: x.cancel.signal,
       }),
     PROBLEMS.startRound,
+    snapshotAnswer,
+  ),
+  operation(
+    "submitStart",
+    x =>
+      submitStart(x.transport, submitStartBody, {
+        ...x.auth,
+        signal: x.cancel.signal,
+      }),
+    PROBLEMS.submitStart,
     snapshotAnswer,
   ),
   operation(

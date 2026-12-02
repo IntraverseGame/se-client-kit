@@ -118,6 +118,13 @@ type AnswerKind<Id extends PlayOperationId> =
       readonly kind: "problem";
       readonly vector: string;
     }
+  /** A `PlayProblem` the harness wrote, with its own (listed) status. */
+  | { readonly kind: "problem-document"; readonly body: ProblemBody }
+  /** The answer `body` calls for, checked as a queued one before it is played. */
+  | {
+      readonly kind: "computed";
+      readonly answer: (body: unknown) => Answer<Id>;
+    }
   /** The connection fails, as when the network is cut. */
   | { readonly kind: "network-failure" }
   /** Never answers: the call can end only by the client's timeout or abort. */
@@ -246,10 +253,12 @@ export const checkAnswer = (id: PlayOperationId, answer: Answer): void => {
     invalidVector(answer.vector);
     return;
   }
-  if (answer.kind === "own-problem") {
-    if (!isListedStatus(id, answer.status)) {
+  if (answer.kind === "own-problem" || answer.kind === "problem-document") {
+    const { status } = answer.kind === "own-problem" ? answer : answer.body;
+    const code = answer.kind === "own-problem" ? answer.code : answer.body.code;
+    if (!isListedStatus(id, status)) {
       throw new Error(
-        `own problem ${answer.code} has status ${String(answer.status)}, which ${id} does not list`,
+        `own problem ${code} has status ${String(status)}, which ${id} does not list`,
       );
     }
     return;

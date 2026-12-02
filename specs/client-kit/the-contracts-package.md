@@ -19,13 +19,13 @@ logic packages read it and never write to it.
   `kernel/public/v1/shuffle-draw`, `kernel/public/v1/steps-derive`,
   `kernel/public/v1/derive`, `kernel/public/v1/round-secret-hash`,
   `kernel/public/v1/coin-flip-payout`, `kernel/public/v1/weighted-draw`,
-  `kernel/public/v1/book-draw`, `kernel/public/v1/book-table-commitment`, and
-  `kernel/public/v1/steps-payout`; data for the verify page's tests, with no
-  kernel logic here), the recorded verify bodies `verify/v1/<case>`
-  (`steps-cancel`, `steps-cash-out`, `steps-expired`, `steps-full-depth-win`,
-  and `steps-loss`: the verify API's answers for five recorded steps rounds,
-  test data read by the verify page's tests), the Solana entropy reads
-  `entropy/v1/solana` (`entropy/v1/solana/produced-slot`,
+  `kernel/public/v1/book-draw`, `kernel/public/v1/book-table-commitment`,
+  `kernel/public/v1/book-seed`, and `kernel/public/v1/steps-payout`; data for
+  the verify page's tests, with no kernel logic here), the recorded verify
+  bodies `verify/v1/<case>` (`steps-cancel`, `steps-cash-out`, `steps-expired`,
+  `steps-full-depth-win`, and `steps-loss`: the verify API's answers for five
+  recorded steps rounds, test data read by the verify page's tests), the Solana
+  entropy reads `entropy/v1/solana` (`entropy/v1/solana/produced-slot`,
   `entropy/v1/solana/skipped-slot`,
   `entropy/v1/solana/skipped-slots-long-term-storage`, and
   `entropy/v1/solana/skipped-slot-ledger-gap`: each the raw JSON-RPC exchanges
@@ -37,9 +37,11 @@ logic packages read it and never write to it.
   notices, `key-delegation/v1 notices`, which the shell, the signing page, and
   the verify page read at run time, and its vectors,
   `key-delegation/v1 vectors`, which `signing`, the shell, and the e2e suite
-  replay in tests), the types generated from the documents and the schema
-  (`openapi-typescript` for the OpenAPI documents, with `exportType` so every
-  object is a `type` alias, and `emptyObjectsUnknown` so an object schema
+  replay in tests), the signed start's vectors `player-start/v1`
+  (`player-start/v1 vectors` and `player-start/v1 receipt vectors`, which
+  `signing` replays in tests), the types generated from the documents and the
+  schema (`openapi-typescript` for the OpenAPI documents, with `exportType` so
+  every object is a `type` alias, and `emptyObjectsUnknown` so an object schema
   without properties is a record of `unknown` values; a leftover
   `export interface` fails the generation; `openapi-typescript` is pinned at
   6.7.6, which has no TypeScript dependency, reads the document from a `file:`
@@ -75,23 +77,25 @@ logic packages read it and never write to it.
   `vectors/kernel/v1/`, the fairness kernel's `seed.json`, `shuffle-draw.json`,
   `steps-derive.json`, `derive.json`, `round-secret-hash.json`,
   `coin-flip-payout.json`, `weighted-draw.json`, `book-draw.json`,
-  `book-table-commitment.json`, and `steps-payout.json`, recorded in the lock
-  under their set ids; `vectors/verify/v1/`, the five bodies' files, recorded
-  under their manifest names (`verify/v1/steps-cancel`, and so on, one group
-  each); `vectors/entropy/v1/solana/`, the four reads' files
-  `produced-slot.json`, `skipped-slot.json`,
+  `book-table-commitment.json`, `book-seed.json`, and `steps-payout.json`,
+  recorded in the lock under their set ids; `vectors/verify/v1/`, the five
+  bodies' files, recorded under their manifest names (`verify/v1/steps-cancel`,
+  and so on, one group each); `vectors/entropy/v1/solana/`, the four reads'
+  files `produced-slot.json`, `skipped-slot.json`,
   `skipped-slots-long-term-storage.json`, and `skipped-slot-ledger-gap.json`,
   recorded in the lock under their manifest names
   (`entropy/v1/solana/produced-slot`, and so on, one group each in
-  `tools/contracts-groups.ts`); and `vectors/key-delegation/v1/vectors.json`,
-  recorded as `key-delegation/v1 vectors`), and any module that only the
-  test-only entry uses. Nothing else belongs in `src/`. A module that both
-  entries import is a runtime module by definition, so it lives under `schemas/`
-  or `generated/` and holds no vector data. (`test/vectors/...` is the path in
-  the backend's contracts repository, which is already public by name;
-  `contracts.lock.json` records each artifact's public name and the path in this
-  package, never a path inside a private repository.) Today the runtime modules
-  are `schemas/snapshot.ts` (the schema as data of unknown shape),
+  `tools/contracts-groups.ts`); `vectors/key-delegation/v1/vectors.json`,
+  recorded as `key-delegation/v1 vectors`; and `vectors/player-start/v1/`, the
+  files `vectors.json` and `start-receipts.json`, recorded as
+  `player-start/v1 vectors` and `player-start/v1 receipt vectors`), and any
+  module that only the test-only entry uses. Nothing else belongs in `src/`. A
+  module that both entries import is a runtime module by definition, so it lives
+  under `schemas/` or `generated/` and holds no vector data. (`test/vectors/...`
+  is the path in the backend's contracts repository, which is already public by
+  name; `contracts.lock.json` records each artifact's public name and the path
+  in this package, never a path inside a private repository.) Today the runtime
+  modules are `schemas/snapshot.ts` (the schema as data of unknown shape),
   `schemas/key-delegation-notices.ts` (the notices document as data of unknown
   shape, exported as `keyDelegationNotices`; its readers check it with
   `signing`'s `readKeyDelegationNotices`, since `contracts` holds no logic),
@@ -105,12 +109,14 @@ logic packages read it and never write to it.
   from `signed-action/`), and `kernelVectors` (`v1` from `kernel/v1/`, keyed by
   file name: `seed`, `shuffle-draw`, `steps-derive`, `derive`,
   `round-secret-hash`, `coin-flip-payout`, `weighted-draw`, `book-draw`,
-  `book-table-commitment`, and `steps-payout`), `verifyBodies` (`v1` from
-  `verify/v1/`, keyed by file name: the five cases above), `entropyVectors`
-  (`solana` from `entropy/v1/solana/`, keyed by file name: `produced-slot`,
-  `skipped-slot`, `skipped-slots-long-term-storage`, and
-  `skipped-slot-ledger-gap`), and `keyDelegationVectors` (`v1`, the
-  `key-delegation/v1 vectors` file as data of unknown shape).
+  `book-table-commitment`, `book-seed`, and `steps-payout`), `verifyBodies`
+  (`v1` from `verify/v1/`, keyed by file name: the five cases above),
+  `entropyVectors` (`solana` from `entropy/v1/solana/`, keyed by file name:
+  `produced-slot`, `skipped-slot`, `skipped-slots-long-term-storage`, and
+  `skipped-slot-ledger-gap`), `keyDelegationVectors` (`v1`, the
+  `key-delegation/v1 vectors` file as data of unknown shape), and
+  `playerStartVectors` (`v1` from `player-start/v1/`, keyed by file name:
+  `vectors` and `start-receipts`).
 
 - **Tarball.** What is published is the allow-list of check 3 below. The
   manifest still exports `./testing` for the kit's own tests; the published
@@ -124,34 +130,37 @@ logic packages read it and never write to it.
   structural copy of `Snapshot`, which the schema refers to from
   `PlayProblem.snapshot`; so is `Amount1`, its structural copy of `Amount` for
   `Snapshot.payout` (a `$ref` with a description of its own, which the generator
-  emits as a type of its own). The Snapshot schema's key-delegation definitions
-  (slice S2) are exported as `SnapshotKeyDelegation` (renamed on export, so it
-  never meets `signing`'s own `KeyDelegation` type, the delegation as the wallet
-  signs it) and `KeyDelegationDomain`; the Play API document's
-  `KeyDelegationRequest` and the verify API document's `KeyDelegationEvidence`
-  stay inside `PlayApiComponents` and `VerifyApiComponents`, with no public type
-  name added. The Play API document's types are its three roots, renamed on
-  export: `PlayApiPaths` (by path and method), `PlayApiOperations` (by
-  `operationId`), and `PlayApiComponents` (its schemas and responses); its empty
-  `webhooks`, `$defs`, and `external` are left out. The generator appends one
-  more type, `operationRoutes` (exported as `PlayApiOperationRoutes`): each
-  operation's literal path and method by `operationId`, read from the generated
-  `paths`, since two operations of one shape (a move and a cash-out) are the
-  same type structurally and `paths` alone cannot tell them apart; a `paths`
-  member it cannot read fails the generation. The document embeds a copy of the
-  Snapshot schema's definitions, so `PlayApiComponents["schemas"]["Snapshot"]`
-  duplicates `Snapshot`; `play-client` never reads it (a Snapshot answer stays
-  `unknown`). The verify API document's types are named the same way:
-  `VerifyApiPaths`, `VerifyApiOperations`, `VerifyApiComponents`, and
-  `VerifyApiOperationRoutes` (one operation, `getRoundVerification`,
-  `GET /verify/v1/rounds/{roundId}`). The document is its own: it embeds no
-  Snapshot, its `Amount` is an object (`amount` as a base-10 string of base
-  units, `currency`, `decimals`), its `Kernel` carries the round's kernel
-  `version`, and its errors are `application/problem+json`. It was synced from
-  the backend's `main`; the lock records the synced version, the last commit
-  that touched the file; the lock records its public name,
-  `verify/v1 OpenAPI document`. Later syncs are listed in
-  [How the kit gets its contracts](./how-the-kit-gets-its-contracts.md) (rule
+  emits as a type of its own); so are `StartReceipt1` and `StartReceipt2`, the
+  generator's structural copies of `StartReceipt` (the Snapshot's and
+  `PlayProblem`'s `startReceipt`). The Snapshot schema's signed-start
+  definitions are exported as `BookStart`, `BookStartFallback` and
+  `StartReceipt`. The Snapshot schema's key-delegation definitions (slice S2)
+  are exported as `SnapshotKeyDelegation` (renamed on export, so it never meets
+  `signing`'s own `KeyDelegation` type, the delegation as the wallet signs it)
+  and `KeyDelegationDomain`; the Play API document's `KeyDelegationRequest` and
+  the verify API document's `KeyDelegationEvidence` stay inside
+  `PlayApiComponents` and `VerifyApiComponents`, with no public type name added.
+  The Play API document's types are its three roots, renamed on export:
+  `PlayApiPaths` (by path and method), `PlayApiOperations` (by `operationId`),
+  and `PlayApiComponents` (its schemas and responses); its empty `webhooks`,
+  `$defs`, and `external` are left out. The generator appends one more type,
+  `operationRoutes` (exported as `PlayApiOperationRoutes`): each operation's
+  literal path and method by `operationId`, read from the generated `paths`,
+  since two operations of one shape (a move and a cash-out) are the same type
+  structurally and `paths` alone cannot tell them apart; a `paths` member it
+  cannot read fails the generation. The document embeds a copy of the Snapshot
+  schema's definitions, so `PlayApiComponents["schemas"]["Snapshot"]` duplicates
+  `Snapshot`; `play-client` never reads it (a Snapshot answer stays `unknown`).
+  The verify API document's types are named the same way: `VerifyApiPaths`,
+  `VerifyApiOperations`, `VerifyApiComponents`, and `VerifyApiOperationRoutes`
+  (one operation, `getRoundVerification`, `GET /verify/v1/rounds/{roundId}`).
+  The document is its own: it embeds no Snapshot, its `Amount` is an object
+  (`amount` as a base-10 string of base units, `currency`, `decimals`), its
+  `Kernel` carries the round's kernel `version`, and its errors are
+  `application/problem+json`. It was synced from the backend's `main`; the lock
+  records the synced version, the last commit that touched the file; the lock
+  records its public name, `verify/v1 OpenAPI document`. Later syncs are listed
+  in [How the kit gets its contracts](./how-the-kit-gets-its-contracts.md) (rule
   4); since the 2026-11-17 sync its `BookVerification` carries the mode's rows
   as the optional `table` (`BookTableRow`: `id`, `weight`, `multiplierMilli`),
   in `VerifyApiComponents` with no public type name added.

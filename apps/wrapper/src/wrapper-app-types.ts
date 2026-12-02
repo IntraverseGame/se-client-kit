@@ -26,12 +26,12 @@ export type WrapperAppOptions = {
 };
 
 /**
- * The player intents the session wires in (start, cash-out, "check again", and
- * autoplay's begin and stop, W-61).
+ * The player intents the session wires in (start, cash-out, "check again",
+ * autoplay's begin and stop, W-61, and the player's seed, W-77).
  */
 export type RoundIntents = Pick<
   Intents,
-  "start" | "cashOut" | "checkAgain" | "autoplay" | "stopAutoplay"
+  "start" | "cashOut" | "checkAgain" | "autoplay" | "stopAutoplay" | "seed"
 >;
 
 export type WrapperApp = {

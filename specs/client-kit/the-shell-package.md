@@ -42,41 +42,44 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
   `MAX_LAUNCH_CODE_LENGTH` and the types `LaunchCode`, `LaunchLocation`, and
   `LaunchHistory`; `openPlaySession` with `PlaySessionOptions`, `SessionParts`,
   `SessionOpening`, `PlaySession`, `SessionRead`, `RoundState`, `RoundFailure`,
-  `RoundTipFailure`, `GameMount`, `GameMountOptions`, `Bet`, `FreeBetGrant`,
-  `BindMode`, `FailReason`, and `CancelState` (the required cancel's states,
-  which `RoundState.cancel` gives); autoplay's types (RFC-005, W-61):
-  `AutoplayRequest`, `AutoplayState`, `AutoplayStop`, `AutoplayOutsideStop`,
-  `AutoplayRefusal`, `AutoplayBegin`, with `AUTOPLAY_MAX_COUNT` (1000) and
-  `AUTOPLAY_MAX_INTERVAL_MS` (600 000); the wallet delegation's use case types
-  (W-62 to W-72, slice S5): `DelegationState`, `DelegationFailureReason`,
-  `DelegationRefusalCode` (W-71's three codes), `DelegationWindow`,
-  `DelegationEvent` (the parts of a `message` event it reads),
-  `DelegationNotice`, `DelegationOffer`, `DelegationBegin`, `DelegationFailure`
-  (the round's `delegation` failure cause), and the `se.delegation/1` message
-  types (`DELEGATION_SCHEMA`, `DelegationReady`, `DelegationRequest`,
-  `DelegationResult`, `DelegationFailed`), with `DELEGATION_READY_TIMEOUT_MS`
-  (10 000) and `DELEGATION_CLOSED_POLL_MS` (500); `isRoundOver` with `RoundEnd`;
-  and the re-exported platform types of `play-client` the session takes
-  (`Clock`, `FetchLike`, `RefreshConfig`, `TimerHandle`), since the Wrapper
-  imports only `shell`. The validation is public because the Wrapper applies
-  W-26a's boot rule before it starts; the transport types because the Wrapper
-  supplies the transport (it owns `fetch` and the Content Security Policy); the
-  bridge because the Wrapper mounts the game iframe and owns the window it talks
-  through; the operator channel because the Wrapper routes the parent window's
-  messages to it and awaits its handshake before it opens the session; the
-  reader because the Wrapper UI renders only what the shell validated (decided
-  in human review, 2026-10-17). The protocol types are also exported, as types
-  only, at the subpath `@intraverse/se-client-shell/controller`
-  (`src/controller.ts`, a `types` condition only, no value): the message types,
-  `GameSnapshot`, `GameStep`, `GamePlaybackSnapshot`, `GameBookDraw`,
-  `GameBookEvent`, `GameEventData`, `GameJsonValue`, `Pick`, `Presentation`,
-  `RoundStatus`, and `RejectReason`, for the `reference-game` app
-  ([The reference game](./the-reference-game.md)). Key custody, the signer lock,
-  the transcript state, the tip check, its decision, the `CreateRoundAuth`
-  checks, the round's verdict, the round flows, the pick use case, and the token
-  keeper are internal: the UI gets use cases and read-only state, never a
-  signing capability ([Packages](./packages.md)). The round flows are reached
-  only through the session's use cases (decided with the session, 2026-10-17).
+  `RoundTipFailure`, `GameMount`, `GameMountOptions`, `Bet`, `FreeBetGrant`, the
+  signed start's types (W-75 to W-81: `SignedStartState`, `StartFailure`,
+  `StartReceipt`, `StartRefusal`, `VerifiedIssuance`, `ClientSeed`, and
+  `ModeCost`), `GetBlockOptions`, `BindMode`, `FailReason`, and `CancelState`
+  (the required cancel's states, which `RoundState.cancel` gives); autoplay's
+  types (RFC-005, W-61): `AutoplayRequest`, `AutoplayState`, `AutoplayStop`,
+  `AutoplayOutsideStop`, `AutoplayRefusal`, `AutoplayBegin`, with
+  `AUTOPLAY_MAX_COUNT` (1000) and `AUTOPLAY_MAX_INTERVAL_MS` (600 000); the
+  wallet delegation's use case types (W-62 to W-72, slice S5):
+  `DelegationState`, `DelegationFailureReason`, `DelegationRefusalCode` (W-71's
+  three codes), `DelegationWindow`, `DelegationEvent` (the parts of a `message`
+  event it reads), `DelegationNotice`, `DelegationOffer`, `DelegationBegin`,
+  `DelegationFailure` (the round's `delegation` failure cause), and the
+  `se.delegation/1` message types (`DELEGATION_SCHEMA`, `DelegationReady`,
+  `DelegationRequest`, `DelegationResult`, `DelegationFailed`), with
+  `DELEGATION_READY_TIMEOUT_MS` (10 000) and `DELEGATION_CLOSED_POLL_MS` (500);
+  `isRoundOver` with `RoundEnd`; and the re-exported platform types of
+  `play-client` the session takes (`Clock`, `FetchLike`, `RefreshConfig`,
+  `TimerHandle`), since the Wrapper imports only `shell`. The validation is
+  public because the Wrapper applies W-26a's boot rule before it starts; the
+  transport types because the Wrapper supplies the transport (it owns `fetch`
+  and the Content Security Policy); the bridge because the Wrapper mounts the
+  game iframe and owns the window it talks through; the operator channel because
+  the Wrapper routes the parent window's messages to it and awaits its handshake
+  before it opens the session; the reader because the Wrapper UI renders only
+  what the shell validated (decided in human review, 2026-10-17). The protocol
+  types are also exported, as types only, at the subpath
+  `@intraverse/se-client-shell/controller` (`src/controller.ts`, a `types`
+  condition only, no value): the message types, `GameSnapshot`, `GameStep`,
+  `GamePlaybackSnapshot`, `GameBookDraw`, `GameBookEvent`, `GameEventData`,
+  `GameJsonValue`, `Pick`, `Presentation`, `RoundStatus`, and `RejectReason`,
+  for the `reference-game` app ([The reference game](./the-reference-game.md)).
+  Key custody, the signer lock, the transcript state, the tip check, its
+  decision, the `CreateRoundAuth` checks, the round's verdict, the round flows,
+  the pick use case, and the token keeper are internal: the UI gets use cases
+  and read-only state, never a signing capability ([Packages](./packages.md)).
+  The round flows are reached only through the session's use cases (decided with
+  the session, 2026-10-17).
 - **The launch code (W-1, W-1a).** `takeLaunchCode(location, history)` reads
   `location.hash` and `location.href` once, removes the fragment with
   `history.replaceState(null, "", <href without the fragment>)` whenever the URL
@@ -147,6 +150,10 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
   - `checkAgain()`: "check again" (W-35): from `check-later`, one read under the
     cancel's settling rules, which may settle it; otherwise the same as
     `read()`;
+  - `setClientSeed(seed)`: the player's client seed for the next signed start
+    (W-77): `0x` and 64 hex digits (kept lowercase), or `undefined` to clear it;
+    `true` when set or cleared, `false` with nothing changed for any other
+    value. Memory only; the next signed start consumes it;
   - `start(bet, grantId?)`: the round flow's start (with a `grantId`, a free-bet
     grant's id, the round is a free bet: `bet` must be the grant's stake and the
     body carries `grantId`, which the one resend repeats, W-22, W-36; without
@@ -221,8 +228,10 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
     `failed` with what is shown, and, when `failed`, `failure`, which check
     refused it: W-26's five check reasons, `reissued`, `tip-check` with
     `tipFailure`, W-26b's cause or `bind`, `delegation` with `delegationFailure`
-    (W-72), or `changed` for a book round, W-52; machine codes the Wrapper
-    labels, W-48, RFC-005), whether it is out of sync, whether a cash-out is
+    (W-72), `changed` for a book round, W-52, or `signed-start` with
+    `startFailure` for a book round that signed no start, W-79; machine codes
+    the Wrapper labels, W-48, RFC-005), on a signed-start book round its
+    `signedStart` (below), whether it is out of sync, whether a cash-out is
     offered (`cashOutOffered`: the flow's gate and legality, with nothing
     signed), the required cancel's state (`cancel`: `none` until it is reached;
     W-25, W-33, W-35), and, only while it holds, `unconfirmed` (`move` or
@@ -252,18 +261,18 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
     changed session's closed bridge); `mountGame` refuses `session-ended` once
     the session ended;
   - `previousRound()` (W-40a, #247; OQ-12 to OQ-18; **the backend's accepted
-    design, not yet in the vendored Play API document; the kit builds against it
-    when the document carries it**): the redeem answer's `previousRound` as
-    play-client read it (a frozen `roundId`, `status`, and `closeReason` and
-    `payout` when present), or `undefined` when the answer had none or a
-    malformed one (play-client drops it, and the open never fails because of it;
-    OQ-16). It is fixed at the open, as D is: a pure read, no call, never
-    refreshed, so its `status` is as of the launch and the Wrapper words it so;
-    it is not taken from any Snapshot, and a session that ended still gives it.
-    The shell keeps it in memory only, with nothing stored, logged, or sent
-    (W-11, W-12), and adds no URL (`verifyPath` is checked by play-client and
-    not passed on; the Wrapper builds the verify-page link from `roundId`, W-39,
-    OQ-18). It is not part of `RoundState` and no round flow reads it;
+    design, in the vendored Play API document since the sync of `submitStart`;
+    not built**): the redeem answer's `previousRound` as play-client read it (a
+    frozen `roundId`, `status`, and `closeReason` and `payout` when present), or
+    `undefined` when the answer had none or a malformed one (play-client drops
+    it, and the open never fails because of it; OQ-16). It is fixed at the open,
+    as D is: a pure read, no call, never refreshed, so its `status` is as of the
+    launch and the Wrapper words it so; it is not taken from any Snapshot, and a
+    session that ended still gives it. The shell keeps it in memory only, with
+    nothing stored, logged, or sent (W-11, W-12), and adds no URL (`verifyPath`
+    is checked by play-client and not passed on; the Wrapper builds the
+    verify-page link from `roundId`, W-39, OQ-18). It is not part of
+    `RoundState` and no round flow reads it;
   - **autoplay** (RFC-005, W-61; the run lives in the shell, decided
     2026-11-30): `autoplay({ count, bet, minIntervalMs })` begins a run of book
     rounds (`autoplay-run.ts`, its bet rules `autoplay-bet.ts`) and answers
@@ -384,38 +393,41 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
   frozen) or `{ ok: false, issues }`, each issue a `code` and a dotted `field`,
   never a value. It reads `environment` (`production`, `preview`, or `local`),
   `runtimeSigner` (a non-zero address), `registryDomain` (`chainId`, a positive
-  integer, and `verifyingContract`, a non-zero address), `rpcEndpoints` (per
-  entropy source, named as the Snapshot's `proofs.randomnessProof.source`, a
-  non-empty list of `{ provider, url }`: the provider a short token, the URL
-  `https:`, or `http:` on a loopback host only, with no credentials, query
-  string, or fragment), `entropyChainKind` (per source, the protocol its
-  endpoints speak, `"evm"` or `"solana"`, required for each source and only for
-  those, with no default; ADR-013), `entropyChainId` (per source, the chain id
-  the source's blocks are on, or the cluster number of a `solana` source, an
-  integer of at least 1 and at most 2^53 - 1, required for each source and only
-  for those), `minRpcQuorum` (an integer of at least 1, default 2), and
-  `tipLagMargin` (per source, a non-negative integer in the source's unit,
-  blocks for `evm` and slots for `solana`, required for each source and only for
-  those). Other fields are the Wrapper's and are ignored. Addresses are kept
-  lowercase (their case is not checked against EIP-55); block counts and chain
-  ids become `bigint`. It refuses (`code`): `production-quorum`, the boot rule,
-  `production` with `minRpcQuorum` below 2; `shared-provider`, two endpoints of
-  one source with one provider (names compared without case), one URL, or one
-  origin (scheme, host, and port; one provider may serve two sources);
-  `quorum-unreachable`, a source with fewer endpoints than `minRpcQuorum`;
-  `entropy-chain-kind-mismatch` (at `entropyChainKind.<source>`), a source whose
-  kind disagrees with its key or its chain: a `solana` source MUST be keyed
-  `solana` and its `entropyChainId` MUST be 101, 102, or 103, and an `evm`
-  source MUST NOT be keyed `solana` and its `entropyChainId` MUST NOT be one of
-  those numbers (the backend reserves them for Solana; the key is the source
-  name the engine uses and `randomnessTarget` encodes); the key is checked even
-  when `entropyChainId` is refused, the number only when it is valid;
-  `production-cluster` (at `entropyChainId.<source>`; RFC-007, Q10), a
-  `production` document whose `solana` source is on a test cluster, 102 or 103,
-  since production's entropy is mainnet-beta, 101 (`local` and `preview` may use
-  any of the three; a number the cross-check refuses is left to it); and
-  `invalid-environment`, `invalid-signer`, `invalid-domain`, `invalid-quorum`,
-  `invalid-endpoints`, `invalid-entropy-chain-id`, `invalid-lag-margin`, and
+  integer, and `verifyingContract`, a non-zero address), the optional
+  `drawRegistryDomain` (W-75: the same shape and rule, refused as
+  `invalid-domain` at `drawRegistryDomain`, kept as `config.drawRegistryDomain`
+  and absent when the document has none), `rpcEndpoints` (per entropy source,
+  named as the Snapshot's `proofs.randomnessProof.source`, a non-empty list of
+  `{ provider, url }`: the provider a short token, the URL `https:`, or `http:`
+  on a loopback host only, with no credentials, query string, or fragment),
+  `entropyChainKind` (per source, the protocol its endpoints speak, `"evm"` or
+  `"solana"`, required for each source and only for those, with no default;
+  ADR-013), `entropyChainId` (per source, the chain id the source's blocks are
+  on, or the cluster number of a `solana` source, an integer of at least 1 and
+  at most 2^53 - 1, required for each source and only for those), `minRpcQuorum`
+  (an integer of at least 1, default 2), and `tipLagMargin` (per source, a
+  non-negative integer in the source's unit, blocks for `evm` and slots for
+  `solana`, required for each source and only for those). Other fields are the
+  Wrapper's and are ignored. Addresses are kept lowercase (their case is not
+  checked against EIP-55); block counts and chain ids become `bigint`. It
+  refuses (`code`): `production-quorum`, the boot rule, `production` with
+  `minRpcQuorum` below 2; `shared-provider`, two endpoints of one source with
+  one provider (names compared without case), one URL, or one origin (scheme,
+  host, and port; one provider may serve two sources); `quorum-unreachable`, a
+  source with fewer endpoints than `minRpcQuorum`; `entropy-chain-kind-mismatch`
+  (at `entropyChainKind.<source>`), a source whose kind disagrees with its key
+  or its chain: a `solana` source MUST be keyed `solana` and its
+  `entropyChainId` MUST be 101, 102, or 103, and an `evm` source MUST NOT be
+  keyed `solana` and its `entropyChainId` MUST NOT be one of those numbers (the
+  backend reserves them for Solana; the key is the source name the engine uses
+  and `randomnessTarget` encodes); the key is checked even when `entropyChainId`
+  is refused, the number only when it is valid; `production-cluster` (at
+  `entropyChainId.<source>`; RFC-007, Q10), a `production` document whose
+  `solana` source is on a test cluster, 102 or 103, since production's entropy
+  is mainnet-beta, 101 (`local` and `preview` may use any of the three; a number
+  the cross-check refuses is left to it); and `invalid-environment`,
+  `invalid-signer`, `invalid-domain`, `invalid-quorum`, `invalid-endpoints`,
+  `invalid-entropy-chain-id`, `invalid-lag-margin`, and
   `invalid-entropy-chain-kind` for a missing or malformed field
   (`invalid-entropy-chain-kind` at `entropyChainKind` when it is not an object,
   else at `entropyChainKind.<source>`). A document may list any number of
@@ -456,18 +468,20 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
   names or URLs in the code. It reads the source by its kind: an `evm` source
   with Ethereum JSON-RPC (`tip-check-evm.ts`) and a `solana` source with Solana
   JSON-RPC (`tip-check-solana.ts`, its readers in `solana-answers.ts`; RFC-007
-  section 3). The public `RpcCall` is a union of the four calls it makes:
-  `eth_chainId` with `[]`, `eth_getBlockByNumber` with `[BlockTag, false]`,
-  `getGenesisHash` with `[]`, and `getSlot` with
-  `[{ commitment: "finalized" }]`; a transport sends any of them as given. Each
-  call times out on the injected clock (default 15 s, W-43) and has its own
-  abort signal (from the platform `AbortController`; typed as `play-client`'s
-  `CancelSignal`, since the kit compiles without the DOM library), aborted when
-  that call times out and never otherwise; where the platform has no
-  `AbortController` the signal is absent. A transport may ignore it, and a late
-  answer is ignored. A rejection (a JSON-RPC error included), a timeout, a
-  transport that throws, and a `result` the call's reader refuses are no answer.
-  Neither kind drops an outlier or picks a side.
+  section 3). The public `RpcCall` is a union of the calls the tip check and the
+  signed start's slot read make: `eth_chainId` with `[]`, `eth_getBlockByNumber`
+  with `[BlockTag, false]`, `getGenesisHash` with `[]`, `getSlot` with
+  `[{ commitment: "finalized" }]`, and, for the slot read only (W-78,
+  `start-slot.ts`), `getBlock` with `[slot, GetBlockOptions]` (the engine's
+  options); a transport sends any of them as given. Each call times out on the
+  injected clock (default 15 s, W-43) and has its own abort signal (from the
+  platform `AbortController`; typed as `play-client`'s `CancelSignal`, since the
+  kit compiles without the DOM library), aborted when that call times out and
+  never otherwise; where the platform has no `AbortController` the signal is
+  absent. A transport may ignore it, and a late answer is ignored. A rejection
+  (a JSON-RPC error included), a timeout, a transport that throws, and a
+  `result` the call's reader refuses are no answer. Neither kind drops an
+  outlier or picks a side.
 
   For an **`evm` source** it makes two rounds of calls, each in parallel:
   `eth_chainId` with `[]` and `eth_getBlockByNumber` with `["finalized", false]`
@@ -731,6 +745,49 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
   keeps the last copy it was sent (sent at the `hello` if none was yet), and the
   optional `onCopy(copied)` option tells the Wrapper `false`, then `true` once a
   later copy is built.
+- **The signed start (W-75 to W-81, RFC-008).** A book round (`book-round.ts`)
+  runs its signed start (`book-start.ts`) on the first Snapshot of the round,
+  read in past W-53 and W-52's Snapshot checks, that carries `start`, and on no
+  later one. `start-checks.ts` runs W-79's checks in order:
+  `config.drawRegistryDomain` pinned (`no-draw-domain`), a `solana` source whose
+  pinned genesis hash, base58 decoded (`base58.ts`), is `cluster`
+  (`no-cluster`); `StartIssued` verified with `signing.verifyStartIssued`
+  against `runtimeSigner` under the draw registry domain (`name` and `version`
+  as for every SuperEngine domain), over the round's registry id,
+  `start.secretHash`, and `start.expiresAt` in whole seconds (`issuance`, also
+  for a status other than `starting`); the tracked round (`round`); the
+  Snapshot's `context.sessionId` equal to the session's, in `sessionIdBytes32`'s
+  form (`session`); the bet's unit as ASCII `bytes32` (`currency`); `bet.value`
+  times the mode's cost (the session's `modeCost` lookup by `config.packageHash`
+  and `config.model`, by default 1, W-50), exact in `bigint`, equal to
+  `start.stake` (`stake`). Then the seed (`start-inputs.ts`: the player's, set
+  through `setClientSeed`, else 32 bytes of `seedRandom`, by default
+  `crypto.getRandomValues`), the slot (`start-slot.ts`, W-78's calls; else
+  `start.fallback`; else `no-slot`), and the deadline (the clock before the
+  whole-second deadline, else `deadline`). The signature is the key custody's
+  `signStart(domain, start)` (`signing-session.ts`), which signs one
+  `PlayerStart` per round in the session (`round-exists` after) and returns its
+  `startHash` and signature; the player's seed is consumed only by a signed
+  start. The body (hex `bytes32` and signature, decimal `stake` and `slot`) goes
+  to `submitStart`; after no response or a 503 not marked `retryable: false`,
+  the identical body once more (the lock checked again first); a non-retryable
+  problem is kept as `refusal` (`code`, `detail`) and never retried; after any
+  failed call the round is read with `getSnapshot`. A `startReceipt` on a
+  Snapshot or a problem is kept only when its `startHash` is the one the shell
+  signed and `verifyStartReceived` verifies it for the round. A failed check
+  fails the round's verdict (`failed`, `failure` `signed-start`, `startFailure`;
+  shown as "this round failed verification", or "could not verify the chain" for
+  `no-slot`); the round's state is otherwise the backend's. `RoundState`'s
+  `signedStart` gives the verified issuance (`secretHash`, `expiresAt`, the
+  whole-second `deadline`, `issued`), the client seed and its source, the slot
+  (`slot`, `blockhash`, `slotSource`, `degraded`), the `startHash`, the verified
+  receipt, and the refusal, each once held; the book round's evidence also holds
+  the `PlayerStart` and its signature. All of it is memory only (RFC-008
+  question 2, decided 2026-12-02): a reloaded session, which holds no record of
+  the round, signs nothing for it. The session takes `seedRandom` and `modeCost`
+  in `SessionParts` and makes its parts once at open (`start-parts.ts`, wired by
+  `session-tip.ts`); the slot read is prefetched when a start is sent while the
+  session's latest Snapshot is `playback`.
 - **The operator channel (W-49b to W-49d, ADR-006).**
   `createOperatorChannel({ parent })` takes the operator page's window (only its
   `postMessage`) and touches no global; the Wrapper routes the page's `message`
@@ -852,7 +909,9 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
   zeroes the key bytes (best effort), releases the lock, and refuses every later
   signature with `session-ended`; the signed actions stay readable for the
   player-started export (W-27). Nothing is written to storage, a cookie, a URL,
-  or a global.
+  or a global; a signed start's request and evidence are no exception (RFC-008
+  question 2, decided 2026-12-02: memory only; W-11, W-79), and the key and the
+  token never are.
 - **The signer lock (W-14).** The session requests `se:signer:<sessionId>` once
   through the injected `navigator.locks` (exclusive, `ifAvailable: true`) and
   holds it until the session ends. The session id must be 1 to 256 printable

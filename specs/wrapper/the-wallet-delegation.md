@@ -70,7 +70,9 @@ A player-supplied key (a key the player imports) stays out of scope.
 
   2. the game is not a book game: the latest Snapshot is not `playback` (the
      test autoplay's `not-book` uses). The backend refuses a book start that
-     carries a delegation;
+     carries a delegation (its own rule; the vendored Play API document no
+     longer states it since the sync of `submitStart`), and the kit never sends
+     one;
   3. `matchMedia("(pointer: fine)")` and `matchMedia("(hover: hover)")` both
      match, read when the menu opens: desktop only, since the popup and the
      browser wallet are a desktop flow. This condition gates "Link a wallet"

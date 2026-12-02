@@ -1,14 +1,15 @@
 // Starting a round (W-22): the Play API's `start` verb with a fresh idempotency
 // key, the bet as an `AmountRequest`, the action key's address, and, while a
 // wallet's delegation is registered, its `keyDelegation` (W-70), fixed with the
-// body so the resend repeats it. There is no signed start: nothing is signed
-// here, and a config round's `CreateRoundAuth` then commits to that address
-// (W-26, check 3). A book round (`playback`, W-51) starts the same way and is
-// then only read: the session holds it as a book round (book-round.ts), which
-// signs nothing. A start whose round may exist although its answer was lost is
-// sent once more with the same key and body (`startMayBeStored`): the Play API
-// document says that after a lost response, `UNAVAILABLE`, or `INTERNAL` the
-// round may already have been started, and the same key and body answer it.
+// body so the resend repeats it. Nothing is signed here, and a config round's
+// `CreateRoundAuth` then commits to that address (W-26, check 3). A book round
+// (`playback`, W-51) starts the same way: the session holds it as a book round
+// (book-round.ts), which signs nothing but its signed start, when its Snapshot
+// carries `start` (W-75 to W-81, book-start.ts). A start whose round may exist
+// although its answer was lost is sent once more with the same key and body
+// (`startMayBeStored`): the Play API document says that after a lost response,
+// `UNAVAILABLE`, or `INTERNAL` the round may already have been started, and the
+// same key and body answer it.
 
 import {
   newIntent,
@@ -19,7 +20,7 @@ import {
 } from "@intraverse/se-client-play-client";
 import { validateAmountRequest } from "@intraverse/se-client-snapshot";
 
-import { createBookRound } from "./book-round.ts";
+import { type BookRoundOptions, createBookRound } from "./book-round.ts";
 import type { StartRequest } from "./create-round-auth.ts";
 import type { ExpectedDelegation } from "./delegation-check.ts";
 import { ShellError } from "./errors.ts";
@@ -167,6 +168,8 @@ export const startRoundFlow = async (
 export type StartSessionRoundOptions = Omit<StartRoundFlowOptions, "onFlow"> & {
   /** As `StartRoundFlowOptions.onFlow`, with the round the session holds. */
   readonly onFlow?: (round: SessionRound) => void;
+  /** The session's signed-start parts (W-75 to W-81); none, none is signed. */
+  readonly signedStart?: NonNullable<BookRoundOptions["signedStart"]>["parts"];
 };
 
 /**
@@ -174,8 +177,8 @@ export type StartSessionRoundOptions = Omit<StartRoundFlowOptions, "onFlow"> & {
  * Snapshot decides what the session holds. One the session's W-53 guard
  * (`admit`) refuses is not read in: nothing is held and `undefined` is returned
  * (a changed session). A `playback` Snapshot is a book round, which signs
- * nothing and is only read (book-round.ts); any other is a config round's flow.
- * `hooks` is test-only (typed-data.ts).
+ * nothing but its signed start (book-round.ts); any other is a config round's
+ * flow. `hooks` is test-only (typed-data.ts).
  */
 export const startSessionRound = async (
   options: StartSessionRoundOptions,
@@ -188,7 +191,20 @@ export const startSessionRound = async (
     const round = createBookRound(
       { roundId: snapshot.roundId, request: { ...request, idempotencyKey } },
       snapshot,
-      options.admit === undefined ? {} : { admit: options.admit },
+      {
+        ...(options.admit === undefined ? {} : { admit: options.admit }),
+        ...(options.signedStart === undefined
+          ? {}
+          : {
+              signedStart: {
+                parts: options.signedStart,
+                config: options.config,
+                session: options.session,
+                transport: options.transport,
+                authorization: options.authorization,
+              },
+            }),
+      },
     );
     onFlow?.(round);
     await round.observe(snapshot);

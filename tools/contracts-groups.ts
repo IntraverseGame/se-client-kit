@@ -152,6 +152,13 @@ export const GROUPS: readonly Group[] = [
     vectors: true,
   },
   {
+    id: "kernel-vectors-book-seed",
+    kind: "file",
+    destination: "src/vectors/kernel/v1/book-seed.json",
+    sourceName: "kernel/public/v1/book-seed",
+    vectors: true,
+  },
+  {
     id: "kernel-vectors-steps-payout",
     kind: "file",
     destination: "src/vectors/kernel/v1/steps-payout.json",
@@ -241,6 +248,22 @@ export const GROUPS: readonly Group[] = [
     kind: "file",
     destination: "src/vectors/key-delegation/v1/vectors.json",
     sourceName: "key-delegation/v1 vectors",
+    vectors: true,
+  },
+  // The signed start `player-start/v1`: the `PlayerStart` vectors and the
+  // engine's `StartIssued` and `StartReceived` receipt vectors.
+  {
+    id: "player-start-vectors",
+    kind: "file",
+    destination: "src/vectors/player-start/v1/vectors.json",
+    sourceName: "player-start/v1 vectors",
+    vectors: true,
+  },
+  {
+    id: "player-start-receipt-vectors",
+    kind: "file",
+    destination: "src/vectors/player-start/v1/start-receipts.json",
+    sourceName: "player-start/v1 receipt vectors",
     vectors: true,
   },
 ];

@@ -12,10 +12,13 @@ import {
   createSigner,
   type Domain,
   domainSeparator,
+  type PlayerStart,
   type RandomSource,
   type Signature,
+  type SignedPlayerStart,
   type Signer,
   SigningError,
+  signPlayerStart,
 } from "@intraverse/se-client-signing";
 
 import type { SettledInitial } from "./create-round-auth.ts";
@@ -90,6 +93,12 @@ export type SigningSession = {
   /** The transcript state of a round, if this session holds it (W-42). */
   readonly round: (roundId: string) => RoundSigner | undefined;
   /**
+   * Signs a book round's `PlayerStart` under the draw registry `domain` (W-79):
+   * once per `start.round` in this session; a second is `round-exists`, and
+   * nothing is signed. The caller has checked every field first.
+   */
+  readonly signStart: (domain: Domain, start: PlayerStart) => SignedPlayerStart;
+  /**
    * Ends the session: zeroes the key bytes (best effort), releases the lock,
    * and signs nothing more (W-7, W-11). Signed actions stay readable.
    */
@@ -127,6 +136,8 @@ export const openSigningSession = async (
   }
   const lock = await acquireSignerLock(options.locks, name);
   const rounds = new Map<string, RoundSigner>();
+  // The rounds a start was signed for: never a second (W-79).
+  const started = new Set<string>();
   let signer: Signer | undefined;
   let ended = false;
 
@@ -187,6 +198,14 @@ export const openSigningSession = async (
       return opened;
     },
     round: (roundId: string): RoundSigner | undefined => rounds.get(roundId),
+    signStart: (domain: Domain, start: PlayerStart): SignedPlayerStart => {
+      assertLive();
+      const round = start.round.toLowerCase();
+      if (started.has(round)) throw new ShellError("round-exists");
+      const signed = signPlayerStart(domain, start, sign);
+      started.add(round);
+      return Object.freeze({ ...signed });
+    },
     end: (): void => {
       ended = true;
       signer?.destroy();

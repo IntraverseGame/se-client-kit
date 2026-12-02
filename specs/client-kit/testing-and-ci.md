@@ -128,9 +128,11 @@ limit fails them. Two measurements, each with a limit in bytes (equal to the
 limit passes), decided by the human on 2026-10-18 at about 25% over the sizes
 measured that day (161873 and 52650 bytes), and raised by the human on
 2026-11-13 for RFC-005 (the control bar, version 2) at about 25% over the sizes
-measured that day (231808 and 73299 bytes):
+measured that day (231808 and 73299 bytes). Raised from 280 KiB to 296 KiB on
+2026-12-02 by the TPO: the signed start's details rows, seed setting and failure
+strings (RFC-008); output only, the gzip limit did not move:
 
-- wrapper output: 286720 bytes. Every file of `apps/wrapper/dist/`,
+- wrapper output: 303104 bytes. Every file of `apps/wrapper/dist/`,
   uncompressed: what the release artifact holds.
 - wrapper page, gzip: 92160 bytes. `index.html` and every `.js` and `.css` file,
   each compressed on its own with gzip at zlib's default level and summed: about
@@ -144,13 +146,17 @@ places with the same rules. Their limits were set by the human on 2026-10-20
 from the first build of the real page, about 25% over its measurement of 119788
 and 39199 bytes (150000 and 49152), raised by the human on 2026-11-20 to make
 room for the Solana read (RFC-007 slice 4), about 25% over the 150909 and 48928
-bytes measured that day, and raised to 192 KiB (196608 bytes) by the TPO on
+bytes measured that day, raised to 192 KiB (196608 bytes) by the TPO on
 2026-12-01 with the steps payout (#290), after checks 8, 10 and the book payout
-used the headroom; the gzip limit scales with it, 60 KiB to 63 KiB, rounded to a
-whole KiB. The budget is what keeps the page small enough to review and quick to
+used the headroom, and raised to 200 KiB (204800 bytes, output only) by the TPO
+on 2026-12-02 with the signed start (RFC-008): the page embeds the vendored
+Snapshot schema, which gained the signed-start definitions, and the page's
+signed-start checks (V-24) are still to come. The gzip limit scales with the
+first raise, 60 KiB to 63 KiB, rounded to a whole KiB, and did not move with the
+second. The budget is what keeps the page small enough to review and quick to
 load, so each raise is a decision recorded here and in `tools/size-budget.ts`:
 
-- verify output: 196608 bytes. Every file under `verify/`, uncompressed.
+- verify output: 204800 bytes. Every file under `verify/`, uncompressed.
 - verify page, gzip: 64512 bytes. `verify/index.html` and every `.js` and `.css`
   file under `verify/`, each compressed on its own with gzip at zlib's default
   level and summed.
@@ -533,7 +539,13 @@ development-only, so it may import the test-only entry of `contracts`.
   set): 10 minutes, well above a normal run (the slowest `test:e2e` step in
   recent runs, build included, took 92 s), so a hang that outlives a test's own
   timeout fails the job with Playwright's report before the job's 30-minute
-  timeout. A local run is not bounded.
+  timeout. A local run is not bounded. In Firefox (159, Playwright 1.65's
+  build), once a Playwright locator reads an element's `ariaLabelledByElements`
+  in its isolated world (`getByLabel` reads every element's, `getByRole` with a
+  `name` its candidates'), the page's own read of it, axe's included, crashes
+  the content process ("Page crashed"); Chromium and WebKit do not. A test that
+  audits locates with `getByRole` on elements that carry no `aria-labelledby`
+  (T-61's seed field: `getByRole("textbox", { name })`, not `getByLabel`).
 - **The network control** (T-15): `goOffline` and `goOnline` toggle the
   browser's offline emulation and cut the fake Play API with it; `cutPlayApi`
   fails only the Play API while the page stays online. A single failing or
@@ -698,6 +710,65 @@ development-only, so it may import the test-only entry of `contracts`.
   `securitypolicyviolation`, the policy enforced, `integrity` on every script
   and stylesheet and enforced by the browser, no request outside the configured
   origins).
+- **The signed start** (RFC-008, T-61 and VT-21;
+  `harness/signed-start-round.ts`, `harness/signed-start-play.ts`,
+  `harness/fake-play-start.ts`, `harness/fake-play-start-checks.ts`,
+  `harness/verify-signed-start-rounds.ts`) runs on the round of the vendored
+  `player-start/v1` vectors, read at run time: its `StartIssued` and
+  `StartReceived` (the runtime signer and the draw registry domain the
+  configuration pins), its session (`redeemAs`), its stake as the bet in its
+  currency (`USD`, a cost of 1), its cluster (mainnet-beta, the `solana`-only
+  document's), and its fallback slot, laid over the vendored book Snapshots. The
+  e2e suite cannot sign or recover a signature: it may not import `signing` (the
+  dependency direction), Node has no Keccak-256, and the vectors' secret keys
+  live only in `signing`'s fixtures (decided for this slice, 2026-12-02: no rule
+  change and no new dependency). So the browser rows prove the flow, the start's
+  ten `PlayerStart` fields byte for byte, the seed binding, the slot read and
+  its fallback, the receipt and failure paths, one start per round, and the
+  verify page's check 11. They do **not** prove: the signature's recovery (the
+  session's key is the round harness's scripted one; `signing` replays the
+  vectors and the shell's unit tests verify its own signature), so the fake
+  never answers `BAD_SIGNATURE` on its own (only on a test's `refuseNext`, where
+  a recovery failure would sit); a valid receipt for a start the kit sampled
+  (`slotSource` 1: "not received" is asserted); and a receipt for every stored
+  start: the backend gives each one a receipt (`SECOND_START`, the refusals
+  after a void), the fake only the vector's exact start. The fake Play API
+  answers the round through an engine of computed answers (an answer kind
+  `computed`, worked out from the request's body and checked as a queued answer
+  is, and `problem-document`, a `PlayProblem` the harness wrote with a listed
+  status), following the backend's published `submit-start.md` and
+  `player-start.md`: `rounds:start` answers `starting` with `start`; a
+  `rounds:submitStart` body off its wire form (`0x` hex for the `bytes32`
+  fields, a decimal `stake` and `slot`, `slotSource` 1 or 2, a 65-byte
+  signature) is answered 400 `INVALID_ARGUMENT` before the engine, as the BFF
+  does, and the round waits; the first well-formed start is checked in the
+  engine's table order and refused `SIGNED_START_FAILED` (422, the detail its
+  code: `WRONG_ROUND` for another round id, round, session, or currency,
+  `WRONG_SECRET_HASH`, `WRONG_CLUSTER`, `WRONG_BLOCKHASH`, `STAKE_MISMATCH`),
+  which voids the round (read idle at `version` 8); an accepted start binds the
+  draw by `kernel/public/v1/book-seed`'s formula (the harness's own SHA-256) and
+  answers the round `won`, with `startReceipt` only for the vector's exact
+  start, and `failAcceptedAnswer` loses that answer (a failed connection, or a
+  retryable 503 `UNAVAILABLE`), the start still accepted, so the shell's resend
+  meets the idempotent path; in any state the identical bytes answer the round
+  as it stands (its Snapshot or the void's problem) and a different start is
+  `SECOND_START`, which changes nothing. The engine keeps each distinct start
+  (`starts`). The fake Solana RPC gives the finalized head a block (`headBlock`,
+  base58 on the wire) with the behaviors `other-hash` and `ahead` (six slots on,
+  past the shell's five-slot freshness) besides the existing ones (`skip` and
+  `gap` answer -32007 for the head, `pruned` -32001, `error` -32000); by default
+  both endpoints answer -32000, so the start signs the vector's fallback slot.
+  The seeded random source may script the draw after the key's (`next`, the
+  round harness's `nextDraw` option): the client seed, the next 32-byte draw
+  after the action key's, which is public and so not one of the scan's secrets.
+  The ended Snapshot's `randomnessProof.source` and `blockNumber` stay the book
+  vector's (the vendored slot, 2^63 + 1, has no exact JSON integer), and on the
+  verify page that slot is beyond the chain read, so VT-21's checks 6 and 7 are
+  not verified and its verdict is "could not be verified against the chain". The
+  run found that the voided round reads idle after a `SIGNED_START_FAILED`, so
+  W-81's refusal line shows in the start's failure alert (decided by the TPO,
+  2026-12-02), and the refused case asserts it there.
+  <!-- TODO(RFC-008, human): a fake engine that signs fresh StartIssued and StartReceived statements and recovers the PlayerStart needs a decision: let e2e import `signing` (the `e2e/**` lint rule and packages.md), or add a Keccak and secp256k1 development dependency. -->
 - **Locally**, `pnpm exec playwright install chromium` (in `e2e/`) installs the
   browser once; `pnpm test:e2e` runs the `chromium` project unless
   `SE_E2E_PROJECT` names another (`firefox`, `webkit`, after installing that

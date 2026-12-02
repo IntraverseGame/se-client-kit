@@ -12,15 +12,15 @@
       "path": "src/schemas/play.v1.openapi.yaml",
       "source": "backend",
       "sourceName": "play/v1 OpenAPI document",
-      "sourceCommit": "21c392f8c0a7591d9a240db4c7f2dac60837813b",
-      "sha256": "0bbba06527cc1b644a24060cf15a279794fd683719b0a6af44e82e0548a3f588"
+      "sourceCommit": "95c28317bbcc84e2104694f9f6d8b74bdb2b98c4",
+      "sha256": "58e18bb636c9bb892cebc179cf463230941ce483cbc2367ecc96d569946216d2"
     },
     {
       "path": "src/schemas/se.snapshot.v1.schema.json",
       "source": "backend",
       "sourceName": "se.snapshot/1 schema",
-      "sourceCommit": "21c392f8c0a7591d9a240db4c7f2dac60837813b",
-      "sha256": "5363b9dcd14d2e7c251efa1b3a188e818c1774c86c298e793ec29e587435b17e"
+      "sourceCommit": "e80b7ebb217be4d8e4a8352612e77c896e99af90",
+      "sha256": "ea826822cdcb4be33512b7f19df11e3eaa9bb663d7908d1e8f0b8ccb0b7be10e"
     },
     {
       "path": "src/schemas/verify.v1.openapi.yaml",
@@ -63,6 +63,13 @@
       "sourceName": "kernel/public/v1/book-draw",
       "sourceCommit": "bc4f4adf356a7e5b5146e5f80bfb4f62c1e87556",
       "sha256": "0051a0581033655839bda06c79dacd96e31c20cfaa4ab906fcddac9feccfea12"
+    },
+    {
+      "path": "src/vectors/kernel/v1/book-seed.json",
+      "source": "backend",
+      "sourceName": "kernel/public/v1/book-seed",
+      "sourceCommit": "e80b7ebb217be4d8e4a8352612e77c896e99af90",
+      "sha256": "d2b38c8fe6413668d9d03c02b406cd49c079b75e81e75f43df89d8fc60b9cf2f"
     },
     {
       "path": "src/vectors/kernel/v1/book-table-commitment.json",
@@ -133,6 +140,20 @@
       "sourceName": "key-delegation/v1 vectors",
       "sourceCommit": "15c9014d3abc6bc165f4c9978baefad02c58cb55",
       "sha256": "16cc1818f9714c4cd4fd8b97dbedb39e59f900fa786ac0d73caf54cfd98a6e32"
+    },
+    {
+      "path": "src/vectors/player-start/v1/start-receipts.json",
+      "source": "backend",
+      "sourceName": "player-start/v1 receipt vectors",
+      "sourceCommit": "e80b7ebb217be4d8e4a8352612e77c896e99af90",
+      "sha256": "a2c316ff9a9dc59eef5335018f8ee53f6b4ac82b8a87ef78a3d83d5a54fdda8d"
+    },
+    {
+      "path": "src/vectors/player-start/v1/vectors.json",
+      "source": "backend",
+      "sourceName": "player-start/v1 vectors",
+      "sourceCommit": "e80b7ebb217be4d8e4a8352612e77c896e99af90",
+      "sha256": "4f7daa5a5e46dcca14ed63cce697fd53cb7d76bff43d76b22188def1ff2c213a"
     },
     {
       "path": "src/vectors/signing.json",
@@ -357,6 +378,20 @@
       "sourceName": "se.snapshot/1 vectors/invalid/book-rtp-fraction-decimal.json",
       "sourceCommit": "13bcee0c65afb99c97dcfc02f1443818e8ac25e0",
       "sha256": "61aff227749f06b02b7285bada44a7983555c5ea3ebf7a7e4828ce7f9eede1f8"
+    },
+    {
+      "path": "src/vectors/snapshot/invalid/book-signed-start-on-won.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/1 vectors/invalid/book-signed-start-on-won.json",
+      "sourceCommit": "e80b7ebb217be4d8e4a8352612e77c896e99af90",
+      "sha256": "9e8850a4b2bcba8ff531267d6aa3e70ad5fc8b52072a4ab567ab9f81bc18056e"
+    },
+    {
+      "path": "src/vectors/snapshot/invalid/book-signed-start-stake-missing.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/1 vectors/invalid/book-signed-start-stake-missing.json",
+      "sourceCommit": "e80b7ebb217be4d8e4a8352612e77c896e99af90",
+      "sha256": "7b040ea02d84e40314b1a9f733a8e5da7985e2ae1f9cb40810bfbb3d12dcca0c"
     },
     {
       "path": "src/vectors/snapshot/invalid/book-status-active.json",
@@ -1008,6 +1043,20 @@
       "sourceName": "se.snapshot/1 vectors/valid/book-playback-won-rtp.json",
       "sourceCommit": "13bcee0c65afb99c97dcfc02f1443818e8ac25e0",
       "sha256": "c6de239751c48449829ac1b59bdd2bd7bf9adba210a76fa8b0ae93030741a8b3"
+    },
+    {
+      "path": "src/vectors/snapshot/valid/book-signed-start-awaiting.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/1 vectors/valid/book-signed-start-awaiting.json",
+      "sourceCommit": "e80b7ebb217be4d8e4a8352612e77c896e99af90",
+      "sha256": "d659c4295c9b21526edb015e0ef339edd015cb5dba15c63d11f14ce1402f8713"
+    },
+    {
+      "path": "src/vectors/snapshot/valid/book-signed-start-receipt.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/1 vectors/valid/book-signed-start-receipt.json",
+      "sourceCommit": "e80b7ebb217be4d8e4a8352612e77c896e99af90",
+      "sha256": "218572a9189acba877ed320e4c71a0421b972266e5817cb245d865bf2bb2359e"
     },
     {
       "path": "src/vectors/snapshot/valid/cashorcrash-active-cash-out-value-free-bet.json",

@@ -17,7 +17,6 @@ import {
   NAME,
   overlaps,
   own,
-  readAddress,
   readApiBase,
   readEndpoint,
   readOrigins,
@@ -29,7 +28,7 @@ import {
   type DelegationConfigIssueCode,
   readDelegationConfig,
 } from "./delegation-config.ts";
-import { type PinPair, readDomain, readEarlierPins } from "./pin-pairs.ts";
+import { type PinPair, readPins } from "./pin-pairs.ts";
 import { readSources, type SourceConfig } from "./source-config.ts";
 
 export type Environment = "production" | "preview" | "local";
@@ -94,6 +93,7 @@ export const CONFIG_FIELDS: readonly string[] = Object.freeze([
   "verifyApiBaseUrl",
   "runtimeSigner",
   "registryDomain",
+  "drawRegistryDomain",
   "earlierPins",
   "rpcEndpoints",
   "entropyChainKind",
@@ -181,26 +181,8 @@ export const validateEnvironmentConfig = (
   if (typeof environment !== "string" || !ENVIRONMENTS.has(environment)) {
     issues.push({ code: "invalid-environment", field: "environment" });
   }
-  const runtimeSigner = readAddress(own(fields, "runtimeSigner"));
-  if (runtimeSigner === undefined) {
-    issues.push({ code: "invalid-signer", field: "runtimeSigner" });
-  }
-  const registryDomain = readDomain(own(fields, "registryDomain"));
-  if (registryDomain === undefined) {
-    issues.push({ code: "invalid-domain", field: "registryDomain" });
-  }
-  const earlierPins = readEarlierPins(
-    own(fields, "earlierPins"),
-    runtimeSigner === undefined || registryDomain === undefined
-      ? undefined
-      : { runtimeSigner, registryDomain },
-  );
-  issues.push(
-    ...earlierPins.refused.map(field => ({
-      code: "invalid-earlier-pins" as const,
-      field,
-    })),
-  );
+  const pins = readPins(fields);
+  issues.push(...pins.issues);
   const quorum = readQuorum(own(fields, "minRpcQuorum"), environment, issues);
   const endpoints = readEndpoints(
     own(fields, "rpcEndpoints"),
@@ -271,8 +253,7 @@ export const validateEnvironmentConfig = (
   );
   if (
     issues.length > 0 ||
-    runtimeSigner === undefined ||
-    registryDomain === undefined ||
+    pins.current === undefined ||
     quorum === undefined ||
     endpoints === undefined ||
     verifyBaseUrl === undefined ||
@@ -287,9 +268,8 @@ export const validateEnvironmentConfig = (
     ok: true,
     config: Object.freeze({
       environment: environment as Environment,
-      runtimeSigner,
-      registryDomain,
-      earlierPins: earlierPins.pairs,
+      ...pins.current,
+      earlierPins: pins.earlierPins,
       minRpcQuorum: quorum,
       sources: pinned.sources,
       verifyBaseUrl,

@@ -36,6 +36,26 @@ export const seedOf = (
   return sha256(preimage);
 };
 
+const TAG = new TextEncoder().encode("RFC021/seed/v1");
+
+/**
+ * A signed-start book round's seed (V-24), pinned by
+ * `kernel/public/v1/book-seed`: SHA-256("RFC021/seed/v1" || round || blockhash
+ * || secret || clientSeed), the 14-byte ASCII tag, then four 32-byte inputs;
+ * the round and the client seed are 32-byte evidence values already.
+ */
+export const bookSeedOf = (
+  round: Uint8Array,
+  blockhash: Uint8Array,
+  secret: Uint8Array,
+  clientSeed: Uint8Array,
+): Promise<Uint8Array> =>
+  refuseUnless32(blockhash, "block-value-length") ??
+  refuseUnless32(secret, "secret-length") ??
+  sha256(
+    Uint8Array.of(...TAG, ...round, ...blockhash, ...secret, ...clientSeed),
+  );
+
 /** SeedHash(seed) = SHA-256(seed), over the seed's raw 32 bytes. */
 export const seedHashOf = (seed: Uint8Array): Promise<Uint8Array> =>
   refuseUnless32(seed, "seed-length") ?? sha256(seed);

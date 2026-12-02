@@ -159,6 +159,24 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   `tools/contracts-notices-closed.test.ts` (fail-closed cases), over
   `tools/fixtures/contracts-sync.ts`; `snapshot`'s
   `key-delegation-codes.test.ts` holds the three `KEY_DELEGATION_*` codes.
+  The signed start (RFC-008) replays the vendored `player-start/v1` vectors
+  through `src/fixtures/player-start-vectors.ts` (`player-start-vectors.test.ts`,
+  re-signing with `START_ACTION_KEY` and `START_RUNTIME_KEY`, the secret keys 1
+  and 2, in `src/fixtures/keys.ts`); its refusals are in `signed-start.test.ts`
+  (`PlayerStart`) and `start-receipts.test.ts` (`StartIssued`,
+  `StartReceived`); the sync's groups in `tools/contracts-player-start.test.ts`.
+  The shell's side (T-59) runs on `src/fixtures/signed-start.ts` (the runtime
+  signer, draw domain, a `starting` Snapshot with `start`, issuance and receipt
+  signatures), `signed-start-round.ts`, `signed-start-answers.ts` (a fake
+  `submitStart` that answers with a receipt), and `fake-solana-rpc.ts` (a
+  `blockhash` answers `getBlock`; a function `slot` moves the head); no network,
+  a manual clock, a seeded random source.
+  The verify page's side (VT-20) replays `kernel/public/v1/book-seed` and the
+  `player-start/v1` vector (`signed-start-vectors.test.ts`) and runs a
+  page-written signed-start round (`fixtures/signed-start-round.ts`, a start
+  signed by an ephemeral `createSigner` key; a field may be signed otherwise
+  than the round used, to tamper with it) through the Solana fake
+  (`signed-start-checks.test.ts`).
 - **The wallet delegation** (#220; T-43 to T-51, VT-16): no real wallet and
   no key. The accepted key-delegation vector's action key is the
   signed-action test key the seeded random source already gives, so a fake
@@ -573,6 +591,27 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   waiting for its read, and two audits) and `hermetic-proxy.spec.ts` (one or two
   browsers of the test's own, behind the start lock) ran past 30 s in Firefox
   on a busy host (#233).
+- **The signed-start e2e** (RFC-008, T-61, VT-21): `harness/signed-start-play.ts`'s
+  `test` plays the vendored `player-start/v1` round (`signed-start-round.ts`:
+  its StartIssued/StartReceived, session via `redeemAs`, USD stake as the bet,
+  fallback slot) against the fake Play API's engine (`fake-play-start.ts`,
+  `computed` and `problem-document` answers; auto fixture `startEngine`,
+  `refuseNext`) and the fake Solana RPC's `headBlock` (`slotRead` option, default
+  both -32000 so the vector's fallback is signed). The page clock is installed at
+  `FAKE_NOW` (the signed deadline is past in real time). `nextDraw` scripts the
+  client seed as the draw after the key's (`RandomDraws.isPublic`, not a scan
+  secret). e2e cannot sign or recover (no `signing`, no keccak): field-exact
+  checks only; a slotSource-1 start has no valid receipt. The vector payout is
+  one unit below the stake: the result heading is "Part of your bet returned".
+  W-81's SIGNED_START_FAILED line shows in the start's failure alert (the void
+  read is idle; the voided round is not kept). Engine: off-form body → 400
+  INVALID_ARGUMENT (round waits);
+  session/currency → WRONG_ROUND; BAD_SIGNATURE only via refuseNext;
+  `failAcceptedAnswer` for the idempotent resend; `starts()` is distinct starts.
+  Verify: `verify-page-signed-start.spec.ts` re-serves the config with
+  `drawRegistryDomain` inside the test body (a `beforeEach` route loses to the
+  fixture's later one); slot 2^63+1 is beyond the chain read (checks 6, 7 not
+  verified).
 - **The Solana e2e** (RFC-007, T-42, VT-15): `harness/fake-solana-rpc.ts` is a
   Playwright route per Solana endpoint (`environment-config.ts`'s
   `SOLANA_RPC_ENDPOINTS`, `s1` and `s2`), answering from `harness/solana-ledger.ts`,

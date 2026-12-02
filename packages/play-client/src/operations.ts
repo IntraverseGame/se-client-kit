@@ -15,6 +15,7 @@ import {
   type RefreshPlayTokenResponse,
   type RoundActionRequest,
   type StartRoundRequest,
+  type SubmitStartRequest,
 } from "./play-api.ts";
 import { type PreviousRound, readPreviousRound } from "./previous-round.ts";
 import { ProtocolError } from "./protocol-error.ts";
@@ -58,10 +59,13 @@ export type Sealed<Answer extends { readonly playToken: string }, S> = Omit<
 
 /**
  * The redeem answer with its `playToken` sealed, and the earlier round the
- * backend named, when it did (`previousRound`, W-40a; it is not in the vendored
- * document yet, see previous-round.ts).
+ * backend named, when it did (`previousRound`, W-40a), as `readPreviousRound`
+ * gives it in place of the document's member (see previous-round.ts).
  */
-export type RedeemedSession<S> = Sealed<RedeemLaunchCodeResponse, S> & {
+export type RedeemedSession<S> = Omit<
+  Sealed<RedeemLaunchCodeResponse, S>,
+  "previousRound"
+> & {
   readonly previousRound?: PreviousRound;
 };
 
@@ -197,7 +201,7 @@ export const snapshotCall = async (
   options: AuthorizedCallOptions,
   // A refresh names its deadline and is not a Snapshot call.
   retry: Exclude<RetryClass, "refresh">,
-  body?: StartRoundRequest | RoundActionRequest,
+  body?: StartRoundRequest | SubmitStartRequest | RoundActionRequest,
   query?: Readonly<Record<string, string>>,
 ): Promise<PlayResult<unknown>> => {
   const response = await transport.send({

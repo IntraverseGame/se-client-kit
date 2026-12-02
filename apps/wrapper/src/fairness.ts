@@ -14,6 +14,8 @@ import {
   type RoundFailure,
   type RoundTipFailure,
   roundEnded,
+  type SignedStartState,
+  type StartFailure,
 } from "./round-input.ts";
 import { isFinal, type WrapperState } from "./wrapper-state.ts";
 
@@ -40,11 +42,17 @@ export type ChipPlan = {
   /** When `not-verified`: which check refused it, and why (W-48 labels). */
   readonly failure?: RoundFailure;
   readonly tipFailure?: RoundTipFailure;
+  readonly startFailure?: StartFailure;
+  /** A signed-start book round's start, for its details (W-77). */
+  readonly signedStart?: SignedStartState;
   /** When `not-verified`: W-26a's "could not verify the chain". */
   readonly chainUnverified?: boolean;
 };
 
-type Verdict = Pick<RoundCheck, "verdict" | "failure" | "tipFailure">;
+type Verdict = Pick<
+  RoundCheck,
+  "verdict" | "failure" | "tipFailure" | "startFailure" | "signedStart"
+>;
 
 const failed = (verdict: Verdict): boolean =>
   verdict.verdict === "verification-failed" ||
@@ -96,21 +104,29 @@ export const chipOf = (state: WrapperState): ChipPlan | undefined => {
   const verdict = round?.verdict;
   // A round the shell does not hold: no claim, but its receipt (W-39).
   if (verdict === undefined) return { kind: "how", game, ...ended };
+  const start =
+    verdict.signedStart === undefined
+      ? {}
+      : { signedStart: verdict.signedStart };
   if (failed(verdict)) {
     return {
       kind: "not-verified",
       game,
       ...ended,
+      ...start,
       ...(verdict.failure === undefined ? {} : { failure: verdict.failure }),
       ...(verdict.tipFailure === undefined
         ? {}
         : { tipFailure: verdict.tipFailure }),
+      ...(verdict.startFailure === undefined
+        ? {}
+        : { startFailure: verdict.startFailure }),
       ...(verdict.verdict === "chain-unverified"
         ? { chainUnverified: true }
         : {}),
     };
   }
-  if (game === "book") return { kind: "recorded", game, ...ended };
+  if (game === "book") return { kind: "recorded", game, ...ended, ...start };
   // A round that ended before its verdict was decided claims nothing.
   if (verdict.verdict === "checking") {
     return round?.endedRoundId === undefined

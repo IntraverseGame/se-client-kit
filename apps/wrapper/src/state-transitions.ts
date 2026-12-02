@@ -93,4 +93,10 @@ export const verdictOf = (
   verdict: check.verdict,
   ...(check.failure === undefined ? {} : { failure: check.failure }),
   ...(check.tipFailure === undefined ? {} : { tipFailure: check.tipFailure }),
+  ...(check.startFailure === undefined
+    ? {}
+    : { startFailure: check.startFailure }),
+  ...(check.signedStart === undefined
+    ? {}
+    : { signedStart: check.signedStart }),
 });

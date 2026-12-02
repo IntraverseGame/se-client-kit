@@ -1,6 +1,8 @@
 # RFC-008 — A signed start for book rounds
 
-- Status: draft
+- Status: active (accepted 2026-12-02 for the kit, se-client-kit#320, and folded
+  into the specs; questions 1 and 2 decided, 3 and 4 open; see
+  [Decisions](#decisions))
 - Author: amirosein-union
 - Created: 2026-11-26
 - Relates to: the backend's accepted player-seeded book start decision (ADR-068,
@@ -16,7 +18,8 @@ The backend has accepted a player-signed start to replace the book round's
 timestamp gate. The engine issues a commitment to its secret first. The shell
 then signs over that commitment, a client seed, and a finalized Solana slot. The
 verify page uses the signed start and the revealed secret to recompute the draw.
-This RFC proposes the kit changes; it does not change current kit behavior.
+This RFC proposed the kit changes; its durable content now lives in the specs
+([Decisions](#decisions)), which hold where the two differ.
 
 ## Problem
 
@@ -298,12 +301,71 @@ unchanged.
 - The verifier continues to support legacy evidence if it encounters a round
   bound under the future-block mode.
 
+## Decisions
+
+- **2026-12-02, the TPO** (se-client-kit#320): the proposal is accepted for the
+  kit and folded into the specs, spec first; the slices (`signing`,
+  `play-client`, `shell`, the Wrapper's UI, and the verify page's checks) are
+  built later. The release order of Migration considerations stands, and old
+  Wrappers fail closed. Now in:
+  [The signed start](../../specs/wrapper/the-signed-start.md) (W-75 to W-81);
+  the amendments of W-11, W-12, W-22, W-26b, W-27, W-51, W-52, and OQ-5
+  ([wrapper.md](../../specs/wrapper.md)); V-3, V-3b, and V-24
+  ([verify page](../../specs/verify-page.md)); `submitStart`
+  ([the `play-client` request layer](../../specs/client-kit/the-play-client-request-layer.md));
+  and the Pages configuration
+  ([client-kit.md](../../specs/client-kit.md#the-pages-sites-configuration)).
+- **2026-12-02, the TPO, question 1**: the draw registry's domain is pinned by a
+  new optional top-level `drawRegistryDomain` (`{ chainId, verifyingContract }`,
+  the shape and rules of `registryDomain`: a chain id from 1 to 2^53 - 1, a
+  non-zero contract address, no fallback to the config registry or an entropy
+  chain) in `PAGES_CHAIN_PINS` and in both sites' `environment-config.json`; an
+  `earlierPins` entry may carry one too. It is the field name the backend's
+  preview Wrapper document already emits. The trusted signer is the
+  configuration's `runtimeSigner`. Now in W-75, V-3, and V-3b; built in both
+  validators and the Pages configuration tool.
+- **2026-12-02, the TPO, question 2**: reload storage is memory only for now; a
+  durable store is a later decision. The signed request, the verified issuance,
+  and the receipt live in memory with the round; a reload loses them, and the
+  shell then signs no start for a round it held before the reload. The action
+  key and the play token are never persisted (W-11, W-12). Now in W-79; built in
+  the shell.
+- **2026-12-02, the kit (PROVISIONAL, for the human to confirm)**: section 6 is
+  built in the verify page as V-24 specifies: items 2 to 4 amend V-19's checks 5
+  to 7, items 1 and 5 are a new check 11 ("Signed start"), and the kernel set
+  `kernel/public/v1/book-seed` is vendored and replayed. The session binding is
+  always reported as not verified (a book round carries no delegation), and the
+  on-chain draw record is pending until the page reads the draw registry. The
+  checks' labels are drafts for review.
+- **2026-12-02, the kit (PROVISIONAL, for the human to confirm)**: no vendored
+  contract carries a mode's cost, so the shell takes an optional cost lookup and
+  otherwise uses the base mode's cost, 1, which holds under W-50's one-mode
+  scope; a priced mode waits for the backend to publish its cost. Now in W-79.
+- **2026-12-02, the kit**: the browser suite covers the flow (slice 7; T-61 and
+  VT-21,
+  [Testing and CI](../../specs/client-kit/testing-and-ci.md#the-e2e-harness)),
+  on the vendored `player-start/v1` round, since the e2e suite cannot sign or
+  recover (it may not import `signing` and has no Keccak or secp256k1): the
+  start's ten fields byte for byte, the seed binding, the slot read and its
+  fallback, the receipt, the failures, the one start per round, and check 11.
+  The signature's recovery stays with `signing`'s vectors and the shell's unit
+  tests, and a kit-sampled start gets no valid receipt in the browser. The run
+  found that W-81's refusal line for `SIGNED_START_FAILED` was never shown: the
+  read after a void answers idle and the Wrapper drops the round's details.
+- **2026-12-02, the TPO**: the refusal shows in the failure alert; a voided
+  round is not kept. The Wrapper adds W-81's refusal line, from the problem's
+  own `code` and `detail`, to W-42's row of a `SIGNED_START_FAILED` start (slice
+  8; T-60, T-61).
+
 ## Unresolved questions
 
-1. **The draw registry's domain and runtime signer.** How does the shell obtain
-   the trusted domain and signer before verifying issuance?
-2. **Reload storage.** Which kit-origin store keeps the signed request and
-   receipts across a reload, and when are they cleared?
+1. ~~**The draw registry's domain and runtime signer.**~~ Decided 2026-12-02
+   ([Decisions](#decisions)): `drawRegistryDomain`, with `runtimeSigner`.
+2. ~~**Reload storage.**~~ Decided 2026-12-02 ([Decisions](#decisions)): memory
+   only for now; a durable store is a later decision.
 3. **Refusal labels.** Which of the backend's refusal codes need their own
-   player-facing labels?
+   player-facing labels? Drafted for review in W-81 (PROVISIONAL): one line for
+   a failed check, one for a missed deadline, W-26a's words for no slot, and a
+   line each for `SIGNED_START_FAILED`, `START_TIMEOUT`, and `SECOND_START` with
+   the code and detail shown as data.
 4. **Latency.** Measure the full path from bet to result with both sides built.

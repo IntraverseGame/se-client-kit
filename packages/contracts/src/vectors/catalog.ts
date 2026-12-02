@@ -13,189 +13,196 @@ import vector6 from "./snapshot/valid/book-lifecycle-won.json" with { type: "jso
 import vector7 from "./snapshot/valid/book-playback-won-payout.json" with { type: "json" };
 import vector8 from "./snapshot/valid/book-playback-won-placeholder.json" with { type: "json" };
 import vector9 from "./snapshot/valid/book-playback-won-rtp.json" with { type: "json" };
-import vector10 from "./snapshot/valid/cashorcrash-active-cash-out-value-free-bet.json" with { type: "json" };
-import vector11 from "./snapshot/valid/cashorcrash-active-cash-out-value-row2.json" with { type: "json" };
-import vector12 from "./snapshot/valid/cashorcrash-active-cash-out-value.json" with { type: "json" };
-import vector13 from "./snapshot/valid/cashorcrash-active-row2.json" with { type: "json" };
-import vector14 from "./snapshot/valid/cashorcrash-cash-out-active-step0.json" with { type: "json" };
-import vector15 from "./snapshot/valid/cashorcrash-cash-out-active-step1.json" with { type: "json" };
-import vector16 from "./snapshot/valid/cashorcrash-cash-out-resolving.json" with { type: "json" };
-import vector17 from "./snapshot/valid/cashorcrash-cash-out-won.json" with { type: "json" };
-import vector18 from "./snapshot/valid/cashorcrash-last-row-active-step0.json" with { type: "json" };
-import vector19 from "./snapshot/valid/cashorcrash-last-row-active-step1.json" with { type: "json" };
-import vector20 from "./snapshot/valid/cashorcrash-last-row-active-step2.json" with { type: "json" };
-import vector21 from "./snapshot/valid/cashorcrash-last-row-won.json" with { type: "json" };
-import vector22 from "./snapshot/valid/cashorcrash-lost-row2.json" with { type: "json" };
-import vector23 from "./snapshot/valid/cashorcrash-resolving-row2.json" with { type: "json" };
-import vector24 from "./snapshot/valid/cashorcrash-won-cashout-payout.json" with { type: "json" };
-import vector25 from "./snapshot/valid/cashorcrash-won-cashout.json" with { type: "json" };
-import vector26 from "./snapshot/valid/cashorcrash-won-expired-payout.json" with { type: "json" };
-import vector27 from "./snapshot/valid/cashorcrash-won-expired.json" with { type: "json" };
-import vector28 from "./snapshot/valid/coinflip-active-create-round-auth.json" with { type: "json" };
-import vector29 from "./snapshot/valid/coinflip-active-key-delegation.json" with { type: "json" };
-import vector30 from "./snapshot/valid/coinflip-active-ready-hash.json" with { type: "json" };
-import vector31 from "./snapshot/valid/coinflip-active.json" with { type: "json" };
-import vector32 from "./snapshot/valid/coinflip-canceled-expired-no-action.json" with { type: "json" };
-import vector33 from "./snapshot/valid/coinflip-canceled.json" with { type: "json" };
-import vector34 from "./snapshot/valid/coinflip-idle-amount-uint256-max.json" with { type: "json" };
-import vector35 from "./snapshot/valid/coinflip-idle-eth-big-amount.json" with { type: "json" };
-import vector36 from "./snapshot/valid/coinflip-idle-usdt-tron.json" with { type: "json" };
-import vector37 from "./snapshot/valid/coinflip-idle.json" with { type: "json" };
-import vector38 from "./snapshot/valid/coinflip-lost-payout-zero.json" with { type: "json" };
-import vector39 from "./snapshot/valid/coinflip-lost.json" with { type: "json" };
-import vector40 from "./snapshot/valid/coinflip-resolving-cancel.json" with { type: "json" };
-import vector41 from "./snapshot/valid/coinflip-resolving.json" with { type: "json" };
-import vector42 from "./snapshot/valid/coinflip-starting-bound-create-round-auth.json" with { type: "json" };
-import vector43 from "./snapshot/valid/coinflip-starting-bound.json" with { type: "json" };
-import vector44 from "./snapshot/valid/coinflip-starting-created.json" with { type: "json" };
-import vector45 from "./snapshot/valid/coinflip-starting.json" with { type: "json" };
-import vector46 from "./snapshot/valid/coinflip-won-payout.json" with { type: "json" };
-import vector47 from "./snapshot/valid/coinflip-won-proofs-verified.json" with { type: "json" };
-import vector48 from "./snapshot/valid/coinflip-won-solana-skipped-slot.json" with { type: "json" };
-import vector49 from "./snapshot/valid/coinflip-won-solana.json" with { type: "json" };
-import vector50 from "./snapshot/valid/coinflip-won.json" with { type: "json" };
-import vector51 from "./snapshot/valid/problem-default-code-invalid-argument.json" with { type: "json" };
-import vector52 from "./snapshot/valid/problem-default-code-unavailable-not-retryable.json" with { type: "json" };
-import vector53 from "./snapshot/valid/problem-default-code-unavailable.json" with { type: "json" };
-import vector54 from "./snapshot/valid/problem-default-code-unknown.json" with { type: "json" };
-import vector55 from "./snapshot/valid/problem-entropy-unavailable.json" with { type: "json" };
-import vector56 from "./snapshot/valid/problem-insufficient-funds.json" with { type: "json" };
-import vector57 from "./snapshot/valid/problem-redeem-unavailable.json" with { type: "json" };
-import vector58 from "./snapshot/valid/problem-round-active.json" with { type: "json" };
-import vector59 from "./snapshot/valid/steps-lost-expired-payout.json" with { type: "json" };
-import vector60 from "./snapshot/invalid/allowlist-fairness-proof-on-book.json" with { type: "json" };
-import vector61 from "./snapshot/invalid/allowlist-operator-token-in-view.json" with { type: "json" };
-import vector62 from "./snapshot/invalid/allowlist-player-id-in-context.json" with { type: "json" };
-import vector63 from "./snapshot/invalid/allowlist-player-id-in-view.json" with { type: "json" };
-import vector64 from "./snapshot/invalid/allowlist-settlement-not-in-v1.json" with { type: "json" };
-import vector65 from "./snapshot/invalid/allowlist-unknown-step-field.json" with { type: "json" };
-import vector66 from "./snapshot/invalid/allowlist-unknown-top-level-field.json" with { type: "json" };
-import vector67 from "./snapshot/invalid/amount-request-decimals-out-of-range.json" with { type: "json" };
-import vector68 from "./snapshot/invalid/amount-request-formatted.json" with { type: "json" };
-import vector69 from "./snapshot/invalid/amount-request-normalized.json" with { type: "json" };
-import vector70 from "./snapshot/invalid/amount-request-unit-missing.json" with { type: "json" };
-import vector71 from "./snapshot/invalid/amount-request-value-missing.json" with { type: "json" };
-import vector72 from "./snapshot/invalid/amount-request-value-number.json" with { type: "json" };
-import vector73 from "./snapshot/invalid/amount-unit-lowercase.json" with { type: "json" };
-import vector74 from "./snapshot/invalid/amount-unit-not-registry-code.json" with { type: "json" };
-import vector75 from "./snapshot/invalid/amount-value-decimal.json" with { type: "json" };
-import vector76 from "./snapshot/invalid/amount-value-leading-zero.json" with { type: "json" };
-import vector77 from "./snapshot/invalid/amount-value-negative.json" with { type: "json" };
-import vector78 from "./snapshot/invalid/amount-value-number.json" with { type: "json" };
-import vector79 from "./snapshot/invalid/amount-value-over-uint256.json" with { type: "json" };
-import vector80 from "./snapshot/invalid/amount-value-too-long.json" with { type: "json" };
-import vector81 from "./snapshot/invalid/blindness-draw-before-resolution-starting.json" with { type: "json" };
-import vector82 from "./snapshot/invalid/blindness-loser-of-unplayed-step.json" with { type: "json" };
-import vector83 from "./snapshot/invalid/blindness-loser-while-starting.json" with { type: "json" };
-import vector84 from "./snapshot/invalid/blindness-round-secret-before-end.json" with { type: "json" };
-import vector85 from "./snapshot/invalid/blindness-seed-before-end.json" with { type: "json" };
-import vector86 from "./snapshot/invalid/book-rtp-decimal-above-one.json" with { type: "json" };
-import vector87 from "./snapshot/invalid/book-rtp-decimal-missing.json" with { type: "json" };
-import vector88 from "./snapshot/invalid/book-rtp-decimal-number.json" with { type: "json" };
-import vector89 from "./snapshot/invalid/book-rtp-decimal-two-places.json" with { type: "json" };
-import vector90 from "./snapshot/invalid/book-rtp-fraction-decimal.json" with { type: "json" };
-import vector91 from "./snapshot/invalid/book-status-active.json" with { type: "json" };
-import vector92 from "./snapshot/invalid/book-status-canceled.json" with { type: "json" };
-import vector93 from "./snapshot/invalid/book-status-resolving.json" with { type: "json" };
-import vector94 from "./snapshot/invalid/cash-out-value-on-canceled.json" with { type: "json" };
-import vector95 from "./snapshot/invalid/cash-out-value-on-idle.json" with { type: "json" };
-import vector96 from "./snapshot/invalid/cash-out-value-on-lost.json" with { type: "json" };
-import vector97 from "./snapshot/invalid/cash-out-value-on-playback.json" with { type: "json" };
-import vector98 from "./snapshot/invalid/cash-out-value-on-resolving.json" with { type: "json" };
-import vector99 from "./snapshot/invalid/cash-out-value-on-starting.json" with { type: "json" };
-import vector100 from "./snapshot/invalid/cash-out-value-on-step-0.json" with { type: "json" };
-import vector101 from "./snapshot/invalid/cash-out-value-on-won.json" with { type: "json" };
-import vector102 from "./snapshot/invalid/cash-out-value-value-number.json" with { type: "json" };
-import vector103 from "./snapshot/invalid/close-reason-on-active.json" with { type: "json" };
-import vector104 from "./snapshot/invalid/close-reason-unknown.json" with { type: "json" };
-import vector105 from "./snapshot/invalid/create-round-auth-address-uppercase.json" with { type: "json" };
-import vector106 from "./snapshot/invalid/create-round-auth-bet-above-uint128.json" with { type: "json" };
-import vector107 from "./snapshot/invalid/create-round-auth-domain-name.json" with { type: "json" };
-import vector108 from "./snapshot/invalid/create-round-auth-missing-active.json" with { type: "json" };
-import vector109 from "./snapshot/invalid/create-round-auth-missing.json" with { type: "json" };
-import vector110 from "./snapshot/invalid/create-round-auth-new-round-unknown-property.json" with { type: "json" };
-import vector111 from "./snapshot/invalid/create-round-auth-on-book-starting.json" with { type: "json" };
-import vector112 from "./snapshot/invalid/create-round-auth-on-idle.json" with { type: "json" };
-import vector113 from "./snapshot/invalid/create-round-auth-prepare-window-above-uint40.json" with { type: "json" };
-import vector114 from "./snapshot/invalid/create-round-auth-signature-length.json" with { type: "json" };
-import vector115 from "./snapshot/invalid/create-round-auth-signature-v.json" with { type: "json" };
-import vector116 from "./snapshot/invalid/create-round-auth-unknown-property.json" with { type: "json" };
-import vector117 from "./snapshot/invalid/hash-short.json" with { type: "json" };
-import vector118 from "./snapshot/invalid/hash-uppercase.json" with { type: "json" };
-import vector119 from "./snapshot/invalid/idle-with-round-fields.json" with { type: "json" };
-import vector120 from "./snapshot/invalid/key-delegation-domain-with-chain.json" with { type: "json" };
-import vector121 from "./snapshot/invalid/key-delegation-empty.json" with { type: "json" };
-import vector122 from "./snapshot/invalid/key-delegation-missing-notice.json" with { type: "json" };
-import vector123 from "./snapshot/invalid/key-delegation-null.json" with { type: "json" };
-import vector124 from "./snapshot/invalid/key-delegation-on-book.json" with { type: "json" };
-import vector125 from "./snapshot/invalid/key-delegation-signature-uppercase.json" with { type: "json" };
-import vector126 from "./snapshot/invalid/key-delegation-unknown-field.json" with { type: "json" };
-import vector127 from "./snapshot/invalid/multiplier-negative.json" with { type: "json" };
-import vector128 from "./snapshot/invalid/pattern-trailing-newline.json" with { type: "json" };
-import vector129 from "./snapshot/invalid/payout-on-active.json" with { type: "json" };
-import vector130 from "./snapshot/invalid/payout-on-canceled.json" with { type: "json" };
-import vector131 from "./snapshot/invalid/payout-on-idle.json" with { type: "json" };
-import vector132 from "./snapshot/invalid/payout-on-resolving.json" with { type: "json" };
-import vector133 from "./snapshot/invalid/payout-on-starting.json" with { type: "json" };
-import vector134 from "./snapshot/invalid/payout-value-number.json" with { type: "json" };
-import vector135 from "./snapshot/invalid/presentation-config-mismatch.json" with { type: "json" };
-import vector136 from "./snapshot/invalid/presentation-playback-with-config-model-starting.json" with { type: "json" };
-import vector137 from "./snapshot/invalid/problem-default-code-internal-retryable.json" with { type: "json" };
-import vector138 from "./snapshot/invalid/problem-hidden-state-in-snapshot.json" with { type: "json" };
-import vector139 from "./snapshot/invalid/problem-retryable-mismatch.json" with { type: "json" };
-import vector140 from "./snapshot/invalid/problem-round-active-without-snapshot.json" with { type: "json" };
-import vector141 from "./snapshot/invalid/problem-snapshot-on-other-code.json" with { type: "json" };
-import vector142 from "./snapshot/invalid/problem-unknown-code.json" with { type: "json" };
-import vector143 from "./snapshot/invalid/record-roundid-not-padded.json" with { type: "json" };
-import vector144 from "./snapshot/invalid/required-context-missing.json" with { type: "json" };
-import vector145 from "./snapshot/invalid/required-fairness-proof-missing.json" with { type: "json" };
-import vector146 from "./snapshot/invalid/required-multiplier-missing.json" with { type: "json" };
-import vector147 from "./snapshot/invalid/required-proofs-missing.json" with { type: "json" };
-import vector148 from "./snapshot/invalid/required-roundid-missing.json" with { type: "json" };
-import vector149 from "./snapshot/invalid/required-step-missing.json" with { type: "json" };
-import vector150 from "./snapshot/invalid/reveal-round-secret-missing-on-won.json" with { type: "json" };
-import vector151 from "./snapshot/invalid/reveal-seed-missing-on-lost.json" with { type: "json" };
-import vector152 from "./snapshot/invalid/roundid-not-uuidv7.json" with { type: "json" };
-import vector153 from "./snapshot/invalid/schema-wrong-version.json" with { type: "json" };
-import vector154 from "./snapshot/invalid/starting-fairness-proof-without-randomness-proof.json" with { type: "json" };
-import vector155 from "./snapshot/invalid/status-unknown.json" with { type: "json" };
-import vector156 from "./snapshot/invalid/zkproof-tx-while-pending.json" with { type: "json" };
-import vector157 from "./snapshot/invalid/zkproof-verified-without-proof-ref.json" with { type: "json" };
-import vector158 from "./snapshot/signature/create-round-auth-accept.json" with { type: "json" };
-import vector159 from "./snapshot/signature/create-round-auth-action-key.json" with { type: "json" };
-import vector160 from "./snapshot/signature/create-round-auth-secret-hash.json" with { type: "json" };
-import vector161 from "./snapshot/signature/create-round-auth-tampered.json" with { type: "json" };
-import vector162 from "./snapshot/signature/create-round-auth-unpinned-signer.json" with { type: "json" };
-import vector163 from "./snapshot/typed-data/cash-out.json" with { type: "json" };
-import vector164 from "./snapshot/typed-data/cashorcrash-cash-out.json" with { type: "json" };
-import vector165 from "./snapshot/typed-data/cashorcrash-last-row-pick-row0.json" with { type: "json" };
-import vector166 from "./snapshot/typed-data/cashorcrash-last-row-pick-row1.json" with { type: "json" };
-import vector167 from "./snapshot/typed-data/cashorcrash-last-row-pick-row2.json" with { type: "json" };
-import vector168 from "./snapshot/typed-data/cashorcrash-pick.json" with { type: "json" };
-import vector169 from "./snapshot/typed-data/coinflip-cancel.json" with { type: "json" };
-import vector170 from "./snapshot/typed-data/coinflip-pick.json" with { type: "json" };
-import vector171 from "./snapshot/typed-data/pick-multi-path.json" with { type: "json" };
-import vector172 from "./snapshot/signed-action/cashorcrash-cash-out.json" with { type: "json" };
-import vector173 from "./snapshot/signed-action/coinflip-cancel.json" with { type: "json" };
-import vector174 from "./kernel/v1/book-draw.json" with { type: "json" };
-import vector175 from "./kernel/v1/book-table-commitment.json" with { type: "json" };
-import vector176 from "./kernel/v1/coin-flip-payout.json" with { type: "json" };
-import vector177 from "./kernel/v1/derive.json" with { type: "json" };
-import vector178 from "./kernel/v1/round-secret-hash.json" with { type: "json" };
-import vector179 from "./kernel/v1/seed.json" with { type: "json" };
-import vector180 from "./kernel/v1/shuffle-draw.json" with { type: "json" };
-import vector181 from "./kernel/v1/steps-derive.json" with { type: "json" };
-import vector182 from "./kernel/v1/steps-payout.json" with { type: "json" };
-import vector183 from "./kernel/v1/weighted-draw.json" with { type: "json" };
-import vector184 from "./entropy/v1/solana/produced-slot.json" with { type: "json" };
-import vector185 from "./entropy/v1/solana/skipped-slot-ledger-gap.json" with { type: "json" };
-import vector186 from "./entropy/v1/solana/skipped-slot.json" with { type: "json" };
-import vector187 from "./entropy/v1/solana/skipped-slots-long-term-storage.json" with { type: "json" };
-import vector188 from "./verify/v1/steps-cancel.json" with { type: "json" };
-import vector189 from "./verify/v1/steps-cash-out.json" with { type: "json" };
-import vector190 from "./verify/v1/steps-expired.json" with { type: "json" };
-import vector191 from "./verify/v1/steps-full-depth-win.json" with { type: "json" };
-import vector192 from "./verify/v1/steps-loss.json" with { type: "json" };
+import vector10 from "./snapshot/valid/book-signed-start-awaiting.json" with { type: "json" };
+import vector11 from "./snapshot/valid/book-signed-start-receipt.json" with { type: "json" };
+import vector12 from "./snapshot/valid/cashorcrash-active-cash-out-value-free-bet.json" with { type: "json" };
+import vector13 from "./snapshot/valid/cashorcrash-active-cash-out-value-row2.json" with { type: "json" };
+import vector14 from "./snapshot/valid/cashorcrash-active-cash-out-value.json" with { type: "json" };
+import vector15 from "./snapshot/valid/cashorcrash-active-row2.json" with { type: "json" };
+import vector16 from "./snapshot/valid/cashorcrash-cash-out-active-step0.json" with { type: "json" };
+import vector17 from "./snapshot/valid/cashorcrash-cash-out-active-step1.json" with { type: "json" };
+import vector18 from "./snapshot/valid/cashorcrash-cash-out-resolving.json" with { type: "json" };
+import vector19 from "./snapshot/valid/cashorcrash-cash-out-won.json" with { type: "json" };
+import vector20 from "./snapshot/valid/cashorcrash-last-row-active-step0.json" with { type: "json" };
+import vector21 from "./snapshot/valid/cashorcrash-last-row-active-step1.json" with { type: "json" };
+import vector22 from "./snapshot/valid/cashorcrash-last-row-active-step2.json" with { type: "json" };
+import vector23 from "./snapshot/valid/cashorcrash-last-row-won.json" with { type: "json" };
+import vector24 from "./snapshot/valid/cashorcrash-lost-row2.json" with { type: "json" };
+import vector25 from "./snapshot/valid/cashorcrash-resolving-row2.json" with { type: "json" };
+import vector26 from "./snapshot/valid/cashorcrash-won-cashout-payout.json" with { type: "json" };
+import vector27 from "./snapshot/valid/cashorcrash-won-cashout.json" with { type: "json" };
+import vector28 from "./snapshot/valid/cashorcrash-won-expired-payout.json" with { type: "json" };
+import vector29 from "./snapshot/valid/cashorcrash-won-expired.json" with { type: "json" };
+import vector30 from "./snapshot/valid/coinflip-active-create-round-auth.json" with { type: "json" };
+import vector31 from "./snapshot/valid/coinflip-active-key-delegation.json" with { type: "json" };
+import vector32 from "./snapshot/valid/coinflip-active-ready-hash.json" with { type: "json" };
+import vector33 from "./snapshot/valid/coinflip-active.json" with { type: "json" };
+import vector34 from "./snapshot/valid/coinflip-canceled-expired-no-action.json" with { type: "json" };
+import vector35 from "./snapshot/valid/coinflip-canceled.json" with { type: "json" };
+import vector36 from "./snapshot/valid/coinflip-idle-amount-uint256-max.json" with { type: "json" };
+import vector37 from "./snapshot/valid/coinflip-idle-eth-big-amount.json" with { type: "json" };
+import vector38 from "./snapshot/valid/coinflip-idle-usdt-tron.json" with { type: "json" };
+import vector39 from "./snapshot/valid/coinflip-idle.json" with { type: "json" };
+import vector40 from "./snapshot/valid/coinflip-lost-payout-zero.json" with { type: "json" };
+import vector41 from "./snapshot/valid/coinflip-lost.json" with { type: "json" };
+import vector42 from "./snapshot/valid/coinflip-resolving-cancel.json" with { type: "json" };
+import vector43 from "./snapshot/valid/coinflip-resolving.json" with { type: "json" };
+import vector44 from "./snapshot/valid/coinflip-starting-bound-create-round-auth.json" with { type: "json" };
+import vector45 from "./snapshot/valid/coinflip-starting-bound.json" with { type: "json" };
+import vector46 from "./snapshot/valid/coinflip-starting-created.json" with { type: "json" };
+import vector47 from "./snapshot/valid/coinflip-starting.json" with { type: "json" };
+import vector48 from "./snapshot/valid/coinflip-won-payout.json" with { type: "json" };
+import vector49 from "./snapshot/valid/coinflip-won-proofs-verified.json" with { type: "json" };
+import vector50 from "./snapshot/valid/coinflip-won-solana-skipped-slot.json" with { type: "json" };
+import vector51 from "./snapshot/valid/coinflip-won-solana.json" with { type: "json" };
+import vector52 from "./snapshot/valid/coinflip-won.json" with { type: "json" };
+import vector53 from "./snapshot/valid/problem-default-code-invalid-argument.json" with { type: "json" };
+import vector54 from "./snapshot/valid/problem-default-code-unavailable-not-retryable.json" with { type: "json" };
+import vector55 from "./snapshot/valid/problem-default-code-unavailable.json" with { type: "json" };
+import vector56 from "./snapshot/valid/problem-default-code-unknown.json" with { type: "json" };
+import vector57 from "./snapshot/valid/problem-entropy-unavailable.json" with { type: "json" };
+import vector58 from "./snapshot/valid/problem-insufficient-funds.json" with { type: "json" };
+import vector59 from "./snapshot/valid/problem-redeem-unavailable.json" with { type: "json" };
+import vector60 from "./snapshot/valid/problem-round-active.json" with { type: "json" };
+import vector61 from "./snapshot/valid/steps-lost-expired-payout.json" with { type: "json" };
+import vector62 from "./snapshot/invalid/allowlist-fairness-proof-on-book.json" with { type: "json" };
+import vector63 from "./snapshot/invalid/allowlist-operator-token-in-view.json" with { type: "json" };
+import vector64 from "./snapshot/invalid/allowlist-player-id-in-context.json" with { type: "json" };
+import vector65 from "./snapshot/invalid/allowlist-player-id-in-view.json" with { type: "json" };
+import vector66 from "./snapshot/invalid/allowlist-settlement-not-in-v1.json" with { type: "json" };
+import vector67 from "./snapshot/invalid/allowlist-unknown-step-field.json" with { type: "json" };
+import vector68 from "./snapshot/invalid/allowlist-unknown-top-level-field.json" with { type: "json" };
+import vector69 from "./snapshot/invalid/amount-request-decimals-out-of-range.json" with { type: "json" };
+import vector70 from "./snapshot/invalid/amount-request-formatted.json" with { type: "json" };
+import vector71 from "./snapshot/invalid/amount-request-normalized.json" with { type: "json" };
+import vector72 from "./snapshot/invalid/amount-request-unit-missing.json" with { type: "json" };
+import vector73 from "./snapshot/invalid/amount-request-value-missing.json" with { type: "json" };
+import vector74 from "./snapshot/invalid/amount-request-value-number.json" with { type: "json" };
+import vector75 from "./snapshot/invalid/amount-unit-lowercase.json" with { type: "json" };
+import vector76 from "./snapshot/invalid/amount-unit-not-registry-code.json" with { type: "json" };
+import vector77 from "./snapshot/invalid/amount-value-decimal.json" with { type: "json" };
+import vector78 from "./snapshot/invalid/amount-value-leading-zero.json" with { type: "json" };
+import vector79 from "./snapshot/invalid/amount-value-negative.json" with { type: "json" };
+import vector80 from "./snapshot/invalid/amount-value-number.json" with { type: "json" };
+import vector81 from "./snapshot/invalid/amount-value-over-uint256.json" with { type: "json" };
+import vector82 from "./snapshot/invalid/amount-value-too-long.json" with { type: "json" };
+import vector83 from "./snapshot/invalid/blindness-draw-before-resolution-starting.json" with { type: "json" };
+import vector84 from "./snapshot/invalid/blindness-loser-of-unplayed-step.json" with { type: "json" };
+import vector85 from "./snapshot/invalid/blindness-loser-while-starting.json" with { type: "json" };
+import vector86 from "./snapshot/invalid/blindness-round-secret-before-end.json" with { type: "json" };
+import vector87 from "./snapshot/invalid/blindness-seed-before-end.json" with { type: "json" };
+import vector88 from "./snapshot/invalid/book-rtp-decimal-above-one.json" with { type: "json" };
+import vector89 from "./snapshot/invalid/book-rtp-decimal-missing.json" with { type: "json" };
+import vector90 from "./snapshot/invalid/book-rtp-decimal-number.json" with { type: "json" };
+import vector91 from "./snapshot/invalid/book-rtp-decimal-two-places.json" with { type: "json" };
+import vector92 from "./snapshot/invalid/book-rtp-fraction-decimal.json" with { type: "json" };
+import vector93 from "./snapshot/invalid/book-signed-start-on-won.json" with { type: "json" };
+import vector94 from "./snapshot/invalid/book-signed-start-stake-missing.json" with { type: "json" };
+import vector95 from "./snapshot/invalid/book-status-active.json" with { type: "json" };
+import vector96 from "./snapshot/invalid/book-status-canceled.json" with { type: "json" };
+import vector97 from "./snapshot/invalid/book-status-resolving.json" with { type: "json" };
+import vector98 from "./snapshot/invalid/cash-out-value-on-canceled.json" with { type: "json" };
+import vector99 from "./snapshot/invalid/cash-out-value-on-idle.json" with { type: "json" };
+import vector100 from "./snapshot/invalid/cash-out-value-on-lost.json" with { type: "json" };
+import vector101 from "./snapshot/invalid/cash-out-value-on-playback.json" with { type: "json" };
+import vector102 from "./snapshot/invalid/cash-out-value-on-resolving.json" with { type: "json" };
+import vector103 from "./snapshot/invalid/cash-out-value-on-starting.json" with { type: "json" };
+import vector104 from "./snapshot/invalid/cash-out-value-on-step-0.json" with { type: "json" };
+import vector105 from "./snapshot/invalid/cash-out-value-on-won.json" with { type: "json" };
+import vector106 from "./snapshot/invalid/cash-out-value-value-number.json" with { type: "json" };
+import vector107 from "./snapshot/invalid/close-reason-on-active.json" with { type: "json" };
+import vector108 from "./snapshot/invalid/close-reason-unknown.json" with { type: "json" };
+import vector109 from "./snapshot/invalid/create-round-auth-address-uppercase.json" with { type: "json" };
+import vector110 from "./snapshot/invalid/create-round-auth-bet-above-uint128.json" with { type: "json" };
+import vector111 from "./snapshot/invalid/create-round-auth-domain-name.json" with { type: "json" };
+import vector112 from "./snapshot/invalid/create-round-auth-missing-active.json" with { type: "json" };
+import vector113 from "./snapshot/invalid/create-round-auth-missing.json" with { type: "json" };
+import vector114 from "./snapshot/invalid/create-round-auth-new-round-unknown-property.json" with { type: "json" };
+import vector115 from "./snapshot/invalid/create-round-auth-on-book-starting.json" with { type: "json" };
+import vector116 from "./snapshot/invalid/create-round-auth-on-idle.json" with { type: "json" };
+import vector117 from "./snapshot/invalid/create-round-auth-prepare-window-above-uint40.json" with { type: "json" };
+import vector118 from "./snapshot/invalid/create-round-auth-signature-length.json" with { type: "json" };
+import vector119 from "./snapshot/invalid/create-round-auth-signature-v.json" with { type: "json" };
+import vector120 from "./snapshot/invalid/create-round-auth-unknown-property.json" with { type: "json" };
+import vector121 from "./snapshot/invalid/hash-short.json" with { type: "json" };
+import vector122 from "./snapshot/invalid/hash-uppercase.json" with { type: "json" };
+import vector123 from "./snapshot/invalid/idle-with-round-fields.json" with { type: "json" };
+import vector124 from "./snapshot/invalid/key-delegation-domain-with-chain.json" with { type: "json" };
+import vector125 from "./snapshot/invalid/key-delegation-empty.json" with { type: "json" };
+import vector126 from "./snapshot/invalid/key-delegation-missing-notice.json" with { type: "json" };
+import vector127 from "./snapshot/invalid/key-delegation-null.json" with { type: "json" };
+import vector128 from "./snapshot/invalid/key-delegation-on-book.json" with { type: "json" };
+import vector129 from "./snapshot/invalid/key-delegation-signature-uppercase.json" with { type: "json" };
+import vector130 from "./snapshot/invalid/key-delegation-unknown-field.json" with { type: "json" };
+import vector131 from "./snapshot/invalid/multiplier-negative.json" with { type: "json" };
+import vector132 from "./snapshot/invalid/pattern-trailing-newline.json" with { type: "json" };
+import vector133 from "./snapshot/invalid/payout-on-active.json" with { type: "json" };
+import vector134 from "./snapshot/invalid/payout-on-canceled.json" with { type: "json" };
+import vector135 from "./snapshot/invalid/payout-on-idle.json" with { type: "json" };
+import vector136 from "./snapshot/invalid/payout-on-resolving.json" with { type: "json" };
+import vector137 from "./snapshot/invalid/payout-on-starting.json" with { type: "json" };
+import vector138 from "./snapshot/invalid/payout-value-number.json" with { type: "json" };
+import vector139 from "./snapshot/invalid/presentation-config-mismatch.json" with { type: "json" };
+import vector140 from "./snapshot/invalid/presentation-playback-with-config-model-starting.json" with { type: "json" };
+import vector141 from "./snapshot/invalid/problem-default-code-internal-retryable.json" with { type: "json" };
+import vector142 from "./snapshot/invalid/problem-hidden-state-in-snapshot.json" with { type: "json" };
+import vector143 from "./snapshot/invalid/problem-retryable-mismatch.json" with { type: "json" };
+import vector144 from "./snapshot/invalid/problem-round-active-without-snapshot.json" with { type: "json" };
+import vector145 from "./snapshot/invalid/problem-snapshot-on-other-code.json" with { type: "json" };
+import vector146 from "./snapshot/invalid/problem-unknown-code.json" with { type: "json" };
+import vector147 from "./snapshot/invalid/record-roundid-not-padded.json" with { type: "json" };
+import vector148 from "./snapshot/invalid/required-context-missing.json" with { type: "json" };
+import vector149 from "./snapshot/invalid/required-fairness-proof-missing.json" with { type: "json" };
+import vector150 from "./snapshot/invalid/required-multiplier-missing.json" with { type: "json" };
+import vector151 from "./snapshot/invalid/required-proofs-missing.json" with { type: "json" };
+import vector152 from "./snapshot/invalid/required-roundid-missing.json" with { type: "json" };
+import vector153 from "./snapshot/invalid/required-step-missing.json" with { type: "json" };
+import vector154 from "./snapshot/invalid/reveal-round-secret-missing-on-won.json" with { type: "json" };
+import vector155 from "./snapshot/invalid/reveal-seed-missing-on-lost.json" with { type: "json" };
+import vector156 from "./snapshot/invalid/roundid-not-uuidv7.json" with { type: "json" };
+import vector157 from "./snapshot/invalid/schema-wrong-version.json" with { type: "json" };
+import vector158 from "./snapshot/invalid/starting-fairness-proof-without-randomness-proof.json" with { type: "json" };
+import vector159 from "./snapshot/invalid/status-unknown.json" with { type: "json" };
+import vector160 from "./snapshot/invalid/zkproof-tx-while-pending.json" with { type: "json" };
+import vector161 from "./snapshot/invalid/zkproof-verified-without-proof-ref.json" with { type: "json" };
+import vector162 from "./snapshot/signature/create-round-auth-accept.json" with { type: "json" };
+import vector163 from "./snapshot/signature/create-round-auth-action-key.json" with { type: "json" };
+import vector164 from "./snapshot/signature/create-round-auth-secret-hash.json" with { type: "json" };
+import vector165 from "./snapshot/signature/create-round-auth-tampered.json" with { type: "json" };
+import vector166 from "./snapshot/signature/create-round-auth-unpinned-signer.json" with { type: "json" };
+import vector167 from "./snapshot/typed-data/cash-out.json" with { type: "json" };
+import vector168 from "./snapshot/typed-data/cashorcrash-cash-out.json" with { type: "json" };
+import vector169 from "./snapshot/typed-data/cashorcrash-last-row-pick-row0.json" with { type: "json" };
+import vector170 from "./snapshot/typed-data/cashorcrash-last-row-pick-row1.json" with { type: "json" };
+import vector171 from "./snapshot/typed-data/cashorcrash-last-row-pick-row2.json" with { type: "json" };
+import vector172 from "./snapshot/typed-data/cashorcrash-pick.json" with { type: "json" };
+import vector173 from "./snapshot/typed-data/coinflip-cancel.json" with { type: "json" };
+import vector174 from "./snapshot/typed-data/coinflip-pick.json" with { type: "json" };
+import vector175 from "./snapshot/typed-data/pick-multi-path.json" with { type: "json" };
+import vector176 from "./snapshot/signed-action/cashorcrash-cash-out.json" with { type: "json" };
+import vector177 from "./snapshot/signed-action/coinflip-cancel.json" with { type: "json" };
+import vector178 from "./kernel/v1/book-draw.json" with { type: "json" };
+import vector179 from "./kernel/v1/book-seed.json" with { type: "json" };
+import vector180 from "./kernel/v1/book-table-commitment.json" with { type: "json" };
+import vector181 from "./kernel/v1/coin-flip-payout.json" with { type: "json" };
+import vector182 from "./kernel/v1/derive.json" with { type: "json" };
+import vector183 from "./kernel/v1/round-secret-hash.json" with { type: "json" };
+import vector184 from "./kernel/v1/seed.json" with { type: "json" };
+import vector185 from "./kernel/v1/shuffle-draw.json" with { type: "json" };
+import vector186 from "./kernel/v1/steps-derive.json" with { type: "json" };
+import vector187 from "./kernel/v1/steps-payout.json" with { type: "json" };
+import vector188 from "./kernel/v1/weighted-draw.json" with { type: "json" };
+import vector189 from "./entropy/v1/solana/produced-slot.json" with { type: "json" };
+import vector190 from "./entropy/v1/solana/skipped-slot-ledger-gap.json" with { type: "json" };
+import vector191 from "./entropy/v1/solana/skipped-slot.json" with { type: "json" };
+import vector192 from "./entropy/v1/solana/skipped-slots-long-term-storage.json" with { type: "json" };
+import vector193 from "./verify/v1/steps-cancel.json" with { type: "json" };
+import vector194 from "./verify/v1/steps-cash-out.json" with { type: "json" };
+import vector195 from "./verify/v1/steps-expired.json" with { type: "json" };
+import vector196 from "./verify/v1/steps-full-depth-win.json" with { type: "json" };
+import vector197 from "./verify/v1/steps-loss.json" with { type: "json" };
+import vector198 from "./player-start/v1/start-receipts.json" with { type: "json" };
+import vector199 from "./player-start/v1/vectors.json" with { type: "json" };
 import signing from "./signing.json" with { type: "json" };
 import keyDelegationV1 from "./key-delegation/v1/vectors.json" with { type: "json" };
 
@@ -231,6 +238,14 @@ export type VerifyBodies = {
   readonly v1: VectorSet;
 };
 
+export type PlayerStartVectors = {
+  /**
+   * The signed start `player-start/v1`, by file name: `vectors` (the
+   * `PlayerStart` vectors) and `start-receipts` (the receipt vectors).
+   */
+  readonly v1: VectorSet;
+};
+
 export type KeyDelegationVectors = {
   /** The key-delegation contract `key-delegation/v1`: its vectors file. */
   readonly v1: unknown;
@@ -250,212 +265,224 @@ export const snapshotVectors: SnapshotVectors = {
     "book-playback-won-payout": vector7,
     "book-playback-won-placeholder": vector8,
     "book-playback-won-rtp": vector9,
-    "cashorcrash-active-cash-out-value-free-bet": vector10,
-    "cashorcrash-active-cash-out-value-row2": vector11,
-    "cashorcrash-active-cash-out-value": vector12,
-    "cashorcrash-active-row2": vector13,
-    "cashorcrash-cash-out-active-step0": vector14,
-    "cashorcrash-cash-out-active-step1": vector15,
-    "cashorcrash-cash-out-resolving": vector16,
-    "cashorcrash-cash-out-won": vector17,
-    "cashorcrash-last-row-active-step0": vector18,
-    "cashorcrash-last-row-active-step1": vector19,
-    "cashorcrash-last-row-active-step2": vector20,
-    "cashorcrash-last-row-won": vector21,
-    "cashorcrash-lost-row2": vector22,
-    "cashorcrash-resolving-row2": vector23,
-    "cashorcrash-won-cashout-payout": vector24,
-    "cashorcrash-won-cashout": vector25,
-    "cashorcrash-won-expired-payout": vector26,
-    "cashorcrash-won-expired": vector27,
-    "coinflip-active-create-round-auth": vector28,
-    "coinflip-active-key-delegation": vector29,
-    "coinflip-active-ready-hash": vector30,
-    "coinflip-active": vector31,
-    "coinflip-canceled-expired-no-action": vector32,
-    "coinflip-canceled": vector33,
-    "coinflip-idle-amount-uint256-max": vector34,
-    "coinflip-idle-eth-big-amount": vector35,
-    "coinflip-idle-usdt-tron": vector36,
-    "coinflip-idle": vector37,
-    "coinflip-lost-payout-zero": vector38,
-    "coinflip-lost": vector39,
-    "coinflip-resolving-cancel": vector40,
-    "coinflip-resolving": vector41,
-    "coinflip-starting-bound-create-round-auth": vector42,
-    "coinflip-starting-bound": vector43,
-    "coinflip-starting-created": vector44,
-    "coinflip-starting": vector45,
-    "coinflip-won-payout": vector46,
-    "coinflip-won-proofs-verified": vector47,
-    "coinflip-won-solana-skipped-slot": vector48,
-    "coinflip-won-solana": vector49,
-    "coinflip-won": vector50,
-    "problem-default-code-invalid-argument": vector51,
-    "problem-default-code-unavailable-not-retryable": vector52,
-    "problem-default-code-unavailable": vector53,
-    "problem-default-code-unknown": vector54,
-    "problem-entropy-unavailable": vector55,
-    "problem-insufficient-funds": vector56,
-    "problem-redeem-unavailable": vector57,
-    "problem-round-active": vector58,
-    "steps-lost-expired-payout": vector59,
+    "book-signed-start-awaiting": vector10,
+    "book-signed-start-receipt": vector11,
+    "cashorcrash-active-cash-out-value-free-bet": vector12,
+    "cashorcrash-active-cash-out-value-row2": vector13,
+    "cashorcrash-active-cash-out-value": vector14,
+    "cashorcrash-active-row2": vector15,
+    "cashorcrash-cash-out-active-step0": vector16,
+    "cashorcrash-cash-out-active-step1": vector17,
+    "cashorcrash-cash-out-resolving": vector18,
+    "cashorcrash-cash-out-won": vector19,
+    "cashorcrash-last-row-active-step0": vector20,
+    "cashorcrash-last-row-active-step1": vector21,
+    "cashorcrash-last-row-active-step2": vector22,
+    "cashorcrash-last-row-won": vector23,
+    "cashorcrash-lost-row2": vector24,
+    "cashorcrash-resolving-row2": vector25,
+    "cashorcrash-won-cashout-payout": vector26,
+    "cashorcrash-won-cashout": vector27,
+    "cashorcrash-won-expired-payout": vector28,
+    "cashorcrash-won-expired": vector29,
+    "coinflip-active-create-round-auth": vector30,
+    "coinflip-active-key-delegation": vector31,
+    "coinflip-active-ready-hash": vector32,
+    "coinflip-active": vector33,
+    "coinflip-canceled-expired-no-action": vector34,
+    "coinflip-canceled": vector35,
+    "coinflip-idle-amount-uint256-max": vector36,
+    "coinflip-idle-eth-big-amount": vector37,
+    "coinflip-idle-usdt-tron": vector38,
+    "coinflip-idle": vector39,
+    "coinflip-lost-payout-zero": vector40,
+    "coinflip-lost": vector41,
+    "coinflip-resolving-cancel": vector42,
+    "coinflip-resolving": vector43,
+    "coinflip-starting-bound-create-round-auth": vector44,
+    "coinflip-starting-bound": vector45,
+    "coinflip-starting-created": vector46,
+    "coinflip-starting": vector47,
+    "coinflip-won-payout": vector48,
+    "coinflip-won-proofs-verified": vector49,
+    "coinflip-won-solana-skipped-slot": vector50,
+    "coinflip-won-solana": vector51,
+    "coinflip-won": vector52,
+    "problem-default-code-invalid-argument": vector53,
+    "problem-default-code-unavailable-not-retryable": vector54,
+    "problem-default-code-unavailable": vector55,
+    "problem-default-code-unknown": vector56,
+    "problem-entropy-unavailable": vector57,
+    "problem-insufficient-funds": vector58,
+    "problem-redeem-unavailable": vector59,
+    "problem-round-active": vector60,
+    "steps-lost-expired-payout": vector61,
   },
   invalid: {
-    "allowlist-fairness-proof-on-book": vector60,
-    "allowlist-operator-token-in-view": vector61,
-    "allowlist-player-id-in-context": vector62,
-    "allowlist-player-id-in-view": vector63,
-    "allowlist-settlement-not-in-v1": vector64,
-    "allowlist-unknown-step-field": vector65,
-    "allowlist-unknown-top-level-field": vector66,
-    "amount-request-decimals-out-of-range": vector67,
-    "amount-request-formatted": vector68,
-    "amount-request-normalized": vector69,
-    "amount-request-unit-missing": vector70,
-    "amount-request-value-missing": vector71,
-    "amount-request-value-number": vector72,
-    "amount-unit-lowercase": vector73,
-    "amount-unit-not-registry-code": vector74,
-    "amount-value-decimal": vector75,
-    "amount-value-leading-zero": vector76,
-    "amount-value-negative": vector77,
-    "amount-value-number": vector78,
-    "amount-value-over-uint256": vector79,
-    "amount-value-too-long": vector80,
-    "blindness-draw-before-resolution-starting": vector81,
-    "blindness-loser-of-unplayed-step": vector82,
-    "blindness-loser-while-starting": vector83,
-    "blindness-round-secret-before-end": vector84,
-    "blindness-seed-before-end": vector85,
-    "book-rtp-decimal-above-one": vector86,
-    "book-rtp-decimal-missing": vector87,
-    "book-rtp-decimal-number": vector88,
-    "book-rtp-decimal-two-places": vector89,
-    "book-rtp-fraction-decimal": vector90,
-    "book-status-active": vector91,
-    "book-status-canceled": vector92,
-    "book-status-resolving": vector93,
-    "cash-out-value-on-canceled": vector94,
-    "cash-out-value-on-idle": vector95,
-    "cash-out-value-on-lost": vector96,
-    "cash-out-value-on-playback": vector97,
-    "cash-out-value-on-resolving": vector98,
-    "cash-out-value-on-starting": vector99,
-    "cash-out-value-on-step-0": vector100,
-    "cash-out-value-on-won": vector101,
-    "cash-out-value-value-number": vector102,
-    "close-reason-on-active": vector103,
-    "close-reason-unknown": vector104,
-    "create-round-auth-address-uppercase": vector105,
-    "create-round-auth-bet-above-uint128": vector106,
-    "create-round-auth-domain-name": vector107,
-    "create-round-auth-missing-active": vector108,
-    "create-round-auth-missing": vector109,
-    "create-round-auth-new-round-unknown-property": vector110,
-    "create-round-auth-on-book-starting": vector111,
-    "create-round-auth-on-idle": vector112,
-    "create-round-auth-prepare-window-above-uint40": vector113,
-    "create-round-auth-signature-length": vector114,
-    "create-round-auth-signature-v": vector115,
-    "create-round-auth-unknown-property": vector116,
-    "hash-short": vector117,
-    "hash-uppercase": vector118,
-    "idle-with-round-fields": vector119,
-    "key-delegation-domain-with-chain": vector120,
-    "key-delegation-empty": vector121,
-    "key-delegation-missing-notice": vector122,
-    "key-delegation-null": vector123,
-    "key-delegation-on-book": vector124,
-    "key-delegation-signature-uppercase": vector125,
-    "key-delegation-unknown-field": vector126,
-    "multiplier-negative": vector127,
-    "pattern-trailing-newline": vector128,
-    "payout-on-active": vector129,
-    "payout-on-canceled": vector130,
-    "payout-on-idle": vector131,
-    "payout-on-resolving": vector132,
-    "payout-on-starting": vector133,
-    "payout-value-number": vector134,
-    "presentation-config-mismatch": vector135,
-    "presentation-playback-with-config-model-starting": vector136,
-    "problem-default-code-internal-retryable": vector137,
-    "problem-hidden-state-in-snapshot": vector138,
-    "problem-retryable-mismatch": vector139,
-    "problem-round-active-without-snapshot": vector140,
-    "problem-snapshot-on-other-code": vector141,
-    "problem-unknown-code": vector142,
-    "record-roundid-not-padded": vector143,
-    "required-context-missing": vector144,
-    "required-fairness-proof-missing": vector145,
-    "required-multiplier-missing": vector146,
-    "required-proofs-missing": vector147,
-    "required-roundid-missing": vector148,
-    "required-step-missing": vector149,
-    "reveal-round-secret-missing-on-won": vector150,
-    "reveal-seed-missing-on-lost": vector151,
-    "roundid-not-uuidv7": vector152,
-    "schema-wrong-version": vector153,
-    "starting-fairness-proof-without-randomness-proof": vector154,
-    "status-unknown": vector155,
-    "zkproof-tx-while-pending": vector156,
-    "zkproof-verified-without-proof-ref": vector157,
+    "allowlist-fairness-proof-on-book": vector62,
+    "allowlist-operator-token-in-view": vector63,
+    "allowlist-player-id-in-context": vector64,
+    "allowlist-player-id-in-view": vector65,
+    "allowlist-settlement-not-in-v1": vector66,
+    "allowlist-unknown-step-field": vector67,
+    "allowlist-unknown-top-level-field": vector68,
+    "amount-request-decimals-out-of-range": vector69,
+    "amount-request-formatted": vector70,
+    "amount-request-normalized": vector71,
+    "amount-request-unit-missing": vector72,
+    "amount-request-value-missing": vector73,
+    "amount-request-value-number": vector74,
+    "amount-unit-lowercase": vector75,
+    "amount-unit-not-registry-code": vector76,
+    "amount-value-decimal": vector77,
+    "amount-value-leading-zero": vector78,
+    "amount-value-negative": vector79,
+    "amount-value-number": vector80,
+    "amount-value-over-uint256": vector81,
+    "amount-value-too-long": vector82,
+    "blindness-draw-before-resolution-starting": vector83,
+    "blindness-loser-of-unplayed-step": vector84,
+    "blindness-loser-while-starting": vector85,
+    "blindness-round-secret-before-end": vector86,
+    "blindness-seed-before-end": vector87,
+    "book-rtp-decimal-above-one": vector88,
+    "book-rtp-decimal-missing": vector89,
+    "book-rtp-decimal-number": vector90,
+    "book-rtp-decimal-two-places": vector91,
+    "book-rtp-fraction-decimal": vector92,
+    "book-signed-start-on-won": vector93,
+    "book-signed-start-stake-missing": vector94,
+    "book-status-active": vector95,
+    "book-status-canceled": vector96,
+    "book-status-resolving": vector97,
+    "cash-out-value-on-canceled": vector98,
+    "cash-out-value-on-idle": vector99,
+    "cash-out-value-on-lost": vector100,
+    "cash-out-value-on-playback": vector101,
+    "cash-out-value-on-resolving": vector102,
+    "cash-out-value-on-starting": vector103,
+    "cash-out-value-on-step-0": vector104,
+    "cash-out-value-on-won": vector105,
+    "cash-out-value-value-number": vector106,
+    "close-reason-on-active": vector107,
+    "close-reason-unknown": vector108,
+    "create-round-auth-address-uppercase": vector109,
+    "create-round-auth-bet-above-uint128": vector110,
+    "create-round-auth-domain-name": vector111,
+    "create-round-auth-missing-active": vector112,
+    "create-round-auth-missing": vector113,
+    "create-round-auth-new-round-unknown-property": vector114,
+    "create-round-auth-on-book-starting": vector115,
+    "create-round-auth-on-idle": vector116,
+    "create-round-auth-prepare-window-above-uint40": vector117,
+    "create-round-auth-signature-length": vector118,
+    "create-round-auth-signature-v": vector119,
+    "create-round-auth-unknown-property": vector120,
+    "hash-short": vector121,
+    "hash-uppercase": vector122,
+    "idle-with-round-fields": vector123,
+    "key-delegation-domain-with-chain": vector124,
+    "key-delegation-empty": vector125,
+    "key-delegation-missing-notice": vector126,
+    "key-delegation-null": vector127,
+    "key-delegation-on-book": vector128,
+    "key-delegation-signature-uppercase": vector129,
+    "key-delegation-unknown-field": vector130,
+    "multiplier-negative": vector131,
+    "pattern-trailing-newline": vector132,
+    "payout-on-active": vector133,
+    "payout-on-canceled": vector134,
+    "payout-on-idle": vector135,
+    "payout-on-resolving": vector136,
+    "payout-on-starting": vector137,
+    "payout-value-number": vector138,
+    "presentation-config-mismatch": vector139,
+    "presentation-playback-with-config-model-starting": vector140,
+    "problem-default-code-internal-retryable": vector141,
+    "problem-hidden-state-in-snapshot": vector142,
+    "problem-retryable-mismatch": vector143,
+    "problem-round-active-without-snapshot": vector144,
+    "problem-snapshot-on-other-code": vector145,
+    "problem-unknown-code": vector146,
+    "record-roundid-not-padded": vector147,
+    "required-context-missing": vector148,
+    "required-fairness-proof-missing": vector149,
+    "required-multiplier-missing": vector150,
+    "required-proofs-missing": vector151,
+    "required-roundid-missing": vector152,
+    "required-step-missing": vector153,
+    "reveal-round-secret-missing-on-won": vector154,
+    "reveal-seed-missing-on-lost": vector155,
+    "roundid-not-uuidv7": vector156,
+    "schema-wrong-version": vector157,
+    "starting-fairness-proof-without-randomness-proof": vector158,
+    "status-unknown": vector159,
+    "zkproof-tx-while-pending": vector160,
+    "zkproof-verified-without-proof-ref": vector161,
   },
   signature: {
-    "create-round-auth-accept": vector158,
-    "create-round-auth-action-key": vector159,
-    "create-round-auth-secret-hash": vector160,
-    "create-round-auth-tampered": vector161,
-    "create-round-auth-unpinned-signer": vector162,
+    "create-round-auth-accept": vector162,
+    "create-round-auth-action-key": vector163,
+    "create-round-auth-secret-hash": vector164,
+    "create-round-auth-tampered": vector165,
+    "create-round-auth-unpinned-signer": vector166,
   },
   typedData: {
-    "cash-out": vector163,
-    "cashorcrash-cash-out": vector164,
-    "cashorcrash-last-row-pick-row0": vector165,
-    "cashorcrash-last-row-pick-row1": vector166,
-    "cashorcrash-last-row-pick-row2": vector167,
-    "cashorcrash-pick": vector168,
-    "coinflip-cancel": vector169,
-    "coinflip-pick": vector170,
-    "pick-multi-path": vector171,
+    "cash-out": vector167,
+    "cashorcrash-cash-out": vector168,
+    "cashorcrash-last-row-pick-row0": vector169,
+    "cashorcrash-last-row-pick-row1": vector170,
+    "cashorcrash-last-row-pick-row2": vector171,
+    "cashorcrash-pick": vector172,
+    "coinflip-cancel": vector173,
+    "coinflip-pick": vector174,
+    "pick-multi-path": vector175,
   },
   signedAction: {
-    "cashorcrash-cash-out": vector172,
-    "coinflip-cancel": vector173,
+    "cashorcrash-cash-out": vector176,
+    "coinflip-cancel": vector177,
   },
 };
 
 export const kernelVectors: KernelVectors = {
   v1: {
-    "book-draw": vector174,
-    "book-table-commitment": vector175,
-    "coin-flip-payout": vector176,
-    "derive": vector177,
-    "round-secret-hash": vector178,
-    "seed": vector179,
-    "shuffle-draw": vector180,
-    "steps-derive": vector181,
-    "steps-payout": vector182,
-    "weighted-draw": vector183,
+    "book-draw": vector178,
+    "book-seed": vector179,
+    "book-table-commitment": vector180,
+    "coin-flip-payout": vector181,
+    "derive": vector182,
+    "round-secret-hash": vector183,
+    "seed": vector184,
+    "shuffle-draw": vector185,
+    "steps-derive": vector186,
+    "steps-payout": vector187,
+    "weighted-draw": vector188,
   },
 };
 
 export const entropyVectors: EntropyVectors = {
   solana: {
-    "produced-slot": vector184,
-    "skipped-slot-ledger-gap": vector185,
-    "skipped-slot": vector186,
-    "skipped-slots-long-term-storage": vector187,
+    "produced-slot": vector189,
+    "skipped-slot-ledger-gap": vector190,
+    "skipped-slot": vector191,
+    "skipped-slots-long-term-storage": vector192,
   },
 };
 
 export const verifyBodies: VerifyBodies = {
   v1: {
-    "steps-cancel": vector188,
-    "steps-cash-out": vector189,
-    "steps-expired": vector190,
-    "steps-full-depth-win": vector191,
-    "steps-loss": vector192,
+    "steps-cancel": vector193,
+    "steps-cash-out": vector194,
+    "steps-expired": vector195,
+    "steps-full-depth-win": vector196,
+    "steps-loss": vector197,
+  },
+};
+
+export const playerStartVectors: PlayerStartVectors = {
+  v1: {
+    "start-receipts": vector198,
+    "vectors": vector199,
   },
 };
 

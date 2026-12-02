@@ -16,20 +16,21 @@ Part of the [Client kit spec](../client-kit.md), section
   (`(string action,uint8[] path,uint32 sequence,bytes32 round,bytes32 previous)`,
   where `round` is the round id), `CreateRoundAuth`, `MarkReadyAuth`, and
   `CloseRoundAuth`, each with its type hash, `hashStruct`, and the `0x1901`
-  digest; and `KeyDelegation` under its own chainless domain (its bullet below).
-  The field types are `string` (Keccak-256 of its UTF-8 bytes; a lone surrogate
-  is refused), `uint8[]` (Keccak-256 of the concatenated 32-byte words),
-  `bytes32`, `bool`, `address`, and `uintN` (big-endian 32-byte words,
-  range-checked). A value outside its type is refused, never truncated. A field
-  wider than 40 bits (`uint64`, `uint128`, or `uint256`: an amount, the chain
-  id, an expiry) takes a `bigint` or a canonical decimal string only; a `number`
-  is accepted only for the fields of 40 bits or fewer (a sequence, a window, a
-  path step). The draw registry's `CreateDrawRoundAuth` and `RecordDrawAuth` are
-  in the vendored vectors and are encoded and replayed by the tests through an
-  internal module, but are not public API: the Snapshot schema carries neither,
-  and on a book round the shell checks no authorization at all (W-52 replaces
-  W-26's checks with the round's consistency rule;
-  [Book playback](../wrapper/book-playback.md)).
+  digest; `KeyDelegation` under its own chainless domain (its bullet below); and
+  the signed start's `PlayerStart`, `StartIssued`, and `StartReceived` under the
+  draw registry's domain (their bullet below). The field types are `string`
+  (Keccak-256 of its UTF-8 bytes; a lone surrogate is refused), `uint8[]`
+  (Keccak-256 of the concatenated 32-byte words), `bytes32`, `bool`, `address`,
+  and `uintN` (big-endian 32-byte words, range-checked). A value outside its
+  type is refused, never truncated. A field wider than 40 bits (`uint64`,
+  `uint128`, or `uint256`: an amount, the chain id, an expiry) takes a `bigint`
+  or a canonical decimal string only; a `number` is accepted only for the fields
+  of 40 bits or fewer (a sequence, a window, a path step). The draw registry's
+  `CreateDrawRoundAuth` and `RecordDrawAuth` are in the vendored vectors and are
+  encoded and replayed by the tests through an internal module, but are not
+  public API: the Snapshot schema carries neither, and on a book round the shell
+  checks no authorization at all (W-52 replaces W-26's checks with the round's
+  consistency rule; [Book playback](../wrapper/book-playback.md)).
 - **The round's `abi.encode` hashes (W-26).** Three tuples of static fields are
   hashed as `keccak256(abi.encode(...))`, their 32-byte words concatenated with
   no type hash: `hashNewRound` (`created`, over the 11 words of `newRound` in
@@ -188,6 +189,78 @@ Part of the [Client kit spec](../client-kit.md), section
     [Wrapper test plan](../wrapper.md#test-plan).
   - **What it emits.** Nothing; an error carries its code's fixed message, never
     a signature, an address, or a session.
+- **The signed start**
+  ([RFC-008](../../rfcs/active/RFC-008-signed-start-for-book-rounds.md); its
+  `signing` slice). The start of a signed-start book round and the engine's two
+  statements on it, the values of the backend's published `player-start/v1`
+  contract; the shell ([The signed start](../wrapper/the-signed-start.md), W-76,
+  W-79, W-80) uses them.
+  - **Types and domain.**
+    `PlayerStart(bytes32 round,bytes32 session,bytes32 currency,uint128 stake,bytes32 secretHash,bytes32 clientSeed,bytes32 cluster,uint64 slot,bytes32 blockhash,uint8 slotSource)`,
+    type hash
+    `0xd094131244027c94e91bcd95fac37841feb0eb3cb862b9eb867c0dba5d170df3`, and
+    the engine's
+    `StartIssued(bytes32 round,bytes32 secretHash,uint64 expiresAt)` and
+    `StartReceived(bytes32 round,bytes32 startHash)`, all three under the
+    four-member `EIP712Domain` above, which the caller passes in: the operator's
+    draw registry domain (`name` `SuperEngine`, `version` `1`, and the `chainId`
+    and `verifyingContract` W-75 pins). `signing` takes no domain from anywhere
+    else and has no default.
+  - **The fields.** Each `bytes32` is exactly 32 bytes of `0x` hex, in either
+    case; `stake` (`uint128`), `slot`, and `expiresAt` (`uint64`) are a `bigint`
+    or a canonical decimal string (no sign, no leading zero, no fraction), never
+    a `number`, and in range; `slotSource` is the `number` 1 (the kit's own slot
+    read) or 2 (the engine's fallback slot), and anything else, 0 and 3
+    included, is refused although `uint8` would hold it. A missing field, a
+    field not of the type, or a value outside its field is `invalid-input`,
+    never truncated. `expiresAt` is whole unix seconds: the conversion from the
+    Snapshot's RFC 3339 `start.expiresAt` (W-76, the fraction discarded) is the
+    shell's.
+  - **`startHash`.** `playerStartHash(domain, start)` is the start's EIP-712
+    digest, `keccak256(0x1901 ‖ domainSeparator ‖ hashStruct(PlayerStart))`: the
+    value the action key signs, the `startHash` the engine's `StartReceived`
+    names, and the input of the draw registry's result hash, as the backend's
+    contract defines it and its vector pins.
+  - **Signing and recovery.** `signPlayerStart(domain, start, sign)` signs that
+    digest with a signer's `sign` (the session's action key; the key never
+    leaves its signer) and returns `{ startHash, signature }`, the signature
+    canonical as every signature here.
+    `recoverPlayerStart(domain, start, signature)` returns the address the
+    signature recovers to, through `recoverAddress`, unchanged and strict.
+  - **The engine's statements.**
+    `verifyStartIssued(domain, issued, signature, signer)` and
+    `verifyStartReceived(domain, received, signature, signer)` are true only
+    when the signature over the message's digest recovers to `signer`, the
+    trusted runtime signer (compared by bytes, in either case). A canonical
+    signature by anyone else, or over any other domain or message, is `false`; a
+    field outside its type, a `signer` that is not 20 bytes of `0x` hex, or a
+    signature `recoverAddress` refuses throws its `SigningError`. For a receipt
+    the caller passes the round's own `round` and the `startHash` of the start
+    it submitted (W-80), never the receipt's echo; for an issuance, the round's
+    `roundId` in its registry encoding, `start.secretHash`, and the signed
+    deadline (W-76).
+  - **Public API.** `playerStartHash`, `signPlayerStart`, `recoverPlayerStart`,
+    `verifyStartIssued`, and `verifyStartReceived`, with the types
+    `PlayerStart`, `SignedPlayerStart`, `StartIssued`, and `StartReceived`. The
+    struct hashes and the receipts' digests are internal and tested.
+  - **Vectors.** The tests replay the backend's `player-start/v1 vectors` and
+    `player-start/v1 receipt vectors`, vendored in `contracts` and read through
+    its test-only entry (`playerStartVectors.v1`): the type, its hash, the
+    domain separator, the struct hash, and the `startHash` byte for byte (with
+    the stake and slot beyond 2^53, as strings and as `bigint`s); the start's
+    signature recovers to its signer; both receipts' digests, and their
+    signatures verify against the runtime signer. The vectors name only their
+    signers' addresses, those of the secp256k1 secret keys 1 and 2, which
+    `signing`'s fixtures hold (`START_ACTION_KEY`, `START_RUNTIME_KEY`), so the
+    tests also re-sign the start and both receipts to the vectors' exact bytes.
+    Their refusals: another domain (chain id, verifying contract, name, or
+    version), a flipped bit in each field, `slotSource` 0 and 3, a stake of
+    2^128 and a slot or `expiresAt` of 2^64 (2^128 − 1 and 2^64 − 1 accepted),
+    numbers, leading zeros, fractions, short and long hex, a receipt over
+    another round or `startHash`, an issuance with another `expiresAt`, and a
+    signature by another signer; and `no-secret.test.ts` covers the new
+    functions.
+  - **What it emits.** Nothing; an error carries its code's fixed message.
 - **Keys.** `createSigner` draws 32 bytes from the platform's cryptographic
   random source (`crypto.getRandomValues`, through `@noble/hashes`; a test
   injects its own source), redraws a value that is zero or not below the curve

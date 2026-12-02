@@ -25,6 +25,7 @@ import { VERIFY_BODY_PATHS } from "./fixtures/contracts-verify-bodies.ts";
 /** The fairness kernel's public sets, by file name, in lock (path) order. */
 const KERNEL_SETS = [
   "book-draw",
+  "book-seed",
   "book-table-commitment",
   "coin-flip-payout",
   "derive",
@@ -86,6 +87,8 @@ describe("sync", () => {
       ...ENTROPY_PATHS,
       ...KERNEL_SETS.map(set => kernelPath(set)),
       "src/vectors/key-delegation/v1/vectors.json",
+      "src/vectors/player-start/v1/start-receipts.json",
+      "src/vectors/player-start/v1/vectors.json",
       "src/vectors/signing.json",
       "src/vectors/snapshot/invalid/b.json",
       "src/vectors/snapshot/signature/d.json",

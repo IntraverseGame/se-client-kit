@@ -1,22 +1,18 @@
 // The open session's use cases (W-22 to W-26, W-37, W-42): read the Snapshot
-// (validated, and seen by the current round's checks), start a round, cash
-// out, the game's pick, and the game's mount, with the read-only state of the
-// current round. One start or cash-out at a time: a second while one is in
-// flight is refused `busy`, and a start while the held round is not over is
-// refused `round-exists`; neither sends anything. While the round's required
-// cancel holds the round (`in-flight`, `settling`, `check-later`; W-25), the
-// round is open and the session's reads are the cancel's own (W-35;
-// session-reads.ts). A book round (`playback`, W-50 to W-52) starts the same
-// way and is then only read: nothing is signed for it (book-round.ts). Every
-// Snapshot passes the session's one-presentation guard first (W-53,
-// session-presentation.ts): one that changes the session is not read in, the
-// game's bridge is closed, and from then until the page is reloaded every use
-// case answers `session-changed` with nothing read, signed, started, or
-// forwarded. The wallet delegation (W-62 to W-71, session-delegation.ts) adds
-// its use case, the delegation every start carries while it is registered, and
-// the refusal of a start while a delegated one stands refused. Every answer is
-// a validated Snapshot, a validated typed error, or a closed code; nothing here
-// returns the key, the token, a signature, or the transcript. It logs nothing.
+// (validated, seen by the current round's checks), start a round, cash out,
+// the game's pick and mount, the player's next client seed (W-77), with the
+// current round's read-only state. One start or cash-out at a time: a second
+// in flight is refused `busy`, and a start while the held round is not over
+// `round-exists`; neither sends anything. While the round's required cancel
+// holds the round (W-25) the session's reads are the cancel's own (W-35;
+// session-reads.ts). A book round (`playback`, W-50 to W-52) starts the same way
+// and signs nothing but its signed start (book-round.ts). Every Snapshot passes
+// the session's one-presentation guard first (W-53): one that changes the
+// session is not read in, the game's bridge is closed, and until the page is
+// reloaded every use case answers `session-changed`. The wallet delegation
+// (W-62 to W-71, session-delegation.ts) adds its use case and the delegation
+// every start carries. Every answer is a validated Snapshot, a typed error, or
+// a closed code; nothing returns a key, token, signature, or transcript.
 
 import { createAutoplayRun } from "./autoplay-run.ts";
 import { createPickUseCase } from "./pick-use-case.ts";
@@ -45,7 +41,7 @@ import { createSnapshotReader, type FreeBetGrant } from "./snapshot-read.ts";
 export const createPlaySession = (
   parts: PlaySessionParts,
 ): PlaySessionHandle => {
-  const { flow: flowOptions, ended } = parts;
+  const { flow: flowOptions, ended, signedStart } = parts;
   const endListeners = new Set<() => void>();
   const changeListeners = new Set<
     (read: SessionRead, source: ChangeSource) => void
@@ -108,11 +104,14 @@ export const createPlaySession = (
     if (holdsOpenRound()) return refused("round-exists");
     // Fixed with the body, so W-22's resend repeats it (W-70).
     const carried = delegation.carried();
+    // A book game's slot is read beside its start (W-78).
+    if (latest()?.presentation === "playback") signedStart.slots?.prefetch();
     try {
       const flow = await startSessionRound({
         ...flowOptions,
         admit,
         randomUuid: parts.randomUuid,
+        signedStart,
         bet,
         ...(grantId === undefined ? {} : { grantId }),
         ...(carried === undefined ? {} : { delegation: carried }),
@@ -259,6 +258,7 @@ export const createPlaySession = (
 
   const session: PlaySession = redacting({
     read: () => seen(read()),
+    setClientSeed: signedStart.seeds.set,
     // From `check-later`, `read` is the cancel's "check again" read (W-35).
     checkAgain: () => seen(read()),
     start,

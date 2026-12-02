@@ -1,16 +1,12 @@
 // The session's read side (W-25, W-28, W-35, W-42): what the UI and the game
-// are shown of the Snapshots the session reads and of the round flow's
-// answers, and whether the round the session holds is still open (the
-// `round-exists` guard). While the round's required cancel holds the round
-// (`in-flight`, `settling`, `check-later`; W-25), the round is open whatever
-// the session saw, the UI gets the round's own latest Snapshot, never one
-// from elsewhere (the game is sent nothing from such a read), and a read is
-// the cancel's own (its counted read, or "check again"). The game is given
-// only what W-38's hold allows (game-hold.ts). Every Snapshot passes the
-// session's one-presentation guard first (W-53): one that changes the
-// session is not read in, and from then on the session reads nothing more and
-// answers `session-changed`. Every answer is a validated Snapshot, a validated
-// typed error, or a closed code. It logs nothing.
+// are shown of the Snapshots read and of the round flow's answers, and whether
+// the held round is still open (`round-exists`). While the round's required
+// cancel holds it (`in-flight`, `settling`, `check-later`; W-25), it is open,
+// the UI gets its own latest Snapshot (the game nothing from elsewhere), and a
+// read is the cancel's own (its counted read, or "check again"). The game gets
+// only what W-38's hold allows (game-hold.ts). A Snapshot that changes the
+// session (W-53) is not read in; then every read answers `session-changed`.
+// Answers are validated Snapshots, typed errors, or closed codes; no logs.
 
 import {
   NetworkError,
@@ -27,8 +23,12 @@ import {
   createPresentationGuard,
   type SessionChange,
 } from "./session-presentation.ts";
-import { roundStateOf, type SessionRound } from "./session-round.ts";
-import type { RoundState, SessionRead } from "./session-types.ts";
+import {
+  type RoundState,
+  roundStateOf,
+  type SessionRound,
+} from "./session-round.ts";
+import type { SessionRead } from "./session-types.ts";
 import {
   type SnapshotRead,
   type SnapshotReader,

@@ -457,13 +457,13 @@ Part of the [Wrapper spec](../wrapper.md), section
   already the one alert (W-46); it starts no timer, writes no storage (W-11,
   W-12), and makes no call.
 
-  **Built against the fake (the backend's accepted design, 2026-12-01; not yet
-  in the vendored Play API document, which the kit re-vendors when it carries
-  it):** the launch-code redeem answer, and only it (never the Snapshot), may
-  carry an optional `previousRound`, advice about the player's latest round in
-  this game from _another_ session. It is a closed object: `roundId`, `status`
-  (a Snapshot round status, never `idle`), and `verifyPath` (a path on the Play
-  API's origin, `/verify/v1/rounds/{roundId}`) are required; `closeReason` (only
+  **Built against the fake (the backend's accepted design, 2026-12-01; in the
+  vendored Play API document since the sync of `submitStart`):** the launch-code
+  redeem answer, and only it (never the Snapshot), may carry an optional
+  `previousRound`, advice about the player's latest round in this game from
+  _another_ session. It is a closed object: `roundId`, `status` (a Snapshot
+  round status, never `idle`), and `verifyPath` (a path on the Play API's
+  origin, `/verify/v1/rounds/{roundId}`) are required; `closeReason` (only
   `expired`) and `payout` (an `Amount` in that earlier round's own currency, on
   `won` and `lost` only) are optional. It names the latest such round in
   creation order, while it is `starting`, `active`, or `resolving` at any age
@@ -539,10 +539,12 @@ Part of the [Wrapper spec](../wrapper.md), section
     shows the view in place of any interim wording; one that names none shows
     nothing.
 
-  **Blocked on the backend:** the Play API document does not carry the member
-  yet, so the kit does not re-vendor, and cannot run it against a real backend,
-  until the backend's implementation ships. The reader, the view, and their
-  tests are built against the in-repo fake, which carries the member ahead of
-  the document; the drift and conformance checks cover it once the document
-  does.
-  <!-- TODO(play-api, #247): blocked on the backend's implementation. Re-vendor the Play API document when it carries `previousRound`, then replace the hand-written `PreviousRound` type in `play-client`, the inline structural copy of it in `PlaySession.previousRound` (`packages/shell/src/session-types.ts`, which cannot import it without passing the dependency limit) with the generated type, and the e2e fake's out-of-document member (`redeemNaming`) with the generated type and the document's; the preview e2e project proves it against a real stack. -->
+  **Blocked on the backend:** the vendored Play API document carries the member
+  since the sync of `submitStart`
+  ([How the kit gets its contracts](../client-kit/how-the-kit-gets-its-contracts.md)),
+  but the kit cannot run it against a real backend until the backend's
+  implementation ships. The reader, the view, and their tests are built against
+  the in-repo fake, from hand-written types of the member that the generated one
+  is still to replace; the drift and conformance checks cover the member through
+  the document.
+  <!-- TODO(play-api, #247): blocked on the backend's implementation. The document now carries `previousRound`: replace the hand-written `PreviousRound` type in `play-client`, the inline structural copy of it in `PlaySession.previousRound` (`packages/shell/src/session-types.ts`, which cannot import it without passing the dependency limit), and the e2e fake's hand-written member (`redeemNaming`) with the generated type; the preview e2e project proves it against a real stack. -->

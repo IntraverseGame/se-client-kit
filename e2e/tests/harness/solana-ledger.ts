@@ -120,7 +120,8 @@ const readOfN = (ledger: SolanaLedger): Exchange | undefined =>
       exchange.params[0] === Number(ledger.slot),
   );
 
-const blockOptionsOf = (ledger: SolanaLedger): unknown => {
+/** The block options the read of N was recorded with (the kit's own). */
+export const blockOptionsOf = (ledger: SolanaLedger): unknown => {
   const params = readOfN(ledger)?.params;
   return Array.isArray(params) ? params[1] : undefined;
 };

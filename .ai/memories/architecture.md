@@ -201,15 +201,18 @@ structure below.
   result reaches the balance, naming none (W-40a). The backend accepted, on
   2026-12-01, an optional `previousRound` on the redeem answer only (the
   player's latest earlier round of the game, while open and 24 hours after it
-  closes; status as of launch; `verifyPath` checked, not followed), not yet in the vendored Play
-  API document (waiting for the backend's implementation): the kit's view, wording, and the reader that
-  drops a malformed member without failing the redeem are specified and
-  decided (OQ-12 to OQ-18, TPO 2026-12-01; the verify link is the verify page's, T-56a to T-56c) and built against the fake: `previous-round.ts` in
-  `play-client` (the type is hand-written until the document carries the member),
-  `PlaySession.previousRound()` in the shell (its type an inline structural copy of play-client's, as `session-types.ts` is at the dependency limit), `earlier-round-view.ts` and
-  `bar-parts.ts` in the Wrapper, and the e2e fake's `redeemNaming` writes the
-  member outside the document; re-vendor and replace all three when it ships;
-  `localStorage` was rejected, and OQ-1, W-11, and W-12 stand. A
+  closes; status as of launch; `verifyPath` checked, not followed), in the
+  vendored Play API document since the `submitStart` sync: the kit's view,
+  wording, and the reader that drops a malformed member without failing the
+  redeem are specified and decided (OQ-12 to OQ-18, TPO 2026-12-01; the verify
+  link is the verify page's, T-56a to T-56c) and built against the fake:
+  `previous-round.ts` in `play-client` (its type still hand-written, not yet the
+  generated one), `PlaySession.previousRound()` in the shell (its type an inline
+  structural copy of play-client's, as `session-types.ts` is at the dependency
+  limit), `earlier-round-view.ts` and `bar-parts.ts` in the Wrapper, and the e2e
+  fake's `redeemNaming` writes the member from a hand-written type; replace all
+  three with the generated type; `localStorage` was rejected, and OQ-1, W-11,
+  and W-12 stand. A
   response can arrive carrying a lower `version` than the one last shown (a
   stale or overlapping one; the preview run on a real stack saw the counter
   never go down among responses that did not overlap); the Wrapper drops it
@@ -494,6 +497,34 @@ structure below.
   once a later copy is built). It sends only the presentations the game
   declared; another makes the game incompatible. A `hello` needs all seven
   statuses, not `steps`.
+- **A signed-start book round signs one `PlayerStart`** (W-75 to W-81,
+  RFC-008): `book-start.ts`, run by the book round on the first read-in
+  Snapshot with `start`; its checks in `start-checks.ts` in W-79's order, the
+  slot read in `start-slot.ts` (the tip check's calls, then `getBlock` of
+  `h_low`), the seed and stake in `start-inputs.ts`, the session's parts in
+  `start-parts.ts`. The key custody's `signStart` refuses a second start for a
+  round. Everything is memory only (RFC-008 question 2, decided 2026-12-02); a
+  reload signs nothing for an earlier round. With no `modeCost` lookup the
+  cost is 1, which holds only under W-50's one base mode: a priced mode needs
+  the backend's cost first.
+- **The Wrapper's side of the signed start** (W-77, W-81): `RoundCheck` and
+  `EndedRound.verdict` carry `startFailure` and `signedStart`; the round
+  receipt's popover shows them (`startDetails`, `failureText` in
+  `fairness-view.ts`), and the menu's "My seed" (`bar-menu.ts`, book games
+  only) calls the `seed` intent wired in `session-wiring.ts`. The shell has no
+  getter for the pending seed, so `seedViewOf` (`session-read.ts`) mirrors the
+  value it set and drops it once `session.round()`, for a round not seen
+  before, shows a `startHash` with a player's seed: an unsigned start keeps it.
+- **The verify page's side of the signed start** (V-24): a book body with
+  `signedStart`, `receivedStarts`, or `startRefusal` is a signed-start round.
+  `book-checks.ts` keeps V-19's numbering: check 5 adds the signed
+  `secretHash`, check 6 reads the signed slot on the `solana` source
+  (`checkStartBlock` over `checkBlockAt`) and compares `cluster`, check 7 takes
+  `bookSeedOf` (`kernel/public/v1/book-seed`), and check 11
+  (`start-signature-check.ts`) compares round, currency, stake, the signer
+  (`book.actionKey`, under `drawRegistryDomain`), and `book.resultHash`. The
+  session is never verified (no delegation on a book round) and the on-chain
+  draw record is pending (no draw-registry read); neither is a failure.
 
 ## Things not to "fix"
 

@@ -134,11 +134,22 @@ export type {
   GameMount,
   GameMountOptions,
   PlaySession,
-  RoundState,
   SessionRead,
 } from "./session-types.ts";
-export type { RoundFailure, RoundTipFailure } from "./round-verification.ts";
 export type { SessionOpening } from "./session-opening.ts";
+export type {
+  RoundFailure,
+  RoundState,
+  RoundTipFailure,
+} from "./session-round.ts";
+export type {
+  SignedStartState,
+  StartFailure,
+  StartReceipt,
+  StartRefusal,
+  VerifiedIssuance,
+} from "./start-checks.ts";
+export type { ClientSeed, ModeCost } from "./start-inputs.ts";
 export type { Bet } from "./round-start.ts";
 export type {
   Clock,
@@ -156,7 +167,12 @@ export {
   type Logger,
 } from "./logger.ts";
 export { REDACTED, type LaunchCode } from "./redaction.ts";
-export type { BlockTag, RpcCall, RpcTransport } from "./rpc-transport.ts";
+export type {
+  BlockTag,
+  GetBlockOptions,
+  RpcCall,
+  RpcTransport,
+} from "./rpc-transport.ts";
 export {
   createSnapshotReader,
   type FreeBetGrant,

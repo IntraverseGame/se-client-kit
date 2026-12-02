@@ -57,6 +57,10 @@ The kit is a repository of packages and apps. These are its ownership lines.
   - the key-delegation contract `key-delegation/v1`: its notices and their
     vectors ([RFC-006](../rfcs/archived/RFC-006-wallet-delegated-action-key.md),
     accepted; vendored since slice S2 of #220);
+  - the signed start's vectors `player-start/v1` (its `PlayerStart` vectors and
+    the engine's receipt vectors;
+    [RFC-008](../rfcs/active/RFC-008-signed-start-for-book-rounds.md); vendored
+    since its `signing` slice);
   - every rule of what the backend accepts, and its error codes;
   - the preview stack the end-to-end tests run against, and the deploy of a
     released Wrapper to the SuperEngine origin.
@@ -509,21 +513,28 @@ a list entry by its index) with the code, never a value.
 
 - `PAGES_CHAIN_PINS` holds the chain pins only (`environment`, `runtimeSigner`,
   `registryDomain`, `entropyChainKind`, `entropyChainId`, `minRpcQuorum`,
-  `tipLagMargin`, and the optional `earlierPins`; `CHAIN_PIN_FIELDS` in
-  `apps/wrapper/pages-config.ts`); `PAGES_RPC_ORIGINS` must list exactly the
-  origins of `PAGES_RPC_ENDPOINTS`' URLs, which hold every source's endpoints
-  under its key.
+  `tipLagMargin`, and the optional `drawRegistryDomain` and `earlierPins`;
+  `CHAIN_PIN_FIELDS` in `apps/wrapper/pages-config.ts`); `PAGES_RPC_ORIGINS`
+  must list exactly the origins of `PAGES_RPC_ENDPOINTS`' URLs, which hold every
+  source's endpoints under its key.
+- `drawRegistryDomain` (W-75, RFC-008), when set, goes into both documents right
+  after `registryDomain`, under the validators' rule for it (`chainId` an
+  integer from 1 to 2^53 - 1, `verifyingContract` a non-zero address; a
+  malformed one fails the job as `invalid-domain` at `drawRegistryDomain`, for
+  each site). Unset, the documents are what they are without it.
 - `earlierPins`, a list of `{ registryDomain, runtimeSigner }` pairs
   ([verify page](./verify-page.md), V-3b), goes into the verifier's document
   only, as its last field, since the Wrapper's validator refuses it. An absent
   or empty list writes no field, so the document is what it is without one. Each
-  entry is exactly a pair, its values under the Wrapper's validator in the
-  current pair's place; an entry that is the current pair, or that repeats
-  another (addresses compared without case), fails the job. The current pair is
-  refused because it is the mark of a half-done edit: the outgoing pair appended
-  while the current pins were left unchanged. An issue names the entry by its
-  index and, for a malformed signer or domain, that schema field; never a value,
-  or a field name the entry supplies.
+  entry is exactly a pair, optionally with a `drawRegistryDomain` of exactly
+  `{ chainId, verifyingContract }`, its values under the Wrapper's validator in
+  the current pair's place; an entry that is the current pair (its draw domain
+  included: the same one, or none on both), or that repeats another (addresses
+  compared without case), fails the job. The current pair is refused because it
+  is the mark of a half-done edit: the outgoing pair appended while the current
+  pins were left unchanged. An issue names the entry by its index and, for a
+  malformed signer or domain, that schema field; never a value, or a field name
+  the entry supplies.
 - `playApiBaseUrl` is the Wrapper's origin plus `/play/v1` in both documents;
   `verifyApiBaseUrl` is each site's own origin plus `/verify/v1` (its own
   proxy); `verifyBaseUrl` is the verifier's origin plus `/verify` in both, so
@@ -771,12 +782,12 @@ request, workflow log, agent output, or release note:
   document, the Snapshot schema bundle, the signed-action specification, the
   signing vectors, the public vector bundle of the SuperEngine fairness kernel,
   kernelVersion 1 (its sets `kernel/public/v1/*`), the Solana entropy reads
-  `entropy/v1/solana`, and the key-delegation contract `key-delegation/v1`, its
-  notices and their vectors) are shared, and only as copies; no operator,
-  wallet, or admin API document, no internal module names or designs. That
-  "wallet" names a backend API document; `key-delegation/v1` is not one: it is
-  the player-facing contract a player's own browser wallet signs (RFC-006), and
-  it may be copied;
+  `entropy/v1/solana`, the key-delegation contract `key-delegation/v1`, its
+  notices and their vectors, and the signed start's vectors `player-start/v1`)
+  are shared, and only as copies; no operator, wallet, or admin API document, no
+  internal module names or designs. That "wallet" names a backend API document;
+  `key-delegation/v1` is not one: it is the player-facing contract a player's
+  own browser wallet signs (RFC-006), and it may be copied;
 - anything about an operator's credentials or contracts, or a player's data;
 - unreleased security findings (they go through `SECURITY.md`).
 
@@ -868,7 +879,8 @@ workflow's logs are public and hold no secret.
 - Backend-owned contracts, by name and version: the Play API `/play/v1`; the
   Snapshot schema `se.snapshot/1` and its bundle; the signed-action spec; the
   signing vectors; the Solana entropy reads `entropy/v1/solana`; the
-  key-delegation contract `key-delegation/v1`, its notices and their vectors.
+  key-delegation contract `key-delegation/v1`, its notices and their vectors;
+  the signed start's vectors `player-start/v1`.
 - [signing-page.md](./signing-page.md) (the wallet signing page),
   [RFC-006](../rfcs/archived/RFC-006-wallet-delegated-action-key.md),
   [ADR-012](../decisions/ADR-012-the-signing-page-on-its-own-origin.md).

@@ -35,6 +35,16 @@ export type Intents = {
   readonly autoplay?: (count: number, bet: ShownAmount) => void;
   /** The player's stop of the run (W-61). */
   readonly stopAutoplay?: () => void;
+  /** The player's seed for the next signed start (W-77), in the menu. */
+  readonly seed?: SeedView;
+};
+
+/** The player's client seed as the menu shows and sets it (W-77). */
+export type SeedView = {
+  /** The seed the next signed start will bind, or none (one is generated). */
+  readonly pending: () => string | undefined;
+  /** The shell's `setClientSeed`: `false`, nothing changed, for a bad value. */
+  readonly set: (seed: `0x${string}` | undefined) => boolean;
 };
 
 /** Autoplay as the bar shows it (W-61): the configured counts, and the run. */

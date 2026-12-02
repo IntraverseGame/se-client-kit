@@ -15,11 +15,13 @@
 // public test key of the signed-action vector (`signedActionTestKey`), which
 // the round tests give the seeded random source so that the session's key is
 // that vector's (round-play.ts). The key is read here at run time only and is
-// never copied into a file (AGENTS.md).
+// never copied into a file (AGENTS.md). The signed start's `player-start/v1`
+// files (`playerStartFile`) name their signers by address only.
 
 import {
   entropyVectors,
   kernelVectors,
+  playerStartVectors,
   snapshotVectors,
 } from "@intraverse/se-client-contracts/testing";
 
@@ -200,4 +202,13 @@ export const kernelVector = (set: string, name: string): unknown => {
   ).vectors.find(v => v.vector === `kernel/public/v1/${set}/${name}`);
   if (found === undefined) throw new Error(`no kernel vector ${set}/${name}`);
   return found;
+};
+
+/** The `player-start/v1` file `name` (`vectors` or `start-receipts`). */
+export const playerStartFile = (
+  name: "vectors" | "start-receipts",
+): Readonly<Record<string, unknown>> => {
+  const file: unknown = playerStartVectors.v1[name];
+  if (!isRecord(file)) throw new Error(`no player-start/v1 file "${name}"`);
+  return file;
 };

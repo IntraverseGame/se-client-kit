@@ -68,15 +68,22 @@ type RoundFixtures = {
   readonly pageClock: Clock;
 };
 
+type RoundOptions = {
+  /** The 32-byte draw after the key's, scripted too (a client seed, W-77). */
+  readonly nextDraw: readonly number[] | undefined;
+};
+
 /**
  * The suite's `test` with the round's session: the random source scripts the
  * Wrapper's key draw and the page's clock is installed. The tip check's chain
  * is left to the test that extends it. Overrides `randomDraws` here, so the
  * shared fixtures stay as they are.
  */
-export const roundSession = base.extend<RoundFixtures>({
+export const roundSession = base.extend<RoundOptions & RoundFixtures>({
+  nextDraw: [undefined, { option: true }],
+
   // An override keeps the shared fixture's registration (automatic).
-  randomDraws: async ({ context, hermetic, seed }, use, testInfo) => {
+  randomDraws: async ({ context, hermetic, seed, nextDraw }, use, testInfo) => {
     // The key's bytes are the init script's argument: a trace would write them
     // to a file (playwright.config.ts keeps tracing off).
     expect(traceMode(testInfo), "tracing must be off in the round tests").toBe(
@@ -85,6 +92,7 @@ export const roundSession = base.extend<RoundFixtures>({
     const draws = await stubRandomValues(context, seed, {
       origin: WRAPPER_ORIGIN,
       bytes: keyDrawBytes(),
+      ...(nextDraw === undefined ? {} : { next: nextDraw }),
     });
     // The scripted draw is the session's key: the secret scan and the
     // hermetic guard treat it as one, as every 32-byte draw.

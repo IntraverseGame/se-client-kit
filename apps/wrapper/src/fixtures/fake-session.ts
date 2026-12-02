@@ -87,6 +87,10 @@ export type FakeSession = {
   readonly delegation: FakeDelegation;
   /** Runs with each start's answer, before the start resolves. */
   readonly onStart: (hook: (answer: SessionRead) => void) => void;
+  /** The client seed the shell holds for the next signed start (W-77). */
+  readonly clientSeed: () => string | undefined;
+  /** Every value `setClientSeed` was called with, valid or not. */
+  readonly seedCalls: (string | undefined)[];
 };
 
 /** The next answer of a queue (the last one repeats). */
@@ -131,6 +135,8 @@ export const createFakeSession = (): FakeSession => {
   const stops: string[] = [];
   const runListeners = new Set<(state: AutoplayState) => void>();
   let run: AutoplayState = { kind: "idle" };
+  let clientSeed: string | undefined;
+  const seedCalls: (string | undefined)[] = [];
   const nextRead = (): Promise<SessionRead> =>
     Promise.resolve(ended ? { kind: "session-ended" } : next(reads));
   const session: PlaySession = {
@@ -141,6 +147,13 @@ export const createFakeSession = (): FakeSession => {
       // failing on its count.
       if (served > READ_LIMIT) return new Promise<SessionRead>(() => {});
       return nextRead();
+    },
+    // The shell's shape rule (W-77): `0x` and 64 hex digits, kept lowercase.
+    setClientSeed: seed => {
+      seedCalls.push(seed);
+      if (seed !== undefined && !/^0x[\da-f]{64}$/iu.test(seed)) return false;
+      clientSeed = seed?.toLowerCase();
+      return true;
     },
     checkAgain: () => {
       checks += 1;
@@ -235,6 +248,8 @@ export const createFakeSession = (): FakeSession => {
       for (const listener of runListeners) listener(state);
     },
     delegation,
+    clientSeed: () => clientSeed,
+    seedCalls,
     onStart: hook => {
       startHook = hook;
     },

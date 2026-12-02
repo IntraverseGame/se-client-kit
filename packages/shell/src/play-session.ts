@@ -35,7 +35,7 @@ import type {
   SessionOverOptions,
 } from "./session-options.ts";
 import { createPlaySession } from "./session-play.ts";
-import { sessionTipCheck } from "./session-tip.ts";
+import { sessionSignedStart, sessionTipCheck } from "./session-tip.ts";
 import { openKeyedSession } from "./signing-session.ts";
 import { createTokenKeeper } from "./token-keeper.ts";
 
@@ -187,6 +187,8 @@ export const openSessionOver = async (
       actionKey: signing.address,
       clock: options.clock,
     },
+    // The signed start's seed, slot read, and cost, in memory (W-77 to W-79).
+    signedStart: sessionSignedStart(options, sessionId),
   });
   ending.notify = handle.notifyEnd;
   return Object.freeze({ kind: "open", session: handle.session });

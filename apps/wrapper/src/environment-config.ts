@@ -11,7 +11,9 @@
 // `operatorOrigins` and `gameOrigins` share no entry, and neither holds the
 // Wrapper's own origin (the SE origin), so no origin is both an embedder and a
 // game (W-49, specs/wrapper/operator-embedding.md). The wallet delegation's
-// two optional fields are delegation-config.ts's (W-62, W-63, ADR-012).
+// two optional fields are delegation-config.ts's (W-62, W-63, ADR-012). The
+// optional `drawRegistryDomain` (W-75, RFC-008) is validated by the shell's
+// `validateChainConfig` too, and exposed here as the shell read it.
 
 import {
   type ChainConfig,
@@ -37,6 +39,11 @@ import {
 export type EnvironmentConfig = {
   /** The chain part, as the shell validated it (W-26, W-26a, W-26b). */
   readonly chain: ChainConfig;
+  /**
+   * The draw registry's EIP-712 domain (W-75), when the document pins one;
+   * under the rule of `chain.registryDomain`, never derived from it.
+   */
+  readonly drawRegistryDomain?: ChainConfig["registryDomain"];
   /** The Play API base, ending with `/play/v1` (no trailing slash). */
   readonly playApiBaseUrl: string;
   /** The verify page base (W-39). */
@@ -104,6 +111,7 @@ export const ENVIRONMENT_CONFIG_FIELDS: readonly string[] = Object.freeze([
   "verifyApiBaseUrl",
   "runtimeSigner",
   "registryDomain",
+  "drawRegistryDomain",
   "rpcEndpoints",
   "entropyChainKind",
   "entropyChainId",
@@ -223,6 +231,9 @@ export const validateEnvironmentConfig = (
     ok: true,
     config: Object.freeze({
       chain: chain.config,
+      ...(chain.config.drawRegistryDomain === undefined
+        ? {}
+        : { drawRegistryDomain: chain.config.drawRegistryDomain }),
       playApiBaseUrl,
       verifyBaseUrl,
       verifyApiBaseUrl,

@@ -88,8 +88,31 @@ export type BarMessageKey =
   | "fail.reissued"
   | "fail.tip-check"
   | "fail.changed"
+  | "fail.signed-start"
+  | "fail.deadline"
   | "fail.delegation"
   | "fail.unknown"
+  | "start.title"
+  | "start.seed"
+  | "start.yours"
+  | "start.generated"
+  | "start.slot"
+  | "start.device"
+  | "start.fallback"
+  | "start.receipt"
+  | "start.receiptChecked"
+  | "start.receiptNone"
+  | "start.refused"
+  | "start.late"
+  | "start.second"
+  | "start.answered"
+  | "seed.label"
+  | "seed.hint"
+  | "seed.on"
+  | "seed.off"
+  | "seed.invalid"
+  | "seed.set"
+  | "seed.clear"
   | "tip.unknown-source"
   | "tip.too-few-answered"
   | "tip.chain-id-unavailable"
@@ -200,9 +223,37 @@ export const EN_BAR: BarMessages = {
   "fail.reissued": "The round's authorization changed after it was checked.",
   "fail.tip-check": "The chain check failed.",
   "fail.changed": "The round's randomness record changed during the round.",
+  // The signed start's failures (W-79; RFC-008 question 3, PROVISIONAL):
+  // `no-slot` reads "pop.failedChain".
+  "fail.signed-start": "This round's signed start could not be checked.",
+  "fail.deadline": "The start did not arrive in time.",
   // W-72's label (a staging draft, as W-65's texts are).
   "fail.delegation": "The wallet link in this round's evidence does not match.",
   "fail.unknown": "A check failed.",
+  // The round's signed start (W-77, W-78, W-80, W-81): values shown as data.
+  "start.title": "Signed start",
+  "start.seed": "Client seed",
+  "start.yours": "yours",
+  "start.generated": "generated",
+  "start.slot": "Slot",
+  "start.device": "from your device",
+  "start.fallback": "the engine's fallback",
+  "start.receipt": "Engine's receipt of your start",
+  "start.receiptChecked": "checked",
+  "start.receiptNone": "not received",
+  // The backend's answer to the start, with its code (PROVISIONAL, as above).
+  "start.refused": "The engine refused this start:",
+  "start.late": "The engine's deadline for this start passed:",
+  "start.second": "This round already had another start:",
+  "start.answered": "The engine answered this start:",
+  // The menu's "My seed" (W-77).
+  "seed.label": "My seed",
+  "seed.hint": "Applies to your next book round only.",
+  "seed.on": "Seed set.",
+  "seed.off": "No seed set: one is generated.",
+  "seed.invalid": "Enter 64 hex digits, with or without 0x.",
+  "seed.set": "Set seed",
+  "seed.clear": "Clear seed",
   "tip.unknown-source": "No endpoint is set up for the round's chain.",
   "tip.too-few-answered": "Too few chain endpoints answered.",
   "tip.chain-id-unavailable": "A chain endpoint gave no chain id.",
