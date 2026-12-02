@@ -37,3 +37,8 @@ savePrefix: ""
 # selector is scoped: other packages keep their own undici (jsdom its 8.x).
 overrides:
   openapi-typescript>undici: 6.29.1
+  # wrangler's miniflare declares ws 8.x, and every release before 8.23.0 has an
+  # advisory (unbounded automatic pong responses, high severity; GHSA-37g9-w4hg-h9qr),
+  # which `pnpm audit` in CI fails on. Held at 8.23.0 until miniflare's own
+  # range excludes the vulnerable versions. Scoped, as above (ADR-004).
+  miniflare>ws: 8.23.0
