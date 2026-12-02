@@ -143,6 +143,27 @@ describe("a signed-start book round", () => {
     });
     expect(check.note).toContain(M["start.onchain"]);
   });
+
+  it.each([
+    [
+      "no payout",
+      (b: Record<string, unknown>) => Reflect.deleteProperty(b, "payout"),
+    ],
+  ])(
+    "says the result binding was not compared when it cannot be recomputed (%s)",
+    async (_name, change) => {
+      const { body } = await startBody({}, change);
+      const report = await runStart(body);
+      const check = checkOf(report, 11);
+      expect(check.comparisons.map(c => c.name)).not.toContain(
+        "book.resultHash",
+      );
+      expect(check.details).toContainEqual({
+        label: "book.resultHash",
+        value: M["check.notChecked"],
+      });
+    },
+  );
 });
 
 describe("the quorum read of the signed slot", () => {

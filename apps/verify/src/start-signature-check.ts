@@ -151,7 +151,8 @@ export const checkSignedStart = (
         value === undefined ? [] : [{ label, value }],
       ),
       // The binding was not compared: say so, never imply it matched.
-      ...(drawn !== undefined && book.resultHash === undefined
+      ...(drawn !== undefined &&
+      (result === undefined || book.resultHash === undefined)
         ? [{ label: "book.resultHash", value: M["check.notChecked"] }]
         : []),
     ],

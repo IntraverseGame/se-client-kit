@@ -1517,8 +1517,10 @@ checked exactly as before.
   above `uint128`, a non-canonical signature) is a mismatch with "A value was
   refused (<code>).". It shows `startHash`, the recomputed `resultHash`,
   `clientSeed`, `slot`, and `slotSource` (`2` labelled "the engine's fallback
-  slot"), and, for a drawn round without `book.resultHash`, the row
-  `book.resultHash`: "not checked", so a "matches" never implies the result
+  slot"), and, for a drawn round whose result binding was not compared (the body
+  carries no `book.resultHash`, or the page cannot recompute the `resultHash`:
+  no `payout`, a payout of 2^128 or more, or a signature `signing` refuses), the
+  row `book.resultHash`: "not checked", so a "matches" never implies the result
   binding was compared. Its note says the session is not verified (a book round
   carries no `keyDelegation`, V-18, so V-22 never applies to it, and the page
   holds no session of its own) and, for a drawn round, that the on-chain draw
