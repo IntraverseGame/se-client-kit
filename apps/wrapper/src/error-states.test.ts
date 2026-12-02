@@ -274,6 +274,7 @@ describe("what an error state never shows (W-41)", () => {
       code: "INTERNAL",
       retryable: false,
       requestId: "req_42",
+      detail: "SLOT_TOO_OLD",
     });
     expect(alertText(ui.host)).toBe(
       `${m["error.heading"]}${m["error.generic"]}${m["label.requestId"]} req_42`,

@@ -176,6 +176,11 @@ export type ProblemInput = {
   readonly retryable: boolean;
   /** Shown in every error state, so support can find the call (W-41). */
   readonly requestId?: string;
+  /**
+   * The backend's text, bounded by validation; shown only, as data, in the
+   * refusal line of a `SIGNED_START_FAILED` start (W-81), never elsewhere.
+   */
+  readonly detail?: string;
   /** `ROUND_ACTIVE` only: the open round, validated with the problem. */
   readonly snapshot?: SnapshotInput;
 };

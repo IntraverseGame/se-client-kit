@@ -2,12 +2,14 @@
 // the slot read the kit cannot use falls back to the engine's slot; no usable
 // slot at all, or an issuance the pinned runtime signer did not sign, signs
 // nothing and shows the failure words; a start the engine refuses
-// (`SIGNED_START_FAILED`) shows W-42's generic alert, is sent once and never
-// retried, and the round is read after it; and when the engine accepted the
+// (`SIGNED_START_FAILED`) shows W-42's generic alert with W-81's refusal line
+// (its code and the engine's detail), is sent once and never retried, and the
+// round is read after it; and when the engine accepted the
 // start but its answer was lost (a failed connection, or a retryable 503), the
 // shell resends the identical bytes and the engine's idempotent path answers
 // the round, bound once (signed-start-play.ts, fake-play-start.ts).
 
+import { auditAccessibility } from "./harness/accessibility.ts";
 import type { SolanaBehavior } from "./harness/fake-solana-rpc.ts";
 import { advanceUntil, shows } from "./harness/round-play.ts";
 import { expect, test } from "./harness/signed-start-play.ts";
@@ -128,11 +130,9 @@ test.describe("T-61: an issuance the pinned runtime signer did not sign", () => 
 });
 
 test.describe("T-61: the engine refuses the start", () => {
-  // The refusal line of the round's details (W-81) is not reached here: the
-  // read after a void answers idle (the schema's rule for a book round voided
-  // before its draw), and the Wrapper drops the round with its details. That
-  // case is declared in pending.spec.ts.
-  test("shows the alert, sends the start once, never retries it, and reads the round", async ({
+  // The read after a void answers idle (the schema's rule for a book round
+  // voided before its draw), so the refusal line (W-81) is in the alert.
+  test("shows the alert with the refusal line, sends the start once, never retries it, and reads the round", async ({
     page,
     fakePlayApi,
     startEngine,
@@ -142,6 +142,15 @@ test.describe("T-61: the engine refuses the start", () => {
     await page.getByRole("button", { name: TEXT.placeBet }).click();
     await advanceUntil(page, () => alertPanel(page).isVisible());
     await expect(alertPanel(page)).toContainText(TEXT.error);
+    await expect(alertPanel(page)).toContainText(
+      "The engine refused this start: SIGNED_START_FAILED SLOT_TOO_OLD",
+    );
+    await expect(alertPanel(page).locator("code")).toHaveText(
+      "SIGNED_START_FAILED SLOT_TOO_OLD",
+    );
+    await expect(alertPanel(page)).toContainText(
+      "req_fake_signed_start_failed",
+    );
     await page.clock.runFor(10_000);
     expect(startTexts(fakePlayApi)).toHaveLength(1);
     expect(startEngine.state()).toBe("void");
@@ -152,6 +161,39 @@ test.describe("T-61: the engine refuses the start", () => {
       "getSnapshot",
     ]);
     await expect(statusHeading(page)).toHaveText(TEXT.idle);
+  });
+
+  // The alert line is one row; the rest scrolls inside its box, a scroll
+  // region with its own tab stop (W-57), so the line is reached there.
+  test("at 320 CSS pixels the refusal line is reached in the alert's scroll box, and the audit is clean", async ({
+    page,
+    fakePlayApi,
+    startEngine,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 480 });
+    startEngine.refuseNext("SLOT_TOO_OLD");
+    await launch(page, fakePlayApi);
+    await page.getByRole("button", { name: TEXT.placeBet }).click();
+    await advanceUntil(page, () => alertPanel(page).isVisible());
+    const code = alertPanel(page).locator("code");
+    await expect(code).toBeVisible();
+    await expect(alertPanel(page)).toHaveAttribute("tabindex", "0");
+    // Scrolled within the alert's own box, as its keyboard scroll does.
+    const inBox = await alertPanel(page).evaluate(alert => {
+      const shown = alert.querySelector("code");
+      shown?.scrollIntoView({ block: "nearest", behavior: "instant" });
+      const box = alert.getBoundingClientRect();
+      const line = shown?.getBoundingClientRect();
+      return (
+        line !== undefined &&
+        line.top >= box.top - 1 &&
+        line.top < box.bottom &&
+        line.left >= box.left - 1 &&
+        line.left < box.right
+      );
+    });
+    expect(inBox).toBe(true);
+    expect(await auditAccessibility(page)).toEqual([]);
   });
 });
 

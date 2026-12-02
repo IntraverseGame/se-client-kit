@@ -22,6 +22,26 @@ const refusalKey = ({
         : "start.answered";
 
 /**
+ * The line of the backend's answer to a start (W-81): its words, then its code
+ * and detail as text in a `code` element. The round's details and the failure
+ * alert of a refused start (W-42) both show it.
+ */
+export const refusalLine = (
+  el: Builder,
+  m: Messages,
+  refusal: NonNullable<SignedStartState["refusal"]>,
+  attributes: Readonly<Record<string, string>> = {},
+): HTMLElement =>
+  el("p", attributes, [
+    `${m[refusalKey(refusal)]} `,
+    el("code", { class: "se-receipt__id" }, [
+      refusal.detail === undefined
+        ? refusal.code
+        : `${refusal.code} ${refusal.detail}`,
+    ]),
+  ]);
+
+/**
  * A signed-start book round's details (W-77, W-78, W-80, W-81): its client
  * seed, slot, receipt, and the backend's refusal, public values shown whole.
  * Nothing for a round with no signed start.
@@ -53,14 +73,6 @@ export const startDetails = (
       el("p", {}, [
         `${m["start.receipt"]}: ${m[receipt === undefined ? "start.receiptNone" : "start.receiptChecked"]}`,
       ]),
-    refusal !== undefined &&
-      el("p", {}, [
-        `${m[refusalKey(refusal)]} `,
-        value(
-          refusal.detail === undefined
-            ? refusal.code
-            : `${refusal.code} ${refusal.detail}`,
-        ),
-      ]),
+    refusal !== undefined && refusalLine(el, m, refusal),
   ];
 };

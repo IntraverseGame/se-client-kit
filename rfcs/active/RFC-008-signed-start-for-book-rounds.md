@@ -350,9 +350,12 @@ unchanged.
   fallback, the receipt, the failures, the one start per round, and check 11.
   The signature's recovery stays with `signing`'s vectors and the shell's unit
   tests, and a kit-sampled start gets no valid receipt in the browser. The run
-  found that W-81's refusal line for `SIGNED_START_FAILED` is never shown: the
-  read after a void answers idle and the Wrapper drops the round's details
-  (declared pending, reported to the human).
+  found that W-81's refusal line for `SIGNED_START_FAILED` was never shown: the
+  read after a void answers idle and the Wrapper drops the round's details.
+- **2026-12-02, the TPO**: the refusal shows in the failure alert; a voided
+  round is not kept. The Wrapper adds W-81's refusal line, from the problem's
+  own `code` and `detail`, to W-42's row of a `SIGNED_START_FAILED` start (slice
+  8; T-60, T-61).
 
 ## Unresolved questions
 
