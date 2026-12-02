@@ -629,11 +629,10 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   and a wrong value fails check 5 so the round never reaches `ready`. The verify
   page's rows use `harness/verify-solana-page.ts`'s `test` (`solanaCase`,
   `solanaDocument`, `solanaRpc`, `solanaVerifyPage`) and `solanaBookRound`. The
-  two Solana `signature/` vectors are published and not vendored yet (they wait
-  for the shell's Solana `createRoundAuth` target check); no Solana
-  `signed-action/` vector exists or is needed. A Solana cancel is
-  checked for its round, its `typedData`, and a 65-byte signature, and the
-  byte-for-byte row is pending in `pending.spec.ts`.
+  two Solana `signature/` vectors are vendored and replayed by the shell's
+  unit tests (T-8), not in the browser; no Solana `signed-action/` vector
+  exists or is needed. A Solana cancel is checked for its round, its
+  `typedData`, and a 65-byte signature.
 - **The verify page's e2e** uses `harness/verify-page.ts`'s `test` (the shared
   fixtures plus `fakeVerifyApi`, `verifyRpc`, `verifyPage`): script a round id
   with `fakeVerifyApi.answerEvery` / `answer` (queued, used once) from
@@ -902,7 +901,10 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   no shell call.
   The `signature/` vectors replay their verdicts through the W-26 checks
   (`create-round-auth-vectors.test.ts`). They do not pin the entropy chain
-  id, so the wrong-chain cases are unit tests. A case that needs a signed
+  id: each source is configured with the chain id its accepted vector
+  carries (Ethereum 1, Solana 101), so
+  `create-round-auth-entropy-chain-id-solana` is Solana's wrong-chain case
+  and the EVM wrong-chain cases are unit tests. A case that needs a signed
   change issues the round with a registry key drawn at run time from a seeded
   source (`fixtures/round-auth.ts`; one seed per call, never a module-level
   counter), which the configuration then pins: never write a key down to sign

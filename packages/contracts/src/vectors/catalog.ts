@@ -165,44 +165,46 @@ import vector158 from "./snapshot/invalid/starting-fairness-proof-without-random
 import vector159 from "./snapshot/invalid/status-unknown.json" with { type: "json" };
 import vector160 from "./snapshot/invalid/zkproof-tx-while-pending.json" with { type: "json" };
 import vector161 from "./snapshot/invalid/zkproof-verified-without-proof-ref.json" with { type: "json" };
-import vector162 from "./snapshot/signature/create-round-auth-accept.json" with { type: "json" };
-import vector163 from "./snapshot/signature/create-round-auth-action-key.json" with { type: "json" };
-import vector164 from "./snapshot/signature/create-round-auth-secret-hash.json" with { type: "json" };
-import vector165 from "./snapshot/signature/create-round-auth-tampered.json" with { type: "json" };
-import vector166 from "./snapshot/signature/create-round-auth-unpinned-signer.json" with { type: "json" };
-import vector167 from "./snapshot/typed-data/cash-out.json" with { type: "json" };
-import vector168 from "./snapshot/typed-data/cashorcrash-cash-out.json" with { type: "json" };
-import vector169 from "./snapshot/typed-data/cashorcrash-last-row-pick-row0.json" with { type: "json" };
-import vector170 from "./snapshot/typed-data/cashorcrash-last-row-pick-row1.json" with { type: "json" };
-import vector171 from "./snapshot/typed-data/cashorcrash-last-row-pick-row2.json" with { type: "json" };
-import vector172 from "./snapshot/typed-data/cashorcrash-pick.json" with { type: "json" };
-import vector173 from "./snapshot/typed-data/coinflip-cancel.json" with { type: "json" };
-import vector174 from "./snapshot/typed-data/coinflip-pick.json" with { type: "json" };
-import vector175 from "./snapshot/typed-data/pick-multi-path.json" with { type: "json" };
-import vector176 from "./snapshot/signed-action/cashorcrash-cash-out.json" with { type: "json" };
-import vector177 from "./snapshot/signed-action/coinflip-cancel.json" with { type: "json" };
-import vector178 from "./kernel/v1/book-draw.json" with { type: "json" };
-import vector179 from "./kernel/v1/book-seed.json" with { type: "json" };
-import vector180 from "./kernel/v1/book-table-commitment.json" with { type: "json" };
-import vector181 from "./kernel/v1/coin-flip-payout.json" with { type: "json" };
-import vector182 from "./kernel/v1/derive.json" with { type: "json" };
-import vector183 from "./kernel/v1/round-secret-hash.json" with { type: "json" };
-import vector184 from "./kernel/v1/seed.json" with { type: "json" };
-import vector185 from "./kernel/v1/shuffle-draw.json" with { type: "json" };
-import vector186 from "./kernel/v1/steps-derive.json" with { type: "json" };
-import vector187 from "./kernel/v1/steps-payout.json" with { type: "json" };
-import vector188 from "./kernel/v1/weighted-draw.json" with { type: "json" };
-import vector189 from "./entropy/v1/solana/produced-slot.json" with { type: "json" };
-import vector190 from "./entropy/v1/solana/skipped-slot-ledger-gap.json" with { type: "json" };
-import vector191 from "./entropy/v1/solana/skipped-slot.json" with { type: "json" };
-import vector192 from "./entropy/v1/solana/skipped-slots-long-term-storage.json" with { type: "json" };
-import vector193 from "./verify/v1/steps-cancel.json" with { type: "json" };
-import vector194 from "./verify/v1/steps-cash-out.json" with { type: "json" };
-import vector195 from "./verify/v1/steps-expired.json" with { type: "json" };
-import vector196 from "./verify/v1/steps-full-depth-win.json" with { type: "json" };
-import vector197 from "./verify/v1/steps-loss.json" with { type: "json" };
-import vector198 from "./player-start/v1/start-receipts.json" with { type: "json" };
-import vector199 from "./player-start/v1/vectors.json" with { type: "json" };
+import vector162 from "./snapshot/signature/create-round-auth-accept-solana.json" with { type: "json" };
+import vector163 from "./snapshot/signature/create-round-auth-accept.json" with { type: "json" };
+import vector164 from "./snapshot/signature/create-round-auth-action-key.json" with { type: "json" };
+import vector165 from "./snapshot/signature/create-round-auth-entropy-chain-id-solana.json" with { type: "json" };
+import vector166 from "./snapshot/signature/create-round-auth-secret-hash.json" with { type: "json" };
+import vector167 from "./snapshot/signature/create-round-auth-tampered.json" with { type: "json" };
+import vector168 from "./snapshot/signature/create-round-auth-unpinned-signer.json" with { type: "json" };
+import vector169 from "./snapshot/typed-data/cash-out.json" with { type: "json" };
+import vector170 from "./snapshot/typed-data/cashorcrash-cash-out.json" with { type: "json" };
+import vector171 from "./snapshot/typed-data/cashorcrash-last-row-pick-row0.json" with { type: "json" };
+import vector172 from "./snapshot/typed-data/cashorcrash-last-row-pick-row1.json" with { type: "json" };
+import vector173 from "./snapshot/typed-data/cashorcrash-last-row-pick-row2.json" with { type: "json" };
+import vector174 from "./snapshot/typed-data/cashorcrash-pick.json" with { type: "json" };
+import vector175 from "./snapshot/typed-data/coinflip-cancel.json" with { type: "json" };
+import vector176 from "./snapshot/typed-data/coinflip-pick.json" with { type: "json" };
+import vector177 from "./snapshot/typed-data/pick-multi-path.json" with { type: "json" };
+import vector178 from "./snapshot/signed-action/cashorcrash-cash-out.json" with { type: "json" };
+import vector179 from "./snapshot/signed-action/coinflip-cancel.json" with { type: "json" };
+import vector180 from "./kernel/v1/book-draw.json" with { type: "json" };
+import vector181 from "./kernel/v1/book-seed.json" with { type: "json" };
+import vector182 from "./kernel/v1/book-table-commitment.json" with { type: "json" };
+import vector183 from "./kernel/v1/coin-flip-payout.json" with { type: "json" };
+import vector184 from "./kernel/v1/derive.json" with { type: "json" };
+import vector185 from "./kernel/v1/round-secret-hash.json" with { type: "json" };
+import vector186 from "./kernel/v1/seed.json" with { type: "json" };
+import vector187 from "./kernel/v1/shuffle-draw.json" with { type: "json" };
+import vector188 from "./kernel/v1/steps-derive.json" with { type: "json" };
+import vector189 from "./kernel/v1/steps-payout.json" with { type: "json" };
+import vector190 from "./kernel/v1/weighted-draw.json" with { type: "json" };
+import vector191 from "./entropy/v1/solana/produced-slot.json" with { type: "json" };
+import vector192 from "./entropy/v1/solana/skipped-slot-ledger-gap.json" with { type: "json" };
+import vector193 from "./entropy/v1/solana/skipped-slot.json" with { type: "json" };
+import vector194 from "./entropy/v1/solana/skipped-slots-long-term-storage.json" with { type: "json" };
+import vector195 from "./verify/v1/steps-cancel.json" with { type: "json" };
+import vector196 from "./verify/v1/steps-cash-out.json" with { type: "json" };
+import vector197 from "./verify/v1/steps-expired.json" with { type: "json" };
+import vector198 from "./verify/v1/steps-full-depth-win.json" with { type: "json" };
+import vector199 from "./verify/v1/steps-loss.json" with { type: "json" };
+import vector200 from "./player-start/v1/start-receipts.json" with { type: "json" };
+import vector201 from "./player-start/v1/vectors.json" with { type: "json" };
 import signing from "./signing.json" with { type: "json" };
 import keyDelegationV1 from "./key-delegation/v1/vectors.json" with { type: "json" };
 
@@ -421,68 +423,70 @@ export const snapshotVectors: SnapshotVectors = {
     "zkproof-verified-without-proof-ref": vector161,
   },
   signature: {
-    "create-round-auth-accept": vector162,
-    "create-round-auth-action-key": vector163,
-    "create-round-auth-secret-hash": vector164,
-    "create-round-auth-tampered": vector165,
-    "create-round-auth-unpinned-signer": vector166,
+    "create-round-auth-accept-solana": vector162,
+    "create-round-auth-accept": vector163,
+    "create-round-auth-action-key": vector164,
+    "create-round-auth-entropy-chain-id-solana": vector165,
+    "create-round-auth-secret-hash": vector166,
+    "create-round-auth-tampered": vector167,
+    "create-round-auth-unpinned-signer": vector168,
   },
   typedData: {
-    "cash-out": vector167,
-    "cashorcrash-cash-out": vector168,
-    "cashorcrash-last-row-pick-row0": vector169,
-    "cashorcrash-last-row-pick-row1": vector170,
-    "cashorcrash-last-row-pick-row2": vector171,
-    "cashorcrash-pick": vector172,
-    "coinflip-cancel": vector173,
-    "coinflip-pick": vector174,
-    "pick-multi-path": vector175,
+    "cash-out": vector169,
+    "cashorcrash-cash-out": vector170,
+    "cashorcrash-last-row-pick-row0": vector171,
+    "cashorcrash-last-row-pick-row1": vector172,
+    "cashorcrash-last-row-pick-row2": vector173,
+    "cashorcrash-pick": vector174,
+    "coinflip-cancel": vector175,
+    "coinflip-pick": vector176,
+    "pick-multi-path": vector177,
   },
   signedAction: {
-    "cashorcrash-cash-out": vector176,
-    "coinflip-cancel": vector177,
+    "cashorcrash-cash-out": vector178,
+    "coinflip-cancel": vector179,
   },
 };
 
 export const kernelVectors: KernelVectors = {
   v1: {
-    "book-draw": vector178,
-    "book-seed": vector179,
-    "book-table-commitment": vector180,
-    "coin-flip-payout": vector181,
-    "derive": vector182,
-    "round-secret-hash": vector183,
-    "seed": vector184,
-    "shuffle-draw": vector185,
-    "steps-derive": vector186,
-    "steps-payout": vector187,
-    "weighted-draw": vector188,
+    "book-draw": vector180,
+    "book-seed": vector181,
+    "book-table-commitment": vector182,
+    "coin-flip-payout": vector183,
+    "derive": vector184,
+    "round-secret-hash": vector185,
+    "seed": vector186,
+    "shuffle-draw": vector187,
+    "steps-derive": vector188,
+    "steps-payout": vector189,
+    "weighted-draw": vector190,
   },
 };
 
 export const entropyVectors: EntropyVectors = {
   solana: {
-    "produced-slot": vector189,
-    "skipped-slot-ledger-gap": vector190,
-    "skipped-slot": vector191,
-    "skipped-slots-long-term-storage": vector192,
+    "produced-slot": vector191,
+    "skipped-slot-ledger-gap": vector192,
+    "skipped-slot": vector193,
+    "skipped-slots-long-term-storage": vector194,
   },
 };
 
 export const verifyBodies: VerifyBodies = {
   v1: {
-    "steps-cancel": vector193,
-    "steps-cash-out": vector194,
-    "steps-expired": vector195,
-    "steps-full-depth-win": vector196,
-    "steps-loss": vector197,
+    "steps-cancel": vector195,
+    "steps-cash-out": vector196,
+    "steps-expired": vector197,
+    "steps-full-depth-win": vector198,
+    "steps-loss": vector199,
   },
 };
 
 export const playerStartVectors: PlayerStartVectors = {
   v1: {
-    "start-receipts": vector198,
-    "vectors": vector199,
+    "start-receipts": vector200,
+    "vectors": vector201,
   },
 };
 

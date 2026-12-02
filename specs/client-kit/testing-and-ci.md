@@ -642,21 +642,20 @@ development-only, so it may import the test-only entry of `contracts`.
   the answer is queued, so the body stays one the schema accepts; a `version`
   definition with any keyword but `description`, `type`, and `minimum` allows no
   override, fail closed), and, for W-28 only, an `invalid/` Snapshot. The
-  harness's own checks have their tests (`round-harness.spec.ts`). One part of
-  one row is pending: `e2e/tests/pending.spec.ts` is where a row that cannot run
-  yet is declared with `test.fixme`, reported as skipped, never as passed, and
-  it lists the part of T-42 that replays the Solana `signature/` vectors
-  (published but not yet vendored: they wait for the shell's Solana
-  `createRoundAuth` target check, RFC-007). Every spec file runs in all three
-  projects except the proofs of the blocks (above): `hermetic-workers.spec.ts`
-  in Chromium only, and `hermetic-proxy.spec.ts` and `hermetic-webrtc.spec.ts`
-  in Firefox and WebKit only, each skipped elsewhere with its reason. One
-  browser behavior is pinned per project, since the Wrapper works around it: a
-  parent's `focus()` while its frame has the focus (W-46's move from the game
-  frame to the result or error heading) moves the focus in Chromium, WebKit,
-  and, from Playwright 1.65 (its Firefox 159.0 build), Playwright's Firefox;
-  Playwright 1.64's Firefox build (157.0) left it in the frame. Both Firefox
-  builds run frames in their parent's process
+  harness's own checks have their tests (`round-harness.spec.ts`). No row is
+  pending: `e2e/tests/pending.spec.ts` is where a row that cannot run yet is
+  declared with `test.fixme`, reported as skipped, never as passed, and it lists
+  none (T-42's last part, the Solana `signature/` vectors, is replayed by the
+  shell's unit tests, T-8, as every `signature/` vector is). Every spec file
+  runs in all three projects except the proofs of the blocks (above):
+  `hermetic-workers.spec.ts` in Chromium only, and `hermetic-proxy.spec.ts` and
+  `hermetic-webrtc.spec.ts` in Firefox and WebKit only, each skipped elsewhere
+  with its reason. One browser behavior is pinned per project, since the Wrapper
+  works around it: a parent's `focus()` while its frame has the focus (W-46's
+  move from the game frame to the result or error heading) moves the focus in
+  Chromium, WebKit, and, from Playwright 1.65 (its Firefox 159.0 build),
+  Playwright's Firefox; Playwright 1.64's Firefox build (157.0) left it in the
+  frame. Both Firefox builds run frames in their parent's process
   (`fission.webContentIsolationStrategy` 0). A release Firefox (159) moves it
   without the blur, checked by hand. The Wrapper keeps blurring the frame
   element first so the move does not depend on the browser; with the blur it

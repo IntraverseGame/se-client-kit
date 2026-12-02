@@ -863,6 +863,13 @@
       "sha256": "2b92c1b7ffc65ece1178681523f20ee08d80ac7967ac061976ed690ead3f8ddc"
     },
     {
+      "path": "src/vectors/snapshot/signature/create-round-auth-accept-solana.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/1 vectors/signature/create-round-auth-accept-solana.json",
+      "sourceCommit": "c6be0536cf3a0a36442c7ae7056c97ca28a956ec",
+      "sha256": "a429e33f294b8c453379dc212ac4af2b212400e8bce5b15ac0c570e144b83fc1"
+    },
+    {
       "path": "src/vectors/snapshot/signature/create-round-auth-accept.json",
       "source": "backend",
       "sourceName": "se.snapshot/1 vectors/signature/create-round-auth-accept.json",
@@ -875,6 +882,13 @@
       "sourceName": "se.snapshot/1 vectors/signature/create-round-auth-action-key.json",
       "sourceCommit": "2f7614e3149d6cf105a1f72bbd9a74ad20e57146",
       "sha256": "2eedd049a5abb7a4836000b165df9de3f344d6b8cec4cf7c5cfc5b84366e2bf3"
+    },
+    {
+      "path": "src/vectors/snapshot/signature/create-round-auth-entropy-chain-id-solana.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/1 vectors/signature/create-round-auth-entropy-chain-id-solana.json",
+      "sourceCommit": "c6be0536cf3a0a36442c7ae7056c97ca28a956ec",
+      "sha256": "56386cc832ac84ae540e3c71e9e4aeb47324c0aa13da23d1820d45570edbd579"
     },
     {
       "path": "src/vectors/snapshot/signature/create-round-auth-secret-hash.json",
