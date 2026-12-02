@@ -68,22 +68,23 @@ brackets):
   request must name the old token's local deadline, `localDeadlineMs`, as
   `notAfterMs`, the type and a runtime check refuse a refresh without it, and no
   repeat starts at or after it, W-6, W-7), or `idempotent` (a mutating call with
-  its intent's idempotency key, or a read: a lost response or a retryable
-  problem is repeated with the same bytes, W-16, W-42, W-43), or `start` (the
-  start of a round, `startRound`: a lost response is repeated as for
-  `idempotent`, but a problem only when its `code` is `UNAVAILABLE` and it is
-  `retryable`. This is an allow-list: a start voided or refused before any money
-  moved, `FUNDING_UNCONFIRMED`, `ENTROPY_UNAVAILABLE`, `PREPARATION_TIMEOUT`, or
-  `ROUND_VOIDED`, and any code added later, is answered once whatever its
-  `retryable`, since the Play API document says to retry such a start with a new
-  key, which only the player's next start does, W-36). A problem that is not
-  `retryable`, an aborted request, and `SESSION_EXPIRED`, `SESSION_REVOKED`, and
-  `UNAUTHENTICATED` whatever their flag, are never repeated. The bound is a
-  configuration value, checked when the transport is created (`maxAttempts` a
-  safe integer of at least 1; both delays finite and non-negative, the initial
-  one not above the maximum). Its defaults are provisional, since W-42 asks only
-  for "a bounded number of times with backoff": 3 attempts in all, waiting 500
-  ms, then doubling to at most 2 s (the polling rates of W-35), with no jitter.
+  its intent's idempotency key, a book round's signed start, or a read: a lost
+  response or a retryable problem is repeated with the same bytes, W-16, W-42,
+  W-43, W-80), or `start` (the start of a round, `startRound`: a lost response
+  is repeated as for `idempotent`, but a problem only when its `code` is
+  `UNAVAILABLE` and it is `retryable`. This is an allow-list: a start voided or
+  refused before any money moved, `FUNDING_UNCONFIRMED`, `ENTROPY_UNAVAILABLE`,
+  `PREPARATION_TIMEOUT`, or `ROUND_VOIDED`, and any code added later, is
+  answered once whatever its `retryable`, since the Play API document says to
+  retry such a start with a new key, which only the player's next start does,
+  W-36). A problem that is not `retryable`, an aborted request, and
+  `SESSION_EXPIRED`, `SESSION_REVOKED`, and `UNAUTHENTICATED` whatever their
+  flag, are never repeated. The bound is a configuration value, checked when the
+  transport is created (`maxAttempts` a safe integer of at least 1; both delays
+  finite and non-negative, the initial one not above the maximum). Its defaults
+  are provisional, since W-42 asks only for "a bounded number of times with
+  backoff": 3 attempts in all, waiting 500 ms, then doubling to at most 2 s (the
+  polling rates of W-35), with no jitter.
 - **Token schedule.** Pure functions over the deadline the response carries
   (W-5): the clock offset from the `Date` header, the refresh point (the earlier
   of the configured fraction of the lifetime and the margin before the deadline,
@@ -117,23 +118,25 @@ operation but the redeem, whose route has no `security`), and an optional abort
 signal. The redeem and the refresh also take a `seal`, below. The wire types are
 the document's generated types (`PlayApiOperations` in `contracts`), aliased by
 name (`RedeemLaunchCodeRequest`, `RedeemLaunchCodeResponse`,
-`RefreshPlayTokenResponse`, `StartRoundRequest`, `RoundActionRequest`); none is
-written by hand. Each operation's method and path are checked at compile time
-(`PLAY_ROUTES`) against the literal path and method `PlayApiOperationRoutes`
-gives for its `operationId`: a route the document does not serve, at that
-method, for that `operationId`, does not compile, even between two operations of
-one shape (a move at the cash-out route), and a type test keeps it so.
+`RefreshPlayTokenResponse`, `StartRoundRequest`, `SubmitStartRequest`,
+`RoundActionRequest`); none is written by hand. Each operation's method and path
+are checked at compile time (`PLAY_ROUTES`) against the literal path and method
+`PlayApiOperationRoutes` gives for its `operationId`: a route the document does
+not serve, at that method, for that `operationId`, does not compile, even
+between two operations of one shape (a move at the cash-out route), and a type
+test keeps it so.
 
-| Function           | Route                    | Retry class  | Credential | Answers                                                                                                                                                                          |
-| ------------------ | ------------------------ | ------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `redeemLaunchCode` | `POST /sessions:redeem`  | `never`      | none       | `sessionId`, the sealed `playToken`, `tokenExpiresAt`, `sessionExpiresAt`, `gameOrigin`, `gamePath` when the answer has one, and `previousRound` when it has a valid one (below) |
-| `refreshPlayToken` | `POST /sessions:refresh` | `refresh`    | play token | the sealed `playToken`, `tokenExpiresAt`                                                                                                                                         |
-| `startRound`       | `POST /rounds:start`     | `start`      | play token | the round's Snapshot, `unknown`                                                                                                                                                  |
-| `continueRound`    | `POST /rounds:continue`  | `idempotent` | play token | the round's Snapshot, `unknown`                                                                                                                                                  |
-| `cashOutRound`     | `POST /rounds:cashOut`   | `idempotent` | play token | the round's Snapshot, `unknown`                                                                                                                                                  |
-| `cancelRound`      | `POST /rounds:cancel`    | `never`      | play token | the round's Snapshot, `unknown`                                                                                                                                                  |
-| `getSnapshot`      | `GET /snapshot`          | `idempotent` | play token | the session's Snapshot, `unknown`                                                                                                                                                |
-| `listGrants`       | `GET /grants`            | `idempotent` | play token | one page of the free-bet grants, `unknown`                                                                                                                                       |
+| Function           | Route                      | Retry class  | Credential | Answers                                                                                                                                                                          |
+| ------------------ | -------------------------- | ------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `redeemLaunchCode` | `POST /sessions:redeem`    | `never`      | none       | `sessionId`, the sealed `playToken`, `tokenExpiresAt`, `sessionExpiresAt`, `gameOrigin`, `gamePath` when the answer has one, and `previousRound` when it has a valid one (below) |
+| `refreshPlayToken` | `POST /sessions:refresh`   | `refresh`    | play token | the sealed `playToken`, `tokenExpiresAt`                                                                                                                                         |
+| `startRound`       | `POST /rounds:start`       | `start`      | play token | the round's Snapshot, `unknown`                                                                                                                                                  |
+| `submitStart`      | `POST /rounds:submitStart` | `idempotent` | play token | the round's Snapshot, `unknown`                                                                                                                                                  |
+| `continueRound`    | `POST /rounds:continue`    | `idempotent` | play token | the round's Snapshot, `unknown`                                                                                                                                                  |
+| `cashOutRound`     | `POST /rounds:cashOut`     | `idempotent` | play token | the round's Snapshot, `unknown`                                                                                                                                                  |
+| `cancelRound`      | `POST /rounds:cancel`      | `never`      | play token | the round's Snapshot, `unknown`                                                                                                                                                  |
+| `getSnapshot`      | `GET /snapshot`            | `idempotent` | play token | the session's Snapshot, `unknown`                                                                                                                                                |
+| `listGrants`       | `GET /grants`              | `idempotent` | play token | one page of the free-bet grants, `unknown`                                                                                                                                       |
 
 `PLAY_ROUTES` lists every operation of the document, including `listGrants`
 (`GET /grants`, the free-bet grants). `listGrants(transport, options)` reads one
@@ -168,25 +171,25 @@ its stake from the shell's `grants` use case.
   method, path, and status only. The answer is a new frozen object of exactly
   those fields: a field the document does not list is dropped, never passed on.
 - **The redeem's `previousRound`** (W-40a, #247; OQ-16; **the backend's accepted
-  design, not yet in the vendored Play API document; the kit builds against it
-  when the document carries it**). The redeem answer may carry an optional
-  `previousRound` naming the player's latest round in the game from another
-  session. The reader reads named fields only: an older kit must ignore the
-  member, and a redeem body with an unknown extra member must still redeem (the
-  reader does so today, and T-56a proves it). Read: `roundId` (the round id's
-  canonical text), `status` (a Snapshot round status, never `idle`), and
-  `verifyPath` (exactly `/verify/v1/rounds/` and the member's own `roundId`: a
-  path, no scheme, host, query, or fragment; validated for shape only),
-  required; `closeReason` (only `expired`) and `payout` (an `Amount`, on `won`
-  and `lost` only), optional. The member is advice: a member that is not an
-  object, lacks or misreads a required field, or breaks one of these rules is
-  **dropped**, and the redeem still succeeds with no `previousRound`; it never
-  becomes a `ProtocolError`. An unknown key inside a valid member is ignored.
-  The result is a frozen copy of `roundId`, `status`, `closeReason`, and
-  `payout` only, never the body's object; `verifyPath` is checked and not passed
-  on, and this layer builds no URL (the Wrapper builds the verify-page link from
-  the round id as for its own rounds, W-39, OQ-18). The member is read from the
-  redeem only, never from a Snapshot answer. Nothing of it is stored or logged.
+  design, in the vendored Play API document since the sync of `submitStart`; not
+  built**). The redeem answer may carry an optional `previousRound` naming the
+  player's latest round in the game from another session. The reader reads named
+  fields only: an older kit must ignore the member, and a redeem body with an
+  unknown extra member must still redeem (the reader does so today, and T-56a
+  proves it). Read: `roundId` (the round id's canonical text), `status` (a
+  Snapshot round status, never `idle`), and `verifyPath` (exactly
+  `/verify/v1/rounds/` and the member's own `roundId`: a path, no scheme, host,
+  query, or fragment; validated for shape only), required; `closeReason` (only
+  `expired`) and `payout` (an `Amount`, on `won` and `lost` only), optional. The
+  member is advice: a member that is not an object, lacks or misreads a required
+  field, or breaks one of these rules is **dropped**, and the redeem still
+  succeeds with no `previousRound`; it never becomes a `ProtocolError`. An
+  unknown key inside a valid member is ignored. The result is a frozen copy of
+  `roundId`, `status`, `closeReason`, and `payout` only, never the body's
+  object; `verifyPath` is checked and not passed on, and this layer builds no
+  URL (the Wrapper builds the verify-page link from the round id as for its own
+  rounds, W-39, OQ-18). The member is read from the redeem only, never from a
+  Snapshot answer. Nothing of it is stored or logged.
 - **The token is sealed** (W-3, W-4; decided by human review, 2026-10-17). The
   redeem and the refresh take a `seal: (token: string) => T` from the caller,
   generic in `T`, and call it once with the new play token of a valid answer,
@@ -229,23 +232,26 @@ its stake from the shell's `grants` use case.
   repeat class; a `409` `CONFLICT` (one key with another delegation) likewise.
   `play-client` does not map them; the shell (W-71) and the Wrapper's
   typed-error table (W-42) do.
-- **The signed start, `submitStart`** (RFC-008; W-80; not built). The backend's
-  Play API document adds `submitStart`, `POST /rounds:submitStart`, whose body
-  (`SubmitStartRequest`) is `{ roundId, playerStart, signature }`: the shell's
-  signed `PlayerStart`, its `bytes32` fields and the signature as hex, `stake`
-  and `slot` as decimal strings, passed through as the shell built it and never
-  read, checked, or normalized. Its answer is the round's Snapshot, `unknown`.
-  It is added to `PLAY_ROUTES` with the sync of that document, which the route
-  table holds back until then
-  ([How the kit gets its contracts](./how-the-kit-gets-its-contracts.md)). Its
-  repeats send the same bytes: a lost response and a `503` `UNAVAILABLE` are
-  repeated as for `idempotent` (the document says the identical signed data
-  answers the round as it stands, a `503` included that answered a start taken
-  without its receipt), so a repeat can never send a different start; a
-  `SECOND_START` (a different start for the round) and a `SIGNED_START_FAILED`
-  are `ProblemError`s like any other, never repeated. `play-client` reads no
-  `startReceipt`; the shell verifies it (W-80).
-  <!-- TODO(slice): `submitStart`'s retry class (`idempotent`, or a class of its own that lists the problems it repeats) is fixed with the `play-client` slice, against the synced document. -->
+- **The signed start, `submitStart`** (RFC-008; W-80).
+  `submitStart(transport, body, options)` sends `POST /rounds:submitStart`; its
+  body is the document's `SubmitStartRequest`,
+  `{ roundId, playerStart, signature }`: the shell's signed `PlayerStart`, its
+  `bytes32` fields and the signature as hex, `stake` and `slot` as decimal
+  strings, passed through as the shell built it and never read, checked, or
+  normalized (as `continueRound` does a signed action). The request has no
+  idempotency key. Its answer is the round's Snapshot, `unknown`. Its retry
+  class is `idempotent`: a lost response and a retryable problem that does not
+  end the session (a `503` `UNAVAILABLE`) are repeated with the same bytes. That
+  is safe because the document says the identical signed data resent answers the
+  round as it stands, a `503` included that answered a start taken when only its
+  receipt could not be signed, so a repeat can never send a different start; a
+  void's code the document marks `retryable` likewise re-reads the voided round,
+  within the bounded attempts. A `SECOND_START` (a different start for the
+  round, which leaves the round unchanged) and a `SIGNED_START_FAILED` (a
+  refused first start) are `422` `ProblemError`s that the Snapshot schema pins
+  to `retryable: false`, so they are never repeated. `play-client` reads no
+  `startReceipt`, on the Snapshot or on the problem; the shell verifies it
+  (W-80).
 - **The cancel is never repeated** (W-25). `cancelRound` takes the body of a
   move (`RoundActionRequest`), carrying the signed `PlayerCancel` the shell
   built, and is sent once whatever the failure. The document does not answer a
@@ -288,7 +294,12 @@ its stake from the shell's `grants` use case.
   sent byte for byte and absent when not given, a repeat with the same bytes,
   and each `KEY_DELEGATION_*` code and a `409` `CONFLICT` surfaced with one
   send; the fake server decodes `keyDelegation` strictly as the document does
-  (an unknown field in it is `INVALID_ARGUMENT`).
+  (an unknown field in it is `INVALID_ARGUMENT`). For the signed start
+  (`operations-submit-start.test.ts`): the route and method, the body sent byte
+  for byte, a lost response and a retryable `503` `UNAVAILABLE` repeated with
+  the identical bytes, a `422` `SECOND_START` and `SIGNED_START_FAILED` each
+  surfaced as a `ProblemError` with one send, a session-ending `401` never
+  repeated, and the token in neither the URL nor an error.
 
 ## The verify API read
 

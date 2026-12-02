@@ -54,9 +54,12 @@ export type paths = {
      * every start of the session. It covers this start's `actionKey` and the
      * token's session, which it does not repeat. The engine checks it before
      * the round exists: a bad one is `KEY_DELEGATION_INVALID`,
-     * `KEY_DELEGATION_EXPIRED` or `KEY_DELEGATION_NOTICE_UNKNOWN` (422), and a
-     * book game's start with one is `INVALID_ARGUMENT`. It is part of the
-     * request: the same key with another `keyDelegation` is `CONFLICT`.
+     * `KEY_DELEGATION_EXPIRED` or `KEY_DELEGATION_NOTICE_UNKNOWN` (422).
+     * It is part of the request: the same key with another `keyDelegation`
+     * is `CONFLICT`.
+     *
+     * **Book rounds.** A `starting` Snapshot with `start` asks the client
+     * to sign and submit a `PlayerStart` before `start.expiresAt`.
      *
      * After a lost response, `UNAVAILABLE` or `INTERNAL`, the round may
      * already have been started: the same key and body answer it, so sending
@@ -64,6 +67,26 @@ export type paths = {
      * `GET /play/v1/snapshot` shows the round either way.
      */
     post: operations["startRound"];
+  };
+  "/play/v1/rounds:submitStart": {
+    /**
+     * Submit a book round's signed start
+     * @description Submit one signed start for a book round from this session. The first
+     * valid start stands. Resending identical signed data returns the round
+     * as it stands; different signed data returns `SECOND_START` without
+     * changing the round, even after the draw. An invalid first start may
+     * void the round as `SIGNED_START_FAILED`. Use the stake and secret hash
+     * from the starting Snapshot, and the draw registry's signing domain.
+     * Verify `start.issued` before generating or binding the client seed.
+     * An acknowledged submission carries `startReceipt` on the Snapshot or
+     * problem. The receipt binds the submitted digest, not its arrival time;
+     * its signature may differ between resends, its `startHash` does not.
+     * Every start the engine receives for the round is stored and published
+     * with the round on the verify API. A `503` can answer a start that was
+     * taken when only the receipt could not be signed: resend the identical
+     * signed data to read the round as it stands with a receipt.
+     */
+    post: operations["submitStart"];
   };
   "/play/v1/rounds:continue": {
     /**
@@ -207,6 +230,19 @@ export type components = {
        * @example /coin-flip/
        */
       gamePath?: string;
+      previousRound?: components["schemas"]["PreviousRound"];
+    };
+    /** @description The player's latest round of this game from an earlier session of the same operator, as it stood when the code was redeemed: not updated in this session. Present while that round is not final (`starting`, `active`, `resolving`) and for a time after it ended (`won`, `lost`, `canceled`; 24 hours by default). A voided or refused round is never shown, and no older round takes its place. Absent when there is none to show, and when the read failed: the redeem never fails because of it. `GET /play/v1/snapshot` stays the session's own last round. */
+    PreviousRound: {
+      roundId: components["schemas"]["RoundId"];
+      /** @description The round's status at redeem time, as `Snapshot.status`; never `idle`. */
+      status: components["schemas"]["RoundStatus"];
+      /** @description As `Snapshot.closeReason`. */
+      closeReason?: string;
+      /** @description What the finished round credited, in the round's own currency and decimals: on `won` and `lost` only, never on `canceled`. */
+      payout?: components["schemas"]["Amount"];
+      /** @description The round's public evidence, `/verify/v1/rounds/{roundId}`, on the origin that serves this API. Live, unlike `status`. */
+      verifyPath: string;
     };
     RefreshResponse: {
       /** @description The new bearer token. Secret. */
@@ -274,6 +310,27 @@ export type components = {
        */
       expiresAt: string;
     };
+    SubmitStartRequest: {
+      roundId: components["schemas"]["RoundId"];
+      playerStart: components["schemas"]["PlayerStart"];
+      /** @description The 65-byte EIP-712 signature. */
+      signature: string;
+    };
+    PlayerStart: {
+      round: components["schemas"]["Hash32"];
+      session: components["schemas"]["Hash32"];
+      currency: components["schemas"]["Hash32"];
+      /** @description Reserved stake in base units, decimal uint128. */
+      stake: string;
+      secretHash: components["schemas"]["Hash32"];
+      clientSeed: components["schemas"]["Hash32"];
+      cluster: components["schemas"]["Hash32"];
+      /** @description Finalized Solana slot, decimal uint64. */
+      slot: string;
+      blockhash: components["schemas"]["Hash32"];
+      /** @description 1 for the client's independent RPC, 2 for the engine fallback; all other values are refused. */
+      slotSource: number;
+    };
     RoundActionRequest: {
       /** @description The client's key of this call, 1 to 128 characters. For a move or a cash-out, the signed action's sequence number is what makes a repeat safe; a cancel is not repeated (see `rounds:cancel`). The key is accepted for every transport's sake. */
       idempotencyKey: string;
@@ -309,6 +366,8 @@ export type components = {
       payout?: components["schemas"]["Amount"];
       cashOutValue?: components["schemas"]["Amount"];
       config: components["schemas"]["GameConfig"];
+      start?: components["schemas"]["BookStart"];
+      startReceipt?: components["schemas"]["StartReceipt"];
       proofs?: components["schemas"]["FairnessContext"];
     };
     /** @description Round lifecycle phase. New values only behind a client capability flag. A playback (book) round shows idle, starting (no proofs, then randomnessProof once bound), then won or lost; never active, resolving or canceled. */
@@ -390,6 +449,25 @@ export type components = {
       selectedIndex?: number;
       /** @description The losing option. Present only after this step (or the whole round) resolved. */
       losingIndex?: number;
+    };
+    /** @description The commitment and signing inputs for a book round awaiting its signed start. */
+    BookStart: {
+      secretHash: components["schemas"]["Hash32"];
+      stake: components["schemas"]["Uint128"];
+      fallback: components["schemas"]["BookStartFallback"];
+      /** @description The fixed submission deadline as an RFC 3339 UTC timestamp. */
+      expiresAt: string;
+      issued: components["schemas"]["Signature65"];
+    };
+    /** @description An untimed EIP-712 acknowledgement of a submitted PlayerStart digest. */
+    StartReceipt: {
+      startHash: components["schemas"]["Hash32"];
+      signature: components["schemas"]["Signature65"];
+    };
+    /** @description The engine's finalized Solana slot and hash, used only if the player's independent read fails. */
+    BookStartFallback: {
+      slot: string;
+      blockhash: components["schemas"]["Hash32"];
     };
     /** @description playback presentation of a book game: its Stake package and mode, the mode's exact RTP, and, on won and lost only, the draw with the drawn book's events. A book round is idle, starting, then won or lost; never active, resolving or canceled. kind and model are fixed for the session. */
     BookConfig: {
@@ -539,6 +617,7 @@ export type components = {
       code: components["schemas"]["ErrorCode"];
       retryable: boolean;
       snapshot?: components["schemas"]["Snapshot"];
+      startReceipt?: components["schemas"]["StartReceipt"];
     };
   };
   responses: {
@@ -706,9 +785,12 @@ export type operations = {
    * every start of the session. It covers this start's `actionKey` and the
    * token's session, which it does not repeat. The engine checks it before
    * the round exists: a bad one is `KEY_DELEGATION_INVALID`,
-   * `KEY_DELEGATION_EXPIRED` or `KEY_DELEGATION_NOTICE_UNKNOWN` (422), and a
-   * book game's start with one is `INVALID_ARGUMENT`. It is part of the
-   * request: the same key with another `keyDelegation` is `CONFLICT`.
+   * `KEY_DELEGATION_EXPIRED` or `KEY_DELEGATION_NOTICE_UNKNOWN` (422).
+   * It is part of the request: the same key with another `keyDelegation`
+   * is `CONFLICT`.
+   *
+   * **Book rounds.** A `starting` Snapshot with `start` asks the client
+   * to sign and submit a `PlayerStart` before `start.expiresAt`.
    *
    * After a lost response, `UNAVAILABLE` or `INTERNAL`, the round may
    * already have been started: the same key and body answer it, so sending
@@ -732,6 +814,44 @@ export type operations = {
       401: components["responses"]["Unauthorized"];
       404: components["responses"]["NotFound"];
       409: components["responses"]["Conflict"];
+      422: components["responses"]["Unprocessable"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  /**
+   * Submit a book round's signed start
+   * @description Submit one signed start for a book round from this session. The first
+   * valid start stands. Resending identical signed data returns the round
+   * as it stands; different signed data returns `SECOND_START` without
+   * changing the round, even after the draw. An invalid first start may
+   * void the round as `SIGNED_START_FAILED`. Use the stake and secret hash
+   * from the starting Snapshot, and the draw registry's signing domain.
+   * Verify `start.issued` before generating or binding the client seed.
+   * An acknowledged submission carries `startReceipt` on the Snapshot or
+   * problem. The receipt binds the submitted digest, not its arrival time;
+   * its signature may differ between resends, its `startHash` does not.
+   * Every start the engine receives for the round is stored and published
+   * with the round on the verify API. A `503` can answer a start that was
+   * taken when only the receipt could not be signed: resend the identical
+   * signed data to read the round as it stands with a receipt.
+   */
+  submitStart: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SubmitStartRequest"];
+      };
+    };
+    responses: {
+      /** @description The round's Snapshot. */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Snapshot"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
       422: components["responses"]["Unprocessable"];
       500: components["responses"]["InternalError"];
       503: components["responses"]["Unavailable"];
@@ -947,6 +1067,7 @@ export type operationRoutes = {
   redeemLaunchCode: { path: "/play/v1/sessions:redeem"; method: "post" };
   refreshPlayToken: { path: "/play/v1/sessions:refresh"; method: "post" };
   startRound: { path: "/play/v1/rounds:start"; method: "post" };
+  submitStart: { path: "/play/v1/rounds:submitStart"; method: "post" };
   continueRound: { path: "/play/v1/rounds:continue"; method: "post" };
   cashOutRound: { path: "/play/v1/rounds:cashOut"; method: "post" };
   cancelRound: { path: "/play/v1/rounds:cancel"; method: "post" };

@@ -201,11 +201,13 @@ structure below.
   result reaches the balance, naming none (W-40a). The backend accepted, on
   2026-12-01, an optional `previousRound` on the redeem answer only (the
   player's latest earlier round of the game, while open and 24 hours after it
-  closes; status as of launch; `verifyPath` checked, not followed), not yet in the vendored Play
-  API document (waiting for the backend's implementation): the kit's view, wording, and the reader that
-  drops a malformed member without failing the redeem are specified and
-  decided (OQ-12 to OQ-18, TPO 2026-12-01; the verify link is the verify page's, T-56a to T-56c), built when the document carries
-  it; `localStorage` was rejected, and OQ-1, W-11, and W-12 stand. A
+  closes; status as of launch; `verifyPath` checked, not followed), in the
+  vendored Play API document since the `submitStart` sync (not built yet): the
+  kit's view, wording, and the reader that drops a malformed member without
+  failing the redeem are specified and decided (OQ-12 to OQ-18, TPO
+  2026-12-01; the verify link is the verify page's, T-56a to T-56c), and the
+  reader, the view and the e2e rows are still to be built; `localStorage` was
+  rejected, and OQ-1, W-11, and W-12 stand. A
   response can arrive carrying a lower `version` than the one last shown (a
   stale or overlapping one; the preview run on a real stack saw the counter
   never go down among responses that did not overlap); the Wrapper drops it

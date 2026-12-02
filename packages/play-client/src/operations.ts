@@ -15,6 +15,7 @@ import {
   type RefreshPlayTokenResponse,
   type RoundActionRequest,
   type StartRoundRequest,
+  type SubmitStartRequest,
 } from "./play-api.ts";
 import { ProtocolError } from "./protocol-error.ts";
 import { isGameOrigin, isGamePath } from "./redeem-fields.ts";
@@ -189,7 +190,7 @@ export const snapshotCall = async (
   options: AuthorizedCallOptions,
   // A refresh names its deadline and is not a Snapshot call.
   retry: Exclude<RetryClass, "refresh">,
-  body?: StartRoundRequest | RoundActionRequest,
+  body?: StartRoundRequest | SubmitStartRequest | RoundActionRequest,
   query?: Readonly<Record<string, string>>,
 ): Promise<PlayResult<unknown>> => {
   const response = await transport.send({

@@ -707,7 +707,8 @@ Rules:
      table must name every operation of the document, so syncing it fails
      `play-client`'s typecheck until that table gains `submitStart`; it comes
      with the `play-client` slice. Until then a problem with `SECOND_START`
-     still validates, through the Snapshot schema's list.
+     still validates, through the Snapshot schema's list. (Synced with that
+     slice; see the next record.)
    - **the Snapshot `signature/` vectors:** still without the two Solana
      vectors, as deferred by the re-vendor above.
    - **the kernel sets:** their files are byte for byte unchanged; the sync read
@@ -719,6 +720,40 @@ Rules:
    they need new groups, with the `signing` and verify-page work that replays
    them, and the `contracts-drift` job reports them as files not vendored until
    then.
+
+   **The Play API document's `submitStart`** (RFC-008, #320; the Play API
+   document read at the backend's `main` on 2026-12-02; every other group read
+   at the commit the lock already named, so only the Play API document moved).
+   The document gains, additively within `/play/v1`: the operation
+   `submitStart`, `POST /play/v1/rounds:submitStart` (`200` the round's
+   Snapshot; `400`, `401`, `404`, `422`, `500`, `503`), with the closed
+   `SubmitStartRequest` (`roundId`, `playerStart`, `signature`) and the closed
+   `PlayerStart` (`round`, `session`, `currency`, `stake`, `secretHash`,
+   `clientSeed`, `cluster`, `slot`, `blockhash`, `slotSource`); its description
+   says the identical signed data resent answers the round as it stands, a
+   different one is `SECOND_START` and leaves the round unchanged, an invalid
+   first start may void the round as `SIGNED_START_FAILED`, an acknowledged
+   submission carries `startReceipt`, and a `503` can answer a start taken when
+   only the receipt could not be signed. The Snapshot's `start` (`BookStart`,
+   `BookStartFallback`) and `startReceipt` (`StartReceipt`), `startReceipt` on
+   `PlayProblem`, and `SECOND_START` in `ErrorCode` match the Snapshot schema
+   synced above. `startRound`'s description drops the sentence that a book
+   game's start with a `keyDelegation` is `INVALID_ARGUMENT` and adds that a
+   `starting` Snapshot with `start` asks the client to sign and submit a
+   `PlayerStart` before `start.expiresAt`: the kit never sends a delegation with
+   a book game's start ([W-70](../wrapper/the-wallet-delegation.md)), so no kit
+   rule changes. The redeem answer gains the optional `previousRound`
+   (`PreviousRound`: `roundId`, `status`, `verifyPath`, and the optional
+   `closeReason` and `payout`), the member W-40a's design waits for;
+   `play-client` does not read it yet, and `redeemLaunchCode` drops it as it
+   drops any member it does not name. These types are on the runtime entry
+   through `PlayApiComponents` and `PlayApiOperations`; `PlayApiOperationRoutes`
+   gains `submitStart`, which `play-client`'s route table and the e2e suite's
+   fake Play API now name. No locked vector changed.
+
+   Still held back at their commits: the Snapshot `signature/` vectors (the two
+   Solana vectors, as above), the kernel sets (unchanged at the source), and the
+   signed start's own vectors and `kernel/public/v1/book-seed` (no group yet).
 
 5. **Review before publish.** Every file copied into this public repository is
    reviewed as

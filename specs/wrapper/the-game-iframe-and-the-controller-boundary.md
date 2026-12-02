@@ -457,9 +457,9 @@ Part of the [Wrapper spec](../wrapper.md), section
   already the one alert (W-46); it starts no timer, writes no storage (W-11,
   W-12), and makes no call.
 
-  **Decided, not built (the backend's accepted design, 2026-12-01; not yet in
-  the vendored Play API document; the kit builds against it when the document
-  carries it):** the launch-code redeem answer, and only it (never the
+  **Decided, not built (the backend's accepted design, 2026-12-01; in the
+  vendored Play API document since the sync of `submitStart`; the kit builds
+  against it):** the launch-code redeem answer, and only it (never the
   Snapshot), may carry an optional `previousRound`, advice about the player's
   latest round in this game from _another_ session. It is a closed object:
   `roundId`, `status` (a Snapshot round status, never `idle`), and `verifyPath`
@@ -539,10 +539,11 @@ Part of the [Wrapper spec](../wrapper.md), section
     shows the view in place of any interim wording; one that names none shows
     nothing.
 
-  **Blocked on the backend:** the Play API document does not carry the member
-  yet, so the kit does not re-vendor, and cannot run it against a real backend,
-  until the backend's implementation ships. The reader, the view, and their
-  tests are built against the in-repo fake, which carries the member ahead of
-  the document; the drift and conformance checks cover it once the document
-  does.
-  <!-- TODO(play-api, #247): blocked on the backend's implementation. Re-vendor the Play API document when it carries `previousRound`, then build the reader (T-56a), the view (T-56b), and the e2e rows (T-56c) to this paragraph's design and OQ-12 to OQ-18. -->
+  **Not built yet:** the vendored Play API document carries the member since the
+  sync of `submitStart`
+  ([How the kit gets its contracts](../client-kit/how-the-kit-gets-its-contracts.md));
+  `play-client`'s redeem reader still drops it, as any member it does not name.
+  The reader, the view, and their tests are still to be built to this
+  paragraph's design; the drift and conformance checks cover the member through
+  the document.
+  <!-- TODO(play-api, #247): the document now carries `previousRound`; build the reader (T-56a), the view (T-56b), and the e2e rows (T-56c) to this paragraph's design and OQ-12 to OQ-18. -->
