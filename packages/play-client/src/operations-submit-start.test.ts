@@ -66,6 +66,27 @@ describe("submitStart (W-80)", () => {
     expect(second?.headers).toEqual(first?.headers);
   });
 
+  // `start` answers this problem once; only the `idempotent` class (the
+  // document's answer to an identical resend) repeats it.
+  it("repeats the identical bytes after a retryable PREPARATION_TIMEOUT", async () => {
+    h.server.answer(
+      "submitStart",
+      {
+        kind: "problem",
+        status: 503,
+        code: "PREPARATION_TIMEOUT",
+        retryable: true,
+      },
+      success,
+    );
+    const { error } = await h.settle(send(), LONG_WAIT_MS);
+    expect(error).toBeUndefined();
+    const [first, second] = h.server.served;
+    expect(h.server.served).toHaveLength(2);
+    expect(second?.rawBody).toBe(first?.rawBody);
+    expect(second?.headers).toEqual(first?.headers);
+  });
+
   it.each(["SECOND_START", "SIGNED_START_FAILED"])(
     "surfaces a 422 %s as a ProblemError, sent once",
     async code => {
