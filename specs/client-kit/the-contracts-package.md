@@ -124,34 +124,37 @@ logic packages read it and never write to it.
   structural copy of `Snapshot`, which the schema refers to from
   `PlayProblem.snapshot`; so is `Amount1`, its structural copy of `Amount` for
   `Snapshot.payout` (a `$ref` with a description of its own, which the generator
-  emits as a type of its own). The Snapshot schema's key-delegation definitions
-  (slice S2) are exported as `SnapshotKeyDelegation` (renamed on export, so it
-  never meets `signing`'s own `KeyDelegation` type, the delegation as the wallet
-  signs it) and `KeyDelegationDomain`; the Play API document's
-  `KeyDelegationRequest` and the verify API document's `KeyDelegationEvidence`
-  stay inside `PlayApiComponents` and `VerifyApiComponents`, with no public type
-  name added. The Play API document's types are its three roots, renamed on
-  export: `PlayApiPaths` (by path and method), `PlayApiOperations` (by
-  `operationId`), and `PlayApiComponents` (its schemas and responses); its empty
-  `webhooks`, `$defs`, and `external` are left out. The generator appends one
-  more type, `operationRoutes` (exported as `PlayApiOperationRoutes`): each
-  operation's literal path and method by `operationId`, read from the generated
-  `paths`, since two operations of one shape (a move and a cash-out) are the
-  same type structurally and `paths` alone cannot tell them apart; a `paths`
-  member it cannot read fails the generation. The document embeds a copy of the
-  Snapshot schema's definitions, so `PlayApiComponents["schemas"]["Snapshot"]`
-  duplicates `Snapshot`; `play-client` never reads it (a Snapshot answer stays
-  `unknown`). The verify API document's types are named the same way:
-  `VerifyApiPaths`, `VerifyApiOperations`, `VerifyApiComponents`, and
-  `VerifyApiOperationRoutes` (one operation, `getRoundVerification`,
-  `GET /verify/v1/rounds/{roundId}`). The document is its own: it embeds no
-  Snapshot, its `Amount` is an object (`amount` as a base-10 string of base
-  units, `currency`, `decimals`), its `Kernel` carries the round's kernel
-  `version`, and its errors are `application/problem+json`. It was synced from
-  the backend's `main`; the lock records the synced version, the last commit
-  that touched the file; the lock records its public name,
-  `verify/v1 OpenAPI document`. Later syncs are listed in
-  [How the kit gets its contracts](./how-the-kit-gets-its-contracts.md) (rule
+  emits as a type of its own); so are `StartReceipt1` and `StartReceipt2`, the
+  generator's structural copies of `StartReceipt` (the Snapshot's and
+  `PlayProblem`'s `startReceipt`). The Snapshot schema's signed-start
+  definitions are exported as `BookStart`, `BookStartFallback` and
+  `StartReceipt`. The Snapshot schema's key-delegation definitions (slice S2)
+  are exported as `SnapshotKeyDelegation` (renamed on export, so it never meets
+  `signing`'s own `KeyDelegation` type, the delegation as the wallet signs it)
+  and `KeyDelegationDomain`; the Play API document's `KeyDelegationRequest` and
+  the verify API document's `KeyDelegationEvidence` stay inside
+  `PlayApiComponents` and `VerifyApiComponents`, with no public type name added.
+  The Play API document's types are its three roots, renamed on export:
+  `PlayApiPaths` (by path and method), `PlayApiOperations` (by `operationId`),
+  and `PlayApiComponents` (its schemas and responses); its empty `webhooks`,
+  `$defs`, and `external` are left out. The generator appends one more type,
+  `operationRoutes` (exported as `PlayApiOperationRoutes`): each operation's
+  literal path and method by `operationId`, read from the generated `paths`,
+  since two operations of one shape (a move and a cash-out) are the same type
+  structurally and `paths` alone cannot tell them apart; a `paths` member it
+  cannot read fails the generation. The document embeds a copy of the Snapshot
+  schema's definitions, so `PlayApiComponents["schemas"]["Snapshot"]` duplicates
+  `Snapshot`; `play-client` never reads it (a Snapshot answer stays `unknown`).
+  The verify API document's types are named the same way: `VerifyApiPaths`,
+  `VerifyApiOperations`, `VerifyApiComponents`, and `VerifyApiOperationRoutes`
+  (one operation, `getRoundVerification`, `GET /verify/v1/rounds/{roundId}`).
+  The document is its own: it embeds no Snapshot, its `Amount` is an object
+  (`amount` as a base-10 string of base units, `currency`, `decimals`), its
+  `Kernel` carries the round's kernel `version`, and its errors are
+  `application/problem+json`. It was synced from the backend's `main`; the lock
+  records the synced version, the last commit that touched the file; the lock
+  records its public name, `verify/v1 OpenAPI document`. Later syncs are listed
+  in [How the kit gets its contracts](./how-the-kit-gets-its-contracts.md) (rule
   4); since the 2026-11-17 sync its `BookVerification` carries the mode's rows
   as the optional `table` (`BookTableRow`: `id`, `weight`, `multiplierMilli`),
   in `VerifyApiComponents` with no public type name added.

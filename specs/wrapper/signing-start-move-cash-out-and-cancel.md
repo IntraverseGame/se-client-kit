@@ -44,12 +44,16 @@ Part of the [Wrapper spec](../wrapper.md), section
   the action key's address, a `grantId` only when the caller starts a free bet
   (a free-bet grant's id, whose `stake` is then the bet; absent otherwise, never
   `null`; #280), and, while a wallet's delegation is registered for the session,
-  its `keyDelegation` (`wallet`, `expiry`, `noticeHash`, `signature`; W-70). A
-  player-signed `PlayerStart` is **deferred** (a config round's bind needs no
-  signed start), so the first release has no signed start. "Sign start" is read
-  as: the shell generates the key and presents its address in the `start` call
-  (its `actionKey` field), and the round's `CreateRoundAuth` then commits to
-  that address ([OQ-5](../wrapper.md#decided-questions)). The `start` response
+  its `keyDelegation` (`wallet`, `expiry`, `noticeHash`, `signature`; W-70). The
+  `start` call itself is never signed. A config round has no signed start (its
+  bind needs none): "sign start" is read as: the shell generates the key and
+  presents its address in the `start` call (its `actionKey` field), and the
+  round's `CreateRoundAuth` then commits to that address
+  ([OQ-5](../wrapper.md#decided-questions)). A **signed-start book round**
+  (accepted from RFC-008; [The signed start](./the-signed-start.md), W-75 to
+  W-81) adds exactly one player-signed `PlayerStart` after the `start` answer:
+  signed over the engine's verified commitment (W-76, W-79) and sent with
+  `rounds:submitStart` (W-80), never in the `start` call. The `start` response
   is the round's Snapshot. **A start whose round may exist is sent once more**
   (decided in human review, 2026-10-19): when the `start`, after the transport's
   own repeats, got no response, a 503 `UNAVAILABLE` (whatever its `retryable`),
@@ -518,6 +522,12 @@ Part of the [Wrapper spec](../wrapper.md), section
     source's unit: slots for a `solana` source. Production's Solana
     `tipLagMargin` is provisional, until the backend's measurement replaces it
     (RFC-007, Q1).
+  - **The slot of a signed start** (W-78, RFC-008). A signed-start book round
+    has no tip check: this check does not gate its `PlayerStart`. Only the
+    `solana` source's endpoints and the `minRpcQuorum` quorum (and, at 1,
+    W-26a's degraded indicator and evidence) carry over, to read the finalized
+    slot the start signs; a slot read that fails falls back to the engine's
+    slot, never to "could not verify the chain" (W-78).
   - **The Solana tip check** (RFC-007, section 3). Each round is checked by its
     own source's kind: the shell looks up the round's `source` in the
     configuration and reads a `solana` source as follows, and an `evm` source as
@@ -560,10 +570,12 @@ Part of the [Wrapper spec](../wrapper.md), section
       pinned genesis hash, `h_top`, `h_low`, `tipLagMargin`, `tipCheck`, whether
       it passed, and the failure. No URL, so no provider key, is ever recorded.
 - **W-27.** The shell SHOULD keep each round's evidence (its `CreateRoundAuth`,
-  the tip-check answers, and every signed action) in memory for the page's life
-  and SHOULD offer it as a JSON download after the round ends, started by the
-  player (the only write out of the page, W-12). After the round's deadline the
-  shell is also meant to check each round's evidence against the verify API and
-  the public record chain; that check needs evidence that outlives the page and
-  is deferred ([OQ-1](../wrapper.md#decided-questions)).
+  the tip-check answers, and every signed action; for a signed-start book round,
+  its signed start, verified issuance, and receipt, W-79, W-80) in memory for
+  the page's life and SHOULD offer it as a JSON download after the round ends,
+  started by the player (the only write out of the page, W-12). After the
+  round's deadline the shell is also meant to check each round's evidence
+  against the verify API and the public record chain; that check needs evidence
+  that outlives the page and is deferred
+  ([OQ-1](../wrapper.md#decided-questions)).
   <!-- TODO(later increment): post-round evidence check against the public record. -->

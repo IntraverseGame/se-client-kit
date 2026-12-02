@@ -52,13 +52,19 @@ Part of the [Wrapper spec](../wrapper.md), section
     remain
     ([ADR-012](../../decisions/ADR-012-the-signing-page-on-its-own-origin.md);
     [Signing page](../signing-page.md), SP-9).
+  - **A signed start** (W-79, RFC-008). The signed request, its verified
+    issuance, and its receipt are memory-only too, under this rule, until
+    RFC-008 question 2 decides whether a kit-origin store keeps them across a
+    reload. Whatever it decides, the action key and the play token are never
+    persisted.
+    <!-- TODO(RFC-008 Q2, human): reload storage of the signed start; see W-79. -->
 - **W-12.** What the Wrapper MAY keep after a page is gone: nothing. In
-  particular no key, token, launch code, `CreateRoundAuth`, or signed action, no
-  wallet address or delegation (W-73), and no identifier derived from them. The
-  one exception is a download the **player starts** (the evidence export of
-  W-27): the file goes to the player, and the page holds no copy of it
-  afterwards. A persistent evidence store is deferred with the post-round
-  evidence check ([OQ-1](../wrapper.md#decided-questions)).
+  particular no key, token, launch code, `CreateRoundAuth`, or signed action (a
+  signed start included, W-79), no wallet address or delegation (W-73), and no
+  identifier derived from them. The one exception is a download the **player
+  starts** (the evidence export of W-27): the file goes to the player, and the
+  page holds no copy of it afterwards. A persistent evidence store is deferred
+  with the post-round evidence check ([OQ-1](../wrapper.md#decided-questions)).
 - **W-13.** The shell MUST serialize the key's use behind its Web Lock (W-14)
   and MUST sign only on a player action or on the `PlayerCancel` that W-26
   requires. It MUST NOT sign in response to a message from the game that is not

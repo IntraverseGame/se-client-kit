@@ -20,6 +20,10 @@ import {
   OWN_ORIGIN,
   VALID_EARLIER_PINS,
 } from "./fixtures/config-documents.ts";
+import {
+  DRAW_DOMAIN_DOCUMENTS,
+  DRAW_DOMAIN_EARLIER_PINS_CASES,
+} from "./fixtures/config-draw-documents.ts";
 import { CHAIN_KIND_DOCUMENTS } from "./fixtures/config-kind-documents.ts";
 
 type Issue = { readonly code: string; readonly field: string };
@@ -93,6 +97,7 @@ const DOCUMENTS = [
   ...CONFIG_DOCUMENTS,
   ...CHAIN_KIND_DOCUMENTS,
   ...DELEGATION_DOCUMENTS,
+  ...DRAW_DOMAIN_DOCUMENTS,
 ];
 
 describe("one configuration schema (V-3)", () => {
@@ -141,7 +146,7 @@ describe("earlierPins, the verifier's field (V-3b)", () => {
     expect(issuesOf(written)).toEqual([]);
   });
 
-  it.each(EARLIER_PINS_CASES)(
+  it.each([...EARLIER_PINS_CASES, ...DRAW_DOMAIN_EARLIER_PINS_CASES])(
     "$name: the page and the Pages tool judge it alike",
     ({ name, earlierPins }) => {
       const fromPage = verify.validateEnvironmentConfig(

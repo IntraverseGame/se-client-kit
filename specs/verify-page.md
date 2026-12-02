@@ -249,28 +249,31 @@ Out of scope:
   carries them. An invalid document shows the configuration-error state and the
   page makes no request. It uses `runtimeSigner`, `registryDomain`,
   `earlierPins`, and `entropyChainId` as the trust anchor (as W-26 does,
-  `earlierPins` apart); `rpcEndpoints`, `minRpcQuorum`, and `environment` for
-  the chain read (V-12, check 6); `entropyChainKind` by the Wrapper's rule, its
-  cross-check with each source's key and `entropyChainId` and the production
-  cluster rule (`production-cluster`) included
-  ([wrapper.md](./wrapper.md#configuration); ADR-013), keeping each source's
-  kind and, for a `solana` source, its cluster's genesis hash, which the page
-  pins in code as the shell does (`apps/verify/src/solana-clusters.ts`; check 6
-  reads a `solana` source with them, below); and the verify API's base from a
-  field of its own, **`verifyApiBaseUrl`** (D-4): an absolute URL under
-  `playApiBaseUrl`'s rule (`https:`, or `http:` on a loopback host in a `local`
-  document only, no credentials, query, or fragment) whose path ends with
-  `/verify/v1`, with no trailing slash. The page will read
-  `<verifyApiBaseUrl>/rounds/{roundId}`. The field is required (D-4), never
-  derived or defaulted, and its origin is the page's own (V-3a). The field is
-  part of the one configuration schema: the Wrapper's validator accepts it and
-  does not use it ([wrapper.md](./wrapper.md#configuration)), and refuses a
-  document without it (`invalid-verify-api-base`). Before this change the
-  Wrapper refused it as an unknown field, so **the Wrapper's acceptance of the
-  field ships before, or in the same release as, any configuration document that
-  carries it**; and, the field being required, the configuration document of
-  every environment is updated in that same release, since the Wrapper that
-  accepts the field refuses a document without it.
+  `earlierPins` apart), and the optional `drawRegistryDomain` (W-75), validated
+  by the Wrapper's rule (`invalid-domain` at `drawRegistryDomain`) and kept, as
+  the anchor of a signed-start book round's checks (V-24; no check reads it
+  yet); `rpcEndpoints`, `minRpcQuorum`, and `environment` for the chain read
+  (V-12, check 6); `entropyChainKind` by the Wrapper's rule, its cross-check
+  with each source's key and `entropyChainId` and the production cluster rule
+  (`production-cluster`) included ([wrapper.md](./wrapper.md#configuration);
+  ADR-013), keeping each source's kind and, for a `solana` source, its cluster's
+  genesis hash, which the page pins in code as the shell does
+  (`apps/verify/src/solana-clusters.ts`; check 6 reads a `solana` source with
+  them, below); and the verify API's base from a field of its own,
+  **`verifyApiBaseUrl`** (D-4): an absolute URL under `playApiBaseUrl`'s rule
+  (`https:`, or `http:` on a loopback host in a `local` document only, no
+  credentials, query, or fragment) whose path ends with `/verify/v1`, with no
+  trailing slash. The page will read `<verifyApiBaseUrl>/rounds/{roundId}`. The
+  field is required (D-4), never derived or defaulted, and its origin is the
+  page's own (V-3a). The field is part of the one configuration schema: the
+  Wrapper's validator accepts it and does not use it
+  ([wrapper.md](./wrapper.md#configuration)), and refuses a document without it
+  (`invalid-verify-api-base`). Before this change the Wrapper refused it as an
+  unknown field, so **the Wrapper's acceptance of the field ships before, or in
+  the same release as, any configuration document that carries it**; and, the
+  field being required, the configuration document of every environment is
+  updated in that same release, since the Wrapper that accepts the field refuses
+  a document without it.
 - **V-3a. The verify API base is on the page's own origin.** The verify API
   sends no CORS headers, so a same-origin read is the only one (V-2, D-10). Both
   validators refuse a document whose `verifyApiBaseUrl` has an origin (scheme,
@@ -292,11 +295,15 @@ Out of scope:
   end time. A document without the field means an empty list, and the page boots
   as before.
   - Each entry holds exactly those fields, each under the rule of the current
-    `registryDomain` and `runtimeSigner`. An entry that is the current pair, or
-    that repeats another entry (addresses compared without case), is refused.
-    The page's issue is `invalid-earlier-pins`, at `earlierPins` for a value
-    that is not a list and at `earlierPins.<index>` for an entry, naming the
-    index and never a value.
+    `registryDomain` and `runtimeSigner`, and may also hold a
+    `drawRegistryDomain` (exactly `{ chainId, verifyingContract }`, under the
+    current `drawRegistryDomain`'s rule; W-75, decided 2026-12-02). An entry
+    that is the current pair, or that repeats another entry (addresses compared
+    without case), is refused; the draw domain is part of the pair, so an entry
+    is the current pair only when its draw domain is the current one too, or
+    both have none. The page's issue is `invalid-earlier-pins`, at `earlierPins`
+    for a value that is not a list and at `earlierPins.<index>` for an entry,
+    naming the index and never a value.
   - The pins stay the trust anchor. An earlier pair comes only from this
     document, never from the round's answer, whose domain and signer only select
     among the pairs the document holds (V-12, check 3).
@@ -1380,6 +1387,76 @@ section holds the rules the documents settle, the six decisions of 2026-11-30
 questions with recommended answers (OQ-SA17 to OQ-SA21 are the close
 authorization's).
 
+### A signed-start book round (V-24)
+
+Se-client-kit#320; **accepted from
+[RFC-008](../rfcs/active/RFC-008-signed-start-for-book-rounds.md), section 6;
+not built.** Built today: the body's `signedStart`, `receivedStarts`, and
+`startRefusal` are read under the vendored verify API document and carried in
+the evidence (`verify-signed-start.ts`, `round-evidence-start.ts`), and the
+configuration's `drawRegistryDomain` is validated and kept (V-3); no check uses
+them yet, and a signed-start book round is checked as any book round (V-19).
+
+- **V-24. The checks of a signed-start book round.** A book round (V-18) whose
+  body carries `signedStart` is a signed-start book round. Its draw is verified
+  from `signedStart`, the accepted start; the page:
+  1. checks that the signed `round` is the round asked for, and the signed
+     `currency` and `stake` equal the body's `bet.currency` and `bet.amount`
+     (the reserved stake of a book round); checks the signature against
+     `book.actionKey` under the configured (current) `drawRegistryDomain`
+     (W-75), with W-21's canonical-signature rules. Two limits are stated, not
+     hidden:
+     - **The key's binding.** `book.actionKey` comes from the verify response
+       alone. A book round carries no key delegation (V-10, V-22), and the
+       `PlayerStart` fields do not include the action key, so no value the page
+       holds independently binds the key to the player. The check shows that the
+       key the response names signed the start, not that the key is the
+       player's. <!-- TODO(RFC-008, human): decide whether a book round's action key must be bound to a value authenticated independently of the verify response, and its source; until decided the assurance is the limited one stated here. -->
+     - **Earlier draw domains.** The page uses the configured (current)
+       `drawRegistryDomain` only. Check 3 selects an earlier pair from the
+       round's `domain` and `signer` alone, so it cannot tell apart earlier
+       entries that differ only in `drawRegistryDomain`, and V-24 does not use
+       an earlier entry's draw domain: a round signed under an earlier draw
+       domain fails this check against the current
+       one. <!-- TODO(RFC-008, human): select the draw domain of an earlier pair (deciding how entries that share a registry domain and signer are told apart) before the draw domain is first rotated. -->
+
+     A book round has no key delegation, so V-24 has no delegation check and the
+     page always reports the session binding as not verified: the public record
+     has no session field for a book round and the page holds none
+     independently;
+
+  2. checks that the revealed `s` hashes to the round's commitment (V-19's
+     check 5) and that the signed `secretHash` equals that commitment;
+  3. checks the signed `cluster` against the configured Solana cluster's genesis
+     hash (the page pins it in code, V-3), reads `blockhash(slot)` at
+     `finalized` through V-12's check 6 quorum read, and compares it with the
+     signed `blockhash`; it shows `slotSource` and labels the engine's fallback
+     when it is `2`;
+  4. recomputes the seed as
+     `SHA-256("RFC021/seed/v1" ‖ roundId ‖ blockhash(slot) ‖ s ‖ clientSeed)`,
+     with the 14-byte ASCII tag and the 32-byte registry round id, in place of
+     V-19's check 7 formula, then replays the draw and the payout with the
+     kernel's public vectors (V-19's check 8);
+  5. for a draw, compares the recomputed `resultHash`,
+     `keccak256(abi.encode(roundId, packageHash, drawnIndex, payoutAmount, startHash))`
+     under the published contract's encodings, with `startHash` the EIP-712
+     digest of `PlayerStart`, with the on-chain draw record when one is
+     available; until then the on-chain check is pending, never failed.
+
+  A void with a verifiable entry in `receivedStarts` may show that start's
+  would-be payout, never a settled payout. The page shows the client seed and
+  the slot when the body has them. Without a published start the page checks the
+  secret's commitment and cannot replay the draw. A player holding a verified
+  `StartReceived` receipt (W-80) may query the verify API with its `startHash`
+  to see that the start was published (the document's `received_starts` check);
+  that shows neither timely arrival nor acceptance. The registry record is
+  written after the draw, asynchronously, and voids use the existing record
+  path: confirmation gates neither the result, the payout, nor the next bet. It
+  verifies the recorded draw, not whether the operator credited the payout; the
+  Wrapper still shows the Snapshot's `formatted` payout. A round bound under the
+  future-block mode keeps V-19's checks (legacy evidence).
+  <!-- TODO(slice): how items 1 to 5 map onto the page's numbered checks (a new check, or V-19's checks 5 to 8 amended), their labels, and the kernel set that pins the seed (`kernel/public/v1/book-seed`, not vendored yet) are specified with the verify page's slice. -->
+
 ### What is built
 
 `apps/verify` holds what the Status line lists: checks 1 to 4 and 6, the
@@ -1504,13 +1581,16 @@ Coin Flip's shape) and their tests (VT-1b's kernel version part, VT-2 for checks
   (`apps/wrapper/release-headers.ts`) fills their `{{verifyConnectOrigins}}`
   from a validated environment document. The size budget measures "verify
   output" and "verify page, gzip" apart from the Wrapper's
-  (`tools/size-budget.ts`); their limits are 196608 bytes (192 KiB, output) and
-  64512 bytes (63 KiB, gzip), raised to those by the TPO on 2026-12-01 with the
-  steps payout (#290), after checks 8, 10 and the book payout used the headroom
-  (before: 188416 and 61440 bytes, raised by the human on 2026-11-20 for the
-  Solana read, RFC-007 slice 4, about 25 % over the 150909 and 48928 bytes
-  measured that day; first set on 2026-10-20 at 150000 and 49152, about 25 %
-  over the first build's 119788 and 39199 bytes).
+  (`tools/size-budget.ts`); their limits are 204800 bytes (200 KiB, output) and
+  64512 bytes (63 KiB, gzip). The output limit was raised to 204800 by the TPO
+  on 2026-12-02 with the signed start (RFC-008): the page embeds the vendored
+  Snapshot schema, which gained the signed-start definitions. Before: 196608
+  bytes (192 KiB) and 64512 bytes, raised to those by the TPO on 2026-12-01 with
+  the steps payout (#290), after checks 8, 10 and the book payout used the
+  headroom (before that: 188416 and 61440 bytes, raised by the human on
+  2026-11-20 for the Solana read, RFC-007 slice 4, about 25 % over the 150909
+  and 48928 bytes measured that day; first set on 2026-10-20 at 150000 and
+  49152, about 25 % over the first build's 119788 and 39199 bytes).
 
 The page around them is built too:
 
@@ -1625,16 +1705,18 @@ The page around them is built too:
   gzipped at zlib's default level and summed), checked by
   `pnpm check:size-budget`, the release dry run, and the publish step, with the
   same rules as the Wrapper's (a missing measurement fails). Their limits
-  (196608 and 64512 bytes) were raised by the TPO on 2026-12-01 with the steps
-  payout (#290), after checks 8, 10 and the book payout used the headroom: 192
-  KiB for the output, and the gzip limit scaled with it, 60 KiB to 63 KiB,
-  rounded to a whole KiB. The budget is what keeps the page small enough to
-  review and quick to load, so each raise is a recorded decision (D-3); the
-  check stays strict. Before, 188416 and 61440 bytes were raised by the human on
-  2026-11-20 to make room for the Solana read (RFC-007 slice 4), about 25 % over
-  the 150909 and 48928 bytes measured that day, by D-3's rule; they were first
-  set on 2026-10-20 (150000 and 49152 bytes) from the first build's measurement,
-  about 25 % over it, as for the Wrapper
+  (204800 and 64512 bytes) were raised by the TPO: the output limit to 204800 on
+  2026-12-02 with the signed start (RFC-008), the page embedding the vendored
+  Snapshot schema that gained the signed-start definitions; before it, 196608
+  and 64512 bytes on 2026-12-01 with the steps payout (#290), after checks 8, 10
+  and the book payout used the headroom: 192 KiB for the output, and the gzip
+  limit scaled with it, 60 KiB to 63 KiB, rounded to a whole KiB. The budget is
+  what keeps the page small enough to review and quick to load, so each raise is
+  a recorded decision (D-3); the check stays strict. Before, 188416 and 61440
+  bytes were raised by the human on 2026-11-20 to make room for the Solana read
+  (RFC-007 slice 4), about 25 % over the 150909 and 48928 bytes measured that
+  day, by D-3's rule; they were first set on 2026-10-20 (150000 and 49152 bytes)
+  from the first build's measurement, about 25 % over it, as for the Wrapper
   ([Testing and CI](./client-kit/testing-and-ci.md)).
 - **V-17. Same build for every environment.** Like the Wrapper, the page holds
   no environment value; it reads them from the configuration document (V-3).
@@ -1959,8 +2041,10 @@ Decided by the human on 2026-10-18, each the recommended option.
   for the Solana read (RFC-007 slice 4): 188416 and 61440 bytes, about 25 % over
   the 150909 and 48928 bytes measured that day. Raised to 196608 and 64512 bytes
   (192 KiB and 63 KiB) by the TPO on 2026-12-01 with the steps payout (#290),
-  after checks 8, 10 and the book payout used the headroom; the check stays
-  strict.
+  after checks 8, 10 and the book payout used the headroom, and the output limit
+  to 204800 bytes (200 KiB) by the TPO on 2026-12-02 with the signed start
+  (RFC-008), the page embedding the vendored Snapshot schema that gained the
+  signed-start definitions; the check stays strict.
 - **D-4. A new configuration field, `verifyApiBaseUrl`**, ending with
   `/verify/v1` (V-3), which the Wrapper's schema accepts too and requires
   (built; shipped before, or with, any document that carries it, and with every

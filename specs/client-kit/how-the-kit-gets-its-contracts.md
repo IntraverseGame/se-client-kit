@@ -673,6 +673,53 @@ Rules:
    the catalog. The sources file of rule 1 needs one entry per new group
    (`verify-body-<case>` and `kernel-vectors-steps-payout`).
 
+   **A book round's signed start in the Snapshot** (RFC-008, #320; every backend
+   group read at the backend's `main` on 2026-12-02; the lock records the last
+   commit that touched each file, so only the Snapshot schema and the four new
+   vectors moved, to the synced version). The Snapshot schema gains, additively
+   within `/1`: the optional `start` (a closed `BookStart`: `secretHash`, the
+   reserved `stake` in base units, `fallback`, the engine's finalized Solana
+   slot and blockhash as a closed `BookStartFallback`, `expiresAt`, the
+   submission deadline as an RFC 3339 UTC timestamp, and `issued`, the engine's
+   `StartIssued` signature under the draw registry's domain), allowed only on a
+   `starting` `playback` Snapshot of a `book` round; the optional `startReceipt`
+   (a closed `StartReceipt`: `startHash` and `signature`, the engine's untimed
+   acknowledgement of a submitted `PlayerStart` digest), on the Snapshot and on
+   `PlayProblem`; and `SECOND_START` in the closed `ErrorCode` list. Four new
+   Snapshot vectors: `valid/book-signed-start-awaiting` (a book round at
+   `starting` with `start`), `valid/book-signed-start-receipt` (the same round
+   with `startReceipt`), `invalid/book-signed-start-on-won` (`failsAt`
+   `/status`), and `invalid/book-signed-start-stake-missing` (`failsAt`
+   `/start`); no locked vector changed, so no `--allow-vector-change` was
+   needed. The runtime entry exports `BookStart`, `BookStartFallback`, and
+   `StartReceipt`; the generator's copies `StartReceipt1` and `StartReceipt2`
+   are left out like `Amount1`. The `snapshot` validator takes the new members
+   from the schema, and every consumer's tests pass on them unchanged, so no
+   consumer changed; the shell neither reads `start` nor signs a start yet
+   (later slices of RFC-008).
+
+   Held back at their commits on purpose:
+   - **the Play API document:** the backend's adds the `submitStart` operation
+     (`POST /play/v1/rounds:submitStart`, `SubmitStartRequest` and
+     `PlayerStart`), the Snapshot's `start` and `startReceipt`, `startReceipt`
+     on a problem, and `SECOND_START`, and drops the sentence that a book game's
+     start with a `keyDelegation` is `INVALID_ARGUMENT`. `play-client`'s route
+     table must name every operation of the document, so syncing it fails
+     `play-client`'s typecheck until that table gains `submitStart`; it comes
+     with the `play-client` slice. Until then a problem with `SECOND_START`
+     still validates, through the Snapshot schema's list.
+   - **the Snapshot `signature/` vectors:** still without the two Solana
+     vectors, as deferred by the re-vendor above.
+   - **the kernel sets:** their files are byte for byte unchanged; the sync read
+     them at the commits the lock names, since their path at the source moved.
+
+   The backend also publishes the signed start's own vectors
+   (`player-start/v1/vectors.json` and `player-start/v1/start-receipts.json`)
+   and the kernel set `kernel/public/v1/book-seed`. No group vendors them yet;
+   they need new groups, with the `signing` and verify-page work that replays
+   them, and the `contracts-drift` job reports them as files not vendored until
+   then.
+
 5. **Review before publish.** Every file copied into this public repository is
    reviewed as
    [Never in the public repository](../client-kit.md#never-in-the-public-repository)

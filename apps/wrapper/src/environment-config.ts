@@ -11,7 +11,9 @@
 // `operatorOrigins` and `gameOrigins` share no entry, and neither holds the
 // Wrapper's own origin (the SE origin), so no origin is both an embedder and a
 // game (W-49, specs/wrapper/operator-embedding.md). The wallet delegation's
-// two optional fields are delegation-config.ts's (W-62, W-63, ADR-012).
+// two optional fields are delegation-config.ts's (W-62, W-63, ADR-012). The
+// optional `drawRegistryDomain` (W-75, RFC-008) is read here under the shell's
+// rule for `registryDomain`; nothing uses it yet.
 
 import {
   type ChainConfig,
@@ -37,6 +39,11 @@ import {
 export type EnvironmentConfig = {
   /** The chain part, as the shell validated it (W-26, W-26a, W-26b). */
   readonly chain: ChainConfig;
+  /**
+   * The draw registry's EIP-712 domain (W-75), when the document pins one;
+   * under the rule of `chain.registryDomain`, never derived from it.
+   */
+  readonly drawRegistryDomain?: ChainConfig["registryDomain"];
   /** The Play API base, ending with `/play/v1` (no trailing slash). */
   readonly playApiBaseUrl: string;
   /** The verify page base (W-39). */
@@ -104,6 +111,7 @@ export const ENVIRONMENT_CONFIG_FIELDS: readonly string[] = Object.freeze([
   "verifyApiBaseUrl",
   "runtimeSigner",
   "registryDomain",
+  "drawRegistryDomain",
   "rpcEndpoints",
   "entropyChainKind",
   "entropyChainId",
@@ -133,6 +141,33 @@ const overlaps = (
     : []),
 ];
 
+const ADDRESS = /^0x[0-9a-fA-F]{40}$/u;
+const ZERO_ADDRESS = /^0x0{40}$/u;
+
+/**
+ * A domain under the shell's rule for `registryDomain`: `chainId` a safe
+ * integer of at least 1, `verifyingContract` a non-zero address, kept
+ * lowercase.
+ */
+const readDomain = (
+  value: unknown,
+): ChainConfig["registryDomain"] | undefined => {
+  if (!isRecord(value)) return undefined;
+  const chainId = own(value, "chainId");
+  const contract = own(value, "verifyingContract");
+  return typeof chainId === "number" &&
+    Number.isSafeInteger(chainId) &&
+    chainId >= 1 &&
+    typeof contract === "string" &&
+    ADDRESS.test(contract) &&
+    !ZERO_ADDRESS.test(contract)
+    ? Object.freeze({
+        chainId: BigInt(chainId),
+        verifyingContract: contract.toLowerCase() as `0x${string}`,
+      })
+    : undefined;
+};
+
 /**
  * Validates the environment configuration document (parsed JSON) for the
  * Wrapper at `ownOrigin` (the SE origin) and returns it typed and frozen, or
@@ -156,6 +191,12 @@ export const validateEnvironmentConfig = (
     issues.push(
       ...chain.issues.map(issue => ({ code: issue.code, field: issue.field })),
     );
+  }
+  const drawRegistryDomain = Object.hasOwn(fields, "drawRegistryDomain")
+    ? readDomain(fields["drawRegistryDomain"])
+    : null;
+  if (drawRegistryDomain === undefined) {
+    issues.push({ code: "invalid-domain", field: "drawRegistryDomain" });
   }
   // Loopback `http:` is read in a `local` document only (the shell's rule for
   // RPC endpoints, the signing page's, and W-37's).
@@ -223,6 +264,9 @@ export const validateEnvironmentConfig = (
     ok: true,
     config: Object.freeze({
       chain: chain.config,
+      ...(drawRegistryDomain === null || drawRegistryDomain === undefined
+        ? {}
+        : { drawRegistryDomain }),
       playApiBaseUrl,
       verifyBaseUrl,
       verifyApiBaseUrl,

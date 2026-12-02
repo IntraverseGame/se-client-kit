@@ -60,11 +60,13 @@ describe("validateEnvironmentConfig", () => {
   });
 
   it("lists every field of the Configuration table", () => {
-    // `autoplay` (RFC-005) and the wallet delegation's two fields (W-62,
-    // W-63) are optional: the fixture's document has none of them.
+    // `autoplay` (RFC-005), the wallet delegation's two fields (W-62, W-63),
+    // and `drawRegistryDomain` (W-75) are optional: the fixture's document has
+    // none of them.
     expect(new Set(ENVIRONMENT_CONFIG_FIELDS)).toEqual(
       new Set([
         ...Object.keys(environmentDocument()),
+        "drawRegistryDomain",
         "autoplay",
         "signingPageOrigin",
         "acceptPendingNotices",

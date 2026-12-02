@@ -34,6 +34,8 @@ bankedAmount?: Amount
 payout?: Amount1
 cashOutValue?: Amount2
 config: GameConfig
+start?: BookStart
+startReceipt?: StartReceipt
 proofs?: FairnessContext
 }
 export type HttpsUrl = string
@@ -85,7 +87,7 @@ export type Uint128 = string
  * Non-negative integer that is not money, base-10, no sign, no leading zeros, at most 2^256-1: the grammar of BaseUnits.
  */
 export type Uint256 = string
-export type ErrorCode = ("INSUFFICIENT_FUNDS" | "LIMIT_EXCEEDED" | "PLAYER_RESTRICTED" | "FUNDING_UNCONFIRMED" | "ENTROPY_UNAVAILABLE" | "PREPARATION_TIMEOUT" | "SIGNED_START_FAILED" | "LANE_LIMIT" | "ROUND_VOIDED" | "ROUND_ACTIVE" | "SESSION_EXPIRED" | "SESSION_REVOKED" | "KEY_DELEGATION_INVALID" | "KEY_DELEGATION_EXPIRED" | "KEY_DELEGATION_NOTICE_UNKNOWN" | "STALE_ACTION" | "INVALID_ARGUMENT" | "NOT_FOUND" | "CONFLICT" | "FAILED_PRECONDITION" | "UNAUTHENTICATED" | "PERMISSION_DENIED" | "UNAVAILABLE" | "UNIMPLEMENTED" | "INTERNAL" | "UNKNOWN")
+export type ErrorCode = ("INSUFFICIENT_FUNDS" | "LIMIT_EXCEEDED" | "PLAYER_RESTRICTED" | "FUNDING_UNCONFIRMED" | "ENTROPY_UNAVAILABLE" | "PREPARATION_TIMEOUT" | "SIGNED_START_FAILED" | "SECOND_START" | "LANE_LIMIT" | "ROUND_VOIDED" | "ROUND_ACTIVE" | "SESSION_EXPIRED" | "SESSION_REVOKED" | "KEY_DELEGATION_INVALID" | "KEY_DELEGATION_EXPIRED" | "KEY_DELEGATION_NOTICE_UNKNOWN" | "STALE_ACTION" | "INVALID_ARGUMENT" | "NOT_FOUND" | "CONFLICT" | "FAILED_PRECONDITION" | "UNAUTHENTICATED" | "PERMISSION_DENIED" | "UNAVAILABLE" | "UNIMPLEMENTED" | "INTERNAL" | "UNKNOWN")
 /**
  * ROUND_ACTIVE only: the open round, so the client can resume it.
  */
@@ -120,6 +122,8 @@ bankedAmount?: Amount
 payout?: Amount1
 cashOutValue?: Amount2
 config: GameConfig
+start?: BookStart
+startReceipt?: StartReceipt
 proofs?: FairnessContext
 }
 
@@ -267,6 +271,39 @@ type: string
 data?: {
 [k: string]: unknown | undefined
 }
+}
+/**
+ * The commitment and signing inputs for a book round awaiting its signed start.
+ */
+export type BookStart = {
+secretHash: Hash32
+/**
+ * The reserved stake in base units (not the base bet used for payouts).
+ */
+stake: string
+fallback: BookStartFallback
+/**
+ * The fixed submission deadline as an RFC 3339 UTC timestamp.
+ */
+expiresAt: string
+/**
+ * The engine's EIP-712 StartIssued signature under the draw registry domain.
+ */
+issued: string
+}
+/**
+ * The engine's finalized Solana slot and hash, used only if the player's independent read fails.
+ */
+export type BookStartFallback = {
+slot: string
+blockhash: Hash32
+}
+/**
+ * Returned by rounds:submitStart when the engine acknowledges the signed start.
+ */
+export type StartReceipt = {
+startHash: Hash32
+signature: Signature65
 }
 export type FairnessContext = {
 fairnessProof?: FairnessProof
@@ -463,6 +500,13 @@ value: BaseUnits
 decimals?: number
 unit: Unit
 }
+/**
+ * An untimed EIP-712 acknowledgement of a submitted PlayerStart digest.
+ */
+export type StartReceipt1 = {
+startHash: Hash32
+signature: Signature65
+}
 export type PlayProblem = {
 type: string
 title: string
@@ -473,4 +517,12 @@ requestId?: string
 code: ErrorCode
 retryable: boolean
 snapshot?: Snapshot1
+startReceipt?: StartReceipt2
+}
+/**
+ * An engine acknowledgement on a rounds:submitStart problem after receipt.
+ */
+export type StartReceipt2 = {
+startHash: Hash32
+signature: Signature65
 }

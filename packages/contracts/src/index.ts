@@ -2,7 +2,9 @@
 // public API only when it is added here. `Snapshot1` is left out on purpose: it
 // is the generator's structural copy of `Snapshot` (the schema refers to its
 // own root from `PlayProblem.snapshot`), and so are `Amount1` and `Amount2`,
-// its structural copies of `Amount` for `payout` and `cashOutValue` (each a
+// its structural copies of `Amount` for `payout` and `cashOutValue`, and
+// `StartReceipt1` and `StartReceipt2`, its copies of `StartReceipt` for
+// `Snapshot1.startReceipt` and `PlayProblem.startReceipt` (each a
 // `$ref` with a description of its own). The Play API document's types keep
 // the generator's three roots, renamed: `PlayApiPaths` (by path and method),
 // `PlayApiOperations` (by `operationId`), and `PlayApiComponents` (its schemas
@@ -36,6 +38,8 @@ export type {
   BookDraw,
   BookEvent,
   BookRtp,
+  BookStart,
+  BookStartFallback,
   CreateRoundAuth,
   ErrorCode,
   FairnessContext,
@@ -57,6 +61,7 @@ export type {
   SessionContext,
   Signature65,
   Snapshot,
+  StartReceipt,
   Step,
   StepConfig,
   Theme,

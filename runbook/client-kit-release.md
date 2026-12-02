@@ -801,14 +801,15 @@ enter this repository, an issue, or a log):
    - **`PAGES_CHAIN_PINS`**: JSON with exactly `environment`, `runtimeSigner`,
      `registryDomain`, `entropyChainKind`, `entropyChainId`, `minRpcQuorum`, and
      `tipLagMargin` ([wrapper.md](../specs/wrapper.md#configuration)), and
-     optionally `earlierPins` (below). `entropyChainKind` (RFC-007) gives each
-     entropy source its kind, `"evm"` or `"solana"`, keyed like `entropyChainId`
-     and `tipLagMargin`, one entry for each source of `PAGES_RPC_ENDPOINTS` and
-     no other; it enters the secret only by the one-step migration below
-     (**Adding `entropyChainKind`**). Staging is `environment: "preview"` with
-     `minRpcQuorum` 1 while it reads one RPC provider (ADR-008, decision 8). Its
-     entropy source's key, kind, `entropyChainId`, and `tipLagMargin` are the
-     values the backend gives for its engine
+     optionally `drawRegistryDomain` and `earlierPins` (below).
+     `entropyChainKind` (RFC-007) gives each entropy source its kind, `"evm"` or
+     `"solana"`, keyed like `entropyChainId` and `tipLagMargin`, one entry for
+     each source of `PAGES_RPC_ENDPOINTS` and no other; it enters the secret
+     only by the one-step migration below (**Adding `entropyChainKind`**).
+     Staging is `environment: "preview"` with `minRpcQuorum` 1 while it reads
+     one RPC provider (ADR-008, decision 8). Its entropy source's key, kind,
+     `entropyChainId`, and `tipLagMargin` are the values the backend gives for
+     its engine
      ([W-26b](../specs/wrapper/signing-start-move-cash-out-and-cancel.md));
      `registryDomain` is the registry's chain, which is not the entropy chain,
      so never copy the one into the other. A `solana` source (kind `solana`,
@@ -825,15 +826,32 @@ enter this repository, an issue, or a log):
      `production-cluster`); its `tipLagMargin` comes from the backend's
      measurement of the RPC lag (#133).
 
+     `drawRegistryDomain` (optional; W-75, RFC-008) is the draw registry's
+     EIP-712 domain, `{"chainId":<number>,"verifyingContract":"<address>"}`, the
+     domain a book round's signed start is checked and signed under. Take both
+     values from the backend for that environment's engine (its deployed draw
+     registry); never copy them from `registryDomain` or an entropy chain, which
+     are other chains or contracts. The chain id is a whole number from 1 to
+     2^53 - 1 and the contract a non-zero address; anything else fails the
+     config job (`invalid-domain at drawRegistryDomain`, for each site). Leave
+     it out until the backend says signed starts are coming for the environment:
+     without it the Wrapper signs no start, and a document without it stays
+     valid. It goes into both sites' documents. The field goes into the secret
+     only after the kit that supports it is on `main`; before that the config
+     job refuses it (`field drawRegistryDomain is not a chain pin`).
+
      The verify page checks a round's signature under the configured
      `registryDomain` and `runtimeSigner`, or under a pair listed in
      `earlierPins` ([V-3b](../specs/verify-page.md#configuration-v-3)):
      `[{"registryDomain":{"chainId":<number>,"verifyingContract":"<address>"},"runtimeSigner":"<address>"}]`,
-     with no end time. So a change of domain or signer fails earlier rounds'
-     check 3 ("The backend's signature"), and their links read as not matching
-     their evidence, only when the outgoing pair is not listed. With no list, a
-     round closed before the change fails only check 3, and a round played after
-     it passes all seven.
+     with no end time; an entry may also carry the pair's
+     `"drawRegistryDomain"`, in the same shape. With a draw domain set, the
+     outgoing entry carries the outgoing draw domain, so it is not the current
+     pair even when only the draw domain changed. So a change of domain or
+     signer fails earlier rounds' check 3 ("The backend's signature"), and their
+     links read as not matching their evidence, only when the outgoing pair is
+     not listed. With no list, a round closed before the change fails only check
+     3, and a round played after it passes all seven.
      - **Append the outgoing pair in the same edit** of the secret that changes
        the current one. The config job refuses an entry that is the current
        pair, so appending it without changing the current pins fails the job;
@@ -848,17 +866,18 @@ enter this repository, an issue, or a log):
        `environment-config.json`, the one document that holds the list (that of
        the deployment now live, which during a rollback is older than the last
        successful run). Take only the fields of `PAGES_CHAIN_PINS`
-       (`environment`, `runtimeSigner`, `registryDomain`, `entropyChainKind`,
-       `entropyChainId`, `minRpcQuorum`, `tipLagMargin`, `earlierPins`): the
-       document's other fields fail the config job. No `earlierPins` field means
-       an empty list. To see a rollback, open the verifier project's
-       Deployments, or ask the Pages administrator: the live production
-       deployment should be the newest successful one. If the verifier is rolled
-       back, do not build the value from it: it can lack newer entries or hold a
-       pair removed because its key leaked or was revoked. Agree the value with
-       whoever set the secret, and redeploy `main` first only when it is safe to
-       end the rollback. Until a value is agreed, leave the secret as it is. If
-       the verifier is not rolled back, compare the secret's update time in
+       (`environment`, `runtimeSigner`, `registryDomain`, `drawRegistryDomain`
+       when present, `entropyChainKind`, `entropyChainId`, `minRpcQuorum`,
+       `tipLagMargin`, `earlierPins`): the document's other fields fail the
+       config job. No `earlierPins` field means an empty list. To see a
+       rollback, open the verifier project's Deployments, or ask the Pages
+       administrator: the live production deployment should be the newest
+       successful one. If the verifier is rolled back, do not build the value
+       from it: it can lack newer entries or hold a pair removed because its key
+       leaked or was revoked. Agree the value with whoever set the secret, and
+       redeploy `main` first only when it is safe to end the rollback. Until a
+       value is agreed, leave the secret as it is. If the verifier is not rolled
+       back, compare the secret's update time in
        `gh secret list --env pages-stage` with the start time of the
        `config-stage` job in the last successful Pages run. If the secret was
        updated at or after that time, or the timing is unclear, the two may

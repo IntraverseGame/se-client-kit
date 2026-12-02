@@ -229,6 +229,23 @@ its stake from the shell's `grants` use case.
   repeat class; a `409` `CONFLICT` (one key with another delegation) likewise.
   `play-client` does not map them; the shell (W-71) and the Wrapper's
   typed-error table (W-42) do.
+- **The signed start, `submitStart`** (RFC-008; W-80; not built). The backend's
+  Play API document adds `submitStart`, `POST /rounds:submitStart`, whose body
+  (`SubmitStartRequest`) is `{ roundId, playerStart, signature }`: the shell's
+  signed `PlayerStart`, its `bytes32` fields and the signature as hex, `stake`
+  and `slot` as decimal strings, passed through as the shell built it and never
+  read, checked, or normalized. Its answer is the round's Snapshot, `unknown`.
+  It is added to `PLAY_ROUTES` with the sync of that document, which the route
+  table holds back until then
+  ([How the kit gets its contracts](./how-the-kit-gets-its-contracts.md)). Its
+  repeats send the same bytes: a lost response and a `503` `UNAVAILABLE` are
+  repeated as for `idempotent` (the document says the identical signed data
+  answers the round as it stands, a `503` included that answered a start taken
+  without its receipt), so a repeat can never send a different start; a
+  `SECOND_START` (a different start for the round) and a `SIGNED_START_FAILED`
+  are `ProblemError`s like any other, never repeated. `play-client` reads no
+  `startReceipt`; the shell verifies it (W-80).
+  <!-- TODO(slice): `submitStart`'s retry class (`idempotent`, or a class of its own that lists the problems it repeats) is fixed with the `play-client` slice, against the synced document. -->
 - **The cancel is never repeated** (W-25). `cancelRound` takes the body of a
   move (`RoundActionRequest`), carrying the signed `PlayerCancel` the shell
   built, and is sent once whatever the failure. The document does not answer a
