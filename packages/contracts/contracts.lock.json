@@ -65,6 +65,13 @@
       "sha256": "0051a0581033655839bda06c79dacd96e31c20cfaa4ab906fcddac9feccfea12"
     },
     {
+      "path": "src/vectors/kernel/v1/book-seed.json",
+      "source": "backend",
+      "sourceName": "kernel/public/v1/book-seed",
+      "sourceCommit": "e80b7ebb217be4d8e4a8352612e77c896e99af90",
+      "sha256": "d2b38c8fe6413668d9d03c02b406cd49c079b75e81e75f43df89d8fc60b9cf2f"
+    },
+    {
       "path": "src/vectors/kernel/v1/book-table-commitment.json",
       "source": "backend",
       "sourceName": "kernel/public/v1/book-table-commitment",

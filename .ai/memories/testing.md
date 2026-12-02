@@ -171,6 +171,12 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   `submitStart` that answers with a receipt), and `fake-solana-rpc.ts` (a
   `blockhash` answers `getBlock`; a function `slot` moves the head); no network,
   a manual clock, a seeded random source.
+  The verify page's side (VT-20) replays `kernel/public/v1/book-seed` and the
+  `player-start/v1` vector (`signed-start-vectors.test.ts`) and runs a
+  page-written signed-start round (`fixtures/signed-start-round.ts`, a start
+  signed by an ephemeral `createSigner` key; a field may be signed otherwise
+  than the round used, to tamper with it) through the Solana fake
+  (`signed-start-checks.test.ts`).
 - **The wallet delegation** (#220; T-43 to T-51, VT-16): no real wallet and
   no key. The accepted key-delegation vector's action key is the
   signed-action test key the seeded random source already gives, so a fake

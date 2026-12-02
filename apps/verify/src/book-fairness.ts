@@ -19,6 +19,7 @@ import type {
   DrawnRowEvidence,
   TableRowEvidence,
 } from "./round-evidence.ts";
+import { roundIdBytes32 } from "./round-id.ts";
 import { formatAmount } from "./verify-amount.ts";
 
 /** A book round's check 5 evidence (V-19): `seedHash` only when it has one. */
@@ -72,13 +73,19 @@ export type SeedEvidence = {
   readonly roundSecret: Hash32;
   /** `reveal.seed`, the revealed seed. */
   readonly seed: Hash32;
+  /**
+   * A signed-start book round's id and signed client seed (V-24): the seed is
+   * then the book seed over the id's registry `bytes32`, and `blockValue` the
+   * signed slot's.
+   */
+  readonly start?: { readonly roundId: string; readonly clientSeed: string };
 };
 
 /**
- * Check 7 of a book round (V-19): the seed is Seed(blockValue, roundSecret) and
- * equals the revealed seed. The outcome half of a config round's check 7
- * (StepsDerive and the pick) does not apply: a book round's outcome is its draw
- * (check 8).
+ * Check 7 of a book round (V-19): the seed is Seed(blockValue, roundSecret), or
+ * a signed-start round's book seed (V-24), and equals the revealed seed. The
+ * outcome half of a config round's check 7 (StepsDerive and the pick) does not
+ * apply: a book round's outcome is its draw (check 8).
  */
 export const checkSeed = (
   kernelVersion: number,
@@ -87,7 +94,17 @@ export const checkSeed = (
   recompute(kernelVersion, async kernel => {
     const blockValue = decode("blockValue", evidence.blockValue);
     const secret = decode("roundSecret", evidence.roundSecret);
-    const seed = hashFromBytes(await kernel.seed(blockValue, secret));
+    const { start } = evidence;
+    const seed = hashFromBytes(
+      await (start === undefined
+        ? kernel.seed(blockValue, secret)
+        : kernel.bookSeed(
+            decode("round", roundIdBytes32(start.roundId)),
+            blockValue,
+            secret,
+            decode("clientSeed", start.clientSeed),
+          )),
+    );
     return {
       comparisons: [compare("seed", seed, evidence.seed)],
       values: { seed },

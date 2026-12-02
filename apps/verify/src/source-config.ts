@@ -37,7 +37,7 @@ type SourceIssue = {
 };
 
 // The engine's name for its Solana source, which `randomnessTarget` encodes.
-const SOLANA_SOURCE = "solana";
+export const SOLANA_SOURCE = "solana";
 
 // Production's entropy is Solana mainnet-beta (RFC-007, Q10).
 const MAINNET_BETA = 101;

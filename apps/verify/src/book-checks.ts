@@ -19,9 +19,14 @@ import {
   missing,
   presence,
 } from "./book-draw-check.ts";
-import { checkBookCommitments, checkSeed } from "./book-fairness.ts";
+import {
+  checkBookCommitments,
+  checkSeed,
+  type SeedEvidence,
+} from "./book-fairness.ts";
 import { type ChainReadDeps, throwIfAborted } from "./chain-read.ts";
 import {
+  adding,
   type CheckResult,
   compare,
   notApplicable,
@@ -29,7 +34,6 @@ import {
   settled,
 } from "./check-result.ts";
 import type { VerifyConfig } from "./environment-config.ts";
-import type { Hash32 } from "./hex.ts";
 import type { BookEvidence, RoundEvidence } from "./round-evidence.ts";
 import {
   ENDED,
@@ -40,6 +44,15 @@ import {
   type Verdict,
   waitsForEnd,
 } from "./round-report.ts";
+import {
+  checkStartBlock,
+  isSignedStartRound,
+  noStart,
+  secretHashItem,
+} from "./signed-start-check.ts";
+import { checkSignedStart } from "./start-signature-check.ts";
+
+type Hash32 = SeedEvidence["blockValue"];
 
 const NO_AUTH =
   "A book round has no signed creation authorization in the verify API's document, so nothing signed binds its commitment and block N before block N existed (shown under what this page does not check).";
@@ -87,11 +100,15 @@ const withEntropyChainId = (
   };
 };
 
-/** Checks 5 and 7 of an ended book round, under its kernel version. */
+/**
+ * Checks 5 and 7 of an ended book round, under its kernel version; `start` is a
+ * signed-start round's, for its book seed (V-24).
+ */
 const recomputeBook = async (
   evidence: RoundEvidence,
   book: BookEvidence,
   agreed: Hash32 | undefined,
+  start: SeedEvidence["start"],
 ): Promise<[CheckResult, CheckResult]> => {
   const proof = evidence.randomnessProof;
   const roundSecret = proof?.roundSecret as Hash32 | undefined;
@@ -136,6 +153,7 @@ const recomputeBook = async (
             blockValue: agreed,
             roundSecret: roundSecret as Hash32,
             seed: seed as Hash32,
+            ...(start === undefined ? {} : { start }),
           }),
         ));
   return [commitments, { ...seedCheck, title: SEED_TITLE }];
@@ -176,8 +194,12 @@ export const bookVerdictOf = (
 /**
  * Runs a book round's checks (V-19) over `evidence`, asked for as `asked`.
  * Checks 5 and 7 run only for an ended round of a kernel version the page
- * implements. When `signal` aborts, the chain requests in flight end and the
- * run rejects with an `AbortError`: an aborted run has no report.
+ * implements, and check 5 also for a voided or refused signed-start round that
+ * reveals its secret. A signed-start round (V-24) reads its signed slot in
+ * check 6, takes its book seed in check 7, compares its signed `secretHash` in
+ * check 5, and has check 11, its signed start. When `signal` aborts, the chain
+ * requests in flight end and the run rejects with an `AbortError`: an aborted
+ * run has no report.
  */
 export const verifyBookRound = async (
   deps: ChainReadDeps,
@@ -187,12 +209,28 @@ export const verifyBookRound = async (
   asked: string,
   signal?: AbortSignal,
 ): Promise<RoundReport> => {
-  const block = await checkBlock(deps, config, evidence, signal);
-  const runnable =
-    isKnownKernel(evidence.kernelVersion) && ENDED.has(evidence.status);
+  const signedStart = isSignedStartRound(evidence);
+  const start = evidence.signedStart?.playerStart;
+  const block = signedStart
+    ? start === undefined
+      ? { agreed: undefined, result: noStart(6) }
+      : await checkStartBlock(deps, config, start, signal)
+    : await checkBlock(deps, config, evidence, signal);
+  const ended = ENDED.has(evidence.status);
+  // The engine reveals a signed-start round's secret on a void too (V-24).
+  const revealed =
+    signedStart &&
+    evidence.closure !== undefined &&
+    evidence.randomnessProof?.roundSecret !== undefined;
+  const runnable = isKnownKernel(evidence.kernelVersion) && (ended || revealed);
 
   const [commitments, seed] = runnable
-    ? await recomputeBook(evidence, book, block.agreed)
+    ? await recomputeBook(
+        evidence,
+        book,
+        block.agreed,
+        start && { roundId: asked, clientSeed: start.clientSeed },
+      )
     : [
         notChecked(5, CANNOT_RECOMPUTE),
         { ...notChecked(7, CANNOT_RECOMPUTE), title: SEED_TITLE },
@@ -208,10 +246,17 @@ export const verifyBookRound = async (
       4,
       "A book round has no ready evidence (readyHash) in the verify API's document.",
     ),
-    commitments,
+    start === undefined
+      ? commitments
+      : adding(commitments, [secretHashItem(evidence, start)]),
     withEntropyChainId(block.result, config, evidence, book),
-    seed,
+    signedStart && start === undefined
+      ? { ...noStart(7), title: SEED_TITLE }
+      : ended
+        ? seed
+        : { ...notChecked(7, CANNOT_RECOMPUTE), title: SEED_TITLE },
     draw,
+    ...(signedStart ? [checkSignedStart(config, evidence, book, asked)] : []),
   ];
   const checks = ENDED.has(evidence.status)
     ? all

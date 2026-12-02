@@ -3,7 +3,8 @@
 // published once the round was closed, and the `startRefusal`, each a closed
 // object of the vendored document read by the readers of `verify-readers.ts`.
 // Amounts, slots, and chain ids stay base-10 text, never a `number`. Carried in
-// the evidence and used by no check yet. Pure; `verify-body.ts` reads the rest.
+// the evidence; checks 5 to 7 and 11 read `signedStart` (V-24). Pure;
+// `verify-body.ts` reads the rest.
 
 import type {
   ReceivedStartEvidence,

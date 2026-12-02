@@ -19,13 +19,13 @@ logic packages read it and never write to it.
   `kernel/public/v1/shuffle-draw`, `kernel/public/v1/steps-derive`,
   `kernel/public/v1/derive`, `kernel/public/v1/round-secret-hash`,
   `kernel/public/v1/coin-flip-payout`, `kernel/public/v1/weighted-draw`,
-  `kernel/public/v1/book-draw`, `kernel/public/v1/book-table-commitment`, and
-  `kernel/public/v1/steps-payout`; data for the verify page's tests, with no
-  kernel logic here), the recorded verify bodies `verify/v1/<case>`
-  (`steps-cancel`, `steps-cash-out`, `steps-expired`, `steps-full-depth-win`,
-  and `steps-loss`: the verify API's answers for five recorded steps rounds,
-  test data read by the verify page's tests), the Solana entropy reads
-  `entropy/v1/solana` (`entropy/v1/solana/produced-slot`,
+  `kernel/public/v1/book-draw`, `kernel/public/v1/book-table-commitment`,
+  `kernel/public/v1/book-seed`, and `kernel/public/v1/steps-payout`; data for
+  the verify page's tests, with no kernel logic here), the recorded verify
+  bodies `verify/v1/<case>` (`steps-cancel`, `steps-cash-out`, `steps-expired`,
+  `steps-full-depth-win`, and `steps-loss`: the verify API's answers for five
+  recorded steps rounds, test data read by the verify page's tests), the Solana
+  entropy reads `entropy/v1/solana` (`entropy/v1/solana/produced-slot`,
   `entropy/v1/solana/skipped-slot`,
   `entropy/v1/solana/skipped-slots-long-term-storage`, and
   `entropy/v1/solana/skipped-slot-ledger-gap`: each the raw JSON-RPC exchanges
@@ -77,11 +77,11 @@ logic packages read it and never write to it.
   `vectors/kernel/v1/`, the fairness kernel's `seed.json`, `shuffle-draw.json`,
   `steps-derive.json`, `derive.json`, `round-secret-hash.json`,
   `coin-flip-payout.json`, `weighted-draw.json`, `book-draw.json`,
-  `book-table-commitment.json`, and `steps-payout.json`, recorded in the lock
-  under their set ids; `vectors/verify/v1/`, the five bodies' files, recorded
-  under their manifest names (`verify/v1/steps-cancel`, and so on, one group
-  each); `vectors/entropy/v1/solana/`, the four reads' files
-  `produced-slot.json`, `skipped-slot.json`,
+  `book-table-commitment.json`, `book-seed.json`, and `steps-payout.json`,
+  recorded in the lock under their set ids; `vectors/verify/v1/`, the five
+  bodies' files, recorded under their manifest names (`verify/v1/steps-cancel`,
+  and so on, one group each); `vectors/entropy/v1/solana/`, the four reads'
+  files `produced-slot.json`, `skipped-slot.json`,
   `skipped-slots-long-term-storage.json`, and `skipped-slot-ledger-gap.json`,
   recorded in the lock under their manifest names
   (`entropy/v1/solana/produced-slot`, and so on, one group each in
@@ -109,10 +109,10 @@ logic packages read it and never write to it.
   from `signed-action/`), and `kernelVectors` (`v1` from `kernel/v1/`, keyed by
   file name: `seed`, `shuffle-draw`, `steps-derive`, `derive`,
   `round-secret-hash`, `coin-flip-payout`, `weighted-draw`, `book-draw`,
-  `book-table-commitment`, and `steps-payout`), `verifyBodies` (`v1` from
-  `verify/v1/`, keyed by file name: the five cases above), `entropyVectors`
-  (`solana` from `entropy/v1/solana/`, keyed by file name: `produced-slot`,
-  `skipped-slot`, `skipped-slots-long-term-storage`, and
+  `book-table-commitment`, `book-seed`, and `steps-payout`), `verifyBodies`
+  (`v1` from `verify/v1/`, keyed by file name: the five cases above),
+  `entropyVectors` (`solana` from `entropy/v1/solana/`, keyed by file name:
+  `produced-slot`, `skipped-slot`, `skipped-slots-long-term-storage`, and
   `skipped-slot-ledger-gap`), `keyDelegationVectors` (`v1`, the
   `key-delegation/v1 vectors` file as data of unknown shape), and
   `playerStartVectors` (`v1` from `player-start/v1/`, keyed by file name:

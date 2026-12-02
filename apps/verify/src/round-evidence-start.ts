@@ -2,8 +2,8 @@
 // holds them (V-23, V-24), apart from the round's other evidence
 // (`round-evidence.ts`). Amounts are `bigint`, and a stake or a slot stays
 // base-10 text, never a `number`. The close authorization is checked by check
-// 10's item 10; the signed start and the received starts are carried, and used
-// by no check yet.
+// 10's item 10; the signed start by checks 5 to 7 and 11 (V-24); the received
+// starts are carried.
 
 import type { PayoutEvidence } from "./round-evidence.ts";
 

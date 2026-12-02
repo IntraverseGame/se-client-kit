@@ -242,6 +242,17 @@ export const MESSAGES = {
     "The close authorization's payout is not checked: check 7 recomputed no payout for this round.",
   "actions.closeStatement":
     "The engine's signed close statement names the last of these actions, so no later action was dropped.",
+  // Check 11's texts (V-24): PROVISIONAL drafts, for the human's review.
+  "start.none":
+    "The round carries no signed start, so this page cannot recompute its seed or redraw its row.",
+  "start.session":
+    "The session the start names is not verified: this page has no session of its own to compare it with.",
+  "start.onchain": "The on-chain draw record is pending: it is not read yet.",
+  "start.noDomain":
+    "This page's configuration pins no draw registry domain, so the signature cannot be checked.",
+  "start.skipped": "The signed slot was skipped: it has no block to sign.",
+  "start.fallback": "the engine's fallback slot",
+  "start.pinned": "this page's pinned value",
 
   "notChecked.heading": "Not checked by this page",
   "notChecked.text":

@@ -510,6 +510,16 @@ structure below.
   getter for the pending seed, so `seedViewOf` (`session-read.ts`) mirrors the
   value it set and drops it once `session.round()`, for a round not seen
   before, shows a `startHash` with a player's seed: an unsigned start keeps it.
+- **The verify page's side of the signed start** (V-24): a book body with
+  `signedStart`, `receivedStarts`, or `startRefusal` is a signed-start round.
+  `book-checks.ts` keeps V-19's numbering: check 5 adds the signed
+  `secretHash`, check 6 reads the signed slot on the `solana` source
+  (`checkStartBlock` over `checkBlockAt`) and compares `cluster`, check 7 takes
+  `bookSeedOf` (`kernel/public/v1/book-seed`), and check 11
+  (`start-signature-check.ts`) compares round, currency, stake, the signer
+  (`book.actionKey`, under `drawRegistryDomain`), and `book.resultHash`. The
+  session is never verified (no delegation on a book round) and the on-chain
+  draw record is pending (no draw-registry read); neither is a failure.
 
 ## Things not to "fix"
 

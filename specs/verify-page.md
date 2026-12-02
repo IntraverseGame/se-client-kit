@@ -55,7 +55,12 @@ engine's signed close statement when the body carries one). **The steps payout**
 (#290, [V-12](#what-the-page-recomputes-v-12-v-13) item 7) is built: check 7
 recomputes a multi-step config round's status and payout over its signed path,
 replaying `kernel/public/v1/steps-payout`, with six open questions, each with
-the answer the build follows ([Decisions](#decisions-the-steps-payout-290)).
+the answer the build follows ([Decisions](#decisions-the-steps-payout-290)). **A
+signed-start book round** (RFC-008, se-client-kit#320,
+[V-24](#a-signed-start-book-round-v-24)) is built: checks 5 to 7 amended and a
+new check 11, the signed start, replaying the vendored
+`kernel/public/v1/book-seed` and `player-start/v1` vectors; its labels are
+provisional, and the on-chain draw record stays pending.
 
 ## Purpose
 
@@ -251,10 +256,10 @@ Out of scope:
   `earlierPins`, and `entropyChainId` as the trust anchor (as W-26 does,
   `earlierPins` apart), and the optional `drawRegistryDomain` (W-75), validated
   by the Wrapper's rule (`invalid-domain` at `drawRegistryDomain`) and kept, as
-  the anchor of a signed-start book round's checks (V-24; no check reads it
-  yet); `rpcEndpoints`, `minRpcQuorum`, and `environment` for the chain read
-  (V-12, check 6); `entropyChainKind` by the Wrapper's rule, its cross-check
-  with each source's key and `entropyChainId` and the production cluster rule
+  the anchor of a signed-start book round's check 11 (V-24); `rpcEndpoints`,
+  `minRpcQuorum`, and `environment` for the chain read (V-12, check 6);
+  `entropyChainKind` by the Wrapper's rule, its cross-check with each source's
+  key and `entropyChainId` and the production cluster rule
   (`production-cluster`) included ([wrapper.md](./wrapper.md#configuration);
   ADR-013), keeping each source's kind and, for a `solana` source, its cluster's
   genesis hash, which the page pins in code as the shell does
@@ -1391,15 +1396,16 @@ authorization's).
 
 Se-client-kit#320; **accepted from
 [RFC-008](../rfcs/active/RFC-008-signed-start-for-book-rounds.md), section 6;
-not built.** Built today: the body's `signedStart`, `receivedStarts`, and
-`startRefusal` are read under the vendored verify API document and carried in
-the evidence (`verify-signed-start.ts`, `round-evidence-start.ts`), and the
-configuration's `drawRegistryDomain` is validated and kept (V-3); no check uses
-them yet, and a signed-start book round is checked as any book round (V-19).
+built** (slice 6): the body's `signedStart`, `receivedStarts`, and
+`startRefusal` are read under the vendored verify API document
+(`verify-signed-start.ts`, `round-evidence-start.ts`), and checks 5, 6, 7, and
+the new check 11 use them with the configuration's `drawRegistryDomain` (V-3)
+([How the page checks it](#how-the-page-checks-a-signed-start-book-round-built)).
 
 - **V-24. The checks of a signed-start book round.** A book round (V-18) whose
-  body carries `signedStart` is a signed-start book round. Its draw is verified
-  from `signedStart`, the accepted start; the page:
+  body carries `signedStart`, `receivedStarts`, or `startRefusal` (the document
+  gives these to a signed-start book round only) is a signed-start book round.
+  Its draw is verified from `signedStart`, the accepted start; the page:
   1. checks that the signed `round` is the round asked for, and the signed
      `currency` and `stake` equal the body's `bet.currency` and `bet.amount`
      (the reserved stake of a book round); checks the signature against
@@ -1455,7 +1461,89 @@ them yet, and a signed-start book round is checked as any book round (V-19).
   verifies the recorded draw, not whether the operator credited the payout; the
   Wrapper still shows the Snapshot's `formatted` payout. A round bound under the
   future-block mode keeps V-19's checks (legacy evidence).
-  <!-- TODO(slice): how items 1 to 5 map onto the page's numbered checks (a new check, or V-19's checks 5 to 8 amended), their labels, and the kernel set that pins the seed (`kernel/public/v1/book-seed`, not vendored yet) are specified with the verify page's slice. -->
+
+#### How the page checks a signed-start book round (built)
+
+Decided with the verify page's slice (the kit, 2026-12-02; the labels and texts
+are PROVISIONAL, for the human's review, as check 9's were): V-19's numbering
+stays. Checks 5, 6, and 7 are amended for a signed-start round, check 8 is
+V-19's, and items 1 and 5 are a new **check 11, "Signed start"**, listed after
+check 8 (`signed-start-check.ts`, `start-signature-check.ts`). A book round
+bound under the future-block mode and a config round have no check 11 and are
+checked exactly as before.
+
+- **Check 5 (item 2)** is V-19's, plus `secretHash`: the signed `secretHash`
+  against `commitment.roundSecretHash` (labelled `commitment.roundSecretHash`
+  and `signedStart.secretHash`). For a signed-start round it also runs on a
+  voided or refused round that reveals its secret (the engine reveals `s` on a
+  void), so a round without a published start still has its secret's commitment
+  checked; without the reveal it is not checked, as before.
+- **Check 6 (item 3)** is V-12's quorum read (Solana's, RFC-007) of the signed
+  `slot` on the configuration's `solana` source, never `entropy.block`.
+  Compared: `signedStart.blockhash` with the value the quorum agreed on, and
+  `cluster` (labelled "this page's pinned value" and `signedStart.cluster`) with
+  the genesis hash the page pins for that source's cluster
+  (`solana-clusters.ts`), as `bytes32`; `entropy.chainId`, when the body carries
+  it, as V-19 says. A read that fails (too few answers, an endpoint without the
+  slot yet, one that is unavailable, two values: a lone endpoint that disagrees
+  never passes) is "could not be verified" with V-7's chain wording, never a
+  mismatch; a configuration without a `solana` source fails the read (`config`)
+  and adds no `cluster` comparison, so it stays "could not be verified". A
+  signed cluster or blockhash that differs is a mismatch. A **skipped** signed
+  slot is refused: V-12's rule reads a skipped slot as the next finalized
+  block's value, but a signed start names a slot with a block (the engine
+  refuses one without), so when the read took its value from a later block the
+  check adds a failing `slot` comparison with the note "The signed slot was
+  skipped: it has no block to sign."
+- **Check 7 (item 4)** recomputes
+  `SHA-256("RFC021/seed/v1" ‖ roundId ‖ blockValue ‖ s ‖ clientSeed)`
+  (`bookSeedOf`, `kernel-v1.ts`, reached through the kernel's table), with
+  `roundId` the registry `bytes32` of the round asked for, `blockValue` the
+  value check 6 agreed on (never the signed one or the API's), `s` the revealed
+  secret, and `clientSeed` the signed one, and compares it with `reveal.seed`;
+  it replays `kernel/public/v1/book-seed`. Check 8 redraws from `reveal.seed`,
+  which check 7 holds to the recomputed seed.
+- **Check 11 (items 1 and 5)** compares, in order: `round` (the registry
+  `bytes32` of the round asked for: its 16 UUID bytes, left-aligned), `currency`
+  (`bet.currency` as ASCII `bytes32`), `stake` (`bet.amount`, base 10), `signer`
+  (`book.actionKey` against the address the signature recovers to under
+  `drawRegistryDomain`, with `signing`'s `playerStartHash` and its strict
+  `recoverAddress`: W-21's canonical rules, so a high `s`, a `v` of 0 or 1, or
+  the zero address is refused), and, for a drawn round whose body carries
+  `book.resultHash`, `book.resultHash` against the recomputed `resultHash` (the
+  five 32-byte words, `payoutAmount` a `uint128`; the drawn index and the payout
+  are `book.drawn.index` and `payout`, which check 8 holds to the page's
+  redraw). A value `signing` refuses (a `slotSource` other than 1 or 2, a stake
+  above `uint128`, a non-canonical signature) is a mismatch with "A value was
+  refused (<code>).". It shows `startHash`, the recomputed `resultHash`,
+  `clientSeed`, `slot`, and `slotSource` (`2` labelled "the engine's fallback
+  slot"), and, for a drawn round whose result binding was not compared (the body
+  carries no `book.resultHash`, or the page cannot recompute the `resultHash`:
+  no `payout`, a payout of 2^128 or more, or a signature `signing` refuses), the
+  row `book.resultHash`: "not checked", so a "matches" never implies the result
+  binding was compared. Its note says the session is not verified (a book round
+  carries no `keyDelegation`, V-18, so V-22 never applies to it, and the page
+  holds no session of its own) and, for a drawn round, that the on-chain draw
+  record is pending: the page does not read the draw registry yet, so that
+  comparison is never failed. A configuration without `drawRegistryDomain`
+  cannot check the signature, and check 11 fails, as the shell signs no start
+  without one (W-75).
+- **Without `signedStart`**, checks 6, 7, and 11 are "not checked: The round
+  carries no signed start, so this page cannot recompute its seed or redraw its
+  row."; a `won` or `lost` round without one fails check 11 as missing (its
+  start is published at its close).
+- **The verdict** is V-20's, with check 11 counted as any other check: a drawn
+  round reaches V-6 only when it matches.
+- **Not shown** (room the RFC leaves): a void's would-be payout from
+  `receivedStarts`, which is read and not shown, as `startRefusal` is; the page
+  sends no `startHash`. An `earlierPins` entry's draw domain is not consulted
+  (V-3b: the list covers check 3), so a round signed under an earlier draw
+  domain fails check 11.
+- **Known limit: a signed-start field on a config round.** `signedStart`,
+  `receivedStarts`, or `startRefusal` on a body without `book` is read and kept
+  but used by no check: a config round runs V-12's checks as before, and V-18
+  does not refuse the combination (the document does not forbid it).
+  <!-- TODO(human): should check 11 select an earlier pair's draw domain by `book.registry`, as check 3 selects by the round's domain? -->
 
 ### What is built
 
@@ -1563,6 +1651,13 @@ Coin Flip's shape) and their tests (VT-1b's kernel version part, VT-2 for checks
   - The verdict's types and the parts both kinds of round share (the kernel
     check's result, the ended statuses, A-2's wait, the verdict of failed
     checks, and `isKnownKernel`) are in `round-report.ts`.
+- **A signed-start book round** (V-24, RFC-008 slice 6), with VT-20's unit
+  tests: `signed-start-check.ts` (V-24's predicate, item 2 in check 5, item 3 in
+  check 6 over `block-check.ts`' `checkBlockAt`, the signed slot's quorum read),
+  `start-signature-check.ts` (check 11, `resultHashOf`), `bookSeedOf` in
+  `kernel-v1.ts` (check 7's book seed, through `book-fairness.ts`' `checkSeed`),
+  and `verifyBookRound`'s wiring (`book-checks.ts`). Check 11's texts are in
+  `messages.ts` (`start.*`, PROVISIONAL).
 - VT-10's source check runs over `apps/verify` (D-6), HTML included; the
   `<meta>` policy's `worker-src 'none'` part is checked on the page's own HTML
   in the Wrapper's release test (`apps/wrapper/src/release-verify.test.ts`).
@@ -1853,6 +1948,7 @@ never reported anywhere.
 | VT-17 | unit + e2e          | the signed actions (V-23, #292; items 1 to 10 built: `signed-actions-check.test.ts`, `signed-actions-limits.test.ts`, `signed-closing.test.ts`, `signed-close-authorization.test.ts`, `signed-close-vectors.test.ts`, `recorded-steps-check10.test.ts`, `signed-grammar.test.ts`, `signed-path.test.ts`, `signed-replay.test.ts`, `fairness-run-signed-path.test.ts`, `verify-round-actions.test.ts`, `verify-verdict-actions.test.ts`, `render-actions.test.ts`, `render-close-authorization.test.ts`, `render-verdict-actions.test.ts`, and the rows of `verify-page-recorded.spec.ts` and `verify-page-actions.spec.ts`; [the section's test plan](./verify-page/the-signed-actions.md#test-plan-vt-17)): items 1 to 10 of check 10 (item 10 over the six vendored `closeRound` rounds, the recorded steps bodies' close statements, and ephemeral keys for its negatives) against the vendored signing vectors, page-written lists on the vendored `derive` terms, and the recorded Coin Flip rounds, a case per failure, check 7 reading the signed path, the verdict and V-8's `actions-not-checked`, and the browser rows                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | VT-18 | unit + component    | the audit hardening: check 7's bet against the signed `newRound` (V-12 item 7; `fairness-run-bet.test.ts`, `outcome-payout.test.ts`: a dishonest bet with its payout, another currency, and no signed authorization fail closed), the qualified "matches" (V-6a, a canceled book round's; `book-verdict.test.ts`, `render-qualified.test.ts`), the EVM read's request options, status, and size cap (`chain-read.test.ts`, `solana-call.test.ts`), the provider origin rule and loopback in `local` only (V-3c; `environment-config-loopback.test.ts`), and the escaping of text from the network (`display-text.test.ts`, `render-qualified.test.ts`, `render-delegation.test.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | VT-19 | unit + e2e          | the steps payout (V-12 item 7, #290): all 16 vectors of `kernel/public/v1/steps-payout` replayed with their own values (`steps-payout-vectors.test.ts`: every step's node, `multiplierMilli`, payout, and `rtp`; the page's own domain refusals); the end the signed actions give (`steps-end.test.ts`: a losing pick, a last pick, a cash-out, the time limit at the bet and below it, and each end the sources do not cover); check 7 over the page-written `[3, 3, 4]` rounds (`steps-outcome-check.test.ts`, `steps-outcome-tamper.test.ts`, `steps-outcome-uncovered.test.ts`: the status, the signed bet, the payout, and the tampers: a payout one base unit off, `won` with a losing pick, `lost` with a cash-out, a payout above the cap, another bet, a missing payout); the five recorded bodies `verify/v1/<case>` through the page's own check functions with checks 2 and 6 as stand-ins, each reaching "matches" with a tampered copy naming check 7 (`recorded-steps-payout.test.ts`); the verdict in those tests, and the display (`render-steps.test.ts`: V-6 with the full-payout label, V-8's text for a steps round); e2e (`verify-page-actions.spec.ts`): the canned round of one step with three options, closed by the vendored cancel, carries no reveal, so check 7 is not checked and it reaches V-8's `payout-not-recomputed` with the signed path. There is no e2e row of a multi-step round with signed picks: the e2e suite holds no signing code (VT-17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| VT-20 | unit                | a signed-start book round (V-24; built: `signed-start-vectors.test.ts`, `signed-start-checks.test.ts`, over the page-written fixture `fixtures/signed-start-round.ts`, a start signed by an ephemeral key, OQ-SA15): `kernel/public/v1/book-seed` replayed through `bookSeedOf`, with its `block-value-length` and `secret-length` refusals; the `player-start/v1` vector read from a verify body through check 11 (its round, currency, stake, signer, `startHash`, and `resultHash`, `slotSource` 2 labelled the engine's fallback) and its seed equal to the book-seed set's first; end to end through `verifyRound` and the Solana fake, every check matching and V-6; a start field signed otherwise than the round used fails only its check (`round`, `currency`, `stake`: 11; `secretHash`: 5; `cluster`, `blockhash`: 6; `clientSeed`: 7), as do another `book.actionKey`, another draw domain, a configuration without one, a non-canonical signature (refused, never thrown), and another `book.resultHash` (11); without `book.resultHash` nothing is compared and the on-chain record stays pending; the signed slot's quorum read with a lone endpoint disagreeing, one without the slot yet, and one unavailable is "could not be verified" (V-7's chain wording), never a mismatch, and check 7 waits for it; a signed slot whose block is not the signed blockhash fails checks 6 and 7, a skipped signed slot fails check 6 with its note, and no pinned Solana source leaves check 6 "could not be verified" with no comparison (`signed-start-refusals.test.ts`, which also holds `slotSource` 0 and 3, a high-`s` signature (refused and shown), a signature of the wrong length and a start beside a `keyDelegation` (the body refused, V-10 and V-18), and a body without `entropy` (check 5 missing)); a drawn round without `book.resultHash` shows that row as "not checked"; a void without a start (`START_TIMEOUT`) checks its secret's commitment and nothing else; a drawn round without a start fails check 11; a book round without the signed-start fields has no check 11                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | VT-10 | unit (source check) | `apps/verify`'s sources never reference `navigator.locks`, `BroadcastChannel`, `localStorage`, `sessionStorage`, `indexedDB`, `caches`, `document.cookie`, `Worker`, `SharedWorker`, or `serviceWorker` (the shared-origin rule), and its `<meta>` policy carries `worker-src 'none'`. Built: `tools/shared-origin.test.ts` scans every non-test source and HTML file of `apps/verify` as text, comments and strings included, for each name as a whole word (`locks`, `cookie`, and `cookieStore` included), with a case per name; the `<meta>` part is checked in `apps/wrapper/src/release-verify.test.ts`, which feeds the page's `index.html` through the release step, and the source HTML itself is checked for no inline script or style and no policy of its own                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
 **The e2e fake of the verify API** joins the fake Play API in the e2e harness: a

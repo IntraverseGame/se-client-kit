@@ -25,6 +25,7 @@ import { VERIFY_BODY_PATHS } from "./fixtures/contracts-verify-bodies.ts";
 /** The fairness kernel's public sets, by file name, in lock (path) order. */
 const KERNEL_SETS = [
   "book-draw",
+  "book-seed",
   "book-table-commitment",
   "coin-flip-payout",
   "derive",

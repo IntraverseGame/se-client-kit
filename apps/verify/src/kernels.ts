@@ -7,7 +7,12 @@ import {
   type CoinFlipTerms,
   coinFlipSchedule,
 } from "./coin-flip-payout.ts";
-import { roundSecretHashOf, seedHashOf, seedOf } from "./kernel-v1.ts";
+import {
+  bookSeedOf,
+  roundSecretHashOf,
+  seedHashOf,
+  seedOf,
+} from "./kernel-v1.ts";
 import {
   type StepLosers,
   type StepTerms,
@@ -32,6 +37,8 @@ export type Kernel = {
     blockValue: Uint8Array,
     secret: Uint8Array,
   ) => Promise<Uint8Array>;
+  /** A signed-start book round's seed (V-24), from its signed start. */
+  readonly bookSeed: typeof bookSeedOf;
   /** The seed's commitment, `seedHash`. */
   readonly seedHash: (seed: Uint8Array) => Promise<Uint8Array>;
   /** The losers of each step of a config round. */
@@ -57,6 +64,7 @@ const KERNEL_V1: Kernel = Object.freeze({
   seed: seedOf,
   seedHash: seedHashOf,
   stepsDerive,
+  bookSeed: bookSeedOf,
   coinFlipPayout: coinFlipSchedule,
   stepsPayout: stepsSchedule,
   // kernelVersion 1 is drawAlgorithmVersion 1.
