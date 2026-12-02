@@ -537,7 +537,13 @@ development-only, so it may import the test-only entry of `contracts`.
   set): 10 minutes, well above a normal run (the slowest `test:e2e` step in
   recent runs, build included, took 92 s), so a hang that outlives a test's own
   timeout fails the job with Playwright's report before the job's 30-minute
-  timeout. A local run is not bounded.
+  timeout. A local run is not bounded. In Firefox (159, Playwright 1.65's
+  build), once a Playwright locator reads an element's `ariaLabelledByElements`
+  in its isolated world (`getByLabel` reads every element's, `getByRole` with a
+  `name` its candidates'), the page's own read of it, axe's included, crashes
+  the content process ("Page crashed"); Chromium and WebKit do not. A test that
+  audits locates with `getByRole` on elements that carry no `aria-labelledby`
+  (T-61's seed field: `getByRole("textbox", { name })`, not `getByLabel`).
 - **The network control** (T-15): `goOffline` and `goOnline` toggle the
   browser's offline emulation and cut the fake Play API with it; `cutPlayApi`
   fails only the Play API while the page stays online. A single failing or

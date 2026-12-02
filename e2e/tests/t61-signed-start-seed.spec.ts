@@ -39,7 +39,10 @@ test.describe("T-61: the player's seed", () => {
     await launch(page, fakePlayApi);
     await expect(statusHeading(page)).toHaveText(TEXT.idle);
     await page.getByRole("button", { name: TEXT.menu }).click();
-    const field = page.getByLabel(SEED.label);
+    // Not `getByLabel`: in Firefox it reads `ariaLabelledByElements` in
+    // Playwright's isolated world, and axe's later read of it in the page
+    // crashes the page (testing-and-ci.md, the accessibility audit).
+    const field = page.getByRole("textbox", { name: SEED.label });
     await expect(
       page.getByRole("status").filter({ hasText: SEED.off }),
     ).toBeVisible();
@@ -76,7 +79,9 @@ test.describe("T-61: the player's seed", () => {
     // The start used the seed up: the field reads empty again.
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: TEXT.menu }).click();
-    await expect(page.getByLabel(SEED.label)).toHaveValue("");
+    await expect(page.getByRole("textbox", { name: SEED.label })).toHaveValue(
+      "",
+    );
     await expect(page.getByText(SEED.off)).toBeVisible();
   });
 });
