@@ -25,17 +25,28 @@ export type Environment = "production" | "preview" | "local";
 
 declare const VALIDATED: unique symbol;
 
+/** A domain's pinned `chainId` and `verifyingContract` (lowercase). */
+export type RegistryDomainPins = {
+  readonly chainId: bigint;
+  readonly verifyingContract: Address;
+};
+
 /** A configuration that passed `validateChainConfig`, deeply frozen. */
 export type ChainConfig = {
   readonly environment: Environment;
-  /** The address that signs `CreateRoundAuth` (W-26), lowercase. */
+  /**
+   * The address that signs `CreateRoundAuth` (W-26), and the signed start's
+   * `StartIssued` and `StartReceived` (W-75), lowercase.
+   */
   readonly runtimeSigner: Address;
   /** The registry's EIP-712 domain fields this environment pins. */
-  readonly registryDomain: {
-    readonly chainId: bigint;
-    /** Lowercase. */
-    readonly verifyingContract: Address;
-  };
+  readonly registryDomain: RegistryDomainPins;
+  /**
+   * The draw registry's domain fields (W-75), when the document pins them:
+   * without them the shell signs no start, and a Snapshot carrying `start`
+   * fails its round (W-76).
+   */
+  readonly drawRegistryDomain?: RegistryDomainPins;
   /** How many endpoints must answer and agree (W-26a). */
   readonly minRpcQuorum: number;
   /**
@@ -55,7 +66,10 @@ export type ChainConfigIssueCode =
   | "invalid-environment"
   /** `runtimeSigner` is not a non-zero address. */
   | "invalid-signer"
-  /** `registryDomain` does not hold a chain id and a non-zero contract address. */
+  /**
+   * `registryDomain`, or a present `drawRegistryDomain`, does not hold a chain
+   * id and a non-zero contract address.
+   */
   | "invalid-domain"
   /** `minRpcQuorum` is not an integer of at least 1. */
   | "invalid-quorum"
@@ -147,9 +161,7 @@ const readEndpoints = (
   return sources;
 };
 
-const readDomain = (
-  value: unknown,
-): ChainConfig["registryDomain"] | undefined => {
+const readDomain = (value: unknown): RegistryDomainPins | undefined => {
   if (!isRecord(value)) {
     return undefined;
   }
@@ -185,8 +197,9 @@ const readQuorum = (
  * keeps a `production` document's `solana` source on mainnet-beta.
  *
  * Read fields: `environment`, `runtimeSigner`, `registryDomain` (`chainId`,
- * `verifyingContract`), `rpcEndpoints` (per source, a list of `{ provider, url
- * }`), `entropyChainKind` (per source, required: `evm` or `solana`),
+ * `verifyingContract`), `drawRegistryDomain` (optional, the same shape, W-75),
+ * `rpcEndpoints` (per source, a list of `{ provider, url }`),
+ * `entropyChainKind` (per source, required: `evm` or `solana`),
  * `entropyChainId` (per source, required: the source's chain id, or its cluster
  * number for a `solana` source), `minRpcQuorum` (default 2), and `tipLagMargin`
  * (per source, required). Other fields are ignored.
@@ -207,6 +220,12 @@ export const validateChainConfig = (document: unknown): ChainConfigResult => {
   const registryDomain = readDomain(own(fields, "registryDomain"));
   if (registryDomain === undefined) {
     issues.push({ code: "invalid-domain", field: "registryDomain" });
+  }
+  const drawRegistryDomain = Object.hasOwn(fields, "drawRegistryDomain")
+    ? readDomain(fields["drawRegistryDomain"])
+    : null;
+  if (drawRegistryDomain === undefined) {
+    issues.push({ code: "invalid-domain", field: "drawRegistryDomain" });
   }
   const quorum = readQuorum(own(fields, "minRpcQuorum"), environment, issues);
   const endpoints = readEndpoints(
@@ -246,6 +265,9 @@ export const validateChainConfig = (document: unknown): ChainConfigResult => {
     environment: environment as Environment,
     runtimeSigner,
     registryDomain,
+    ...(drawRegistryDomain === null || drawRegistryDomain === undefined
+      ? {}
+      : { drawRegistryDomain }),
     minRpcQuorum: quorum,
     degraded: quorum < DEFAULT_MIN_RPC_QUORUM,
     sources: pinned.sources,

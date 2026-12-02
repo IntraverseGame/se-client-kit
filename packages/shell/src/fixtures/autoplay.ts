@@ -7,7 +7,8 @@ import type { ValidSnapshot } from "@intraverse/se-client-snapshot";
 import { type AutoplayRun, createAutoplayRun } from "../autoplay-run.ts";
 import type { AutoplayRequest, AutoplayStop } from "../autoplay-types.ts";
 import type { Bet } from "../round-start.ts";
-import type { RoundFailure, SessionRead } from "../session-types.ts";
+import type { RoundFailure } from "../session-round.ts";
+import type { SessionRead } from "../session-types.ts";
 import { bookInput, versioned } from "./book.ts";
 
 export const BET: Bet = { value: "100", unit: "EUR", decimals: 2 };

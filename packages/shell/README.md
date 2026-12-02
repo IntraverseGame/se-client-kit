@@ -9,12 +9,16 @@ package's error type, the validation of the chain part of the environment
 configuration, the game bridge with the `se.controller/1` message types, the
 operator channel with the `se.operator/1` message types, the Snapshot reader,
 and the session: `takeLaunchCode`, `discardLaunchCode`, and `openPlaySession`,
-whose use cases (`read`, `checkAgain`, `start`, `grants`, `cashOut`, a run of
-autoplay of book rounds, the game's pick through `mountGame`) and read-only
-round state (with the required cancel's state) are what a UI gets. Key custody,
-the signer lock, the transcript state, the play token and its refresh, the chain
-tip check, the round's `CreateRoundAuth` and `T_0` checks, and the one cancel a
-round that failed only its tip check requires are built and tested inside the
+whose use cases (`read`, `checkAgain`, `start`, `grants`, `cashOut`,
+`setClientSeed`, a run of autoplay of book rounds, the game's pick through
+`mountGame`) and read-only round state (with the required cancel's state and a
+book round's signed start) are what a UI gets. Key custody, the signer lock, the
+transcript state, the play token and its refresh, the chain tip check, the
+round's `CreateRoundAuth` and `T_0` checks, the one cancel a round that failed
+only its tip check requires, and a book round's signed start (the engine's
+`StartIssued` checked, the client seed, a finalized Solana slot read from the
+configured endpoints, one `PlayerStart` per round sent to `rounds:submitStart`,
+and its receipt verified; kept in memory only) are built and tested inside the
 package and are not exposed. The bind mode is a provisional input until the
 contract that carries it is published.
 

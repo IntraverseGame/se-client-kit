@@ -1,7 +1,8 @@
 # RFC-008 — A signed start for book rounds
 
 - Status: active (accepted 2026-12-02 for the kit, se-client-kit#320, and folded
-  into the specs; questions 2 to 4 open; see [Decisions](#decisions))
+  into the specs; questions 1 and 2 decided, 3 and 4 open; see
+  [Decisions](#decisions))
 - Author: amirosein-union
 - Created: 2026-11-26
 - Relates to: the backend's accepted player-seeded book start decision (ADR-068,
@@ -323,13 +324,23 @@ unchanged.
   preview Wrapper document already emits. The trusted signer is the
   configuration's `runtimeSigner`. Now in W-75, V-3, and V-3b; built in both
   validators and the Pages configuration tool.
+- **2026-12-02, the TPO, question 2**: reload storage is memory only for now; a
+  durable store is a later decision. The signed request, the verified issuance,
+  and the receipt live in memory with the round; a reload loses them, and the
+  shell then signs no start for a round it held before the reload. The action
+  key and the play token are never persisted (W-11, W-12). Now in W-79; built in
+  the shell.
+- **2026-12-02, the kit (PROVISIONAL, for the human to confirm)**: no vendored
+  contract carries a mode's cost, so the shell takes an optional cost lookup and
+  otherwise uses the base mode's cost, 1, which holds under W-50's one-mode
+  scope; a priced mode waits for the backend to publish its cost. Now in W-79.
 
 ## Unresolved questions
 
 1. ~~**The draw registry's domain and runtime signer.**~~ Decided 2026-12-02
    ([Decisions](#decisions)): `drawRegistryDomain`, with `runtimeSigner`.
-2. **Reload storage.** Which kit-origin store keeps the signed request and
-   receipts across a reload, and when are they cleared?
+2. ~~**Reload storage.**~~ Decided 2026-12-02 ([Decisions](#decisions)): memory
+   only for now; a durable store is a later decision.
 3. **Refusal labels.** Which of the backend's refusal codes need their own
    player-facing labels?
 4. **Latency.** Measure the full path from bet to result with both sides built.

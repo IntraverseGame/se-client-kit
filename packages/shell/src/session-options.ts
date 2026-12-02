@@ -18,6 +18,7 @@ import type { ChainConfig } from "./chain-config.ts";
 import type { BindMode } from "./chain-decision.ts";
 import type { LaunchCode } from "./redaction.ts";
 import type { RpcTransport } from "./rpc-transport.ts";
+import type { ModeCost } from "./start-inputs.ts";
 
 /** What the session needs besides its Play API transport. */
 export type SessionParts = {
@@ -35,6 +36,18 @@ export type SessionParts = {
   readonly locks: unknown;
   /** `crypto.randomUUID`: one idempotency key per intent (W-36). */
   readonly randomUuid: RandomUuid;
+  /**
+   * The client seed's random source (W-77): 32 fresh bytes per signed start the
+   * player set no seed for; `crypto.getRandomValues` by default.
+   */
+  readonly seedRandom?: RandomSource;
+  /**
+   * A book mode's cost in base bets, by the round's `config.packageHash` and
+   * `config.model` (W-79). By default 1, the base mode's: the first version
+   * plays only the game's one mode (W-50). A lookup that answers `undefined`
+   * signs no start.
+   */
+  readonly modeCost?: ModeCost;
   /** The key's random source (W-9); the platform's by default. */
   readonly random?: RandomSource;
   /** The JSON-RPC transport of the tip check (W-26b), owned by the Wrapper. */

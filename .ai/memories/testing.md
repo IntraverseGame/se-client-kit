@@ -165,6 +165,12 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   and 2, in `src/fixtures/keys.ts`); its refusals are in `signed-start.test.ts`
   (`PlayerStart`) and `start-receipts.test.ts` (`StartIssued`,
   `StartReceived`); the sync's groups in `tools/contracts-player-start.test.ts`.
+  The shell's side (T-59) runs on `src/fixtures/signed-start.ts` (the runtime
+  signer, draw domain, a `starting` Snapshot with `start`, issuance and receipt
+  signatures), `signed-start-round.ts`, `signed-start-answers.ts` (a fake
+  `submitStart` that answers with a receipt), and `fake-solana-rpc.ts` (a
+  `blockhash` answers `getBlock`; a function `slot` moves the head); no network,
+  a manual clock, a seeded random source.
 - **The wallet delegation** (#220; T-43 to T-51, VT-16): no real wallet and
   no key. The accepted key-delegation vector's action key is the
   signed-action test key the seeded random source already gives, so a fake

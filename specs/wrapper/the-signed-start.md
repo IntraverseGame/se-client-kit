@@ -6,20 +6,23 @@ Part of the [Wrapper spec](../wrapper.md), section
 Status: **accepted from
 [RFC-008](../../rfcs/active/RFC-008-signed-start-for-book-rounds.md)**
 (se-client-kit#320; the backend's player-seeded book start decision, ADR-068),
-its question 1 decided on 2026-12-02 (W-75). **Built:** the configuration field
-of W-75 (`drawRegistryDomain`, in both validators and the Pages configuration
-tool), `play-client`'s `submitStart`, the call W-80 sends (retry class
-`idempotent`; the shell does not call it yet), and `signing`'s support for W-76,
-W-79, and W-80 (`verifyStartIssued`, `playerStartHash`, `signPlayerStart`, and
+its question 1 decided on 2026-12-02 (W-75), its question 2 decided on
+2026-12-02 (memory only, W-79). **Built:** the configuration field of W-75
+(`drawRegistryDomain`, in the Wrapper's validator, the shell's
+`validateChainConfig`, and the Pages configuration tool), `play-client`'s
+`submitStart` (retry class `idempotent`), `signing`'s support for W-76, W-79,
+and W-80 (`verifyStartIssued`, `playerStartHash`, `signPlayerStart`, and
 `verifyStartReceived`, replaying the vendored `player-start/v1` vectors;
-[The cryptography](../client-kit/the-cryptography.md); the shell does not call
-them yet). **Not built:** everything else here, in later slices of `shell`, the
-Wrapper, and the verify page. The vendored `se.snapshot/1` and Play API document
-already carry `start`, `startReceipt`, and `rounds:submitStart`
-([How the kit gets its contracts](../client-kit/how-the-kit-gets-its-contracts.md)),
-which the validator accepts and the shell does not read: until a release builds
-W-76 to W-81, the shell signs nothing for a book round (W-51), so a signed-start
-round it is given stays `starting` until the backend voids it at its deadline.
+[The cryptography](../client-kit/the-cryptography.md)), and the shell's side of
+W-75 to W-81 ([the `shell` package](../client-kit/the-shell-package.md)): it
+reads `start` and `startReceipt`, runs W-79's checks, reads the slot, signs the
+one start, submits it, and keeps its evidence in memory, and gives the Wrapper
+the round's `signedStart` details, `startFailure`, and `setClientSeed`. **Not
+built:** the Wrapper's views of it (the round's details, the seed setting, the
+refusal labels of question 3) and the verify page's checks (V-24). A Wrapper
+built before the shell's support signs nothing for a book round (W-51): a
+signed-start round it is given stays `starting` until the backend voids it at
+its deadline.
 
 A **signed-start book round** is a book round (W-50) whose `starting` Snapshot
 carries the top-level `start` member of `se.snapshot/1`: the engine has created
@@ -79,16 +82,19 @@ wager is accepted, and the backend does not turn the flow on for it.
 
 - **W-77. The client seed.** After W-76 passes, the shell takes the round's
   `clientSeed`: the 32 bytes the player set for the next start, or else 32 fresh
-  bytes from `crypto.getRandomValues`. The player may set a seed from launch,
-  before or after `H(s)` arrives, but the shell binds it into a start only after
-  W-76. A player-set seed applies to the next signed start only: that start
-  consumes it, and the following round gets a fresh generated seed unless the
-  player sets one again (the kit's own choice). The shell never carries a seed
-  over to another round on its own; a resend of the same round's start sends the
-  same signed seed (W-80). A value the player repeats is the player's choice:
-  the engine's fresh `s` and the round id keep each round's inputs distinct.
-  Setting a seed is a player feature, not an integrity control. The Wrapper
-  shows each round's client seed in the round's details.
+  bytes from `crypto.getRandomValues` (the session's `seedRandom` option, for
+  tests). The player may set a seed from launch (`PlaySession.setClientSeed`:
+  `0x` and 64 hex digits, or `undefined` to clear it; anything else is refused
+  and changes nothing), before or after `H(s)` arrives, but the shell binds it
+  into a start only after W-76. A player-set seed applies to the next signed
+  start only: that start consumes it, and the following round gets a fresh
+  generated seed unless the player sets one again (the kit's own choice). The
+  shell never carries a seed over to another round on its own; a resend of the
+  same round's start sends the same signed seed (W-80). A value the player
+  repeats is the player's choice: the engine's fresh `s` and the round id keep
+  each round's inputs distinct. Setting a seed is a player feature, not an
+  integrity control. The Wrapper shows each round's client seed in the round's
+  details.
 
 - **W-78. The slot.** The shell takes a **finalized** Solana slot that has a
   block, and its blockhash, from its own endpoints: the configured `solana`
@@ -108,8 +114,27 @@ wager is accepted, and the backend does not turn the flow on for it.
   window is authoritative. A slot the engine refuses voids that round and
   cancels the reservation; the shell never signs a replacement start, and the
   player's next round chooses a new slot and seed. The tip check itself (W-26b)
-  does not gate the signature.
-  <!-- TODO(slice): the exact Solana JSON-RPC calls of the slot read (a finalized slot that has a block, and its blockhash), and their readers, are specified with the shell's slice, under RFC-007's rules for the browser's Solana reads (ADR-013). -->
+  does not gate the signature. **The calls** (under RFC-007's rules for the
+  browser's Solana reads, ADR-013, through the Wrapper's JSON-RPC transport):
+  one read is the tip check's round of calls, `getGenesisHash` and `getSlot` at
+  commitment `finalized` on every endpoint of the `solana` source, judged by
+  W-26b's rule (it must pass: every answering endpoint reports the pinned
+  genesis hash, at least `minRpcQuorum` give a final slot, and none lags by more
+  than the source's margin), then `getBlock` of `h_low`, the lowest final slot
+  (one every answering endpoint has finalized), with the engine's options
+  (`commitment` `finalized`, `encoding` `json`, `transactionDetails` `none`,
+  `rewards` `false`, `maxSupportedTransactionVersion` 0), on every endpoint that
+  gave a final slot. Its `blockhash` is base58 decoded to its 32 bytes. At least
+  `minRpcQuorum` must give one and all the same one; a skipped slot, a null
+  block, fewer answers, or two different hashes is no kit sample. The sample is
+  usable only within five slots of `h_top`, the head that read saw. The shell
+  starts a read when a start is sent while the session's game is a `playback`
+  one; before it signs, it reads the head again (the tip check's round of calls)
+  and uses that sample only within five slots of the new `h_top`, otherwise it
+  reads afresh, and a sample is used once. With no usable kit sample,
+  `start.fallback` is used when its `slot` is a `uint64` and its `blockhash` 32
+  bytes of hex; with neither, the round shows "could not verify the chain"
+  (`startFailure: no-slot`).
 
 - **W-79. The signed start.** The shell signs one `PlayerStart` with the
   session's action key under W-75's domain:
@@ -133,7 +158,14 @@ wager is accepted, and the backend does not turn the flow on for it.
     a mode cost of `2` require `"200"`). Missing evidence, a mismatch, a product
     that is not a whole number of base units, or a value outside `uint128` means
     no signature. The signed amount is the checked one, never the base bet or an
-    unchecked quote.
+    unchecked quote. **The cost's source** (decided 2026-12-02, PROVISIONAL
+    until the human confirms it): no vendored contract carries a mode's cost
+    (`BookConfig` has the package and the mode name only). The session takes an
+    optional lookup `modeCost(packageHash, mode)`; without one the cost is 1,
+    the base mode's cost in base bets, which holds only because the Wrapper's
+    first version plays the game's one mode, its base mode (W-50). A lookup that
+    answers no cost signs nothing.
+    <!-- TODO(RFC-008, backend): a source for a priced (Stake) mode's cost, such as the mode cost on BookConfig or BookStart (a contract change to ask the backend for first), is needed before the Wrapper supports any mode beyond W-50's base mode. -->
   - `secretHash` is the verified `start.secretHash`; `clientSeed` is W-77's 32
     bytes; `cluster` is the genesis hash of the cluster the configuration's
     `solana` source pins (the kit pins the hash in code, ADR-013), and a
@@ -143,14 +175,24 @@ wager is accepted, and the backend does not turn the flow on for it.
     Snapshot checks; W-76; the round, session, currency, and stake checks above;
     the seed (W-77); the slot (W-78); then the signature, only while the current
     time is before the signed deadline (W-76). Any failed step means no
-    signature.
+    signature, and the round shows as failed verification, as W-52's changed
+    round does (`RoundState.failure` `signed-start`, with `startFailure` one of
+    `no-draw-domain`, `no-cluster`, `issuance`, `round`, `session`, `currency`,
+    `stake`, `deadline`), or as "could not verify the chain" for `no-slot`
+    (W-78); it ends by the backend's rule.
   - **Exactly one start per round.** The shell keeps the signed request and the
     verified issuance with the round, so a resend never replaces its seed, slot,
     or signature. If the shell cannot recover the signed request for the round,
     or cannot establish that it never signed one, it signs none after a reload.
-    The action key and the play token are never persisted (W-11), whatever store
-    holds the signed request.
-    <!-- TODO(RFC-008 Q2, human): reload storage. Which kit-origin store, if any, keeps the signed request, the verified issuance, and the receipt across a reload, and when they are cleared. Until it is decided, all three are memory-only (W-11, W-12): a reload loses them, and the shell signs no start for a round it held before the reload. -->
+    The action key and the play token are never persisted (W-11). **Reload
+    storage** (RFC-008 question 2, decided by the TPO on 2026-12-02: memory only
+    for now; a durable store is a later decision): the signed request, the
+    verified issuance, and the receipt live in memory with the round, and so
+    does the player's next seed. A reload loses them, and the new session, which
+    holds no record of the round, signs no start for a round it held before the
+    reload (W-11, W-12). Nothing of it is written to `localStorage`,
+    `sessionStorage`, IndexedDB, or a cookie. The key custody refuses a second
+    `PlayerStart` for a round in the session (`round-exists`).
   - `KeyDelegation` stays optional (W-62 to W-73): without it the signature
     proves session-key authorization, not a wallet's.
 
@@ -167,11 +209,12 @@ wager is accepted, and the backend does not turn the flow on for it.
   strings. After a lost response or `UNAVAILABLE`, the start may already have
   been taken: the identical signed request is resent, never a new one
   (`play-client` repeats it with the same bytes, retry class `idempotent`, and
-  the shell resends the same bytes when those repeats run out). A resend of
-  `rounds:start` uses the same idempotency key and body (W-22). A different
-  signed start for the round is answered `SECOND_START` and changes nothing; the
-  shell never sends one. When a Snapshot or a problem carries `startReceipt`
-  (`startHash`, `signature`), the shell verifies its
+  the shell resends the same bytes once when those repeats run out, after no
+  response or a 503 not marked `retryable: false`; when that fails too, it reads
+  the round). A resend of `rounds:start` uses the same idempotency key and body
+  (W-22). A different signed start for the round is answered `SECOND_START` and
+  changes nothing; the shell never sends one. When a Snapshot or a problem
+  carries `startReceipt` (`startHash`, `signature`), the shell verifies its
   `StartReceived(bytes32 round,bytes32 startHash)` signature against
   `runtimeSigner` under W-75's domain, with `round` the round's and `startHash`
   the EIP-712 digest of the start it submitted (never the receipt bytes of an
@@ -190,11 +233,25 @@ wager is accepted, and the backend does not turn the flow on for it.
   round. The reveal deadline is measured from the signed deadline with the
   interval the backend publishes; with no published interval, the shell reports
   no missed deadline. On-chain confirmation has no deadline and gates nothing:
-  not the result, the payout, the playback, or the next bet.
+  not the result, the payout, the playback, or the next bet. The shell gives the
+  Wrapper the refusal as data (`signedStart.refusal`: the problem's `code` and
+  its `detail` when present) and the start's answer as the problem, and reads
+  the round (`getSnapshot`) after any failed call; it never retries a refused
+  start. The Wrapper's label for a round that signed no start
+  (`fail.signed-start`, "The round's signed start could not be checked.") is
+  PROVISIONAL until question 3 is decided. Two known limits for the Wrapper's
+  slice, to be refined with question 3: an exception on the signing path after
+  the checks passed (the signer lock lost, the session ended, a broken random
+  source) only sets the session's last error, and the round stays unsigned (it
+  fails closed) with no `signed-start` failure shown; and a missed deadline is
+  shown as failed verification, although a late shell does not make the round a
+  bad one.
   <!-- TODO(RFC-008 Q3, human): refusal labels. Which of the backend's refusal codes for a signed start (`SIGNED_START_FAILED` and its details, `SECOND_START`, `START_TIMEOUT`) get their own player-facing label (W-48), and their words; until then each is shown through W-42's generic row. -->
   <!-- TODO(RFC-008 Q4, human): latency. Measure the full path from bet to result with both sides built, the kit's Solana reads included, before the backend enables the flow for an operator. -->
 
 ## Tests
 
 Row T-57 of the [test plan](../wrapper.md#test-plan) covers W-75's configuration
-field. The rows for W-76 to W-81 are written with their slices.
+field, T-58 `signing`'s cryptography, and T-59 the shell's side of W-75 to W-81.
+The Wrapper's views and the verify page's checks get their rows with their
+slices.

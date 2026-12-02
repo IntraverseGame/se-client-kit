@@ -2,7 +2,9 @@
 // check over the configuration's endpoints for the round's entropy source,
 // through the Wrapper's JSON-RPC transport, decided with the bind rule. `N` is
 // the Snapshot's `proofs.randomnessProof.blockNumber`; the bind's mode is the
-// session's provisional input (no vendored contract carries it yet).
+// session's provisional input (no vendored contract carries it yet). Beside
+// it, the signed start's session parts, whose slot read uses the same
+// transport, endpoints, and quorum (W-78).
 
 import type { Clock } from "@intraverse/se-client-play-client";
 import type { ValidSnapshot } from "@intraverse/se-client-snapshot";
@@ -15,6 +17,11 @@ import {
 } from "./chain-decision.ts";
 import { ShellError } from "./errors.ts";
 import type { RpcTransport } from "./rpc-transport.ts";
+import type { SessionParts } from "./session-options.ts";
+import {
+  createSignedStartParts,
+  type SignedStartParts,
+} from "./start-parts.ts";
 import { runTipCheck } from "./tip-check.ts";
 
 export type SessionTipOptions = {
@@ -45,3 +52,25 @@ export const sessionTipCheck =
       blockNumber: BigInt(proof.blockNumber),
     });
   };
+
+/**
+ * The session's signed-start parts (W-77 to W-79), made once at open: the slot
+ * read over the same endpoints and quorum as the tip check, the seed store, and
+ * the mode's cost lookup. Memory only.
+ */
+export const sessionSignedStart = (
+  options: SessionTipOptions & Pick<SessionParts, "seedRandom" | "modeCost">,
+  sessionId: string,
+): SignedStartParts =>
+  createSignedStartParts(
+    {
+      config: options.config,
+      rpc: options.rpc,
+      clock: options.clock,
+      ...(options.seedRandom === undefined
+        ? {}
+        : { seedRandom: options.seedRandom }),
+      ...(options.modeCost === undefined ? {} : { modeCost: options.modeCost }),
+    },
+    sessionId,
+  );

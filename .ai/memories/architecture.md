@@ -492,6 +492,16 @@ structure below.
   once a later copy is built). It sends only the presentations the game
   declared; another makes the game incompatible. A `hello` needs all seven
   statuses, not `steps`.
+- **A signed-start book round signs one `PlayerStart`** (W-75 to W-81,
+  RFC-008): `book-start.ts`, run by the book round on the first read-in
+  Snapshot with `start`; its checks in `start-checks.ts` in W-79's order, the
+  slot read in `start-slot.ts` (the tip check's calls, then `getBlock` of
+  `h_low`), the seed and stake in `start-inputs.ts`, the session's parts in
+  `start-parts.ts`. The key custody's `signStart` refuses a second start for a
+  round. Everything is memory only (RFC-008 question 2, decided 2026-12-02); a
+  reload signs nothing for an earlier round. With no `modeCost` lookup the
+  cost is 1, which holds only under W-50's one base mode: a priced mode needs
+  the backend's cost first.
 
 ## Things not to "fix"
 

@@ -8,8 +8,6 @@ import type {
   AutoplayRequest,
   AutoplayState,
 } from "./autoplay-types.ts";
-import type { CancelState } from "./cancel-state.ts";
-import type { FailReason } from "./chain-decision.ts";
 import type {
   ControllerBridgeOptions,
   ControllerMountRefusal,
@@ -18,28 +16,14 @@ import type { RejectReason } from "./controller-protocol.ts";
 import type {
   DelegationBegin,
   DelegationEvent,
-  DelegationFailure,
   DelegationOffer,
   DelegationState,
   DelegationWindow,
 } from "./delegation-types.ts";
 import type { ShellErrorCode } from "./errors.ts";
 import type { Bet } from "./round-start.ts";
-import type { TipFailure, VerificationFailure } from "./round-verification.ts";
+import type { RoundState } from "./session-round.ts";
 import type { FreeBetGrant, SnapshotRead } from "./snapshot-read.ts";
-
-/**
- * Which check refused a round (a machine code; the Wrapper gives each a player
- * label, W-48, RFC-005): one of W-26's five check reasons (`missing`,
- * `pinned-mismatch`, `cross-field`, `recover-mismatch`, `ready-mismatch`),
- * `reissued` (a re-issue, W-26), `tip-check` (W-26a, W-26b; `tipFailure` says
- * why), `delegation` (W-72; `delegationFailure` says why), or `changed` (a book
- * round whose record changed, W-52).
- */
-export type RoundFailure = VerificationFailure | "changed";
-
-/** Why the tip check failed (W-26a, W-26b), or `bind` for the bind rule alone. */
-export type RoundTipFailure = TipFailure;
 
 /** Why no session opened, or the session that did. */
 export type SessionOpening =
@@ -83,78 +67,6 @@ export type SessionRead =
  */
 export type ChangeSource = "pick" | "autoplay";
 
-/** What the UI may know of the current round (read-only). */
-export type RoundState = {
-  readonly roundId: string;
-  /**
-   * The bet the shell sent in the round's start, as its `AmountRequest` (base
-   * units as a decimal string, and the unit): what the round staked, so the
-   * Wrapper words a result from its payout against it (W-31). Not a secret.
-   */
-  readonly bet: { readonly value: string; readonly unit: string };
-  /**
-   * The `grantId` the round's start carried, which makes it a free bet: its
-   * `bet` is then the grant's stake, and its `payout` the credit alone, the
-   * winnings, which the Wrapper words a result from (W-31). Absent on a round
-   * paid from the balance. Not a secret.
-   */
-  readonly grantId?: string;
-  /**
-   * `checking` until W-26 has decided; `ready` once every check passed (the
-   * game may be shown as ready); `failed` with what the player is shown. A book
-   * round, which W-26 does not apply to, is `ready` from its start unless it
-   * changed (W-52: `failed`, "this round failed verification").
-   */
-  readonly verdict: "checking" | "ready" | "failed";
-  /**
-   * When `failed`: "this round failed verification" or "could not verify the
-   * chain".
-   */
-  readonly shown?: FailReason;
-  /**
-   * When `failed`: which check refused the round (`RoundFailure`). A machine
-   * code, never shown as it is: the Wrapper shows its player label.
-   */
-  readonly failure?: RoundFailure;
-  /** When `failure` is `tip-check`: why the tip check failed (W-26b). */
-  readonly tipFailure?: RoundTipFailure;
-  /** When `failure` is `delegation`: why the delegation check failed (W-72). */
-  readonly delegationFailure?: DelegationFailure;
-  /** The round is out of sync (W-19, W-44). */
-  readonly outOfSync: boolean;
-  /** The cash-out control may be offered (W-24). */
-  readonly cashOutOffered: boolean;
-  /**
-   * The required cancel's progress (W-25, W-33, W-35): `none` until it is
-   * reached. While it is `in-flight`, `settling`, or `check-later` the round is
-   * not over, whatever a Snapshot from elsewhere shows, and the Wrapper keeps
-   * reading it (`settling`: the poll; `check-later`: "check again" and the
-   * background read); `ended` is over, with no result claim ("round ended");
-   * `not-taken` leaves the round open until its expiry rule closes it.
-   */
-  readonly cancel: CancelState;
-  /**
-   * Set while the pending move or cash-out had its one W-16 resend and that
-   * resend was lost too, with the round still `active` and the action neither
-   * applied nor refused: "your move (or cash-out) hasn't been confirmed".
-   * Nothing more is sent or signed for it; only a read settles it (the
-   * session's `checkAgain` is one), or the round ends by its expiry rule.
-   * Absent otherwise.
-   */
-  readonly unconfirmed?: "move" | "cash-out";
-  /**
-   * The round signer's pending move or cash-out (never a cancel) while the
-   * signer's phase is `open` or `adopted`: set from the signature, recorded
-   * before its send (W-16), until a Snapshot shows the action applied; kept
-   * beside `unconfirmed` after the lost resend. Absent otherwise: once a 400 or
-   * 409 held signing (W-19), once the round is out of sync, re-issued, failed,
-   * or over, and once the session has ended. The Wrapper's "Waiting for your
-   * move to be confirmed." reads it (W-16). It carries no signature, key, or
-   * bytes.
-   */
-  readonly pending?: "move" | "cash-out";
-};
-
 /**
  * The game frame's mount: the frame, its messages, and the incompatible-game
  * notice. The game origin, the allow-list, the Wrapper's own origin, the
@@ -194,6 +106,13 @@ export type PlaySession = {
    * round's own latest Snapshot, never one from elsewhere (W-25).
    */
   readonly read: () => Promise<SessionRead>;
+  /**
+   * Sets the player's client seed for the next signed start (W-77): `0x` and 64
+   * hex digits, or `undefined` to clear it. That start consumes it; a round
+   * after it gets a fresh generated seed. `false`, with nothing changed, for
+   * any other value. Kept in memory only.
+   */
+  readonly setClientSeed: (seed: string | undefined) => boolean;
   /**
    * "Check again" (W-35): from `check-later`, one read under the cancel's
    * settling rules, which may settle it; otherwise the same as `read` (as for a
