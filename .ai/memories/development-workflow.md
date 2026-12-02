@@ -323,9 +323,10 @@ Several agents and people work in one clone at once. Rules:
   table in its summary. Its script has no `files` on purpose (always runs).
 - **Size budget** (`tools/size-budget.ts`, pure, unit-tested): two Wrapper
   measurements, `wrapper output` (every file of `apps/wrapper/dist/`,
-  uncompressed, limit 286720) and `wrapper page, gzip` (`index.html`, `.js`,
+  uncompressed, limit 303104) and `wrapper page, gzip` (`index.html`, `.js`,
   `.css`, each gzip at zlib's default level, summed, limit 92160), decided by
-  the human on 2026-10-18 and raised on 2026-11-13 for RFC-005
+  the human on 2026-10-18, raised on 2026-11-13 for RFC-005, and the output
+  raised to 296 KiB by the TPO on 2026-12-02 (RFC-008)
   (`WRAPPER_BUDGET`), plus two of the verify page's
   under `verify/` (`verify output`, `verify page, gzip`; `VERIFY_BUDGET`,
   limits 204800 and 64512, the output raised to 200 KiB by the TPO on 2026-12-02 with the signed start (RFC-008: the page embeds the vendored Snapshot schema), after 196608 raised to 192 KiB by the TPO on 2026-12-01 with the steps payout (#290), after checks 8, 10 and the book payout used the headroom (gzip 60 to 63 KiB, rounded to a whole KiB); before: 188416 and 61440 raised 2026-11-20 for the Solana read about 25% over 150909 and 48928, first set 2026-10-20 at 150000 and 49152; V-16, D-3), counted apart from the

@@ -342,5 +342,8 @@ unchanged.
 2. ~~**Reload storage.**~~ Decided 2026-12-02 ([Decisions](#decisions)): memory
    only for now; a durable store is a later decision.
 3. **Refusal labels.** Which of the backend's refusal codes need their own
-   player-facing labels?
+   player-facing labels? Drafted for review in W-81 (PROVISIONAL): one line for
+   a failed check, one for a missed deadline, W-26a's words for no slot, and a
+   line each for `SIGNED_START_FAILED`, `START_TIMEOUT`, and `SECOND_START` with
+   the code and detail shown as data.
 4. **Latency.** Measure the full path from bet to result with both sides built.

@@ -17,11 +17,11 @@ and W-80 (`verifyStartIssued`, `playerStartHash`, `signPlayerStart`, and
 W-75 to W-81 ([the `shell` package](../client-kit/the-shell-package.md)): it
 reads `start` and `startReceipt`, runs W-79's checks, reads the slot, signs the
 one start, submits it, and keeps its evidence in memory, and gives the Wrapper
-the round's `signedStart` details, `startFailure`, and `setClientSeed`. **Not
-built:** the Wrapper's views of it (the round's details, the seed setting, the
-refusal labels of question 3) and the verify page's checks (V-24). A Wrapper
-built before the shell's support signs nothing for a book round (W-51): a
-signed-start round it is given stays `starting` until the backend voids it at
+the round's `signedStart` details, `startFailure`, and `setClientSeed`; and the
+Wrapper's views of it (the round's details and the failure lines, W-81; the
+menu's "My seed", W-77). **Not built:** the verify page's checks (V-24). A
+Wrapper built before the shell's support signs nothing for a book round (W-51):
+a signed-start round it is given stays `starting` until the backend voids it at
 its deadline.
 
 A **signed-start book round** is a book round (W-50) whose `starting` Snapshot
@@ -94,7 +94,24 @@ wager is accepted, and the backend does not turn the flow on for it.
   repeats is the player's choice: the engine's fresh `s` and the round id keep
   each round's inputs distinct. Setting a seed is a player feature, not an
   integrity control. The Wrapper shows each round's client seed in the round's
-  details.
+  details (W-81's details). **"My seed"**: in a book game, the bar's menu holds,
+  after the wallet delegation's item, a labelled text field "My seed" with the
+  line "Applies to your next book round only.", a status line, and two controls,
+  "Set seed" (the field's form's submit, so Enter sets it too) and "Clear seed".
+  The field takes 64 hex digits, `0x` optional, any case, and surrounding
+  spaces; the Wrapper sends `0x` and the digits in lowercase to `setClientSeed`
+  and never checks the shape itself. A refused value is marked invalid on the
+  field (`aria-invalid`), the status line reads "Enter 64 hex digits, with or
+  without 0x.", and the seed set before stays. Otherwise the field shows the
+  seed the next start will bind, and the status line reads "Seed set." or "No
+  seed set: one is generated." The shell gives no getter for the seed: the
+  Wrapper keeps the value it set and drops it once the shell's round, one it had
+  not dropped a seed for, shows a signed start (`startHash`) bound with the
+  player's seed (that start consumed it), and the field then reads empty. A
+  start not signed (no slot, the deadline, an exception) leaves the seed held,
+  and shown. The value is never logged. The popover stays a popover, not a
+  dialog (W-57), and the field and its controls are native form controls in the
+  menu's tab order. A config game has no such item.
 
 - **W-78. The slot.** The shell takes a **finalized** Solana slot that has a
   block, and its blockhash, from its own endpoints: the configured `solana`
@@ -237,21 +254,58 @@ wager is accepted, and the backend does not turn the flow on for it.
   Wrapper the refusal as data (`signedStart.refusal`: the problem's `code` and
   its `detail` when present) and the start's answer as the problem, and reads
   the round (`getSnapshot`) after any failed call; it never retries a refused
-  start. The Wrapper's label for a round that signed no start
-  (`fail.signed-start`, "The round's signed start could not be checked.") is
-  PROVISIONAL until question 3 is decided. Two known limits for the Wrapper's
-  slice, to be refined with question 3: an exception on the signing path after
-  the checks passed (the signer lock lost, the session ended, a broken random
-  source) only sets the session's last error, and the round stays unsigned (it
-  fails closed) with no `signed-start` failure shown; and a missed deadline is
-  shown as failed verification, although a late shell does not make the round a
-  bad one.
-  <!-- TODO(RFC-008 Q3, human): refusal labels. Which of the backend's refusal codes for a signed start (`SIGNED_START_FAILED` and its details, `SECOND_START`, `START_TIMEOUT`) get their own player-facing label (W-48), and their words; until then each is shown through W-42's generic row. -->
+  start.
+  - **The round's details.** The round receipt's popover (W-59) shows, for a
+    round whose `signedStart` has a client seed, a "Signed start" section: the
+    client seed in full ("yours" or "generated"), the slot ("from your device"
+    for `slotSource` 1, "the engine's fallback" for 2, and W-26a's "Chain check
+    not independent (development)" when the kit's read ran with a quorum of 1),
+    once the start is signed whether the engine's receipt was checked ("checked"
+    or "not received"), and the backend's refusal, if any. The seed and the slot
+    are public; the blockhash, the `startHash`, the signatures, the action key,
+    and the play token are not shown. A round with no signed start shows its
+    details exactly as before. The section stays with the ended round
+    (`EndedRound.verdict`).
+  - **The failure lines** (RFC-008 question 3; drafted 2026-12-02, PROVISIONAL
+    until the human signs the words off). A round that signed no start reads
+    "This round failed verification" (or "Could not verify the chain"), and what
+    refused it:
+
+    | `startFailure`                                                                      | Line                                              |
+    | ----------------------------------------------------------------------------------- | ------------------------------------------------- |
+    | `issuance`, `round`, `session`, `currency`, `stake`, `no-draw-domain`, `no-cluster` | "This round's signed start could not be checked." |
+    | `deadline`                                                                          | "The start did not arrive in time."               |
+    | `no-slot`                                                                           | "Could not verify the chain" (W-26a's words)      |
+
+    The backend's answer to a start (`signedStart.refusal`) is a line in the
+    round's details with the code, and the detail when present, after it as data
+    (in monospace), never translated into a claim about fairness:
+
+    | Refusal                                                      | Line                                           |
+    | ------------------------------------------------------------ | ---------------------------------------------- |
+    | `SIGNED_START_FAILED` (its detail the engine's refusal code) | "The engine refused this start:"               |
+    | `START_TIMEOUT`, as the code or as the detail                | "The engine's deadline for this start passed:" |
+    | `SECOND_START`                                               | "This round already had another start:"        |
+    | any other code                                               | "The engine answered this start:"              |
+
+    The alert line's row for the problem itself stays W-42's. Four known limits:
+    an exception on the signing path after the checks passed (the signer lock
+    lost, the session ended, a broken random source) only sets the session's
+    last error, and the round stays unsigned (it fails closed) with no
+    `signed-start` failure shown; a missed deadline is shown as failed
+    verification, although a late shell does not make the round a bad one;
+    `START_TIMEOUT` arrives as the detail of `PREPARATION_TIMEOUT`, which is
+    retryable, and the shell keeps only a problem that is not retryable as the
+    refusal, so a late start's void shows no refusal line today, only the alert
+    line's W-42 row (a candidate for the shell and for question 3's sign-off);
+    and the receipt's "not received" covers both a receipt still to come and one
+    that arrived but did not verify (provisional wording, question 3).
+    <!-- TODO(RFC-008 Q3, human): sign off the drafted words of the two tables above, or replace them. -->
   <!-- TODO(RFC-008 Q4, human): latency. Measure the full path from bet to result with both sides built, the kit's Solana reads included, before the backend enables the flow for an operator. -->
 
 ## Tests
 
 Row T-57 of the [test plan](../wrapper.md#test-plan) covers W-75's configuration
-field, T-58 `signing`'s cryptography, and T-59 the shell's side of W-75 to W-81.
-The Wrapper's views and the verify page's checks get their rows with their
-slices.
+field, T-58 `signing`'s cryptography, T-59 the shell's side of W-75 to W-81, and
+T-60 the Wrapper's views. The verify page's checks get their rows with their
+slice.

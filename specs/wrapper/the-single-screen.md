@@ -60,7 +60,9 @@ Q8).
        lobby and the deposit, each exactly when W-49f offers it, then the wallet
        delegation's item, "Link a wallet" (or "Signing window open", or the line
        "Wallet linked for this session"), exactly when W-64 offers it
-       ([The wallet delegation](./the-wallet-delegation.md)); choosing "Link a
+       ([The wallet delegation](./the-wallet-delegation.md)), then, in a book
+       game, "My seed", the player's client seed for the next signed start
+       ([The signed start](./the-signed-start.md), W-77); choosing "Link a
        wallet" closes the menu and opens W-65's consent dialog, a modal dialog,
        unlike the bar's popovers. In the session-ended state (including
        `session-lapsed`, the same cover with W-40a's notice) the lobby is the
@@ -532,6 +534,13 @@ second action is signed at the sequence.
   - **The round id, its copy control, and the verify link** show in the popover
     only once the round has ended (W-39); during a round the popover lists the
     checks only. The popover's content is built while it is open only.
+  - **A signed-start book round** (W-77, W-81) adds to the popover, after the
+    rows of the table and before the round id, a "Signed start" section: its
+    client seed, slot and slot source, and receipt, and the backend's refusal of
+    the start, if any. A round whose start was not signed fails as W-79 says
+    (`RoundState.failure` `signed-start`), and its "what refused it" line is
+    W-81's for its `startFailure`. A round with no signed start shows exactly
+    the table's content.
   - **W-26a's badge stays** in the bar for the whole session, apart from the
     chip.
   - The receipt is a button with a 44 px hit area and the accessible name above;

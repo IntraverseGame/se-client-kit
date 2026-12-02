@@ -18,6 +18,7 @@ import { glyph, type GlyphName } from "./icons.ts";
 import type { Messages } from "./messages.ts";
 import { type Popover, popover } from "./popover.ts";
 import { receiptFoot, shortRoundId } from "./round-id-view.ts";
+import { startDetails } from "./start-details.ts";
 import type { ViewOptions } from "./view-options.ts";
 
 type ChipWords = {
@@ -121,7 +122,13 @@ export const failureText = (m: Messages, plan: ChipPlan): readonly string[] => {
   const failure =
     plan.failure === undefined
       ? m["fail.unknown"]
-      : m[`fail.${plan.failure}` as const];
+      : m[
+          plan.startFailure === "deadline"
+            ? "fail.deadline"
+            : plan.startFailure === "no-slot"
+              ? "pop.failedChain"
+              : (`fail.${plan.failure}` as const)
+        ];
   return plan.tipFailure === undefined
     ? [failure]
     : [failure, m[`tip.${plan.tipFailure}` as const]];
@@ -158,10 +165,11 @@ export const chipContent = (
   plan: ChipPlan,
 ): readonly Child[] => {
   const { el, m, options, announce } = context;
-  const foot =
-    plan.endedRoundId === undefined
-      ? []
-      : [receiptFoot(el, m, plan.endedRoundId, options, announce)];
+  const foot = [
+    ...startDetails(el, m, plan.signedStart),
+    plan.endedRoundId !== undefined &&
+      receiptFoot(el, m, plan.endedRoundId, options, announce),
+  ];
   const title = (key: BarMessageKey): HTMLElement =>
     el("h2", { class: "se-popover__title" }, [m[key]]);
   const para = (key: BarMessageKey): HTMLElement => el("p", {}, [m[key]]);
