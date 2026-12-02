@@ -18,11 +18,11 @@ export const STATUS_COMPARISON = "status";
 export const PAYOUT_COMPARISON = "payout";
 
 /**
- * The checks of V-12, V-19, and V-22, by their number; 8 is a book round's
- * only, and 9 a delegated config round's only, and 10 a config round's signed
- * actions.
+ * The checks of V-12, V-19, V-22, and V-24, by their number; 8 is a book
+ * round's only, and 9 a delegated config round's only, and 10 a config round's
+ * signed actions, and 11 a signed-start book round's signed start.
  */
-export type CheckId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+export type CheckId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
 
 export type CheckStatus =
   /** Every comparison matches. */
@@ -139,6 +139,7 @@ export const CHECK_TITLES: Readonly<Record<CheckId, string>> = {
   8: "The draw",
   9: "Wallet link",
   10: "Signed actions",
+  11: "Signed start",
 };
 
 export const compare = (
@@ -183,3 +184,14 @@ export const notApplicable = (id: CheckId, note: string): CheckResult => ({
   comparisons: [],
   note,
 });
+
+/** `result` with `more` compared too: a mismatch among them fails it. */
+export const adding = (
+  result: CheckResult,
+  more: readonly Comparison[],
+): CheckResult => {
+  const comparisons = [...result.comparisons, ...more];
+  return more.every(c => c.matches)
+    ? { ...result, comparisons }
+    : { ...result, status: "mismatch", comparisons, chainFailure: undefined };
+};

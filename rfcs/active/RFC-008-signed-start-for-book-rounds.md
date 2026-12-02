@@ -330,6 +330,13 @@ unchanged.
   shell then signs no start for a round it held before the reload. The action
   key and the play token are never persisted (W-11, W-12). Now in W-79; built in
   the shell.
+- **2026-12-02, the kit (PROVISIONAL, for the human to confirm)**: section 6 is
+  built in the verify page as V-24 specifies: items 2 to 4 amend V-19's checks 5
+  to 7, items 1 and 5 are a new check 11 ("Signed start"), and the kernel set
+  `kernel/public/v1/book-seed` is vendored and replayed. The session binding is
+  always reported as not verified (a book round carries no delegation), and the
+  on-chain draw record is pending until the page reads the draw registry. The
+  checks' labels are drafts for review.
 - **2026-12-02, the kit (PROVISIONAL, for the human to confirm)**: no vendored
   contract carries a mode's cost, so the shell takes an optional cost lookup and
   otherwise uses the base mode's cost, 1, which holds under W-50's one-mode

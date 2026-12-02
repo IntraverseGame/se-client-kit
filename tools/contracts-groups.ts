@@ -152,6 +152,13 @@ export const GROUPS: readonly Group[] = [
     vectors: true,
   },
   {
+    id: "kernel-vectors-book-seed",
+    kind: "file",
+    destination: "src/vectors/kernel/v1/book-seed.json",
+    sourceName: "kernel/public/v1/book-seed",
+    vectors: true,
+  },
+  {
     id: "kernel-vectors-steps-payout",
     kind: "file",
     destination: "src/vectors/kernel/v1/steps-payout.json",

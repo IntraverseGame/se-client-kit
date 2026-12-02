@@ -127,23 +127,48 @@ const readSource = (
     : readBlockHashByQuorum(deps, quorum, blockNumber, signal);
 };
 
+/** Check 6, and the value its quorum read agreed on, which check 7 uses. */
+export type BlockCheck = { result: CheckResult; agreed: Hash32 | undefined };
+
 /**
  * Check 6: block N's hash by a quorum read, beside the evidence's optional one.
  * Rejects with an `AbortError` when `signal` aborts (it is not a result).
  */
-export const checkBlock = async (
+export const checkBlock = (
   deps: ChainReadDeps,
   config: VerifyConfig,
   evidence: RoundEvidence,
   signal?: AbortSignal,
-): Promise<{ result: CheckResult; agreed: Hash32 | undefined }> => {
-  if (evidence.randomnessProof === undefined) {
-    return {
-      agreed: undefined,
-      result: notChecked(6, "The round carries no entropy block yet."),
-    };
-  }
-  const { source, blockNumber } = evidence.randomnessProof;
+): Promise<BlockCheck> => {
+  const proof = evidence.randomnessProof;
+  return proof === undefined
+    ? Promise.resolve({
+        agreed: undefined,
+        result: notChecked(6, "The round carries no entropy block yet."),
+      })
+    : checkBlockAt(
+        deps,
+        config,
+        proof.source,
+        proof.blockNumber,
+        ["randomnessProof.blockValue", proof.blockValue],
+        signal,
+      );
+};
+
+/**
+ * Check 6 of block `blockNumber` of `source`, its value compared with the
+ * evidence's (`name` and `value`, which may be absent): a signed-start book
+ * round reads its signed slot so (V-24).
+ */
+export const checkBlockAt = async (
+  deps: ChainReadDeps,
+  config: VerifyConfig,
+  source: string,
+  blockNumber: bigint,
+  [name, value]: readonly [string, string | undefined],
+  signal?: AbortSignal,
+): Promise<BlockCheck> => {
   const pinned = Object.hasOwn(config.sources, source)
     ? config.sources[source]
     : undefined;
@@ -164,11 +189,7 @@ export const checkBlock = async (
       },
     };
   }
-  const block = resolveBlockValue(
-    read.blockHash,
-    evidence.randomnessProof.blockValue,
-  );
-  const absent = block.evidence === "absent";
+  const absent = resolveBlockValue(read.blockHash, value).evidence === "absent";
   // A Solana block's value is its `blockhash`, read from base58 (RFC-007).
   const what = pinned?.kind === "solana" ? "block value" : "block hash";
   return {
@@ -177,13 +198,7 @@ export const checkBlock = async (
       6,
       absent
         ? [compare(`${what} (chain)`, read.blockHash, read.blockHash)]
-        : [
-            compare(
-              "randomnessProof.blockValue",
-              read.blockHash,
-              evidence.randomnessProof.blockValue,
-            ),
-          ],
+        : [compare(name, read.blockHash, value)],
       {
         details: answersOf(read, blockNumber),
         degraded: read.degraded,

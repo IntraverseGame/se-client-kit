@@ -44,7 +44,7 @@ export const presence = (name: string, value: string | undefined): Comparison =>
   compare(name, "present", value === undefined ? undefined : "present");
 
 export const missing = (
-  id: 5 | 7 | 8,
+  id: 5 | 7 | 8 | 11,
   comparisons: readonly Comparison[],
 ): CheckResult | undefined =>
   comparisons.every(c => c.matches)

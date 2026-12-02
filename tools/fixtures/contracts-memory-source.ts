@@ -115,6 +115,12 @@ export const SOURCES: Readonly<Record<string, GroupSource>> = {
     ref: "main",
     path: "k/book-table-commitment.json",
   },
+  "kernel-vectors-book-seed": {
+    name: "backend",
+    repo: "r",
+    ref: "main",
+    path: "k/book-seed.json",
+  },
   "kernel-vectors-steps-payout": {
     name: "backend",
     repo: "r",
@@ -253,6 +259,7 @@ export const memorySource = (): MemorySource => {
     ["k/weighted-draw.json", '{"k":14}\n'],
     ["k/book-draw.json", '{"k":15}\n'],
     ["k/book-table-commitment.json", '{"k":16}\n'],
+    ["k/book-seed.json", '{"k":30}\n'],
     ["k/steps-payout.json", '{"k":22}\n'],
     ["b/steps-cancel.json", '{"b":23}\n'],
     ["b/steps-cash-out.json", '{"b":24}\n'],

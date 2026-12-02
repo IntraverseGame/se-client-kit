@@ -182,26 +182,27 @@ import vector175 from "./snapshot/typed-data/pick-multi-path.json" with { type: 
 import vector176 from "./snapshot/signed-action/cashorcrash-cash-out.json" with { type: "json" };
 import vector177 from "./snapshot/signed-action/coinflip-cancel.json" with { type: "json" };
 import vector178 from "./kernel/v1/book-draw.json" with { type: "json" };
-import vector179 from "./kernel/v1/book-table-commitment.json" with { type: "json" };
-import vector180 from "./kernel/v1/coin-flip-payout.json" with { type: "json" };
-import vector181 from "./kernel/v1/derive.json" with { type: "json" };
-import vector182 from "./kernel/v1/round-secret-hash.json" with { type: "json" };
-import vector183 from "./kernel/v1/seed.json" with { type: "json" };
-import vector184 from "./kernel/v1/shuffle-draw.json" with { type: "json" };
-import vector185 from "./kernel/v1/steps-derive.json" with { type: "json" };
-import vector186 from "./kernel/v1/steps-payout.json" with { type: "json" };
-import vector187 from "./kernel/v1/weighted-draw.json" with { type: "json" };
-import vector188 from "./entropy/v1/solana/produced-slot.json" with { type: "json" };
-import vector189 from "./entropy/v1/solana/skipped-slot-ledger-gap.json" with { type: "json" };
-import vector190 from "./entropy/v1/solana/skipped-slot.json" with { type: "json" };
-import vector191 from "./entropy/v1/solana/skipped-slots-long-term-storage.json" with { type: "json" };
-import vector192 from "./verify/v1/steps-cancel.json" with { type: "json" };
-import vector193 from "./verify/v1/steps-cash-out.json" with { type: "json" };
-import vector194 from "./verify/v1/steps-expired.json" with { type: "json" };
-import vector195 from "./verify/v1/steps-full-depth-win.json" with { type: "json" };
-import vector196 from "./verify/v1/steps-loss.json" with { type: "json" };
-import vector197 from "./player-start/v1/start-receipts.json" with { type: "json" };
-import vector198 from "./player-start/v1/vectors.json" with { type: "json" };
+import vector179 from "./kernel/v1/book-seed.json" with { type: "json" };
+import vector180 from "./kernel/v1/book-table-commitment.json" with { type: "json" };
+import vector181 from "./kernel/v1/coin-flip-payout.json" with { type: "json" };
+import vector182 from "./kernel/v1/derive.json" with { type: "json" };
+import vector183 from "./kernel/v1/round-secret-hash.json" with { type: "json" };
+import vector184 from "./kernel/v1/seed.json" with { type: "json" };
+import vector185 from "./kernel/v1/shuffle-draw.json" with { type: "json" };
+import vector186 from "./kernel/v1/steps-derive.json" with { type: "json" };
+import vector187 from "./kernel/v1/steps-payout.json" with { type: "json" };
+import vector188 from "./kernel/v1/weighted-draw.json" with { type: "json" };
+import vector189 from "./entropy/v1/solana/produced-slot.json" with { type: "json" };
+import vector190 from "./entropy/v1/solana/skipped-slot-ledger-gap.json" with { type: "json" };
+import vector191 from "./entropy/v1/solana/skipped-slot.json" with { type: "json" };
+import vector192 from "./entropy/v1/solana/skipped-slots-long-term-storage.json" with { type: "json" };
+import vector193 from "./verify/v1/steps-cancel.json" with { type: "json" };
+import vector194 from "./verify/v1/steps-cash-out.json" with { type: "json" };
+import vector195 from "./verify/v1/steps-expired.json" with { type: "json" };
+import vector196 from "./verify/v1/steps-full-depth-win.json" with { type: "json" };
+import vector197 from "./verify/v1/steps-loss.json" with { type: "json" };
+import vector198 from "./player-start/v1/start-receipts.json" with { type: "json" };
+import vector199 from "./player-start/v1/vectors.json" with { type: "json" };
 import signing from "./signing.json" with { type: "json" };
 import keyDelegationV1 from "./key-delegation/v1/vectors.json" with { type: "json" };
 
@@ -446,41 +447,42 @@ export const snapshotVectors: SnapshotVectors = {
 export const kernelVectors: KernelVectors = {
   v1: {
     "book-draw": vector178,
-    "book-table-commitment": vector179,
-    "coin-flip-payout": vector180,
-    "derive": vector181,
-    "round-secret-hash": vector182,
-    "seed": vector183,
-    "shuffle-draw": vector184,
-    "steps-derive": vector185,
-    "steps-payout": vector186,
-    "weighted-draw": vector187,
+    "book-seed": vector179,
+    "book-table-commitment": vector180,
+    "coin-flip-payout": vector181,
+    "derive": vector182,
+    "round-secret-hash": vector183,
+    "seed": vector184,
+    "shuffle-draw": vector185,
+    "steps-derive": vector186,
+    "steps-payout": vector187,
+    "weighted-draw": vector188,
   },
 };
 
 export const entropyVectors: EntropyVectors = {
   solana: {
-    "produced-slot": vector188,
-    "skipped-slot-ledger-gap": vector189,
-    "skipped-slot": vector190,
-    "skipped-slots-long-term-storage": vector191,
+    "produced-slot": vector189,
+    "skipped-slot-ledger-gap": vector190,
+    "skipped-slot": vector191,
+    "skipped-slots-long-term-storage": vector192,
   },
 };
 
 export const verifyBodies: VerifyBodies = {
   v1: {
-    "steps-cancel": vector192,
-    "steps-cash-out": vector193,
-    "steps-expired": vector194,
-    "steps-full-depth-win": vector195,
-    "steps-loss": vector196,
+    "steps-cancel": vector193,
+    "steps-cash-out": vector194,
+    "steps-expired": vector195,
+    "steps-full-depth-win": vector196,
+    "steps-loss": vector197,
   },
 };
 
 export const playerStartVectors: PlayerStartVectors = {
   v1: {
-    "start-receipts": vector197,
-    "vectors": vector198,
+    "start-receipts": vector198,
+    "vectors": vector199,
   },
 };
 

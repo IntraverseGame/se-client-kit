@@ -3,7 +3,8 @@
 // document's pins and `earlierPins` are read, and which pair a round's answer
 // selects for check 3. The answer only selects among the pairs the document
 // holds; it never adds one. A pair may also pin the draw registry's domain
-// (W-75), part of what makes two pairs the same; no check reads it yet.
+// (W-75), part of what makes two pairs the same; check 11 reads the current
+// one (V-24).
 
 import type { Detail } from "./check-result.ts";
 import {
