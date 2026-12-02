@@ -58,6 +58,10 @@ const ADDRESS_BYTES = 20;
 
 /** `hashStruct(PlayerStart)`; a `slotSource` other than 1 or 2 is refused. */
 export const hashPlayerStart = (start: PlayerStart): Bytes32 => {
+  // A message that is no object is malformed input, not a `TypeError`.
+  if (typeof start !== "object" || start === null) {
+    throw new SigningError("invalid-input");
+  }
   // `uint8` would take 0 to 255; the contract allows only these two.
   if (start.slotSource !== 1 && start.slotSource !== 2) {
     throw new SigningError("invalid-input");

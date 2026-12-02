@@ -15,6 +15,7 @@ import {
   type PlayerStart,
   playerStartHash,
   recoverPlayerStart,
+  signPlayerStart,
 } from "./signed-start.ts";
 
 const UINT64_MAX = (1n << 64n) - 1n;
@@ -95,6 +96,22 @@ describe("the PlayerStart fields", () => {
       codeOf(() => playerStartHash(vector.domain, rest as PlayerStart)),
     ).toBe("invalid-input");
   });
+
+  it.each([null, undefined, "a string", 7])(
+    "refuses a message that is %s, in each of the three functions",
+    message => {
+      const bad = message as unknown as PlayerStart;
+      expect(codeOf(() => playerStartHash(vector.domain, bad))).toBe(
+        "invalid-input",
+      );
+      expect(
+        codeOf(() => signPlayerStart(vector.domain, bad, () => "0x")),
+      ).toBe("invalid-input");
+      expect(codeOf(() => recoverPlayerStart(vector.domain, bad, "0x"))).toBe(
+        "invalid-input",
+      );
+    },
+  );
 
   it("takes the largest stake and slot", () => {
     expect(
