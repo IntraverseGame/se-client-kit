@@ -350,7 +350,7 @@
     "@changesets/changelog-github": "1.0.1",
     "@changesets/cli": "3.0.3",
     "@types/node": "26.6.6",
-    "jsdom": "31.0.0",
+    "jsdom": "31.0.1",
     "json-schema-to-typescript": "16.0.0",
     "openapi-typescript": "6.7.6",
     "oxfmt": "0.79.0",
