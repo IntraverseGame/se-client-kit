@@ -1173,7 +1173,9 @@ waits on, not questions):
   and `create-round-auth-entropy-chain-id-solana`); the kit has deliberately not
   vendored them yet, until the shell checks a Solana `createRoundAuth` target
   (T-42 stays pending until then). No Solana `signed-action/` vector exists or
-  is needed.
+  is needed. Since 2026-12-02 (#244) both are vendored and the shell's unit
+  tests replay them (T-8), as every `signature/` vector is; T-42 has no pending
+  part left.
 - **Staging's switch to mainnet-beta** (Q11, Q16; section 9, step 8): the
   staging keys on two providers staging's own engine does not read,
   Origin-locked to staging's origins (or, for one of them, a public keyless

@@ -2,8 +2,10 @@
 // through W-26's checks. Each vector is a valid Snapshot with the pinned
 // values and the shell's own inputs it is checked with. The vectors pin the
 // domain and the signer, not the entropy source's chain id: each is replayed
-// with its own `entropyChainId` as the configured one, so check 3's
-// wrong-chain case has its own unit tests (create-round-auth.test.ts).
+// with the chain id its source's accepted vector carries as the configured
+// one (Ethereum 1, Solana cluster 101), so a vector that changes the chain id
+// (`create-round-auth-entropy-chain-id-solana`) is check 3's wrong-chain case.
+// The EVM wrong-chain case has its own unit tests (create-round-auth.test.ts).
 
 import type { Address } from "@intraverse/se-client-signing";
 import { describe, expect, it } from "vitest";
@@ -64,12 +66,35 @@ const requestOf = (vector: SignatureVector): StartRequest => {
   };
 };
 
-/** The vector's own entropy source and chain id, as the configuration's. */
-const chainsOf = (vector: SignatureVector): Record<string, number> => {
+/** A vector's entropy source and the chain id its `createRoundAuth` names. */
+const sourceAndChain = (
+  vector: SignatureVector,
+): { readonly source: string; readonly chainId: number } => {
   const { proofs } = vector.snapshot;
   const auth = proofs?.createRoundAuth;
   if (proofs === undefined || auth === undefined) throw new TypeError("proofs");
-  return { [proofs.randomnessProof.source]: auth.entropyChainId };
+  return {
+    source: proofs.randomnessProof.source,
+    chainId: auth.entropyChainId,
+  };
+};
+
+/** Each source's chain id, as its accepted vectors carry it. */
+const ACCEPTED_CHAINS: ReadonlyMap<string, number> = new Map(
+  signatureVectors
+    .filter(v => v.verdict === "accept")
+    .map(v => {
+      const { source, chainId } = sourceAndChain(v);
+      return [source, chainId] as const;
+    }),
+);
+
+/** The vector's source, configured with its accepted vectors' chain id. */
+const chainsOf = (vector: SignatureVector): Record<string, number> => {
+  const { source } = sourceAndChain(vector);
+  const chainId = ACCEPTED_CHAINS.get(source);
+  if (chainId === undefined) throw new TypeError(`no accepted ${source}`);
+  return { [source]: chainId };
 };
 
 const replay = (vector: SignatureVector): AuthCheck =>
@@ -83,6 +108,19 @@ describe("the signature/ vectors", () => {
   it("are there, and accept at least once and refuse at least once", () => {
     const verdicts = new Set(signatureVectors.map(v => v.verdict));
     expect(verdicts).toEqual(new Set(["accept", "refuse"]));
+  });
+
+  it("agree, per source, on the chain id an accepted vector carries", () => {
+    const accepted = signatureVectors
+      .filter(v => v.verdict === "accept")
+      .map(v => sourceAndChain(v));
+    for (const { source, chainId } of accepted) {
+      expect(ACCEPTED_CHAINS.get(source)).toBe(chainId);
+    }
+    expect(Object.fromEntries(ACCEPTED_CHAINS)).toEqual({
+      "ethereum:block": 1,
+      solana: 101,
+    });
   });
 
   it.each(signatureVectors)(

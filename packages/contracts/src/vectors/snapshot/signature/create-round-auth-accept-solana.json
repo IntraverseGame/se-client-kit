@@ -1,0 +1,140 @@
+{
+  "vector": "snapshot/signature/create-round-auth-accept-solana",
+  "description": "A round bound to a Solana mainnet-beta slot: source solana, entropyChainId 101 and blockNumber the slot give newRound.randomnessTarget; the createRoundAuth recovers to signer, and domain and signer equal the pinned values: accept.",
+  "definition": "Snapshot",
+  "expected": "valid",
+  "pinned": {
+    "chainId": 31337,
+    "verifyingContract": "0x5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+    "signer": "0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc"
+  },
+  "shell": {
+    "actionKey": "0x90f79bf6eb2c4f870365e785982e1f101e93b906",
+    "bet": {
+      "value": "100",
+      "unit": "EUR"
+    }
+  },
+  "verdict": "accept",
+  "input": {
+    "schema": "se.snapshot/1",
+    "version": 1,
+    "presentation": "steps",
+    "model": "config",
+    "context": {
+      "sessionId": "ses_01J9ZK3M7Q2W5X8Y4T6R1V0B9N",
+      "language": "de",
+      "country": "DE",
+      "device": "mobile",
+      "links": {
+        "lobby": "https://luckybet.example.com/lobby",
+        "deposit": "https://luckybet.example.com/cashier"
+      },
+      "theme": {
+        "appearance": "dark"
+      },
+      "view": {
+        "playerName": "Kai",
+        "playerAvatar": "https://assets.superengine.example.com/v/7d2c9e41.png"
+      }
+    },
+    "status": "starting",
+    "roundId": "01927c63-6f7a-7b8c-9d9e-0f1a2b3c4d5e",
+    "bet": {
+      "balance": {
+        "value": "10000",
+        "decimals": 2,
+        "unit": "EUR",
+        "normalized": 100.0,
+        "formatted": "€100.00"
+      },
+      "minBet": {
+        "value": "10",
+        "decimals": 2,
+        "unit": "EUR",
+        "normalized": 0.1,
+        "formatted": "€0.10"
+      },
+      "maxBet": {
+        "value": "10000",
+        "decimals": 2,
+        "unit": "EUR",
+        "normalized": 100.0,
+        "formatted": "€100.00"
+      },
+      "suggestedBets": [
+        {
+          "value": "100",
+          "decimals": 2,
+          "unit": "EUR",
+          "normalized": 1.0,
+          "formatted": "€1.00"
+        },
+        {
+          "value": "500",
+          "decimals": 2,
+          "unit": "EUR",
+          "normalized": 5.0,
+          "formatted": "€5.00"
+        },
+        {
+          "value": "1000",
+          "decimals": 2,
+          "unit": "EUR",
+          "normalized": 10.0,
+          "formatted": "€10.00"
+        }
+      ],
+      "defaultBet": {
+        "value": "100",
+        "decimals": 2,
+        "unit": "EUR",
+        "normalized": 1.0,
+        "formatted": "€1.00"
+      }
+    },
+    "proofs": {
+      "randomnessProof": {
+        "source": "solana",
+        "blockNumber": 381000100,
+        "roundSecretHash": "0x2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      "createRoundAuth": {
+        "newRound": {
+          "roundId": "0x01927c636f7a7b8c9d9e0f1a2b3c4d5e00000000000000000000000000000000",
+          "playerRef": "0x224b3963a9d633c8a70f3531142532fa45ac05555b3ec98d7972080d07e7433d",
+          "currency": "EUR",
+          "betAmount": "100",
+          "gameId": 1,
+          "gameVersion": 1,
+          "circuitVersion": 0,
+          "roundSecretHash": "0x2222222222222222222222222222222222222222222222222222222222222222",
+          "randomnessTarget": "0x65a833d69c70d81d1cf2a9377061f5b8ebea92e1e8c76ac5dec646eadc18beb1",
+          "actionKey": "0x90f79bf6eb2c4f870365e785982e1f101e93b906",
+          "payoutTermsHash": "0x39be22fe6295894ca7aab00df7e4f2e45ef674b6448103795cb17e8414c2ff63"
+        },
+        "entropyChainId": 101,
+        "prepareWindow": 120,
+        "expiry": "1800000600",
+        "domain": {
+          "name": "SuperEngine",
+          "version": "1",
+          "chainId": 31337,
+          "verifyingContract": "0x5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"
+        },
+        "signer": "0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc",
+        "signature": "0x78ab52b8cd887d67c1dd62170c5b75125ffb56c7dfb4397dfe374ec98da8070a1c5f019a824025fd006ecb54294057f9c257da6db9e9e4313ff117397ec25fd31b"
+      }
+    },
+    "config": {
+      "kind": "steps",
+      "steps": [
+        {
+          "index": 0,
+          "optionCount": 2,
+          "multiplier": 1.94
+        }
+      ]
+    }
+  }
+}

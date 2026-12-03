@@ -12,18 +12,14 @@
 // row (preview/t12-cash-out.spec.ts) plays the cash-out only.
 // When a row cannot run yet, it is declared here with its reason; when it
 // becomes runnable, it moves to its own spec file with a real body on the
-// harness (fixtures.ts) and leaves this list. T-42's replay of the Solana
-// signature vectors waits for the shell's Solana createRoundAuth check; the
-// vectors are published but not yet vendored.
+// harness (fixtures.ts) and leaves this list. It lists none now: T-42's last
+// part, the two Solana signature/ vectors, is replayed by the shell's unit
+// tests (T-8, create-round-auth-vectors.test.ts), as every signature/ vector
+// is.
 
 import { test } from "./harness/fixtures.ts";
 
-const PENDING: readonly (readonly [string, string])[] = [
-  [
-    "T-42",
-    "the two published Solana signature/ vectors (createRoundAuth) replayed once vendored (no Solana signed-action/ vector exists or is needed): waits for the shell's Solana createRoundAuth target check (RFC-007)",
-  ],
-];
+const PENDING: readonly (readonly [string, string])[] = [];
 
 test.describe("pending: the Wrapper's browser test plan", () => {
   for (const [id, what] of PENDING) {
