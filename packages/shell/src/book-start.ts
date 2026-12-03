@@ -6,9 +6,11 @@
 // request goes to `rounds:submitStart`; a lost answer or a 503 gets the
 // identical bytes once more, the transport's own repeats aside, and nothing is
 // ever signed again for the round (W-80). A refusal is kept as the backend
-// gave it, never retried; a failure of the call is not a void: the round's
-// state is read (`getSnapshot`, W-81). Each `startReceipt` is verified against
-// the start the shell sent before it is kept.
+// gave it, never retried, and so is a late start's void (`PREPARATION_TIMEOUT`
+// with the detail `START_TIMEOUT`) once W-80's resend has run out; a failure
+// of the call is not a void: the round's state is read (`getSnapshot`,
+// W-81). Each `startReceipt` is verified against the start the shell sent
+// before it is kept.
 //
 // Everything here lives in memory with the round (RFC-008 question 2, decided
 // 2026-12-02): a reload loses it, and the new session, which holds no record
@@ -101,6 +103,21 @@ const hexBody = (
     signature,
   });
 
+/**
+ * Whether a problem answering the start is kept as its refusal (W-81): one that
+ * is not retryable, and the void of a start that arrived too late
+ * (`PREPARATION_TIMEOUT` with the detail `START_TIMEOUT`), which the backend
+ * marks retryable as every preparation void.
+ */
+const keepsRefusal = (problem: {
+  readonly code: string;
+  readonly retryable: boolean;
+  readonly detail?: string;
+}): boolean =>
+  !problem.retryable ||
+  (problem.code === "PREPARATION_TIMEOUT" &&
+    problem.detail === "START_TIMEOUT");
+
 export const createBookStart = (options: BookStartOptions): BookStart => {
   const { parts, config } = options;
   // `waiting` until the first Snapshot with `start`; then never again.
@@ -181,7 +198,7 @@ export const createBookStart = (options: BookStartOptions): BookStart => {
       if (error instanceof ProblemError) {
         const problem = boundedProblem(error.body);
         keepReceipt(problem?.startReceipt);
-        if (problem !== undefined && !problem.retryable) {
+        if (problem !== undefined && keepsRefusal(problem)) {
           keep({
             refusal: Object.freeze({
               code: problem.code,

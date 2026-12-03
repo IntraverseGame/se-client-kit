@@ -257,7 +257,11 @@ wager is accepted, and the backend does not turn the flow on for it.
   next bet. The shell gives the Wrapper the refusal as data
   (`signedStart.refusal`: the problem's `code` and its `detail` when present)
   and the start's answer as the problem, and reads the round (`getSnapshot`)
-  after any failed call; it never retries a refused start.
+  after any failed call; it never retries a refused start. The refusal it keeps
+  is a problem that is not retryable, or a late start's void: the retryable 503
+  `PREPARATION_TIMEOUT` with the detail `START_TIMEOUT` (se-client-kit#337),
+  kept once W-80's repeats of a 503 (the transport's, then the shell's one
+  resend, always the identical bytes) have run out.
   - **The round's details.** The round receipt's popover (W-59) shows, for a
     round whose `signedStart` has a client seed, a "Signed start" section: the
     client seed in full ("yours" or "generated"), the slot ("from your device"
@@ -283,7 +287,8 @@ wager is accepted, and the backend does not turn the flow on for it.
     The backend's answer to a start is a line with the code, and the detail when
     present, after it as data (as text, in monospace), never translated into a
     claim about fairness: in the round's details (`signedStart.refusal`), and,
-    for `SIGNED_START_FAILED`, in the start's failure alert, first, before
+    for `SIGNED_START_FAILED` and for a late start's `PREPARATION_TIMEOUT` with
+    the detail `START_TIMEOUT`, in the start's failure alert, first, before
     W-42's row's message and its `requestId`, so it is on the alert's one
     visible row and the rest scrolls in its box (W-57), from the problem's own
     `code` and `detail` (decided by the TPO on 2026-12-02: the refusal shows in
@@ -292,9 +297,10 @@ wager is accepted, and the backend does not turn the flow on for it.
     characters (the validator's bound), wrapped in its element; the backend may
     send a sentence of the void as the detail (as "the round was voided:
     SIGNED_START_FAILED"), and the line then reads with that sentence. The kit
-    branches on the code, never on the detail. The line goes with the problem
-    (the player's next action, a newer Snapshot, or another problem), so it
-    never names an earlier start in a later round:
+    branches on the code, and on the detail only where it is exactly
+    `START_TIMEOUT` (the late start's line, below). The line goes with the
+    problem (the player's next action, a newer Snapshot, or another problem), so
+    it never names an earlier start in a later round:
 
     | Refusal                                                      | Line                                           |
     | ------------------------------------------------------------ | ---------------------------------------------- |
@@ -308,13 +314,13 @@ wager is accepted, and the backend does not turn the flow on for it.
     the session ended, a broken random source) only sets the session's last
     error, and the round stays unsigned (it fails closed) with no `signed-start`
     failure shown; a missed deadline is shown as failed verification, although a
-    late shell does not make the round a bad one; `START_TIMEOUT` arrives as the
-    detail of `PREPARATION_TIMEOUT`, which is retryable, and the shell keeps
-    only a problem that is not retryable as the refusal, so a late start's void
-    shows no refusal line today, only the alert line's W-42 row (a candidate for
-    the shell and for question 3's sign-off); and the receipt's "not received"
-    covers both a receipt still to come and one that arrived but did not verify
-    (provisional wording, question 3).
+    late shell does not make the round a bad one; the backend answers a late
+    start's void with a 503 and drops the detail of every 5xx problem today, so
+    `START_TIMEOUT` does not reach the kit and that void shows only W-42's row
+    for `PREPARATION_TIMEOUT` until the backend sends the detail (the kit's side
+    is built, se-client-kit#337); and the receipt's "not received" covers both a
+    receipt still to come and one that arrived but did not verify (provisional
+    wording, question 3).
     <!-- TODO(RFC-008 Q3, human): sign off the drafted words of the two tables above, or replace them. -->
   <!-- TODO(RFC-008 Q4, human): latency. Measure the full path from bet to result with both sides built, the kit's Solana reads included, before the backend enables the flow for an operator. -->
 

@@ -20,6 +20,10 @@
 //   comes only from `refuseNext`, where a recovery failure would sit, as does
 //   any other code. A refused first start voids the round (`SIGNED_START_FAILED`,
 //   422, its detail the refusal code).
+// - `lateNext` takes the next first start as arrived after the round's
+//   deadline: the round is voided `PREPARATION_TIMEOUT`, a retryable 503 with
+//   the detail `START_TIMEOUT` (se-client-kit#337; the backend's own 503 drops
+//   the detail today, so its line shows once it sends it).
 // - An accepted start binds the draw from the client seed, the signed
 //   blockhash, and the round's secret (`bookSeed`) and answers the round `won`;
 //   `failAcceptedAnswer` loses that one answer (a failed connection, or a 503
@@ -89,6 +93,8 @@ export type StartEngine = {
   readonly drawSeed: () => string | undefined;
   /** Refuses the next first start with this refusal code, whatever it holds. */
   readonly refuseNext: (code: string) => void;
+  /** Takes the next first start as late: the round is voided `START_TIMEOUT`. */
+  readonly lateNext: () => void;
   /** Loses the answer to the next start the round accepts; it stays accepted. */
   readonly failAcceptedAnswer: (how: "network-failure" | "unavailable") => void;
 };
@@ -117,6 +123,20 @@ const refusedProblem = (
   },
 });
 
+/** A late start's void: a retryable 503 `PREPARATION_TIMEOUT` (#337). */
+const LATE_START: Answer<"submitStart"> = {
+  kind: "problem-document",
+  body: {
+    type: "about:blank",
+    title: "Play error",
+    status: 503,
+    code: "PREPARATION_TIMEOUT",
+    retryable: true,
+    requestId: "req_fake_preparation_timeout",
+    detail: "START_TIMEOUT",
+  },
+};
+
 /**
  * The start's bet is the stake in the round's currency, and the key the
  * round's.
@@ -142,6 +162,7 @@ export const createStartEngine = (
   let seed: string | undefined;
   let refusal: string | undefined;
   let refuse: string | undefined;
+  let late = false;
   let lose: "network-failure" | "unavailable" | undefined;
   const starts: ReceivedStart[] = [];
 
@@ -172,7 +193,9 @@ export const createStartEngine = (
    */
   const roundsAnswer = (body: unknown): Answer<"submitStart"> =>
     state === "void"
-      ? refusedProblem("SIGNED_START_FAILED", refusal, isVectorStart(body))
+      ? refusal === undefined
+        ? LATE_START
+        : refusedProblem("SIGNED_START_FAILED", refusal, isVectorStart(body))
       : asItStands();
 
   const submit = (body: unknown): Answer<"submitStart"> => {
@@ -189,6 +212,11 @@ export const createStartEngine = (
         : refusedProblem("SECOND_START", undefined, false);
     }
     first = received;
+    if (late) {
+      late = false;
+      state = "void";
+      return roundsAnswer(body);
+    }
     const why =
       refuse ??
       refusalOf(body, {
@@ -234,6 +262,9 @@ export const createStartEngine = (
     drawSeed: () => seed,
     refuseNext: code => {
       refuse = code;
+    },
+    lateNext: () => {
+      late = true;
     },
     failAcceptedAnswer: how => {
       lose = how;

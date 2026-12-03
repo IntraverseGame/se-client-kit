@@ -356,6 +356,11 @@ unchanged.
   round is not kept. The Wrapper adds W-81's refusal line, from the problem's
   own `code` and `detail`, to W-42's row of a `SIGNED_START_FAILED` start (slice
   8; T-60, T-61).
+- **2026-12-03, se-client-kit#337**: a late start's void (the retryable 503
+  `PREPARATION_TIMEOUT` with the detail `START_TIMEOUT`) is kept as the refusal
+  after the one resend of a 503, and its alert carries W-81's late-start line.
+  The backend drops the detail of every 5xx problem today, so the line shows
+  against it once it sends that detail.
 
 ## Unresolved questions
 
