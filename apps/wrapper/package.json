@@ -114,6 +114,6 @@
   },
   "devDependencies": {
     "@intraverse/se-client-contracts": "workspace:*",
-    "vite": "8.3.5"
+    "vite": "8.3.8"
   }
 }
