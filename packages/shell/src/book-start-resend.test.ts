@@ -27,17 +27,23 @@ import {
 } from "./fixtures/signed-start.ts";
 import { OTHER_ROUND_ID } from "./fixtures/vectors.ts";
 
-/** A 422 refusal of the start, with its detail and, optionally, a receipt. */
-const refused =
-  (code: string, detail: string, receipt = false): Responder =>
+/** A problem answering the start, with its detail and, optionally, a receipt. */
+const problemWith =
+  (
+    status: number,
+    code: string,
+    detail: string,
+    receipt: boolean,
+    retryable: boolean,
+  ): Responder =>
   request => {
     const startHash = startHashOf(request);
     const body = {
       type: "about:blank",
       title: code,
-      status: 422,
+      status,
       code,
-      retryable: false,
+      retryable,
       detail,
       ...(receipt
         ? {
@@ -48,12 +54,16 @@ const refused =
           }
         : {}),
     };
-    throw new ProblemError(
-      request,
-      { status: 422, code, retryable: false },
-      body,
-    );
+    throw new ProblemError(request, { status, code, retryable }, body);
   };
+
+/** A 422 refusal of the start, with its detail and, optionally, a receipt. */
+const refused = (code: string, detail: string, receipt = false): Responder =>
+  problemWith(422, code, detail, receipt, false);
+
+/** A 503 void of the round with its detail, which the backend marks retryable. */
+const voided = (code: string, detail: string): Responder =>
+  problemWith(503, code, detail, false, true);
 
 const PLAYER_SEED = `0x${"11".repeat(32)}`;
 
@@ -106,6 +116,44 @@ describe("one start per round (W-79, W-80)", () => {
       // The problem's receipt is verified and kept.
       expect(evidence.receipt?.startHash).toBe(evidence.signed?.startHash);
       expect(started.round.lastError()).toBeInstanceOf(ProblemError);
+    },
+  );
+
+  // #337: the backend voids a start that arrived too late with a retryable
+  // 503. As every 503 it gets the identical bytes once more (W-80); its
+  // answer is then kept as the refusal, so the Wrapper shows W-81's line.
+  it("keeps a late start's PREPARATION_TIMEOUT void as its refusal", async () => {
+    const started = await signedStartRound({ scripts: slotsAt() });
+    const late = voided("PREPARATION_TIMEOUT", "START_TIMEOUT");
+    started.play.answer("submitStart", late, late);
+    started.play.answer("getSnapshot", ok(acknowledged()));
+    await started.round.observe(startingSnapshot());
+    const [first, second] = started.play.sent("submitStart");
+    expect(JSON.stringify(second?.body)).toBe(JSON.stringify(first?.body));
+    expect(started.play.sent("submitStart")).toHaveLength(2);
+    expect(started.round.evidence().start.refusal).toEqual({
+      code: "PREPARATION_TIMEOUT",
+      detail: "START_TIMEOUT",
+    });
+    expect(started.round.lastError()).toBeInstanceOf(ProblemError);
+  });
+
+  it.each([
+    ["PREPARATION_TIMEOUT", "DEBIT_FAILED"],
+    ["ROUND_VOIDED", "START_TIMEOUT"],
+  ])(
+    "keeps no refusal for a retryable %s with the detail %s",
+    async (code, detail) => {
+      const started = await signedStartRound({ scripts: slotsAt() });
+      started.play.answer(
+        "submitStart",
+        voided(code, detail),
+        voided(code, detail),
+      );
+      started.play.answer("getSnapshot", ok(acknowledged()));
+      await started.round.observe(startingSnapshot());
+      expect(started.play.sent("submitStart")).toHaveLength(2);
+      expect(started.round.evidence().start.refusal).toBeUndefined();
     },
   );
 });

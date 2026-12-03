@@ -178,7 +178,8 @@ export type ProblemInput = {
   readonly requestId?: string;
   /**
    * The backend's text, bounded by validation; shown only, as data, in the
-   * refusal line of a `SIGNED_START_FAILED` start (W-81), never elsewhere.
+   * refusal line of a `SIGNED_START_FAILED` start or a late start's
+   * `PREPARATION_TIMEOUT` (W-81), never elsewhere.
    */
   readonly detail?: string;
   /** `ROUND_ACTIVE` only: the open round, validated with the problem. */

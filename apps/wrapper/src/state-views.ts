@@ -114,6 +114,16 @@ const VOIDED_START_CODES: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * Whether the problem answering a start carries W-81's refusal line in its
+ * alert: a refused start (`SIGNED_START_FAILED`), and a start the engine took
+ * as late (`PREPARATION_TIMEOUT` with the detail `START_TIMEOUT`, #337).
+ */
+const showsRefusal = (problem: ProblemInput): boolean =>
+  problem.code === "SIGNED_START_FAILED" ||
+  (problem.code === "PREPARATION_TIMEOUT" &&
+    problem.detail === "START_TIMEOUT");
+
+/**
  * The error the bar's alert line shows, if any (W-41 to W-43, W-69, W-71): a
  * refused delegated start, a typed error (with "Continue without a wallet" when
  * it refused a delegated start), the generic error, a failed delegation
@@ -153,7 +163,7 @@ export const alertContent = (
         ? { retryLabel: "action.backToStart" as const }
         : {}),
       // The voided round reads `idle`, so the refusal shows here (W-81).
-      ...(problem.code === "SIGNED_START_FAILED" ? { refusal: problem } : {}),
+      ...(showsRefusal(problem) ? { refusal: problem } : {}),
       ...(other ? { actions: ["continueWithoutWallet"] as const } : {}),
     };
   }

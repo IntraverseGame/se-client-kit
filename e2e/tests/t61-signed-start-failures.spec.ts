@@ -4,7 +4,11 @@
 // nothing and shows the failure words; a start the engine refuses
 // (`SIGNED_START_FAILED`) shows W-42's generic alert with W-81's refusal line
 // (its code and the engine's detail), is sent once and never retried, and the
-// round is read after it; and when the engine accepted the
+// round is read after it; a start the engine took as late (a retryable 503
+// `PREPARATION_TIMEOUT` with the detail `START_TIMEOUT`, #337) is repeated as
+// any 503 (the transport's repeats, then the shell's one resend), always the
+// identical bytes, and then shows W-81's late-start line, not the generic one;
+// and when the engine accepted the
 // start but its answer was lost (a failed connection, or a retryable 503), the
 // shell resends the identical bytes and the engine's idempotent path answers
 // the round, bound once (signed-start-play.ts, fake-play-start.ts).
@@ -194,6 +198,41 @@ test.describe("T-61: the engine refuses the start", () => {
     });
     expect(inBox).toBe(true);
     expect(await auditAccessibility(page)).toEqual([]);
+  });
+});
+
+test.describe("T-61: the engine takes the start as late", () => {
+  test("shows the late-start line in the alert, after repeats of the identical bytes only", async ({
+    page,
+    fakePlayApi,
+    startEngine,
+  }) => {
+    startEngine.lateNext();
+    await launch(page, fakePlayApi);
+    await page.getByRole("button", { name: TEXT.placeBet }).click();
+    await advanceUntil(page, () => alertPanel(page).isVisible());
+    await expect(alertPanel(page)).toContainText(TEXT.error);
+    await expect(alertPanel(page)).toContainText(
+      "The engine's deadline for this start passed: PREPARATION_TIMEOUT START_TIMEOUT",
+    );
+    await expect(alertPanel(page).locator("code")).toHaveText(
+      "PREPARATION_TIMEOUT START_TIMEOUT",
+    );
+    await expect(alertPanel(page)).toContainText(
+      "req_fake_preparation_timeout",
+    );
+    await expect(
+      alertPanel(page).getByRole("button", { name: "Back to start" }),
+    ).toBeVisible();
+    await page.clock.runFor(10_000);
+    // A retryable 503 is repeated by the transport (three attempts at most),
+    // then resent once by the shell (W-80): the identical bytes only.
+    const texts = startTexts(fakePlayApi);
+    expect(texts.length).toBeGreaterThanOrEqual(2);
+    expect(texts.length).toBeLessThanOrEqual(6);
+    expect(new Set(texts).size).toBe(1);
+    expect(startEngine.state()).toBe("void");
+    await expect(statusHeading(page)).toHaveText(TEXT.idle);
   });
 });
 

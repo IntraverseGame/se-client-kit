@@ -604,7 +604,12 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   checks only; a slotSource-1 start has no valid receipt. The vector payout is
   one unit below the stake: the result heading is "Part of your bet returned".
   W-81's SIGNED_START_FAILED line shows in the start's failure alert (the void
-  read is idle; the voided round is not kept). Engine: off-form body → 400
+  read is idle; the voided round is not kept), and so does the late-start line
+  (`lateNext`: a retryable 503 PREPARATION_TIMEOUT with detail START_TIMEOUT,
+  repeated as any 503: up to 3 transport attempts, then the shell's resend, so
+  2 to 6 identical sends; the real backend drops 5xx details today, #337). The
+  browser harness needs POSIX `ps -A` (`browser-start.ts`), so e2e does not run
+  on Windows, Git Bash included: CI runs it. Engine: off-form body → 400
   INVALID_ARGUMENT (round waits);
   session/currency → WRONG_ROUND; BAD_SIGNATURE only via refuseNext;
   `failAcceptedAnswer` for the idempotent resend; `starts()` is distinct starts.
