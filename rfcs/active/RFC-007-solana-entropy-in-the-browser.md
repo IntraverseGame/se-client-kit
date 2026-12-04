@@ -603,18 +603,19 @@ endpoint enters a configuration document; the runbook gets the checklist (slice
   section 4's options) and `getBlocksWithLimit`, both at `finalized`; with the
   JSON-RPC error codes of the Solana validator's RPC (-32001, -32004, -32007,
   -32009, -32014, -32019).
-- **P-5. History** (a production requirement; decided, Q15). The verify page
-  checks rounds back to at least the operator's dispute window, and never less
-  than 90 days, so each browser endpoint serves finalized `getBlock` and
-  `getBlocksWithLimit` for every slot back that far, except an endpoint under
-  P-3's public-endpoint exception, which serves the depth it serves; the
-  backend's provider check confirms it. A full archive covers any round the
-  Wrapper's verify link (W-39) points at. The verify page's reach is the
-  **shallower** provider's: with `minRpcQuorum` 2, a round older than it cannot
-  reach the quorum and shows section 4's "could not be verified". A provider
-  that falls short is replaced or upgraded on the backend's side (another
-  provider the engine does not use with a full archive, or an archive plan); the
-  kit does not change for it.
+- **P-5. History** (a production requirement; decided, Q15). The verify page is
+  meant to check rounds back to at least the operator's dispute window, and
+  never less than 90 days (only as far back as the shallower endpoint serves,
+  when one endpoint is under P-3's public-endpoint exception), so each browser
+  endpoint serves finalized `getBlock` and `getBlocksWithLimit` for every slot
+  back that far, except an endpoint under P-3's public-endpoint exception, which
+  serves the depth it serves; the backend's provider check confirms it. A full
+  archive covers any round the Wrapper's verify link (W-39) points at. The
+  verify page's reach is the **shallower** provider's: with `minRpcQuorum` 2, a
+  round older than it cannot reach the quorum and shows section 4's "could not
+  be verified". A provider that falls short is replaced or upgraded on the
+  backend's side (another provider the engine does not use with a full archive,
+  or an archive plan); the kit does not change for it.
 - **P-6. Independence.** At least two endpoints per Solana source in production
   (`minRpcQuorum` of at least 2, W-26a's boot rule), run by different
   organizations on separate infrastructure (W-26b), and none of them the
@@ -1076,8 +1077,9 @@ comes back as a pull request through the same workflow):
     fails closed (section 4).
   - **Q15. How far back the verify page checks a round**: at least the
     operator's dispute window, and never less than 90 days. Every browser Solana
-    provider serves finalized `getBlock` and `getBlocksWithLimit` back that far
-    (P-5), and the backend's provider check confirms it.
+    provider serves finalized `getBlock` and `getBlocksWithLimit` back that far,
+    except an endpoint under P-3's public-endpoint exception, which serves the
+    depth it serves (P-5), and the backend's provider check confirms it.
 - **2026-11-18, the code owner, on the review of this draft**:
   - **Production's secrets and the publish path**: the publish path
     (se-client-kit#154) stays off until slice 1 is merged and both Solana
