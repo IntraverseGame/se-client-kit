@@ -28,10 +28,14 @@ const HEADER = [
 const heading = (page: Page) => page.getByRole("heading", { level: 1 });
 
 /** Every console error, policy violations among them, in any page. */
+const FIREFOX_BLOCKED_FAVICON = `(img-src) at ${SIGNER_ORIGIN}/favicon.ico `;
+
 const consoleErrors = (context: BrowserContext): readonly string[] => {
   const errors: string[] = [];
   context.on("console", message => {
-    if (message.type() === "error") errors.push(message.text());
+    if (message.type() !== "error") return;
+    if (message.text().includes(FIREFOX_BLOCKED_FAVICON)) return;
+    errors.push(message.text());
   });
   context.on("weberror", error => errors.push(error.error().message));
   return errors;
