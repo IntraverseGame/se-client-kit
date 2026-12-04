@@ -635,14 +635,15 @@ page's check 6 (V-12; RFC-007, section 4). Production's document, by
 keyed `solana` with `entropyChainId` 101, its `tipLagMargin` (provisional, until
 the backend's measurement), and the browser's RPC endpoints held to RFC-007's
 provider requirements (section 6: CORS, a key in the URL path or an Origin
-allowlist, never a query-string key, the methods, history back to at least the
-operator's dispute window and never less than 90 days, and independence from the
-engine's own provider: two independent providers the engine does not use).
-Before production, staging runs a Solana mainnet-beta (cluster 101) source, the
-same chain as production, with staging keys on two independent providers that
-staging's own engine does not read (an environment's browser endpoints never
-include the provider its own engine reads), Origin-locked to staging's origins
-(or, for one of them, a public keyless endpoint under RFC-007 P-3's staging
+allowlist, never a query-string key (one public keyless endpoint excepted under
+RFC-007 P-3), the methods, history back to at least the operator's dispute
+window and never less than 90 days, and independence from the engine's own
+provider: two independent providers the engine does not use). Before production,
+staging runs a Solana mainnet-beta (cluster 101) source, the same chain as
+production, with staging keys on two independent providers that staging's own
+engine does not read (an environment's browser endpoints never include the
+provider its own engine reads), Origin-locked to staging's origins (or, for one
+of them, a public keyless endpoint under RFC-007 P-3's public-endpoint
 exception), so the Solana path runs end to end (RFC-007, Q11; a dependency on
 the backend and the deployment). During the switch its document lists the EVM
 source (`anvil`, kind `evm`) beside `solana` at `minRpcQuorum` 1: a document may

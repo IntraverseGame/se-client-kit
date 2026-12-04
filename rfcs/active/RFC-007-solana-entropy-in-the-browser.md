@@ -166,9 +166,9 @@ code; it is a value of the configuration, never a constant of the kit.
   `solana` margin is the provisional value (Q1), and its `solana` endpoints are
   staging keys on two independent providers that staging's own engine does not
   read, Origin-locked to staging's origins (or, for one of them, a public
-  keyless endpoint under P-3's staging exception) (P-3, P-6). The rule is per
-  environment: an environment's browser endpoints never include the provider its
-  own engine reads, so staging's pair may differ from production's.
+  keyless endpoint under P-3's public-endpoint exception) (P-3, P-6). The rule
+  is per environment: an environment's browser endpoints never include the
+  provider its own engine reads, so staging's pair may differ from production's.
 
   - **The reader is the round's.** The tip check and the verify page look up the
     round's own `source` (the Snapshot's `proofs.randomnessProof.source`, the
@@ -592,9 +592,10 @@ endpoint enters a configuration document; the runbook gets the checklist (slice
     endpoint.
   - A key never appears in the repository, an issue, a pull request, a log, or
     the recorded evidence; the CSP and `PAGES_RPC_ORIGINS` hold origins only.
-  - **Staging exception** (decided 2026-11-24, [Decisions](#decisions)): one of
-    staging's two endpoints may be a public, keyless mainnet-beta endpoint with
-    no Origin allowlist and no cap. Production has none.
+  - **Public-endpoint exception** (decided 2026-11-24 for staging and extended
+    to production on 2026-12-04, [Decisions](#decisions)): one of an
+    environment's two endpoints may be a public, keyless mainnet-beta endpoint
+    with no Origin allowlist and no cap.
 - **P-4. Methods.** `getGenesisHash`; `getSlot` at `finalized`; `getBlock` (with
   section 4's options) and `getBlocksWithLimit`, both at `finalized`; with the
   JSON-RPC error codes of the Solana validator's RPC (-32001, -32004, -32007,
@@ -602,13 +603,15 @@ endpoint enters a configuration document; the runbook gets the checklist (slice
 - **P-5. History** (a production requirement; decided, Q15). The verify page
   checks rounds back to at least the operator's dispute window, and never less
   than 90 days, so each browser endpoint serves finalized `getBlock` and
-  `getBlocksWithLimit` for every slot back that far; the backend's provider
-  check confirms it. A full archive covers any round the Wrapper's verify link
-  (W-39) points at. The verify page's reach is the **shallower** provider's:
-  with `minRpcQuorum` 2, a round older than it cannot reach the quorum and shows
-  section 4's "could not be verified". A provider that falls short is replaced
-  or upgraded on the backend's side (another provider the engine does not use
-  with a full archive, or an archive plan); the kit does not change for it.
+  `getBlocksWithLimit` for every slot back that far, except an endpoint under
+  P-3's public-endpoint exception, which serves the depth it serves; the
+  backend's provider check confirms it. A full archive covers any round the
+  Wrapper's verify link (W-39) points at. The verify page's reach is the
+  **shallower** provider's: with `minRpcQuorum` 2, a round older than it cannot
+  reach the quorum and shows section 4's "could not be verified". A provider
+  that falls short is replaced or upgraded on the backend's side (another
+  provider the engine does not use with a full archive, or an archive plan); the
+  kit does not change for it.
 - **P-6. Independence.** At least two endpoints per Solana source in production
   (`minRpcQuorum` of at least 2, W-26a's boot rule), run by different
   organizations on separate infrastructure (W-26b), and none of them the
@@ -775,7 +778,7 @@ reviewer), writes its rules into the specs in the same change, and keeps
    **adding** a Solana source beside an existing one on staging (kind `solana`,
    cluster 101, a provisional `tipLagMargin`, the existing source kept until
    step 8's fourth sub-step, staging keys Origin-locked to staging's origins
-   (or, for one of them, a public keyless endpoint under P-3's staging
+   (or, for one of them, a public keyless endpoint under P-3's public-endpoint
    exception)), step 8's five-step order with its canary, and the release dry
    run's fixtures.
 
@@ -790,8 +793,8 @@ comes back as a pull request through the same workflow):
    that staging's own engine does not read (an environment's browser endpoints
    never include the provider its own engine reads, so staging's pair may differ
    from production's), Origin-locked to staging's origins (or, for one of them,
-   a public keyless endpoint under P-3's staging exception). In this order
-   (slice 7 writes it into the release runbook):
+   a public keyless endpoint under P-3's public-endpoint exception). In this
+   order (slice 7 writes it into the release runbook):
    1. the kit's Solana reader ships to staging: slices 1 to 7 are deployed;
    2. the hosting maintainers add the `solana` source to staging's secrets
       **beside** `anvil` (kind `evm`, its one endpoint), each `solana` endpoint
@@ -824,7 +827,7 @@ comes back as a pull request through the same workflow):
    URL, a key, or a hostname) is kept in a public tracking issue of this
    repository, opened at step 5 (decided by the code owner on 2026-11-19 and
    2026-11-20).
-   <!-- TODO(backend and hosting, Q11): staging's mainnet-beta source: the staging keys on two providers staging's own engine does not read, Origin-locked to staging's origins (or, for one of them, a public keyless endpoint under P-3's staging exception); the backend's fix, drain, and switch (the backend's switch issue); then the change that drops `anvil` and raises `minRpcQuorum` to 2; then the canary's result. -->
+   <!-- TODO(backend and hosting, Q11): staging's mainnet-beta source: the staging keys on two providers staging's own engine does not read, Origin-locked to staging's origins (or, for one of them, a public keyless endpoint under P-3's public-endpoint exception); the backend's fix, drain, and switch (the backend's switch issue); then the change that drops `anvil` and raises `minRpcQuorum` to 2; then the canary's result. -->
 
 9. **Production's first document** (decided by the code owner, 2026-11-18): the
    publish path (se-client-kit#154) stays off until slice 1 is merged and both
@@ -1046,16 +1049,16 @@ comes back as a pull request through the same workflow):
     genesis hash), and `tipLagMargin.solana` a provisional value. Its endpoints
     are staging keys on two independent providers that staging's own engine does
     not read, Origin-locked to staging's origins (or, for one of them, a public
-    keyless endpoint under P-3's staging exception): an environment's browser
-    endpoints never include the provider its own engine reads, so staging's pair
-    may differ from production's (code owner, 2026-11-18). The backend switches
-    staging's engine in its switch issue, after the kit's reader is on staging.
-    The gate before production is a canary on staging: the runbook's number of
-    config rounds over its minimum period, each passing the tip check and then
-    matching on the verify page, any other outcome restarting the count (section
-    9, step 8), run by the client kit's engineer; production's first document
-    waits for it. The testnet and devnet pins stay in the kit for local or test
-    use. Section 9's step 8, and Migration.
+    keyless endpoint under P-3's public-endpoint exception): an environment's
+    browser endpoints never include the provider its own engine reads, so
+    staging's pair may differ from production's (code owner, 2026-11-18). The
+    backend switches staging's engine in its switch issue, after the kit's
+    reader is on staging. The gate before production is a canary on staging: the
+    runbook's number of config rounds over its minimum period, each passing the
+    tip check and then matching on the verify page, any other outcome restarting
+    the count (section 9, step 8), run by the client kit's engineer;
+    production's first document waits for it. The testnet and devnet pins stay
+    in the kit for local or test use. Section 9's step 8, and Migration.
   - **Several entropy sources, of different kinds, at once** (follows from Q11):
     the configuration supports them, each round is read by its own source's
     kind, and the validator's rules and the production rules hold per source
@@ -1139,14 +1142,26 @@ comes back as a pull request through the same workflow):
   Coin Flip round restarts the count and its period, like any other, so a
   rate-limited endpoint can delay production's gate: accepted, and the canary's
   rules have no exception for a 429 (the human, 2026-11-25). P-1, P-2 otherwise,
-  P-4, P-6, and P-7 still apply; P-3's key-in-the-path rule is moot.
-  **Production is unchanged**: every production browser endpoint passes P-1 to
-  P-7 as written, so a public endpoint without an allowlist is never one of
-  them. Section 6 (P-3) points here. With it, P-6 per environment: before an
-  environment's engine is switched to another provider by hand, that provider's
-  browser endpoint in that environment is replaced and redeployed first, and the
-  switch waits until every session opened before that redeploy has ended (the
-  Play API's longest session), or those players relaunch (section 6, P-6).
+  P-4, P-6, and P-7 still apply; P-3's key-in-the-path rule is moot. Production
+  was unchanged then; the next entry changes it. Section 6 (P-3) points here.
+  With it, P-6 per environment: before an environment's engine is switched to
+  another provider by hand, that provider's browser endpoint in that environment
+  is replaced and redeployed first, and the switch waits until every session
+  opened before that redeploy has ended (the Play API's longest session), or
+  those players relaunch (section 6, P-6).
+- **2026-12-04, the human, on P-3 for production**: the exception extends to
+  production. One of production's two browser endpoints may be a public, keyless
+  Solana mainnet-beta endpoint with no Origin allowlist and no rate or spend
+  cap; the other keeps P-3 as written (a key in the path, restricted by
+  `Origin`, with a cap). The risks accepted for staging are accepted here: such
+  an endpoint may answer HTTP 429 when it rate-limits, which fails P-2, so at
+  the source's quorum one refused call fails the tip check and the round is
+  canceled, or check 6 cannot be verified; and its operator may block or change
+  it without notice. P-1, P-2 otherwise, P-4, P-6, and P-7 still apply to it,
+  and Q2's rule (no production document lists a provider before it passes its
+  checks) holds for it as those items. P-5 holds for it only as far as it
+  serves: with `minRpcQuorum` 2 the verify page reaches only as far back as the
+  shallower of the two endpoints (section 6, P-5).
 
 ## Unresolved questions
 
@@ -1179,7 +1194,7 @@ waits on, not questions):
 - **Staging's switch to mainnet-beta** (Q11, Q16; section 9, step 8): the
   staging keys on two providers staging's own engine does not read,
   Origin-locked to staging's origins (or, for one of them, a public keyless
-  endpoint under P-3's staging exception), and staging's secrets (the hosting
-  maintainers); the backend's fix, drain, and switch; the change that drops
-  `anvil` and raises `minRpcQuorum` to 2; and the canary's result (the client
-  kit's engineer).
+  endpoint under P-3's public-endpoint exception), and staging's secrets (the
+  hosting maintainers); the backend's fix, drain, and switch; the change that
+  drops `anvil` and raises `minRpcQuorum` to 2; and the canary's result (the
+  client kit's engineer).
