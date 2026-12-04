@@ -1292,8 +1292,10 @@ names in `pages-stage` and in `pages-prod-config` (the setup's step 4, above):
   - `url` is `https`, with no credentials, no query string, and no fragment
     (`invalid-endpoints` otherwise). The browser key goes in the URL's **path**
     (P-3), or the URL is the bare `https://host` of a tokenless endpoint with an
-    Origin allowlist. A provider whose only key form is a query parameter cannot
-    be used. Two endpoints of one source never share a URL.
+    Origin allowlist, or of a public keyless endpoint under P-3's
+    public-endpoint exception (one per source, in either environment). A
+    provider whose only key form is a query parameter cannot be used. Two
+    endpoints of one source never share a URL.
 - `PAGES_RPC_ORIGINS` lists exactly the origins of every URL in
   `PAGES_RPC_ENDPOINTS`, of every source, each once: `https://`, the host, and
   the port if the URL names one, never a path (so never a key). While staging
@@ -1324,12 +1326,17 @@ environment will use, from **both** of the environment's origins: the Wrapper's
 Which items:
 
 - **production:** P-1 to P-7. No production document lists a provider before it
-  passes P-1 to P-6 (RFC-007, Q2);
+  passes P-1 to P-6 (RFC-007, Q2); for an endpoint under P-3's public-endpoint
+  exception, P-1, P-2, P-4, P-6, and P-7; and when production uses one, its
+  other endpoint has the key in the URL's path, restricted by `Origin` to the
+  Wrapper's and verifier's origins, with a rate or spend cap (P-3), never a
+  tokenless endpoint with only an Origin allowlist;
 - **staging:** P-1 to P-4 from staging's origins, and P-6 against staging's own
   engine (step 8.2, below). P-5 is production's requirement: a shallower
   provider only limits how far back staging's verify page reaches. The config
   job enforces P-7. One of staging's two endpoints may be a public, keyless
-  endpoint without an Origin allowlist or a cap (P-3's staging exception).
+  endpoint without an Origin allowlist or a cap (P-3's public-endpoint
+  exception).
 
 Record the result per provider (its name, the environment, the date, and the
 items passed), never a URL or a key: with the Pages administrator's provider
@@ -1380,19 +1387,19 @@ rpc getBlock '[<slot>,{"commitment":"finalized","encoding":"json","transactionDe
    the endpoint has an Origin allowlist; never in a query string or a fragment.
    It is the browser's own key, not an engine's, restricted by `Origin` to the
    environment's two origins (P-1's refused preflight shows it), never by
-   `Referer`, with a rate or spend cap in the provider's settings. **Staging
-   exception** (the human): one of staging's two endpoints may be a public,
-   keyless Solana mainnet-beta endpoint with no Origin allowlist and no cap.
-   `Origin` is a quota control, not integrity (the quorum carries that), and
-   staging's volume is low. The risks are accepted: such an endpoint may answer
-   HTTP 429 when it rate-limits, which fails P-2, so at the quorum one refused
-   call fails the tip check and the round is canceled, or check 6 cannot be
-   verified; and its operator may block or change it without notice. During the
-   canary (step 8.5, below), such a failure of a Coin Flip round restarts the
-   count and its 24 hours, like any other, so a rate-limited endpoint can delay
-   production's gate: accepted, with no exception for a 429 (the human). P-1,
-   P-2 otherwise, P-4, P-6, and P-7 still apply. Production has no such
-   exception.
+   `Referer`, with a rate or spend cap in the provider's settings.
+   **Public-endpoint exception** (the human; staging 2026-11-24, production
+   2026-12-04): one of an environment's two endpoints may be a public, keyless
+   Solana mainnet-beta endpoint with no Origin allowlist and no cap. `Origin` is
+   a quota control, not integrity (the quorum carries that), and the volume is
+   low. The risks are accepted: such an endpoint may answer HTTP 429 when it
+   rate-limits, which fails P-2, so at the quorum one refused call fails the tip
+   check and the round is canceled, or check 6 cannot be verified; and its
+   operator may block or change it without notice. During the canary (step 8.5,
+   below), such a failure of a Coin Flip round restarts the count and its 24
+   hours, like any other, so a rate-limited endpoint can delay production's
+   gate: accepted, with no exception for a 429 (the human). P-1, P-2 otherwise,
+   P-4, P-6, and P-7 still apply.
 4. **P-4. Methods.** `getGenesisHash` answers exactly the genesis hash pinned
    for cluster 101, mainnet-beta (`packages/shell/src/solana-clusters.ts`);
    `getSlot` at `finalized`, a non-negative integer; `getBlock` at a finalized
@@ -1413,7 +1420,8 @@ rpc getBlock '[<slot>,{"commitment":"finalized","encoding":"json","transactionDe
    verify page reaches only as far back as the shallower one. A provider that
    falls short is replaced or upgraded on the backend's side (another provider
    the engine does not use with a full archive, or an archive plan), never
-   worked around in the kit.
+   worked around in the kit. An endpoint under P-3's public-endpoint exception
+   is held to P-5 only as far as it serves.
 6. **P-6. Independence.** At least two endpoints for the source (production;
    staging from step 8.4), run by different organizations on separate
    infrastructure, and none of them the provider that environment's own engine
@@ -1473,16 +1481,16 @@ kind `solana`, `entropyChainId` 101, and `tipLagMargin` 64 slots (provisional,
 Q1, until the backend's measurement), with staging browser endpoints on two
 independent providers that staging's own engine does not read, Origin-locked to
 staging's Wrapper and verifier origins (or, for one of them, a public keyless
-endpoint under P-3's staging exception). The five steps run in this order, each
-once the one before is done. Unlike **Switching staging's entropy chain**
-(above), the new source goes in **before** the backend's switch, beside the old
-one, so no round is refused for an unknown source in a session opened after step
-2.4. A session opened before it keeps the old configuration (the Wrapper reads
-it once, at boot), so a `solana` round in that session has an unknown source and
-fails verification: step 3's switch waits until every such session has ended
-(the Play API's longest session after step 2.4's deploy, as in **Rotating a
-browser key**, step 6), or those players relaunch.
-<!-- TODO(hosting, RFC-007 Q11): staging's two Solana endpoints (on two independent providers staging's engine does not read; staging browser keys Origin-locked to staging's origins, or for one of them a public keyless endpoint under P-3's staging exception), shared out of band; then step 8.2's change. -->
+endpoint under P-3's public-endpoint exception). The five steps run in this
+order, each once the one before is done. Unlike **Switching staging's entropy
+chain** (above), the new source goes in **before** the backend's switch, beside
+the old one, so no round is refused for an unknown source in a session opened
+after step 2.4. A session opened before it keeps the old configuration (the
+Wrapper reads it once, at boot), so a `solana` round in that session has an
+unknown source and fails verification: step 3's switch waits until every such
+session has ended (the Play API's longest session after step 2.4's deploy, as in
+**Rotating a browser key**, step 6), or those players relaunch.
+<!-- TODO(hosting, RFC-007 Q11): staging's two Solana endpoints (on two independent providers staging's engine does not read; staging browser keys Origin-locked to staging's origins, or for one of them a public keyless endpoint under P-3's public-endpoint exception), shared out of band; then step 8.2's change. -->
 
 1. **The kit's Solana reader is on staging.** RFC-007's slices 1 to 7 are merged
    to `main`, and the Pages run of the last of those merges ended green (its

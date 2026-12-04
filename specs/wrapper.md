@@ -635,23 +635,27 @@ page's check 6 (V-12; RFC-007, section 4). Production's document, by
 keyed `solana` with `entropyChainId` 101, its `tipLagMargin` (provisional, until
 the backend's measurement), and the browser's RPC endpoints held to RFC-007's
 provider requirements (section 6: CORS, a key in the URL path or an Origin
-allowlist, never a query-string key, the methods, history back to at least the
-operator's dispute window and never less than 90 days, and independence from the
-engine's own provider: two independent providers the engine does not use).
-Before production, staging runs a Solana mainnet-beta (cluster 101) source, the
-same chain as production, with staging keys on two independent providers that
-staging's own engine does not read (an environment's browser endpoints never
-include the provider its own engine reads), Origin-locked to staging's origins
-(or, for one of them, a public keyless endpoint under RFC-007 P-3's staging
-exception), so the Solana path runs end to end (RFC-007, Q11; a dependency on
-the backend and the deployment). During the switch its document lists the EVM
-source (`anvil`, kind `evm`) beside `solana` at `minRpcQuorum` 1: a document may
-list sources of both kinds at once, each round is read by its own source's kind,
-and every rule above holds per source (RFC-007, section 1). After the engine's
-switch and drain, `anvil` is dropped and staging sets `minRpcQuorum` 2, like
-production (RFC-007, Q16); then a canary of config rounds over a set period,
-each passing the tip check and then matching on the verify page, gates
-production's first document.
+allowlist, never a query-string key (one public keyless endpoint excepted under
+RFC-007 P-3; the other one is then a key-in-the-path endpoint, restricted by
+`Origin` to the Wrapper's and the verifier's origins, with a provider-side rate
+or spend cap), the methods, history back to at least the operator's dispute
+window and never less than 90 days (the public keyless endpoint is held to
+RFC-007 P-5 only as far as it serves; the verify page reaches only as far back
+as the shallower endpoint), and independence from the engine's own provider: two
+independent providers the engine does not use). Before production, staging runs
+a Solana mainnet-beta (cluster 101) source, the same chain as production, with
+staging keys on two independent providers that staging's own engine does not
+read (an environment's browser endpoints never include the provider its own
+engine reads), Origin-locked to staging's origins (or, for one of them, a public
+keyless endpoint under RFC-007 P-3's public-endpoint exception), so the Solana
+path runs end to end (RFC-007, Q11; a dependency on the backend and the
+deployment). During the switch its document lists the EVM source (`anvil`, kind
+`evm`) beside `solana` at `minRpcQuorum` 1: a document may list sources of both
+kinds at once, each round is read by its own source's kind, and every rule above
+holds per source (RFC-007, section 1). After the engine's switch and drain,
+`anvil` is dropped and staging sets `minRpcQuorum` 2, like production (RFC-007,
+Q16); then a canary of config rounds over a set period, each passing the tip
+check and then matching on the verify page, gates production's first document.
 
 The schema, as the Wrapper validates it at boot (`apps/wrapper`,
 `validateEnvironmentConfig`; the chain fields through the shell's
