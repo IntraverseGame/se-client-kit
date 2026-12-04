@@ -1758,10 +1758,10 @@ no signing page; its last deployment stays live but is reached by no Wrapper.
 production signer secret:
 
 1. **The texts are reviewed.** The consent dialog's, the player messages', and
-   the signing page's English texts are staging drafts (W-65, W-69, W-71,
-   SP-10); they are reviewed (and changed in a kit release if the review asks)
-   before production's `PAGES_SIGNER_ORIGIN` is set. The notice itself is the
-   backend's and goes through its own legal review.
+   the signing page's English texts are staging drafts (W-65, W-69, W-71, SP-10,
+   and the header's of SP-17); they are reviewed (and changed in a kit release
+   if the review asks) before production's `PAGES_SIGNER_ORIGIN` is set. The
+   notice itself is the backend's and goes through its own legal review.
 2. **The backend is ready.** The backend team confirms that production's first
    backend release is live and accepts `keyDelegation` on a start.
 

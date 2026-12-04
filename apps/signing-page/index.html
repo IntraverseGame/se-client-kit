@@ -13,8 +13,18 @@
     />
   </head>
   <body>
+    <header class="sp-header">
+      <p class="sp-header__name">SuperEngine</p>
+      <p class="sp-header__note">
+        A SuperEngine page, separate from the game's site
+      </p>
+    </header>
     <div id="signer-root"></div>
-    <noscript>The signing page needs JavaScript to ask your wallet.</noscript>
+    <noscript>
+      <main class="sp-page">
+        <p>The signing page needs JavaScript to ask your wallet.</p>
+      </main>
+    </noscript>
     <script
       type="module"
       src="/src/main.ts"

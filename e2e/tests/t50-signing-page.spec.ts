@@ -15,6 +15,8 @@
 // `Cross-Origin-Opener-Policy` header, which the release build refuses
 // (T-49), the window opens without its opener and does nothing (Chromium and
 // Firefox; Playwright's WebKit keeps the opener, so the case is skipped there).
+// Reduced motion is emulated, so no audit reads a half-faded page; the motion
+// itself is t50-signing-page-look.spec.ts's.
 
 import type { BrowserContext, Page, Response } from "@playwright/test";
 
@@ -102,6 +104,8 @@ const atWalletList = async (
   await runUntilHeading(context, signing, TEXT.choose);
   return signing;
 };
+
+test.use({ contextOptions: { reducedMotion: "reduce" } });
 
 test.describe("T-50: the signing page's states (S6b)", () => {
   // Every page of the context, the signing window included, on one clock that

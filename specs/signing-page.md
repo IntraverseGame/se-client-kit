@@ -33,8 +33,8 @@ Out of scope: any wallet other than an injected browser wallet found through
 EIP-6963 (no WalletConnect, no `window.ethereum` fallback); a contract wallet
 (ERC-1271: its signature does not recover to it, so the shell refuses it); any
 other signature or transaction; mobile (the Wrapper offers the entry on a fine
-pointer with hover only, W-64); a designed visual layout (se-client-kit#256, a
-follow-up change); languages other than English.
+pointer with hover only, W-64); languages other than English. The designed look
+(se-client-kit#256) is [The look](#the-look-sp-16-to-sp-23).
 
 ## Boundary
 
@@ -270,10 +270,8 @@ follow-up change); languages other than English.
   Discovery (the 1 s wait of SP-8) shows "Looking for your browser wallet…". An
   answer posted with no wallet asked (`invalid-request`, `unknown-notice`,
   `no-wallet`) shows "Finishing…" too, as every answer does once it is sent. The
-  look follows the Wrapper's one dark theme (its page, surface, text, label, and
-  accent colors, W-47) until a designed page replaces it (se-client-kit#256, a
-  follow-up change). This spec gives behavior, texts, and accessibility, not a
-  visual design.
+  look is [The look](#the-look-sp-16-to-sp-23) (se-client-kit#256). SP-10 and
+  SP-11 give behavior, texts, and accessibility, not the visual design.
 
 - **SP-11. Accessibility.** WCAG 2.2 level AA, as the Wrapper's own UI (W-45 to
   W-47): the page's `lang` is `en`; each state's heading is announced through a
@@ -386,6 +384,15 @@ follow-up change); languages other than English.
     key-delegation additions while the backend emits them (RFC-006, the
     kit-first rule).
 
+### The look (SP-16 to SP-23)
+
+se-client-kit#256, built from the human's design. One dark theme on a darker
+ground with a header, the states' spinners and glyphs, the notice and the wallet
+rows, a state fade with its reduced-motion form, the layout at 480 by 720 and
+under zoom, and what the look may use under SP-13's policy and SP-14's budget.
+It changes no state, message, wallet call, or text of SP-10. See
+[`signing-page/the-look.md`](./signing-page/the-look.md).
+
 ## Errors and edge cases
 
 | Case                                                                                     | Behavior                                                                                          |
@@ -436,8 +443,9 @@ the Wrapper's states (W-69) and the round's evidence.
 Rows T-47 (the page's unit and component tests, its validator included), T-48
 (the configuration job), T-49 (the release and the deploy), and T-50 (the
 browser flow, with the page served under its real headers) of the
-[Wrapper's test plan](./wrapper.md#test-plan). No real wallet and no real
-network: the wallet is a stub provider announced through EIP-6963.
+[Wrapper's test plan](./wrapper.md#test-plan), and T-90 for the look. No real
+wallet and no real network: the wallet is a stub provider announced through
+EIP-6963.
 
 ## References
 
