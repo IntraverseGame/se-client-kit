@@ -61,7 +61,29 @@ describe("the consent dialog (T-46, W-65)", () => {
       m["delegation.noticeIntro"],
       m["delegation.pending"],
       PENDING_NOTICE.text,
-      `${m["delegation.confirm"]}${m["delegation.notNow"]}`,
+      `${m["delegation.notNow"]}${m["delegation.confirm"]}`,
+    ]);
+  });
+
+  it('orders "Not now", then the confirm, in the DOM as on screen (OQ-C3)', async () => {
+    const { dialog } = await opened();
+    const controls = [...dialog.querySelectorAll("button")];
+    expect(controls.map(control => control.textContent)).toEqual([
+      m["delegation.notNow"],
+      m["delegation.confirm"],
+    ]);
+    expect(
+      controls.map(control => control.classList.contains("se-button--primary")),
+    ).toEqual([false, true]);
+  });
+
+  it("keeps the three facts as paragraphs, their bullets no part of their text", async () => {
+    const { dialog } = await opened();
+    const facts = [...dialog.querySelectorAll("p.se-dialog__fact")];
+    expect(facts.map(fact => fact.textContent)).toEqual([
+      m["delegation.public"],
+      m["delegation.eachSession"],
+      m["delegation.window"],
     ]);
   });
 

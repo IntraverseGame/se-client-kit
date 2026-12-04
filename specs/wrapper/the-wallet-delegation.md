@@ -117,14 +117,15 @@ A player-supplied key (a key the player imports) stays out of scope.
     markup, with no change of whitespace or case). While the notice is `pending`
     the block is marked **"Pending legal review"** (the backend owns that
     review);
-  - two controls: **"Open the signing window"** (the confirm) and **"Not now"**.
+  - two controls, in this order: **"Not now"** and **"Open the signing window"**
+    (the confirm; the order is
+    [W-92](./the-consent-look.md#the-dialogs-content-w-92)'s).
 
   The notice's text is always shown in English, whatever the session's language:
   it is the exact bytes the wallet signs, and the first increment has English
   notices only. The other texts follow W-48's catalogue. This spec gives
-  behavior, texts, and accessibility; the look follows the Wrapper's one dark
-  theme (W-47, [The single screen](./the-single-screen.md)) until a designed
-  dialog replaces it (se-client-kit#256, a follow-up change).
+  behavior, texts, and accessibility. The designed look of the dialog and of
+  W-64's entry is [The consent look](./the-consent-look.md) (se-client-kit#256).
 
   **Accessibility.** The dialog is labelled by its heading (`aria-labelledby`)
   and described by its first paragraph (`aria-describedby`). Opening it moves

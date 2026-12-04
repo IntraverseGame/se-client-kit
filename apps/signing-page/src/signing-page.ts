@@ -159,7 +159,12 @@ const handleRequest = async (
   const state = { notice, expiry: request.expiry } as const;
   pick.current = wallet => {
     discovery.stop();
-    view.show({ kind: "wallet", ...state, wallets: discovery.wallets() });
+    view.show({
+      kind: "wallet",
+      ...state,
+      wallets: discovery.wallets(),
+      picked: wallet.uuid,
+    });
     void signWith(signing, wallet, typedData);
   };
   view.show({ kind: "choose", ...state, wallets });

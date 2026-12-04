@@ -129,10 +129,12 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
     const entry = view.entry();
     switch (entry.kind) {
       case "link": {
-        return button(el, m["delegation.link"], "wallet-link", () => {
+        const link = button(el, m["delegation.link"], "wallet-link", () => {
           pop.close();
           view.link();
         });
+        link.classList.add("se-wallet-link");
+        return link;
       }
       case "signing": {
         return button(el, m["delegation.signingOpen"], "wallet-open", () => {

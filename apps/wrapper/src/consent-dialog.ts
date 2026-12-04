@@ -3,15 +3,14 @@
 // page, the game frame included, is inert while it is open. It explains, in
 // the session's language, what the player signs and what it allows, then
 // shows the notice's exact English text, as text in a block of its own (marked
-// "Pending legal review" while the notice is `pending`), and offers "Open the
-// signing window" and "Not now". It is labelled by its heading and described
+// "Pending legal review" while the notice is `pending`), and offers "Not now"
+// and "Open the signing window". It is labelled by its heading and described
 // by its first paragraph; opening it moves the focus to the heading (focusable
 // by script only), so the explanation is read before any control; the notice's
 // block is a tab stop only while it scrolls, checked again on each of its size
 // changes while the dialog is open; Escape is "Not now"; closing it,
 // by either control or by Escape, hands the focus back (to the menu's button).
-// The look is the Wrapper's one dark theme until a designed dialog replaces it
-// (se-client-kit#256).
+// Its look is specs/wrapper/the-consent-look.md (W-91 to W-96).
 
 import type { DelegationNotice } from "@intraverse/se-client-shell";
 
@@ -102,13 +101,15 @@ export const createConsentDialog = (doc: Document): ConsentDialog => {
       },
     );
     confirm.classList.add("se-button--primary");
+    const fact = (text: string): HTMLParagraphElement =>
+      el("p", { class: "se-dialog__fact" }, [text]);
     dialog.setAttribute("lang", args.language);
     dialog.replaceChildren(
       heading,
       el("p", { id: DIALOG_INTRO_ID }, [m["delegation.whatItSigns"]]),
-      el("p", {}, [m["delegation.public"]]),
-      el("p", {}, [m["delegation.eachSession"]]),
-      el("p", {}, [m["delegation.window"]]),
+      fact(m["delegation.public"]),
+      fact(m["delegation.eachSession"]),
+      fact(m["delegation.window"]),
       el("p", { id: NOTICE_LABEL_ID, class: "se-dialog__label" }, [
         m["delegation.noticeIntro"],
       ]),
@@ -121,8 +122,8 @@ export const createConsentDialog = (doc: Document): ConsentDialog => {
         : []),
       block,
       el("div", { class: "se-dialog__actions" }, [
-        confirm,
         button(el, m["delegation.notNow"], "dialog-not-now", close),
+        confirm,
       ]),
     );
     onClose = args.onClose;
