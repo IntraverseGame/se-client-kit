@@ -595,7 +595,10 @@ endpoint enters a configuration document; the runbook gets the checklist (slice
   - **Public-endpoint exception** (decided 2026-11-24 for staging and extended
     to production on 2026-12-04, [Decisions](#decisions)): one of an
     environment's two endpoints may be a public, keyless mainnet-beta endpoint
-    with no Origin allowlist and no cap.
+    with no Origin allowlist and no cap. In production the other endpoint is
+    then a key-in-the-path endpoint, restricted by `Origin` to the Wrapper's and
+    the verifier's origins, with a rate or spend cap in the provider's settings;
+    a tokenless endpoint with only an Origin allowlist is not that endpoint.
 - **P-4. Methods.** `getGenesisHash`; `getSlot` at `finalized`; `getBlock` (with
   section 4's options) and `getBlocksWithLimit`, both at `finalized`; with the
   JSON-RPC error codes of the Solana validator's RPC (-32001, -32004, -32007,

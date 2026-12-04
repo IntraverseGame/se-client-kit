@@ -1327,7 +1327,10 @@ Which items:
 
 - **production:** P-1 to P-7. No production document lists a provider before it
   passes P-1 to P-6 (RFC-007, Q2); for an endpoint under P-3's public-endpoint
-  exception, P-1, P-2, P-4, P-6, and P-7;
+  exception, P-1, P-2, P-4, P-6, and P-7; and when production uses one, its
+  other endpoint has the key in the URL's path, restricted by `Origin` to the
+  Wrapper's and verifier's origins, with a rate or spend cap (P-3), never a
+  tokenless endpoint with only an Origin allowlist;
 - **staging:** P-1 to P-4 from staging's origins, and P-6 against staging's own
   engine (step 8.2, below). P-5 is production's requirement: a shallower
   provider only limits how far back staging's verify page reaches. The config
