@@ -3,6 +3,8 @@
 // layout"); the public names by
 // specs/client-kit/how-the-kit-gets-its-contracts.md.
 
+import { SEEDED_START_GROUPS } from "./contracts-groups-seeded.ts";
+
 export type Group = {
   readonly id: string;
   readonly kind: "file" | "directory";
@@ -266,4 +268,5 @@ export const GROUPS: readonly Group[] = [
     sourceName: "player-start/v1 receipt vectors",
     vectors: true,
   },
+  ...SEEDED_START_GROUPS,
 ];

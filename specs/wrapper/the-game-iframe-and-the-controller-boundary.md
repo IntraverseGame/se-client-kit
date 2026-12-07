@@ -430,6 +430,11 @@ Part of the [Wrapper spec](../wrapper.md), section
   with `rel="noopener noreferrer"`; `verifyUrlFor` in `apps/wrapper` builds it.
   The page's content, and what it shows from the verify API's response, are the
   verify page spec's.
+  - **Amended 2026-12-08 (RFC-009, ADR-015).** Under `player-seed` the link
+    carries the round's evidence in its URL fragment (W-98), so the verify page
+    can check the engine's data against the player's own copy. The path, `rel`,
+    and new-context rules above are unchanged; the fragment is built from the
+    evidence store, holds no token or key, and is never sent to a server.
 - **W-40.** The round id and the link MUST stay offered until the player starts
   another round, and a new round MUST NOT replace them before the player acts:
   the round receipt and its popover keep the ended round's (decided by the
@@ -548,3 +553,8 @@ Part of the [Wrapper spec](../wrapper.md), section
   is still to replace; the drift and conformance checks cover the member through
   the document.
   <!-- TODO(play-api, #247): blocked on the backend's implementation. The document now carries `previousRound`: replace the hand-written `PreviousRound` type in `play-client`, the inline structural copy of it in `PlaySession.previousRound` (`packages/shell/src/session-types.ts`, which cannot import it without passing the dependency limit), and the e2e fake's hand-written member (`redeemNaming`) with the generated type; the preview e2e project proves it against a real stack. -->
+  - **Amended 2026-12-08 (RFC-009, ADR-015).** After a reload, or when the
+    session ends, the page also shows the **session-ended page** of W-89: the
+    verify link of each round kept in the evidence store, and a resend of a book
+    start with no receipt. The interim notice above (which names no round) is
+    what a page with nothing in the store keeps showing.

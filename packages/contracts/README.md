@@ -27,11 +27,11 @@ or calling the Play API (use `@intraverse/se-client-play-client`).
 ## Entry points
 
 - `@intraverse/se-client-contracts`: the runtime entry, with the Snapshot
-  schema, the key-delegation notices (`keyDelegationNotices`, the
-  `key-delegation/v1` list of consent texts a wallet may sign, as data: read it
-  with `@intraverse/se-client-signing`'s `readKeyDelegationNotices`), and the
-  generated types of the Snapshot schema and of the Play API document. This is
-  the public API.
+  schemas (`snapshotSchema`, `snapshotSchemaV2`), the key-delegation notices
+  (`keyDelegationNotices`, the `key-delegation/v1` list of consent texts a
+  wallet may sign, as data: read it with `@intraverse/se-client-signing`'s
+  `readKeyDelegationNotices`), and the generated types of the Snapshot schema
+  and of the Play API document. This is the public API.
 - `@intraverse/se-client-contracts/testing`: golden test vectors used by this
   kit's own tests: the signing vectors and the Snapshot vectors (valid, invalid,
   signature, the canonical `typedData` bytes of signed actions, and signed
@@ -39,9 +39,11 @@ or calling the Play API (use `@intraverse/se-client-play-client`).
   fairness kernel, kernelVersion 1, the Solana entropy reads
   (`entropy/v1/solana`), the recorded verify bodies (`verify/v1/<case>`, as
   `verifyBodies`), the key-delegation vectors (`key-delegation/v1`), and the
-  signed start's vectors (`player-start/v1`). It is not part of the public API,
-  and the published package will not contain it: vectors never ship in a bundle
-  or a tarball.
+  signed start's vectors (`player-start/v1`), and the player-seeded start's (the
+  Snapshot vectors of `se.snapshot/2`, `round-commitment/v1`, and
+  `player-start/v2`, as `snapshotV2Vectors`, `roundCommitmentVectors`, and
+  `playerStartVectors.v2`). It is not part of the public API, and the published
+  package will not contain it: vectors never ship in a bundle or a tarball.
 
 ## Guarantees and constraints
 

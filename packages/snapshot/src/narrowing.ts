@@ -17,30 +17,32 @@ import type {
   StepConfig,
 } from "@intraverse/se-client-contracts";
 
+import type { ValidSnapshotV2 } from "./narrowing-v2.ts";
+
 /** No play has happened in the round yet: no progress, multiplier, or bank. */
-type BeforePlay = {
+export type BeforePlay = {
   step?: never;
   currentMultiplier?: never;
   bankedAmount?: never;
 };
 
 /** A round that is not terminal has no close reason (blindness). */
-type NotClosed = { closeReason?: never };
+export type NotClosed = { closeReason?: never };
 
-type InRound = { roundId: RoundId };
+export type InRound = { roundId: RoundId };
 
 /**
  * `payout` is what a finished round credits: the schema allows it on `won` and
  * `lost` only, so every other status carries none.
  */
-type NoPayout = { payout?: never };
+export type NoPayout = { payout?: never };
 
 /**
  * `cashOutValue` is what a cash-out credits right now: the schema allows it on
  * an `active` round of the `steps` presentation after its first step only, so
  * every other status carries none.
  */
-type NoCashOutValue = { cashOutValue?: never };
+export type NoCashOutValue = { cashOutValue?: never };
 
 /**
  * An `active` round may carry `cashOutValue`, the server's quote of what
@@ -49,7 +51,7 @@ type NoCashOutValue = { cashOutValue?: never };
  * never `active`); the narrowing by `status` does not express either. Typed
  * here as the public `Amount`, which the generated type agrees with.
  */
-type MayCashOut = { cashOutValue?: Amount };
+export type MayCashOut = { cashOutValue?: Amount };
 
 /** From `active` on, a round carries its proofs. */
 type WithProofs = { proofs: FairnessContext };
@@ -135,12 +137,14 @@ export type PlaybackPresentation = {
 };
 
 /** Narrows a validated Snapshot to the `steps` presentation. */
-export const isStepsPresentation = <S extends ValidSnapshot>(
+export const isStepsPresentation = <S extends ValidSnapshot | ValidSnapshotV2>(
   snapshot: S,
 ): snapshot is S & StepsPresentation => snapshot.presentation === "steps";
 
 /** Narrows a validated Snapshot to the `playback` presentation. */
-export const isPlaybackPresentation = <S extends ValidSnapshot>(
+export const isPlaybackPresentation = <
+  S extends ValidSnapshot | ValidSnapshotV2,
+>(
   snapshot: S,
 ): snapshot is S & PlaybackPresentation => snapshot.presentation === "playback";
 
@@ -154,6 +158,8 @@ export type RetryableErrorCode =
   | "ENTROPY_UNAVAILABLE"
   | "PREPARATION_TIMEOUT"
   | "LANE_LIMIT"
+  | "PREVIOUS_ROUND_SETTLING"
+  | "RECORDS_BEHIND"
   | "ROUND_VOIDED"
   | "UNAVAILABLE";
 

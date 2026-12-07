@@ -4,14 +4,19 @@
 // package. The vectors come from the contracts package's test-only entry, as
 // copied from the backend; they are never regenerated from this code.
 
-import { snapshotVectors } from "@intraverse/se-client-contracts/testing";
+import {
+  snapshotV2Vectors,
+  snapshotVectors,
+} from "@intraverse/se-client-contracts/testing";
 import { describe, expect, it } from "vitest";
 
 import {
   type ValidationResult,
   validateAmountRequest,
+  validateAnySnapshot,
   validatePlayProblem,
   validateSnapshot,
+  validateSnapshotV2,
 } from "./index.ts";
 import { issuesOf, valueOf } from "./test/results.ts";
 
@@ -120,5 +125,74 @@ describe("Snapshot vectors", () => {
 
   it("includes the pattern-trailing-newline case", () => {
     expect(invalid.map(v => v.name)).toContain("pattern-trailing-newline");
+  });
+});
+
+// T-5, version 2: the `snapshot-v2/` vectors, each through the version 2
+// evaluator (`schema-v1-value` is a version 2 file whose `schema` member is
+// the version 1 value, so only that evaluator can fail it at `/schema`).
+const valid2 = Object.entries(snapshotV2Vectors.valid).map(([name, file]) => ({
+  name,
+  vector: readVector(name, file),
+}));
+const invalid2 = Object.entries(snapshotV2Vectors.invalid).map(
+  ([name, file]) => ({ name, vector: readVector(name, file) }),
+);
+
+describe("Snapshot version 2 vectors", () => {
+  it("has vectors in both sets", () => {
+    expect(valid2.length).toBeGreaterThan(0);
+    expect(invalid2.length).toBeGreaterThan(0);
+  });
+
+  it.each(valid2)("accepts snapshot-v2/valid/$name", ({ vector }) => {
+    const result = validateSnapshotV2(vector.input);
+    expect(issuesOf(result)).toEqual([]);
+    expect(valueOf(result)).toBe(vector.input);
+    // The dispatch picks version 2 from `schema`, and version 1 refuses it.
+    expect(valueOf(validateAnySnapshot(vector.input))).toBe(vector.input);
+    expect(issuesOf(validateSnapshot(vector.input))[0]?.instancePath).toBe(
+      "/schema",
+    );
+  });
+
+  it.each(invalid2)(
+    "rejects snapshot-v2/invalid/$name at its failsAt",
+    ({ vector }) => {
+      const issues = issuesOf(validateSnapshotV2(vector.input));
+      expect(issues[0]?.instancePath).toBe(vector.failsAt);
+      expect(issues.map(issue => issue.keyword)).not.toContain("unsupported");
+      expect(
+        issues
+          .map(issue => issue.instancePath)
+          .filter(path => !isAtOrBelow(path, vector.failsAt)),
+      ).toEqual([]);
+    },
+  );
+
+  it.each(invalid2.filter(v => v.name !== "schema-v1-value"))(
+    "also rejects snapshot-v2/invalid/$name through the dispatch",
+    ({ vector }) => {
+      expect(validateAnySnapshot(vector.input).ok).toBe(false);
+    },
+  );
+
+  it("dispatches schema-v1-value as version 1, whose schema refuses the v2 members", () => {
+    const vector = invalid2.find(v => v.name === "schema-v1-value")?.vector;
+    const issues = issuesOf(validateAnySnapshot(vector?.input));
+    // Not at the vector's `/schema`: version 1's schema fails it at `/start`.
+    expect(issues[0]?.instancePath).toBe("/start");
+    expect(issues.map(issue => issue.keyword)).not.toContain("unsupported");
+  });
+
+  it("refuses an unknown schema version at /schema, as version 1 always did", () => {
+    const input = {
+      ...(valid2[0]?.vector.input as object),
+      schema: "se.snapshot/3",
+    };
+    expect(issuesOf(validateAnySnapshot(input))[0]?.instancePath).toBe(
+      "/schema",
+    );
+    expect(validateAnySnapshot({}).ok).toBe(false);
   });
 });

@@ -210,10 +210,12 @@ Enforced by lint import-direction rules (`.oxlintrc.json`, proven by
   SuperEngine fairness kernel, kernelVersion 1 (its sets `kernel/public/v1/*`),
   the Solana entropy reads `entropy/v1/solana` (its files
   `entropy/v1/solana/*`), the key-delegation contract `key-delegation/v1` (its
-  notices and their vectors), and the signed start's vectors `player-start/v1`
-  are copied into the `contracts` package, not imported from another repository.
-  Each copy is pinned in a lock file with its source commit and a content hash.
-  No git submodules.
+  notices and their vectors), the signed start's vectors `player-start/v1`, and
+  the player-seeded start's: the Snapshot schema `se.snapshot/2` and its
+  vectors, `round-commitment/v1`, and `player-start/v2` (its vectors and their
+  receipt vectors), are copied into the `contracts` package, not imported from
+  another repository. Each copy is pinned in a lock file with its source commit
+  and a content hash. No git submodules.
 - **Vectors are append-only.** A released version's vector files are never
   edited; a vendored vector file records the source commit it came from.
 - Never write to `localStorage`, cookies, or any persistent storage from the
@@ -263,8 +265,9 @@ add, in any file, commit, issue, pull request, log, or agent output:
   SuperEngine fairness kernel, kernelVersion 1, its sets `kernel/public/v1/*`,
   the Solana entropy reads `entropy/v1/solana`, its files `entropy/v1/solana/*`,
   the key-delegation contract `key-delegation/v1`, its notices and their
-  vectors, and the signed start's vectors `player-start/v1`) are shared, and
-  only as copies;
+  vectors, the signed start's vectors `player-start/v1`, and the player-seeded
+  start's: the Snapshot schema `se.snapshot/2` and its vectors,
+  `round-commitment/v1`, and `player-start/v2`) are shared, and only as copies;
 - personal data, or the names, emails, or handles of people unless they are
   already public as maintainers or authors;
 - attribution to an AI model or agent (a co-author trailer, a "Generated with"

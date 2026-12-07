@@ -58,7 +58,17 @@ export const catalogSource = (packageDir: string): string => {
   // Each verify API version's folder of recorded bodies under src/vectors/verify/.
   const verifyGroups = [folderGroup("verify/v1", "v1")];
   // Each signed-start version's folder under src/vectors/player-start/.
-  const playerStartGroups = [folderGroup("player-start/v1", "v1")];
+  const playerStartGroups = [
+    folderGroup("player-start/v1", "v1"),
+    folderGroup("player-start/v2", "v2"),
+  ];
+  // The `se.snapshot/2` vectors under src/vectors/snapshot-v2/.
+  const snapshotV2Groups = [
+    folderGroup("snapshot-v2/valid", "valid"),
+    folderGroup("snapshot-v2/invalid", "invalid"),
+  ];
+  // Each round-commitment version's folder under src/vectors/round-commitment/.
+  const roundCommitmentGroups = [folderGroup("round-commitment/v1", "v1")];
   lines.push(
     'import signing from "./signing.json" with { type: "json" };',
     'import keyDelegationV1 from "./key-delegation/v1/vectors.json" with { type: "json" };',
@@ -95,11 +105,26 @@ export const catalogSource = (packageDir: string): string => {
     "  readonly v1: VectorSet;",
     "};",
     "",
+    "export type SnapshotV2Vectors = {",
+    "  readonly valid: VectorSet;",
+    "  readonly invalid: VectorSet;",
+    "};",
+    "",
     "export type PlayerStartVectors = {",
     "  /**",
     "   * The signed start `player-start/v1`, by file name: `vectors` (the",
     "   * `PlayerStart` vectors) and `start-receipts` (the receipt vectors).",
     "   */",
+    "  readonly v1: VectorSet;",
+    "  /**",
+    "   * The player-seeded start `player-start/v2`, by file name: `vectors` (the",
+    "   * `PlayerSeedStart` vectors) and `start-receipts` (the receipt vectors).",
+    "   */",
+    "  readonly v2: VectorSet;",
+    "};",
+    "",
+    "export type RoundCommitmentVectors = {",
+    "  /** The `round-commitment/v1` vectors, by file name: `vectors`. */",
     "  readonly v1: VectorSet;",
     "};",
     "",
@@ -119,6 +144,10 @@ export const catalogSource = (packageDir: string): string => {
     `export const verifyBodies: VerifyBodies = {\n${verifyGroups.join("\n")}\n};`,
     "",
     `export const playerStartVectors: PlayerStartVectors = {\n${playerStartGroups.join("\n")}\n};`,
+    "",
+    `export const snapshotV2Vectors: SnapshotV2Vectors = {\n${snapshotV2Groups.join("\n")}\n};`,
+    "",
+    `export const roundCommitmentVectors: RoundCommitmentVectors = {\n${roundCommitmentGroups.join("\n")}\n};`,
     "",
     "export const keyDelegationVectors: KeyDelegationVectors = { v1: keyDelegationV1 };",
     "",

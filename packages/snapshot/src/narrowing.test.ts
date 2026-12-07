@@ -218,6 +218,8 @@ const RETRYABLE_CODES = [
   "FUNDING_UNCONFIRMED",
   "LANE_LIMIT",
   "PREPARATION_TIMEOUT",
+  "PREVIOUS_ROUND_SETTLING",
+  "RECORDS_BEHIND",
   "ROUND_VOIDED",
   "UNAVAILABLE",
 ] as const satisfies readonly RetryableErrorCode[];

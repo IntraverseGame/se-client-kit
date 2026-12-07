@@ -82,6 +82,15 @@ Part of the [Wrapper spec](../wrapper.md), section
   another code, such as `FUNDING_UNCONFIRMED` or `ENTROPY_UNAVAILABLE`), which
   the document says to retry with a new key: that is the player's next start,
   never the shell's.
+
+  **Amended 2026-12-08 (RFC-009, ADR-015).** The bet (`rounds:start`) also
+  carries `playerSeedHash`, the hash of the seed the shell made before it
+  ([The signed start](./the-signed-start.md), W-83). Under `player-seed` the
+  answer is an `se.snapshot/2` Snapshot carrying the engine's commitment, which
+  W-84 checks before anything is signed; a bet with no answer is never repeated
+  with a new seed but polled (W-84). The idempotency key and the single resend
+  of this bullet are unchanged.
+
 - **W-23.** **Move.** The game sends a validated pick request (W-38); the shell
   checks it is legal in the Snapshot it holds (the step exists, the option is in
   range, the status is `active`), builds the canonical action, signs
@@ -427,6 +436,18 @@ Part of the [Wrapper spec](../wrapper.md), section
   check 3's wrong-chain case is covered by the shell's own unit tests (T-8).
   <!-- TODO(later increment): the shell also checks the domain, the signer, and the `CreateRoundAuth` against the registry on-chain. -->
 
+  **Amended 2026-12-08 (RFC-009, ADR-015).** The checks above, 1 to 5, the tip
+  check, and the re-issue rule are the `block` rule set's (old rounds only). A
+  `player-seed` round has no `CreateRoundAuth` and no tip check: before the
+  first signature the shell runs the commitment check of W-84 (the pinned signer
+  and registry domain, the round, stake, currency, game, version, the session's
+  key, the seed hash, `H(s)` against it, the deadline), and a config round's
+  `T_0` comes from the commitment's record hash and the Snapshot's `seedHash`
+  (W-86), not from a `CreateRoundAuth`. The "no first signature before the
+  checks" and "`PlayerCancel` when a check fails" rules stay for `block`; under
+  `player-seed` a failed check signs nothing and shows the failed-round state
+  (W-88).
+
 - **W-26a. Fewer than `minRpcQuorum` endpoints answer.** Decided (OQ-2,
   [Decided questions](../wrapper.md#decided-questions)): the minimum number of
   endpoints that must answer is a configuration value, `minRpcQuorum`, and its
@@ -445,6 +466,12 @@ Part of the [Wrapper spec](../wrapper.md), section
   check ([client-kit.md](../client-kit.md#environment-configuration)) is an
   additional guard, not a replacement. **This is the single-RPC gap of the first
   release.**
+
+  **Amended 2026-12-08 (RFC-009, ADR-015).** `block` rounds only. A
+  `player-seed` round reads no chain, so no quorum applies and the degraded
+  indicator never shows for it (W-84). The rule goes with the kit's chain reads
+  (ADR-015, decision 7).
+
 - **W-26b. Tip check.** The shell asks **at least `minRpcQuorum` independent**
   RPC endpoints for their chain id and their final block, and fails closed on
   any disagreement. In production these are public RPC endpoints from
@@ -569,6 +596,8 @@ Part of the [Wrapper spec](../wrapper.md), section
       answer); for the check, the source, its kind, its cluster number, the
       pinned genesis hash, `h_top`, `h_low`, `tipLagMargin`, `tipCheck`, whether
       it passed, and the failure. No URL, so no provider key, is ever recorded.
+  - **Amended 2026-12-08 (RFC-009, ADR-015).** `block` rounds only; no
+    `player-seed` round has a tip check. Deleted with the kit's chain reads.
 - **W-27.** The shell SHOULD keep each round's evidence (its `CreateRoundAuth`,
   the tip-check answers, and every signed action; for a signed-start book round,
   its signed start, verified issuance, and receipt, W-79, W-80) in memory for
@@ -579,3 +608,10 @@ Part of the [Wrapper spec](../wrapper.md), section
   that outlives the page and is deferred
   ([OQ-1](../wrapper.md#decided-questions)).
   <!-- TODO(later increment): post-round evidence check against the public record. -->
+  - **Amended 2026-12-08 (RFC-009, ADR-015).** Under `player-seed` the evidence
+    is the closed list of W-85, kept in the tab's `sessionStorage` (not only in
+    memory), and the player's verify link carries it in the URL fragment (W-98).
+    The JSON download stays and holds the same content as the fragment (W-98);
+    it is built with the verify link's evidence. The post-round check against
+    the public record is the verify page's (V-39), run from that link; the shell
+    does not run it.

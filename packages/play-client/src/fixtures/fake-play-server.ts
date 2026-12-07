@@ -55,6 +55,8 @@ export type Answer<Id extends PlayOperationId> =
       readonly status: Exclude<ListedStatus<Id>, 200>;
       readonly code: ProblemBody["code"];
       readonly retryable: boolean;
+      /** A `Retry-After` of this many seconds, when set. */
+      readonly retryAfterSeconds?: number;
     }
   /** A body that is not JSON, with the given status. */
   | { readonly kind: "garbage"; readonly status: number }
@@ -86,12 +88,23 @@ export type FakePlayServer = {
 
 const OPERATIONS = Object.keys(PLAY_ROUTES) as PlayOperationId[];
 
-// The route is the URL below its query string.
+/** The operations that take no token (`security: []`). */
+const SESSIONLESS: ReadonlySet<PlayOperationId> = new Set([
+  "redeemLaunchCode",
+  "submitPlayerStart",
+]);
+
+// The route is the URL below its query string; `{name}` matches one segment.
 const routeOf = (url: string, method: string): PlayOperationId | undefined =>
   OPERATIONS.find(
     id =>
-      `${BASE_URL}${PLAY_ROUTES[id].path}` === url.split("?")[0] &&
-      PLAY_ROUTES[id].method === method,
+      PLAY_ROUTES[id].method === method &&
+      new RegExp(
+        `^${BASE_URL}${PLAY_ROUTES[id].path}$`
+          .replaceAll(".", "\\.")
+          .replaceAll(/\{[^}]+\}/gu, "[^/]+"),
+        "u",
+      ).test(url.split("?")[0] ?? ""),
   );
 
 const response = (
@@ -119,9 +132,15 @@ export const problemBody = (
   detail: "A server message the client never shows or logs.",
 });
 
-const problemResponse = (body: ProblemBody): ResponseLike =>
+const problemResponse = (
+  body: ProblemBody,
+  retryAfterSeconds?: number,
+): ResponseLike =>
   response(body.status, JSON.stringify(body), {
     "content-type": "application/problem+json",
+    ...(retryAfterSeconds === undefined
+      ? {}
+      : { "retry-after": String(retryAfterSeconds) }),
   });
 
 const NOT_JSON: unique symbol = Symbol("not JSON");
@@ -157,10 +176,10 @@ export const createFakePlayServer = (): FakePlayServer => {
         problemResponse(problemBody("NOT_FOUND", 404, false)),
       );
     }
-    // Every operation but the redeem requires the play token (`security`).
+    // Every operation but the sessionless ones requires the play token.
     const authorization = init.headers["authorization"];
     if (
-      operationId !== "redeemLaunchCode" &&
+      !SESSIONLESS.has(operationId) &&
       (authorization === undefined || !BEARER.test(authorization))
     ) {
       return Promise.resolve(
@@ -189,7 +208,10 @@ export const createFakePlayServer = (): FakePlayServer => {
       }
       case "problem": {
         return Promise.resolve(
-          problemResponse(problemBody(next.code, next.status, next.retryable)),
+          problemResponse(
+            problemBody(next.code, next.status, next.retryable),
+            next.retryAfterSeconds,
+          ),
         );
       }
       case "garbage": {

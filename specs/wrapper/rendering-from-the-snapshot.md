@@ -387,6 +387,12 @@ Part of the [Wrapper spec](../wrapper.md), section
   read only, never a send or a signature; its answer is applied as a poll's (it
   moves no focus, W-46), and it shows no notice. The game gets the read the
   Wrapper takes, as it gets every Snapshot the session shows.
+  - **Amended 2026-12-08 (RFC-009, ADR-015).** A bet that gets no answer starts
+    the poll at once, first after 0.5 s, until a round with the bet's seed hash
+    appears or the engine says none was made (W-84). `starting` under
+    `player-seed` ends when the receipt is accepted (W-86); its poll stops at
+    the start deadline. The Wrapper validates an `se.snapshot/2` document
+    against its own schema (W-28, W-82).
 
 - **W-36.** Idempotency. Each player intent (start, a move, cash-out, cancel)
   gets one `idempotencyKey` (`crypto.randomUUID()`), reused for every retry of

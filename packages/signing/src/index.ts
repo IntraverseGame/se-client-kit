@@ -8,6 +8,14 @@ export {
   type GrammarAction,
 } from "./grammar.ts";
 export { type Address, type Bytes32, type Hex, sameHex } from "./hex.ts";
+export {
+  buildEvidenceFragment,
+  type Evidence,
+  type EvidenceFragment,
+  MAX_FRAGMENT_LENGTH,
+  parseEvidenceFragment,
+} from "./evidence-fragment.ts";
+export type { Signed } from "./evidence-fields.ts";
 export { keccak256 } from "./keccak.ts";
 export {
   type KeyDelegation,
@@ -44,6 +52,36 @@ export {
   type RandomnessTarget,
   type Ready,
 } from "./messages.ts";
+export {
+  hashPlayerSeed,
+  hashRoundSeed,
+  hashRoundSecret,
+  MAX_TYPED_BYTES,
+  mixPlayerSeed,
+  roundSeed,
+  typedSeedHex,
+} from "./player-seed.ts";
+export {
+  type CommitmentExpectation,
+  type CommitmentRefusal,
+  checkRoundCommitment,
+  configTranscriptRoot,
+  hashPlayerSeedStart,
+  hashStartReceipt,
+  type PlayerSeedStart,
+  playerSeedStartDigest,
+  recoverPlayerSeedStart,
+  type RoundCommitment,
+  roundCommitmentDigest,
+  START_RESULTS,
+  type StartReceipt,
+  type StartResult,
+  signPlayerSeedStart,
+  verifyPlayerSeedStart,
+  verifyRoundCommitment,
+  verifyStartReceipt,
+} from "./seeded-start.ts";
+export { sha256 } from "./sha256.ts";
 export { recoverAddress, type Signature } from "./signature.ts";
 export {
   type PlayerStart,

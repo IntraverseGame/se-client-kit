@@ -138,6 +138,18 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
   gates the session; the Wrapper app holds the dispatch, the `ResizeObserver`,
   and the lobby and deposit anchors.
 
+  **Amended 2026-12-08 (RFC-009,
+  [ADR-016](../../decisions/ADR-016-the-operator-protocol-se-operator-2.md),
+  which supersedes ADR-006).** `se.operator/1` stays frozen at `hello`,
+  `welcome`, and `resize`, and the Wrapper sends those messages unchanged, with
+  `schema: "se.operator/1"`. The channel gains `se.operator/2`: everything in
+  version 1, plus one Wrapper-to-operator message saying that a round failed its
+  check (the failed-round state, W-88). It is sent with
+  `schema: "se.operator/2"` only, once for each failed round, and **names no
+  round**: no round id, session id, token, key, seed, amount, or evidence, so
+  the rule above holds for it too. The Wrapper still parses the parent's
+  messages as version 1 only. Its provisional type name is in OQ-21.
+
 ## The handshake
 
 - **W-49c.** A framed Wrapper (W-49a) whose parent's origin is not proven, that

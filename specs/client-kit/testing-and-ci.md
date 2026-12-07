@@ -991,3 +991,27 @@ backend repository.
   neither run was in the backend's CI job; where they ran, a headless Chromium
   started with these four alone, and the job has not run. A name is added only
   when a runner needs one (the runbook's Troubleshooting).
+
+## Amended 2026-12-08: the player-seed rule set's tests (RFC-009, ADR-015)
+
+- **The fake Play API** answers the new rule set from the vendored version 2
+  vectors: the harness cannot sign for the engine, so a round's commitment,
+  receipt, and reveal are the vectors' (T-67, T-68). The `block` specs keep
+  running.
+- **The storage scans are rewritten, never weakened** (T-13, T-56, T-64): they
+  allow W-85's named evidence keys in `sessionStorage` and still fail on any
+  other key, any other storage, and a launch code, play token, or action key in
+  any key, value, console message, or request. `t56-earlier-round.spec.ts`
+  asserts the evidence exception instead of "no storage".
+  `tools/shared-origin.ts` keeps forbidding storage on the verify page (V-36).
+- **The size budgets** (the Wrapper's and the verify page's) are measured after
+  the change and any rise recorded in `tools/size-budget.ts` and here together,
+  by the measured amount.
+- **New specs** (T-67 to T-69, VT-25): a config round and a book round under the
+  new rules, a bet with no answer, a start resent after a dropped answer, a late
+  refusal, a bad commitment, a wrong reveal, a reload mid-round, the session
+  ended with an unfinished book start, a new launch in the same tab, a full
+  store, `refuseOldRuleStarts` on and off, and the verify page with and without
+  evidence, with a missing record and a differing record.
+- Any change to the sync, generate, size-budget, or config-parity tools runs
+  `pnpm test:tools`.

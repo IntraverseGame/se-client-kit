@@ -68,6 +68,29 @@ export type paths = {
      */
     post: operations["startRound"];
   };
+  "/play/v1/rounds/{roundId}/start": {
+    /**
+     * Send a round's signed start
+     * @description Sends the player's one signed start of a round started under the player
+     * seed rule set, after the client has checked the round's commitment. No
+     * session and no token: the start proves itself, because its signature
+     * must recover to the action key the commitment names, and a valid start
+     * is valid whoever delivers it. An unknown round, a body that does not
+     * decode, a signature that does not verify, and a `commitment` that is
+     * not the round's are one and the same `404 NOT_FOUND`, so the route
+     * shows nothing about which rounds exist.
+     *
+     * A start the engine accepts, and a start it refuses for a reason a
+     * signature can settle (late, seed mismatch, second start, not open),
+     * answer `200` with the engine's signed receipt; the receipt's `result`
+     * says which. Send exactly one start, and on a retry the same bytes. An
+     * identical resend answers the stored receipt. `429` and `503` carry
+     * `Retry-After`, are retryable, and are not a received start: send the
+     * same bytes again inside the start deadline. The answer never carries a
+     * balance; read the Snapshot with the token for the round.
+     */
+    post: operations["submitPlayerStart"];
+  };
   "/play/v1/rounds:submitStart": {
     /**
      * Submit a book round's signed start
@@ -260,6 +283,15 @@ export type components = {
       shape?: number[];
       grantId?: components["schemas"]["GrantId"];
       keyDelegation?: components["schemas"]["KeyDelegationRequest"];
+      /**
+       * @description The player seed hash made by the client before the bet, `0x` + 64
+       * hex digits. Required when the game starts rounds under the player
+       * seed rule set; ignored otherwise. A body without it, with `null`,
+       * or with another form is `INVALID_ARGUMENT` before anything is
+       * reserved. It is part of the request: the same key with another
+       * `playerSeedHash` is `CONFLICT`.
+       */
+      playerSeedHash?: string;
     };
     /**
      * @description The player's wallet's EIP-712 signature of
@@ -341,6 +373,24 @@ export type components = {
        */
       typedData: string;
       /** @description The 65-byte signature `r || s || v` over the action's EIP-712 digest, `0x` + 130 hex digits. */
+      signature: string;
+    };
+    /**
+     * @description The round's Snapshot: `se.snapshot/1` for a round started under the
+     * block rule set, `se.snapshot/2` for a round started under the player
+     * seed rule set. A document that shows no round follows the rule set a
+     * new round starts under. Read `schema` first and validate against that
+     * version.
+     */
+    AnySnapshot: components["schemas"]["Snapshot"] | components["schemas"]["SnapshotV2"];
+    PlayerSeedStartRequest: {
+      /** @description The digest of the commitment this start answers, `0x` + 64 hex digits (the commitment's `digest`). */
+      commitment: string;
+      /** @description The 32 random bytes of the player seed, `0x` + 64 hex digits. */
+      fresh: string;
+      /** @description The bytes the player typed, as typed, 0 to 64 bytes as `0x` and up to 128 hex digits. `0x` when none. */
+      typed: string;
+      /** @description The 65-byte signature `r || s || v` of the action key over the start's EIP-712 digest, `0x` + 130 hex digits. */
       signature: string;
     };
     /** @description se.snapshot/1: the one document every game client renders. Closed objects everywhere: a field that is not listed here can never be served (an allow-list). */
@@ -619,6 +669,175 @@ export type components = {
       snapshot?: components["schemas"]["Snapshot"];
       startReceipt?: components["schemas"]["StartReceipt"];
     };
+    /** @description se.snapshot/2: the one document every game client renders for a round of the player-seed rule set: the engine's signed commitment, the start state and its receipts, and no chain. Closed objects everywhere: a field that is not listed here can never be served (an allow-list). */
+    SnapshotV2: {
+      /** @enum {string} */
+      schema: "se.snapshot/2";
+      /** @description Per-session, monotonically increasing Snapshot counter. Not the schema version. */
+      version: number;
+      /** @description Client contract the game renders: steps (StepConfig) or playback (BookConfig). One per session: a session plays one game version, so presentation, config.kind and config.model never change across its Snapshots; a client may treat a change as a verification failure. */
+      presentation: string;
+      /** @description Game model behind the round. Informational; the client branches on presentation. */
+      model: string;
+      context: components["schemas"]["SessionContext"];
+      status: components["schemas"]["RoundStatus"];
+      /** @description Why a terminal round closed, when it did not close by play. Shown next to status, never a status of its own. */
+      closeReason?: string;
+      roundId?: components["schemas"]["RoundId"];
+      bet: components["schemas"]["BetContext"];
+      /** @description Progress through the round: 0 .. steps.length (steps presentation only). */
+      step?: number;
+      currentMultiplier?: components["schemas"]["Multiplier"];
+      bankedAmount?: components["schemas"]["Amount"];
+      payout?: components["schemas"]["Amount"];
+      cashOutValue?: components["schemas"]["Amount"];
+      config: components["schemas"]["GameConfig"];
+      start?: components["schemas"]["StartState"];
+      proofs?: components["schemas"]["FairnessContextV2"];
+    };
+    FairnessContextV2: {
+      commitment: components["schemas"]["RoundCommitment"];
+      openingRecord: components["schemas"]["OpeningRecord"];
+      fairnessProof?: components["schemas"]["FairnessProofV2"];
+      randomnessProof: components["schemas"]["RandomnessProofV2"];
+      keyDelegation?: components["schemas"]["KeyDelegationV2"];
+    };
+    /** @description Config rounds only, once the start is accepted. seedHash is SHA-256 of the round seed, which is never served before the round ends. */
+    FairnessProofV2: {
+      seedHash: components["schemas"]["Hash32"];
+      seed?: components["schemas"]["Hash32"];
+      zkProof?: components["schemas"]["ZKProofRef"];
+    };
+    /** @description The reveal of the round's secret. There is no chain: source is the constant player-seed. */
+    RandomnessProofV2: {
+      /** @enum {string} */
+      source: "player-seed";
+      roundSecretHash: components["schemas"]["Hash32"];
+      roundSecret?: components["schemas"]["Hash32"];
+      zkProof?: components["schemas"]["ZKProofRef"];
+    };
+    /** @description Config rounds started with a key delegation only: the player's wallet's EIP-712 KeyDelegation(string notice,address actionKey,bytes32 sessionId,uint64 expiry) for the round's action key, under the domain {name: SuperEngine KeyDelegation, version: 1}, which names no chain. Absent on a round without one: never null and never empty. Recover the signer from notice, actionKey, sessionId and expiry and compare it with wallet; actionKey is the one the commitment names. */
+    KeyDelegationV2: {
+      wallet: components["schemas"]["Address"];
+      actionKey: components["schemas"]["Address"];
+      sessionId: components["schemas"]["Hash32"];
+      /** @description The signed expiry, Unix seconds. */
+      expiry: number;
+      /** @description The id of the signed notice in the published notice list. */
+      noticeId: string;
+      noticeHash: components["schemas"]["Hash32"];
+      /** @description The signed consent text, from the published notice list. */
+      notice: string;
+      signature: components["schemas"]["Signature65"];
+      domain: components["schemas"]["KeyDelegationDomain"];
+      /** @description When the engine accepted the delegation with the start, Unix seconds; expiry is after it. The engine's statement. */
+      acceptedAt: number;
+    };
+    /** @description A config game's opening record, field by field, in abi.encode order: 11 static words (352 bytes) whose keccak256 is created. randomnessTarget is the commitment's playerSeedHash. */
+    NewRoundV2: {
+      /** @enum {string} */
+      kind: "newRound";
+      roundId: components["schemas"]["RoundIdBytes32"];
+      playerRef: components["schemas"]["Hash32"];
+      currency: components["schemas"]["Unit"];
+      betAmount: components["schemas"]["Uint128"];
+      /** @description uint32. */
+      gameId: number;
+      /** @description uint32. */
+      gameVersion: number;
+      /** @description uint32. */
+      circuitVersion: number;
+      roundSecretHash: components["schemas"]["Hash32"];
+      randomnessTarget: components["schemas"]["Hash32"];
+      actionKey: components["schemas"]["Address"];
+      payoutTermsHash: components["schemas"]["Hash32"];
+    };
+    /** @description Play API error: RFC 9457 problem+json plus a typed code and retryable flag. */
+    PlayProblemV2: {
+      type: string;
+      title: string;
+      status: number;
+      detail?: string;
+      instance?: string;
+      requestId?: string;
+      code: components["schemas"]["ErrorCode"];
+      retryable: boolean;
+      snapshot?: components["schemas"]["SnapshotV2"];
+    };
+    /** @description The engine's signed EIP-712 RoundCommitment, made after the operator confirmed the reserve and before the player reveals anything. domain and signer are the round's own values; a client trusts them only when they equal the values pinned in its own configuration. Recompute the digest from the fields under domain and recover the signer from signature. */
+    RoundCommitment: {
+      round: components["schemas"]["RoundIdBytes32"];
+      recordHash: components["schemas"]["Hash32"];
+      secretHash: components["schemas"]["Hash32"];
+      playerSeedHash: components["schemas"]["Hash32"];
+      actionKey: components["schemas"]["Address"];
+      currency: components["schemas"]["Unit"];
+      stake: components["schemas"]["Uint128"];
+      /** @description uint32. */
+      gameId: number;
+      /** @description uint32. */
+      gameVersion: number;
+      termsHash: components["schemas"]["Hash32"];
+      /** @description The last second, Unix time, at which the engine accepts the start. */
+      startDeadline: number;
+      domain: components["schemas"]["RegistryDomain"];
+      signer: components["schemas"]["Address"];
+      digest: components["schemas"]["Hash32"];
+      signature: components["schemas"]["Signature65"];
+    };
+    /** @description The fields of the round's opening record, in abi.encode order, from the moment the commitment is signed: the client recomputes keccak256(abi.encode(record)) and checks it against commitment.recordHash. A config game's record is NewRound, a book game's is NewDrawRound. */
+    OpeningRecord: components["schemas"]["NewRoundV2"] | components["schemas"]["NewDrawRound"];
+    /** @description A book game's opening record, field by field, in abi.encode order: 16 static words (512 bytes) whose keccak256 is created. */
+    NewDrawRound: {
+      /** @enum {string} */
+      kind: "newDrawRound";
+      roundId: components["schemas"]["RoundIdBytes32"];
+      playerRef: components["schemas"]["Hash32"];
+      currency: components["schemas"]["Unit"];
+      betAmount: components["schemas"]["Uint128"];
+      gameId: number;
+      gameVersion: number;
+      circuitVersion: number;
+      roundSecretHash: components["schemas"]["Hash32"];
+      randomnessTarget: components["schemas"]["DrawRandomnessTarget"];
+      package: components["schemas"]["DrawPackage"];
+    };
+    /** @description The draw registry's randomness target: no chain reads anything, so chainId and blockNumber are 0 and source is player-seed. */
+    DrawRandomnessTarget: {
+      /** @enum {string} */
+      source: "player-seed";
+      chainId: number;
+      blockNumber: number;
+    };
+    /** @description The package a book round draws from, as the draw registry's Package struct. */
+    DrawPackage: {
+      packageHash: components["schemas"]["Hash32"];
+      merkleRoot: components["schemas"]["Hash32"];
+      entryCount: components["schemas"]["BaseUnits"];
+      totalWeight: components["schemas"]["BaseUnits"];
+      drawAlgorithmVersion: number;
+    };
+    /** @description Where the player's start stands: waiting (no start received yet), accepted (the engine accepted a start and signed result 1), or refused (only receipts of result 2 to 5 exist and no start stands). deadline is the commitment's startDeadline as an RFC 3339 UTC timestamp. receipts lists every start the engine received for the round in the order received; it is empty while waiting. */
+    StartState: {
+      state: string;
+      deadline: string;
+      receipts: components["schemas"]["StartReceiptV2"][];
+    };
+    /** @description The engine's signed EIP-712 StartReceipt of one start, under the commitment's domain: start is that start's digest; standing the digest of the start that stands (the same as start when result is 1, all zeros when none); result 1 accepted, 2 late, 3 seed mismatch, 4 second start, 5 not open; receivedAt Unix seconds on the engine's clock when the request reached it. */
+    StartReceiptV2: {
+      start: components["schemas"]["Hash32"];
+      standing: components["schemas"]["Hash32"];
+      result: number;
+      receivedAt: number;
+      signature: components["schemas"]["Signature65"];
+    };
+    /** @description The answer of the sessionless start: the signed receipt and the round's public result so far. No balance, no session and no secret. seedHash is a config game's, once the start was accepted; draw and payout are a book game's, once drawn. */
+    StartAnswer: {
+      receipt: components["schemas"]["StartReceiptV2"];
+      seedHash?: components["schemas"]["Hash32"];
+      draw?: components["schemas"]["BookDraw"];
+      payout?: components["schemas"]["Amount"];
+    };
   };
   responses: {
     /** @description The request is malformed (`INVALID_ARGUMENT`). */
@@ -651,7 +870,9 @@ export type components = {
     /**
      * @description A dependency is unavailable (`UNAVAILABLE`), or the round was voided
      * before it could start (`FUNDING_UNCONFIRMED`, `ENTROPY_UNAVAILABLE`,
-     * `PREPARATION_TIMEOUT`, `ROUND_VOIDED`). Retryable.
+     * `PREPARATION_TIMEOUT`, `ROUND_VOIDED`), or a bet was refused before
+     * anything moved (`PREVIOUS_ROUND_SETTLING`, `RECORDS_BEHIND`).
+     * Retryable.
      */
     Unavailable: {
       content: {
@@ -665,11 +886,12 @@ export type components = {
      * left: another action at an accepted sequence number, or a wrong
      * `sequence` or `previous`; resync from the Snapshot). `rounds:cancel`
      * never answers `STALE_ACTION`: a stale cancel is `INVALID_ARGUMENT`
-     * (400).
+     * (400). Under the player seed rule set the `snapshot` of
+     * `ROUND_ACTIVE` is `se.snapshot/2`.
      */
     Conflict: {
       content: {
-        "application/problem+json": components["schemas"]["PlayProblem"];
+        "application/problem+json": components["schemas"]["PlayProblem"] | components["schemas"]["PlayProblemV2"];
       };
     };
     /**
@@ -807,7 +1029,7 @@ export type operations = {
       /** @description The round's Snapshot. */
       200: {
         content: {
-          "application/json": components["schemas"]["Snapshot"];
+          "application/json": components["schemas"]["AnySnapshot"];
         };
       };
       400: components["responses"]["BadRequest"];
@@ -817,6 +1039,82 @@ export type operations = {
       422: components["responses"]["Unprocessable"];
       500: components["responses"]["InternalError"];
       503: components["responses"]["Unavailable"];
+    };
+  };
+  /**
+   * Send a round's signed start
+   * @description Sends the player's one signed start of a round started under the player
+   * seed rule set, after the client has checked the round's commitment. No
+   * session and no token: the start proves itself, because its signature
+   * must recover to the action key the commitment names, and a valid start
+   * is valid whoever delivers it. An unknown round, a body that does not
+   * decode, a signature that does not verify, and a `commitment` that is
+   * not the round's are one and the same `404 NOT_FOUND`, so the route
+   * shows nothing about which rounds exist.
+   *
+   * A start the engine accepts, and a start it refuses for a reason a
+   * signature can settle (late, seed mismatch, second start, not open),
+   * answer `200` with the engine's signed receipt; the receipt's `result`
+   * says which. Send exactly one start, and on a retry the same bytes. An
+   * identical resend answers the stored receipt. `429` and `503` carry
+   * `Retry-After`, are retryable, and are not a received start: send the
+   * same bytes again inside the start deadline. The answer never carries a
+   * balance; read the Snapshot with the token for the round.
+   */
+  submitPlayerStart: {
+    parameters: {
+      path: {
+        /** @description The round's id. */
+        roundId: components["schemas"]["RoundId"];
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlayerSeedStartRequest"];
+      };
+    };
+    responses: {
+      /** @description The engine's signed receipt and the round's public result so far. */
+      200: {
+        headers: {
+          /** @description Always `no-store`. */
+          "Cache-Control"?: string;
+        };
+        content: {
+          "application/json": components["schemas"]["StartAnswer"];
+        };
+      };
+      404: components["responses"]["NotFound"];
+      /**
+       * @description `CONFLICT`: the round already holds the most distinct signed starts
+       * it stores. The start is counted and not stored, and gets no receipt.
+       */
+      409: {
+        content: {
+          "application/problem+json": components["schemas"]["PlayProblem"];
+        };
+      };
+      /** @description Too many starts from this address (`UNAVAILABLE`, retryable). `Retry-After` says when to send the same bytes again. */
+      429: {
+        headers: {
+          /** @description Seconds to wait. */
+          "Retry-After"?: number;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["PlayProblem"];
+        };
+      };
+      500: components["responses"]["InternalError"];
+      /** @description The service is busy or a dependency is unavailable (`UNAVAILABLE`, retryable). `Retry-After` says when to send the same bytes again. */
+      503: {
+        headers: {
+          /** @description Seconds to wait. */
+          "Retry-After"?: number;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["PlayProblem"];
+        };
+      };
     };
   };
   /**
@@ -846,7 +1144,7 @@ export type operations = {
       /** @description The round's Snapshot. */
       200: {
         content: {
-          "application/json": components["schemas"]["Snapshot"];
+          "application/json": components["schemas"]["AnySnapshot"];
         };
       };
       400: components["responses"]["BadRequest"];
@@ -882,7 +1180,7 @@ export type operations = {
       /** @description The round's Snapshot. */
       200: {
         content: {
-          "application/json": components["schemas"]["Snapshot"];
+          "application/json": components["schemas"]["AnySnapshot"];
         };
       };
       400: components["responses"]["BadRequest"];
@@ -910,7 +1208,7 @@ export type operations = {
       /** @description The round's Snapshot. */
       200: {
         content: {
-          "application/json": components["schemas"]["Snapshot"];
+          "application/json": components["schemas"]["AnySnapshot"];
         };
       };
       400: components["responses"]["BadRequest"];
@@ -971,7 +1269,7 @@ export type operations = {
       /** @description The round's Snapshot. */
       200: {
         content: {
-          "application/json": components["schemas"]["Snapshot"];
+          "application/json": components["schemas"]["AnySnapshot"];
         };
       };
       400: components["responses"]["BadRequest"];
@@ -1050,7 +1348,7 @@ export type operations = {
       /** @description The session's Snapshot. */
       200: {
         content: {
-          "application/json": components["schemas"]["Snapshot"];
+          "application/json": components["schemas"]["AnySnapshot"];
         };
       };
       401: components["responses"]["Unauthorized"];
@@ -1067,6 +1365,7 @@ export type operationRoutes = {
   redeemLaunchCode: { path: "/play/v1/sessions:redeem"; method: "post" };
   refreshPlayToken: { path: "/play/v1/sessions:refresh"; method: "post" };
   startRound: { path: "/play/v1/rounds:start"; method: "post" };
+  submitPlayerStart: { path: "/play/v1/rounds/{roundId}/start"; method: "post" };
   submitStart: { path: "/play/v1/rounds:submitStart"; method: "post" };
   continueRound: { path: "/play/v1/rounds:continue"; method: "post" };
   cashOutRound: { path: "/play/v1/rounds:cashOut"; method: "post" };

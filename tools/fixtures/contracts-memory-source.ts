@@ -2,6 +2,10 @@
 // files of a "repository" by path, no git and no disk.
 
 import type { GroupSource, SourceReader } from "../contracts-lock.ts";
+import {
+  SEEDED_FILES,
+  SEEDED_SOURCES,
+} from "./contracts-memory-source-seeded.ts";
 
 export const COMMIT_A = "a".repeat(40);
 export const COMMIT_B = "b".repeat(40);
@@ -205,6 +209,7 @@ export const SOURCES: Readonly<Record<string, GroupSource>> = {
     ref: "main",
     path: "t/start-receipts.json",
   },
+  ...SEEDED_SOURCES,
 };
 
 /** One entry of a notices list. */
@@ -274,6 +279,7 @@ export const memorySource = (): MemorySource => {
     ["d/vectors.json", '{"d":17}\n'],
     ["t/vectors.json", '{"t":28}\n'],
     ["t/start-receipts.json", '{"t":29}\n'],
+    ...SEEDED_FILES,
   ]);
   const source: MemorySource = {
     files,

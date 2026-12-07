@@ -508,6 +508,14 @@ at least 2, which the Wrapper's boot rule already enforces (W-26a). Recorded in
   origins (amendment note of 2026-12-01); the account id stays secret.
 - Two projects, the verify page on its own site (decision 3).
 
+Amendment note (2026-12-08,
+[ADR-015](./ADR-015-the-player-seeded-start-in-the-kit.md)): the closed field
+list of decision 5 and the `connect-src` of decision 6 are unchanged by the
+player-seeded start. They change in the step that deletes the kit's chain reads:
+the Wrapper's `connect-src` becomes `'self'` and the verifier's lists only its
+record endpoint's origin. Decision 8 (a staging run with a quorum of one) stops
+mattering for new rounds.
+
 ## References
 
 - [ADR-001](./ADR-001-toolchain-and-signing.md),

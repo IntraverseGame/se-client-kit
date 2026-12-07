@@ -236,6 +236,131 @@ components:
           type: array
           description: Every check, once, in this order.
           items: { $ref: "#/components/schemas/Check" }
+        startRule:
+          type: string
+          enum: [block, player-seed]
+          description: |
+            The rule set the round started under, for every round; a round
+            never changes it. A `player-seed` round has `playerSeed` and no
+            `entropy`, `signedStart` or `receivedStarts`.
+        playerSeed: { $ref: "#/components/schemas/PlayerSeedEvidence" }
+        settledOffChain:
+          type: boolean
+          description: |
+            Set (true) for a staff-confirmed void (`ROOT_LOST` or
+            `STAFF_CANCELLED`) of a `player-seed` config round whose opening
+            pair has landed: the round is `Ready` on chain, no call cancels
+            it, and the registry shows it running out the contract's time
+            limit. Absent otherwise.
+    PlayerSeedEvidence:
+      type: object
+      additionalProperties: false
+      description: |
+        What a `player-seed` round adds: its commitment, every signed start with
+        its receipt, and the opening record. A signed start that reached the
+        engine after the round closed is stored and published, so the answer
+        can still change (it is never cached `public`).
+      properties:
+        commitment: { $ref: "#/components/schemas/PlayerSeedCommitment" }
+        openingRecord:
+          allOf: [{ $ref: "#/components/schemas/HexBytes" }]
+          description: |
+            `abi.encode(NewRound)` of a config round or `abi.encode(NewDrawRound)`
+            of a book round, whose keccak256 is `commitment.recordHash`.
+        starts:
+          type: array
+          description: |
+            Every start the engine received with a valid signature, with its
+            receipt, in the order received.
+          items: { $ref: "#/components/schemas/PlayerSeedStartEvidence" }
+        openingLandedAt:
+          type: string
+          format: date-time
+          description: When the opening record landed; absent before.
+        openingMessages: { $ref: "#/components/schemas/OpeningMessages" }
+    PlayerSeedCommitment:
+      type: object
+      additionalProperties: false
+      required: [round, recordHash, secretHash, playerSeedHash, actionKey, currency, stake, gameId, gameVersion, termsHash, startDeadline, digest, signature]
+      description: |
+        The engine's signed `RoundCommitment`: the typed data, its EIP-712
+        digest under the registry domain (`registryChainId`, `registryAddress`)
+        and the engine's signature, which recovers to `signer`.
+      properties:
+        round: { $ref: "#/components/schemas/Hex32" }
+        recordHash: { $ref: "#/components/schemas/Hex32" }
+        secretHash: { $ref: "#/components/schemas/Hex32" }
+        playerSeedHash: { $ref: "#/components/schemas/Hex32" }
+        actionKey: { $ref: "#/components/schemas/Address" }
+        currency: { $ref: "#/components/schemas/Hex32" }
+        stake:
+          type: string
+          description: A base-10 integer string of base units.
+          pattern: "^(0|[1-9][0-9]*)$"
+          maxLength: 39
+        gameId: { type: integer, minimum: 0 }
+        gameVersion: { type: integer, minimum: 0 }
+        termsHash: { $ref: "#/components/schemas/Hex32" }
+        startDeadline: { type: integer, format: int64, minimum: 0, description: Unix seconds. }
+        digest: { $ref: "#/components/schemas/Hex32" }
+        signature: { $ref: "#/components/schemas/Signature" }
+        registryChainId: { type: integer, format: int64, minimum: 1 }
+        registryAddress: { $ref: "#/components/schemas/Address" }
+        signer: { $ref: "#/components/schemas/Address" }
+    PlayerSeedStartEvidence:
+      type: object
+      additionalProperties: false
+      required: [start, receipt]
+      properties:
+        start: { $ref: "#/components/schemas/PlayerSeedStart" }
+        receipt: { $ref: "#/components/schemas/PlayerSeedStartReceipt" }
+    PlayerSeedStart:
+      type: object
+      additionalProperties: false
+      required: [round, commitment, fresh, typed, digest, signature]
+      description: The `PlayerSeedStart` typed data as the player signed it.
+      properties:
+        round: { $ref: "#/components/schemas/Hex32" }
+        commitment: { $ref: "#/components/schemas/Hex32" }
+        fresh: { $ref: "#/components/schemas/Hex32" }
+        typed:
+          allOf: [{ $ref: "#/components/schemas/HexBytes" }]
+          description: The player's own seed part, 0 to 64 bytes.
+        digest: { $ref: "#/components/schemas/Hex32" }
+        signature: { $ref: "#/components/schemas/Signature" }
+    PlayerSeedStartReceipt:
+      type: object
+      additionalProperties: false
+      required: [round, start, standing, result, receivedAt, signature]
+      description: The engine's signed `StartReceipt` typed data.
+      properties:
+        round: { $ref: "#/components/schemas/Hex32" }
+        start: { $ref: "#/components/schemas/Hex32" }
+        standing: { $ref: "#/components/schemas/Hex32" }
+        result:
+          type: integer
+          minimum: 1
+          maximum: 5
+          description: 1 accepted, 2 late, 3 seed mismatch, 4 second start, 5 not open.
+        receivedAt: { type: integer, format: int64, minimum: 0, description: Unix seconds. }
+        signature: { $ref: "#/components/schemas/Signature" }
+    OpeningMessages:
+      type: object
+      additionalProperties: false
+      required: [createRoundAuth, markReadyAuth]
+      description: |
+        A config round's opening pair, served only once its record has landed.
+      properties:
+        createRoundAuth: { $ref: "#/components/schemas/CreateRoundAuth" }
+        markReadyAuth: { $ref: "#/components/schemas/MarkReadyAuth" }
+    MarkReadyAuth:
+      type: object
+      additionalProperties: false
+      required: [seedHash, expiryUnix, signature]
+      properties:
+        seedHash: { $ref: "#/components/schemas/Hex32" }
+        expiryUnix: { type: integer, format: int64, minimum: 0 }
+        signature: { $ref: "#/components/schemas/Signature" }
     Kernel:
       type: object
       additionalProperties: false
@@ -686,6 +811,14 @@ components:
             - proofs
             - key_delegation
             - received_starts
+            - player_seed_target
+            - round_seed
+            - commitment_signature
+            - commitment_record_hash
+            - start_signature
+            - player_seed
+            - receipt_signature
+            - receipt_consistency
           description: |
             `secret_commitment`: `SHA-256(roundSecret)` is `roundSecretHash`,
             the hash `newRound` names. `randomness_target`: the entropy block
@@ -719,6 +852,23 @@ components:
             `failed` when it is not, since every received start must be
             published; `not_applicable` without a `startHash` or before the
             round is closed.
+            A `player-seed` round (`startRule`) answers these in place of
+            `randomness_target` and `seed`, and without `received_starts`:
+            `player_seed_target`: the opening record's randomness target is the
+            commitment's `playerSeedHash`. `round_seed`:
+            `SHA-256("RFC024/round-seed/v1" || roundId || s || p)` is the seed,
+            `p` rebuilt from the accepted start's `fresh` and `typed`.
+            `commitment_signature`: the commitment's digest recovers to the
+            engine's key under the registry domain. `commitment_record_hash`:
+            `recordHash` is `keccak256` of the opening record, and a config
+            record agrees with the commitment. `start_signature`: every start
+            recovers to the commitment's `actionKey` and names its digest.
+            `player_seed`: the accepted start's parts rebuild `playerSeedHash`.
+            `receipt_signature`: every receipt recovers to the engine's key and
+            names a start in the evidence. `receipt_consistency`: one start is
+            accepted, in time; a late receipt is after the deadline; a seed
+            mismatch receipt answers a start whose seed does not rebuild; a
+            second start receipt names the standing start.
         result:
           type: string
           enum: [passed, failed, not_applicable]

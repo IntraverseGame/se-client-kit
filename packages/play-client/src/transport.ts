@@ -25,6 +25,8 @@ import {
   assertRetryConfig,
   backoffDelayMs,
   isRepeatable,
+  MAX_RETRY_AFTER_MS,
+  RESEND_MIN_DELAY_MS,
   type RetryConfig,
 } from "./retry.ts";
 import { clockOffsetMs } from "./token-schedule.ts";
@@ -82,7 +84,7 @@ type PlayRequestBase = {
 export type PlayRequest = PlayRequestBase &
   (
     | {
-        readonly retry: "never" | "idempotent" | "start";
+        readonly retry: "never" | "idempotent" | "start" | "resend";
         /** No repeat starts at or after this local time. */
         readonly notAfterMs?: number;
       }
@@ -240,7 +242,15 @@ export const createTransport = (options: TransportOptions): Transport => {
     if (problem === undefined) {
       throw new ProtocolError(request, status, "unexpected response");
     }
-    throw new ProblemError(request, problem, parsed.value);
+    const retryAfter = response.headers.get("retry-after");
+    throw new ProblemError(
+      request,
+      problem,
+      parsed.value,
+      retryAfter !== null && /^\d+$/u.test(retryAfter)
+        ? Math.min(Number(retryAfter) * 1000, MAX_RETRY_AFTER_MS)
+        : undefined,
+    );
   };
 
   const send = async (request: PlayRequest): Promise<PlayResponse> => {
@@ -259,12 +269,16 @@ export const createTransport = (options: TransportOptions): Transport => {
       } catch (error) {
         if (
           !isPlayClientError(error) ||
-          attemptNumber >= retry.maxAttempts ||
+          (request.retry !== "resend" && attemptNumber >= retry.maxAttempts) ||
           !isRepeatable(request.retry, error)
         ) {
           throw error;
         }
-        const delayMs = backoffDelayMs(retry, attemptNumber);
+        const delayMs = Math.max(
+          backoffDelayMs(retry, attemptNumber),
+          error instanceof ProblemError ? (error.retryAfterMs ?? 0) : 0,
+          request.retry === "resend" ? RESEND_MIN_DELAY_MS : 0,
+        );
         if (
           request.notAfterMs !== undefined &&
           clock.now() + delayMs >= request.notAfterMs

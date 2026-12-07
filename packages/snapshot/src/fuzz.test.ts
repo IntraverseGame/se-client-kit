@@ -2,14 +2,20 @@
 // one-change mutations of every vector, and their results are well formed. The
 // random source is seeded, so every run checks the same inputs.
 
-import { snapshotVectors } from "@intraverse/se-client-contracts/testing";
+import {
+  snapshotV2Vectors,
+  snapshotVectors,
+} from "@intraverse/se-client-contracts/testing";
 import { describe, expect, it } from "vitest";
 
 import {
   type ValidationResult,
   validateAmountRequest,
+  validateAnyPlayProblem,
+  validateAnySnapshot,
   validatePlayProblem,
   validateSnapshot,
+  validateSnapshotV2,
 } from "./index.ts";
 import { arbitraryJson, mutateJson, seededRandom } from "./test/arbitrary.ts";
 
@@ -17,6 +23,9 @@ const VALIDATORS = [
   validateSnapshot,
   validatePlayProblem,
   validateAmountRequest,
+  validateSnapshotV2,
+  validateAnySnapshot,
+  validateAnyPlayProblem,
 ] as const;
 
 const ITERATIONS = 2000;
@@ -68,6 +77,8 @@ const checkAll = (input: unknown, counts: Tally): void => {
 const documents = [
   ...Object.values(snapshotVectors.valid),
   ...Object.values(snapshotVectors.invalid),
+  ...Object.values(snapshotV2Vectors.valid),
+  ...Object.values(snapshotV2Vectors.invalid),
 ].map(file => (file as { readonly input: unknown }).input);
 
 describe("validators on arbitrary input", { timeout: FUZZ_TIMEOUT_MS }, () => {
@@ -77,7 +88,9 @@ describe("validators on arbitrary input", { timeout: FUZZ_TIMEOUT_MS }, () => {
     for (let index = 0; index < ITERATIONS; index += 1) {
       checkAll(arbitraryJson(random), counts);
     }
-    expect(counts.accepted + counts.rejected).toBe(ITERATIONS * 3);
+    expect(counts.accepted + counts.rejected).toBe(
+      ITERATIONS * VALIDATORS.length,
+    );
     expect(counts.rejected).toBeGreaterThan(0);
   });
 
@@ -103,7 +116,9 @@ describe("validators on arbitrary input", { timeout: FUZZ_TIMEOUT_MS }, () => {
       }
       checkAll(document, counts);
     }
-    expect(counts.accepted + counts.rejected).toBe((ITERATIONS / 4) * 3);
+    expect(counts.accepted + counts.rejected).toBe(
+      (ITERATIONS / 4) * VALIDATORS.length,
+    );
   });
 
   it("never throw on deep or large JSON", () => {
@@ -124,7 +139,7 @@ describe("validators on arbitrary input", { timeout: FUZZ_TIMEOUT_MS }, () => {
     }
     const counts = tally();
     checkAll(JSON.parse('{"__proto__": {"schema": "se.snapshot/1"}}'), counts);
-    expect(counts).toEqual({ accepted: 0, rejected: 3 });
+    expect(counts).toEqual({ accepted: 0, rejected: VALIDATORS.length });
   });
 });
 

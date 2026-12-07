@@ -393,3 +393,33 @@ Part of the [Client kit spec](../client-kit.md), section
   a wrong length, `r` or `s` out of range, a changed `previous`) are derived
   from the vector signatures; the zero-address case replaces Keccak-256 in one
   test file, since no key with the zero address is known.
+
+## Amended 2026-12-08: the player-seed rule set (RFC-009, ADR-015)
+
+`signing` gains the rule set's hashes and three messages, for
+[the signed start](../wrapper/the-signed-start.md) (W-83, W-84, W-86), each
+added only together with its vendored vectors (the package's rule), and no new
+dependency:
+
+- **Hashes** (SHA-256 from `@noble/hashes`, which the package already depends
+  on; synchronous, so the shell imports it from here): the mix of a typed seed
+  and 32 fresh bytes, the hash of the player's seed, and the round seed, each
+  with the backend's published tag and layout, replayed against the kernel's
+  `round-seed` file and the `player-start/v2` vectors. A refusal when the hash
+  of the seed equals `H(s)`, and a property test that for the vector inputs it
+  never does.
+- **`RoundCommitment`**: its EIP-712 digest and the verification of the engine's
+  signature under a registry domain (canonical signature rules, W-21), against
+  `round-commitment/v1`.
+- **`PlayerSeedStart`** (published as `player-start/v2`): the digest, the
+  signature with the action key, and the verification. A signed start never
+  signs a typed text longer than 64 bytes.
+- **`StartReceipt`**: the digest and the verification of the engine's signature,
+  with the result codes 1 to 5 as a closed set, against the receipt vectors.
+- **The config transcript root** `T_0` from the commitment's record hash and the
+  Snapshot's `seedHash` (W-86, W-15).
+- **The evidence encoding** for the verify link's fragment (V-36), one pure
+  encode and decode pair used by the shell and the verify page, with its field
+  rules and size bound; the verify page's fuzzing (VT-24) runs against it.
+- The v1 exports (`StartIssued`, `PlayerStart`, `StartReceived`) stay for old
+  rounds. Tests: every vendored vector, positive and negative (T-62).

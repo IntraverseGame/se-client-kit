@@ -33,6 +33,13 @@ export const REQUEST_SHAPES: RequestShapes = {
     shape: "optional",
     grantId: "optional",
     keyDelegation: "optional",
+    playerSeedHash: "optional",
+  },
+  submitPlayerStart: {
+    commitment: "required",
+    fresh: "required",
+    typed: "required",
+    signature: "required",
   },
   continueRound: {
     idempotencyKey: "required",
