@@ -70,10 +70,10 @@ describe("every state (VT-4)", () => {
     const icons: { role: string | null; label: string | null }[] = [];
     for (const [, state] of ALL_STATES) {
       ui.show(state);
-      for (const svg of ui.host.querySelectorAll("svg")) {
+      for (const glyph of ui.host.querySelectorAll('[role="img"]')) {
         icons.push({
-          role: svg.getAttribute("role"),
-          label: svg.getAttribute("aria-label"),
+          role: glyph.getAttribute("role"),
+          label: glyph.getAttribute("aria-label"),
         });
       }
     }
@@ -110,7 +110,7 @@ describe("values (V-14)", () => {
       c => c.textContent,
     );
     expect(codes).toContain(HASH);
-    const copy = ui.host.querySelector("button.vp-copy");
+    const copy = ui.host.querySelector(".vp-checks button.vp-copy");
     expect(copy?.getAttribute("aria-label")).toMatch(/^Copy /u);
     copy?.dispatchEvent(new MouseEvent("click"));
     expect(ui.actions.copy).toHaveBeenCalledWith(HASH);

@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import type { CheckResult } from "./check-result.ts";
 import { bookEvidence, checks, HASH, report } from "./fixtures/page.ts";
-import { mount } from "./fixtures/render.ts";
+import { headingOf, mount } from "./fixtures/render.ts";
 import { MESSAGES as M } from "./messages.ts";
 import { formatMultiplierMilli } from "./not-checked-view.ts";
 
@@ -123,7 +123,7 @@ describe("a book round's checks (V-19)", () => {
     const ui = mount();
     ui.show({ kind: "report", report: bookReport({}, [skipped]) });
     const item = ui.host.querySelector(".vp-check--not-applicable");
-    expect(item?.textContent).toContain(
+    expect(headingOf(item)).toContain(
       `3. The backend's signature: ${M["check.notApplicable"]}`,
     );
     expect(item?.textContent).toContain("no signed creation authorization");

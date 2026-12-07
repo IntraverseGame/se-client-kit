@@ -287,11 +287,11 @@ export const MESSAGES = {
     "Wallet link notice is a published notice (not in this page's list yet)",
   "notChecked.binding":
     "Commitment and block N fixed before block N existed (a book round has no signed authorization)",
-
   "icon.matches": "Matches",
   "icon.mismatch": "Does not match",
   "icon.unverified": "Could not be verified",
   "icon.notChecked": "Not checked",
+  "icon.notApplicable": "Does not apply",
   "icon.error": "Error",
   "icon.info": "Information",
   "icon.progress": "In progress",

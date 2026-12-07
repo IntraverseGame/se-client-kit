@@ -153,11 +153,14 @@ on 2026-12-02 with the signed start (RFC-008): the page embeds the vendored
 Snapshot schema, which gained the signed-start definitions, and the page's
 signed-start checks (V-24) are still to come. The gzip limit scales with the
 first raise, 60 KiB to 63 KiB, rounded to a whole KiB, and did not move with the
-second. The budget is what keeps the page small enough to review and quick to
-load, so each raise is a decision recorded here and in `tools/size-budget.ts`:
+second. Both were raised, to 204 KiB (208896 bytes) and 65 KiB (66560 bytes),
+decided by the human, 2026-12-04, with the designed look (#256), which measured
+206976 and 65874 bytes that day. The budget is what keeps the page small enough
+to review and quick to load, so each raise is a decision recorded here and in
+`tools/size-budget.ts`:
 
-- verify output: 204800 bytes. Every file under `verify/`, uncompressed.
-- verify page, gzip: 64512 bytes. `verify/index.html` and every `.js` and `.css`
+- verify output: 208896 bytes. Every file under `verify/`, uncompressed.
+- verify page, gzip: 66560 bytes. `verify/index.html` and every `.js` and `.css`
   file under `verify/`, each compressed on its own with gzip at zlib's default
   level and summed.
 

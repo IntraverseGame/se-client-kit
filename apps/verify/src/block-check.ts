@@ -65,40 +65,53 @@ const missingValue = (a: SolanaEndpointAnswer, slot: bigint): string => {
   return "no answer";
 };
 
-const solanaDetails = (a: SolanaEndpointAnswer, slot: bigint): Detail[] => [
-  {
-    label: `${a.provider}: genesis hash`,
-    value: a.genesis === undefined ? "no answer" : GENESIS[a.genesis],
-  },
-  {
-    label: `${a.provider}: block value`,
-    value: a.blockHash ?? missingValue(a, slot),
-  },
+/** One thing an endpoint answered, or, when `missed`, did not. */
+type Answer = Detail & { readonly missed: boolean };
+
+const told = (
+  label: string,
+  value: string | undefined,
+  missing = "no answer",
+): Answer => ({
+  label,
+  value: value ?? missing,
+  missed: value === undefined,
+});
+
+const solanaAnswers = (a: SolanaEndpointAnswer, slot: bigint): Answer[] => [
+  told(
+    `${a.provider}: genesis hash`,
+    a.genesis === undefined ? undefined : GENESIS[a.genesis],
+  ),
+  told(`${a.provider}: block value`, a.blockHash, missingValue(a, slot)),
   ...(a.fromSlot === undefined
     ? []
     : [
         {
           label: `${a.provider}: skipped slot`,
           value: `slot ${slot.toString()} was skipped; the value is the block at slot ${a.fromSlot.toString()}`,
+          missed: true,
         },
       ]),
 ];
 
-const answersOf = (read: ChainRead<AnyAnswer>, blockNumber: bigint): Detail[] =>
-  read.answers.flatMap(a =>
+/** What was read as the check's details, and what was not as its caveats. */
+const answersOf = (read: ChainRead<AnyAnswer>, blockNumber: bigint) => {
+  const answers = read.answers.flatMap(a =>
     "genesis" in a
-      ? solanaDetails(a, blockNumber)
+      ? solanaAnswers(a, blockNumber)
       : [
-          {
-            label: `${a.provider}: chain id`,
-            value: a.chainId === undefined ? "no answer" : a.chainId.toString(),
-          },
-          {
-            label: `${a.provider}: block hash`,
-            value: a.blockHash ?? "no answer",
-          },
+          told(`${a.provider}: chain id`, a.chainId?.toString()),
+          told(`${a.provider}: block hash`, a.blockHash),
         ],
   );
+  return {
+    details: answers
+      .filter(a => !a.missed)
+      .map(({ label, value }): Detail => ({ label, value })),
+    caveats: answers.filter(a => a.missed).map(a => `${a.label}: ${a.value}`),
+  };
+};
 
 /** The quorum read of block N from the round's source, by its kind. */
 const readSource = (
@@ -128,7 +141,12 @@ const readSource = (
 };
 
 /** Check 6, and the value its quorum read agreed on, which check 7 uses. */
-export type BlockCheck = { result: CheckResult; agreed: Hash32 | undefined };
+export type BlockCheck = {
+  result: CheckResult;
+  agreed: Hash32 | undefined;
+  /** An endpoint read the next block's value because N was skipped. */
+  skipped: boolean;
+};
 
 /**
  * Check 6: block N's hash by a quorum read, beside the evidence's optional one.
@@ -144,6 +162,7 @@ export const checkBlock = (
   return proof === undefined
     ? Promise.resolve({
         agreed: undefined,
+        skipped: false,
         result: notChecked(6, "The round carries no entropy block yet."),
       })
     : checkBlockAt(
@@ -173,9 +192,13 @@ export const checkBlockAt = async (
     ? config.sources[source]
     : undefined;
   const read = await readSource(deps, config, pinned, blockNumber, signal);
+  const skipped = read.answers.some(
+    a => "fromSlot" in a && a.fromSlot !== undefined,
+  );
   if (!read.ok) {
     return {
       agreed: undefined,
+      skipped,
       result: {
         id: 6,
         title: CHECK_TITLES[6],
@@ -184,7 +207,7 @@ export const checkBlockAt = async (
         note: (pinned?.kind === "solana" ? SOLANA_FAILURES : CHAIN_FAILURES)[
           read.reason
         ],
-        details: answersOf(read, blockNumber),
+        ...answersOf(read, blockNumber),
         chainFailure: read.reason,
       },
     };
@@ -194,13 +217,14 @@ export const checkBlockAt = async (
   const what = pinned?.kind === "solana" ? "block value" : "block hash";
   return {
     agreed: read.blockHash,
+    skipped,
     result: settled(
       6,
       absent
         ? [compare(`${what} (chain)`, read.blockHash, read.blockHash)]
         : [compare(name, read.blockHash, value)],
       {
-        details: answersOf(read, blockNumber),
+        ...answersOf(read, blockNumber),
         degraded: read.degraded,
         note: absent
           ? `The evidence carries no ${what}; the chain's is used.`

@@ -19,10 +19,33 @@ import {
   ROUND_ID,
 } from "./page.ts";
 
-/** Mounts the page into a fresh `<main id="verify-root">`. */
+/** A check row's heading, without its glyphs. */
+export const headingOf = (item: Element | null | undefined): string => {
+  const heading = item?.querySelector("h3")?.cloneNode(true);
+  if (!(heading instanceof HTMLElement)) return "";
+  for (const glyph of heading.querySelectorAll(
+    '[role="img"], [aria-hidden="true"]',
+  )) {
+    glyph.remove();
+  }
+  return heading.textContent.trim();
+};
+
+/** A check's row apart from its panel: what a closed row still shows. */
+export const outsidePanel = (item: Element | null | undefined) => {
+  const rest = item?.cloneNode(true);
+  if (!(rest instanceof HTMLElement)) throw new TypeError("no check row");
+  rest.querySelector(".vp-panel")?.remove();
+  return {
+    closed: item?.querySelector<HTMLElement>(".vp-panel")?.hidden,
+    text: rest.textContent,
+  };
+};
+
+/** Mounts the page into a fresh `<div id="verify-root">`. */
 export const mount = () => {
   document.body.replaceChildren();
-  const host = document.createElement("main");
+  const host = document.createElement("div");
   host.id = "verify-root";
   document.body.append(host);
   const actions = {
@@ -42,10 +65,10 @@ export const mount = () => {
     heading: () => textOf("h1").trim(),
     polite: () => textOf('[aria-live="polite"]'),
     alert: () => textOf('[role="alert"]'),
-    /** The action controls, apart from the copy controls of values. */
+    /** The action controls, apart from the report's copy and row controls. */
     controls: () =>
-      [...host.querySelectorAll("button:not(.vp-copy)")].map(b =>
-        b.textContent.trim(),
+      [...host.querySelectorAll("button:not(.vp-copy, .vp-check__row)")].map(
+        b => b.textContent.trim(),
       ),
     text: () => host.textContent,
     /** The texts of the elements an element's `aria-describedby` names. */

@@ -4,6 +4,7 @@ import { auditAccessibility } from "./harness/accessibility.ts";
 import { solanaLedger } from "./harness/solana-ledger.ts";
 import { BOOK_ROUND_ID, bookRound } from "./harness/verify-book-rounds.ts";
 import {
+  openEveryCheck,
   verifyPageBuilt,
   VERIFY_PAGE_NOT_BUILT,
 } from "./harness/verify-page.ts";
@@ -78,6 +79,7 @@ test.describe("VT-15: the verify page against the fake Solana RPC", () => {
       "s2 getGenesisHash",
     ]);
     expect(verifyRpc.calls()).toEqual([]);
+    await openEveryCheck(page);
     await expect(page.getByText("this cluster").first()).toBeVisible();
   });
 
@@ -121,6 +123,9 @@ test.describe("VT-15: the verify page against the fake Solana RPC", () => {
         "s2 getGenesisHash",
       ]);
       await expect(
+        page.getByRole("button", { name: CHECK[6] }),
+      ).toHaveAttribute("aria-expanded", "false");
+      await expect(
         page
           .getByText(
             `slot ${slotOf("skipped-slot")} was skipped; the value is the block at slot ${(solanaLedger("skipped-slot").slot + 1n).toString()}`,
@@ -147,6 +152,9 @@ test.describe("VT-15: the verify page against the fake Solana RPC", () => {
       });
       await solanaVerifyPage.open(page, SOLANA_ROUND_ID);
       await expectMatchedBookRound(page);
+      await expect(
+        page.getByRole("button", { name: CHECK[6] }),
+      ).toHaveAttribute("aria-expanded", "false");
       await expect(
         page
           .getByText(

@@ -139,6 +139,12 @@ export const checkSignedStart = (
     slotSource: `${String(ps.slotSource)}${ps.slotSource === 2 ? ` (${M["start.fallback"]})` : ""}`,
   };
   return settled(11, comparisons, {
+    // The binding was not compared: say so, never imply it matched.
+    unchecked:
+      drawn !== undefined &&
+      (result === undefined || book.resultHash === undefined)
+        ? [`book.resultHash: ${M["check.notChecked"]}`]
+        : [],
     note: [
       refusal,
       M["start.session"],
@@ -146,15 +152,8 @@ export const checkSignedStart = (
     ]
       .filter(Boolean)
       .join(" "),
-    details: [
-      ...Object.entries(details).flatMap(([label, value]) =>
-        value === undefined ? [] : [{ label, value }],
-      ),
-      // The binding was not compared: say so, never imply it matched.
-      ...(drawn !== undefined &&
-      (result === undefined || book.resultHash === undefined)
-        ? [{ label: "book.resultHash", value: M["check.notChecked"] }]
-        : []),
-    ],
+    details: Object.entries(details).flatMap(([label, value]) =>
+      value === undefined ? [] : [{ label, value }],
+    ),
   });
 };

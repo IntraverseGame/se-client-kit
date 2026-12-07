@@ -232,4 +232,13 @@ export const test = base.extend<VerifyOptions & VerifyFixtures>({
   },
 });
 
+/** Opens every closed check, so what it compared can be seen (V-30). */
+export const openEveryCheck = async (page: Page): Promise<void> => {
+  const closed = page.locator('button[aria-expanded="false"]');
+  await closed.evaluateAll(buttons => {
+    for (const button of buttons) button.dispatchEvent(new MouseEvent("click"));
+  });
+  await expect(closed).toHaveCount(0);
+};
+
 export { expect };

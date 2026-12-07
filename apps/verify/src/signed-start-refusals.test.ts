@@ -10,10 +10,26 @@ import { checkOf } from "./fixtures/book-run.ts";
 import { evidenceOfBody, highS } from "./fixtures/rounds.ts";
 import { startBody, startConfig } from "./fixtures/signed-start-round.ts";
 import { runStart } from "./fixtures/signed-start-run.ts";
+import { URLS } from "./fixtures/solana-read.ts";
 import { both } from "./fixtures/solana-round.ts";
-import { blockAt, skipping, SLOT, VALUE_B } from "./fixtures/solana-rpc.ts";
+import {
+  agreeing,
+  blockAt,
+  skipping,
+  SLOT,
+  VALUE_B,
+  type SolanaScript,
+} from "./fixtures/solana-rpc.ts";
 import { asRecord, vectorDelegation } from "./fixtures/verify-body.ts";
 import { MESSAGES as M } from "./messages.ts";
+
+const silent: SolanaScript = {
+  genesis: { status: 503 },
+  blocks: { [SLOT.toString()]: { status: 503 } },
+};
+
+const oneSkipping = (other: SolanaScript): Record<string, SolanaScript> =>
+  Object.fromEntries(URLS.map((url, i) => [url, i === 0 ? skipping() : other]));
 
 const signatureOf = (body: Record<string, unknown>): string =>
   String(asRecord(body["signedStart"])["signature"]);
@@ -42,6 +58,21 @@ describe("the signed slot", () => {
     expect(block.comparisons.find(c => c.name === "slot")?.matches).toBe(false);
     expect(report.verdict).toEqual({ kind: "mismatch", failed: [6] });
   });
+
+  it.each([
+    ["the other is silent", silent],
+    ["the other reads another value", agreeing(VALUE_B.base58)],
+  ])(
+    "refuses a skipped signed slot on a read that fails because %s",
+    async (_name, other) => {
+      const { body } = await startBody();
+      const report = await runStart(body, oneSkipping(other));
+      const block = checkOf(report, 6);
+      expect(block.status).toBe("mismatch");
+      expect(block.note).toBe(M["start.skipped"]);
+      expect(report.verdict).toEqual({ kind: "mismatch", failed: [6] });
+    },
+  );
 
   it("is not verified, never a mismatch, with no Solana source pinned", async () => {
     const { body } = await startBody();

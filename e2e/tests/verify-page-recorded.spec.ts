@@ -21,6 +21,7 @@ import {
 } from "./harness/recorded-rounds.ts";
 import {
   expect,
+  openEveryCheck,
   test,
   verifyPageBuilt,
   VERIFY_PAGE_NOT_BUILT,
@@ -108,11 +109,12 @@ test.describe("the verify page, for rounds the backend recorded (VT-5)", () => {
       await expect(item.locator("ol.vp-played > li")).toHaveText([
         "node 0, option 0",
       ]);
-      await expect(item).toContainText("The closing rules: matches");
+      await expect(item).toContainText("The closing rules: ✓matches");
       await expect(page.locator("body")).toContainText(
         "but not that the list of signed actions is complete",
       );
       // Check 6 read the recorded block from both endpoints.
+      await openEveryCheck(page);
       await expect(page.getByText(recordedBlock().hash).first()).toBeVisible();
       expect(
         verifyRpc

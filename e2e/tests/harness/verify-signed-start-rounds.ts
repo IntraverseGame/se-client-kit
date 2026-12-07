@@ -94,3 +94,10 @@ export const signedStartRound = (tamper?: SignedStartTamper): Json => {
     receivedStarts: [structuredClone(start)],
   };
 };
+
+/** The matching round with no `book.resultHash`: check 11 compares no binding. */
+export const unboundResultRound = (): Json => {
+  const body = signedStartRound();
+  const { resultHash: _absent, ...book } = record(body, "book");
+  return { ...body, book };
+};

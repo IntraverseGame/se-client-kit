@@ -135,6 +135,7 @@ export const waitsForEnd = (check: CheckResult): CheckResult => {
     return {
       ...notChecked(check.id, `${check.note ?? ""} ${WAITS}`.trim()),
       details: check.details,
+      caveats: check.caveats,
     };
   }
   return check;

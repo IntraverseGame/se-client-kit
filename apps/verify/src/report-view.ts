@@ -2,94 +2,13 @@
 // the two values each compared, and what it shows but does not check. Links
 // from the API are text, never followed.
 
-import { actionsPart } from "./actions-view.ts";
-import type { CheckResult } from "./check-result.ts";
-import { delegationPart } from "./delegation-view.ts";
+import { checksList } from "./check-view.ts";
 import type { Child } from "./dom.ts";
-import type { Comparison } from "./fairness-checks.ts";
 import { MESSAGES as M } from "./messages.ts";
 import { notCheckedSection } from "./not-checked-view.ts";
 import type { RoundReport, Verdict } from "./round-report.ts";
 import { summary } from "./summary-view.ts";
-import {
-  iconOf,
-  type Parts,
-  paragraph,
-  retryButton,
-  row,
-  rows,
-  span,
-  STATUS_ICON,
-  STATUS_TEXT,
-  type View,
-} from "./view-parts.ts";
-
-const comparison = (p: Parts, c: Comparison): HTMLElement =>
-  p.el(
-    "div",
-    {
-      class: `vp-comparison vp-comparison--${c.matches ? "matches" : "mismatch"}`,
-    },
-    [
-      p.el("p", { class: "vp-comparison__name" }, [
-        iconOf(p, c.matches ? "matches" : "mismatch"),
-        " ",
-        span(p, c.name),
-        ": ",
-        M[c.matches ? "check.matches" : "check.mismatch"],
-      ]),
-      p.el("dl", { class: "vp-rows" }, [
-        row(
-          p,
-          `${c.name}, ${c.labels?.recomputed ?? M["checks.recomputed"]}`,
-          c.recomputed ?? M["checks.absent"],
-        ),
-        row(
-          p,
-          `${c.name}, ${c.labels?.evidence ?? M["checks.evidence"]}`,
-          c.evidence ?? M["checks.absent"],
-        ),
-      ]),
-    ],
-  );
-
-const check = (p: Parts, result: CheckResult): HTMLElement =>
-  p.el("li", { class: `vp-check vp-check--${result.status}` }, [
-    p.el("h3", { class: "vp-check__title" }, [
-      iconOf(p, STATUS_ICON[result.status]),
-      " ",
-      p.el("span", {}, [
-        `${result.id}. ${result.title}: ${M[STATUS_TEXT[result.status]]}`,
-      ]),
-    ]),
-    result.degraded === true &&
-      p.el("p", { class: "vp-degraded" }, [
-        iconOf(p, "unverified"),
-        " ",
-        M["check.degraded"],
-      ]),
-    result.note !== undefined && paragraph(p, [result.note]),
-    ...(result.delegation === undefined
-      ? []
-      : delegationPart(p, result.delegation)),
-    ...(result.actions === undefined
-      ? []
-      : actionsPart(p, result.actions, result.status === "matches")),
-    ...result.comparisons.map(c => comparison(p, c)),
-    rows(p, result.details ?? []),
-  ]);
-
-const checksList = (
-  p: Parts,
-  checks: readonly CheckResult[],
-): readonly Child[] => [
-  p.el("h2", { class: "vp-subheading" }, [M["checks.heading"]]),
-  p.el(
-    "ol",
-    { class: "vp-checks" },
-    checks.map(c => check(p, c)),
-  ),
-];
+import { type Parts, paragraph, retryButton, type View } from "./view-parts.ts";
 
 const failedNames = (
   p: Parts,
@@ -109,7 +28,11 @@ export const reportView = (p: Parts, report: RoundReport): View => {
   // V-6, V-8: the close authorization names the signed list's last action.
   const complete =
     report.checks.find(c => c.id === 10)?.actions?.complete === true;
-  const details = [
+  const receipt = (
+    established: boolean,
+    asReported = false,
+  ): readonly Child[] => [
+    summary(p, report, established, asReported),
     ...checksList(p, report.checks),
     ...notCheckedSection(p, report.evidence, report.checks),
   ];
@@ -119,7 +42,7 @@ export const reportView = (p: Parts, report: RoundReport): View => {
       return {
         heading: M[`${key}.heading`],
         icon: "matches",
-        body: [
+        lead: [
           paragraph(p, [M[`${key}.text`]]),
           // A config round only: a book round has no signed actions (V-18).
           ...(report.evidence.book === undefined
@@ -129,9 +52,8 @@ export const reportView = (p: Parts, report: RoundReport): View => {
                 ]),
               ]
             : []),
-          summary(p, report, true),
-          ...details,
         ],
+        body: receipt(true),
       };
     }
     case "mismatch":
@@ -142,7 +64,7 @@ export const reportView = (p: Parts, report: RoundReport): View => {
           paragraph(p, [M["mismatch.text"]]),
           failedNames(p, report, verdict.failed),
         ],
-        body: [summary(p, report, false), ...details],
+        body: receipt(false),
       };
     case "chain-unverified":
       return {
@@ -152,11 +74,8 @@ export const reportView = (p: Parts, report: RoundReport): View => {
           paragraph(p, [M["chainUnverified.text"]]),
           failedNames(p, report, [6]),
         ],
-        body: [
-          retryButton(p, "action.checkAgain"),
-          summary(p, report, false),
-          ...details,
-        ],
+        lead: [retryButton(p, "action.checkAgain")],
+        body: receipt(false),
       };
     default:
       // "not-recomputable"
@@ -165,23 +84,19 @@ export const reportView = (p: Parts, report: RoundReport): View => {
           return {
             heading: M["notEnded.heading"],
             icon: "info",
-            body: [
+            lead: [
               paragraph(p, [M["notEnded.text"]]),
               retryButton(p, "action.checkAgain"),
-              summary(p, report, false),
-              ...details,
             ],
+            body: receipt(false),
           };
         case "voided":
         case "refused":
           return {
             heading: M[`${verdict.reason}.heading`],
             icon: "info",
-            body: [
-              paragraph(p, [M[`${verdict.reason}.text`]]),
-              summary(p, report, false),
-              ...details,
-            ],
+            lead: [paragraph(p, [M[`${verdict.reason}.text`]])],
+            body: receipt(false),
           };
         case "book-payout":
           // V-20: an ended book round whose payout and result were not recomputed; nothing
@@ -189,43 +104,36 @@ export const reportView = (p: Parts, report: RoundReport): View => {
           return {
             heading: M["bookPayout.heading"],
             icon: "info",
-            body: [
-              paragraph(p, [M["bookPayout.text"]]),
-              summary(p, report, false, true),
-              ...details,
-            ],
+            lead: [paragraph(p, [M["bookPayout.text"]])],
+            body: receipt(false, true),
           };
         case "actions-not-checked":
           // V-8, V-23: no retry (the same evidence gives the same answer).
           return {
             heading: M["actionsNotChecked.heading"],
             icon: "info",
-            body: [
-              paragraph(p, [M["actionsNotChecked.text"]]),
-              summary(p, report, false, true),
-              ...details,
-            ],
+            lead: [paragraph(p, [M["actionsNotChecked.text"]])],
+            body: receipt(false, true),
           };
         case "unknown-kernel":
           return {
             heading: M["unknownKernel.heading"],
             icon: "info",
-            body: [
+            lead: [
               paragraph(p, [
                 M["unknownKernel.text"],
                 " ",
                 String(report.evidence.kernelVersion),
               ]),
-              summary(p, report, false),
-              ...details,
             ],
+            body: receipt(false),
           };
         default:
           // "payout-not-recomputed": V-8, #290; nothing to check again.
           return {
             heading: M["payoutNotRecomputed.heading"],
             icon: "info",
-            body: [
+            lead: [
               paragraph(p, [
                 M[
                   complete
@@ -233,9 +141,8 @@ export const reportView = (p: Parts, report: RoundReport): View => {
                     : "payoutNotRecomputed.text"
                 ],
               ]),
-              summary(p, report, false, true),
-              ...details,
             ],
+            body: receipt(false, true),
           };
       }
   }

@@ -6,7 +6,7 @@
 // through `contracts`' test-only entry at run time, never copied into a file.
 
 import { validVector } from "./vectors.ts";
-import { matchingRound } from "./verify-rounds.ts";
+import { matchingRound, notEndedRound } from "./verify-rounds.ts";
 
 type Json = Record<string, unknown>;
 
@@ -33,6 +33,17 @@ export const delegatedRound = (): Json => ({
   ...matchingRound(),
   keyDelegation: vectorDelegation(),
 });
+
+/**
+ * The delegated round before it is bound: not ended, with no `createRoundAuth`
+ * and so no `readyHash`; check 9's item 3 waits while its other items match.
+ */
+export const unboundDelegatedRound = (): Json => {
+  const { readyHash: _unready, ...round } = notEndedRound();
+  const commitment = isRecord(round["commitment"]) ? round["commitment"] : {};
+  const { createRoundAuth: _unbound, ...unbound } = commitment;
+  return { ...round, commitment: unbound, keyDelegation: vectorDelegation() };
+};
 
 /**
  * The delegated round with `acceptedAt` at the expiry, so check 9's item 4 (the

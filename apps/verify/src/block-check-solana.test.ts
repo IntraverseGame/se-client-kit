@@ -139,9 +139,10 @@ const TOO_FEW = {
   status: "unverified",
   comparisons: [],
   note: "Too few endpoints answered.",
-  details: ["p0", "p1"].flatMap(provider => [
-    { label: `${provider}: genesis hash`, value: "no answer" },
-    { label: `${provider}: block value`, value: "no answer" },
+  details: [],
+  caveats: ["p0", "p1"].flatMap(provider => [
+    `${provider}: genesis hash: no answer`,
+    `${provider}: block value: no answer`,
   ]),
   chainFailure: "too-few",
 };

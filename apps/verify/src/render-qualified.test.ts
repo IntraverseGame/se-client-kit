@@ -93,7 +93,6 @@ describe("text from the verify API, escaped (V-14)", () => {
             signedBy: "key",
           },
         ],
-        unchecked: [],
         complete: false,
       },
     };

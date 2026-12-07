@@ -103,6 +103,6 @@ describe("check 9 in a round's run (V-22)", () => {
     Reflect.deleteProperty(proofs, "createRoundAuth");
     const report = await run(snapshot);
     expect(check9(report)?.status).toBe("matches");
-    expect(check9(report)?.delegation?.unchecked).toHaveLength(1);
+    expect(check9(report)?.unchecked).toHaveLength(1);
   });
 });

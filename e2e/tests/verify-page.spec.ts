@@ -16,6 +16,7 @@ import { blockHash } from "./harness/fake-rpc.ts";
 import { ROUND } from "./harness/round-vector.ts";
 import {
   expect,
+  openEveryCheck,
   test,
   verifyPageBuilt,
   verifyUrl,
@@ -126,6 +127,7 @@ test.describe("the verify page (VT-5)", () => {
       "p2 eth_chainId",
       "p2 eth_getBlockByNumber",
     ]);
+    await openEveryCheck(page);
     await expect(
       page.getByText(blockHash(ROUND.blockNumber, "a")).first(),
     ).toBeVisible();

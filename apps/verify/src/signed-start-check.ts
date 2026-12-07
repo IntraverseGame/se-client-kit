@@ -73,9 +73,7 @@ export const checkStartBlock = async (
   // No pinned cluster: the read already failed (`config`), not verified.
   if (!genesis) return block;
   // V-12 reads a skipped slot as the next block's; a signed slot needs a block.
-  const skipped = block.result.details?.some(d =>
-    d.label.endsWith(": skipped slot"),
-  );
+  const { skipped } = block;
   const more: Comparison[] = [
     {
       ...compare("cluster", hashFromBytes(genesis), start.cluster),

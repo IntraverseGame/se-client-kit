@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import { checkBlock } from "./block-check.ts";
-import type { Detail } from "./check-result.ts";
+import type { CheckResult } from "./check-result.ts";
 import type { VerifyConfig } from "./environment-config.ts";
 import { BOOK_ROUND_ID, checkOf } from "./fixtures/book-run.ts";
 import { SOL_A, SOL_B } from "./fixtures/solana-read.ts";
@@ -41,6 +41,14 @@ const quorumOfOne: VerifyConfig = {
   minRpcQuorum: 1,
 };
 
+/** Where a line is shown: with what was read, or outside the panel. */
+type Line = readonly ["details" | "caveats", string];
+
+const linesOf = ({ details = [], caveats = [] }: CheckResult) => ({
+  details: details.map(d => `${d.label}: ${d.value}`),
+  caveats,
+});
+
 describe("check 6 of a solana source", () => {
   it("passes on the quorum's value, showing each endpoint's cluster and value", async () => {
     const f = solanaFake(both(agreeing()));
@@ -68,10 +76,9 @@ describe("check 6 of a solana source", () => {
       await solanaEvidence("won"),
     );
     expect(agreed).toBe(VALUE_B.hex);
-    expect(result.details).toContainEqual({
-      label: "s0: skipped slot",
-      value: `slot ${SLOT.toString()} was skipped; the value is the block at slot ${NEXT.toString()}`,
-    });
+    expect(result.caveats).toContain(
+      `s0: skipped slot: slot ${SLOT.toString()} was skipped; the value is the block at slot ${NEXT.toString()}`,
+    );
   });
 
   it("is could not be verified, with 'this provider does not serve slot N', for an ended round past the history", async () => {
@@ -86,10 +93,9 @@ describe("check 6 of a solana source", () => {
       note: "Too few endpoints answered.",
       chainFailure: "too-few",
     });
-    expect(result.details).toContainEqual({
-      label: "s0: block value",
-      value: `this provider does not serve slot ${SLOT.toString()}`,
-    });
+    expect(result.caveats).toContain(
+      `s0: block value: this provider does not serve slot ${SLOT.toString()}`,
+    );
     // Fails closed (Q14): V-7's chain wording, and check 7 is not checked.
     const report = await verifyRound(
       f.deps,
@@ -103,7 +109,7 @@ describe("check 6 of a solana source", () => {
   });
 
   it.each<
-    [string, SolanaScript, SolanaScript, VerifyConfig, string, string, Detail]
+    [string, SolanaScript, SolanaScript, VerifyConfig, string, string, Line]
   >([
     [
       "another cluster",
@@ -112,7 +118,7 @@ describe("check 6 of a solana source", () => {
       mixedConfig,
       "other-chain",
       "An endpoint reports another cluster's genesis hash.",
-      { label: "s0: genesis hash", value: "another cluster" },
+      ["details", "s0: genesis hash: another cluster"],
     ],
     [
       "a ledger gap",
@@ -121,10 +127,10 @@ describe("check 6 of a solana source", () => {
       mixedConfig,
       "ledger-gap",
       "An endpoint's ledger has a gap at slot N.",
-      {
-        label: "s0: block value",
-        value: `its ledger has a gap at slot ${SLOT.toString()}`,
-      },
+      [
+        "caveats",
+        `s0: block value: its ledger has a gap at slot ${SLOT.toString()}`,
+      ],
     ],
     [
       "a value without the genesis hash",
@@ -133,7 +139,7 @@ describe("check 6 of a solana source", () => {
       mixedConfig,
       "no-chain-id",
       "An endpoint gave a block but no genesis hash.",
-      { label: "s0: genesis hash", value: "no answer" },
+      ["caveats", "s0: genesis hash: no answer"],
     ],
     [
       "the genesis hash without a value",
@@ -142,10 +148,10 @@ describe("check 6 of a solana source", () => {
       quorumOfOne,
       "no-block",
       "An endpoint gave the genesis hash but no valid block for slot N.",
-      {
-        label: "s1: block value",
-        value: `this provider does not serve slot ${SLOT.toString()}`,
-      },
+      [
+        "caveats",
+        `s1: block value: this provider does not serve slot ${SLOT.toString()}`,
+      ],
     ],
     [
       "two values",
@@ -154,11 +160,11 @@ describe("check 6 of a solana source", () => {
       mixedConfig,
       "hash-mismatch",
       "The endpoints returned different block values for slot N.",
-      { label: "s1: block value", value: VALUE_B.hex },
+      ["details", `s1: block value: ${VALUE_B.hex}`],
     ],
   ])(
     "names %s in Solana's words",
-    async (_name, a, b, config, reason, note, detail) => {
+    async (_name, a, b, config, reason, note, [place, line]) => {
       const f = solanaFake({ [SOL_A]: a, [SOL_B]: b });
       const { result } = await checkBlock(
         f.deps,
@@ -170,7 +176,7 @@ describe("check 6 of a solana source", () => {
         chainFailure: reason,
         note,
       });
-      expect(result.details).toContainEqual(detail);
+      expect(linesOf(result)[place]).toContain(line);
     },
   );
 

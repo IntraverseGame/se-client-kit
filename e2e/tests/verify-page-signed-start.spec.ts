@@ -18,6 +18,7 @@ import {
 import { START_ROUND, VECTOR_START } from "./harness/signed-start-round.ts";
 import { solanaPins } from "./harness/solana-round.ts";
 import {
+  openEveryCheck,
   VERIFY_BASE_URL,
   verifyPageBuilt,
   VERIFY_PAGE_NOT_BUILT,
@@ -26,6 +27,7 @@ import {
   SIGNED_START_ROUND_ID,
   signedStartRound,
   type SignedStartTamper,
+  unboundResultRound,
 } from "./harness/verify-signed-start-rounds.ts";
 import { expect, test } from "./harness/verify-solana-page.ts";
 
@@ -89,12 +91,38 @@ test.describe("VT-21: a signed-start book round on the verify page", () => {
       "could not be verified",
     );
     await expect(checkHeading(page, CHECK[7])).toContainText("not checked");
+    await openEveryCheck(page);
     await expect(page.getByText(VECTOR_START.clientSeed).first()).toBeVisible();
     await expect(page.getByText(START_ROUND.startHash).first()).toBeVisible();
     await expect(page.getByText(MISMATCH)).toHaveCount(0);
     await expect(
       page.getByRole("heading", { name: CHAIN_UNVERIFIED }),
     ).toBeVisible();
+  });
+
+  test("without book.resultHash, check 11 matches and says so while closed", async ({
+    page,
+    context,
+    fakeVerifyApi,
+    solanaVerifyPage,
+    playApiBaseUrl,
+    verifyApiBaseUrl,
+  }) => {
+    await pinDrawDomain(context, playApiBaseUrl, verifyApiBaseUrl);
+    fakeVerifyApi.answerEvery(SIGNED_START_ROUND_ID, {
+      kind: "round",
+      body: unboundResultRound(),
+    });
+    await solanaVerifyPage.open(page, SIGNED_START_ROUND_ID);
+    await expect(checkHeading(page, CHECK[11])).toContainText("matches");
+    const check = page
+      .locator(".vp-check")
+      .filter({ has: checkHeading(page, CHECK[11]) });
+    await expect(check.locator("button[aria-expanded]")).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    await expect(check.getByText("book.resultHash: not checked")).toBeVisible();
   });
 
   for (const tamper of [
