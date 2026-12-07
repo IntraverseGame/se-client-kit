@@ -200,7 +200,14 @@ describe("degraded states, each distinct (W-44)", () => {
   // the spec, so it shares that heading; it is tested in book-round.test.ts.
   const HEADINGS: Readonly<
     Record<
-      Exclude<BlockingState, "loading" | "session-changed" | "session-lapsed">,
+      Exclude<
+        BlockingState,
+        | "loading"
+        | "session-changed"
+        | "session-lapsed"
+        | "finishing"
+        | "round-failed"
+      >,
       string
     >
   > = {

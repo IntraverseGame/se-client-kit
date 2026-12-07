@@ -2,9 +2,9 @@
 // from validated Snapshots and typed errors (W-28, W-29) or from the shell's
 // verdicts; nothing here holds or sees a key or a token.
 
+import type { EarlierRound } from "./earlier-round-input.ts";
 import {
   type CancelState,
-  type EarlierRound,
   type ProblemInput,
   type RoundCheck,
   roundEnded,
@@ -12,11 +12,13 @@ import {
   type SnapshotInput,
   type SnapshotRead,
 } from "./round-input.ts";
+import type { RoundVerdict } from "./round-verdict.ts";
 import {
   clearProblem,
   endRound,
   gameCopied,
   leaveEndedRound,
+  withoutAnswers,
   withoutEarlierRound,
 } from "./state-transitions.ts";
 
@@ -39,7 +41,10 @@ export type BlockingState =
   | "out-of-sync"
   | "snapshot-rejected"
   /** A changed session (W-53): "this round failed verification", final. */
-  | "session-changed";
+  | "session-changed"
+  /** A player-seed check failed (W-88), final; a new launch's wait (W-90). */
+  | "round-failed"
+  | "finishing";
 
 /** A round that ended, kept until the player starts another one (W-39, W-40). */
 export type EndedRound = {
@@ -54,10 +59,7 @@ export type EndedRound = {
    * (W-59): a failure stays a failure after the round ends, and the details of
    * its signed start stay too (W-77).
    */
-  readonly verdict?: Pick<
-    RoundCheck,
-    "verdict" | "failure" | "tipFailure" | "startFailure" | "signedStart"
-  >;
+  readonly verdict?: RoundVerdict;
 };
 
 export type WrapperState = {
@@ -68,6 +70,8 @@ export type WrapperState = {
   readonly check?: RoundCheck;
   /** The shell did not act on the player's last request (nothing was sent). */
   readonly refused?: true;
+  /** Why (W-85, W-88, W-97). */
+  readonly refusal?: string | undefined;
   /** The game's `hello` did not declare what the Wrapper sends (W-38). */
   readonly gameIncompatible?: true;
   /** The game declared `inset`: it draws under the bar (RFC-005, W-38). */
@@ -112,6 +116,7 @@ const FINAL_STATES: ReadonlySet<BlockingState> = new Set([
   "other-tab",
   "unsupported-browser",
   "session-changed",
+  "round-failed",
 ]);
 
 /** States of one round: only its end, or another round, clears them. */
@@ -146,6 +151,7 @@ const without = <K extends keyof WrapperState>(
 
 /** The blocking state the shell's checks call for, if any (W-19, W-26, W-44). */
 const checkBlocking = (check: RoundCheck): BlockingState | undefined => {
+  if (check.seededFailure !== undefined) return "round-failed";
   if (check.verdict === "verification-failed") return "verification-failed";
   if (check.verdict === "chain-unverified") return "chain-unverified";
   return check.outOfSync ? "out-of-sync" : undefined;
@@ -175,7 +181,7 @@ const withCheck = (
   const blocking = checkBlocking(check);
   return blocking === undefined ||
     shown === undefined ||
-    roundEnded(shown, check.cancel)
+    (blocking !== "round-failed" && roundEnded(shown, check.cancel))
     ? next
     : block(next, blocking);
 };
@@ -207,7 +213,7 @@ export const acceptSnapshot = (
       ? { ...kept, connectionProblem: false }
       : kept;
   }
-  const base = without(without(state, "problem"), "refused");
+  const base = withoutAnswers(state);
   let next: WrapperState = {
     ...(lifts(state, snapshot, check?.cancel)
       ? without(base, "blocking")
@@ -272,7 +278,9 @@ export const acceptRead = (
       return block(state, "session-changed");
     }
     case "refused": {
-      return isFinal(state) ? state : { ...state, refused: true };
+      return isFinal(state)
+        ? state
+        : { ...state, refused: true, refusal: read.reason };
     }
     default: {
       return state;

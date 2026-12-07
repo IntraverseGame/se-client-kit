@@ -32,7 +32,7 @@ import type { CancelState } from "./cancel-state.ts";
 import type { PickOutcome, PickUseCase } from "./controller-bridge.ts";
 import type { StartRequest } from "./create-round-auth.ts";
 import { redacting } from "./redaction.ts";
-import type { FlowVerdict, SessionRound } from "./session-round.ts";
+import type { BlockRound, FlowVerdict } from "./session-round.ts";
 import { isRoundOver, isStale } from "./snapshot-reading.ts";
 
 /** What the shell sent in the start of a book round (W-27). */
@@ -73,7 +73,7 @@ export type BookRoundEvidence = {
 };
 
 /** A book round the session holds. */
-export type BookRound = SessionRound & {
+export type BookRound = BlockRound & {
   readonly evidence: () => BookRoundEvidence;
 };
 

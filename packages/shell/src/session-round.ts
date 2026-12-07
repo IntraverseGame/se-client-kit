@@ -11,6 +11,8 @@ import type { FailReason } from "./chain-decision.ts";
 import type { DelegationFailure } from "./delegation-types.ts";
 import type { RoundFlow } from "./round-flow.ts";
 import type { TipFailure, VerificationFailure } from "./round-verification.ts";
+import type { SeededFailure, SeededState } from "./seeded-types.ts";
+import type { AnySnapshot } from "./session-snapshot.ts";
 import type { SignedStartState, StartFailure } from "./start-checks.ts";
 import type { TipCheckFailure } from "./tip-check.ts";
 
@@ -23,7 +25,11 @@ import type { TipCheckFailure } from "./tip-check.ts";
  * round whose record changed, W-52), or `signed-start` (a book round whose
  * signed start was not signed, W-75 to W-79; `startFailure` says why).
  */
-export type RoundFailure = VerificationFailure | "changed" | "signed-start";
+export type RoundFailure =
+  | VerificationFailure
+  | "changed"
+  | "signed-start"
+  | "player-seed";
 
 /** Why the tip check failed (W-26a, W-26b), or `bind` for the bind rule alone. */
 export type RoundTipFailure = TipFailure;
@@ -67,6 +73,8 @@ export type RoundState = {
   readonly delegationFailure?: DelegationFailure;
   /** When `failure` is `signed-start`: why no start was signed (W-79). */
   readonly startFailure?: StartFailure;
+  /** When `failure` is `player-seed`: which check failed and why (W-88). */
+  readonly seededFailure?: SeededFailure;
   /** The round is out of sync (W-19, W-44). */
   readonly outOfSync: boolean;
   /** The cash-out control may be offered (W-24). */
@@ -108,6 +116,13 @@ export type RoundState = {
    * session's key.
    */
   readonly signedStart?: SignedStartState;
+  /**
+   * A round of the player-seed rule set (W-82 to W-88): its stage, the
+   * commitment's deadline, the receipt's result, a refusal or failure, and,
+   * once the round is over, both parts of the player's seed. Absent for a
+   * `block` round. Public values only.
+   */
+  readonly seeded?: SeededState;
 };
 
 /**
@@ -126,13 +141,19 @@ export type FlowVerdict =
        * Which check refused the round, `changed` for a book round (W-52), or
        * `signed-start` for a book round's signed start (W-75 to W-79).
        */
-      readonly failure: VerificationFailure | "changed" | "signed-start";
+      readonly failure:
+        | VerificationFailure
+        | "changed"
+        | "signed-start"
+        | "player-seed";
       /** The tip check's failure, when `failure` is `tip-check` (W-26b). */
       readonly tipFailure?: TipCheckFailure | "bind";
       /** The delegation check's, when `failure` is `delegation` (W-72). */
       readonly delegationFailure?: DelegationFailure;
       /** The signed start's, when `failure` is `signed-start`. */
       readonly startFailure?: StartFailure;
+      /** The player-seed check's, when `failure` is `player-seed`. */
+      readonly seededFailure?: SeededFailure;
     };
 
 /**
@@ -140,7 +161,38 @@ export type FlowVerdict =
  * round's (book-round.ts): its use cases and read-only state, without a config
  * round's evidence and resend.
  */
-export type SessionRound = Pick<
+export type SessionRound = {
+  readonly roundId: RoundFlow["roundId"];
+  readonly bet: RoundFlow["bet"];
+  readonly grantId: RoundFlow["grantId"];
+  readonly phase: RoundFlow["phase"];
+  /** The shell's latest validated Snapshot of the round, of either rule set. */
+  readonly latest: () => AnySnapshot;
+  readonly over: RoundFlow["over"];
+  readonly cancel: RoundFlow["cancel"];
+  readonly lastError: RoundFlow["lastError"];
+  readonly unconfirmed: RoundFlow["unconfirmed"];
+  readonly pending: RoundFlow["pending"];
+  readonly staleRead: () => AnySnapshot | undefined;
+  /**
+   * Reads a validated Snapshot of the round, of either rule set: a round reads
+   * only its own rule set's.
+   */
+  readonly observe: (snapshot: AnySnapshot) => Promise<void>;
+  readonly refresh: RoundFlow["refresh"];
+  readonly checkAgain: RoundFlow["checkAgain"];
+  readonly pick: RoundFlow["pick"];
+  readonly cashOut: RoundFlow["cashOut"];
+  readonly cashOutOffered: RoundFlow["cashOutOffered"];
+  readonly verdict: () => FlowVerdict;
+  /** A book round's signed-start evidence (W-76 to W-80); none otherwise. */
+  readonly signedStart?: () => BookStartEvidence | undefined;
+  /** A player-seed round's state (W-82 to W-88); none for a `block` round. */
+  readonly seeded?: () => SeededState;
+};
+
+/** A `block` round's flow or book round (round-flow.ts, book-round.ts). */
+export type BlockRound = Pick<
   RoundFlow,
   | "roundId"
   | "bet"
@@ -161,7 +213,6 @@ export type SessionRound = Pick<
   | "cashOutOffered"
 > & {
   readonly verdict: () => FlowVerdict;
-  /** A book round's signed-start evidence (W-76 to W-80); none otherwise. */
   readonly signedStart?: () => BookStartEvidence | undefined;
 };
 
@@ -196,6 +247,7 @@ const signedStartOf = (
 export const roundStateOf = (flow: SessionRound): RoundState => {
   const verdict = flow.verdict();
   const signedStart = signedStartOf(flow.signedStart?.());
+  const seeded = flow.seeded?.();
   const unconfirmed = flow.unconfirmed();
   const pending = flow.pending();
   return Object.freeze({
@@ -216,6 +268,9 @@ export const roundStateOf = (flow: SessionRound): RoundState => {
           ...(verdict.startFailure === undefined
             ? {}
             : { startFailure: verdict.startFailure }),
+          ...(verdict.seededFailure === undefined
+            ? {}
+            : { seededFailure: verdict.seededFailure }),
         }
       : {}),
     outOfSync: flow.phase() === "out-of-sync",
@@ -224,5 +279,6 @@ export const roundStateOf = (flow: SessionRound): RoundState => {
     ...(unconfirmed === undefined ? {} : { unconfirmed }),
     ...(pending === undefined ? {} : { pending }),
     ...(signedStart === undefined ? {} : { signedStart }),
+    ...(seeded === undefined ? {} : { seeded }),
   });
 };

@@ -18,6 +18,7 @@ import {
 } from "./round-legality.ts";
 import type { RoundSigner } from "./round-signer.ts";
 import type { RoundTracking } from "./round-tracking.ts";
+import type { AnySnapshot } from "./session-snapshot.ts";
 import type { SigningSession } from "./signing-session.ts";
 
 export type RoundActions = {
@@ -51,10 +52,15 @@ const reasonOf = (error: unknown): RejectReason => {
   return error.code === "equivocation" ? "not_legal" : "not_active";
 };
 
+/** What the actions read of the round's tracking: its signer, verdict, Snapshot. */
+export type ActionsTracking = Pick<RoundTracking, "signer" | "verdict"> & {
+  readonly latest: () => AnySnapshot;
+};
+
 export const createRoundActions = (
   session: SigningSession,
-  tracking: RoundTracking,
-  delivery: RoundDelivery,
+  tracking: ActionsTracking,
+  delivery: RoundDelivery<AnySnapshot>,
 ): RoundActions => {
   // The steps the shell has signed a move for, by position: never twice, even
   // when an older Snapshot shows one again.

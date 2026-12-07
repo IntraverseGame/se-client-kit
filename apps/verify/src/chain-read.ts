@@ -32,6 +32,11 @@ export type ChainReadClock = {
 export type ChainReadDeps = {
   readonly fetch: typeof fetch;
   readonly clock: ChainReadClock;
+  /**
+   * The wall clock in milliseconds, for the contract record's 25 hours (V-39);
+   * the chain read itself has no clock.
+   */
+  readonly now?: () => number;
 };
 
 /** W-43's request timeout, per call. */
@@ -106,7 +111,7 @@ export const throwIfAborted = (signal: AbortSignal | undefined): void => {
  * throws an `AbortError`, never `undefined`, so an abort is not mistaken for a
  * silent endpoint. The per-call timeout stays "no answer".
  */
-const call = async (
+export const call = async (
   deps: ChainReadDeps,
   url: string,
   method: string,

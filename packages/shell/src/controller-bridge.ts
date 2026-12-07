@@ -8,8 +8,6 @@
 // message (the band the Wrapper's bar covers, RFC-005), always with
 // `targetOrigin = D`, and hands an accepted pick to the use case. It touches no global: the window and the listener are injected.
 
-import type { ValidSnapshot } from "@intraverse/se-client-snapshot";
-
 import { gameCopyOf, type HeldCopy, preCheck } from "./bridge-rules.ts";
 import type { Environment } from "./chain-config.ts";
 import { createLayoutSender } from "./controller-layout.ts";
@@ -24,6 +22,7 @@ import {
   type WrapperMessage,
 } from "./controller-protocol.ts";
 import { isCompatible, parseGameMessage } from "./game-message.ts";
+import type { AnySnapshot } from "./session-snapshot.ts";
 
 /** The game frame's window (`iframe.contentWindow`): only `postMessage`. */
 export type GameFrame = {
@@ -120,7 +119,7 @@ export type ControllerBridge = {
    * only the latest is kept and it is sent when the `hello` arrives. A
    * `playback` copy that fails closed is neither kept nor sent (`onCopy`).
    */
-  readonly sendSnapshot: (snapshot: ValidSnapshot) => void;
+  readonly sendSnapshot: (snapshot: AnySnapshot) => void;
   readonly state: () => ControllerBridgeState;
   /**
    * A new band: `layout` to a game that declared `inset`
@@ -162,7 +161,7 @@ export const createControllerBridge = (
   let latestVersion: number | undefined;
   // The latest Snapshot whose copy was built, with that copy.
   let latest: HeldCopy | undefined;
-  let sent: ValidSnapshot | undefined;
+  let sent: AnySnapshot | undefined;
   let declared: readonly HelloMessage["presentations"][number][] = [];
   let inFlight = false;
 
@@ -273,7 +272,7 @@ export const createControllerBridge = (
   const unsubscribe = options.listen(onMessage);
 
   const bridge: ControllerBridge = Object.freeze({
-    sendSnapshot: (snapshot: ValidSnapshot): void => {
+    sendSnapshot: (snapshot: AnySnapshot): void => {
       if (state === "closed" || state === "incompatible") return;
       if (latestVersion !== undefined && snapshot.version < latestVersion) {
         return;

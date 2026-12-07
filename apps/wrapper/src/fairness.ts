@@ -10,13 +10,15 @@
 // its last verdict was `ready`.
 
 import {
-  type RoundCheck,
   type RoundFailure,
   type RoundTipFailure,
   roundEnded,
+  type SeededFailure,
+  type SeededState,
   type SignedStartState,
   type StartFailure,
 } from "./round-input.ts";
+import type { RoundVerdict } from "./round-verdict.ts";
 import { isFinal, type WrapperState } from "./wrapper-state.ts";
 
 export type ChipKind =
@@ -43,18 +45,16 @@ export type ChipPlan = {
   readonly failure?: RoundFailure;
   readonly tipFailure?: RoundTipFailure;
   readonly startFailure?: StartFailure;
+  /** A player-seed round's state: both seed parts once it is over (W-83). */
+  readonly seeded?: SeededState;
+  readonly seededFailure?: SeededFailure;
   /** A signed-start book round's start, for its details (W-77). */
   readonly signedStart?: SignedStartState;
   /** When `not-verified`: W-26a's "could not verify the chain". */
   readonly chainUnverified?: boolean;
 };
 
-type Verdict = Pick<
-  RoundCheck,
-  "verdict" | "failure" | "tipFailure" | "startFailure" | "signedStart"
->;
-
-const failed = (verdict: Verdict): boolean =>
+const failed = (verdict: RoundVerdict): boolean =>
   verdict.verdict === "verification-failed" ||
   verdict.verdict === "chain-unverified" ||
   verdict.failure !== undefined;
@@ -67,7 +67,7 @@ const roundOf = (
   state: WrapperState,
 ):
   | {
-      readonly verdict: Verdict | undefined;
+      readonly verdict: RoundVerdict | undefined;
       readonly endedRoundId?: string;
     }
   | undefined => {
@@ -104,10 +104,12 @@ export const chipOf = (state: WrapperState): ChipPlan | undefined => {
   const verdict = round?.verdict;
   // A round the shell does not hold: no claim, but its receipt (W-39).
   if (verdict === undefined) return { kind: "how", game, ...ended };
-  const start =
-    verdict.signedStart === undefined
+  const start = {
+    ...(verdict.signedStart === undefined
       ? {}
-      : { signedStart: verdict.signedStart };
+      : { signedStart: verdict.signedStart }),
+    ...(verdict.seeded === undefined ? {} : { seeded: verdict.seeded }),
+  };
   if (failed(verdict)) {
     return {
       kind: "not-verified",
@@ -115,6 +117,9 @@ export const chipOf = (state: WrapperState): ChipPlan | undefined => {
       ...ended,
       ...start,
       ...(verdict.failure === undefined ? {} : { failure: verdict.failure }),
+      ...(verdict.seededFailure === undefined
+        ? {}
+        : { seededFailure: verdict.seededFailure }),
       ...(verdict.tipFailure === undefined
         ? {}
         : { tipFailure: verdict.tipFailure }),
@@ -137,5 +142,6 @@ export const chipOf = (state: WrapperState): ChipPlan | undefined => {
     kind: state.chainNotIndependent ? "dev" : "checked",
     game,
     ...ended,
+    ...start,
   };
 };

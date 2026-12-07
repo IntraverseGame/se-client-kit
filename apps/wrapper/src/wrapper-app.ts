@@ -145,18 +145,13 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
       ...(readSnapshot === undefined ? {} : { retry }),
       ...(options.copyText === undefined ? {} : { copyText: options.copyText }),
     };
-    const autoplay = extras.autoplay();
-    const summary = extras.summary();
-    const freeBet = extras.freeBet();
     return {
       intents,
       ...(verifyBaseUrl === undefined ? {} : { verifyBaseUrl }),
       ...(links === undefined ? {} : { links }),
       ...(calling ? { calling } : {}),
-      ...(autoplay === undefined ? {} : { autoplay }),
-      ...(summary === undefined ? {} : { summary }),
+      ...extras.viewParts(),
       ...(delegation === undefined ? {} : { delegation }),
-      ...(freeBet === undefined ? {} : { freeBet }),
     };
   };
 
@@ -285,6 +280,10 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
     },
     delegation: (next): void => {
       delegation = next;
+      view.update(state, "poll");
+    },
+    evidence: (next): void => {
+      extras.setEvidence(next);
       view.update(state, "poll");
     },
     dismissProblem: (): void => {

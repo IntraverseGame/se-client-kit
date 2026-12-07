@@ -2,8 +2,13 @@
 // round the redeem answer named is a note at `idle`, worded from its status as
 // of the launch and led by "As of launch", with the shortened round id, its
 // copy control, and the verify page's link (W-39); a launch that names none
-// shows none; it goes once a round of this page shows; nothing is stored.
+// shows none; it goes once a round of this page shows; the page writes no
+// storage but the evidence store's named keys (W-85).
 
+import {
+  EVIDENCE_INDEX_KEY,
+  EVIDENCE_KEY_PREFIX,
+} from "@intraverse/se-client-shell";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -224,15 +229,22 @@ describe("how long it stays (W-40a, W-40)", () => {
   });
 });
 
-describe("nothing of it is stored or called (W-40a, W-3)", () => {
-  it("writes no storage and no cookie, and the session is only read", async () => {
+/** The keys the evidence store may write (W-85); any other key is a leak. */
+const isEvidenceKey = (key: string): boolean =>
+  key === EVIDENCE_INDEX_KEY || key.startsWith(EVIDENCE_KEY_PREFIX);
+
+describe("nothing of it is stored or called (W-40a, W-3, W-85)", () => {
+  it("writes no storage but the evidence store's keys, no cookie, and the session is only read", async () => {
     const local = vi.spyOn(Storage.prototype, "setItem");
     const cookie = vi.spyOn(globalThis.document, "cookie", "set");
     const ui = await launched(
       earlier("won", { payout: payout("194", "€1.94") }),
     );
     buttonNamed(ui.host, m["action.copyRoundId"])?.click();
-    expect(local).not.toHaveBeenCalled();
+    // The page's own writes: the evidence store's named keys at most, never a
+    // key of any other name (a token or an action key has no place here).
+    const keys = local.mock.calls.map(([key]) => key);
+    expect(keys.filter(key => !isEvidenceKey(key))).toEqual([]);
     expect(cookie).not.toHaveBeenCalled();
     expect(globalThis.location.hash).toBe("");
     expect(ui.fake.starts).toEqual([]);

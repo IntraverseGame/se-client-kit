@@ -1713,9 +1713,12 @@ Coin Flip's shape) and their tests (VT-1b's kernel version part, VT-2 for checks
   (`apps/wrapper/release-headers.ts`) fills their `{{verifyConnectOrigins}}`
   from a validated environment document. The size budget measures "verify
   output" and "verify page, gzip" apart from the Wrapper's
-  (`tools/size-budget.ts`); their limits are 204800 bytes (200 KiB, output) and
-  64512 bytes (63 KiB, gzip). The output limit was raised to 204800 by the TPO
-  on 2026-12-02 with the signed start (RFC-008): the page embeds the vendored
+  (`tools/size-budget.ts`); their limits are 232202 bytes (output) and 73307
+  bytes (gzip), raised temporarily to the measured sizes by the TPO (PLAN
+  decision 5) with the player-seeded start (RFC-009): checks 12 to 20 land
+  before the chain reader is removed, and PR-5 lowers them again. Before: 204800
+  and 64512 bytes. The output limit was raised to 204800 by the TPO on
+  2026-12-02 with the signed start (RFC-008): the page embeds the vendored
   Snapshot schema, which gained the signed-start definitions. Before: 196608
   bytes (192 KiB) and 64512 bytes, raised to those by the TPO on 2026-12-01 with
   the steps payout (#290), after checks 8, 10 and the book payout used the
@@ -1837,7 +1840,9 @@ The page around them is built too:
   gzipped at zlib's default level and summed), checked by
   `pnpm check:size-budget`, the release dry run, and the publish step, with the
   same rules as the Wrapper's (a missing measurement fails). Their limits
-  (204800 and 64512 bytes) were raised by the TPO: the output limit to 204800 on
+  (232202 and 73307 bytes) were raised, temporarily, to the measured sizes by
+  the TPO (PLAN decision 5) with the player-seeded start (RFC-009); before,
+  204800 and 64512 bytes, raised by the TPO: the output limit to 204800 on
   2026-12-02 with the signed start (RFC-008), the page embedding the vendored
   Snapshot schema that gained the signed-start definitions; before it, 196608
   and 64512 bytes on 2026-12-01 with the steps payout (#290), after checks 8, 10

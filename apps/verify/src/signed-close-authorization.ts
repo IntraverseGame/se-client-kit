@@ -158,3 +158,38 @@ export const closeItem = (
     refusal,
   };
 };
+
+/**
+ * The items the page did not check, as listed under the check (V-13); the
+ * list's completeness is one unless the close authorization names its last
+ * action, and the close authorization's own unchecked fields follow.
+ */
+export const uncheckedItems = (
+  reasons: readonly (string | undefined)[],
+  close?: CloseItem,
+): string[] => [
+  ...[
+    M["actions.item5"],
+    M["actions.item6"],
+    M["actions.item7"],
+    M["actions.item8"],
+    M["actions.item9"],
+  ].flatMap((item, i) => {
+    const reason = reasons[i];
+    return reason === undefined ? [] : [`${item}: ${reason}`];
+  }),
+  ...(close?.complete === true ? [] : [M["actions.completeness"]]),
+  ...(close?.unchecked ?? []),
+];
+
+export const refusedClose = (close: CloseItem | undefined): string[] =>
+  close?.refusal === undefined
+    ? []
+    : [
+        `${M["actions.refusedNote"]} (the close authorization, ${close.refusal})`,
+      ];
+
+/** Every item the signed actions give is unread: no list, or one too long. */
+export const UNREAD = uncheckedItems(
+  Array.from({ length: 5 }, () => M["actions.notRead"]),
+);

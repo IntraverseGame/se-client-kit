@@ -11,8 +11,6 @@
 // base units (W-34). The run lives in memory: nothing is stored, logged, or
 // sent but the starts, and a reload never resumes it.
 
-import type { ValidSnapshot } from "@intraverse/se-client-snapshot";
-
 import { covers, offeredAmount } from "./autoplay-bet.ts";
 import {
   AUTOPLAY_MAX_COUNT,
@@ -25,13 +23,14 @@ import {
 } from "./autoplay-types.ts";
 import type { Bet } from "./round-start.ts";
 import type { RoundFailure } from "./session-round.ts";
+import type { AnySnapshot } from "./session-snapshot.ts";
 import type { SessionRead } from "./session-types.ts";
 import { isRoundOver } from "./snapshot-reading.ts";
 
 /** The parts of the session the run uses. */
 export type AutoplayPorts = {
   /** The session's latest accepted Snapshot. */
-  readonly latest: () => ValidSnapshot | undefined;
+  readonly latest: () => AnySnapshot | undefined;
   /** The session's start use case (W-22). */
   readonly start: (bet: Bet) => Promise<SessionRead>;
   /** The current round's failure, if it failed (`changed`: W-52). */
@@ -201,7 +200,7 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
     timer = ports.setTimeout(next, request.minIntervalMs);
   };
 
-  const seeSnapshot = (snapshot: ValidSnapshot): void => {
+  const seeSnapshot = (snapshot: AnySnapshot): void => {
     // While a start is in flight, its own answer decides (above): a read that
     // lands meanwhile is of an earlier round, or of this one before the
     // answer, and arms nothing.

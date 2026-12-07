@@ -143,7 +143,7 @@ the specs' headings.
   [Observability](./wrapper.md#observability) ·
   [Test plan](./wrapper.md#test-plan) (T-1 to T-69) ·
   [What this spec does not own](./wrapper.md#what-this-spec-does-not-own) ·
-  [Decided questions](./wrapper.md#decided-questions) (OQ-1 to OQ-23) ·
+  [Decided questions](./wrapper.md#decided-questions) (OQ-1 to OQ-24) ·
   [References](./wrapper.md#references)
 
 ### [Verify page](./verify-page.md)

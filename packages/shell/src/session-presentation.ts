@@ -10,13 +10,13 @@
 // a book round, W-26 for a config round), so a Snapshot that changes both the
 // round and the session is a changed session.
 
-import type { ValidSnapshot } from "@intraverse/se-client-snapshot";
+import type { AnySnapshot } from "./session-snapshot.ts";
 
 /** The four fields that fix a session's presentation (W-53). */
 export type PresentationValues = {
-  readonly presentation: ValidSnapshot["presentation"];
-  readonly model: ValidSnapshot["model"];
-  readonly configKind: ValidSnapshot["config"]["kind"];
+  readonly presentation: AnySnapshot["presentation"];
+  readonly model: AnySnapshot["model"];
+  readonly configKind: AnySnapshot["config"]["kind"];
   /** A book round's mode; a `steps` config has none. */
   readonly configModel: string | undefined;
 };
@@ -36,12 +36,12 @@ export type PresentationGuard = {
    * `false` for one that differs (recorded once, as the change) and for every
    * Snapshot after a change.
    */
-  readonly admit: (snapshot: ValidSnapshot) => boolean;
+  readonly admit: (snapshot: AnySnapshot) => boolean;
   /** The change, once a Snapshot made one: final for the session. */
   readonly change: () => SessionChange | undefined;
 };
 
-const valuesOf = (snapshot: ValidSnapshot): PresentationValues =>
+const valuesOf = (snapshot: AnySnapshot): PresentationValues =>
   Object.freeze({
     presentation: snapshot.presentation,
     model: snapshot.model,
@@ -60,7 +60,7 @@ export const createPresentationGuard = (): PresentationGuard => {
   let first: PresentationValues | undefined;
   let change: SessionChange | undefined;
 
-  const admit = (snapshot: ValidSnapshot): boolean => {
+  const admit = (snapshot: AnySnapshot): boolean => {
     if (change !== undefined) return false;
     const values = valuesOf(snapshot);
     if (first === undefined) {

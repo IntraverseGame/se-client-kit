@@ -15,6 +15,7 @@ import {
   schemaText,
 } from "../../../tools/verify-api-document.ts";
 import { BOOK_TABLE, bookBody } from "./fixtures/book-body.ts";
+import { playerSeedOf } from "./fixtures/player-seed-body.ts";
 import { asRecord, delegatedBody } from "./fixtures/verify-body.ts";
 import { parseEvidence } from "./verify-body.ts";
 import { CHECK_NAMES } from "./verify-readers.ts";
@@ -50,6 +51,9 @@ const CHECKS = CHECK_NAMES.map(name => ({
 /** The optional fields any round's body may carry, set on `body`. */
 const withOptionals = (body: Json): Json => ({
   ...body,
+  startRule: "player-seed",
+  settledOffChain: true,
+  playerSeed: playerSeedOf(),
   closeReason: "expired",
   voidReason: "ROOT_LOST",
   rejectCode: "INSUFFICIENT_FUNDS",
@@ -87,6 +91,7 @@ const NESTED: Readonly<Record<string, string>> = {
   entropy: "Entropy",
   reveal: "Reveal",
   recomputed: "Recomputation",
+  playerSeed: "PlayerSeedEvidence",
 };
 
 /** `schema`'s optional fields that `value` lacks, each prefixed with `at`. */
@@ -105,6 +110,11 @@ const missingOptionals = (body: Json, except: readonly string[]): string[] => {
     ...lacking(body, "RoundVerification", ""),
     ...Object.entries(NESTED).flatMap(([field, schema]) =>
       lacking(body[field], schema, `${field}.`),
+    ),
+    ...lacking(
+      asRecord(body["playerSeed"])["commitment"],
+      "PlayerSeedCommitment",
+      "playerSeed.commitment.",
     ),
     ...(body["receivedStarts"] as readonly unknown[]).flatMap(start =>
       lacking(start, "ReceivedStart", "receivedStarts[]."),
@@ -201,6 +211,11 @@ describe("a body with every optional field the document defines", () => {
     expect(evidence?.signedStart?.playerStart.stake).toBe("100");
     expect(evidence?.receivedStarts?.[0]?.code).toBe("SECOND_START");
     expect(evidence?.startRefusal).toBe("START_TIMEOUT");
+    // V-38: the rule set, the commitment, every start with its receipt.
+    expect(evidence?.startRule).toBe("player-seed");
+    expect(evidence?.playerSeed?.commitment?.stake).toBe("100");
+    expect(evidence?.playerSeed?.starts[0]?.receipt.result).toBe(1);
+    expect(evidence?.playerSeed?.openedSeedHash).toBe(HASH);
   });
 
   it("looks at every object schema that has an optional field", () => {
@@ -215,6 +230,7 @@ describe("a body with every optional field the document defines", () => {
         "RoundVerification",
         ...Object.values(NESTED),
         "Check",
+        "PlayerSeedCommitment",
         "ReceivedStart",
         "BookVerification",
         "Problem",

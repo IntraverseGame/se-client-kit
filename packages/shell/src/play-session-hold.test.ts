@@ -8,7 +8,6 @@
 // play-session-hold-rounds.test.ts's; the rule itself is game-hold.test.ts's.
 // Scripted Play API, manual clock, fake locks, a gated RPC transport.
 
-import type { ValidSnapshot } from "@intraverse/se-client-snapshot";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import type { ControllerBridge } from "./controller-bridge.ts";
@@ -35,11 +34,12 @@ import {
   issued,
 } from "./fixtures/session-round.ts";
 import { snapshot } from "./fixtures/vectors.ts";
+import type { AnySnapshot } from "./session-snapshot.ts";
 
 describe("W-38's hold, applied by the session (T-26)", () => {
-  it("leaves ControllerBridge's type unchanged: sendSnapshot takes a Snapshot", () => {
+  it("leaves ControllerBridge's type unchanged: sendSnapshot takes a Snapshot of either rule set", () => {
     expectTypeOf<ControllerBridge["sendSnapshot"]>().toEqualTypeOf<
-      (snapshot: ValidSnapshot) => void
+      (snapshot: AnySnapshot) => void
     >();
   });
 

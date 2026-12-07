@@ -26,6 +26,17 @@ export const FIRST_SEED: Bytes32 = `0x${[...recordingRandom(9)(32)]
   .map(b => b.toString(16).padStart(2, "0"))
   .join("")}`;
 
+/**
+ * The seed a `block` round binds when the session's bet came first: the
+ * player-seed rule set's `fresh` took the source's first draw before the engine
+ * answered under `block` and the seed was dropped (W-82).
+ */
+export const SECOND_SEED: Bytes32 = (() => {
+  const random = recordingRandom(9);
+  random(32);
+  return `0x${[...random(32)].map(b => b.toString(16).padStart(2, "0")).join("")}`;
+})();
+
 /** The body a `submitStart` request sent. */
 export const bodyOf = (request: PlayRequest | undefined): SubmitStartRequest =>
   request?.body as SubmitStartRequest;

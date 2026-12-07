@@ -70,6 +70,7 @@ describe("validateEnvironmentConfig", () => {
         "autoplay",
         "signingPageOrigin",
         "acceptPendingNotices",
+        "refuseOldRuleStarts",
       ]),
     );
   });

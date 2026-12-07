@@ -92,6 +92,8 @@ jobs:
           PAGES_SIGNER_ORIGIN: ${{ secrets.PAGES_SIGNER_ORIGIN }}
           PAGES_ACCEPT_PENDING_NOTICES:
             ${{ secrets.PAGES_ACCEPT_PENDING_NOTICES }}
+          PAGES_REFUSE_OLD_RULE_STARTS:
+            ${{ secrets.PAGES_REFUSE_OLD_RULE_STARTS }}
           PAGES_CONFIG_KEY: ${{ secrets.PAGES_CONFIG_KEY }}
         shell: bash
         run: |
@@ -136,7 +138,7 @@ jobs:
         run: pnpm --filter @intraverse/se-client-wrapper run build
       # The two sites as the deploy lays out what the headers step reads: the
       # Wrapper's site with its `headers.json` and its configuration document,
-      # and the verifier's site.
+      # and the verifier's site with its own.
       - name: Lay out the sites
         shell: bash
         run: |
@@ -145,6 +147,8 @@ jobs:
           cp apps/wrapper/dist/headers.json "$RUNNER_TEMP/sites/wrapper/headers.json"
           cp "$RUNNER_TEMP/pages-config/wrapper-environment-config.json" \
             "$RUNNER_TEMP/sites/wrapper/environment-config.json"
+          cp "$RUNNER_TEMP/pages-config/verifier-environment-config.json" \
+            "$RUNNER_TEMP/sites/verifier/environment-config.json"
           # The signing page's site, when production names one, so the
           # headers step writes its `_headers` too.
           if [ -f "$RUNNER_TEMP/pages-config/signer-environment-config.json" ]; then
@@ -217,11 +221,21 @@ jobs:
           rpc_origins="$(jq --raw-output '
             [.rpcEndpoints[][].url | capture("^(?<o>[a-z]+://[^/?#]+)").o]
             | join(" ")' "$config")"
+          # The verifier's site also connects to the contract record's endpoint
+          # (V-40, `recordEndpoint`), a field of its document only; absent, the
+          # verifier's list is the RPC origins alone.
+          record_origin=""
+          if [ -f "$SITES/verifier/environment-config.json" ]; then
+            record_origin="$(jq --raw-output '
+              (.recordEndpoint.url | strings | capture("^(?<o>[a-z]+://[^/?#]+)").o)
+              // ""' "$SITES/verifier/environment-config.json")"
+          fi
           game_origins="$(jq --raw-output '.gameOrigins | join(" ")' "$config")"
           operator_origins="$(jq --raw-output '.operatorOrigins | join(" ")' "$config")"
           # An empty `connect-src` list leaves `'self'` alone; an empty frame or
           # ancestor list is `'none'`.
           connect="$(source_list rpcEndpoints "$rpc_origins" "")"
+          verify_connect="$(source_list "rpcEndpoints and recordEndpoint" "$rpc_origins $record_origin" "")"
           game="$(source_list gameOrigins "$game_origins" "'none'")"
           ancestors="$(source_list operatorOrigins "$operator_origins" "'none'")"
           # The Wrapper's origin, for the game's `frame-ancestors`: the origin
@@ -253,10 +267,10 @@ jobs:
               exit 1
             fi
             jq --arg gameCsp "$game_csp" "$1" "$headers_json" | jq --raw-output \
-              --arg connect "$connect" --arg game "$game" --arg ancestors "$ancestors" '
+              --arg connect "$connect" --arg verifyConnect "$verify_connect" --arg game "$game" --arg ancestors "$ancestors" '
               def fill:
                 gsub(" ?\\{\\{connectOrigins\\}\\}"; if $connect == "" then "" else " " + $connect end)
-                | gsub(" ?\\{\\{verifyConnectOrigins\\}\\}"; if $connect == "" then "" else " " + $connect end)
+                | gsub(" ?\\{\\{verifyConnectOrigins\\}\\}"; if $verifyConnect == "" then "" else " " + $verifyConnect end)
                 | gsub("\\{\\{gameOrigins\\}\\}"; $game)
                 | gsub("\\{\\{operatorOrigins\\}\\}"; $ancestors);
               to_entries as $rules

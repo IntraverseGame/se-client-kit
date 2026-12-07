@@ -33,6 +33,7 @@ import {
   OPERATOR_SCHEMA,
   type OperatorBoundMessage,
   resizeHeight,
+  ROUND_FAILED_MESSAGE,
   WELCOME,
 } from "./operator-protocol.ts";
 
@@ -108,6 +109,12 @@ export type OperatorChannel = {
    * `MAX_RESIZE_HEIGHT`, and never the same value twice in a row.
    */
   readonly resize: (measured: number) => void;
+  /**
+   * Posts `se.operator/2`'s `roundFailed` (W-88) once to the fixed origin, only
+   * while the channel is open; otherwise nothing. The caller reports a round at
+   * most once.
+   */
+  readonly roundFailed: () => void;
   readonly state: () => OperatorChannelState;
 };
 
@@ -215,10 +222,15 @@ export const createOperatorChannel = (options: {
     post(Object.freeze({ schema: OPERATOR_SCHEMA, type: "resize", height }));
   };
 
+  const roundFailed = (): void => {
+    if (state === "open") post(ROUND_FAILED_MESSAGE);
+  };
+
   return Object.freeze({
     receive,
     check,
     resize,
+    roundFailed,
     state: (): OperatorChannelState => state,
   });
 };

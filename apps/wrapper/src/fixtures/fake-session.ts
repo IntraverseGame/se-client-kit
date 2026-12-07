@@ -15,6 +15,7 @@ import type {
   GameMount,
   GameMountOptions,
   PlaySession,
+  RoundFailedEvent,
   RoundState,
   SessionRead,
   ValidPlayProblem,
@@ -91,6 +92,12 @@ export type FakeSession = {
   readonly clientSeed: () => string | undefined;
   /** Every value `setClientSeed` was called with, valid or not. */
   readonly seedCalls: (string | undefined)[];
+  /** The typed seed the shell holds for the next bet (W-83). */
+  readonly playerSeed: () => string | undefined;
+  /** Every text `setPlayerSeed` was called with, valid or not. */
+  readonly playerSeedCalls: (string | undefined)[];
+  /** The shell reports a round in the failed-round state (W-88). */
+  readonly roundFailed: (event: RoundFailedEvent) => void;
 };
 
 /** The next answer of a queue (the last one repeats). */
@@ -137,6 +144,9 @@ export const createFakeSession = (): FakeSession => {
   let run: AutoplayState = { kind: "idle" };
   let clientSeed: string | undefined;
   const seedCalls: (string | undefined)[] = [];
+  let playerSeed: string | undefined;
+  const playerSeedCalls: (string | undefined)[] = [];
+  const failedListeners = new Set<(event: RoundFailedEvent) => void>();
   const nextRead = (): Promise<SessionRead> =>
     Promise.resolve(ended ? { kind: "session-ended" } : next(reads));
   const session: PlaySession = {
@@ -154,6 +164,20 @@ export const createFakeSession = (): FakeSession => {
       if (seed !== undefined && !/^0x[\da-f]{64}$/iu.test(seed)) return false;
       clientSeed = seed?.toLowerCase();
       return true;
+    },
+    // The shell's rule (W-83): 1 to 64 UTF-8 bytes.
+    setPlayerSeed: text => {
+      playerSeedCalls.push(text);
+      if (text !== undefined) {
+        const { length } = new TextEncoder().encode(text);
+        if (length < 1 || length > 64) return false;
+      }
+      playerSeed = text;
+      return true;
+    },
+    onRoundFailed: listener => {
+      failedListeners.add(listener);
+      return () => failedListeners.delete(listener);
     },
     checkAgain: () => {
       checks += 1;
@@ -250,6 +274,11 @@ export const createFakeSession = (): FakeSession => {
     delegation,
     clientSeed: () => clientSeed,
     seedCalls,
+    playerSeed: () => playerSeed,
+    playerSeedCalls,
+    roundFailed: event => {
+      for (const listener of failedListeners) listener(event);
+    },
     onStart: hook => {
       startHook = hook;
     },

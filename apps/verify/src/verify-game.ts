@@ -42,9 +42,11 @@ export const GAME_FIELDS = {
 export const game = nested(s => {
   const read = shape(s, GAME_FIELDS);
   if (read === Bad) return Bad;
-  const { packageHash } = read;
+  const { packageHash, gameId, gameVersion } = read;
   // A book round has no terms: no nodes, so A-3's shape test never holds for it.
-  if (read.terms === undefined) return { terms: [], packageHash };
+  if (read.terms === undefined) {
+    return { terms: [], packageHash, gameId, gameVersion };
+  }
   const { nodes, ...payoutTerms } = read.terms;
-  return { terms: nodes, payoutTerms, packageHash };
+  return { terms: nodes, payoutTerms, packageHash, gameId, gameVersion };
 });

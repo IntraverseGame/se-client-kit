@@ -49,6 +49,8 @@ export const wired = async (
     readonly delegation?: SessionWiringOptions["delegation"];
     /** The page's message router; a fresh one on a fake window by default. */
     readonly messages?: MessageDispatch;
+    /** The operator is told a round failed its check (W-88). */
+    readonly roundFailed?: () => void;
   } = {},
 ): Promise<Wired> => {
   const ui = options.document === undefined ? mount() : mount(options.document);
@@ -64,6 +66,9 @@ export const wired = async (
       ...(options.delegation === undefined
         ? {}
         : { delegation: options.delegation }),
+      ...(options.roundFailed === undefined
+        ? {}
+        : { roundFailed: options.roundFailed }),
     },
     fake.session,
   );

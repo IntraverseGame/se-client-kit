@@ -5,8 +5,6 @@
 // that failed closed; RFC-005 section 6). The UI gets the mount's answer and
 // the `layout` sender (RFC-005), never the bridge.
 
-import type { ValidSnapshot } from "@intraverse/se-client-snapshot";
-
 import type { AutoplayStop } from "./autoplay-types.ts";
 import type { Environment } from "./chain-config.ts";
 import {
@@ -14,6 +12,7 @@ import {
   createControllerBridge,
   type PickUseCase,
 } from "./controller-bridge.ts";
+import type { AnySnapshot } from "./session-snapshot.ts";
 import type { GameMount, GameMountOptions } from "./session-types.ts";
 
 export type GameMountingHost = {
@@ -29,7 +28,7 @@ export type GameMountingHost = {
   /** The session changed (W-53): nothing is forwarded to the game. */
   readonly changed: () => boolean;
   /** The latest Snapshot the hold gives the game at the mount (W-38). */
-  readonly atMount: () => ValidSnapshot | undefined;
+  readonly atMount: () => AnySnapshot | undefined;
   /** Stops an autoplay run the game can no longer show. */
   readonly stopAutoplay: (reason: AutoplayStop) => void;
 };

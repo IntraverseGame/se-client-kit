@@ -59,7 +59,10 @@ const pagesTool = (await import(
 )) as PagesTool;
 
 /** The Pages tool's inputs for `configDocument()`, with `earlierPins`. */
-const toolInputs = (earlierPins: unknown): Readonly<Record<string, string>> => {
+const toolInputs = (
+  earlierPins: unknown,
+  recordEndpoint?: unknown,
+): Readonly<Record<string, string>> => {
   const document = configDocument();
   return {
     PAGES_WRAPPER_ORIGIN: OWN_ORIGIN,
@@ -73,6 +76,7 @@ const toolInputs = (earlierPins: unknown): Readonly<Record<string, string>> => {
       entropyChainId: document["entropyChainId"],
       minRpcQuorum: document["minRpcQuorum"],
       tipLagMargin: document["tipLagMargin"],
+      recordEndpoint,
     }),
     PAGES_RPC_ENDPOINTS: JSON.stringify(document["rpcEndpoints"]),
     PAGES_RPC_ORIGINS: "https://rpc1.example https://rpc2.example",
@@ -82,8 +86,13 @@ const toolInputs = (earlierPins: unknown): Readonly<Record<string, string>> => {
 };
 
 /** The verifier's document the Pages tool writes for `earlierPins`. */
-const verifierDocument = (earlierPins: unknown): unknown => {
-  const result = pagesTool.buildPagesConfigs(toolInputs(earlierPins));
+const verifierDocument = (
+  earlierPins: unknown,
+  recordEndpoint?: unknown,
+): unknown => {
+  const result = pagesTool.buildPagesConfigs(
+    toolInputs(earlierPins, recordEndpoint),
+  );
   if (!result.ok) throw new Error(result.issues.join("; "));
   return JSON.parse(result.configs.verifier);
 };
@@ -158,4 +167,103 @@ describe("earlierPins, the verifier's field (V-3b)", () => {
       expect(fromTool.ok).toBe(fromPage.ok);
     },
   );
+});
+
+describe("recordEndpoint, the verifier's field (V-40)", () => {
+  const record = { url: "https://record.example/rpc", chainId: 8453 };
+
+  it("the page accepts it, and the Wrapper refuses it as an unknown field", () => {
+    const document = configDocument({ recordEndpoint: record });
+    expect(verify.validateEnvironmentConfig(document, OWN_ORIGIN).ok).toBe(
+      true,
+    );
+    expect(
+      issuesOf(wrapper.validateEnvironmentConfig(document, OWN_ORIGIN)),
+    ).toEqual(["unknown-field recordEndpoint"]);
+  });
+
+  it("the Pages tool writes it into the verifier's document only, and the page accepts that document", () => {
+    const result = pagesTool.buildPagesConfigs(toolInputs([], record));
+    expect(result).toMatchObject({
+      ok: true,
+      configs: {
+        wrapper: expect.not.stringContaining("recordEndpoint"),
+        verifier: expect.stringContaining('"recordEndpoint"'),
+      },
+    });
+    expect(
+      issuesOf(
+        verify.validateEnvironmentConfig(
+          verifierDocument([], record),
+          "https://verifier.example",
+        ),
+      ),
+    ).toEqual([]);
+  });
+
+  it("is optional, and the tool refuses a malformed one", () => {
+    expect(pagesTool.buildPagesConfigs(toolInputs([])).ok).toBe(true);
+    for (const bad of [
+      { url: "http://record.example/rpc", chainId: 8453 },
+      { url: record.url, chainId: 0 },
+      { url: record.url },
+      "https://record.example",
+    ]) {
+      expect(pagesTool.buildPagesConfigs(toolInputs([], bad)).ok).toBe(false);
+      expect(
+        verify.validateEnvironmentConfig(
+          configDocument({ recordEndpoint: bad }),
+          OWN_ORIGIN,
+        ).ok,
+      ).toBe(false);
+    }
+  });
+});
+
+describe("refuseOldRuleStarts, the Wrapper's field (W-97)", () => {
+  it("the Wrapper takes a boolean, and the page refuses the field", () => {
+    for (const value of [true, false]) {
+      const document = configDocument({ refuseOldRuleStarts: value });
+      expect(wrapper.validateEnvironmentConfig(document, OWN_ORIGIN).ok).toBe(
+        true,
+      );
+      expect(
+        issuesOf(verify.validateEnvironmentConfig(document, OWN_ORIGIN)),
+      ).toEqual(["unknown-field refuseOldRuleStarts"]);
+    }
+  });
+
+  it("the Wrapper refuses anything but a boolean, naming the field", () => {
+    const document = configDocument({ refuseOldRuleStarts: "true" });
+    expect(
+      issuesOf(wrapper.validateEnvironmentConfig(document, OWN_ORIGIN)),
+    ).toEqual(["invalid-refuse-old-rule-starts refuseOldRuleStarts"]);
+  });
+
+  it("the Pages tool writes it into the Wrapper's document only, and only when true", () => {
+    const built = (flag: string) =>
+      pagesTool.buildPagesConfigs({
+        ...toolInputs([]),
+        PAGES_REFUSE_OLD_RULE_STARTS: flag,
+      });
+    expect(built("true")).toMatchObject({
+      ok: true,
+      configs: {
+        wrapper: expect.stringContaining('"refuseOldRuleStarts": true'),
+        verifier: expect.not.stringContaining("refuseOldRuleStarts"),
+      },
+    });
+    expect(built("")).toMatchObject({
+      ok: true,
+      configs: {
+        wrapper: expect.not.stringContaining("refuseOldRuleStarts"),
+      },
+    });
+    expect(
+      pagesTool.buildPagesConfigs({
+        ...toolInputs([]),
+        PAGES_REFUSE_OLD_RULE_STARTS: "yes",
+      }).ok,
+    ).toBe(false);
+  });
 });

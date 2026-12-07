@@ -12,12 +12,14 @@ import {
   createSigner,
   type Domain,
   domainSeparator,
+  type PlayerSeedStart,
   type PlayerStart,
   type RandomSource,
   type Signature,
   type SignedPlayerStart,
   type Signer,
   SigningError,
+  signPlayerSeedStart,
   signPlayerStart,
 } from "@intraverse/se-client-signing";
 
@@ -98,6 +100,16 @@ export type SigningSession = {
    * nothing is signed. The caller has checked every field first.
    */
   readonly signStart: (domain: Domain, start: PlayerStart) => SignedPlayerStart;
+  /**
+   * Signs a player-seed round's `PlayerSeedStart` under the registry `domain`
+   * (W-86): once per `start.round` in this session, as `signStart`; a second is
+   * `round-exists`, and nothing is signed. The caller has checked the
+   * commitment first.
+   */
+  readonly signSeedStart: (
+    domain: Domain,
+    start: PlayerSeedStart,
+  ) => SignedPlayerStart;
   /**
    * Ends the session: zeroes the key bytes (best effort), releases the lock,
    * and signs nothing more (W-7, W-11). Signed actions stay readable.
@@ -203,6 +215,17 @@ export const openSigningSession = async (
       const round = start.round.toLowerCase();
       if (started.has(round)) throw new ShellError("round-exists");
       const signed = signPlayerStart(domain, start, sign);
+      started.add(round);
+      return Object.freeze({ ...signed });
+    },
+    signSeedStart: (
+      domain: Domain,
+      start: PlayerSeedStart,
+    ): SignedPlayerStart => {
+      assertLive();
+      const round = start.round.toLowerCase();
+      if (started.has(round)) throw new ShellError("round-exists");
+      const signed = signPlayerSeedStart(domain, start, sign);
       started.add(round);
       return Object.freeze({ ...signed });
     },

@@ -68,6 +68,7 @@ type Case = {
   readonly game?: string;
   readonly operator?: string;
   readonly wrapper?: string;
+  readonly record?: string;
 };
 
 const RPC = "https://rpc1.example/base";
@@ -77,10 +78,16 @@ const inputsOf = ({
   game = "https://game.example",
   operator = "https://operator.example",
   wrapper = "https://wrapper.example",
+  record,
 }: Case): Readonly<Record<string, string>> => ({
   PAGES_WRAPPER_ORIGIN: wrapper,
   PAGES_VERIFIER_ORIGIN: "https://verifier.example",
-  PAGES_CHAIN_PINS: JSON.stringify(PINS),
+  PAGES_CHAIN_PINS: JSON.stringify({
+    ...PINS,
+    ...(record === undefined
+      ? {}
+      : { recordEndpoint: { url: record, chainId: 8453 } }),
+  }),
   PAGES_RPC_ENDPOINTS: JSON.stringify({
     base: rpc.map((url, index) => ({ provider: `p${String(index)}`, url })),
   }),
@@ -106,6 +113,12 @@ const CASES: readonly (readonly [string, Case])[] = [
   ["no operator origin", { operator: "" }],
   ["an underscore in the Wrapper origin", { wrapper: "https://w_1.example" }],
   ["a Wrapper origin with a port", { wrapper: "https://wrapper.example:8443" }],
+  ["a record endpoint", { record: "https://record.example/rpc" }],
+  ["a record endpoint with a port", { record: "https://record.example:8443/" }],
+  [
+    "an underscore in a record endpoint host",
+    { record: "https://rec_1.example/" },
+  ],
 ];
 
 /** What the tool refuses for `inputs` in one mode (none when it accepts). */
@@ -144,6 +157,7 @@ describe("the configuration tool against the deploy's headers step", () => {
     game = "https://game.example",
     operator = "https://operator.example",
     wrapper = "https://wrapper.example",
+    record,
   }: Case): number | null =>
     step.run(
       HEADERS,
@@ -152,6 +166,7 @@ describe("the configuration tool against the deploy's headers step", () => {
         game: [game],
         operator: operator === "" ? [] : [operator],
         playApiBaseUrl: `${wrapper}/play/v1`,
+        ...(record === undefined ? {} : { record }),
       },
       { game: false },
     ).status;

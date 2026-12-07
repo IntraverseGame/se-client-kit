@@ -64,6 +64,13 @@ export type OperatorGate = {
    * awaits the handshake.
    */
   readonly open: (config: EnvironmentConfig) => Promise<GateOutcome>;
+  /**
+   * Tells the operator page a round failed its check (`se.operator/2`,
+   * ADR-016): one call, one message, naming no round. Nothing is sent where the
+   * page is not framed or the handshake is not accepted. The failed-round
+   * handler calls it once per failed round.
+   */
+  readonly roundFailed: () => void;
 };
 
 /**
@@ -121,5 +128,9 @@ export const createOperatorGate = (
     return { ok: true, links };
   };
 
-  return Object.freeze({ messages, open });
+  const roundFailed = (): void => {
+    channel?.roundFailed();
+  };
+
+  return Object.freeze({ messages, open, roundFailed });
 };

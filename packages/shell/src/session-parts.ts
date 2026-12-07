@@ -7,6 +7,7 @@ import type { DelegationInputs } from "./delegation-request.ts";
 import type { RoundFlowOptions } from "./round-flow.ts";
 import type { GameMountingHost } from "./session-mount.ts";
 import type { SessionReads } from "./session-reads.ts";
+import type { SeededInputs } from "./session-seeded.ts";
 import type { PlaySession } from "./session-types.ts";
 import type { SignedStartParts } from "./start-parts.ts";
 
@@ -41,6 +42,8 @@ export type PlaySessionParts = {
   readonly delegation: DelegationInputs;
   /** The signed start's session parts: seed, slot read, cost (W-77 to W-79). */
   readonly signedStart: SignedStartParts;
+  /** The player-seed rule set's parts (W-83 to W-85, W-97). */
+  readonly seeded: SeededInputs;
 };
 
 export type PlaySessionHandle = {

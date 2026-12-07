@@ -52,6 +52,24 @@ that row's multiplier; a `won` or `lost` book round whose body carries no table
 is "not recomputable" (a canceled book round has no check 8 and is not held to
 this).
 
+## Rounds started under the player's seed
+
+A round the engine started under the player's seed (rule set `player-seed`) has
+checks of its own, 12 to 20, beside checks 1, 9, and 10: the signed commitment
+(12), the player's start (13), the seed parts (14), the engine's receipt (15),
+the secret (16), the result recomputed from the round id, the secret, and the
+player's seed, with no block read (17), what a refused or cancelled drawn round
+would have paid (18), the player's own evidence against the engine's data (19),
+and the registry record (20). The page takes the rule set from the verify data's
+`startRule` and from the evidence; if they differ the round fails, and a rule
+set it does not know is "not recomputable". The player's evidence comes in the
+link's fragment: it is read once, bounded and validated, removed from the
+address bar, kept in memory only, and never sent. Without it, checks 14 and 19
+run on the engine's data alone and a match says which checks could not be run.
+Check 20 makes one `eth_call` to the record endpoint the configuration names
+(`recordEndpoint`); without one it is "not checked". Rounds started under a
+block are checked as before.
+
 Checks 2 to 4 do not apply to a book round (it has no signed creation
 authorization and no ready evidence). Check 9 (the wallet link) appears for a
 config round whose player linked a wallet, and never for a book round. The open

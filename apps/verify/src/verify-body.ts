@@ -45,7 +45,11 @@ import {
   shape,
   text,
 } from "./verify-readers.ts";
-import { receivedStarts, signedStart } from "./verify-signed-start.ts";
+import {
+  playerSeed,
+  receivedStarts,
+  signedStart,
+} from "./verify-signed-start.ts";
 
 type Wire = VerifyApiComponents["schemas"];
 
@@ -121,6 +125,11 @@ export const ROUND_VERIFICATION_FIELDS = {
   receivedStarts: (v: unknown) => optional(v, receivedStarts),
   startRefusal: (v: unknown) => optional(v, x => text(x)),
   checks: list(check),
+  // Read as text, not the document's two values: a rule set this page does not
+  // know is "not recomputable" (V-37), not a body that fails to read.
+  startRule: (v: unknown) => optional(v, x => text(x)),
+  playerSeed: (v: unknown) => optional(v, playerSeed),
+  settledOffChain: (v: unknown) => optional(v, bool),
 };
 
 /** The body as evidence, or `undefined` when it does not validate. */
@@ -226,5 +235,11 @@ export const parseEvidence = (body: unknown): RoundEvidence | undefined => {
     ...(top.startRefusal === undefined
       ? {}
       : { startRefusal: top.startRefusal }),
+    ...(top.startRule === undefined ? {} : { startRule: top.startRule }),
+    ...(top.playerSeed === undefined ? {} : { playerSeed: top.playerSeed }),
+    ...(top.settledOffChain === true ? { settledOffChain: true } : {}),
+    ...(top.reveal === undefined ? {} : { reveal: top.reveal }),
+    gameId: top.game.gameId,
+    gameVersion: top.game.gameVersion,
   };
 };

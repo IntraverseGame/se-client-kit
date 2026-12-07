@@ -800,16 +800,25 @@ enter this repository, an issue, or a log):
      environment's backend accepts pending notices (ask the backend team);
      otherwise every delegated start is refused `KEY_DELEGATION_NOTICE_UNKNOWN`.
      Never in production: the configuration job refuses it there.
+   - **`PAGES_REFUSE_OLD_RULE_STARTS`** (optional): `true`, or unset (W-97). It
+     writes `refuseOldRuleStarts: true` into the Wrapper's document only, so the
+     Wrapper refuses a start under a rule other than the current one; unset
+     writes nothing (off). Any other value fails the configuration job. Set it
+     under the rules of **Adding `recordEndpoint` and `refuseOldRuleStarts`**
+     (below).
    - **`PAGES_CHAIN_PINS`**: JSON with exactly `environment`, `runtimeSigner`,
      `registryDomain`, `entropyChainKind`, `entropyChainId`, `minRpcQuorum`, and
      `tipLagMargin` ([wrapper.md](../specs/wrapper.md#configuration)), and
-     optionally `drawRegistryDomain` and `earlierPins` (below).
-     `entropyChainKind` (RFC-007) gives each entropy source its kind, `"evm"` or
-     `"solana"`, keyed like `entropyChainId` and `tipLagMargin`, one entry for
-     each source of `PAGES_RPC_ENDPOINTS` and no other; it enters the secret
-     only by the one-step migration below (**Adding `entropyChainKind`**).
-     Staging is `environment: "preview"` with `minRpcQuorum` 1 while it reads
-     one RPC provider (ADR-008, decision 8). Its entropy source's key, kind,
+     optionally `drawRegistryDomain`, `earlierPins` (below), and
+     `recordEndpoint` (`{ "url": "<https endpoint>", "chainId": <integer> }`,
+     the contract record's endpoint, V-40; the verifier's document only, and its
+     origin joins the verify page's CSP `connect-src`). `entropyChainKind`
+     (RFC-007) gives each entropy source its kind, `"evm"` or `"solana"`, keyed
+     like `entropyChainId` and `tipLagMargin`, one entry for each source of
+     `PAGES_RPC_ENDPOINTS` and no other; it enters the secret only by the
+     one-step migration below (**Adding `entropyChainKind`**). Staging is
+     `environment: "preview"` with `minRpcQuorum` 1 while it reads one RPC
+     provider (ADR-008, decision 8). Its entropy source's key, kind,
      `entropyChainId`, and `tipLagMargin` are the values the backend gives for
      its engine
      ([W-26b](../specs/wrapper/signing-start-move-cash-out-and-cancel.md));
@@ -1020,9 +1029,43 @@ first document carries the field from the start (RFC-007, Migration).
    Wrapper session from a fresh launch and start a Coin Flip or Cash or Crash
    round: it passes the start, with the degraded indicator shown, as before.
 
-**A failed configuration job in that window** means the secret and the code
-disagree: one has landed without the other. A run of the old code with the new
-secret (a merge or a redeploy between steps 2 and 3) fails `config-stage` with
+**Adding `recordEndpoint` and `refuseOldRuleStarts`** (V-40, W-97). Both are
+optional: a secret without them builds exactly the documents it built before,
+and nothing is removed from any secret. `recordEndpoint` is a field of
+`PAGES_CHAIN_PINS`, written into the verifier's document only; the deploy's
+headers step adds its origin to the verify page's `connect-src` (the Wrapper's
+policy is unchanged). `refuseOldRuleStarts` comes from the secret
+`PAGES_REFUSE_OLD_RULE_STARTS` (`true`, or unset), written into the Wrapper's
+document only. The kit before this change refuses a `PAGES_CHAIN_PINS` with
+`recordEndpoint` (`field recordEndpoint is not a chain pin`) and ignores
+`PAGES_REFUSE_OLD_RULE_STARTS`.
+
+1. Merge the pull request first, with both unset: the deploy changes nothing in
+   either document.
+2. After the deploy, set the secrets in `pages-stage` (and, when production
+   wants them, `pages-prod-config`): `PAGES_CHAIN_PINS` as its current value
+   plus `"recordEndpoint": { "url": "...", "chainId": ... }`, and nothing else
+   changed (built as for `earlierPins`, above), and
+   `PAGES_REFUSE_OLD_RULE_STARTS` as `true` once the Wrapper's backend runs the
+   current rule. Then redeploy (**Redeploy**, below).
+3. Verify the verifier's `<site>/environment-config.json` has `recordEndpoint`
+   and the Wrapper's has no such field; the Wrapper's has
+   `refuseOldRuleStarts: true` and the verifier's does not; every other value is
+   what it was; and the verify page's `Content-Security-Policy` header lists the
+   record endpoint's origin in `connect-src`.
+
+After step 2, an older build cannot be redeployed (its configuration job fails
+with `PAGES_CHAIN_PINS: field recordEndpoint is not a chain pin`) without
+reverting the secret to its value before the change (remove the field, unset
+`PAGES_REFUSE_OLD_RULE_STARTS`). The release's `config-check` reads the same
+secrets in production mode, so a malformed value stops the release before npm
+publishes (`PAGES_CHAIN_PINS: recordEndpoint is not a { url, chainId }`, or
+`not-https-origin at recordEndpoint.url`).
+
+**A failed configuration job in the `entropyChainKind` window** means the secret
+and the code disagree: one has landed without the other. A run of the old code
+with the new secret (a merge or a redeploy between steps 2 and 3) fails
+`config-stage` with
 `PAGES_CHAIN_PINS: field entropyChainKind is not a chain pin`; a run of the new
 code with the old secret (a merge before the secret was set) fails it with
 `invalid-entropy-chain-kind at entropyChainKind`. Either way the job stops the

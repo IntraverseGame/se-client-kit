@@ -16,8 +16,10 @@ import type { RandomSource } from "@intraverse/se-client-signing";
 
 import type { ChainConfig } from "./chain-config.ts";
 import type { BindMode } from "./chain-decision.ts";
+import type { EvidenceStore } from "./evidence-store.ts";
 import type { LaunchCode } from "./redaction.ts";
 import type { RpcTransport } from "./rpc-transport.ts";
+import type { ExpectedGame } from "./seeded-checks.ts";
 import type { ModeCost } from "./start-inputs.ts";
 
 /** What the session needs besides its Play API transport. */
@@ -37,8 +39,9 @@ export type SessionParts = {
   /** `crypto.randomUUID`: one idempotency key per intent (W-36). */
   readonly randomUuid: RandomUuid;
   /**
-   * The client seed's random source (W-77): 32 fresh bytes per signed start the
-   * player set no seed for; `crypto.getRandomValues` by default.
+   * The seed's random source: the `block` rule set's client seed (W-77) and the
+   * player-seed rule set's `fresh` (W-83), 32 bytes each;
+   * `crypto.getRandomValues` by default.
    */
   readonly seedRandom?: RandomSource;
   /**
@@ -48,6 +51,27 @@ export type SessionParts = {
    * signs no start.
    */
   readonly modeCost?: ModeCost;
+  /**
+   * The evidence store of the player-seed rule set (W-85): the Wrapper makes it
+   * over the tab's `sessionStorage` (`createEvidenceStore`) and keeps the same
+   * one for the verify links, the session-ended page, and a new launch (W-89,
+   * W-90). By default a store in memory.
+   */
+  readonly evidence?: EvidenceStore;
+  /**
+   * W-97 (the environment configuration's `refuseOldRuleStarts`, `false` when
+   * absent): a bet the engine answers under `block` is refused (`refused`,
+   * `old-rule-refused`) and nothing is signed for the round.
+   */
+  readonly refuseOldRuleStarts?: boolean;
+  /**
+   * The game and version this session plays, from the launch's own
+   * configuration (never from a Snapshot). The commitment's game and version
+   * are checked against it (W-84). With none, the session's first commitment
+   * that passes every other check pins its game and version, and every later
+   * one must match.
+   */
+  readonly expectedGame?: ExpectedGame;
   /** The key's random source (W-9); the platform's by default. */
   readonly random?: RandomSource;
   /** The JSON-RPC transport of the tip check (W-26b), owned by the Wrapper. */

@@ -189,6 +189,22 @@ export const openSessionOver = async (
     },
     // The signed start's seed, slot read, and cost, in memory (W-77 to W-79).
     signedStart: sessionSignedStart(options, sessionId),
+    // The player-seed rule set's parts: the evidence store, the seed's random
+    // source, the cost lookup, and W-97's setting.
+    seeded: {
+      ...(options.evidence === undefined ? {} : { evidence: options.evidence }),
+      ...(options.seedRandom === undefined
+        ? {}
+        : { random: options.seedRandom }),
+      ...(options.modeCost === undefined ? {} : { modeCost: options.modeCost }),
+      ...(options.expectedGame === undefined
+        ? {}
+        : { expectedGame: options.expectedGame }),
+      ...(options.refuseOldRuleStarts === undefined
+        ? {}
+        : { refuseOldRuleStarts: options.refuseOldRuleStarts }),
+      clock: options.clock,
+    },
   });
   ending.notify = handle.notifyEnd;
   return Object.freeze({ kind: "open", session: handle.session });

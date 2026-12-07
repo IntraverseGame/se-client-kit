@@ -74,6 +74,14 @@ const endpointIssues = (rpcEndpoints: unknown): string[] =>
       )
     : [];
 
+/** The verifier's `recordEndpoint` (V-40) when its origin would be refused. */
+const recordIssues = (record: unknown): string[] => {
+  const url = isRecord(record) ? record["url"] : undefined;
+  return typeof url === "string" && !isHeadersOrigin(URL_ORIGIN.exec(url)?.[0])
+    ? [refused("PAGES_CHAIN_PINS", "recordEndpoint.url")]
+    : [];
+};
+
 /** The entries of an origin list the headers step would refuse. */
 const originIssues = (input: string, field: string, list: unknown): string[] =>
   Array.isArray(list)
@@ -99,6 +107,7 @@ export const headersOriginIssues = (document: Document): readonly string[] => {
       ? []
       : [refused("PAGES_WRAPPER_ORIGIN", "playApiBaseUrl")]),
     ...endpointIssues(document["rpcEndpoints"]),
+    ...recordIssues(document["recordEndpoint"]),
     ...originIssues(
       "PAGES_GAME_ORIGINS",
       "gameOrigins",

@@ -10,8 +10,10 @@ import type { AutoplayConfig } from "./autoplay-config.ts";
 import { type GrantsPort, createFreeBets } from "./free-bets.ts";
 import type {
   AutoplayView,
+  EvidenceView,
   FreeBetView,
   SessionSummary,
+  ViewOptions,
 } from "./view-options.ts";
 import { leaveEndedRound, type WrapperState } from "./wrapper-state.ts";
 
@@ -33,6 +35,13 @@ export type AppExtras = {
   /** The bar's autoplay view, when the configuration turns autoplay on. */
   readonly autoplay: () => AutoplayView | undefined;
   readonly summary: () => (() => SessionSummary) | undefined;
+  /** The tab's kept evidence, for the verify links (W-98). */
+  readonly setEvidence: (view: EvidenceView) => void;
+  /** What the bar shows beside the round, as the view's options hold it. */
+  readonly viewParts: () => Pick<
+    ViewOptions,
+    "autoplay" | "summary" | "freeBet" | "evidence"
+  >;
 };
 
 export const createAppExtras = (
@@ -45,6 +54,20 @@ export const createAppExtras = (
   let run: { readonly left: number } | undefined;
   let openedAt: number | undefined;
   const played = new Set<string>();
+  let evidence: EvidenceView | undefined;
+  const autoplayOf = (): AutoplayView | undefined =>
+    config === undefined
+      ? undefined
+      : { counts: config.counts, ...(run === undefined ? {} : { run }) };
+  const summary = (): (() => SessionSummary) | undefined => {
+    const started = openedAt;
+    return started === undefined
+      ? undefined
+      : () => ({
+          minutes: Math.max(0, Math.floor((now() - started) / 60_000)),
+          rounds: played.size,
+        });
+  };
   return Object.freeze({
     configure: (autoplay: AutoplayConfig | undefined): void => {
       config = autoplay;
@@ -76,18 +99,22 @@ export const createAppExtras = (
       if (next.endedRound !== undefined) played.add(next.endedRound.roundId);
       return next;
     },
-    autoplay: (): AutoplayView | undefined =>
-      config === undefined
-        ? undefined
-        : { counts: config.counts, ...(run === undefined ? {} : { run }) },
-    summary: (): (() => SessionSummary) | undefined => {
-      const started = openedAt;
-      return started === undefined
-        ? undefined
-        : () => ({
-            minutes: Math.max(0, Math.floor((now() - started) / 60_000)),
-            rounds: played.size,
-          });
+    autoplay: autoplayOf,
+    summary,
+    setEvidence: (view: EvidenceView): void => {
+      evidence = view;
+    },
+    viewParts: () => {
+      const free = freeBets.view();
+      const parts = {
+        autoplay: autoplayOf(),
+        summary: summary(),
+        freeBet: free,
+        evidence,
+      };
+      return Object.fromEntries(
+        Object.entries(parts).filter(([, value]) => value !== undefined),
+      );
     },
   });
 };

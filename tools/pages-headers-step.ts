@@ -49,6 +49,11 @@ export type Origins = {
   readonly rpc?: readonly string[];
   readonly game?: readonly string[];
   readonly operator?: readonly string[];
+  /**
+   * The verifier document's `recordEndpoint` URL (V-40); `undefined` leaves it
+   * out.
+   */
+  readonly record?: string;
   /** The document's `playApiBaseUrl`; `null` leaves it out. */
   readonly playApiBaseUrl?: string | null;
 };
@@ -134,6 +139,15 @@ export const headersStep = (): HeadersStep => {
     writeFileSync(
       join(sites, "wrapper", "environment-config.json"),
       JSON.stringify(documentOf(origins)),
+    );
+    writeFileSync(
+      join(sites, "verifier", "environment-config.json"),
+      JSON.stringify({
+        ...documentOf(origins),
+        ...(origins.record === undefined
+          ? {}
+          : { recordEndpoint: { url: origins.record, chainId: 8453 } }),
+      }),
     );
     if (options.existing !== undefined) {
       writeFileSync(join(sites, options.existing, "_headers"), "kept\n");

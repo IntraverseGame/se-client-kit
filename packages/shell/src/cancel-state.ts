@@ -88,8 +88,10 @@ export const SETTLING_READS = 30;
 const RESULT: ReadonlySet<string> = new Set(["won", "lost", "canceled"]);
 
 /** A Snapshot of the round `roundId` (not `idle`, not another round). */
-export const isOfRound = (snapshot: ValidSnapshot, roundId: string): boolean =>
-  snapshot.status !== "idle" && snapshot.roundId === roundId;
+export const isOfRound = (
+  snapshot: { readonly status: string; readonly roundId?: string | undefined },
+  roundId: string,
+): boolean => snapshot.status !== "idle" && snapshot.roundId === roundId;
 
 /** W-25: after the shell's own cancel, `resolving` may still change. */
 export const isUnsettled = (

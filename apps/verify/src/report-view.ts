@@ -3,7 +3,7 @@
 // from the API are text, never followed.
 
 import { actionsPart } from "./actions-view.ts";
-import type { CheckResult } from "./check-result.ts";
+import { CHECK_TITLES, type CheckResult } from "./check-result.ts";
 import { delegationPart } from "./delegation-view.ts";
 import type { Child } from "./dom.ts";
 import type { Comparison } from "./fairness-checks.ts";
@@ -110,6 +110,9 @@ export const reportView = (p: Parts, report: RoundReport): View => {
   const complete =
     report.checks.find(c => c.id === 10)?.actions?.complete === true;
   const details = [
+    ...(report.link === "unreadable"
+      ? [paragraph(p, [M["evidence.unreadable"]])]
+      : []),
     ...checksList(p, report.checks),
     ...notCheckedSection(p, report.evidence, report.checks),
   ];
@@ -121,6 +124,18 @@ export const reportView = (p: Parts, report: RoundReport): View => {
         icon: "matches",
         body: [
           paragraph(p, [M[`${key}.text`]]),
+          ...(verdict.unrun === undefined || verdict.unrun.length === 0
+            ? []
+            : [
+                paragraph(p, [
+                  M["matchesPartial.text"],
+                  " ",
+                  verdict.unrun
+                    .map(id => `${String(id)}. ${CHECK_TITLES[id]}`)
+                    .join("; "),
+                  ".",
+                ]),
+              ]),
           // A config round only: a book round has no signed actions (V-18).
           ...(report.evidence.book === undefined
             ? [
@@ -203,6 +218,31 @@ export const reportView = (p: Parts, report: RoundReport): View => {
             body: [
               paragraph(p, [M["actionsNotChecked.text"]]),
               summary(p, report, false, true),
+              ...details,
+            ],
+          };
+        case "player-seed-result":
+          // V-38: nothing to check again, the same evidence gives the same answer.
+          return {
+            heading: M["playerSeedResult.heading"],
+            icon: "info",
+            body: [
+              paragraph(p, [M["playerSeedResult.text"]]),
+              summary(p, report, false, true),
+              ...details,
+            ],
+          };
+        case "unknown-rule-set":
+          return {
+            heading: M["unknownRuleSet.heading"],
+            icon: "info",
+            body: [
+              paragraph(p, [
+                M["unknownRuleSet.text"],
+                " ",
+                report.evidence.startRule ?? "",
+              ]),
+              summary(p, report, false),
               ...details,
             ],
           };

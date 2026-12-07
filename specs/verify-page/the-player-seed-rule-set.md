@@ -3,7 +3,7 @@
 Part of the [Verify page spec](../verify-page.md), section
 [Contract](../verify-page.md#contract).
 
-Status: **proposed**
+Status: **built**
 ([RFC-009](../../rfcs/active/RFC-009-one-player-seeded-start-in-the-kit.md),
 [ADR-015](../../decisions/ADR-015-the-player-seeded-start-in-the-kit.md)); not
 built. This page handles two **rule sets**: `block`, today's rules, whose checks

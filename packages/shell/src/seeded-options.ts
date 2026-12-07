@@ -1,0 +1,46 @@
+// What a player-seed round is made from (W-82 to W-88).
+
+import type {
+  Authorization,
+  Clock,
+  Transport,
+} from "@intraverse/se-client-play-client";
+
+import type { ChainConfig } from "./chain-config.ts";
+import type { StartRequest } from "./create-round-auth.ts";
+import type { EvidenceId, EvidenceStore } from "./evidence-store.ts";
+import type { ExpectedGame, SeedParts } from "./seeded-checks.ts";
+import type { RoundFailedEvent } from "./seeded-types.ts";
+import type { AnySnapshot } from "./session-snapshot.ts";
+import type { SigningSession } from "./signing-session.ts";
+import type { ModeCost } from "./start-inputs.ts";
+
+export type SeededRoundOptions = {
+  readonly session: SigningSession;
+  readonly transport: Transport;
+  /** The play token's `Authorization` value, read once per attempt. */
+  readonly authorization: Authorization;
+  readonly config: ChainConfig;
+  readonly clock: Clock;
+  readonly store: EvidenceStore;
+  /** The round's record in the store, already bound to the round id. */
+  readonly evidenceId: EvidenceId;
+  readonly seed: SeedParts;
+  /** The game and version the session plays (W-84). */
+  readonly game: () => ExpectedGame | undefined;
+  /** Pins the session's game once a first commitment has passed every check. */
+  readonly pinGame: (game: ExpectedGame) => void;
+  readonly modeCost: ModeCost;
+  /** What the bet asked for (the idempotency key included, never shown). */
+  readonly request: StartRequest;
+  /** The session's W-53 guard: a Snapshot it does not admit is not read in. */
+  readonly admit?: (snapshot: AnySnapshot) => boolean;
+  /** The session ended: nothing more is sent. */
+  readonly ended: () => boolean;
+  /**
+   * The round entered the failed-round state (W-88). Also for `evidence`, which
+   * is no failed check of the engine's: the session tells the Wrapper only of
+   * the others.
+   */
+  readonly onFailed: (event: RoundFailedEvent) => void;
+};

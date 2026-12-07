@@ -34,7 +34,7 @@ import {
   roundSnapshotOf,
   startMayBeStored,
 } from "./round-request.ts";
-import type { SessionRound } from "./session-round.ts";
+import type { BlockRound } from "./session-round.ts";
 import type { FlowTestHooks } from "./typed-data.ts";
 
 /** The bet of a `start`, copied from the Snapshot's own `Amount` fields. */
@@ -78,7 +78,7 @@ const keyDelegationOf = (
 });
 
 /** A start that was answered: the round's first Snapshot and what was sent. */
-type Started = {
+export type Started = {
   readonly snapshot: RoundSnapshot;
   readonly request: StartRequest;
   readonly idempotencyKey: string;
@@ -167,9 +167,15 @@ export const startRoundFlow = async (
 
 export type StartSessionRoundOptions = Omit<StartRoundFlowOptions, "onFlow"> & {
   /** As `StartRoundFlowOptions.onFlow`, with the round the session holds. */
-  readonly onFlow?: (round: SessionRound) => void;
+  readonly onFlow?: (round: BlockRound) => void;
   /** The session's signed-start parts (W-75 to W-81); none, none is signed. */
   readonly signedStart?: NonNullable<BookRoundOptions["signedStart"]>["parts"];
+  /**
+   * The answer of a bet the player-seed flow already sent (W-82), when the
+   * engine answered it under `block`: the round continues from it, and nothing
+   * is sent again.
+   */
+  readonly answered?: Started;
 };
 
 /**
@@ -183,9 +189,10 @@ export type StartSessionRoundOptions = Omit<StartRoundFlowOptions, "onFlow"> & {
 export const startSessionRound = async (
   options: StartSessionRoundOptions,
   hooks: FlowTestHooks = {},
-): Promise<SessionRound | undefined> => {
-  const { onFlow, ...flowOptions } = options;
-  const { snapshot, request, idempotencyKey } = await sendStart(flowOptions);
+): Promise<BlockRound | undefined> => {
+  const { onFlow, answered, ...flowOptions } = options;
+  const { snapshot, request, idempotencyKey } =
+    answered ?? (await sendStart(flowOptions));
   if (options.admit?.(snapshot) === false) return undefined;
   if (snapshot.presentation === "playback") {
     const round = createBookRound(

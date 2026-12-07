@@ -130,14 +130,19 @@ measured that day (161873 and 52650 bytes), and raised by the human on
 2026-11-13 for RFC-005 (the control bar, version 2) at about 25% over the sizes
 measured that day (231808 and 73299 bytes). Raised from 280 KiB to 296 KiB on
 2026-12-02 by the TPO: the signed start's details rows, seed setting and failure
-strings (RFC-008); output only, the gzip limit did not move:
+strings (RFC-008); output only, the gzip limit did not move. PLAN decision 5
+raised both, temporarily, to the measured 357475 and 107666 bytes with the
+player-seeded start (RFC-009, PR-2): the shell's seeded flow, the evidence
+store, the evidence link, and the texts of the new states land before the chain
+reader is removed, and PR-5 lowers them again:
 
-- wrapper output: 303104 bytes. Every file of `apps/wrapper/dist/`,
+- wrapper output: 357475 bytes. Every file of `apps/wrapper/dist/`,
   uncompressed: what the release artifact holds.
-- wrapper page, gzip: 92160 bytes. `index.html` and every `.js` and `.css` file,
-  each compressed on its own with gzip at zlib's default level and summed: about
-  what a player's browser downloads. Another Node's zlib can differ by a few
-  bytes; the measurement CI makes, with the pinned Node, is the one that counts.
+- wrapper page, gzip: 107666 bytes. `index.html` and every `.js` and `.css`
+  file, each compressed on its own with gzip at zlib's default level and summed:
+  about what a player's browser downloads. Another Node's zlib can differ by a
+  few bytes; the measurement CI makes, with the pinned Node, is the one that
+  counts.
 
 **The verify page's budget** (V-16, D-3 of [the verify page](../verify-page.md))
 is held apart from the Wrapper's: the files under `verify/` do not count in the
@@ -153,11 +158,14 @@ on 2026-12-02 with the signed start (RFC-008): the page embeds the vendored
 Snapshot schema, which gained the signed-start definitions, and the page's
 signed-start checks (V-24) are still to come. The gzip limit scales with the
 first raise, 60 KiB to 63 KiB, rounded to a whole KiB, and did not move with the
-second. The budget is what keeps the page small enough to review and quick to
-load, so each raise is a decision recorded here and in `tools/size-budget.ts`:
+second. PLAN decision 5 raised both, temporarily, to the measured 232202 and
+73307 bytes with the player-seeded start (RFC-009, PR-2): the page's checks 12
+to 20 land before the chain reader is removed, and PR-5 lowers them again. The
+budget is what keeps the page small enough to review and quick to load, so each
+raise is a decision recorded here and in `tools/size-budget.ts`:
 
-- verify output: 204800 bytes. Every file under `verify/`, uncompressed.
-- verify page, gzip: 64512 bytes. `verify/index.html` and every `.js` and `.css`
+- verify output: 232202 bytes. Every file under `verify/`, uncompressed.
+- verify page, gzip: 73307 bytes. `verify/index.html` and every `.js` and `.css`
   file under `verify/`, each compressed on its own with gzip at zlib's default
   level and summed.
 

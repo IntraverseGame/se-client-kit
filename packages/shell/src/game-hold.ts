@@ -3,9 +3,8 @@
 // `session-play.ts`'s `mountGame`. The bridge knows no round or verdict (W-38's
 // boundary), so the session holds the Snapshot, never the bridge.
 
-import type { ValidSnapshot } from "@intraverse/se-client-snapshot";
-
 import type { SessionRound } from "./session-round.ts";
+import type { AnySnapshot } from "./session-snapshot.ts";
 
 /**
  * Whether the game's bridge is given `snapshot`, evaluated after the round
@@ -17,7 +16,7 @@ import type { SessionRound } from "./session-round.ts";
  * bridge, so it neither keeps nor forwards it (`hello` included).
  */
 export const givenToGame = (
-  snapshot: ValidSnapshot,
+  snapshot: AnySnapshot,
   flow: SessionRound | undefined,
 ): boolean =>
   snapshot.status !== "active" ||

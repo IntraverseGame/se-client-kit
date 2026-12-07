@@ -166,7 +166,7 @@ describe("the verify page's reader against the vendored verify API document", ()
   });
 
   it("lists the document's check names, and only those (V-10)", () => {
-    expect(checkNames()).toHaveLength(13);
+    expect(checkNames()).toHaveLength(21);
     expect(checkNames()).toEqual(reader.CHECK_NAMES);
   });
 

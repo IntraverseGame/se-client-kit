@@ -45,6 +45,7 @@ const result = buildPagesConfigs(
     PAGES_OPERATOR_ORIGINS: process.env["PAGES_OPERATOR_ORIGINS"],
     PAGES_SIGNER_ORIGIN: process.env["PAGES_SIGNER_ORIGIN"],
     PAGES_ACCEPT_PENDING_NOTICES: process.env["PAGES_ACCEPT_PENDING_NOTICES"],
+    PAGES_REFUSE_OLD_RULE_STARTS: process.env["PAGES_REFUSE_OLD_RULE_STARTS"],
   },
   { production: values.production },
 );

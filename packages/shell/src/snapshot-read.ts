@@ -19,10 +19,11 @@ import {
 } from "@intraverse/se-client-play-client";
 import type {
   ValidPlayProblem,
+  ValidPlayProblemV2,
   ValidSnapshot,
 } from "@intraverse/se-client-snapshot";
 
-import { boundedProblem, boundedSnapshot } from "./bounded-validation.ts";
+import { boundedAnyProblem, boundedAnySnapshot } from "./bounded-validation.ts";
 import { ShellError } from "./errors.ts";
 import {
   type FreeBetGrant,
@@ -30,8 +31,14 @@ import {
   validateGrantPage,
 } from "./grant-list.ts";
 import { redacting } from "./redaction.ts";
+import type { AnySnapshot } from "./session-snapshot.ts";
 
-export type { FreeBetGrant, ValidPlayProblem, ValidSnapshot };
+export type {
+  FreeBetGrant,
+  ValidPlayProblem,
+  ValidPlayProblemV2,
+  ValidSnapshot,
+};
 
 /** The grants of a page: the document's maximum, to read fewer pages. */
 export const GRANT_PAGE_SIZE = 100;
@@ -45,9 +52,12 @@ export const MAX_GRANT_PAGES = 10;
 /** The outcome of one Snapshot read, as the UI receives it. */
 export type SnapshotRead =
   /** A Snapshot that passed validation (W-28). */
-  | { readonly kind: "snapshot"; readonly snapshot: ValidSnapshot }
+  | { readonly kind: "snapshot"; readonly snapshot: AnySnapshot }
   /** A typed error that passed validation (W-42). */
-  | { readonly kind: "problem"; readonly problem: ValidPlayProblem }
+  | {
+      readonly kind: "problem";
+      readonly problem: ValidPlayProblem | ValidPlayProblemV2;
+    }
   /** A response that failed validation, or no usable one: not rendered. */
   | { readonly kind: "rejected" }
   /** No response: offline, DNS, TLS, reset, or the timeout (W-43). */
@@ -69,7 +79,7 @@ export type SnapshotReader = {
   /** Reads the session's Snapshot (`getSnapshot`) and classifies the outcome. */
   readonly read: () => Promise<SnapshotRead>;
   /** The latest Snapshot a read validated, if any. */
-  readonly latest: () => ValidSnapshot | undefined;
+  readonly latest: () => AnySnapshot | undefined;
   /**
    * The usable free-bet grants (`listGrants`), validated: every page, in turn,
    * by `nextPageToken`, up to `MAX_GRANT_PAGES` pages, a grant id seen again
@@ -91,7 +101,7 @@ const NETWORK: SnapshotRead = Object.freeze({ kind: "network" });
 
 /** A response body that should be a Snapshot, validated and within bounds. */
 export const snapshotReadOf = (body: unknown): SnapshotRead => {
-  const snapshot = boundedSnapshot(body);
+  const snapshot = boundedAnySnapshot(body);
   return snapshot === undefined
     ? REJECTED
     : Object.freeze({ kind: "snapshot", snapshot });
@@ -105,7 +115,7 @@ export const snapshotReadOf = (body: unknown): SnapshotRead => {
 export const snapshotReadOfError = (error: unknown): SnapshotRead => {
   if (error instanceof NetworkError) return NETWORK;
   if (error instanceof ProblemError) {
-    const problem = boundedProblem(error.body);
+    const problem = boundedAnyProblem(error.body);
     return problem === undefined
       ? REJECTED
       : Object.freeze({ kind: "problem", problem });
@@ -118,7 +128,7 @@ export const snapshotReadOfError = (error: unknown): SnapshotRead => {
 export const createSnapshotReader = (
   options: SnapshotReaderOptions,
 ): SnapshotReader => {
-  let latest: ValidSnapshot | undefined;
+  let latest: AnySnapshot | undefined;
   const read = async (): Promise<SnapshotRead> => {
     let outcome: SnapshotRead;
     try {
@@ -177,7 +187,7 @@ export const createSnapshotReader = (
   };
   return redacting({
     read,
-    latest: (): ValidSnapshot | undefined => latest,
+    latest: (): AnySnapshot | undefined => latest,
     grants,
   });
 };

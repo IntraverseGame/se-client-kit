@@ -40,6 +40,10 @@ export type SessionWiringOptions = {
   readonly layout?: StageLayout;
   /** The wallet delegation, when the configuration names a signing page. */
   readonly delegation?: DelegationWiringOptions["platform"];
+  /** A round of this page failed its check: the operator is told (W-88). */
+  readonly roundFailed?: () => void;
+  /** The session ended after it opened: kept starts are resent (W-89). */
+  readonly ended?: () => void;
 };
 
 /**
@@ -219,6 +223,11 @@ export const wireSession = (
   };
   session.onEnd(() => {
     app.block("session-lapsed");
+    options.ended?.();
+  });
+  // The operator hears once per failed round (W-88).
+  session.onRoundFailed(() => {
+    options.roundFailed?.();
   });
   session.onChange((read, source) => {
     // A pick is the player's own action, made in the frame (W-46); an answer

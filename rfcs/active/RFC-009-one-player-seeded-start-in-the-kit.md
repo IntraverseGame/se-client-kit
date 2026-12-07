@@ -77,11 +77,14 @@ commitment's record hash; play then continues as today. (W-86)
 
 ### 4. The reveal check
 
-At the end the engine reveals `s`. The shell checks `H(s)` against the
-commitment it kept and recomputes the round seed and the result. A wrong or
-missing `s` puts the page in the **failed-round state**: the verify link, one
-message on the operator channel (ADR-016), and no further bets in the page.
-(W-87, W-88)
+When the engine reveals `s`, the shell checks `H(s)` against the commitment it
+kept and recomputes the round seed. For a config round it checks the seed's hash
+against the Snapshot's `seedHash`; a mismatch, or a missing `seedHash` once `s`
+is revealed, fails. A book round's outcome and payout are recomputed by the
+verify page, not the shell, and an ended round with no `s` is covered there too,
+since the Snapshot publishes no reveal interval. A failed check puts the page in
+the **failed-round state**: the verify link, one message on the operator channel
+(ADR-016), and no further bets in the page. (W-87, W-88)
 
 ### 5. The evidence store
 
@@ -176,4 +179,5 @@ Tracked in the Wrapper spec's decided questions: the evidence store's size cap
 (OQ-19), the words the player reads (OQ-20), the public names this change adds
 (OQ-21), and how the player's typed seed works while the engine still answers
 under `block` (OQ-22), and that no recorded verify bodies exist yet for the new
-rule set (OQ-23).
+rule set (OQ-23), and where the game's identity comes from, since the launch
+does not carry it (OQ-24).

@@ -102,8 +102,13 @@ old rounds only**; it is deleted with the kit's chain reads (ADR-015, decision
   2. the round is the one the Snapshot names, and the stake, currency, game, and
      game version are the ones the bet asked for (the stake is the bet's value
      times the verified mode's cost, in exact `bigint` arithmetic, W-79's
-     `block` rule for the cost's source applies); for a book game the terms hash
-     is the package hash the shell verified (W-52);
+     `block` rule for the cost's source applies). **The game and its version**:
+     the kit has no independent source of the game's identity (the redeem gives
+     `gameOrigin` and `gamePath` only), so the shell compares them with an
+     expectation the embedder supplies when there is one; otherwise it pins the
+     session's first committed `{ gameId, gameVersion }` and refuses any later
+     commitment that differs (a session plays one game version; OQ-24). For a
+     book game the terms hash is the package hash the shell verified (W-52);
   3. the key it names is **this session's action key**;
   4. the seed hash it carries is the one the shell sent;
   5. `H(s)` differs from the seed hash (the shell refuses a commitment in which
@@ -119,8 +124,9 @@ old rounds only**; it is deleted with the kit's chain reads (ADR-015, decision
   (V-38). **A bet with no answer** (a timeout or a lost response): the shell
   does not bet again. It polls the Snapshot (W-35), first after 0.5 s. If a
   round appears whose commitment carries this bet's seed hash, it continues from
-  check 1; if the engine says no round was made, the seed is dropped from the
-  store.
+  check 1; the seed is dropped from the store only when a poll reads `idle` (no
+  round was made) or the engine's refusal is one that stores nothing. An invalid
+  200 body is not an answer: it falls through to the poll.
 
 - **W-85. The evidence store** (the exception of ADR-015, decision 2). The shell
   keeps a round's evidence behind a port it owns: the Wrapper injects an adapter
@@ -128,25 +134,27 @@ old rounds only**; it is deleted with the kit's chain reads (ADR-015, decision
   runs with the evidence in memory; a full store, or a write storage refuses,
   refuses the bet (below). The evidence is a closed list, per round: `fresh`,
   the typed text, the commitment, the signed start, the receipt, and the round
-  id. **The session token, the action key, the launch code, the delegation, and
-  any key material or token-derived value are never stored**; no other storage
-  (`localStorage`, IndexedDB, cookies, the Cache API) is ever written. The
-  store's keys are named, so a scan can allow exactly them: one key per round,
-  `se.evidence.v1.` followed by the round id, and one index key,
-  `se.evidence.index.v1`, listing round ids oldest first; each value is JSON
-  holding only the closed list. The order of writing is: the seed before the bet
-  (W-83), the commitment before the start is signed, the signed start before it
-  is first sent, then the receipt. **Size cap**: the store holds at most a fixed
-  number of rounds and bytes (OQ-19). The open round and any round with a start
-  that has no receipt are never evicted; finished rounds leave oldest first. If
-  a write would pass the cap and nothing may be evicted, or storage refuses the
-  write, **the bet is refused** with a message (W-99's) and no reserve is sent.
-  A reload keeps the evidence and ends the session: the action key is gone, so a
-  config round in play is abandoned (the engine ends it by its rules); the page
-  says so before the first bet (W-99). Game code runs on another origin and
-  cannot read the store; the commitment is signed, so a changed copy fails W-84.
-  This replaces `block`'s "memory only" for the evidence (W-79's reload storage
-  paragraph).
+  id, with the game kind (`book` or `config`) stored beside the commitment; the
+  kind picks the book starts to resend (W-89, W-90) and is not part of the
+  verify link's fragment (W-98). **The session token, the action key, the launch
+  code, the delegation, and any key material or token-derived value are never
+  stored**; no other storage (`localStorage`, IndexedDB, cookies, the Cache API)
+  is ever written. The store's keys are named, so a scan can allow exactly them:
+  one key per round, `se.evidence.v1.` followed by the round id, and one index
+  key, `se.evidence.index.v1`, listing round ids oldest first; each value is
+  JSON holding only the closed list. The order of writing is: the seed before
+  the bet (W-83), the commitment before the start is signed, the signed start
+  before it is first sent, then the receipt. **Size cap**: the store holds at
+  most a fixed number of rounds and bytes (OQ-19). The open round and any round
+  with a start that has no receipt are never evicted; finished rounds leave
+  oldest first. If a write would pass the cap and nothing may be evicted, or
+  storage refuses the write, **the bet is refused** with a message (W-99's) and
+  no reserve is sent. A reload keeps the evidence and ends the session: the
+  action key is gone, so a config round in play is abandoned (the engine ends it
+  by its rules); the page says so before the first bet (W-99). Game code runs on
+  another origin and cannot read the store; the commitment is signed, so a
+  changed copy fails W-84. This replaces `block`'s "memory only" for the
+  evidence (W-79's reload storage paragraph).
 
 - **W-86. The start, the receipt, and the resend.** After W-84 passes, the shell
   signs **one** `PlayerSeedStart` with the session's action key under the same
@@ -185,16 +193,17 @@ old rounds only**; it is deleted with the kit's chain reads (ADR-015, decision
   resending, reads the round, and shows "The start did not arrive in time"
   (W-81's line); the engine returns the stake.
 
-- **W-87. The reveal check.** When the round ends, the engine reveals `s`. The
-  shell checks `H(s)` against the commitment's, recomputes the round seed from
-  the round id, `s`, and `p`, and recomputes the result: for a book game the
-  outcome and the payout from the round seed and the verified package (W-52),
-  for a config game the round seed's hash against the Snapshot's `seedHash` (the
-  board is recomputed on the verify page, V-38). A mismatch, or an ended round
-  with no `s` once the reveal interval the backend publishes has passed (with
-  none published the shell reports no missed deadline), puts the page in the
-  failed-round state (W-88). A matching check shows nothing beyond W-59's
-  details.
+- **W-87. The reveal check.** When the engine reveals `s`, the shell checks
+  `H(s)` against the commitment's `secretHash`; a mismatch is a failure. It then
+  recomputes the round seed from the round id, `s`, and `p`, for both game
+  kinds. For a config game it compares the round seed's hash (`hashRoundSeed`)
+  with the Snapshot's `seedHash`; a mismatch, or a missing `seedHash` once `s`
+  is revealed, is a failure. For a book game the outcome and payout
+  recomputation stays with the verify page, since the shell holds no package
+  table. An ended round with no `s` is **not** flagged by the shell, because the
+  Snapshot publishes no reveal interval; the verify page covers it. A failure
+  puts the page in the failed-round state (W-88); a matching check shows nothing
+  beyond W-59's details.
 
 - **W-88. The failed-round state.** A round that fails W-84's commitment check,
   W-86's receipt check, or W-87's reveal check puts the page in a state that:

@@ -78,6 +78,16 @@ export const CHECK_NAMES: readonly string[] = [
   "proofs",
   "key_delegation",
   "received_starts",
+  // A `player-seed` round's (`startRule`), answered in place of
+  // `randomness_target` and `seed` (V-38).
+  "player_seed_target",
+  "round_seed",
+  "commitment_signature",
+  "commitment_record_hash",
+  "start_signature",
+  "player_seed",
+  "receipt_signature",
+  "receipt_consistency",
 ];
 
 // A reader returns the value, or `Bad` for a present value that is malformed;

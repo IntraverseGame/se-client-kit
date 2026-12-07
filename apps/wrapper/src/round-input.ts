@@ -11,6 +11,8 @@ import {
   isRoundOver,
   type RoundFailure,
   type RoundTipFailure,
+  type SeededFailure,
+  type SeededState,
   type SignedStartState,
   type StartFailure,
 } from "@intraverse/se-client-shell";
@@ -19,6 +21,8 @@ export type {
   CancelState,
   RoundFailure,
   RoundTipFailure,
+  SeededFailure,
+  SeededState,
   SignedStartState,
   StartFailure,
 };
@@ -215,6 +219,13 @@ export type RoundCheck = {
    * and refusal, public values for the round's details. Absent otherwise.
    */
   readonly signedStart?: SignedStartState;
+  /**
+   * A player-seed round's state (W-82 to W-88): its stage, the refusal or
+   * failure, and both seed parts once it is over. Public values only.
+   */
+  readonly seeded?: SeededState;
+  /** When `failure` is `player-seed`: which check failed (W-88). */
+  readonly seededFailure?: SeededFailure;
   /** W-19's out-of-sync state (W-44). */
   readonly outOfSync: boolean;
   /** The cash-out control is offered (W-24). */
@@ -280,18 +291,9 @@ export type SnapshotRead =
    * page is reloaded.
    */
   | { readonly kind: "session-changed" }
-  /** The shell did not act on the player's request: nothing was sent. */
-  | { readonly kind: "refused" };
-
-/**
- * The player's latest round of the game from an earlier page, as the redeem
- * answer named it (W-40a): kept in memory until the player's own round shows,
- * never stored. Its status is the backend's as of the launch.
- */
-export type EarlierRound = {
-  readonly roundId: string;
-  readonly status: Exclude<RoundStatus, "idle">;
-  readonly closeReason?: "expired";
-  /** On `won` and `lost` only. */
-  readonly payout?: ShownAmount;
-};
+  /**
+   * The shell did not act on the player's request: nothing was sent. `reason`
+   * is the shell's; the refusals of a bet the player is told of have words of
+   * their own (`evidence-full`, `old-rule-refused`, `round-failed`).
+   */
+  | { readonly kind: "refused"; readonly reason?: string };

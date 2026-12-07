@@ -12,6 +12,7 @@ import {
   type DelegationMessageKey,
   EN_DELEGATION,
 } from "./delegation-messages.ts";
+import { EN_SEEDED, type SeededMessageKey } from "./seeded-messages.ts";
 
 export type MessageKey =
   | "status.loading"
@@ -114,7 +115,8 @@ export type MessageKey =
   | "icon.info"
   | "icon.progress"
   | BarMessageKey
-  | DelegationMessageKey;
+  | DelegationMessageKey
+  | SeededMessageKey;
 
 export type Messages = Readonly<Record<MessageKey, string>>;
 
@@ -239,6 +241,7 @@ const EN: Messages = {
   "icon.progress": "In progress",
   ...EN_BAR,
   ...EN_DELEGATION,
+  ...EN_SEEDED,
 };
 
 /** The language shown when the session's has no catalogue. */
