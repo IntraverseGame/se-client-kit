@@ -3,15 +3,15 @@
 Part of the [Verify page spec](../verify-page.md), section
 [Contract](../verify-page.md#contract).
 
-Status: **built**
+Status: **built; RFC-009 and ADR-015 proposed**
 ([RFC-009](../../rfcs/active/RFC-009-one-player-seeded-start-in-the-kit.md),
-[ADR-015](../../decisions/ADR-015-the-player-seeded-start-in-the-kit.md)); not
-built. This page handles two **rule sets**: `block`, today's rules, whose checks
-1 to 11 are unchanged by this change and are for old rounds only, and
-`player-seed`, the rules of every round the engine starts under the player's
-seed (the backend's accepted decision, cited by name). A round never changes
-rule set. The new rule set has no block read: nothing in this file reads Solana,
-and the page's one chain read is V-39's.
+[ADR-015](../../decisions/ADR-015-the-player-seeded-start-in-the-kit.md),
+awaiting the human's acceptance). This page handles two **rule sets**: `block`,
+today's rules, whose checks 1 to 11 are unchanged by this change and are for old
+rounds only, and `player-seed`, the rules of every round the engine starts under
+the player's seed (the backend's accepted decision, cited by name). A round
+never changes rule set. The new rule set has no block read: nothing in this file
+reads Solana, and the page's one chain read is V-39's.
 
 The page's three sources, as before: the verify API's data for the round
 (untrusted), the page's own configuration (V-3), and now the **player's

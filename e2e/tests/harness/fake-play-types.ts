@@ -15,6 +15,10 @@ export type Served = {
   /** The query string's parameters, by name (none: `{}`). */
   readonly query: Readonly<Record<string, string>>;
   readonly authorized: boolean;
+  /** Whether the call carried an `Authorization` header at all. */
+  readonly hasAuthorization: boolean;
+  /** Whether the call carried a `Cookie` header (the client sends none). */
+  readonly hasCookie: boolean;
   /**
    * Which of the fake's play tokens the call presented, by issue order (0 is
    * the redeem's), or `undefined` when it presented none of them.

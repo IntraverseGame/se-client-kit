@@ -164,6 +164,17 @@ export const VECTOR_SEED_BYTES: readonly number[] = [
   ...Buffer.from(VECTOR_START.clientSeed.slice(2), "hex"),
 ];
 
+/**
+ * The draws after the key's in a `block` start: the bet's seed, then the client
+ * seed.
+ */
+export const BLOCK_DRAWS: {
+  readonly draws: readonly (readonly number[])[];
+} = {
+  // The bet's seed (W-83, public, never used by a `block` round), then the client seed.
+  draws: [Array.from({ length: 32 }, () => 0x77), VECTOR_SEED_BYTES],
+};
+
 const BOOK_SEED_TAG = "RFC021/seed/v1";
 
 /**

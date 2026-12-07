@@ -97,6 +97,16 @@ player acted, win, loss, and error have text and an icon beside colour, motion
 stops when the system asks for reduced motion, and the layout reflows at 200 %
 zoom.
 
+A round under the player's seed (every game the engine starts under that rule)
+asks for an optional seed before the bet, shows the round only after the
+engine's commitment checks, signs one start, and keeps its evidence in the tab's
+`sessionStorage` (the named keys `se.evidence.v1.*` and `se.evidence.index.v1`
+only; never the key or the token) so a reload cannot lose a start. A round the
+engine could not start, or whose reveal failed its check, shows its own state,
+and the verify link carries the evidence in its fragment. With
+`refuseOldRuleStarts` set in the configuration the Wrapper refuses a start under
+any other rule; it is off unless a build sets it.
+
 ## Release bundle
 
 The release bundle has no inline script or style. Its page loads its script and

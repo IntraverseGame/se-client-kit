@@ -218,3 +218,39 @@ describe("a resend's receipt refreshes the kept link (W-89, W-98)", () => {
     expect(href()).toContain("#se.evidence.v1.after");
   });
 });
+
+const popover = async (seededState: object) => {
+  const ui = await wired(fake => {
+    fake.setRound(round({ seeded: seededState } as never));
+    fake.reads.push(snapshotRead("coinflip-active"));
+  });
+  ui.host.querySelector<HTMLButtonElement>(".se-chip")?.click();
+  return ui.host.querySelector(".se-chip-anchor .se-popover")?.textContent;
+};
+
+describe("the receipt of a player-seed round (W-84 to W-87)", () => {
+  it("lists the seeded checks with their outcomes and no chain item", async () => {
+    const text = await popover(
+      seeded("started", {
+        receipt: { result: 1, receivedAt: 1 },
+        revealChecked: true,
+      }),
+    );
+    for (const key of [
+      "pop.seedCommitment",
+      "pop.seedStart",
+      "pop.seedReceipt",
+      "pop.seedSecret",
+      "pop.seedRound",
+    ] as const) {
+      expect(text).toContain(`${m[key]} (${m["pop.passed"]})`);
+    }
+    expect(text).not.toMatch(/chain|pinned/iu);
+  });
+
+  it("marks the checks not yet run as being checked", async () => {
+    const text = await popover(seeded("starting"));
+    expect(text).toContain(`${m["pop.seedCommitment"]} (${m["pop.passed"]})`);
+    expect(text).toContain(`${m["pop.seedSecret"]} (${m["pop.pending"]})`);
+  });
+});

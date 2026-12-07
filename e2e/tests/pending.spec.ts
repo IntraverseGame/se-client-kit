@@ -1,3 +1,7 @@
+// RFC-009 amends T-42: the rounds here are the `block` case (the old
+// rule set, answered by the vendored v1 vectors) and run as they did; the
+// `player-seed` cases are T-67 to T-69 (t67-*, t68-*, t69-*) and VT-25.
+//
 // The browser rows of the Wrapper's test plan (specs/wrapper.md, T-10 to T-19)
 // that cannot run yet. Each is declared with `test.fixme`, so it is reported as
 // skipped, never as passed, and has no body. The round rows run on the

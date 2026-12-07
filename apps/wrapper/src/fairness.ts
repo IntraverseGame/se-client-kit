@@ -131,6 +131,15 @@ export const chipOf = (state: WrapperState): ChipPlan | undefined => {
         : {}),
     };
   }
+  // A player-seed round is judged by its own checks, never the chain's.
+  if (verdict.seeded !== undefined) {
+    return {
+      kind: verdict.seeded.revealChecked ? "checked" : "checking",
+      game,
+      ...ended,
+      ...start,
+    };
+  }
   if (game === "book") return { kind: "recorded", game, ...ended, ...start };
   // A round that ended before its verdict was decided claims nothing.
   if (verdict.verdict === "checking") {

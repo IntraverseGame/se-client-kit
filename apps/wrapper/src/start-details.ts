@@ -7,6 +7,7 @@ import type { BarMessageKey } from "./bar-messages.ts";
 import type { Builder, Child } from "./dom.ts";
 import type { Messages } from "./messages.ts";
 import type { SeededState, SignedStartState } from "./round-input.ts";
+import type { SeededMessageKey } from "./seeded-messages.ts";
 
 /** The line of the backend's answer to a start (W-81); its code is data. */
 const refusalKey = ({
@@ -97,4 +98,33 @@ export const seedDetails = (
     ]),
     el("p", {}, [`${m["seed.partGenerated"]}: `, value(seeded.seed.fresh)]),
   ];
+};
+
+/** The checks a player-seed round ran, each with its own outcome (W-84 to W-87). */
+export const seededChecks = (
+  el: Builder,
+  m: Messages,
+  seeded: SeededState,
+): HTMLElement => {
+  const committed = seeded.stage !== "awaiting-commitment";
+  const received = seeded.receipt !== undefined;
+  const rows: readonly (readonly [SeededMessageKey, boolean])[] = [
+    ["pop.seedCommitment", committed],
+    ["pop.seedStart", received],
+    ["pop.seedReceipt", received],
+    ["pop.seedSecret", seeded.revealChecked],
+    ["pop.seedRound", seeded.revealChecked],
+  ];
+  return el(
+    "ul",
+    { class: "se-checks" },
+    rows.map(([key, passed]) =>
+      el("li", {}, [
+        m[key],
+        el("span", { class: "se-checks__mark" }, [
+          ` (${m[passed ? "pop.passed" : "pop.pending"]})`,
+        ]),
+      ]),
+    ),
+  );
 };

@@ -1832,6 +1832,42 @@ key-delegation additions (the `KEY_DELEGATION_*` codes,
 backend emits them in that environment (RFC-006's kit-first rule): ask the
 backend team first.
 
+### Rolling out the player-seeded start
+
+The kit's side of the backend's four steps
+([RFC-009](../rfcs/active/RFC-009-one-player-seeded-start-in-the-kit.md),
+Migration;
+[ADR-015](../decisions/ADR-015-the-player-seeded-start-in-the-kit.md)). Old
+rounds stay verifiable under the `block` rule set for good; nothing here changes
+how one is verified.
+
+1. **This release.** The kit handles both rule sets, with `refuseOldRuleStarts`
+   off everywhere and `recordEndpoint` unset. Release and deploy as usual
+   (**Release**, **Deploy to Cloudflare Pages**); the kit can go out before the
+   engine switches, and no secret changes. Check one staging round under the
+   rule the engine answers with today.
+2. **The engine's switch and `refuseOldRuleStarts`, together, per environment,
+   staging first.** When the backend says its engine for that environment starts
+   rounds under the current rule: set `PAGES_REFUSE_OLD_RULE_STARTS` to `true`
+   and, for the verify page's record read, `recordEndpoint` in
+   `PAGES_CHAIN_PINS`, in that environment's secrets, then redeploy (**Adding
+   `recordEndpoint` and `refuseOldRuleStarts`**, under **Deploy to Cloudflare
+   Pages**). Order matters: turn it on before the engine and the Wrapper refuses
+   every start; after, a start under the old rule is refused by the Wrapper
+   rather than played. To go back, unset the secret and redeploy. Production
+   follows only after staging has run a round end to end.
+3. **The engine stops reading chains** once no `block` round is open. The
+   backend's step; nothing changes in the kit.
+4. **The kit's chain-reading code goes** (its own pull request, after step 3 is
+   confirmed): the `block` rule set's chain reads, their configuration fields
+   (`entropyChainKind`, `entropyChainId`, `tipLagMargin`, the RPC lists), their
+   secrets (`PAGES_RPC_ENDPOINTS`, `PAGES_RPC_ORIGINS`, and the matching fields
+   of `PAGES_CHAIN_PINS`), their response-header origins, and the vendored sets
+   only they use. Remove a secret's field only after the code that refuses it
+   has been deployed; the migration is the one for **Adding `entropyChainKind`**
+   run backwards. The size budgets, raised for this release, are lowered then,
+   and RFC-007 is archived. **Solana entropy sources**, above, stays until then.
+
 ### Roll back or deprecate
 
 - **A bad Wrapper deploy:** roll the Pages projects back to the previous

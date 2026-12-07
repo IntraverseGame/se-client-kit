@@ -54,11 +54,12 @@ the vendored sets the old rule set used, given that vectors are append-only.
    exception is a closed list of evidence: both seed parts (secret until the
    start is revealed, and no more than the player's own data), the engine's
    commitment, the player's signed start (a signature, not key material), the
-   engine's receipt, and the round id. It lives only in the tab's
-   `sessionStorage`, under named keys, behind a port the shell owns (the Wrapper
-   injects the adapter and falls back to memory when storage is blocked).
-   `localStorage`, cookies, IndexedDB and the other storages stay forbidden.
-   Rules:
+   engine's receipt, the round id, the game kind (`book` or `config`), and the
+   round secret `s` only after the engine revealed it (public then). It lives
+   only in the tab's `sessionStorage`, under named keys, behind a port the shell
+   owns (the Wrapper injects the adapter and falls back to memory when storage
+   is blocked). `localStorage`, cookies, IndexedDB and the other storages stay
+   forbidden. Rules:
    - Each item is written before the step that needs it: the seed and the
      commitment before the start reveals the seed, the signed start before it is
      first sent.

@@ -19,7 +19,7 @@ import type { Messages } from "./messages.ts";
 import { type Popover, popover } from "./popover.ts";
 import { receiptFoot, shortRoundId } from "./round-id-view.ts";
 import { failureData } from "./seeded-failure.ts";
-import { seedDetails, startDetails } from "./start-details.ts";
+import { seedDetails, seededChecks, startDetails } from "./start-details.ts";
 import type { ViewOptions } from "./view-options.ts";
 
 type ChipWords = {
@@ -198,6 +198,13 @@ export const chipContent = (
     case "checked":
     case "dev": {
       const done = plan.kind !== "checking";
+      if (plan.seeded !== undefined) {
+        return [
+          title(done ? "pop.checked" : "pop.checking"),
+          seededChecks(el, m, plan.seeded),
+          ...foot,
+        ];
+      }
       return [
         title(done ? "pop.checked" : "pop.checking"),
         list(

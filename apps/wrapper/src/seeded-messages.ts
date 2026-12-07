@@ -26,6 +26,11 @@ export type SeededMessageKey =
   | "error.RECORDS_BEHIND"
   | "action.downloadEvidence"
   | "pop.seedTitle"
+  | "pop.seedCommitment"
+  | "pop.seedStart"
+  | "pop.seedReceipt"
+  | "pop.seedSecret"
+  | "pop.seedRound"
   | "seed.partYours"
   | "seed.partGenerated"
   | "seed.none"
@@ -64,6 +69,12 @@ export const EN_SEEDED: Readonly<Record<SeededMessageKey, string>> = {
     "New rounds are paused for a moment. Try again shortly.",
   "action.downloadEvidence": "Download evidence",
   "pop.seedTitle": "Your seed",
+  "pop.seedCommitment":
+    "The engine's commitment is signed by it and matches your bet",
+  "pop.seedStart": "Your seed is in the start you signed",
+  "pop.seedReceipt": "The engine's receipt is signed and names your start",
+  "pop.seedSecret": "The revealed secret matches the commitment",
+  "pop.seedRound": "The round seed and its hash match after the reveal",
   "seed.partYours": "Your part",
   "seed.partGenerated": "Generated part",
   "seed.none": "none",

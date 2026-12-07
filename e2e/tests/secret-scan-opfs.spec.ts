@@ -11,8 +11,8 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "./harness/fixtures.ts";
 import { PAGES_ORIGIN } from "./harness/origins.ts";
+import { isExcusedOpfs } from "./harness/secret-scan-opfs.ts";
 import { inPage, type PageRecord } from "./harness/secret-scan-page.ts";
-import { isExcusedOpfs } from "./harness/secret-scan.ts";
 
 const OPFS = {
   channel: "unreadable",

@@ -1,3 +1,7 @@
+// RFC-009 amends T-61: the rounds here are the `block` case (the old
+// rule set, answered by the vendored v1 vectors) and run as they did; the
+// `player-seed` cases are T-67 to T-69 (t67-*, t68-*, t69-*) and VT-25.
+//
 // T-61, what the signed start leaves as it was (RFC-008, W-75, W-81): with the
 // signed-start configuration (a `drawRegistryDomain` pinned), a book round
 // whose Snapshots carry no `start` plays as T-24's does, and a config round as

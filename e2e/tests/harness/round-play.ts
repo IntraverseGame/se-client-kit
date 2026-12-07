@@ -68,9 +68,19 @@ type RoundFixtures = {
   readonly pageClock: Clock;
 };
 
+/** The scripted draws after the key's (`RoundOptions.nextDraw`). */
+export type NextDraws = {
+  readonly draws: readonly (readonly number[])[];
+};
+
 type RoundOptions = {
-  /** The 32-byte draw after the key's, scripted too (a client seed, W-77). */
-  readonly nextDraw: readonly number[] | undefined;
+  /**
+   * The 32-byte draws after the key's, scripted too, in order: the seed made
+   * before each bet (W-83) and a `block` round's client seed (W-77). An object,
+   * not the list itself: Playwright reads a two-element array option as its own
+   * `[value, options]` tuple.
+   */
+  readonly nextDraw: NextDraws | undefined;
 };
 
 /**
@@ -92,7 +102,7 @@ export const roundSession = base.extend<RoundOptions & RoundFixtures>({
     const draws = await stubRandomValues(context, seed, {
       origin: WRAPPER_ORIGIN,
       bytes: keyDrawBytes(),
-      ...(nextDraw === undefined ? {} : { next: nextDraw }),
+      ...(nextDraw === undefined ? {} : { next: nextDraw.draws }),
     });
     // The scripted draw is the session's key: the secret scan and the
     // hermetic guard treat it as one, as every 32-byte draw.

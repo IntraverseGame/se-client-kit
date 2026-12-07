@@ -39,12 +39,12 @@ export const WRAPPER_PAGE_GZIP = "wrapper page, gzip";
  * that day; the output raised from 280 KiB to 296 KiB on 2026-12-02 by the TPO:
  * the signed start's details rows, seed setting and failure strings (RFC-008),
  * which measured 288763 bytes that day; raised temporarily to the measured
- * 357475 and 107666 bytes for the player-seeded start, PLAN decision 5, RFC-009
+ * 358336 and 107881 bytes for the player-seeded start, PLAN decision 5, RFC-009
  * PR-2, and lowered again in PR-5). A change is reviewed with the spec's.
  */
 export const WRAPPER_BUDGET: readonly Budget[] = [
-  { name: WRAPPER_OUTPUT, limit: 357_475 },
-  { name: WRAPPER_PAGE_GZIP, limit: 107_666 },
+  { name: WRAPPER_OUTPUT, limit: 358_336 },
+  { name: WRAPPER_PAGE_GZIP, limit: 107_881 },
 ];
 
 /** Every file under `verify/`, uncompressed. */

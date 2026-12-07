@@ -5,7 +5,7 @@
 // a `valid/` Snapshot at another `version` (`snapshot-version`), and the one
 // `invalid/` answer (`invalid-snapshot`).
 
-import { allowedVersionIn } from "./harness/fake-play-wire.ts";
+import { allowedVersionIn } from "./harness/fake-play-version.ts";
 import { expect, test } from "./harness/fixtures.ts";
 import { PAGES_ORIGIN } from "./harness/origins.ts";
 import {

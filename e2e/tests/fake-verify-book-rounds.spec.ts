@@ -1,3 +1,7 @@
+// RFC-009 amends VT-21: the rounds here are the `block` case (the old
+// rule set, answered by the vendored v1 vectors) and run as they did; the
+// `player-seed` cases are T-67 to T-69 (t67-*, t68-*, t69-*) and VT-25.
+//
 // The canned book rounds of the fake verify API (specs/verify-page.md, "The
 // e2e fake of the verify API", #156): the vendored `valid/book-lifecycle-won`
 // and `-lost` rounds as a book round's `RoundVerification` body, their

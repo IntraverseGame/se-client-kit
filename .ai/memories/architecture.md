@@ -526,6 +526,28 @@ structure below.
   session is never verified (no delegation on a book round) and the on-chain
   draw record is pending (no draw-registry read); neither is a failure.
 
+## The player-seeded start (RFC-009, ADR-015)
+
+Two rule sets: `block` (old rounds, V-1 to V-35 checks, unchanged, verifiable for
+good) and `player-seed` (every round the engine starts under the player's seed).
+
+- `signing`: `player-seed.ts`, `seeded-start.ts` (the `player-start/v2` and
+  `round-commitment/v1` formulas, replaying the vendored vectors),
+  `evidence-fragment.ts` (the verify link's fragment).
+- `snapshot`: `se.snapshot/2` beside `se.snapshot/1` (`narrowing-v2.ts`).
+- `shell`: `seeded-*.ts` and `session-seeded.ts` run the flow; the evidence sits
+  behind a port the shell owns. The Wrapper injects `sessionStorage` (memory when
+  blocked) in `apps/wrapper/src/evidence-storage.ts`, the only storage it
+  touches, under `se.evidence.v1.*` and `se.evidence.index.v1`. The key and the
+  token never enter it (AGENTS.md).
+- `apps/verify`: `verify-rule-set.ts` picks the rule set; `player-seed-*.ts`
+  hold its checks, `contract-record.ts` the one chain read (the record
+  endpoint, V-40), `record-codec.ts` its hand-rolled codec.
+- `refuseOldRuleStarts` (W-97) is off everywhere; the engine's switch turns it
+  on (rollout step 2). Step 4 deletes the chain-reading code
+  (runbook, "Rolling out the player-seeded start"). Both size budgets are raised
+  temporarily; PR-5 lowers them. Do not "fix" the block-rule code before then.
+
 ## Things not to "fix"
 
 - **Packages build with tsdown, not tsc.** `exports` point at `dist/` (`index.js`

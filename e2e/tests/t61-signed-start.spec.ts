@@ -1,3 +1,7 @@
+// RFC-009 amends T-61: the rounds here are the `block` case (the old
+// rule set, answered by the vendored v1 vectors) and run as they did; the
+// `player-seed` cases are T-67 to T-69 (t67-*, t68-*, t69-*) and VT-25.
+//
 // T-61 (RFC-008, W-75 to W-81): a signed-start book round in the Wrapper's
 // release bundle, against the fake Play API's engine (fake-play-start.ts) and
 // the fake Solana RPC, on the vendored `player-start/v1` round
@@ -14,7 +18,7 @@ import { needlesOf, contains } from "./harness/secret-needles.ts";
 import { expect, KIT_SLOT, test } from "./harness/signed-start-play.ts";
 import {
   START_ROUND,
-  VECTOR_SEED_BYTES,
+  BLOCK_DRAWS,
   VECTOR_START,
 } from "./harness/signed-start-round.ts";
 import {
@@ -57,7 +61,7 @@ const playerStartOf = (body: Record<string, unknown> | undefined) =>
 
 test.describe("T-61: a signed-start book round", () => {
   test.describe("with a generated seed", () => {
-    test.use({ nextDraw: VECTOR_SEED_BYTES });
+    test.use({ nextDraw: BLOCK_DRAWS });
 
     test("signs the engine's fallback slot, binds the seed, and shows the details with the receipt checked", async ({
       page,

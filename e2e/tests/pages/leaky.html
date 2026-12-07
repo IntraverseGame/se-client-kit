@@ -75,6 +75,14 @@
         },
         "local-storage": async () => localStorage.setItem("t", secret),
         "session-storage": async () => sessionStorage.setItem("t", secret),
+        // An allowed key or an allowed member: the scan's needles still find it.
+        "evidence-key": async () =>
+          sessionStorage.setItem(`se.evidence.v1.${secret}`, "{}"),
+        "evidence-value": async () =>
+          sessionStorage.setItem(
+            "se.evidence.v1.r",
+            JSON.stringify({ secret }),
+          ),
         indexeddb: async () => {
           const open = indexedDB.open("leak", 1);
           open.onupgradeneeded = () => open.result.createObjectStore("s");

@@ -349,6 +349,15 @@ else showGenericError(); // rejected: not rendered
     returns data only: no key, no token, no signing capability. Only the shell
     or the Wrapper's composition root, which owns the session, builds one; the
     UI receives the reader object, never its options.
+  - The evidence store of the player-seeded start: `createEvidenceStore` over an
+    `EvidenceStorage` the host passes (`createMemoryStorage` is the in-memory
+    one), bounded by `MAX_EVIDENCE_BYTES`, `MAX_EVIDENCE_ROUNDS`, and
+    `RESERVED_ROUND_BYTES`, under `EVIDENCE_KEY_PREFIX` and
+    `EVIDENCE_INDEX_KEY`; `evidenceOf`, `evidenceFragmentOf`,
+    `resendKeptStarts`, and `resendKeptStartsAt`; and the types `EvidenceStore`,
+    `StoredEvidence`, `SeededState`, `SeededStage`, `SeededFailure`,
+    `SeededRefusal`, `CommitmentFailure`, `RevealFailure`, `StartProblem`,
+    `RoundFailedEvent`, and `AnySnapshot`.
   - `ShellError` is the error the package throws, with a stable `code`
     (`ShellErrorCode`) and a fixed message per code that never carries an input
     value.
@@ -385,8 +394,13 @@ else showGenericError(); // rejected: not rendered
   against the shell's own latest validated Snapshot and a step is signed at most
   once; after a refused move the shell reads the Snapshot and continues only
   when it shows its own move applied. A round signs at most one cancel.
-- Nothing is written to `localStorage`, `sessionStorage`, IndexedDB, cookies, or
-  a URL.
+- Nothing is written to `localStorage`, IndexedDB, cookies, or a URL. The one
+  exception is the player-seeded start's evidence (both seed parts, the
+  commitment, the signed start, the receipt, the round id), which only an
+  injected `EvidenceStore` writes, through a port the host supplies
+  (`sessionStorage` in the Wrapper, memory when it is blocked), under the keys
+  `se.evidence.v1.*` and `se.evidence.index.v1`; the key and the token never
+  enter it.
 - The game is untrusted: it gets only the allow-listed fields of a validated
   Snapshot and the closed `reject` reasons, never a key, a token, a signature,
   or a proof, and every message to it names its origin, never `*`.
@@ -415,6 +429,15 @@ else showGenericError(); // rejected: not rendered
   with another `source`, `blockNumber`, or `roundSecretHash`, with another
   `config.packageHash`, or with no `randomnessProof`, fails the round's
   verification for good.
+
+- A round under the player-seed rule set is checked before anything is signed:
+  the engine's commitment (signature, round, stake, currency, game, version,
+  key, seed hash, a deadline still ahead) must hold, or the round fails (the
+  operator's `roundFailed` message) and no start is signed. The one signed start
+  is kept as evidence before it is first sent and resent with the same bytes
+  until a receipt is held; the secret is checked against the committed hash once
+  it is revealed. `resendKeptStarts` resends a kept start with no receipt on a
+  new launch, and `evidenceFragmentOf` builds the verify link's fragment.
 
 ## More
 

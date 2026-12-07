@@ -27,6 +27,19 @@ export const SHAPED_SECRETS: readonly {
 const base64url = (base64: string): string =>
   base64.replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/u, "");
 
+/** Under this many digits a number is in every page, so it is no needle. */
+const MIN_DECIMAL_DIGITS = 20;
+
+/**
+ * The bytes read as one decimal number; none for a value so small that its
+ * decimal is everywhere (a public scalar such as the player-seed vectors'
+ * action key, whose other forms are still looked for).
+ */
+const decimalOf = (hex: string): string => {
+  const decimal = hex === "" ? "" : BigInt(`0x${hex}`).toString(10);
+  return decimal.length < MIN_DECIMAL_DIGITS ? "" : decimal;
+};
+
 const formsOf = (value: string | Uint8Array): readonly Needle[] => {
   if (typeof value === "string") {
     const base64 = Buffer.from(value, "utf8").toString("base64");
@@ -45,10 +58,7 @@ const formsOf = (value: string | Uint8Array): readonly Needle[] => {
     { value: base64, anyCase: false },
     { value: base64url(base64), anyCase: false },
     { value: Array.from(value).join(","), anyCase: false },
-    {
-      value: hex === "" ? "" : BigInt(`0x${hex}`).toString(10),
-      anyCase: false,
-    },
+    { value: decimalOf(hex), anyCase: false },
   ];
 };
 

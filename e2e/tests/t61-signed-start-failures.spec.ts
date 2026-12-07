@@ -1,3 +1,7 @@
+// RFC-009 amends T-61: the rounds here are the `block` case (the old
+// rule set, answered by the vendored v1 vectors) and run as they did; the
+// `player-seed` cases are T-67 to T-69 (t67-*, t68-*, t69-*) and VT-25.
+//
 // T-61's failures (RFC-008, W-78 to W-81) in the Wrapper's release bundle:
 // the slot read the kit cannot use falls back to the engine's slot; no usable
 // slot at all, or an issuance the pinned runtime signer did not sign, signs
@@ -19,7 +23,7 @@ import { advanceUntil, shows } from "./harness/round-play.ts";
 import { expect, test } from "./harness/signed-start-play.ts";
 import {
   START_ROUND,
-  VECTOR_SEED_BYTES,
+  BLOCK_DRAWS,
   VECTOR_START,
 } from "./harness/signed-start-round.ts";
 import {
@@ -66,7 +70,7 @@ const UNUSABLE: readonly (readonly [
 
 for (const [name, slotRead] of UNUSABLE) {
   test.describe(`T-61: ${name}`, () => {
-    test.use({ slotRead, nextDraw: VECTOR_SEED_BYTES });
+    test.use({ slotRead, nextDraw: BLOCK_DRAWS });
 
     test("signs the engine's fallback slot", async ({
       page,
@@ -243,7 +247,7 @@ const LOST: readonly (readonly [string, "network-failure" | "unavailable"])[] =
   ];
 
 test.describe("T-61: an accepted start whose answer was lost", () => {
-  test.use({ nextDraw: VECTOR_SEED_BYTES });
+  test.use({ nextDraw: BLOCK_DRAWS });
 
   for (const [name, how] of LOST) {
     test(`T-61: a start the engine accepted with ${name} is resent as the identical bytes, which the engine answers as the bound round, bound once`, async ({

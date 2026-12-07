@@ -133,28 +133,29 @@ old rounds only**; it is deleted with the kit's chain reads (ADR-015, decision
   over the tab's `sessionStorage` and, when storage is blocked, the round still
   runs with the evidence in memory; a full store, or a write storage refuses,
   refuses the bet (below). The evidence is a closed list, per round: `fresh`,
-  the typed text, the commitment, the signed start, the receipt, and the round
-  id, with the game kind (`book` or `config`) stored beside the commitment; the
-  kind picks the book starts to resend (W-89, W-90) and is not part of the
-  verify link's fragment (W-98). **The session token, the action key, the launch
-  code, the delegation, and any key material or token-derived value are never
-  stored**; no other storage (`localStorage`, IndexedDB, cookies, the Cache API)
-  is ever written. The store's keys are named, so a scan can allow exactly them:
-  one key per round, `se.evidence.v1.` followed by the round id, and one index
-  key, `se.evidence.index.v1`, listing round ids oldest first; each value is
-  JSON holding only the closed list. The order of writing is: the seed before
-  the bet (W-83), the commitment before the start is signed, the signed start
-  before it is first sent, then the receipt. **Size cap**: the store holds at
-  most a fixed number of rounds and bytes (OQ-19). The open round and any round
-  with a start that has no receipt are never evicted; finished rounds leave
-  oldest first. If a write would pass the cap and nothing may be evicted, or
-  storage refuses the write, **the bet is refused** with a message (W-99's) and
-  no reserve is sent. A reload keeps the evidence and ends the session: the
-  action key is gone, so a config round in play is abandoned (the engine ends it
-  by its rules); the page says so before the first bet (W-99). Game code runs on
-  another origin and cannot read the store; the commitment is signed, so a
-  changed copy fails W-84. This replaces `block`'s "memory only" for the
-  evidence (W-79's reload storage paragraph).
+  the typed text, the commitment, the signed start, the receipt, the round id,
+  and `s` once the engine has revealed it (public from then on), with the game
+  kind (`book` or `config`) stored beside the commitment; the kind picks the
+  book starts to resend (W-89, W-90) and is not part of the verify link's
+  fragment (W-98). **The session token, the action key, the launch code, the
+  delegation, and any key material or token-derived value are never stored**; no
+  other storage (`localStorage`, IndexedDB, cookies, the Cache API) is ever
+  written. The store's keys are named, so a scan can allow exactly them: one key
+  per round, `se.evidence.v1.` followed by the round id, and one index key,
+  `se.evidence.index.v1`, listing round ids oldest first; each value is JSON
+  holding only the closed list. The order of writing is: the seed before the bet
+  (W-83), the commitment before the start is signed, the signed start before it
+  is first sent, then the receipt. **Size cap**: the store holds at most a fixed
+  number of rounds and bytes (OQ-19). The open round and any round with a start
+  that has no receipt are never evicted; finished rounds leave oldest first. If
+  a write would pass the cap and nothing may be evicted, or storage refuses the
+  write, **the bet is refused** with a message (W-99's) and no reserve is sent.
+  A reload keeps the evidence and ends the session: the action key is gone, so a
+  config round in play is abandoned (the engine ends it by its rules); the page
+  says so before the first bet (W-99). Game code runs on another origin and
+  cannot read the store; the commitment is signed, so a changed copy fails W-84.
+  This replaces `block`'s "memory only" for the evidence (W-79's reload storage
+  paragraph).
 
 - **W-86. The start, the receipt, and the resend.** After W-84 passes, the shell
   signs **one** `PlayerSeedStart` with the session's action key under the same

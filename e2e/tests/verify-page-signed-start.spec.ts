@@ -1,3 +1,7 @@
+// RFC-009 amends VT-15, VT-21: the rounds here are the `block` case (the old
+// rule set, answered by the vendored v1 vectors) and run as they did; the
+// `player-seed` cases are T-67 to T-69 (t67-*, t68-*, t69-*) and VT-25.
+//
 // VT-21 (V-24, RFC-008): the verify page's check 11, "Signed start", in a
 // browser, against the fake verify API serving the signed-start book round of
 // verify-signed-start-rounds.ts (the vendored `player-start/v1` round) and the

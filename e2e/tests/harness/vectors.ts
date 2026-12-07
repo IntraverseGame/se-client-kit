@@ -22,6 +22,8 @@ import {
   entropyVectors,
   kernelVectors,
   playerStartVectors,
+  roundCommitmentVectors,
+  snapshotV2Vectors,
   snapshotVectors,
 } from "@intraverse/se-client-contracts/testing";
 
@@ -212,3 +214,50 @@ export const playerStartFile = (
   if (!isRecord(file)) throw new Error(`no player-start/v1 file "${name}"`);
   return file;
 };
+
+/** The `player-start/v2` file `name` (`vectors` or `start-receipts`). */
+export const playerStartV2File = (
+  name: "vectors" | "start-receipts",
+): Readonly<Record<string, unknown>> => {
+  const file: unknown = playerStartVectors.v2[name];
+  if (!isRecord(file)) throw new Error(`no player-start/v2 file "${name}"`);
+  return file;
+};
+
+/** The `round-commitment/v1` vectors file. */
+export const roundCommitmentFile = (): Readonly<Record<string, unknown>> => {
+  const file: unknown = roundCommitmentVectors.v1["vectors"];
+  if (!isRecord(file)) throw new Error("no round-commitment/v1 vectors file");
+  return file;
+};
+
+/**
+ * The `input` of the `snapshot-v2/valid/` vector `name`: a `se.snapshot/2`
+ * document the vendored schema accepts, as vendored (its signatures are
+ * placeholders; the signed values are the commitment and receipt vectors').
+ */
+export const snapshotV2Input = (
+  name: string,
+): Readonly<Record<string, unknown>> => {
+  const file: unknown = snapshotV2Vectors.valid[name];
+  if (
+    !isRecord(file) ||
+    file["expected"] !== "valid" ||
+    !isRecord(file["input"])
+  ) {
+    throw new Error(`no valid snapshot-v2 vector named "${name}"`);
+  }
+  return file["input"];
+};
+
+/** The `kernel/public/v1/round-seed` vector `name`: its input and expected. */
+export const roundSeedVector = (
+  name: string,
+): {
+  readonly input: Readonly<Record<string, string>>;
+  readonly expected: Readonly<Record<string, string>>;
+} =>
+  kernelVector("round-seed", name) as {
+    readonly input: Readonly<Record<string, string>>;
+    readonly expected: Readonly<Record<string, string>>;
+  };

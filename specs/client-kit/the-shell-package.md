@@ -1538,11 +1538,12 @@ the code when it lands.
 - **The evidence store** (W-85) is a port the shell owns: it reads, writes, and
   removes a round's evidence and lists the kept round ids, over a closed list of
   fields (`fresh`, the typed text, the commitment, the signed start, the
-  receipt, the round id, `s`). The Wrapper injects a `sessionStorage` adapter
-  and the shell falls back to an in-memory one when storage is blocked. The
-  port's types have no member that could hold the action key or the play token,
-  and its writes happen in the order W-85 states. A full store makes the shell
-  refuse the bet before anything is sent.
+  receipt, the round id, the game kind, and `s` only after the engine revealed
+  it). The Wrapper injects a `sessionStorage` adapter and the shell falls back
+  to an in-memory one when storage is blocked. The port's types have no member
+  that could hold the action key or the play token, and its writes happen in the
+  order W-85 states. A full store makes the shell refuse the bet before anything
+  is sent.
 - **Options and public API.** The session takes the evidence store, the
   `refuseOldRuleStarts` setting (W-97), and the injected clock and random source
   it already takes; the typed seed is set before a bet (`setPlayerSeed`,
