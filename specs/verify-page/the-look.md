@@ -194,10 +194,7 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
   - **The reason is never hidden.** A check's note ("not checked: ...", "does
     not apply: ...", "Signed under an earlier registry...") is shown under the
     title in the row, open or closed, so a check that was not checked or does
-    not apply is never read as a pass (V-19). The "chain check not independent
-    (development)" indicator (V-12, check 6) is shown the same way, with its
-    glyph, in check 6's row only (never on the verdict), outside the panel and
-    always visible; it cannot be closed or dismissed (OQ-L7).
+    not apply is never read as a pass (V-19).
   - **What was not established is never hidden.** Whatever a check says it did
     not check, compare, read, or recompute, takes as given, or does not show is
     in the row, outside the panel, open or closed, so a row that reads "matches"
@@ -206,9 +203,8 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
     - **items not run**, above the panel, each with its "not checked" badge: the
       items of checks 9 and 10 (V-13, V-22, V-23) and check 11's
       `book.resultHash: not checked` (V-24);
-    - **caveats**, below the panel, in the reason's style: check 6's endpoint
-      that gave no answer, did not serve the slot, or has a ledger gap, and a
-      skipped slot with the slot its value came from (V-12); check 9's "This
+    - **caveats**, below the panel, in the reason's style: check 6's note that
+      the block value was not compared with the chain (V-12); check 9's "This
       means ..." paragraph (V-22); and what check 10's actions end with, with
       "not that the ending was legal" (V-23).
 
@@ -404,18 +400,18 @@ change (Copy's 24 px, the tokens, the glyphs).
   digits at each boundary (3 and 4, 7 and 8, b and c); a reason is outside the
   panel; over reports the page's checks produce, whatever a check did not
   establish is outside every panel (the items not run of checks 9, 10, and 11,
-  on a matching row too, and the caveats of checks 6, 9, and 10), and a panel
-  that holds such a line is found; the round id has its Copy control and the
-  summary its "Kernel version" row, and no row OQ-L9 left out; a refused submit
-  shows the hint and the error, and the field has no placeholder and no focus on
-  load; the titles are the page's and no running badge exists.
+  on a matching row too, and the caveats of checks 9 and 10), and a panel that
+  holds such a line is found; the round id has its Copy control and the summary
+  its "Kernel version" row, and no row OQ-L9 left out; a refused submit shows
+  the hint and the error, and the field has no placeholder and no focus on load;
+  the titles are the page's and no running badge exists.
 - **E2E (VT-7 extended):** axe, with its color-contrast rule, in both schemes
   (`colorScheme` emulated) on every state VT-7 lists; keyboard toggling of a
   check; no horizontal scroll at 390 px, at 320 px, and at 640 by 360, on a
   matching, a mismatching, and a book round; under print media every panel is
   visible and, under a dark preference, the light tokens are used; a matching
-  check 9, 10, or 11 shows what it did not establish while closed, and check 6
-  its skipped slot; VT-8's policy run shows no violation.
+  check 9, 10, or 11 shows what it did not establish while closed; VT-8's policy
+  run shows no violation.
 - **Release (VT-9):** the two size measurements, before and after, recorded.
 
 ## Hand-off
