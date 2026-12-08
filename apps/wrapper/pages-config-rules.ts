@@ -7,14 +7,12 @@
 //
 // - In both modes, every origin the deploy's headers step reads from the
 //   Wrapper's document (pages.yml and pages-prod.yml, "Write the Pages headers
-//   files") matches that step's `origin` pattern: the origin of each RPC
-//   endpoint URL (its scheme and authority, as the step's jq takes it), each
-//   game and operator origin, and the Wrapper's origin (of `playApiBaseUrl`).
-//   The step refuses any other.
-// - In production mode only, `environment` is `production`, so W-26a's boot
-//   rule (`minRpcQuorum` at least 2) and the production cluster rule (every
-//   `solana` source on mainnet-beta) apply when the Wrapper's validator checks
-//   the documents. Staging runs as `preview`.
+//   files") matches that step's `origin` pattern: each game and operator
+//   origin, the Wrapper's origin (of `playApiBaseUrl`), and the verifier's
+//   `recordEndpoint` URL (its scheme and authority, as the step's jq takes
+//   it). The step refuses any other.
+// - In production mode only, `environment` is `production`. Staging runs as
+//   `preview`.
 //
 // An issue names an input and a field with a code, never a value: the values
 // are hostnames kept out of the logs.
@@ -30,7 +28,7 @@ export const HEADERS_ORIGIN_PATTERN =
 
 const HEADERS_ORIGIN = new RegExp(HEADERS_ORIGIN_PATTERN, "u");
 
-/** The step's `capture("^(?<o>[a-z]+://[^/?#]+)")` of an endpoint URL. */
+/** The step's `capture("^(?<o>[a-z]+://[^/?#]+)")` of the record endpoint's URL. */
 const URL_ORIGIN = /^[a-z]+:\/\/[^/?#]+/u;
 
 /** The step's `capture("^(?<o>[^/]+//[^/?#]+)/play/v1$")` of the Play base. */
@@ -52,27 +50,6 @@ const isHeadersOrigin = (value: string | undefined): boolean =>
 
 const refused = (input: string, field: string): string =>
   `${input}: ${NOT_HEADERS_ORIGIN} at ${field}`;
-
-/** The endpoints of `rpcEndpoints` the headers step would refuse. */
-const endpointIssues = (rpcEndpoints: unknown): string[] =>
-  isRecord(rpcEndpoints)
-    ? Object.entries(rpcEndpoints).flatMap(([source, list]) =>
-        Array.isArray(list)
-          ? (list as readonly unknown[]).flatMap((endpoint, index) => {
-              const url = isRecord(endpoint) ? endpoint["url"] : undefined;
-              return typeof url === "string" &&
-                !isHeadersOrigin(URL_ORIGIN.exec(url)?.[0])
-                ? [
-                    refused(
-                      "PAGES_RPC_ENDPOINTS",
-                      `rpcEndpoints.${source}.${String(index)}.url`,
-                    ),
-                  ]
-                : [];
-            })
-          : [],
-      )
-    : [];
 
 /** The verifier's `recordEndpoint` (V-40) when its origin would be refused. */
 const recordIssues = (record: unknown): string[] => {
@@ -106,7 +83,6 @@ export const headersOriginIssues = (document: Document): readonly string[] => {
     ...(isHeadersOrigin(wrapperOrigin)
       ? []
       : [refused("PAGES_WRAPPER_ORIGIN", "playApiBaseUrl")]),
-    ...endpointIssues(document["rpcEndpoints"]),
     ...recordIssues(document["recordEndpoint"]),
     ...originIssues(
       "PAGES_GAME_ORIGINS",

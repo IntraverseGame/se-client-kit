@@ -59,11 +59,6 @@ export const REQUEST_SHAPES: RequestShapes = {
     typedData: "required",
     signature: "required",
   },
-  submitStart: {
-    roundId: "required",
-    playerStart: "required",
-    signature: "required",
-  },
   getSnapshot: undefined,
   listGrants: undefined,
 };

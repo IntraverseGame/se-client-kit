@@ -72,8 +72,8 @@ export const gameCopied = (
 
 /**
  * The shown round is over: it is kept as the ended round until the player
- * starts another one (W-40), with its result, or `ended` when the shell's
- * cancel ended it (W-33). The slow notice goes with the poll.
+ * starts another one (W-40), with its result. The slow notice goes with the
+ * poll.
  */
 export const endRound = (
   state: WrapperState,
@@ -87,10 +87,7 @@ export const endRound = (
         slow: false,
         endedRound: {
           roundId: snapshot.roundId,
-          status:
-            check?.cancel === "ended"
-              ? "ended"
-              : (snapshot.status as EndedRound["status"]),
+          status: snapshot.status as EndedRound["status"],
           ...(check === undefined ? {} : { verdict: verdictOf(check) }),
         },
       };
@@ -98,14 +95,6 @@ export const endRound = (
 /** What the ended round keeps of the shell's checks (W-59). */
 export const verdictOf = (check: RoundCheck): RoundVerdict => ({
   verdict: check.verdict,
-  ...(check.failure === undefined ? {} : { failure: check.failure }),
-  ...(check.tipFailure === undefined ? {} : { tipFailure: check.tipFailure }),
-  ...(check.startFailure === undefined
-    ? {}
-    : { startFailure: check.startFailure }),
-  ...(check.signedStart === undefined
-    ? {}
-    : { signedStart: check.signedStart }),
   ...(check.seeded === undefined ? {} : { seeded: check.seeded }),
   ...(check.seededFailure === undefined
     ? {}

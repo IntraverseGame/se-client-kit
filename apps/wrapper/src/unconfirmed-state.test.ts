@@ -20,8 +20,8 @@ import {
   liveText,
   statusHeading,
 } from "./fixtures/app.ts";
-import { readsOver, roundRead } from "./fixtures/cancel.ts";
 import { snapshotRead, validSnapshot } from "./fixtures/fake-session.ts";
+import { readsOver, roundRead } from "./fixtures/reads.ts";
 import {
   ACTIVE,
   activeId,

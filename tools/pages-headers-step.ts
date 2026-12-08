@@ -45,8 +45,6 @@ export const WRAPPER_ORIGIN = "https://wrapper.example";
 
 /** What the Wrapper site's configuration document holds for the headers. */
 export type Origins = {
-  /** The RPC endpoints' URLs (one source). */
-  readonly rpc?: readonly string[];
   readonly game?: readonly string[];
   readonly operator?: readonly string[];
   /**
@@ -104,12 +102,6 @@ const documentOf = (origins: Origins): Record<string, unknown> => {
       ? `${WRAPPER_ORIGIN}/play/v1`
       : origins.playApiBaseUrl;
   return {
-    rpcEndpoints: {
-      base: (origins.rpc ?? []).map((url, index) => ({
-        provider: `p${String(index)}`,
-        url,
-      })),
-    },
     gameOrigins: origins.game ?? [],
     operatorOrigins: origins.operator ?? [],
     ...(playApiBaseUrl === null ? {} : { playApiBaseUrl }),

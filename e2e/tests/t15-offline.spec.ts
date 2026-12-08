@@ -1,15 +1,16 @@
 // T-15 (AC5, W-43): the network is cut while the round is `starting` and while
 // it is `resolving`; the connection-problem state appears (with the offline
 // notice when the browser reports it), the round is not lost, and after the
-// connection returns the Snapshot is read first and the round goes on. The
-// cut during a signed action, in a round W-26 passes, is t15-signed-action.
+// connection returns the Snapshot is read first and the round goes on. The cut
+// during a signed action, in a round whose commitment passed, is
+// t15-signed-action.
 
-import { expect, test } from "./harness/fixtures.ts";
+import { expect, test } from "./harness/player-seed-play.ts";
+import { seededDocument, toPlay } from "./harness/player-seed-ui.ts";
+import { advanceUntil, callTails, shows } from "./harness/round-play.ts";
 import {
   alertPanel,
-  launch,
   launchAndStart,
-  scriptStartingRound,
   servedFor,
   statusHeading,
   TEXT,
@@ -19,11 +20,13 @@ test.describe("T-15: offline", () => {
   test("during starting: the connection problem shows and the round is kept", async ({
     page,
     fakePlayApi,
+    engine,
     network,
   }) => {
-    scriptStartingRound(fakePlayApi);
+    // No receipt comes, so the round stays `starting` while the start is resent.
+    engine.noReceipt();
     await launchAndStart(page, fakePlayApi);
-    await expect(statusHeading(page)).toHaveText(TEXT.starting);
+    await advanceUntil(page, shows(statusHeading(page), TEXT.starting));
     await network.goOffline();
     await expect(alertPanel(page)).toContainText(TEXT.connection);
     await expect(alertPanel(page)).toContainText(TEXT.offline);
@@ -39,13 +42,22 @@ test.describe("T-15: offline", () => {
   test("during resolving: the Play API is lost and comes back", async ({
     page,
     fakePlayApi,
+    engine,
+    round,
     network,
   }) => {
-    fakePlayApi.answerEvery("getSnapshot", {
-      kind: "snapshot",
-      vector: "coinflip-resolving",
+    await toPlay(page, fakePlayApi);
+    // The move is answered `resolving`, and so is every read after it.
+    const resolving = seededDocument(round, "resolving", engine.version() + 1);
+    fakePlayApi.answer("continueRound", {
+      kind: "snapshot-document",
+      document: resolving,
     });
-    await launch(page, fakePlayApi);
+    fakePlayApi.answerEvery("getSnapshot", {
+      kind: "snapshot-document",
+      document: resolving,
+    });
+    await callTails(page);
     await expect(statusHeading(page)).toHaveText(TEXT.resolving);
     network.cutPlayApi();
     await expect(alertPanel(page)).toContainText(TEXT.connection);

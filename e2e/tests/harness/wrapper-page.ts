@@ -29,7 +29,6 @@ export const TEXT = {
   offline: "Your device is offline.",
   error: "Something went wrong",
   verificationFailed: "This round failed verification",
-  chainNotIndependent: "Chain check not independent (development)",
   configuration: "The game cannot start",
   won: "You won",
   /**
@@ -40,17 +39,10 @@ export const TEXT = {
   payout: "Payout",
   lost: "You lost",
   canceled: "Round canceled",
-  canceledUnverified: "This round failed verification and was canceled.",
-  unverified: "This round failed verification.",
-  closedBeforeCancel:
-    "This round failed verification; it closed before the cancel arrived.",
   expired: "The time limit ended this round.",
-  ended: "Round ended",
-  checkLater: "Still resolving — contact support",
   moveUnconfirmed: "Your move hasn't been confirmed",
   unconfirmedDetail: "If it never arrives, the round ends by its time limit.",
   checkAgain: "Check again",
-  chainUnverified: "Could not verify the chain",
   outOfSync: "This round is out of sync",
   rejected: "The game state could not be read",
   verify: "Verify this round",
@@ -124,23 +116,6 @@ export const servedFor = (
   id: string,
 ): readonly FakePlayApi["served"][number][] =>
   fake.served.filter(entry => entry.operationId === id);
-
-/**
- * Scripts a session at `idle` whose start is answered with a `starting` round
- * that carries no `CreateRoundAuth` yet (W-26 waits), read again as `starting`
- * by every later poll.
- */
-export const scriptStartingRound = (fake: FakePlayApi): void => {
-  fake.answer("getSnapshot", { kind: "snapshot", vector: "coinflip-idle" });
-  fake.answerEvery("getSnapshot", {
-    kind: "snapshot",
-    vector: "coinflip-starting-created",
-  });
-  fake.answer("startRound", {
-    kind: "snapshot",
-    vector: "coinflip-starting-created",
-  });
-};
 
 /** Launches the Wrapper, waits for the bet selector, and starts the round. */
 export const launchAndStart = async (

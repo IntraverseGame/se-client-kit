@@ -1,36 +1,20 @@
 // T-9, the allow-list (W-38): the game's copy of a validated Snapshot holds
 // only the allow-listed fields.
 
-import { snapshotVectors } from "@intraverse/se-client-contracts/testing";
-import {
-  type ValidSnapshot,
-  validateSnapshot,
-} from "@intraverse/se-client-snapshot";
+import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 import { describe, expect, it } from "vitest";
 
 import { toGameSnapshot } from "./controller-protocol.ts";
-import { record, snapshot } from "./fixtures/vectors.ts";
-
-/** A vendored `valid/` Snapshot vector's input, through the validator. */
-const validated = (vector: unknown, where: string): ValidSnapshot => {
-  const result = validateSnapshot(record(vector, where)["input"]);
-  if (!result.ok) throw new TypeError(`${where}: the vector is not valid`);
-  return result.value;
-};
+import { snapshot, validated } from "./fixtures/vectors.ts";
 
 /** The vendored `active` Snapshot carrying `cashOutValue`, step 1. */
-const quotedStep1 = (): ValidSnapshot =>
-  validated(
-    snapshotVectors.valid["cashorcrash-active-cash-out-value"],
-    "cashorcrash-active-cash-out-value",
-  );
+const quotedStep1 = (): ValidSnapshotV2 => {
+  const active = snapshot("active");
+  return validated({ ...active, cashOutValue: active.bet.balance });
+};
 
 /** The same round's step 1 with no `cashOutValue`. */
-const plainStep1 = (): ValidSnapshot =>
-  validated(
-    snapshotVectors.valid["cashorcrash-cash-out-active-step1"],
-    "cashorcrash-cash-out-active-step1",
-  );
+const plainStep1 = (): ValidSnapshotV2 => snapshot("active");
 
 describe("toGameSnapshot", () => {
   it("copies only the allow-listed fields of an active round", () => {

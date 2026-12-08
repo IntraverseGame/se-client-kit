@@ -36,6 +36,7 @@ export type Stage =
   | "waiting"
   | "accepted"
   | "active"
+  | "resolving"
   | "won"
   | "lost"
   | "canceled";
@@ -64,6 +65,7 @@ const BASES: Readonly<Record<Stage, readonly [string, string]>> = {
     "book-lifecycle-starting-waiting",
   ],
   active: ["config-lifecycle-active", "book-lifecycle-starting-waiting"],
+  resolving: ["config-lifecycle-active", "book-lifecycle-starting-waiting"],
   won: ["config-lifecycle-won", "book-lifecycle-won"],
   lost: ["config-lifecycle-won", "book-lifecycle-won"],
   canceled: ["config-lifecycle-won", "book-lifecycle-won"],
@@ -88,10 +90,17 @@ export const snapshotAt = (
   context["sessionId"] = SESSION_ID;
   doc["context"] = context;
   doc["bet"] = {
-    balance: amountOf(MAX_UINT128, round.currency),
+    // Ten bets: a short figure, as a player's balance reads at 320 CSS pixels
+    // in any system face (a wider one wraps the bar's balance field).
+    balance: amountOf((BigInt(round.stake) * 10n).toString(), round.currency),
     minBet: amountOf("1", round.currency),
     maxBet: amountOf(MAX_UINT128, round.currency),
-    suggestedBets: [amountOf(round.stake, round.currency)],
+    // The second is the stepper's "Raise bet": the stake the engine answers is
+    // the first (the default).
+    suggestedBets: [
+      amountOf(round.stake, round.currency),
+      amountOf((BigInt(round.stake) * 2n).toString(), round.currency),
+    ],
     defaultBet: amountOf(round.stake, round.currency),
   };
   if (book) {
@@ -136,6 +145,7 @@ export const snapshotAt = (
     deadline: iso(round.startDeadline),
     receipts: stage === "waiting" ? [] : [...(options.receipts ?? [])],
   };
+  if (stage === "resolving") doc["status"] = "resolving";
   if (stage === "canceled") {
     doc["status"] = "canceled";
     delete doc["payout"];
@@ -144,7 +154,7 @@ export const snapshotAt = (
   if (stage === "won" || stage === "lost") {
     const payout = stage === "won" ? BigInt(round.stake) * 2n : 0n;
     doc["payout"] = amountOf(payout.toString(), round.currency);
-    if (stage === "lost" && !book) doc["status"] = "lost";
+    if (stage === "lost") doc["status"] = "lost";
   }
   return doc;
 };

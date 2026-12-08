@@ -11,7 +11,7 @@
 // - The configuration pins the vectors' runtime signer and registry domains:
 //   `registryDomain` for a config game and `drawRegistryDomain` for a book game,
 //   each the domain its commitment is signed under, the other the other
-//   vendored domain. `refuseOldRuleStarts` is an option.
+//   vendored domain.
 // - The page's clock is installed 10 seconds before the commitment's start
 //   deadline, and the fake's server time moved there, so the signed deadline is
 //   in the future for the shell; a test moves the page's clock past it to end a
@@ -56,8 +56,6 @@ const ACTION_KEY_BYTES: readonly number[] = Array.from(
 type PlayerSeedOptions = {
   /** The vendored round the engine commits to. */
   readonly seedCaseName: SeedCaseName;
-  /** The environment document's `refuseOldRuleStarts` (W-97). */
-  readonly refuseOldRuleStarts: boolean;
   /** The draws after the key's, in order; the round's `fresh` by default. */
   readonly freshDraws: NextDraws | undefined;
 };
@@ -89,21 +87,18 @@ export const registriesOf = (
     : { registryDomain: { ...other }, drawRegistryDomain: { ...own } };
 };
 
-/** The environment document of `round`'s session (W-26, W-75, W-97). */
+/** The environment document of `round`'s session (W-84, W-85). */
 export const seededConfig = (
   playApiBaseUrl: string,
   round: SeedCase,
-  refuseOldRuleStarts = false,
 ): Readonly<Record<string, unknown>> => ({
   ...environmentConfig(playApiBaseUrl),
   runtimeSigner: round.runtimeSigner,
   ...registriesOf(round),
-  ...(refuseOldRuleStarts ? { refuseOldRuleStarts: true } : {}),
 });
 
 export const test = base.extend<PlayerSeedOptions & PlayerSeedFixtures>({
   seedCaseName: ["config", { option: true }],
-  refuseOldRuleStarts: [false, { option: true }],
   freshDraws: [undefined, { option: true }],
 
   round: async ({ seedCaseName }, use) => {
@@ -152,14 +147,13 @@ export const test = base.extend<PlayerSeedOptions & PlayerSeedFixtures>({
         fakePlayApi,
         playApiBaseUrl,
         round,
-        refuseOldRuleStarts,
         seedNow,
       },
       use,
     ) => {
       await serveEnvironmentConfig(
         context,
-        seededConfig(playApiBaseUrl, round, refuseOldRuleStarts),
+        seededConfig(playApiBaseUrl, round),
       );
       fakePlayApi.advanceServerTime(seedNow - FAKE_NOW.getTime());
       fakePlayApi.redeemAs({

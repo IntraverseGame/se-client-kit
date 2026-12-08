@@ -89,10 +89,6 @@ export {
   recoverPlayerStart,
   type SignedPlayerStart,
   signPlayerStart,
-  type StartIssued,
-  type StartReceived,
-  verifyStartIssued,
-  verifyStartReceived,
 } from "./signed-start.ts";
 export {
   createSigner,

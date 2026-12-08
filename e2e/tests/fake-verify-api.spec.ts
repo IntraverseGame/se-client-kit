@@ -1,17 +1,13 @@
 // The fake verify API's own tests (specs/verify-page.md, "The e2e fake of the
-// verify API"): each answer it scripts, the canned rounds' shapes, and the fake
-// RPC endpoints of check 6 as the page asks them. A page makes the calls with
+// verify API"): each answer it scripts, and the canned rounds' shapes. A page makes the calls with
 // `fetch`, as the verify page does; the verify page itself is not loaded (its
 // browser rows are verify-page.spec.ts).
 
 import type { Page } from "@playwright/test";
 
-import { ROUND_RPC_ENDPOINTS } from "./harness/environment-config.ts";
-import { blockHash } from "./harness/fake-rpc.ts";
 import { createFakeVerifyApi } from "./harness/fake-verify-api.ts";
 import { changedPaths } from "./harness/json-paths.ts";
-import { PAGES_ORIGIN, WRAPPER_ORIGIN } from "./harness/origins.ts";
-import { ROUND, ROUND_PINS } from "./harness/round-vector.ts";
+import { PAGES_ORIGIN } from "./harness/origins.ts";
 import { noActionRound } from "./harness/verify-actions-rounds.ts";
 import { expect, test } from "./harness/verify-page.ts";
 import {
@@ -211,82 +207,5 @@ test.describe("the canned rounds", () => {
       Object.keys(tamperedRound(5)["reveal"] as object).toSorted(),
     ).toEqual(["roundSecret", "seed"]);
     expect(matchingRound()).toEqual(matchingRound());
-  });
-});
-
-/** One JSON-RPC call to a fake endpoint, as the page makes it. */
-const ask = (
-  page: Page,
-  url: string,
-  method: string,
-  params: readonly unknown[],
-): Promise<{ readonly result?: Record<string, string> | string }> =>
-  page.evaluate(
-    async ({ url: target, method: name, params: values }) => {
-      const response = await fetch(target, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          id: 1,
-          method: name,
-          params: values,
-        }),
-      });
-      return (await response.json()) as {
-        readonly result?: Record<string, string> | string;
-      };
-    },
-    { url, method, params },
-  );
-
-test.describe("the fake RPC endpoints of check 6", () => {
-  // The endpoints answer the Wrapper's origin (their CORS headers): call from
-  // a document there (the bundle's 404 page is one).
-  test.beforeEach(async ({ page }) => {
-    await page.goto(`${WRAPPER_ORIGIN}/no-such-page`);
-  });
-
-  const [first, second] = ROUND_RPC_ENDPOINTS.map(({ url }) => url) as [
-    string,
-    string,
-  ];
-  const quantity = `0x${ROUND.blockNumber.toString(16)}`;
-
-  test("agree on the chain id and on block N's hash", async ({
-    page,
-    verifyRpc,
-  }) => {
-    await Promise.all(
-      [first, second].map(async url => {
-        expect(await ask(page, url, "eth_chainId", [])).toEqual({
-          jsonrpc: "2.0",
-          id: 1,
-          result: `0x${ROUND_PINS.entropyChainId.toString(16)}`,
-        });
-        const block = await ask(page, url, "eth_getBlockByNumber", [
-          quantity,
-          false,
-        ]);
-        expect(block.result).toMatchObject({
-          hash: blockHash(ROUND.blockNumber, "a"),
-        });
-      }),
-    );
-    expect(verifyRpc.calls()).toHaveLength(4);
-  });
-
-  test("disagree when one endpoint gives another hash", async ({
-    page,
-    verifyRpc,
-  }) => {
-    verifyRpc.behave("p2", "other-hash");
-    const a = await ask(page, first, "eth_getBlockByNumber", [quantity, false]);
-    const b = await ask(page, second, "eth_getBlockByNumber", [
-      quantity,
-      false,
-    ]);
-    expect(a.result).toMatchObject({ hash: blockHash(ROUND.blockNumber, "a") });
-    expect(b.result).toMatchObject({ hash: blockHash(ROUND.blockNumber, "b") });
   });
 });

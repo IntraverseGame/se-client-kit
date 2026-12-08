@@ -53,8 +53,6 @@ export const catalogSource = (packageDir: string): string => {
   );
   // Each kernel version's folder under src/vectors/kernel/.
   const kernelGroups = [folderGroup("kernel/v1", "v1")];
-  // Each entropy chain's folder under src/vectors/entropy/v1/.
-  const entropyGroups = [folderGroup("entropy/v1/solana", "solana")];
   // Each verify API version's folder of recorded bodies under src/vectors/verify/.
   const verifyGroups = [folderGroup("verify/v1", "v1")];
   // Each signed-start version's folder under src/vectors/player-start/.
@@ -79,7 +77,7 @@ export const catalogSource = (packageDir: string): string => {
     "export type SnapshotVectors = {",
     "  readonly valid: VectorSet;",
     "  readonly invalid: VectorSet;",
-    "  /** Schema-valid Snapshots with the verdict of the shell's W-26 checks. */",
+    "  /** Schema-valid Snapshots with the verdict of the shell's commitment check (W-84). */",
     "  readonly signature: VectorSet;",
     "  /** The canonical typedData bytes of signed actions, from their fields. */",
     "  readonly typedData: VectorSet;",
@@ -93,11 +91,6 @@ export const catalogSource = (packageDir: string): string => {
     "export type KernelVectors = {",
     "  /** The SuperEngine fairness kernel, kernelVersion 1: its public sets, by file name. */",
     "  readonly v1: VectorSet;",
-    "};",
-    "",
-    "export type EntropyVectors = {",
-    "  /** The Solana entropy reads `entropy/v1/solana`, by file name. */",
-    "  readonly solana: VectorSet;",
     "};",
     "",
     "export type VerifyBodies = {",
@@ -138,8 +131,6 @@ export const catalogSource = (packageDir: string): string => {
     `export const snapshotVectors: SnapshotVectors = {\n${snapshotGroups.join("\n")}\n};`,
     "",
     `export const kernelVectors: KernelVectors = {\n${kernelGroups.join("\n")}\n};`,
-    "",
-    `export const entropyVectors: EntropyVectors = {\n${entropyGroups.join("\n")}\n};`,
     "",
     `export const verifyBodies: VerifyBodies = {\n${verifyGroups.join("\n")}\n};`,
     "",

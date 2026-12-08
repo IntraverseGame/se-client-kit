@@ -129,7 +129,7 @@ describe("the redeem (W-1, W-2)", () => {
 const cancel = (): Promise<unknown> =>
   cancelRound(h.transport, actionBody, h.auth);
 
-describe("the cancel (W-25)", () => {
+describe("the cancel", () => {
   it("is not repeated after a retryable UNAVAILABLE", async () => {
     h.server.answer(
       "cancelRound",

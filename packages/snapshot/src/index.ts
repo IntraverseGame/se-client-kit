@@ -16,23 +16,13 @@ export {
 } from "./bounds.ts";
 export type { ValidationIssue } from "./evaluator/evaluator.ts";
 export {
-  type ActiveSnapshot,
-  type CanceledSnapshot,
-  type IdleSnapshot,
   isPlaybackPresentation,
   isStepsPresentation,
-  type LostSnapshot,
   type NonRetryableProblem,
   type PlaybackPresentation,
-  type ResolvingSnapshot,
   type RetryableErrorCode,
   type RetryableProblem,
-  type RoundActiveProblem,
-  type StartingSnapshot,
   type StepsPresentation,
-  type ValidPlayProblem,
-  type ValidSnapshot,
-  type WonSnapshot,
 } from "./narrowing.ts";
 export {
   type CommittedRound,
@@ -58,9 +48,6 @@ export {
 export {
   type ValidationResult,
   validateAmountRequest,
-  validateAnyPlayProblem,
-  validateAnySnapshot,
   validatePlayProblem,
-  validateSnapshot,
   validateSnapshotV2,
 } from "./validate.ts";

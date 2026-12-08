@@ -199,7 +199,7 @@ describe("redirects (W-3)", () => {
 describe("responses", () => {
   it("returns the body uninterpreted", async () => {
     const snapshot = {
-      schema: "se.snapshot/1",
+      schema: "se.snapshot/2",
       status: "active",
       unknownField: [1, 2],
     };

@@ -8,11 +8,9 @@ import { CONFIG_FIELDS, type ConfigIssue } from "./environment-config.ts";
 import {
   accepted,
   codes,
-  endpoints,
   environmentDocument,
   issues,
   OWN_ORIGIN,
-  SOURCE,
 } from "./fixtures/environment.ts";
 
 describe("a valid document", () => {
@@ -26,15 +24,10 @@ describe("a valid document", () => {
         verifyingContract: "0x5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
       },
       earlierPins: [],
-      minRpcQuorum: 2,
-      sources: {
-        [SOURCE]: { kind: "evm", chainId: 8453, endpoints: endpoints(2) },
-      },
       verifyBaseUrl: "https://se.example/verify",
       verifyApiBaseUrl: "https://se.example/verify/v1",
     });
     expect(Object.isFrozen(config)).toBe(true);
-    expect(Object.isFrozen(config.sources)).toBe(true);
   });
 
   it("knows the Wrapper's fields and earlierPins, and only them", () => {
@@ -55,29 +48,16 @@ describe("a valid document", () => {
     );
   });
 
-  it("defaults minRpcQuorum to 2", () => {
-    const document = environmentDocument();
-    delete document["minRpcQuorum"];
-    expect(accepted(document).minRpcQuorum).toBe(2);
-  });
-
-  it("accepts a local document with one loopback node and quorum 1", () => {
-    const config = accepted(
-      environmentDocument({
-        environment: "local",
-        playApiBaseUrl: "http://localhost:8080/play/v1",
-        verifyBaseUrl: "http://localhost:8081/verify",
-        verifyApiBaseUrl: "http://localhost:8080/verify/v1",
-        minRpcQuorum: 1,
-        rpcEndpoints: {
-          [SOURCE]: [{ provider: "anvil", url: "http://localhost:8545" }],
-        },
-        operatorOrigins: [],
-      }),
-      "http://localhost:8080",
-    );
-    expect(config.environment).toBe("local");
-    expect(config.minRpcQuorum).toBe(1);
+  it.each([
+    "rpcEndpoints",
+    "entropyChainKind",
+    "entropyChainId",
+    "minRpcQuorum",
+    "tipLagMargin",
+  ])("refuses the removed entropy field %s as an unknown field", field => {
+    expect(issues(environmentDocument({ [field]: {} }))).toEqual([
+      { code: "unknown-field", field },
+    ]);
   });
 });
 
@@ -106,43 +86,6 @@ describe("one refusal per issue code", () => {
         },
       },
       { code: "invalid-domain", field: "registryDomain" },
-    ],
-    [
-      "a quorum of 0",
-      { minRpcQuorum: 0 },
-      { code: "invalid-quorum", field: "minRpcQuorum" },
-    ],
-    [
-      "production with quorum 1",
-      { minRpcQuorum: 1 },
-      { code: "production-quorum", field: "minRpcQuorum" },
-    ],
-    [
-      "two endpoints of one provider (without case)",
-      {
-        rpcEndpoints: {
-          [SOURCE]: [
-            { provider: "p1", url: "https://rpc1.example/base" },
-            { provider: "P1", url: "https://rpc2.example/base" },
-          ],
-        },
-      },
-      { code: "shared-provider", field: `rpcEndpoints.${SOURCE}` },
-    ],
-    [
-      "fewer endpoints than the quorum",
-      { minRpcQuorum: 3 },
-      { code: "quorum-unreachable", field: `rpcEndpoints.${SOURCE}` },
-    ],
-    [
-      "an entropy chain id of 0",
-      { entropyChainId: { [SOURCE]: 0 } },
-      { code: "invalid-entropy-chain-id", field: `entropyChainId.${SOURCE}` },
-    ],
-    [
-      "a negative lag margin",
-      { tipLagMargin: { [SOURCE]: -1 } },
-      { code: "invalid-lag-margin", field: `tipLagMargin.${SOURCE}` },
     ],
     [
       "a play API base without /play/v1",
@@ -181,38 +124,6 @@ describe("one refusal per issue code", () => {
     ],
   ])("refuses %s", (_, overrides, issue) => {
     expect(issues(environmentDocument(overrides))).toEqual([issue]);
-  });
-});
-
-describe("a source whose endpoints are refused", () => {
-  // As the Wrapper's: the source is dropped, so its per-source entries then
-  // name a source with no endpoints and are refused too.
-  const dropped = [
-    { code: "invalid-lag-margin", field: `tipLagMargin.${SOURCE}` },
-    { code: "invalid-entropy-chain-id", field: `entropyChainId.${SOURCE}` },
-    { code: "invalid-entropy-chain-kind", field: `entropyChainKind.${SOURCE}` },
-  ];
-
-  it("refuses an endpoint over plain http on a public host", () => {
-    const document = environmentDocument({
-      rpcEndpoints: {
-        [SOURCE]: [
-          { provider: "p1", url: "http://rpc1.example/base" },
-          { provider: "p2", url: "https://rpc2.example/base" },
-        ],
-      },
-    });
-    expect(issues(document)).toEqual([
-      { code: "invalid-endpoints", field: `rpcEndpoints.${SOURCE}` },
-      ...dropped,
-    ]);
-  });
-
-  it("refuses an empty endpoint map", () => {
-    expect(issues(environmentDocument({ rpcEndpoints: {} }))).toEqual([
-      { code: "invalid-endpoints", field: "rpcEndpoints" },
-      ...dropped,
-    ]);
   });
 });
 
@@ -268,7 +179,6 @@ describe("a document that is not an object", () => {
         "invalid-environment",
         "invalid-signer",
         "invalid-domain",
-        "invalid-endpoints",
         "invalid-play-api-base",
         "invalid-verify-base",
         "invalid-verify-api-base",

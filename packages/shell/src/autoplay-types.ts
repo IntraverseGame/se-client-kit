@@ -2,7 +2,7 @@
 // why a run stops or does not begin, and the run's state as the UI reads it.
 // The run is autoplay-run.ts's.
 
-import type { Bet } from "./round-start.ts";
+import type { Bet } from "./round-types.ts";
 
 /** What the player asked for. */
 export type AutoplayRequest = {
@@ -32,8 +32,6 @@ export type AutoplayStop =
   | "rejected"
   /** The round ended other than `won` or `lost`. */
   | "round-ended"
-  /** The round's randomness record changed (W-52). */
-  | "changed-round"
   /** "Game not compatible" (W-38). */
   | "incompatible"
   /** A `playback` copy failed closed (W-55): the rounds cannot be seen. */

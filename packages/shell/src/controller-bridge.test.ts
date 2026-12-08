@@ -4,7 +4,6 @@
 
 import { describe, expect, it } from "vitest";
 
-import type { Environment } from "./chain-config.ts";
 import { createControllerBridge } from "./controller-bridge.ts";
 import { CONTROLLER_SCHEMA } from "./controller-protocol.ts";
 import {
@@ -17,6 +16,7 @@ import {
   SE_ORIGIN,
 } from "./fixtures/fake-game.ts";
 import { snapshot } from "./fixtures/vectors.ts";
+import type { Environment } from "./session-config.ts";
 
 /** Values a serialized origin (as `event.origin` gives it) never takes. */
 const NOT_ORIGINS = [

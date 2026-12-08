@@ -21,7 +21,7 @@ import type {
   DelegationWindow,
 } from "./delegation-types.ts";
 import type { ShellErrorCode } from "./errors.ts";
-import type { Bet } from "./round-start.ts";
+import type { Bet } from "./round-types.ts";
 import type { RoundFailedEvent } from "./seeded-types.ts";
 import type { RoundState } from "./session-round.ts";
 import type { FreeBetGrant, SnapshotRead } from "./snapshot-read.ts";
@@ -84,26 +84,16 @@ export type GameMount =
 export type PlaySession = {
   /**
    * Reads the session's Snapshot, validated, and lets the round's checks see
-   * it. While the round's cancel is `settling` it is one of the cancel's
-   * counted reads, and from `check-later` its "check again" read (W-35); while
-   * the cancel is `in-flight`, `settling`, or `check-later` the answer is the
-   * round's own latest Snapshot, never one from elsewhere (W-25).
+   * it.
    */
   readonly read: () => Promise<SessionRead>;
-  /**
-   * Sets the player's client seed for the next signed start (W-77): `0x` and 64
-   * hex digits, or `undefined` to clear it. That start consumes it; a round
-   * after it gets a fresh generated seed. `false`, with nothing changed, for
-   * any other value. Kept in memory only.
-   */
-  readonly setClientSeed: (seed: string | undefined) => boolean;
   /**
    * Sets the player's typed seed for the next bet (W-83, OQ-22): 1 to 64 UTF-8
    * bytes of text, or `undefined` to clear it. The next bet consumes it, mixed
    * with 32 fresh bytes; a round after it gets fresh bytes alone unless the
    * player sets one again. `false`, with nothing changed, for any other value.
-   * A `block` round ignores it. Kept in memory only, until the bet stores it
-   * with the round's evidence (W-85); never read back.
+   * Kept in memory only, until the bet stores it with the round's evidence
+   * (W-85); never read back.
    */
   readonly setPlayerSeed: (text: string | undefined) => boolean;
   /**
@@ -119,10 +109,8 @@ export type PlaySession = {
     listener: (event: RoundFailedEvent) => void,
   ) => () => void;
   /**
-   * "Check again" (W-35): from `check-later`, one read under the cancel's
-   * settling rules, which may settle it; otherwise the same as `read` (as for a
-   * move or cash-out not confirmed, `RoundState.unconfirmed`: it only reads,
-   * and sends nothing).
+   * "Check again" (W-35): the same as `read`, for a move or cash-out not
+   * confirmed (`RoundState.unconfirmed`): it only reads, and sends nothing.
    */
   readonly checkAgain: () => Promise<SessionRead>;
   /**

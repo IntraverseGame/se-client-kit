@@ -1,11 +1,9 @@
 // T-6a (specs/wrapper.md), the `snapshot` half: amounts are read as `bigint`,
 // exactly, up to 2^256 - 1; `normalized` takes no part.
 
-import { snapshotVectors } from "@intraverse/se-client-contracts/testing";
 import { describe, expect, it } from "vitest";
 
-import { compareAmounts, parseBaseUnits, validateSnapshot } from "./index.ts";
-import { accepted } from "./test/results.ts";
+import { compareAmounts, parseBaseUnits } from "./index.ts";
 
 const MAX =
   "115792089237316195423570985008687907853269984665640564039457584007913129639935";
@@ -74,18 +72,5 @@ describe("compareAmounts", () => {
       compareAmounts(amount("1"), amount("1", { decimals: 6 })),
     ).toBeUndefined();
     expect(compareAmounts(amount("1.5"), amount("1"))).toBeUndefined();
-  });
-
-  it.each([
-    ["coinflip-idle-amount-uint256-max", -1],
-    ["coinflip-idle-eth-big-amount", 0],
-  ] as const)("compares the amounts of valid/%s by value", (name, order) => {
-    const file = snapshotVectors.valid[name] as { readonly input: unknown };
-    const { bet } = accepted(validateSnapshot(file.input));
-    const amounts = [bet.balance, bet.minBet, bet.maxBet, bet.defaultBet];
-    expect(amounts.map(each => parseBaseUnits(each.value)?.toString())).toEqual(
-      amounts.map(each => each.value),
-    );
-    expect(compareAmounts(bet.balance, bet.maxBet)).toBe(order);
   });
 });

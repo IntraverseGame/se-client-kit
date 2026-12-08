@@ -38,13 +38,14 @@ export const WRAPPER_PAGE_GZIP = "wrapper page, gzip";
  * 2026-11-13 for RFC-005, about 25% over the 231808 and 73299 bytes measured
  * that day; the output raised from 280 KiB to 296 KiB on 2026-12-02 by the TPO:
  * the signed start's details rows, seed setting and failure strings (RFC-008),
- * which measured 288763 bytes that day; raised temporarily (PLAN decision 5,
- * RFC-009 PR-2) to 352 KiB and 107 KiB, over the 358931 and 108021 bytes
- * measured, and lowered again in PR-5). A change is reviewed with the spec's.
+ * which measured 288763 bytes that day; raised temporarily to 358340 and 108050
+ * (PLAN decision 5, RFC-009, PR-2) and restored in PR-5, with the chain reads
+ * gone, over the measured 279622 and 88553). A change is reviewed with the
+ * spec's.
  */
 export const WRAPPER_BUDGET: readonly Budget[] = [
-  { name: WRAPPER_OUTPUT, limit: 360_448 },
-  { name: WRAPPER_PAGE_GZIP, limit: 109_568 },
+  { name: WRAPPER_OUTPUT, limit: 303_104 },
+  { name: WRAPPER_PAGE_GZIP, limit: 92_160 },
 ];
 
 /** Every file under `verify/`, uncompressed. */
@@ -64,17 +65,16 @@ export const VERIFY_PAGE_GZIP = "verify page, gzip";
  * book payout used the headroom; the output raised to 200 KiB (204800 bytes) by
  * the TPO on 2026-12-02 with the signed start (RFC-008), the page embedding the
  * vendored Snapshot schema that gained the signed-start definitions, which
- * measured 197010 bytes that day; raised temporarily to 228 KiB and 73 KiB (the
- * whole KiB with at least 1 KiB over the 232403 and 73340 bytes measured) by
- * the TPO (PLAN decision 5) with the player-seeded start (RFC-009, PR-2): the
- * page's checks 12 to 20 are added before the chain reader goes, and the limits
- * are lowered again in PR-5; V-16, D-3). The budget keeps the page small enough
- * to review and quick to load, so its growth is a decision. A change is a
- * reviewed change to this list and the spec's together.
+ * measured 197010 bytes that day; raised temporarily to 232202 and 73583 bytes
+ * (PLAN decision 5) with the player-seeded start (RFC-009, PR-2), and lowered
+ * in PR-5, with the chain reader gone, to 225280 (220 KiB) and 70656 (69 KiB)
+ * over the measured 220099 and 69118 bytes; V-16, D-3). The budget keeps the
+ * page small enough to review and quick to load, so its growth is a decision. A
+ * change is a reviewed change to this list and the spec's together.
  */
 export const VERIFY_BUDGET: readonly Budget[] = [
-  { name: VERIFY_OUTPUT, limit: 233_472 },
-  { name: VERIFY_PAGE_GZIP, limit: 74_752 },
+  { name: VERIFY_OUTPUT, limit: 225_280 },
+  { name: VERIFY_PAGE_GZIP, limit: 70_656 },
 ];
 
 /** Every file under `signer/`, uncompressed (specs/signing-page.md, SP-14). */

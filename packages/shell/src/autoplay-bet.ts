@@ -3,8 +3,9 @@
 // a `bigint` comparison of base units (W-34); nothing here reads `normalized`
 // or a JS number for money.
 
-import type { Bet } from "./round-start.ts";
-import type { AnySnapshot } from "./session-snapshot.ts";
+import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
+
+import type { Bet } from "./round-types.ts";
 
 const BASE_UNITS = /^(?:0|[1-9][0-9]{0,77})$/u;
 
@@ -37,7 +38,7 @@ const sameAmount = (a: Amount, bet: Bet): boolean => {
  * of `suggestedBets` or `defaultBet`, within `minBet` and `maxBet`.
  */
 export const offeredAmount = (
-  snapshot: AnySnapshot,
+  snapshot: ValidSnapshotV2,
   bet: Bet,
 ): Amount | undefined => {
   const { minBet, maxBet, suggestedBets, defaultBet } = snapshot.bet;
@@ -60,7 +61,7 @@ export const offeredAmount = (
 };
 
 /** Whether the latest balance covers `amount`, as `bigint`s (W-34). */
-export const covers = (snapshot: AnySnapshot, amount: Amount): boolean => {
+export const covers = (snapshot: ValidSnapshotV2, amount: Amount): boolean => {
   const { balance } = snapshot.bet;
   const have = unitsOf(balance);
   const need = unitsOf(amount);

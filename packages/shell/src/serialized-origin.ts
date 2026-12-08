@@ -2,7 +2,7 @@
 // registrable domain" rule without a public suffix list (ADR-007). The game
 // bridge applies both at mount (controller-bridge.ts).
 
-import type { Environment } from "./chain-config.ts";
+import type { Environment } from "./session-config.ts";
 
 // A serialized origin, as `event.origin` gives it: `https://host[:port]`, or
 // `http:` on a loopback host only; lowercase, no path, no credentials. A host

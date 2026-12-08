@@ -9,13 +9,12 @@ import type { PlayClientError } from "./protocol-error.ts";
  * - `never`: the redeem of a launch code, and a round's cancel. The code is
  *   single use, so a lost or failed redeem is never repeated (W-1, W-2); a
  *   cancel is not answered from a log, so the caller reads the Snapshot before
- *   it sends one again (W-25).
+ *   it sends one again.
  * - `refresh`: a token refresh. A retryable problem or a lost response is
  *   repeated with the same old token while it is valid (W-6, W-7).
- * - `idempotent`: a mutating call with its intent's idempotency key, a book
- *   round's signed start (an identical resend answers the round as it stands),
- *   or a read. A retryable problem or a lost response is repeated with the same
- *   bytes and key (W-16, W-42, W-43, W-80).
+ * - `idempotent`: a mutating call with its intent's idempotency key, or a read. A
+ *   retryable problem or a lost response is repeated with the same bytes and
+ *   key (W-16, W-42, W-43, W-86).
  * - `start`: the start of a round. A lost response is repeated with the same
  *   bytes and key as for `idempotent`, but a problem only when its code is
  *   `UNAVAILABLE` (an allow-list, so a code added later is not repeated). Any

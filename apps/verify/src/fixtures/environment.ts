@@ -9,21 +9,10 @@ import {
   type VerifyConfig,
 } from "../environment-config.ts";
 
-export const SOURCE = "base";
-
 /** The page's own origin, the Wrapper's origin. */
 export const OWN_ORIGIN = "https://se.example";
 
-/** `count` endpoints of `SOURCE`, each with its own provider. */
-export const endpoints = (
-  count: number,
-): readonly { provider: string; url: string }[] =>
-  Array.from({ length: count }, (_, i) => ({
-    provider: `p${String(i + 1)}`,
-    url: `https://rpc${String(i + 1)}.example/base`,
-  }));
-
-/** A valid production document with two endpoints, and `overrides`. */
+/** A valid production document, and `overrides`. */
 export const environmentDocument = (
   overrides: Readonly<Record<string, unknown>> = {},
 ): Record<string, unknown> => ({
@@ -36,11 +25,6 @@ export const environmentDocument = (
     chainId: 31337,
     verifyingContract: "0x5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
   },
-  rpcEndpoints: { [SOURCE]: endpoints(2) },
-  entropyChainKind: { [SOURCE]: "evm" },
-  entropyChainId: { [SOURCE]: 8453 },
-  minRpcQuorum: 2,
-  tipLagMargin: { [SOURCE]: 2 },
   gameOrigins: ["https://game.example"],
   operatorOrigins: ["https://operator.example"],
   ...overrides,

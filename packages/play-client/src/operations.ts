@@ -15,7 +15,6 @@ import {
   type RefreshPlayTokenResponse,
   type RoundActionRequest,
   type StartRoundRequest,
-  type SubmitStartRequest,
 } from "./play-api.ts";
 import { type PreviousRound, readPreviousRound } from "./previous-round.ts";
 import { ProtocolError } from "./protocol-error.ts";
@@ -201,7 +200,7 @@ export const snapshotCall = async (
   options: AuthorizedCallOptions,
   // A refresh names its deadline and is not a Snapshot call.
   retry: Exclude<RetryClass, "refresh">,
-  body?: StartRoundRequest | SubmitStartRequest | RoundActionRequest,
+  body?: StartRoundRequest | RoundActionRequest,
   query?: Readonly<Record<string, string>>,
 ): Promise<PlayResult<unknown>> => {
   const response = await transport.send({
@@ -263,18 +262,19 @@ export const cashOutRound = (
   snapshotCall(transport, "cashOutRound", options, "idempotent", body);
 
 /**
- * Passes a signed cancel (`cancelRound`, W-25). It is never repeated: a cancel
- * is not answered from a log as a repeated move is (once the engine took it,
- * the same cancel again is `FAILED_PRECONDITION`), so after a lost response,
- * `UNAVAILABLE`, or `INTERNAL` (the cancel may already have been taken) the
- * caller reads `getSnapshot` before it sends a cancel again. Answers the
- * round's Snapshot as `unknown`: `canceled` (final), `resolving` while the
- * engine has not answered the cancel yet, `active` with a move played when that
- * move won the race, or, when the engine had already closed the round, that
- * closure with no error (`won` or `lost` with its `payout`, or `canceled` with
- * `closeReason: "expired"`), never a cancel honored; a later read keeps showing
- * the round once it has ended (a round the engine cannot settle on its own
- * stays `resolving` until resolved manually). A cancel of a round that is not
+ * Passes a signed cancel (`cancelRound`; the shell signs none, but the Play API
+ * document has the operation). It is never repeated: a cancel is not answered
+ * from a log as a repeated move is (once the engine took it, the same cancel
+ * again is `FAILED_PRECONDITION`), so after a lost response, `UNAVAILABLE`, or
+ * `INTERNAL` (the cancel may already have been taken) the caller reads
+ * `getSnapshot` before it sends a cancel again. Answers the round's Snapshot as
+ * `unknown`: `canceled` (final), `resolving` while the engine has not answered
+ * the cancel yet, `active` with a move played when that move won the race, or,
+ * when the engine had already closed the round, that closure with no error
+ * (`won` or `lost` with its `payout`, or `canceled` with `closeReason:
+ * "expired"`), never a cancel honored; a later read keeps showing the round
+ * once it has ended (a round the engine cannot settle on its own stays
+ * `resolving` until resolved manually). A cancel of a round that is not
  * `active` (one still `resolving` included) is `FAILED_PRECONDITION`.
  */
 export const cancelRound = (

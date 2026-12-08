@@ -3,7 +3,7 @@
 // with a 44 px hit area and a chevron, whose popover lists what the shell
 // checked (fairness.ts decides which) and, once the round has ended, the full
 // round id, its copy control, and the verify link. Its visible label is short
-// ("Fairness", "Checking…", "Checked", "Not verified", "Recorded", and the
+// ("Fairness", "Checking…", "Checked", "Not verified", and the
 // shortened round id once the round has ended); its accessible name says it
 // in full, with Q1's words ("Checked before play", ...). The popover opens in
 // the top layer (popover.ts), is not a dialog, and traps no focus; Escape
@@ -19,7 +19,7 @@ import type { Messages } from "./messages.ts";
 import { type Popover, popover } from "./popover.ts";
 import { receiptFoot, shortRoundId } from "./round-id-view.ts";
 import { failureData } from "./seeded-failure.ts";
-import { seedDetails, seededChecks, startDetails } from "./start-details.ts";
+import { seedDetails, seededChecks } from "./start-details.ts";
 import type { ViewOptions } from "./view-options.ts";
 
 type ChipWords = {
@@ -51,23 +51,11 @@ const CHIP: Readonly<Record<ChipKind, ChipWords>> = {
     glyph: "shield-ok",
     keeps: false,
   },
-  dev: {
-    text: "chip.dev",
-    label: "chip.dev",
-    glyph: "shield-ok",
-    keeps: false,
-  },
   "not-verified": {
     text: "chip.notVerified",
     label: "chip.notVerified",
     glyph: "warning",
     keeps: true,
-  },
-  recorded: {
-    text: "chip.recorded",
-    label: "chip.recorded",
-    glyph: "shield",
-    keeps: false,
   },
 };
 
@@ -97,45 +85,11 @@ export const receiptName = (m: Messages, plan: ChipPlan): string => {
     : `${label}. ${meaning}`;
 };
 
-/** Checks 1 to 4 of W-26 in full, then check 5 and the tip check (W-26b). */
-const CONFIG_CHECKS: readonly BarMessageKey[] = [
-  "pop.checkRound",
-  "pop.checkKey",
-  "pop.checkBet",
-  "pop.checkSecret",
-  "pop.checkChain",
-  "pop.checkTarget",
-  "pop.checkSigner",
-  "pop.checkReady",
-];
-
-/** What W-26's checks do not cover (RFC-005 section 3). */
-const NOT_COVERED: readonly BarMessageKey[] = [
-  "pop.notReady",
-  "pop.notOnChain",
-  "pop.notTerms",
-  "pop.notExpiry",
-  "pop.notOutcome",
-];
-
 /** The player label of a failure's machine code (W-48). */
-export const failureText = (m: Messages, plan: ChipPlan): readonly string[] => {
-  const failure =
-    plan.failure === undefined
-      ? m["fail.unknown"]
-      : m[
-          plan.startFailure === "deadline"
-            ? "fail.deadline"
-            : plan.startFailure === "no-slot"
-              ? "pop.failedChain"
-              : (`fail.${plan.failure}` as const)
-        ];
-  const data =
-    plan.seededFailure === undefined ? [] : [failureData(plan.seededFailure)];
-  return plan.tipFailure === undefined
-    ? [failure, ...data]
-    : [failure, m[`tip.${plan.tipFailure}` as const]];
-};
+export const failureText = (m: Messages, plan: ChipPlan): readonly string[] =>
+  plan.seededFailure === undefined
+    ? [m["fail.unknown"]]
+    : [m["fail.player-seed"], failureData(plan.seededFailure)];
 
 export type ChipContext = {
   readonly el: Builder;
@@ -145,21 +99,11 @@ export type ChipContext = {
   readonly announce: (text: string) => void;
 };
 
-const list = (
-  el: Builder,
-  items: readonly string[],
-  mark?: string,
-): HTMLElement =>
+const list = (el: Builder, items: readonly string[]): HTMLElement =>
   el(
     "ul",
     { class: "se-checks" },
-    items.map(item =>
-      el("li", {}, [
-        item,
-        mark !== undefined &&
-          el("span", { class: "se-checks__mark" }, [` (${mark})`]),
-      ]),
-    ),
+    items.map(item => el("li", {}, [item])),
   );
 
 /** The popover's content for a plan. */
@@ -169,7 +113,6 @@ export const chipContent = (
 ): readonly Child[] => {
   const { el, m, options, announce } = context;
   const foot = [
-    ...startDetails(el, m, plan.signedStart),
     ...seedDetails(el, m, plan.seeded),
     plan.endedRoundId !== undefined &&
       receiptFoot(el, m, plan.endedRoundId, options, announce),
@@ -179,63 +122,29 @@ export const chipContent = (
   const para = (key: BarMessageKey): HTMLElement => el("p", {}, [m[key]]);
   switch (plan.kind) {
     case "how": {
-      return plan.game === "book"
-        ? [
-            title("pop.how"),
-            para("pop.howBook"),
-            para("pop.howBookVerify"),
-            ...foot,
-          ]
-        : [
-            title("pop.how"),
-            para("pop.howConfig"),
-            list(el, [...CONFIG_CHECKS.map(key => m[key]), m["pop.checkTip"]]),
-            para("pop.howKey"),
-            ...foot,
-          ];
-    }
-    case "checking":
-    case "checked":
-    case "dev": {
-      const done = plan.kind !== "checking";
-      if (plan.seeded !== undefined) {
-        return [
-          title(done ? "pop.checked" : "pop.checking"),
-          seededChecks(el, m, plan.seeded),
-          ...foot,
-        ];
-      }
       return [
-        title(done ? "pop.checked" : "pop.checking"),
-        list(
-          el,
-          [
-            ...CONFIG_CHECKS.map(key => m[key]),
-            m[plan.kind === "dev" ? "pop.checkTipDev" : "pop.checkTip"],
-          ],
-          m[done ? "pop.passed" : "pop.pending"],
-        ),
-        el("h3", { class: "se-popover__title" }, [m["pop.notCovered"]]),
-        list(
-          el,
-          NOT_COVERED.map(key => m[key]),
-        ),
+        title("pop.how"),
+        para("pop.howSeeded"),
+        para("pop.howKey"),
         ...foot,
       ];
     }
-    case "not-verified": {
+    case "checking":
+    case "checked": {
+      const done = plan.kind === "checked";
       return [
-        title(plan.chainUnverified === true ? "pop.failedChain" : "pop.failed"),
-        el("h3", { class: "se-popover__title" }, [m["pop.failedBy"]]),
-        list(el, failureText(m, plan)),
+        title(done ? "pop.checked" : "pop.checking"),
+        ...(plan.seeded === undefined
+          ? []
+          : [seededChecks(el, m, plan.seeded)]),
         ...foot,
       ];
     }
     default: {
       return [
-        title("pop.recorded"),
-        para("pop.recordedRecord"),
-        para("pop.recordedDraw"),
+        title("pop.failed"),
+        el("h3", { class: "se-popover__title" }, [m["pop.failedBy"]]),
+        list(el, failureText(m, plan)),
         ...foot,
       ];
     }

@@ -13,8 +13,8 @@ import {
 } from "@intraverse/se-client-snapshot";
 
 import { roundIdBytes32 } from "./bytes32-text.ts";
-import type { SettledInitial } from "./create-round-auth.ts";
 import { ShellError } from "./errors.ts";
+import type { SettledInitial } from "./round-types.ts";
 import { checkCommitment } from "./seeded-checks.ts";
 import { fail, failed, type SeededCore, stored } from "./seeded-core.ts";
 import {
@@ -92,7 +92,7 @@ export const expectedReceipt = (
 
 // A config game: once the start is accepted and the Snapshot shows `seedHash`,
 // `T_0` comes from the commitment's record hash, and the signed-action chain
-// of W-20 to W-25 goes on (W-86).
+// of W-20 to W-24 goes on (W-86).
 export const openTranscript = (c: SeededCore): void => {
   if (
     c.kind !== "config" ||
@@ -131,6 +131,8 @@ export const takeReceipt = (c: SeededCore, checked: CheckedReceipt): void => {
   if (c.receipt !== undefined || c.commitment === undefined || failed(c))
     return;
   c.receipt = checked;
+  // An answer that was no receipt is no longer the start's state.
+  delete c.problem;
   // Kept as evidence; a store that refuses it loses nothing the round runs on.
   c.options.store.update(c.options.evidenceId, {
     receipt: { message: checked.message, signature: checked.signature },

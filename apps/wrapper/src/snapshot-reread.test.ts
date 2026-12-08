@@ -2,11 +2,11 @@
 // read again: a move's result to an `active` round, and the start's `starting`
 // from an ended round. The re-reads come at W-35's backoff (500 ms, 1 s, 2 s,
 // 2 s), then one every 30 s, until a read is taken; an equal `version` starts
-// none; a typed error stops them; the shell's cancel reads (`check-later`)
-// are left alone; they move no focus and show no notice. The session is a
+// none; a typed error stops them; the background reads of a move or cash-out
+// not confirmed (W-16) are left alone; they move no focus and show no notice. The session is a
 // scripted stand-in (fixtures/fake-session.ts); the clock is the manual one.
 
-import type { SessionRead, ValidSnapshot } from "@intraverse/se-client-shell";
+import type { SessionRead, ValidSnapshotV2 } from "@intraverse/se-client-shell";
 import { describe, expect, it } from "vitest";
 
 import { STATUS_HEADING_ID } from "./dom.ts";
@@ -16,8 +16,8 @@ import {
   buttonNamed,
   statusHeading,
 } from "./fixtures/app.ts";
-import { active, onCancel, readsOver } from "./fixtures/cancel.ts";
 import { validSnapshot } from "./fixtures/fake-session.ts";
+import { active, readsOver } from "./fixtures/reads.ts";
 import { at, lowerLoss, onActive } from "./fixtures/reread.ts";
 import { round, wired } from "./fixtures/wired.ts";
 import { messagesFor } from "./messages.ts";
@@ -112,7 +112,7 @@ describe("re-reading a Snapshot dropped for a lower version (W-29, W-35)", () =>
         ...validSnapshot("coinflip-starting"),
         roundId: next,
         version,
-      } as ValidSnapshot,
+      } as ValidSnapshotV2,
     });
     const ui = await wired(fake => {
       fake.reads.push(won);
@@ -128,12 +128,5 @@ describe("re-reading a Snapshot dropped for a lower version (W-29, W-35)", () =>
     expect(statusHeading(ui.host)).toBe(m["status.settled"]);
     expect(await readsOver(ui, 500)).toBe(1);
     expect(statusHeading(ui.host)).toBe(m["status.starting"]);
-  });
-
-  it("leaves the cancel's own reads alone in check-later", async () => {
-    const ui = await onCancel("check-later");
-    ui.fake.change(at("coinflip-resolving", active.version - 1));
-    await ui.settle();
-    expect(await readsOver(ui, 29_900)).toBe(0);
   });
 });

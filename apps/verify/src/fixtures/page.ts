@@ -27,16 +27,6 @@ export const configDocument = (
     chainId: 31337,
     verifyingContract: "0x5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
   },
-  rpcEndpoints: {
-    "ethereum:block": [
-      { provider: "p1", url: "https://rpc1.example/eth" },
-      { provider: "p2", url: "https://rpc2.example/eth" },
-    ],
-  },
-  entropyChainKind: { "ethereum:block": "evm" },
-  entropyChainId: { "ethereum:block": 1 },
-  minRpcQuorum: 2,
-  tipLagMargin: { "ethereum:block": 2 },
   gameOrigins: ["https://game.example"],
   operatorOrigins: [],
   ...overrides,

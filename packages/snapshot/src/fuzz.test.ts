@@ -11,21 +11,15 @@ import { describe, expect, it } from "vitest";
 import {
   type ValidationResult,
   validateAmountRequest,
-  validateAnyPlayProblem,
-  validateAnySnapshot,
   validatePlayProblem,
-  validateSnapshot,
   validateSnapshotV2,
 } from "./index.ts";
 import { arbitraryJson, mutateJson, seededRandom } from "./test/arbitrary.ts";
 
 const VALIDATORS = [
-  validateSnapshot,
+  validateSnapshotV2,
   validatePlayProblem,
   validateAmountRequest,
-  validateSnapshotV2,
-  validateAnySnapshot,
-  validateAnyPlayProblem,
 ] as const;
 
 const ITERATIONS = 2000;
@@ -139,7 +133,7 @@ describe("validators on arbitrary input", { timeout: FUZZ_TIMEOUT_MS }, () => {
       }
     }
     const counts = tally();
-    checkAll(JSON.parse('{"__proto__": {"schema": "se.snapshot/1"}}'), counts);
+    checkAll(JSON.parse('{"__proto__": {"schema": "se.snapshot/2"}}'), counts);
     expect(counts).toEqual({ accepted: 0, rejected: VALIDATORS.length });
   });
 });
@@ -169,7 +163,7 @@ describe("validators on values that are not JSON", () => {
       },
     ),
     "a cycle": (() => {
-      const cycle: Record<string, unknown> = { schema: "se.snapshot/1" };
+      const cycle: Record<string, unknown> = { schema: "se.snapshot/2" };
       cycle["context"] = cycle;
       return cycle;
     })(),

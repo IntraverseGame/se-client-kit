@@ -2,13 +2,15 @@
 
 - Status: accepted (option (a): an explicit `entropyChainKind`, cross-checked,
   and the genesis hashes in code; accepted by the human, the code owner, on
-  2026-11-20); to be superseded by
-  [ADR-015](./ADR-015-the-player-seeded-start-in-the-kit.md) (proposed) for
-  rounds started under the `player-seed` rule set. It stands for `block` rounds
-  until the step that deletes the chain reads (ADR-015, decision 7)
+  2026-11-20); superseded by
+  [ADR-015](./ADR-015-the-player-seeded-start-in-the-kit.md) for every round,
+  once the clean-up (rollout step 4, ADR-015 decision 7) deletes the kit's chain
+  reads: no `entropyChainKind`, no genesis hashes in code, no Solana read in the
+  shell or the verify page, and no `entropy/v1/solana` vector set remain
 - Date: 2026-11-20 (proposed 2026-11-18, recommended by RFC-007)
-- Relates to: [RFC-007](../rfcs/active/RFC-007-solana-entropy-in-the-browser.md)
-  (Solana entropy in the browser), se-client-kit#235,
+- Relates to:
+  [RFC-007](../rfcs/archived/RFC-007-solana-entropy-in-the-browser.md) (Solana
+  entropy in the browser), se-client-kit#235,
   [ADR-001](./ADR-001-toolchain-and-signing.md) (no new runtime dependency;
   hand-written protocol code over `@noble`), W-26 and W-26b of
   [signing](../specs/wrapper/signing-start-move-cash-out-and-cancel.md), the
@@ -100,7 +102,7 @@ Wrapper, is hard to take out.
 
 ## References
 
-- [RFC-007](../rfcs/active/RFC-007-solana-entropy-in-the-browser.md), sections
+- [RFC-007](../rfcs/archived/RFC-007-solana-entropy-in-the-browser.md), sections
   1, 2, and 5.
 - The backend's Solana entropy spec and its Shell bind check (backend-owned,
   cited by name).

@@ -86,20 +86,7 @@ describe("the states that offer the controls (W-49f)", () => {
           verdict: "ready",
           outOfSync: false,
           cashOutOffered: false,
-          cancel: "none",
           unconfirmed: "move",
-        },
-      }),
-      [],
-    ],
-    [
-      "a cancel settling",
-      at("coinflip-idle", {
-        check: {
-          verdict: "ready",
-          outOfSync: false,
-          cashOutOffered: false,
-          cancel: "settling",
         },
       }),
       [],
@@ -131,11 +118,6 @@ describe("the states that offer the controls (W-49f)", () => {
       [],
     ],
     [
-      "the chain-not-independent notice, which hides nothing",
-      at("coinflip-idle", { chainNotIndependent: true }),
-      ["lobby", "deposit"],
-    ],
-    [
       "a typed error beside a won result (INSUFFICIENT_FUNDS on the next start)",
       at("coinflip-won", {
         problem: { code: "INSUFFICIENT_FUNDS", retryable: false },
@@ -145,11 +127,6 @@ describe("the states that offer the controls (W-49f)", () => {
     [
       "game not compatible",
       at("coinflip-idle", { gameIncompatible: true }),
-      [],
-    ],
-    [
-      "could not verify the chain",
-      at("coinflip-active", { blocking: "chain-unverified" }),
       [],
     ],
     ["loading", at("coinflip-idle", { blocking: "loading" }), []],

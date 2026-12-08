@@ -1,29 +1,27 @@
-// The round's wire and its signed-action chain (W-16, W-20 to W-25): the
+// The round's wire and its signed-action chain (W-16, W-20 to W-24): the
 // Snapshot reads and moves go through `createRoundDelivery` and
-// `createRoundActions`, the same as the `block` flow, over this round's state.
+// `createRoundActions`, over this round's state.
 
 import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
-import { boundedAnySnapshot } from "./bounded-validation.ts";
+import { boundedSnapshot } from "./bounded-validation.ts";
 import { ShellError } from "./errors.ts";
 import type { RoundSigner } from "./pending-action.ts";
 import { type ActionsTracking, createRoundActions } from "./round-actions.ts";
 import { createRoundDelivery, type RoundDelivery } from "./round-delivery.ts";
 import { isCallError } from "./round-request.ts";
-import type { RoundVerdict } from "./round-verification.ts";
 import type { SeededCore } from "./seeded-core.ts";
-import { type AnySnapshot, isV2 } from "./session-snapshot.ts";
 
 const parseSnapshot = (body: unknown): ValidSnapshotV2 => {
-  const snapshot = boundedAnySnapshot(body);
-  if (snapshot === undefined || !isV2(snapshot) || snapshot.status === "idle") {
+  const snapshot = boundedSnapshot(body);
+  if (snapshot === undefined || snapshot.status === "idle") {
     throw new ShellError("snapshot-rejected");
   }
   return snapshot;
 };
 
 export type SeededChannel = {
-  readonly delivery: RoundDelivery<ValidSnapshotV2>;
+  readonly delivery: RoundDelivery;
   readonly actions: ReturnType<typeof createRoundActions>;
   /** Reads the round; a failed read leaves it as it is. */
   readonly refresh: () => Promise<void>;
@@ -33,18 +31,16 @@ export type SeededChannel = {
 
 export const createSeededChannel = (
   c: SeededCore,
-  observe: (snapshot: AnySnapshot) => Promise<void>,
+  observe: (snapshot: ValidSnapshotV2) => Promise<void>,
 ): SeededChannel => {
   const { options, roundId } = c;
   const tracking: ActionsTracking = {
     signer: (): RoundSigner | undefined => c.signer,
-    verdict: (): RoundVerdict =>
-      c.transcriptRoot !== undefined && c.stage === "started"
-        ? Object.freeze({ state: "ready", initial: c.transcriptRoot })
-        : Object.freeze({ state: "checking" }),
-    latest: (): AnySnapshot => c.latest,
+    ready: (): boolean =>
+      c.transcriptRoot !== undefined && c.stage === "started",
+    latest: (): ValidSnapshotV2 => c.latest,
   };
-  const delivery = createRoundDelivery<ValidSnapshotV2>(
+  const delivery = createRoundDelivery(
     {
       transport: options.transport,
       authorization: options.authorization,
@@ -64,7 +60,7 @@ export const createSeededChannel = (
     }
   };
 
-  // W-16's one resend of a lost move or cash-out, as the `block` flow does it:
+  // W-16's one resend of a lost move or cash-out:
   // the last send was lost, and this read, the newest, shows the round `active`
   // at the step before the action, still pending.
   const resendLost = async (snapshot: ValidSnapshotV2): Promise<void> => {

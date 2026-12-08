@@ -46,8 +46,8 @@ name: Pages
 # 2026-10-27). Every job runs only from `main`, and the `pages-stage`
 # environment must exist, protected, before this runs (a run that names an
 # environment that does not exist creates it unprotected). To hold a Pages
-# rollback, disable this workflow (runbook). The site origins, the RPC
-# endpoints, and the origin lists are secrets of the environment (deployment
+# rollback, disable this workflow (runbook). The site origins and the origin
+# lists are secrets of the environment (deployment
 # configuration; the logs mask them, incidentally). The project names (`PAGES_WRAPPER_PROJECT`,
 # `PAGES_VERIFIER_PROJECT`, `PAGES_GAME_PROJECT`, and, with a signing page,
 # `PAGES_SIGNER_PROJECT`) are secrets of the environment too: deployment
@@ -210,15 +210,11 @@ jobs:
           PAGES_WRAPPER_ORIGIN: ${{ secrets.PAGES_WRAPPER_ORIGIN }}
           PAGES_VERIFIER_ORIGIN: ${{ secrets.PAGES_VERIFIER_ORIGIN }}
           PAGES_CHAIN_PINS: ${{ secrets.PAGES_CHAIN_PINS }}
-          PAGES_RPC_ENDPOINTS: ${{ secrets.PAGES_RPC_ENDPOINTS }}
-          PAGES_RPC_ORIGINS: ${{ secrets.PAGES_RPC_ORIGINS }}
           PAGES_GAME_ORIGINS: ${{ secrets.PAGES_GAME_ORIGINS }}
           PAGES_OPERATOR_ORIGINS: ${{ secrets.PAGES_OPERATOR_ORIGINS }}
           PAGES_SIGNER_ORIGIN: ${{ secrets.PAGES_SIGNER_ORIGIN }}
           PAGES_ACCEPT_PENDING_NOTICES:
             ${{ secrets.PAGES_ACCEPT_PENDING_NOTICES }}
-          PAGES_REFUSE_OLD_RULE_STARTS:
-            ${{ secrets.PAGES_REFUSE_OLD_RULE_STARTS }}
           PAGES_CONFIG_KEY: ${{ secrets.PAGES_CONFIG_KEY }}
         shell: bash
         run: |
@@ -585,10 +581,11 @@ jobs:
       # `/verify/*` rule's headers on `/*`. The placeholders take their origin
       # lists from the Wrapper site's configuration document (the verifier's
       # holds the same lists), so the policy and the configuration cannot
-      # disagree: the origins of its `rpcEndpoints`, its `gameOrigins`, and its
-      # `operatorOrigins`, each entry an https origin, sorted and unique. An
-      # empty RPC list leaves `connect-src 'self'`; an empty game or operator
-      # list is `'none'`. The Play and verify APIs are reached
+      # disagree: the origin of its `playApiBaseUrl` (the Wrapper's
+      # `connect-src`), its `gameOrigins`, and its `operatorOrigins`, each entry
+      # an https origin, sorted and unique, and the verifier's `recordEndpoint`
+      # origin (the verifier's `connect-src`; empty when absent). An empty game
+      # or operator list is `'none'`. The Play and verify APIs are reached
       # through each site's own proxy, so `'self'` in `connect-src` covers
       # them. (Pages applies `_headers` to static assets only, never to the
       # proxy's answers.)
@@ -667,13 +664,9 @@ jobs:
               printf "%s" "$entries" | LC_ALL=C sort -u | paste -s -d ' ' -
             fi
           }
-          # The origin of each endpoint URL: its scheme and authority.
-          rpc_origins="$(jq --raw-output '
-            [.rpcEndpoints[][].url | capture("^(?<o>[a-z]+://[^/?#]+)").o]
-            | join(" ")' "$config")"
-          # The verifier's site also connects to the contract record's endpoint
-          # (V-40, `recordEndpoint`), a field of its document only; absent, the
-          # verifier's list is the RPC origins alone.
+          # The verifier's site connects to the contract record's endpoint
+          # (V-40, `recordEndpoint`), a field of its document only, by its
+          # origin: its scheme and authority; absent, the list is empty.
           record_origin=""
           if [ -f "$SITES/verifier/environment-config.json" ]; then
             record_origin="$(jq --raw-output '
@@ -682,10 +675,9 @@ jobs:
           fi
           game_origins="$(jq --raw-output '.gameOrigins | join(" ")' "$config")"
           operator_origins="$(jq --raw-output '.operatorOrigins | join(" ")' "$config")"
-          # An empty `connect-src` list leaves `'self'` alone; an empty frame or
-          # ancestor list is `'none'`.
-          connect="$(source_list rpcEndpoints "$rpc_origins" "")"
-          verify_connect="$(source_list "rpcEndpoints and recordEndpoint" "$rpc_origins $record_origin" "")"
+          # An empty verifier `connect-src` list leaves `'self'` alone; an empty
+          # frame or ancestor list is `'none'`.
+          verify_connect="$(source_list recordEndpoint "$record_origin" "")"
           game="$(source_list gameOrigins "$game_origins" "'none'")"
           ancestors="$(source_list operatorOrigins "$operator_origins" "'none'")"
           # The Wrapper's origin, for the game's `frame-ancestors`: the origin
@@ -698,6 +690,9 @@ jobs:
             echo "::error::The Wrapper's configuration document has no Wrapper origin."
             exit 1
           fi
+          # The Wrapper's `connect-src` is `'self'` and the Play origin, which is
+          # the Wrapper's own.
+          connect="$wrapper_origin"
           # The game's ancestors: the Wrapper and, since `frame-ancestors`
           # checks every ancestor (operator, Wrapper, game), the operator
           # origins; the Wrapper alone when there are none (never `'none'`

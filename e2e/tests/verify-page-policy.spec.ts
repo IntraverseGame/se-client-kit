@@ -1,25 +1,22 @@
 // VT-8 (specs/verify-page.md, V-16 and Security): the verify page under the
 // release bundle's own `headers.json` policy. The page is served with the
 // `/verify/*` entry of `apps/wrapper/dist/headers.json` as built, its one
-// placeholder filled with the origins of the verify API and the RPC endpoints
-// as the deploy side does (`verifyPolicyHeaders`). The rows:
+// placeholder filled with the origin of the verify API as the deploy side
+// does (`verifyPolicyHeaders`). The rows:
 //
 // - the page loads and recomputes a round with no `securitypolicyviolation`
-//   (the policy allows exactly what the page does, check 6's cross-origin RPC
-//   reads included), and the policy is in force: a request to another origin
+//   (the policy allows exactly what the page does), and the policy is in force: a request to another origin
 //   is refused by `connect-src`, before the network;
 // - every script and stylesheet carries `integrity`, there is no inline script
 //   or style, and the browser enforces it: a script whose bytes changed is
 //   refused and the page does not run;
-// - every request the page made went to the Wrapper's origin or a configured
-//   RPC endpoint (the build-time half is `release-sri`'s and
+// - every request the page made went to the Wrapper's origin (the build-time half is `release-sri`'s and
 //   `release-verify`'s unit tests and `pnpm check:build-output`).
 
 import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 
 import { recordViolations, sourcesOf } from "./harness/csp-violations.ts";
-import { ROUND_RPC_ENDPOINTS } from "./harness/environment-config.ts";
 import { WRAPPER_DIST, WRAPPER_ORIGIN } from "./harness/origins.ts";
 import {
   expect,
@@ -32,11 +29,8 @@ import { matchingRound, VERIFY_ROUND_ID } from "./harness/verify-rounds.ts";
 
 const MATCHES = "This round matches its evidence";
 
-/** The origins the page may reach: its own and the configured RPC endpoints. */
-const ALLOWED_ORIGINS: readonly string[] = [
-  WRAPPER_ORIGIN,
-  ...ROUND_RPC_ENDPOINTS.map(endpoint => new URL(endpoint.url).origin),
-];
+/** The origins the page may reach: its own, where the fake verify API is. */
+const ALLOWED_ORIGINS: readonly string[] = [WRAPPER_ORIGIN];
 
 test.beforeAll(() => {
   if (!verifyPageBuilt()) throw new Error(VERIFY_PAGE_NOT_BUILT);
@@ -55,7 +49,6 @@ test.describe("the verify page under its headers.json policy (VT-8)", () => {
   test("loads and recomputes a round with no policy violation", async ({
     page,
     verifyPage,
-    verifyRpc,
   }) => {
     const violations = await recordViolations(page);
     const documentResponse = page.waitForResponse(verifyUrl(VERIFY_ROUND_ID));
@@ -70,13 +63,11 @@ test.describe("the verify page under its headers.json policy (VT-8)", () => {
     expect(policy).toContain("default-src 'none'");
     expect(policy).toContain("frame-ancestors 'none'");
     expect(policy).toContain("worker-src 'none'");
-    // Exactly the page's own origin and the configured ones: an extra allowed
-    // origin in the release header fails here.
+    // Exactly the page's own origin and the verify API's, which is the same
+    // origin: an extra allowed origin in the release header fails here.
     expect(sourcesOf(policy, "connect-src")).toEqual(
-      ["'self'", ...ALLOWED_ORIGINS].toSorted(),
+      [...new Set(["'self'", ...ALLOWED_ORIGINS])].toSorted(),
     );
-    // Check 6 read the chain across origins, which `connect-src` allowed.
-    expect(verifyRpc.calls().length).toBeGreaterThan(0);
     expect(await violations.read()).toEqual([]);
   });
 
@@ -153,7 +144,7 @@ test.describe("the verify page under its headers.json policy (VT-8)", () => {
     await expect(page.getByRole("heading")).toHaveCount(0);
   });
 
-  test("makes no request outside the Wrapper's origin and the configured RPC endpoints", async ({
+  test("makes no request outside the Wrapper's origin", async ({
     page,
     context,
     verifyPage,

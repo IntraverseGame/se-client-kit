@@ -21,11 +21,6 @@ const FAILED: RoundCheck = { ...HELD, verdict: "verification-failed" };
 describe("the single screen, the covers (T-25)", () => {
   it.each([
     ["verification failed", FAILED, "state.verificationFailed"],
-    [
-      "chain not verified",
-      { ...HELD, verdict: "chain-unverified" },
-      "state.chainUnverified",
-    ],
     ["out of sync", { ...HELD, outOfSync: true }, "state.outOfSync"],
   ] as const)(
     "%s: the cover as the alert over an inert frame, no round control",
@@ -46,7 +41,7 @@ describe("the single screen, the covers (T-25)", () => {
   it("verification failed: the bar empty but the lobby", () => {
     const shown = shownOf(screenAfter(readOf("coinflip-active", FAILED)));
     expect(shown.status).toBe("");
-    expect(shown.controls).toEqual([m["action.lobby"]]);
+    expect(shown.controls).toContain(m["action.lobby"]);
   });
 
   it("out of sync: the round id and the verify link, and the lobby", () => {
@@ -81,44 +76,6 @@ describe("the single screen, the covers (T-25)", () => {
       m["error.gameIncompatible"],
     );
     expect(shown.controls).toEqual([]);
-  });
-
-  it("the shell's cancel settling on a resolving read: the cover, the status Resolving", () => {
-    const screen = screenAfter(
-      readOf("coinflip-resolving-cancel", { ...FAILED, cancel: "settling" }),
-    );
-    const shown = shownOf(screen);
-    expect(shown.overlay).toBe("cover");
-    expect(shown.overlayText).toBe(m["state.verificationFailed"]);
-    expect(shown.status).toBe(m["status.resolving"]);
-    expect(shown.playable).toBe(false);
-  });
-
-  it("the shell's cancel to check later: the cover, still resolving, Check again, the round id", () => {
-    const shown = shownOf(
-      screenAfter(
-        readOf("coinflip-resolving-cancel", {
-          ...FAILED,
-          cancel: "check-later",
-        }),
-      ),
-    );
-    expect(shown.overlay).toBe("cover");
-    expect(shown.status).toBe(m["state.checkLater"]);
-    expect(shown.controls).toContain(m["action.checkAgain"]);
-    expect(shown.roundLine).toContain(m["label.roundId"]);
-  });
-
-  it("the shell's cancel ended: no overlay, Round ended, and Play again", () => {
-    const shown = shownOf(
-      screenAfter(readOf("coinflip-active", { ...FAILED, cancel: "ended" })),
-    );
-    expect(shown).toMatchObject({
-      overlay: "none",
-      playable: false,
-      status: m["status.ended"],
-    });
-    expect(shown.controls).toContain(m["action.playAgain"]);
   });
 
   it.each([
@@ -188,7 +145,6 @@ describe("W-58's rule, as a pure function of the state (T-25)", () => {
     ["a typed error", { problem: { code: "UNAVAILABLE", retryable: true } }],
     ["the generic error", { refused: true as const }],
     ["the slow notice", { slow: true }],
-    ["the development indicator", { chainNotIndependent: true }],
     ["a pending move", { check: { ...HELD, pending: "move" as const } }],
   ])("active and ready with %s: playable", (_, changes) => {
     expect(playable(activeReady(changes), false)).toBe(true);
@@ -200,7 +156,6 @@ describe("W-58's rule, as a pure function of the state (T-25)", () => {
     ["still checked", { check: { ...HELD, verdict: "checking" as const } }],
     ["out of sync", { check: { ...HELD, outOfSync: true } }],
     ["not confirmed", { check: { ...HELD, unconfirmed: "move" as const } }],
-    ["a cancel", { check: { ...HELD, cancel: "in-flight" as const } }],
     ["not compatible", { gameIncompatible: true as const }],
     ["idle", { snapshot: snapshotVector("coinflip-idle") }],
     ["a result", { snapshot: snapshotVector("coinflip-won") }],

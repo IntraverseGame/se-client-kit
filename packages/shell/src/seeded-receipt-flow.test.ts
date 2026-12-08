@@ -79,16 +79,14 @@ describe("the start, its resend, and the receipt (W-86; T-65)", () => {
     expect(session.round()?.seeded?.stage).toBe("started");
   });
 
-  it("keeps resending after an answer that is no signed receipt, and shows the problem as data", async () => {
+  it("keeps resending after an answer that is no signed receipt, and drops its problem once the receipt is taken", async () => {
     const { opened, session, engine } = await started();
     opened.play.answer("submitPlayerStart", notFound, engine.receive());
     opened.play.answer("getSnapshot", engine.read("won"));
     await runClock(opened.clock, session.start(BET));
     expect(opened.play.sent("submitPlayerStart")).toHaveLength(2);
-    expect(session.round()?.seeded?.problem).toEqual({
-      status: 404,
-      code: "NOT_FOUND",
-    });
+    expect(session.round()?.seeded?.receipt?.result).toBe(1);
+    expect(session.round()?.seeded?.problem).toBeUndefined();
   });
 
   it("takes a receipt for another start, or signed by another key, for none", async () => {

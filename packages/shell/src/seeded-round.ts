@@ -20,7 +20,6 @@ import type { SeededRoundOptions } from "./seeded-options.ts";
 import { runStart, waitForCommitment } from "./seeded-run.ts";
 import { createCore, readIn } from "./seeded-take.ts";
 import type { SessionRound } from "./session-round.ts";
-import { type AnySnapshot, isV2 } from "./session-snapshot.ts";
 
 export type SeededRound = SessionRound & {
   /**
@@ -39,7 +38,7 @@ export const createSeededRound = (
   first: ValidSnapshotV2,
 ): SeededRound => {
   const c = createCore(options, first);
-  let stale: AnySnapshot | undefined;
+  let stale: ValidSnapshotV2 | undefined;
   let proceeding: Promise<void> | undefined;
   const channel = createSeededChannel(c, snapshot => observe(snapshot));
   const { delivery, actions, refresh } = channel;
@@ -54,18 +53,12 @@ export const createSeededRound = (
     return proceeding;
   };
 
-  const observe = async (snapshot: AnySnapshot): Promise<void> => {
+  const observe = async (snapshot: ValidSnapshotV2): Promise<void> => {
     stale = undefined;
     // A Snapshot that changed the session is not read in (W-53), of any round:
     // an action's answer reaches the round without the session's own read.
     if (options.admit?.(snapshot) === false) return;
-    if (
-      !isV2(snapshot) ||
-      snapshot.status === "idle" ||
-      snapshot.roundId !== c.roundId
-    ) {
-      return;
-    }
+    if (snapshot.status === "idle" || snapshot.roundId !== c.roundId) return;
     c.newest = Math.max(c.newest, snapshot.version);
     if (!readIn(c, snapshot)) {
       stale = snapshot;
@@ -88,13 +81,12 @@ export const createSeededRound = (
     grantId: options.request.grantId,
     verdict: () => verdictOf(c),
     phase: () => c.signer?.phase() ?? "unopened",
-    latest: (): AnySnapshot => c.latest,
+    latest: (): ValidSnapshotV2 => c.latest,
     over: () => over(c),
-    cancel: (): "none" => "none",
     lastError: delivery.lastError,
     unconfirmed: channel.unconfirmed,
     pending: () => pendingOf(c.signer),
-    staleRead: (): AnySnapshot | undefined => stale,
+    staleRead: (): ValidSnapshotV2 | undefined => stale,
     observe,
     refresh,
     checkAgain: refresh,

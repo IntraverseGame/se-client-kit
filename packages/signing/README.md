@@ -80,14 +80,15 @@ signer.destroy(); // at the end of the session
     each with its `id`, `text`, `noticeHash` (checked against the text), and
     `status`; with the types `KeyDelegationNotice` and `NoticeStatus`. Choosing
     a notice by status, or looking one up by hash, is the caller's.
-  - The signed start of a book round, under the draw registry's domain (passed
-    in, never defaulted): `playerStartHash` (a `PlayerStart`'s `startHash`, its
-    EIP-712 digest), `signPlayerStart` (signs it with a signer's `sign` and
-    returns `{ startHash, signature }`), `recoverPlayerStart` (the address a
-    signature recovers to), and `verifyStartIssued` and `verifyStartReceived`
-    (whether the engine's `StartIssued` or `StartReceived` signature is the
-    given runtime signer's); with the types `PlayerStart`, `SignedPlayerStart`,
-    `StartIssued`, and `StartReceived`.
+  - The `block` signed start of a book round (the verify page's old rounds; the
+    shell does not use it), under the draw registry's domain (passed in, never
+    defaulted): `playerStartHash` (a `PlayerStart`'s `startHash`, its EIP-712
+    digest), `signPlayerStart` (signs it with a signer's `sign` and returns
+    `{ startHash, signature }`), `recoverPlayerStart` (the address a signature
+    recovers to), and `verifyStartIssued` and `verifyStartReceived` (whether the
+    engine's `StartIssued` or `StartReceived` signature is the given runtime
+    signer's); with the types `PlayerStart`, `SignedPlayerStart`, `StartIssued`,
+    and `StartReceived`.
   - The player-seeded start (`player-start/v2`, `round-commitment/v1`): the
     seed's hashes and mix (`hashPlayerSeed`, `hashRoundSeed`, `hashRoundSecret`,
     `mixPlayerSeed`, `roundSeed`, `typedSeedHex`), `playerSeedStartDigest`,

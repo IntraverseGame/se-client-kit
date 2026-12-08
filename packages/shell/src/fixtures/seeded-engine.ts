@@ -10,7 +10,6 @@
 import {
   type Bytes32,
   domainSeparator,
-  type Domain,
   hashRoundSecret,
   hashRoundSeed,
   hashStartReceipt,
@@ -20,7 +19,6 @@ import {
   roundCommitmentDigest,
   roundSeed,
   type RoundCommitment,
-  type StartResult,
   typedDataDigest,
 } from "@intraverse/se-client-signing";
 import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
@@ -33,68 +31,18 @@ import {
   betOf,
   configDomain,
   type Json,
-  type Kind,
   obj,
   TEMPLATES,
   template,
   validatedV2,
 } from "./seeded-engine-base.ts";
+import type {
+  Engine,
+  EngineOptions,
+  EngineStatus,
+  ReadOptions,
+} from "./seeded-engine-types.ts";
 import { drawDomain, runtime } from "./signed-start.ts";
-
-export type EngineOptions = {
-  readonly kind: Kind;
-  /** The round's id (the vector's by default); another for a second round. */
-  readonly roundId?: string;
-  /** The game and version the record and the commitment both name. */
-  readonly game?: { readonly gameId: number; readonly gameVersion: number };
-  /** The secret `s`; 32 bytes. */
-  readonly secret?: Bytes32;
-  /** Whole seconds after the fixture clock that the start may arrive. */
-  readonly deadlineIn?: number;
-  /** Edits the commitment's message before it is signed (a refusal case). */
-  readonly edit?: (message: Json) => Json;
-  /** Signs the commitment with another key (a wrong-signer case). */
-  readonly signWith?: { readonly sign: (digest: Bytes32) => Hex };
-  /** The domain the commitment is signed under (the pinned one by default). */
-  readonly signedUnder?: Domain;
-};
-
-export type Engine = {
-  readonly kind: Kind;
-  readonly domain: Domain;
-  readonly secret: Bytes32;
-  readonly roundId: string;
-  readonly round: Bytes32;
-  readonly bet: () => Bet | undefined;
-  readonly commitment: () => RoundCommitment | undefined;
-  readonly deadline: () => number;
-  /** The bet's answer: the round `starting`, carrying its commitment. */
-  readonly start: Responder;
-  /** The bet's answer with no commitment yet (the reserve is not confirmed). */
-  readonly startBare: Responder;
-  /** A start's answer: the receipt with `result`, signed for the sent start. */
-  readonly receive: (
-    result?: StartResult,
-    options?: { readonly receivedAt?: number },
-  ) => Responder;
-  /** The round's Snapshot read, at `status`. */
-  readonly read: (
-    status: "waiting" | "accepted" | "active" | "won" | "bare" | "canceled",
-    options?: {
-      readonly secret?: Bytes32;
-      readonly seedHash?: Bytes32;
-      readonly noSeedHash?: boolean;
-    },
-  ) => Responder;
-  /** The Snapshot of a session with no round: the engine made none. */
-  readonly idle: Responder;
-  /** The receipt the engine signed for the last start it received, if any. */
-  readonly receipt: () => Json | undefined;
-  /** The start's digest, once a start arrived. */
-  readonly startDigest: () => Bytes32 | undefined;
-  /** `seedHash` of the round seed for the player seed that started it. */
-  readonly seedHash: () => Bytes32 | undefined;
-};
 
 /** A scripted engine for one round of `options.kind`. */
 export const createEngine = (options: EngineOptions): Engine => {
@@ -158,25 +106,33 @@ export const createEngine = (options: EngineOptions): Engine => {
   };
 
   const snapshot = (
-    status: "waiting" | "accepted" | "active" | "won" | "bare" | "canceled",
-    extra: {
-      readonly secret?: Bytes32;
-      readonly seedHash?: Bytes32;
-      readonly noSeedHash?: boolean;
-    } = {},
+    status: EngineStatus,
+    extra: ReadOptions = {},
   ): ValidSnapshotV2 => {
     const name =
       status === "bare"
         ? names.noCommitment
         : status === "waiting"
           ? names.waiting
-          : status === "won" || status === "canceled"
+          : status === "won" || status === "lost" || status === "canceled"
             ? names.won
-            : status === "active" && kind === "config"
+            : (status === "active" || status === "resolving") &&
+                kind === "config"
               ? TEMPLATES.config.active
               : names.accepted;
     const input = template(name);
     input["roundId"] = roundId;
+    if (extra.version !== undefined) input["version"] = extra.version;
+    if (kind === "config") {
+      if (options.steps !== undefined) {
+        obj(input["config"])["steps"] = structuredClone(options.steps);
+      }
+      if (extra.step !== undefined) input["step"] = extra.step;
+      if (extra.closeReason !== undefined) {
+        input["closeReason"] = extra.closeReason;
+      }
+    }
+    if (status === "resolving" || status === "lost") input["status"] = status;
     if (status === "bare") return validatedV2(input);
     if (bet === undefined) throw new TypeError("fixture: no bet was sent");
     const proofs = obj(input["proofs"]);
@@ -200,8 +156,9 @@ export const createEngine = (options: EngineOptions): Engine => {
     }
     const randomness = obj(proofs["randomnessProof"]);
     randomness["roundSecretHash"] = hashRoundSecret(secret);
-    if (status === "won") randomness["roundSecret"] = extra.secret ?? secret;
-    else delete randomness["roundSecret"];
+    if (status === "won" || status === "lost") {
+      randomness["roundSecret"] = extra.secret ?? secret;
+    } else delete randomness["roundSecret"];
     if (kind === "config") {
       const hash = extra.seedHash ?? seedHash;
       if (
@@ -213,7 +170,7 @@ export const createEngine = (options: EngineOptions): Engine => {
         delete proofs["fairnessProof"];
       } else {
         proofs["fairnessProof"] =
-          status === "won"
+          status === "won" || status === "lost"
             ? { seedHash: hash, seed: hash }
             : { seedHash: hash };
       }
@@ -283,6 +240,7 @@ export const createEngine = (options: EngineOptions): Engine => {
       }
       return ok(snapshot(status, opts))(request);
     },
+    snapshot,
     idle: ok(validatedV2(template(names.idle))),
     receipt: () => receipt,
     startDigest: () => digest,

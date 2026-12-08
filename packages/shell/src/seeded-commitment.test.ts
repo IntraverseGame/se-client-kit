@@ -81,7 +81,6 @@ describe("the commitment check (W-84; T-63): each refusal fails the round and si
     await runClock(opened.clock, session.start(BET));
     const round = session.round();
     expect(round?.verdict).toBe("failed");
-    expect(round?.failure).toBe("player-seed");
     expect(round?.seededFailure).toEqual({ check: "commitment", reason });
     expect(round?.seeded?.stage).toBe("failed");
     // Nothing is signed, stored, or sent for it.

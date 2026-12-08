@@ -4,10 +4,9 @@
 
 The Wrapper boots from its environment configuration document and renders from
 validated Snapshots. At boot it reads the document (no credentials, no cache),
-validates it against the Wrapper's schema with the shell's chain rules, and
-refuses to start on an invalid one: `production` with `minRpcQuorum` below 2, a
-source with fewer endpoints than `minRpcQuorum`, an unknown field, or a
-malformed URL or origin list. It renders all seven statuses, the typed errors,
+validates it against the Wrapper's schema with the shell's session rules, and
+refuses to start on an invalid one: an unknown field, or a malformed URL or
+origin list. It renders all seven statuses, the typed errors,
 and the degraded states; polls while `starting` or `resolving` with backoff and
 a "taking longer" notice; shows the connection-problem state without losing
 the round; and keeps the round id, a copy control, and the verify link after a

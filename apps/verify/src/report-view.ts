@@ -62,13 +62,19 @@ const check = (p: Parts, result: CheckResult): HTMLElement =>
         `${result.id}. ${result.title}: ${M[STATUS_TEXT[result.status]]}`,
       ]),
     ]),
-    result.degraded === true &&
-      p.el("p", { class: "vp-degraded" }, [
-        iconOf(p, "unverified"),
-        " ",
-        M["check.degraded"],
-      ]),
     result.note !== undefined && paragraph(p, [result.note]),
+    result.explorerUrl !== undefined &&
+      paragraph(p, [
+        p.el(
+          "a",
+          {
+            href: result.explorerUrl,
+            rel: "noopener noreferrer",
+            target: "_blank",
+          },
+          [M["block.explorer"]],
+        ),
+      ]),
     ...(result.delegation === undefined
       ? []
       : delegationPart(p, result.delegation)),
@@ -158,20 +164,6 @@ export const reportView = (p: Parts, report: RoundReport): View => {
           failedNames(p, report, verdict.failed),
         ],
         body: [summary(p, report, false), ...details],
-      };
-    case "chain-unverified":
-      return {
-        heading: M["chainUnverified.heading"],
-        icon: "unverified",
-        alert: [
-          paragraph(p, [M["chainUnverified.text"]]),
-          failedNames(p, report, [6]),
-        ],
-        body: [
-          retryButton(p, "action.checkAgain"),
-          summary(p, report, false),
-          ...details,
-        ],
       };
     default:
       // "not-recomputable"

@@ -117,6 +117,5 @@ export const owesPick = (
   check?.verdict === "ready" &&
   !check.cashOutOffered &&
   !check.outOfSync &&
-  check.cancel === "none" &&
   check.pending === undefined &&
   check.unconfirmed === undefined;

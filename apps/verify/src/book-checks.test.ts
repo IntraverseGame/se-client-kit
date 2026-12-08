@@ -1,7 +1,7 @@
 // VT-11, the checks (V-19): a book round's checks 1 to 8 end to end over the
 // vendored book round (`valid/book-lifecycle-won` and `-lost`, written as the
-// verify API's body), with a fake JSON-RPC endpoint set for the chain read
-// (check 6); check 8 not checked without a table (`book-draw-check.test.ts`
+// verify API's body), whose check 6 takes the stored `entropy.value` and does
+// not read the chain; check 8 not checked without a table (`book-draw-check.test.ts`
 // recomputes it from one), a disagreement of `book.drawn` with
 // `recomputed.draw` failing it.
 
@@ -14,7 +14,6 @@ import {
   bookBody,
 } from "./fixtures/book-body.ts";
 import {
-  agreeing,
   changed,
   checkOf,
   config,
@@ -22,14 +21,28 @@ import {
   run,
   statuses,
 } from "./fixtures/book-run.ts";
-import { chainDeps, evidenceOfBody } from "./fixtures/rounds.ts";
+import { evidenceOfBody } from "./fixtures/rounds.ts";
 import { asRecord } from "./fixtures/verify-body.ts";
+import { MESSAGES as M } from "./messages.ts";
 import type { BookEvidence, RoundEvidence } from "./round-evidence.ts";
 import { verifyRound } from "./verify-round.ts";
 
+/** Check 6's explorer link, and the block number, of a round on `chainId`. */
+const explorerOf = async (chainId: number) => {
+  let block = "";
+  const report = await run(
+    await changed(body => {
+      const entropy = asRecord(body["entropy"]);
+      entropy["chainId"] = chainId;
+      block = String(entropy["block"]);
+    }),
+  );
+  return [checkOf(report, 6).explorerUrl, block] as const;
+};
+
 describe("the checks of a book round (V-19)", () => {
   it.each<BookEnding>(["book-lifecycle-won", "book-lifecycle-lost"])(
-    "%s: 1 and 5 to 7 match, 2 to 4 do not apply, 8 is not checked",
+    "%s: 1, 5 and 7 match, 2 to 4 do not apply, 6 and 8 are not checked",
     async ending => {
       const report = await run(await bookBody(ending));
       expect(report.checks.map(c => c.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
@@ -39,7 +52,7 @@ describe("the checks of a book round (V-19)", () => {
         "3 not-applicable",
         "4 not-applicable",
         "5 matches",
-        "6 matches",
+        "6 not-checked",
         "7 matches",
         "8 not-checked",
       ]);
@@ -62,7 +75,6 @@ describe("the checks of a book round (V-19)", () => {
       "roundId",
     ]);
     const other = await verifyRound(
-      chainDeps(agreeing(bookBlockValue())),
       config,
       await evidenceOfBody(await bookBody()),
       "01927c61-4d5e-7f6a-9b7c-8d9e0f1a2b3d",
@@ -112,57 +124,50 @@ describe("the checks of a book round (V-19)", () => {
     expect(report.verdict).toEqual({ kind: "mismatch", failed: [5, 7] });
   });
 
-  it("check 6 fails on an `entropy.value` that is not block N's hash", async () => {
+  it("check 6 takes `entropy.value` as the stored block value: not checked, and shown", async () => {
+    const report = await run(await bookBody());
+    expect(checkOf(report, 6)).toMatchObject({
+      status: "not-checked",
+      note: M["block.stored"],
+      comparisons: [],
+    });
+    expect(checkOf(report, 6).details).toContainEqual({
+      label: "block value (stored with the round)",
+      value: bookBlockValue(),
+    });
+  });
+
+  it("check 7 recomputes from the stored value: another `entropy.value` fails check 7 only", async () => {
     const report = await run(
       await changed(body => {
         asRecord(body["entropy"])["value"] = OTHER_HASH;
       }),
     );
-    expect(checkOf(report, 6).status).toBe("mismatch");
-    // The seed is recomputed from the chain's hash, which still gives it.
-    expect(checkOf(report, 7).status).toBe("matches");
+    expect(checkOf(report, 6).status).toBe("not-checked");
+    expect(checkOf(report, 7).status).toBe("mismatch");
+    expect(report.verdict).toEqual({ kind: "mismatch", failed: [7] });
   });
 
-  it("check 6 fails on an `entropy.chainId` that is not the pinned one", async () => {
+  it("check 6 links the block of a Solana cluster in its public explorer, and has no link for another chain", async () => {
+    const [mainnet, block] = await explorerOf(101);
+    expect(mainnet).toBe(`https://explorer.solana.com/block/${block}`);
+    expect((await explorerOf(103))[0]).toBe(
+      `https://explorer.solana.com/block/${block}?cluster=devnet`,
+    );
+    expect((await explorerOf(1))[0]).toBeUndefined();
+  });
+
+  it("check 6 and check 7 are not checked for a round without a stored block value", async () => {
     const report = await run(
       await changed(body => {
-        asRecord(body["entropy"])["chainId"] = 2;
+        Reflect.deleteProperty(asRecord(body["entropy"]), "value");
       }),
     );
-    const check = checkOf(report, 6);
-    expect(check.status).toBe("mismatch");
-    expect(check.comparisons[0]).toMatchObject({
-      name: "entropy.chainId",
-      recomputed: "1",
-      evidence: "2",
-      matches: false,
-    });
-    expect(report.verdict).toEqual({ kind: "mismatch", failed: [6] });
-  });
-
-  it("check 6 compares nothing more when the body has no `entropy.chainId`", async () => {
-    const report = await run(
-      await changed(body => {
-        Reflect.deleteProperty(asRecord(body["entropy"]), "chainId");
-      }),
-    );
-    expect(checkOf(report, 6).status).toBe("matches");
-    expect(checkOf(report, 6).comparisons.map(c => c.name)).not.toContain(
-      "entropy.chainId",
-    );
-  });
-
-  it("check 6 cannot be verified for a source the configuration does not list", async () => {
-    const report = await run(await bookBody(), agreeing(bookBlockValue()), {
-      ...config,
-      sources: {},
-    });
     expect(checkOf(report, 6)).toMatchObject({
-      status: "unverified",
-      chainFailure: "config",
+      status: "not-checked",
+      note: M["block.none"],
     });
     expect(checkOf(report, 7).status).toBe("not-checked");
-    expect(report.verdict).toEqual({ kind: "chain-unverified" });
   });
 
   it("check 7 fails on a seed that is not SHA-256(blockValue || roundSecret)", async () => {
@@ -173,16 +178,6 @@ describe("the checks of a book round (V-19)", () => {
     );
     expect(checkOf(report, 7).status).toBe("mismatch");
     expect(report.verdict).toEqual({ kind: "mismatch", failed: [7] });
-  });
-
-  it("check 7 uses the chain's hash, never the API's", async () => {
-    // The body's seed was made from another block hash than the chain gives.
-    const report = await run(
-      await bookBody("book-lifecycle-won", OTHER_HASH),
-      agreeing(bookBlockValue()),
-    );
-    expect(checkOf(report, 6).status).toBe("mismatch");
-    expect(checkOf(report, 7).status).toBe("mismatch");
   });
 
   it("check 8 fails when the recorded and the redrawn rows disagree, naming both", async () => {

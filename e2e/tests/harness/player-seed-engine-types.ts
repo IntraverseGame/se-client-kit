@@ -1,7 +1,7 @@
 // The types of the player-seed engine (player-seed-engine.ts).
 
 import type { Answer } from "./fake-play-wire.ts";
-import type { Reveal } from "./player-seed-snapshot.ts";
+import type { Reveal, Stage } from "./player-seed-snapshot.ts";
 
 export type Json = Readonly<Record<string, unknown>>;
 
@@ -24,6 +24,8 @@ export type SeededEngine = {
   readonly submitPlayerStart: Answer<"submitPlayerStart">;
   readonly continueRound: Answer<"continueRound">;
   readonly stage: () => EngineStage;
+  /** The `version` of the latest Snapshot the engine answered (W-29). */
+  readonly version: () => number;
   /** Every bet's body, in order of arrival. */
   readonly bets: () => readonly unknown[];
   /** Every distinct start received, in order; a resend is not a new start. */
@@ -45,12 +47,22 @@ export type SeededEngine = {
   readonly noReceipt: () => void;
   /** Starts are answered with the receipt again (after `noReceipt`). */
   readonly answerReceipts: () => void;
+  /**
+   * Changes every Snapshot the engine shows from now on (the rows of a steps
+   * game): `edit` gets the document and its stage.
+   */
+  readonly shapeSnapshots: (
+    edit: (document: Record<string, unknown>, stage: Stage) => void,
+  ) => void;
   /** Every read is `idle` from now on: a session of another page's round. */
   readonly hideRound: () => void;
   readonly receipt: (mode: ReceiptMode) => void;
   /** The commitment the engine shows from now on (a tampered one). */
   readonly commitmentAs: (commitment: Json) => void;
   readonly revealAs: (reveal: Reveal) => void;
-  /** The move ends the round `lost` instead of `won`. */
+  /**
+   * The round ends `lost` instead of `won` (a book round at its start's
+   * answer).
+   */
   readonly loseTheRound: () => void;
 };

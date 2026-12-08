@@ -17,16 +17,16 @@ import {
   verifyRoundCommitment,
 } from "@intraverse/se-client-signing";
 
-import type { ChainConfig } from "./chain-config.ts";
 import type { EvidenceStore } from "./evidence-store.ts";
 import { pinnedDomain } from "./seeded-checks.ts";
 import { deliverStart } from "./seeded-delivery.ts";
+import type { SessionConfig } from "./session-config.ts";
 
 export type KeptStartsOptions = {
   readonly store: EvidenceStore;
   readonly transport: Transport;
   /** The pinned configuration: the engine's key and the draw registry domain. */
-  readonly config: ChainConfig;
+  readonly config: SessionConfig;
   readonly clock: Clock;
   /** Asked before every send; `true` ends the resend (the page is leaving). */
   readonly stop?: () => boolean;

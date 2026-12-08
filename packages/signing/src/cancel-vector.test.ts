@@ -1,6 +1,6 @@
-// T-1 (specs/wrapper.md, W-20, W-21, W-25): the independent signer's
+// T-1 (specs/wrapper.md, W-20, W-21): the independent signer's
 // `PlayerCancel` vector (`signed-action/coinflip-cancel`, Foundry cast),
-// reproduced before the shell signs a cancel: the type hash, the domain
+// reproduced for the verify page's old rounds (the shell signs no cancel): the type hash, the domain
 // separator, the struct hash, the digest, and the exact signature bytes of the
 // deterministic (RFC 6979) signer with the test key; both signatures recover
 // to the test key's address.

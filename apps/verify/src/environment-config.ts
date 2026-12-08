@@ -9,29 +9,23 @@
 // never used. An issue names a field, never a value.
 
 import { readAutoplayConfig } from "./autoplay-config.ts";
-import type { RpcEndpoint } from "./chain-read.ts";
 import {
   type Fields,
-  isCount,
   isRecord,
-  NAME,
   overlaps,
   own,
   readApiBase,
-  readEndpoint,
   readOrigins,
   readRecordEndpoint,
   readOwnApiBase,
   type RecordEndpoint,
   readUrl,
-  shareProvider,
 } from "./config-fields.ts";
 import {
   type DelegationConfigIssueCode,
   readDelegationConfig,
 } from "./delegation-config.ts";
 import { type PinPair, readPins } from "./pin-pairs.ts";
-import { readSources, type SourceConfig } from "./source-config.ts";
 
 export type Environment = "production" | "preview" | "local";
 
@@ -43,9 +37,6 @@ export type VerifyConfig = PinPair & {
    * empty when the document has no such field.
    */
   readonly earlierPins: readonly PinPair[];
-  readonly minRpcQuorum: number;
-  /** Per entropy source, by its `source` identifier. */
-  readonly sources: Readonly<Record<string, SourceConfig>>;
   /** The page's own base, `<origin>/verify`. */
   readonly verifyBaseUrl: string;
   /** The verify API base on the page's own origin, ending `/verify/v1`. */
@@ -60,16 +51,6 @@ export type ConfigIssueCode =
   | "invalid-signer"
   | "invalid-domain"
   | "invalid-earlier-pins"
-  | "invalid-quorum"
-  | "production-quorum"
-  | "invalid-endpoints"
-  | "shared-provider"
-  | "quorum-unreachable"
-  | "invalid-entropy-chain-id"
-  | "invalid-lag-margin"
-  | "invalid-entropy-chain-kind"
-  | "entropy-chain-kind-mismatch"
-  | "production-cluster"
   | "invalid-play-api-base"
   | "invalid-verify-base"
   | "invalid-verify-api-base"
@@ -101,11 +82,6 @@ export const CONFIG_FIELDS: readonly string[] = Object.freeze([
   "drawRegistryDomain",
   "earlierPins",
   "recordEndpoint",
-  "rpcEndpoints",
-  "entropyChainKind",
-  "entropyChainId",
-  "minRpcQuorum",
-  "tipLagMargin",
   "gameOrigins",
   "operatorOrigins",
   "autoplay",
@@ -118,55 +94,8 @@ const ENVIRONMENTS: ReadonlySet<string> = new Set([
   "preview",
   "local",
 ]);
-const DEFAULT_MIN_RPC_QUORUM = 2;
 
 type Issues = ConfigIssue[];
-
-const readEndpoints = (
-  value: unknown,
-  local: boolean,
-  issues: Issues,
-): Map<string, readonly RpcEndpoint[]> | undefined => {
-  if (!isRecord(value) || Object.keys(value).length === 0) {
-    issues.push({ code: "invalid-endpoints", field: "rpcEndpoints" });
-    return undefined;
-  }
-  const sources = new Map<string, readonly RpcEndpoint[]>();
-  for (const [source, list] of Object.entries(value)) {
-    const field = `rpcEndpoints.${source}`;
-    if (!NAME.test(source) || !Array.isArray(list) || list.length === 0) {
-      issues.push({ code: "invalid-endpoints", field });
-      continue;
-    }
-    const endpoints = (list as readonly unknown[]).map(e =>
-      readEndpoint(e, local),
-    );
-    if (endpoints.some(e => e === undefined)) {
-      issues.push({ code: "invalid-endpoints", field });
-      continue;
-    }
-    const valid = Object.freeze(endpoints as RpcEndpoint[]);
-    if (shareProvider(valid)) issues.push({ code: "shared-provider", field });
-    sources.set(source, valid);
-  }
-  return sources;
-};
-
-const readQuorum = (
-  value: unknown,
-  environment: unknown,
-  issues: Issues,
-): number | undefined => {
-  const quorum = value === undefined ? DEFAULT_MIN_RPC_QUORUM : value;
-  if (!isCount(quorum, 1)) {
-    issues.push({ code: "invalid-quorum", field: "minRpcQuorum" });
-    return undefined;
-  }
-  if (environment === "production" && quorum < DEFAULT_MIN_RPC_QUORUM) {
-    issues.push({ code: "production-quorum", field: "minRpcQuorum" });
-  }
-  return quorum;
-};
 
 const unknownFields = (fields: Fields): ConfigIssue[] =>
   Object.keys(fields)
@@ -189,26 +118,6 @@ export const validateEnvironmentConfig = (
   }
   const pins = readPins(fields);
   issues.push(...pins.issues);
-  const quorum = readQuorum(own(fields, "minRpcQuorum"), environment, issues);
-  const endpoints = readEndpoints(
-    own(fields, "rpcEndpoints"),
-    environment === "local",
-    issues,
-  );
-  const pinned = readSources(
-    fields,
-    endpoints ?? new Map(),
-    environment === "production",
-  );
-  issues.push(...pinned.issues);
-  for (const [source, list] of endpoints ?? []) {
-    if (quorum !== undefined && list.length < quorum) {
-      issues.push({
-        code: "quorum-unreachable",
-        field: `rpcEndpoints.${source}`,
-      });
-    }
-  }
   // Loopback `http:` is read in a `local` document only, as the Wrapper does.
   const local = environment === "local";
   if (
@@ -266,8 +175,6 @@ export const validateEnvironmentConfig = (
   if (
     issues.length > 0 ||
     pins.current === undefined ||
-    quorum === undefined ||
-    endpoints === undefined ||
     verifyBaseUrl === undefined ||
     verifyApiBaseUrl === undefined
   ) {
@@ -282,8 +189,6 @@ export const validateEnvironmentConfig = (
       environment: environment as Environment,
       ...pins.current,
       earlierPins: pins.earlierPins,
-      minRpcQuorum: quorum,
-      sources: pinned.sources,
       verifyBaseUrl,
       verifyApiBaseUrl,
       ...(recordEndpoint === undefined ? {} : { recordEndpoint }),

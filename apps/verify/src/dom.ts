@@ -32,7 +32,6 @@ export type Builder = ReturnType<typeof elementBuilder>;
 export type IconName =
   | "matches"
   | "mismatch"
-  | "unverified"
   | "not-checked"
   | "error"
   | "info"
@@ -44,7 +43,6 @@ const SVG = "http://www.w3.org/2000/svg";
 const PATHS: Readonly<Record<IconName, string>> = {
   matches: "M4 12.5l5 5L20 6.5",
   mismatch: "M6 6l12 12M18 6L6 18",
-  unverified: "M12 3l10 18H2L12 3zM12 10v5M12 18v.5",
   "not-checked": "M5 12h14",
   error: "M12 3l10 18H2L12 3zM12 10v5M12 18v.5",
   info: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 11v6M12 7.5v.5",

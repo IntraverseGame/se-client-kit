@@ -1,17 +1,22 @@
-// T-50, the signing page's half (S6b; W-66 to W-72, SP-4 to SP-13): the
+// T-50, the signing page's half (S6b; W-66 to W-71, SP-4 to SP-13): the
 // delegation in a browser, on the release bundle, against the fake Play API,
 // with the signing page served from the release's `signer/` at its own origin
 // and the replay wallet (harness/delegation-round.ts). The confirm opens the
 // window; the page lists the wallet and passes the audit; the wallet's
 // signature reaches the Wrapper, the window closes (the page closes itself
 // after its answer, SP-9; the Wrapper's close is the fallback, W-66), and the
-// Wrapper says "Wallet linked"; the next start carries the vector's `keyDelegation`; the round's
-// Snapshots echo it as `proofs.keyDelegation` and the round passes the check,
-// or leave it out and the round fails verification and the shell sends one
-// `PlayerCancel`; a window closed before the signature leaves the entry
-// offered and the start undelegated; a 422 `KEY_DELEGATION_INVALID` shows
-// "Sign again" and "Continue without"; and T-13's scan finds no wallet
-// address, signature, or session id in storage, a URL, or the console.
+// Wrapper says "Wallet linked"; the next bet carries the vector's
+// `keyDelegation`; a window closed before the signature leaves the entry
+// offered and the bet undelegated; a 422 `KEY_DELEGATION_INVALID` shows "Sign
+// again" and "Continue without"; and T-13's scan finds no wallet address,
+// signature, or session id in storage, a URL, or the console.
+//
+// The wallet signed for the key of the `coinflip-cancel` vector, not the
+// player-seed vectors' key, so no round is played here: the bet is answered
+// with a typed error, and what the Wrapper sent is read from it. The
+// delegation's play-through (a round whose Snapshots echo the link) is not
+// checked: the shell no longer reads `proofs.keyDelegation` (the check that
+// failed a round without it was the `block` rule set's).
 
 import type { Page } from "@playwright/test";
 
@@ -26,30 +31,28 @@ import {
   vectorKeyDelegation,
 } from "./harness/delegation-round.ts";
 import type { FakePlayApi } from "./harness/fake-play-types.ts";
+import { freshBytes, seedCase } from "./harness/player-seed-round.ts";
 import { delegationVector } from "./harness/replay-wallet.ts";
-import { advanceUntil, snapshotAnswer } from "./harness/round-play.ts";
-import {
-  cancelCheck,
-  ROUND_VECTOR,
-  startCheck,
-} from "./harness/round-vector.ts";
 import {
   alertPanel,
-  isPlayable,
   launch,
   servedFor,
   statusHeading,
   TEXT,
 } from "./harness/wrapper-page.ts";
 
-const KEY_DELEGATED = "coinflip-active-key-delegation";
+/** The bet's answer: a typed error, so no round is made. */
+const REFUSED = {
+  kind: "problem",
+  vector: "problem-insufficient-funds",
+} as const;
 
-/** Waits until `count` starts have reached the fake (the click does not). */
+/** Waits until `count` bets have reached the fake (the click does not). */
 const startsServed = async (fake: FakePlayApi, count = 1): Promise<void> => {
   await expect.poll(() => servedFor(fake, "startRound").length).toBe(count);
 };
 
-/** The start's `keyDelegation`, its wallet compared without case. */
+/** The bet's `keyDelegation`, its wallet compared without case. */
 const sentDelegation = (fake: FakePlayApi): unknown => {
   const [start] = servedFor(fake, "startRound");
   const body = start?.body as
@@ -61,13 +64,12 @@ const sentDelegation = (fake: FakePlayApi): unknown => {
     : { ...sent, wallet: sent.wallet.toLowerCase() };
 };
 
-/** Launches at `idle` (read as often as asked) and links the wallet. */
+/** Launches at `idle` and links the wallet. */
 const launchAndLink = async (
   page: Page,
   fake: FakePlayApi,
   scan?: Parameters<typeof launch>[2],
 ): Promise<void> => {
-  fake.answerEvery("getSnapshot", snapshotAnswer("coinflip-idle"));
   await launch(page, fake, scan);
   await expect(statusHeading(page)).toHaveText(TEXT.idle);
   await openConsent(page);
@@ -80,8 +82,19 @@ const placeBet = async (page: Page): Promise<void> => {
   await page.getByRole("button", { name: TEXT.placeBet }).click();
 };
 
+// The seed made before each bet is a public value (W-83): scripted, so the
+// scan does not count it a secret.
+test.use({ nextDraw: { draws: [freshBytes(seedCase("config"))] } });
+
+test.beforeEach(({ fakePlayApi }) => {
+  fakePlayApi.answerEvery("getSnapshot", {
+    kind: "snapshot",
+    vector: "coinflip-idle",
+  });
+});
+
 test.describe("T-50: the wallet delegation, the signing page's half (S6b)", () => {
-  test("signed in the window: linked, the start delegated, the round checked and played", async ({
+  test("signed in the window: linked, and the bet carries the delegation", async ({
     page,
     fakePlayApi,
   }) => {
@@ -89,24 +102,16 @@ test.describe("T-50: the wallet delegation, the signing page's half (S6b)", () =
     await page.getByRole("button", { name: TEXT.menu }).click();
     await expect(page.getByText(DELEGATION_TEXT.linkedLine)).toBeVisible();
     await page.keyboard.press("Escape");
-    fakePlayApi.answer(
-      "startRound",
-      snapshotAnswer("coinflip-starting", startCheck),
-    );
-    fakePlayApi.answerEvery("getSnapshot", snapshotAnswer(KEY_DELEGATED));
+    fakePlayApi.answer("startRound", REFUSED);
     await placeBet(page);
     await startsServed(fakePlayApi);
     expect(sentDelegation(fakePlayApi)).toEqual(vectorKeyDelegation());
-    await advanceUntil(page, () => isPlayable(page));
-    await expect(alertPanel(page)).not.toContainText(TEXT.verificationFailed);
-    expect(servedFor(fakePlayApi, "cancelRound")).toHaveLength(0);
   });
 
   test("the window closed once the answer arrives (SP-9, W-66)", async ({
     page,
     fakePlayApi,
   }) => {
-    fakePlayApi.answerEvery("getSnapshot", snapshotAnswer("coinflip-idle"));
     await launch(page, fakePlayApi);
     await expect(statusHeading(page)).toHaveText(TEXT.idle);
     await openConsent(page);
@@ -117,34 +122,10 @@ test.describe("T-50: the wallet delegation, the signing page's half (S6b)", () =
     expect(signing.isClosed()).toBe(true);
   });
 
-  test("proofs.keyDelegation left out: the round fails verification, one PlayerCancel", async ({
+  test("the window closed before the signature: the entry still offered, the bet undelegated", async ({
     page,
     fakePlayApi,
   }) => {
-    await launchAndLink(page, fakePlayApi);
-    fakePlayApi.answer("startRound", snapshotAnswer(ROUND_VECTOR, startCheck));
-    fakePlayApi.answer("cancelRound", {
-      kind: "snapshot",
-      vector: "coinflip-resolving-cancel",
-      expect: cancelCheck,
-    });
-    fakePlayApi.answerEvery("getSnapshot", snapshotAnswer("coinflip-canceled"));
-    await placeBet(page);
-    await startsServed(fakePlayApi);
-    expect(sentDelegation(fakePlayApi)).toEqual(vectorKeyDelegation());
-    await advanceUntil(
-      page,
-      async () => (await statusHeading(page).textContent()) === TEXT.canceled,
-    );
-    await expect(page.getByText(TEXT.canceledUnverified)).toBeVisible();
-    expect(servedFor(fakePlayApi, "cancelRound")).toHaveLength(1);
-  });
-
-  test("the window closed before the signature: the entry still offered, the start undelegated", async ({
-    page,
-    fakePlayApi,
-  }) => {
-    fakePlayApi.answerEvery("getSnapshot", snapshotAnswer("coinflip-idle"));
     await launch(page, fakePlayApi);
     await expect(statusHeading(page)).toHaveText(TEXT.idle);
     await openConsent(page);
@@ -157,12 +138,8 @@ test.describe("T-50: the wallet delegation, the signing page's half (S6b)", () =
       page.getByRole("button", { name: DELEGATION_TEXT.link }),
     ).toBeVisible();
     await page.keyboard.press("Escape");
-    fakePlayApi.answer(
-      "startRound",
-      snapshotAnswer("coinflip-starting", startCheck),
-    );
+    fakePlayApi.answer("startRound", REFUSED);
     await placeBet(page);
-    await expect(statusHeading(page)).toHaveText(TEXT.starting);
     await startsServed(fakePlayApi);
     expect(sentDelegation(fakePlayApi)).toBeUndefined();
   });
@@ -175,7 +152,7 @@ test.describe("T-50: the wallet delegation, the signing page's half (S6b)", () =
     fakePlayApi.answer(
       "startRound",
       { kind: "own-problem", code: "KEY_DELEGATION_INVALID", status: 422 },
-      snapshotAnswer("coinflip-starting", startCheck),
+      REFUSED,
     );
     await placeBet(page);
     await expect(alertPanel(page)).toContainText(
@@ -203,7 +180,6 @@ test.describe("T-50: the wallet delegation, the signing page's half (S6b)", () =
     await without.click();
     await expect(alertPanel(page)).not.toContainText("Your wallet link");
     await placeBet(page);
-    await expect(statusHeading(page)).toHaveText(TEXT.starting);
     await startsServed(fakePlayApi, 2);
     const [, second] = servedFor(fakePlayApi, "startRound");
     expect(second?.body).not.toHaveProperty("keyDelegation");
@@ -215,13 +191,9 @@ test.describe("T-50: the wallet delegation, the signing page's half (S6b)", () =
     secretScan,
   }) => {
     await launchAndLink(page, fakePlayApi, secretScan);
-    fakePlayApi.answer(
-      "startRound",
-      snapshotAnswer("coinflip-starting", startCheck),
-    );
-    fakePlayApi.answerEvery("getSnapshot", snapshotAnswer(KEY_DELEGATED));
+    fakePlayApi.answer("startRound", REFUSED);
     await placeBet(page);
-    await advanceUntil(page, () => isPlayable(page));
+    await startsServed(fakePlayApi);
     const vector = delegationVector();
     secretScan.addSecret("delegated wallet", vector.wallet);
     secretScan.addSecret("delegation signature", vector.signature);

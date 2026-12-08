@@ -10,11 +10,10 @@ import type {
   RefreshPlayTokenResponse,
   RoundActionRequest,
   StartRoundRequest,
-  SubmitStartRequest,
 } from "../play-api.ts";
 import { FIXTURE_TOKEN, longToken, shortToken } from "./session.ts";
 
-type Snapshot = PlayApiComponents["schemas"]["Snapshot"];
+type Snapshot = PlayApiComponents["schemas"]["SnapshotV2"];
 
 /** A placeholder launch code: only a marker to search for. */
 export const FIXTURE_LAUNCH_CODE = "fixture-launch-code-9d4e7b";
@@ -45,7 +44,7 @@ const amount = (value: string): PlayApiComponents["schemas"]["Amount"] => ({
 
 /** An `idle` Snapshot. Its amounts are strings of base units. */
 export const idleSnapshot: Snapshot = {
-  schema: "se.snapshot/1",
+  schema: "se.snapshot/2",
   version: 1,
   presentation: "steps",
   model: "config",
@@ -108,27 +107,4 @@ export const actionBody: RoundActionRequest = {
   roundId: ROUND_ID,
   typedData: "AAECAw==",
   signature: `0x${"11".repeat(64)}1b`,
-};
-
-/**
- * A book round's signed start, with placeholder values in mixed case: the
- * document's hash and signature patterns are lowercase only, so this falls
- * outside them on purpose, to show that `play-client` sends it as given and
- * never reads, checks, or normalizes it.
- */
-export const submitStartBody: SubmitStartRequest = {
-  roundId: ROUND_ID,
-  playerStart: {
-    round: `0x${"Aa".repeat(32)}`,
-    session: `0x${"Bb".repeat(32)}`,
-    currency: `0x${"Cc".repeat(32)}`,
-    stake: "100",
-    secretHash: `0x${"Dd".repeat(32)}`,
-    clientSeed: `0x${"Ee".repeat(32)}`,
-    cluster: `0x${"Ff".repeat(32)}`,
-    slot: "312000000",
-    blockhash: `0x${"0a".repeat(32)}`,
-    slotSource: 1,
-  },
-  signature: `0x${"22".repeat(64)}1c`,
 };

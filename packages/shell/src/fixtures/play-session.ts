@@ -1,7 +1,5 @@
 // Test-only: a session opened over the scripted Play API, with a manual wall
-// clock, fake locks, a seeded key source, and a round issued for the session's
-// own key (so W-26 passes) with every RPC endpoint agreeing on its chain
-// (session-round.ts).
+// clock, fake locks, and a seeded key source.
 
 import {
   type PlayRequest,
@@ -16,7 +14,7 @@ import type { PlaySession } from "../session-types.ts";
 import { createFakeLockManager } from "./fake-locks.ts";
 import { createFakePlay, type FakePlay, type Responder } from "./fake-play.ts";
 import { recordingRandom, seededUuids } from "./seeded.ts";
-import { agreeingRpc, issued } from "./session-round.ts";
+import { sessionConfig } from "./session-config.ts";
 import { createWallClock } from "./wall-clock.ts";
 
 export const NOW: number = Date.parse("2026-10-16T12:00:00.000Z");
@@ -96,12 +94,10 @@ export const open = async (overrides: Overrides = {}): Promise<Opened> => {
     launchCode,
     transport,
     clock,
-    config: issued.config,
+    config: sessionConfig(),
     locks: createFakeLockManager(),
     randomUuid: seededUuids(3),
     random: recordingRandom(1),
-    rpc: agreeingRpc,
-    bindMode: "tip",
     gameOrigins: [GAME],
     ownOrigin: SE_ORIGIN,
     ...parts,

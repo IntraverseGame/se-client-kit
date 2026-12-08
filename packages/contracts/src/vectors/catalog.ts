@@ -195,54 +195,50 @@ import vector188 from "./kernel/v1/shuffle-draw.json" with { type: "json" };
 import vector189 from "./kernel/v1/steps-derive.json" with { type: "json" };
 import vector190 from "./kernel/v1/steps-payout.json" with { type: "json" };
 import vector191 from "./kernel/v1/weighted-draw.json" with { type: "json" };
-import vector192 from "./entropy/v1/solana/produced-slot.json" with { type: "json" };
-import vector193 from "./entropy/v1/solana/skipped-slot-ledger-gap.json" with { type: "json" };
-import vector194 from "./entropy/v1/solana/skipped-slot.json" with { type: "json" };
-import vector195 from "./entropy/v1/solana/skipped-slots-long-term-storage.json" with { type: "json" };
-import vector196 from "./verify/v1/steps-cancel.json" with { type: "json" };
-import vector197 from "./verify/v1/steps-cash-out.json" with { type: "json" };
-import vector198 from "./verify/v1/steps-expired.json" with { type: "json" };
-import vector199 from "./verify/v1/steps-full-depth-win.json" with { type: "json" };
-import vector200 from "./verify/v1/steps-loss.json" with { type: "json" };
-import vector201 from "./player-start/v1/start-receipts.json" with { type: "json" };
-import vector202 from "./player-start/v1/vectors.json" with { type: "json" };
-import vector203 from "./player-start/v2/start-receipts.json" with { type: "json" };
-import vector204 from "./player-start/v2/vectors.json" with { type: "json" };
-import vector205 from "./snapshot-v2/valid/book-lifecycle-idle.json" with { type: "json" };
-import vector206 from "./snapshot-v2/valid/book-lifecycle-starting-no-commitment.json" with { type: "json" };
-import vector207 from "./snapshot-v2/valid/book-lifecycle-starting-waiting.json" with { type: "json" };
-import vector208 from "./snapshot-v2/valid/book-lifecycle-won.json" with { type: "json" };
-import vector209 from "./snapshot-v2/valid/config-lifecycle-active.json" with { type: "json" };
-import vector210 from "./snapshot-v2/valid/config-lifecycle-idle.json" with { type: "json" };
-import vector211 from "./snapshot-v2/valid/config-lifecycle-starting-accepted.json" with { type: "json" };
-import vector212 from "./snapshot-v2/valid/config-lifecycle-starting-no-commitment.json" with { type: "json" };
-import vector213 from "./snapshot-v2/valid/config-lifecycle-starting-waiting.json" with { type: "json" };
-import vector214 from "./snapshot-v2/valid/config-lifecycle-won.json" with { type: "json" };
-import vector215 from "./snapshot-v2/valid/edge-largest-stake.json" with { type: "json" };
-import vector216 from "./snapshot-v2/valid/edge-past-deadline-waiting.json" with { type: "json" };
-import vector217 from "./snapshot-v2/valid/edge-receipt-at-zero.json" with { type: "json" };
-import vector218 from "./snapshot-v2/valid/receipt-result-accepted.json" with { type: "json" };
-import vector219 from "./snapshot-v2/valid/receipt-result-late.json" with { type: "json" };
-import vector220 from "./snapshot-v2/valid/receipt-result-not-open.json" with { type: "json" };
-import vector221 from "./snapshot-v2/valid/receipt-result-second-start.json" with { type: "json" };
-import vector222 from "./snapshot-v2/valid/receipt-result-seed-mismatch.json" with { type: "json" };
-import vector223 from "./snapshot-v2/invalid/allowlist-book-start.json" with { type: "json" };
-import vector224 from "./snapshot-v2/invalid/allowlist-chain-field.json" with { type: "json" };
-import vector225 from "./snapshot-v2/invalid/allowlist-create-round-auth.json" with { type: "json" };
-import vector226 from "./snapshot-v2/invalid/allowlist-fairness-proof-on-book.json" with { type: "json" };
-import vector227 from "./snapshot-v2/invalid/allowlist-start-receipt.json" with { type: "json" };
-import vector228 from "./snapshot-v2/invalid/commitment-without-signature.json" with { type: "json" };
-import vector229 from "./snapshot-v2/invalid/fairness-proof-while-waiting.json" with { type: "json" };
-import vector230 from "./snapshot-v2/invalid/opening-record-unknown-kind.json" with { type: "json" };
-import vector231 from "./snapshot-v2/invalid/proofs-without-start.json" with { type: "json" };
-import vector232 from "./snapshot-v2/invalid/receipt-result-six.json" with { type: "json" };
-import vector233 from "./snapshot-v2/invalid/receipt-result-zero.json" with { type: "json" };
-import vector234 from "./snapshot-v2/invalid/schema-v1-value.json" with { type: "json" };
-import vector235 from "./snapshot-v2/invalid/secret-while-starting.json" with { type: "json" };
-import vector236 from "./snapshot-v2/invalid/source-block.json" with { type: "json" };
-import vector237 from "./snapshot-v2/invalid/start-state-unknown.json" with { type: "json" };
-import vector238 from "./snapshot-v2/invalid/start-without-commitment.json" with { type: "json" };
-import vector239 from "./round-commitment/v1/vectors.json" with { type: "json" };
+import vector192 from "./verify/v1/steps-cancel.json" with { type: "json" };
+import vector193 from "./verify/v1/steps-cash-out.json" with { type: "json" };
+import vector194 from "./verify/v1/steps-expired.json" with { type: "json" };
+import vector195 from "./verify/v1/steps-full-depth-win.json" with { type: "json" };
+import vector196 from "./verify/v1/steps-loss.json" with { type: "json" };
+import vector197 from "./player-start/v1/start-receipts.json" with { type: "json" };
+import vector198 from "./player-start/v1/vectors.json" with { type: "json" };
+import vector199 from "./player-start/v2/start-receipts.json" with { type: "json" };
+import vector200 from "./player-start/v2/vectors.json" with { type: "json" };
+import vector201 from "./snapshot-v2/valid/book-lifecycle-idle.json" with { type: "json" };
+import vector202 from "./snapshot-v2/valid/book-lifecycle-starting-no-commitment.json" with { type: "json" };
+import vector203 from "./snapshot-v2/valid/book-lifecycle-starting-waiting.json" with { type: "json" };
+import vector204 from "./snapshot-v2/valid/book-lifecycle-won.json" with { type: "json" };
+import vector205 from "./snapshot-v2/valid/config-lifecycle-active.json" with { type: "json" };
+import vector206 from "./snapshot-v2/valid/config-lifecycle-idle.json" with { type: "json" };
+import vector207 from "./snapshot-v2/valid/config-lifecycle-starting-accepted.json" with { type: "json" };
+import vector208 from "./snapshot-v2/valid/config-lifecycle-starting-no-commitment.json" with { type: "json" };
+import vector209 from "./snapshot-v2/valid/config-lifecycle-starting-waiting.json" with { type: "json" };
+import vector210 from "./snapshot-v2/valid/config-lifecycle-won.json" with { type: "json" };
+import vector211 from "./snapshot-v2/valid/edge-largest-stake.json" with { type: "json" };
+import vector212 from "./snapshot-v2/valid/edge-past-deadline-waiting.json" with { type: "json" };
+import vector213 from "./snapshot-v2/valid/edge-receipt-at-zero.json" with { type: "json" };
+import vector214 from "./snapshot-v2/valid/receipt-result-accepted.json" with { type: "json" };
+import vector215 from "./snapshot-v2/valid/receipt-result-late.json" with { type: "json" };
+import vector216 from "./snapshot-v2/valid/receipt-result-not-open.json" with { type: "json" };
+import vector217 from "./snapshot-v2/valid/receipt-result-second-start.json" with { type: "json" };
+import vector218 from "./snapshot-v2/valid/receipt-result-seed-mismatch.json" with { type: "json" };
+import vector219 from "./snapshot-v2/invalid/allowlist-book-start.json" with { type: "json" };
+import vector220 from "./snapshot-v2/invalid/allowlist-chain-field.json" with { type: "json" };
+import vector221 from "./snapshot-v2/invalid/allowlist-create-round-auth.json" with { type: "json" };
+import vector222 from "./snapshot-v2/invalid/allowlist-fairness-proof-on-book.json" with { type: "json" };
+import vector223 from "./snapshot-v2/invalid/allowlist-start-receipt.json" with { type: "json" };
+import vector224 from "./snapshot-v2/invalid/commitment-without-signature.json" with { type: "json" };
+import vector225 from "./snapshot-v2/invalid/fairness-proof-while-waiting.json" with { type: "json" };
+import vector226 from "./snapshot-v2/invalid/opening-record-unknown-kind.json" with { type: "json" };
+import vector227 from "./snapshot-v2/invalid/proofs-without-start.json" with { type: "json" };
+import vector228 from "./snapshot-v2/invalid/receipt-result-six.json" with { type: "json" };
+import vector229 from "./snapshot-v2/invalid/receipt-result-zero.json" with { type: "json" };
+import vector230 from "./snapshot-v2/invalid/schema-v1-value.json" with { type: "json" };
+import vector231 from "./snapshot-v2/invalid/secret-while-starting.json" with { type: "json" };
+import vector232 from "./snapshot-v2/invalid/source-block.json" with { type: "json" };
+import vector233 from "./snapshot-v2/invalid/start-state-unknown.json" with { type: "json" };
+import vector234 from "./snapshot-v2/invalid/start-without-commitment.json" with { type: "json" };
+import vector235 from "./round-commitment/v1/vectors.json" with { type: "json" };
 import signing from "./signing.json" with { type: "json" };
 import keyDelegationV1 from "./key-delegation/v1/vectors.json" with { type: "json" };
 
@@ -252,7 +248,7 @@ export type VectorSet = Readonly<Record<string, unknown>>;
 export type SnapshotVectors = {
   readonly valid: VectorSet;
   readonly invalid: VectorSet;
-  /** Schema-valid Snapshots with the verdict of the shell's W-26 checks. */
+  /** Schema-valid Snapshots with the verdict of the shell's commitment check (W-84). */
   readonly signature: VectorSet;
   /** The canonical typedData bytes of signed actions, from their fields. */
   readonly typedData: VectorSet;
@@ -266,11 +262,6 @@ export type SnapshotVectors = {
 export type KernelVectors = {
   /** The SuperEngine fairness kernel, kernelVersion 1: its public sets, by file name. */
   readonly v1: VectorSet;
-};
-
-export type EntropyVectors = {
-  /** The Solana entropy reads `entropy/v1/solana`, by file name. */
-  readonly solana: VectorSet;
 };
 
 export type VerifyBodies = {
@@ -518,80 +509,71 @@ export const kernelVectors: KernelVectors = {
   },
 };
 
-export const entropyVectors: EntropyVectors = {
-  solana: {
-    "produced-slot": vector192,
-    "skipped-slot-ledger-gap": vector193,
-    "skipped-slot": vector194,
-    "skipped-slots-long-term-storage": vector195,
-  },
-};
-
 export const verifyBodies: VerifyBodies = {
   v1: {
-    "steps-cancel": vector196,
-    "steps-cash-out": vector197,
-    "steps-expired": vector198,
-    "steps-full-depth-win": vector199,
-    "steps-loss": vector200,
+    "steps-cancel": vector192,
+    "steps-cash-out": vector193,
+    "steps-expired": vector194,
+    "steps-full-depth-win": vector195,
+    "steps-loss": vector196,
   },
 };
 
 export const playerStartVectors: PlayerStartVectors = {
   v1: {
-    "start-receipts": vector201,
-    "vectors": vector202,
+    "start-receipts": vector197,
+    "vectors": vector198,
   },
   v2: {
-    "start-receipts": vector203,
-    "vectors": vector204,
+    "start-receipts": vector199,
+    "vectors": vector200,
   },
 };
 
 export const snapshotV2Vectors: SnapshotV2Vectors = {
   valid: {
-    "book-lifecycle-idle": vector205,
-    "book-lifecycle-starting-no-commitment": vector206,
-    "book-lifecycle-starting-waiting": vector207,
-    "book-lifecycle-won": vector208,
-    "config-lifecycle-active": vector209,
-    "config-lifecycle-idle": vector210,
-    "config-lifecycle-starting-accepted": vector211,
-    "config-lifecycle-starting-no-commitment": vector212,
-    "config-lifecycle-starting-waiting": vector213,
-    "config-lifecycle-won": vector214,
-    "edge-largest-stake": vector215,
-    "edge-past-deadline-waiting": vector216,
-    "edge-receipt-at-zero": vector217,
-    "receipt-result-accepted": vector218,
-    "receipt-result-late": vector219,
-    "receipt-result-not-open": vector220,
-    "receipt-result-second-start": vector221,
-    "receipt-result-seed-mismatch": vector222,
+    "book-lifecycle-idle": vector201,
+    "book-lifecycle-starting-no-commitment": vector202,
+    "book-lifecycle-starting-waiting": vector203,
+    "book-lifecycle-won": vector204,
+    "config-lifecycle-active": vector205,
+    "config-lifecycle-idle": vector206,
+    "config-lifecycle-starting-accepted": vector207,
+    "config-lifecycle-starting-no-commitment": vector208,
+    "config-lifecycle-starting-waiting": vector209,
+    "config-lifecycle-won": vector210,
+    "edge-largest-stake": vector211,
+    "edge-past-deadline-waiting": vector212,
+    "edge-receipt-at-zero": vector213,
+    "receipt-result-accepted": vector214,
+    "receipt-result-late": vector215,
+    "receipt-result-not-open": vector216,
+    "receipt-result-second-start": vector217,
+    "receipt-result-seed-mismatch": vector218,
   },
   invalid: {
-    "allowlist-book-start": vector223,
-    "allowlist-chain-field": vector224,
-    "allowlist-create-round-auth": vector225,
-    "allowlist-fairness-proof-on-book": vector226,
-    "allowlist-start-receipt": vector227,
-    "commitment-without-signature": vector228,
-    "fairness-proof-while-waiting": vector229,
-    "opening-record-unknown-kind": vector230,
-    "proofs-without-start": vector231,
-    "receipt-result-six": vector232,
-    "receipt-result-zero": vector233,
-    "schema-v1-value": vector234,
-    "secret-while-starting": vector235,
-    "source-block": vector236,
-    "start-state-unknown": vector237,
-    "start-without-commitment": vector238,
+    "allowlist-book-start": vector219,
+    "allowlist-chain-field": vector220,
+    "allowlist-create-round-auth": vector221,
+    "allowlist-fairness-proof-on-book": vector222,
+    "allowlist-start-receipt": vector223,
+    "commitment-without-signature": vector224,
+    "fairness-proof-while-waiting": vector225,
+    "opening-record-unknown-kind": vector226,
+    "proofs-without-start": vector227,
+    "receipt-result-six": vector228,
+    "receipt-result-zero": vector229,
+    "schema-v1-value": vector230,
+    "secret-while-starting": vector231,
+    "source-block": vector232,
+    "start-state-unknown": vector233,
+    "start-without-commitment": vector234,
   },
 };
 
 export const roundCommitmentVectors: RoundCommitmentVectors = {
   v1: {
-    "vectors": vector239,
+    "vectors": vector235,
   },
 };
 

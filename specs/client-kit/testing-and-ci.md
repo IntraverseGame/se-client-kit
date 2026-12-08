@@ -131,19 +131,16 @@ measured that day (161873 and 52650 bytes), and raised by the human on
 measured that day (231808 and 73299 bytes). Raised from 280 KiB to 296 KiB on
 2026-12-02 by the TPO: the signed start's details rows, seed setting and failure
 strings (RFC-008); output only, the gzip limit did not move. PLAN decision 5
-raised both, temporarily, to 352 KiB and 107 KiB (360448 and 109568 bytes: the
-whole KiB with at least 1 KiB over the 358931 and 108021 bytes measured) with
-the player-seeded start (RFC-009, PR-2): the shell's seeded flow, the evidence
-store, the evidence link, and the texts of the new states land before the chain
-reader is removed, and PR-5 lowers them again:
+raised both, temporarily, to 358340 and 108050 bytes with the player-seeded
+start (RFC-009, PR-2); PR-5 lowered them with the chain reads gone, to 303104
+(296 KiB) and 92160 (90 KiB) over the measured 279622 and 88553 bytes:
 
-- wrapper output: 360448 bytes. Every file of `apps/wrapper/dist/`,
+- wrapper output: 303104 bytes. Every file of `apps/wrapper/dist/`,
   uncompressed: what the release artifact holds.
-- wrapper page, gzip: 109568 bytes. `index.html` and every `.js` and `.css`
-  file, each compressed on its own with gzip at zlib's default level and summed:
-  about what a player's browser downloads. Another Node's zlib can differ by a
-  few bytes; the measurement CI makes, with the pinned Node, is the one that
-  counts.
+- wrapper page, gzip: 92160 bytes. `index.html` and every `.js` and `.css` file,
+  each compressed on its own with gzip at zlib's default level and summed: about
+  what a player's browser downloads. Another Node's zlib can differ by a few
+  bytes; the measurement CI makes, with the pinned Node, is the one that counts.
 
 **The verify page's budget** (V-16, D-3 of [the verify page](../verify-page.md))
 is held apart from the Wrapper's: the files under `verify/` do not count in the
@@ -159,15 +156,15 @@ on 2026-12-02 with the signed start (RFC-008): the page embeds the vendored
 Snapshot schema, which gained the signed-start definitions, and the page's
 signed-start checks (V-24) are still to come. The gzip limit scales with the
 first raise, 60 KiB to 63 KiB, rounded to a whole KiB, and did not move with the
-second. PLAN decision 5 raised both, temporarily, to 228 KiB and 73 KiB (233472
-and 74752 bytes: the whole KiB with at least 1 KiB over the 232403 and 73340
-bytes measured) with the player-seeded start (RFC-009, PR-2): the page's checks
-12 to 20 land before the chain reader is removed, and PR-5 lowers them again.
-The budget is what keeps the page small enough to review and quick to load, so
-each raise is a decision recorded here and in `tools/size-budget.ts`:
+second. PLAN decision 5 raised both, temporarily, to the measured 232202 and
+73583 bytes with the player-seeded start (RFC-009, PR-2); PR-5 lowered them with
+the chain reader gone, to 225280 (220 KiB) and 70656 (69 KiB) over the measured
+220099 and 69118 bytes. The budget is what keeps the page small enough to review
+and quick to load, so each raise is a decision recorded here and in
+`tools/size-budget.ts`:
 
-- verify output: 233472 bytes. Every file under `verify/`, uncompressed.
-- verify page, gzip: 74752 bytes. `verify/index.html` and every `.js` and `.css`
+- verify output: 225280 bytes. Every file under `verify/`, uncompressed.
+- verify page, gzip: 70656 bytes. `verify/index.html` and every `.js` and `.css`
   file under `verify/`, each compressed on its own with gzip at zlib's default
   level and summed.
 
@@ -336,8 +333,7 @@ development-only, so it may import the test-only entry of `contracts`.
   (`/environment-config.json`, provisional like the Wrapper's own path): a valid
   `preview` document (`e2e/tests/harness/environment-config.ts`) whose
   `playApiBaseUrl` is the fake Play API's and whose other hosts are all under
-  `.test`, with two RPC endpoints of distinct providers so no degraded indicator
-  is shown. A catch-all route, registered first, refuses every other HTTP
+  `.test`. A catch-all route, registered first, refuses every other HTTP
   request, and a catch-all WebSocket route closes every WebSocket a page or
   frame opens (code 1008) before it connects; both are recorded, and a test that
   made either fails. The routes do not see a WebSocket opened by a dedicated
@@ -602,62 +598,49 @@ development-only, so it may import the test-only entry of `contracts`.
   read after it, it waits for that mark before it moves the clock again, or the
   transport's 15 s timeout could abort an answer still on its way; an answer
   that cannot be read is recorded with its path and error, and that wait fails
-  on it at once with the cause). The rows that need a round W-26 passes (T-10,
-  T-11, T-14, T-15's signed action and its resend of a move lost offline, T-16's
-  round errors, T-19) run on the vendored Coin Flip round, and T-12 on the
-  vendored Cash or Crash `[3,3,4]` rounds (`valid/cashorcrash-cash-out-*` for
-  the cash-out and `valid/cashorcrash-last-row-*` for the last surviving move,
-  each issued for the same action key, signer, domain, entropy source, entropy
-  chain id, and randomness block, which the harness checks when it loads), and
-  T-24 on the vendored book round of one session (`valid/book-lifecycle-*`:
-  `idle`, the start answered `starting` with no `proofs`, a read `starting`
-  bound, and a read `won`, or in a second run `lost`, and a start answered 401
-  `SESSION_REVOKED`; a book round carries no `CreateRoundAuth`, and the start's
-  `actionKey` is the same scripted key, its bet the idle Snapshot's default)
-  (`harness/round-play.ts`, `harness/round-vector.ts`): the seeded random source
-  gives the Wrapper's key draw the `signed-action/coinflip-cancel` vector's test
-  key, read from `contracts`' test-only entry at run time and never copied into
-  a file, so the round's vendored `CreateRoundAuth` is the session's; a round
-  configuration pins its signer, domain, and entropy source; fake RPC endpoints
-  answer the tip check (`harness/fake-rpc.ts`, which can fail it on purpose);
-  for a Solana source, the fake Solana RPC does the same
-  (`harness/fake-solana-rpc.ts`, T-42,
-  [RFC-007](../../rfcs/active/RFC-007-solana-entropy-in-the-browser.md) section
-  8): a route per configured endpoint answering `getGenesisHash`, `getSlot`,
-  `getBlock`, and `getBlocksWithLimit` from a scripted ledger that is one of the
-  vendored `entropy/v1/solana` reads (`harness/solana-ledger.ts`: it answers
-  only a request whose method and parameters are a recorded request's, so the
-  options the kit sends are checked), with the CORS headers and the preflight
-  answered, HTTP 200 for every JSON-RPC error, and the behaviors `agree`,
-  `other-cluster`, `error`, `lagging`, `skip` (a produced block moved one slot
-  on, so N is -32007), `gap` (moved two, its `parentSlot` not below N), and
-  `pruned` (-32001); a call it does not know is recorded as unexpected and fails
-  the test. Three configuration documents exist: the EVM one, a `solana`-only
-  one (the source `solana`, kind `solana`, cluster 101, a lag margin of 64
-  slots, two endpoints `s1` and `s2`), and one with an `evm` and a `solana`
-  source (`harness/environment-config.ts`). A Solana round is the vendored
-  `coinflip-won-solana` Snapshot's `createRoundAuth`, round id, and slot laid
-  over the Coin Flip round's `active` and `resolving` Snapshots
-  (`harness/solana-round.ts`, answered as `snapshot-document`): the signature is
-  the backend's, and the one value the harness holds is the round's `T_0`
-  (`readyHash`, `keccak256(abi.encode(created, seedHash))`, which the shell
-  recomputes: a wrong value fails W-26's check 5, so the round never reaches
-  `ready`); and the fake Play API checks the start's `actionKey` and the move's,
-  cash-out's, and cancel's bytes against the vectors (an answer's `expect`; the
-  cash-out's and the cancel's signatures byte for byte against their
-  `signed-action/` vectors), and can answer a code no vector holds
-  (`own-problem`), a `valid/` Snapshot at another `version` (`snapshot-version`,
-  for W-29's drop: only `version` is replaced, and the value is checked against
-  the vendored schema's `version`, an integer at or above its minimum, before
-  the answer is queued, so the body stays one the schema accepts; a `version`
-  definition with any keyword but `description`, `type`, and `minimum` allows no
-  override, fail closed), and, for W-28 only, an `invalid/` Snapshot. The
-  harness's own checks have their tests (`round-harness.spec.ts`). No row is
-  pending: `e2e/tests/pending.spec.ts` is where a row that cannot run yet is
-  declared with `test.fixme`, reported as skipped, never as passed, and it lists
-  none (T-42's last part, the Solana `signature/` vectors, is replayed by the
-  shell's unit tests, T-8, as every `signature/` vector is). Every spec file
-  runs in all three projects except the proofs of the blocks (above):
+  on it at once with the cause). The rows that need a round the shell lets play
+  (T-10, T-11, T-14, T-15's signed action and its resend of a move lost offline,
+  T-16's round errors) run on the player-seed rounds of the vendored
+  `round-commitment/v1` and `player-start/v2` vectors and the kernel's
+  `round-seed` file, laid over the vendored `snapshot-v2/valid/` documents, all
+  read at run time through `contracts`' test-only entry
+  (`harness/player-seed-round.ts`, `player-seed-source.ts`,
+  `player-seed-snapshot.ts`, `harness/round-play.ts`); T-12 plays a Cash or
+  Crash `[3,3,4]` steps game over the same round
+  (`harness/player-seed-steps.ts`), and T-24 a book round. The e2e suite cannot
+  sign or recover a signature: it may not import `signing` (the dependency
+  direction), Node has no Keccak-256 or secp256k1 signer without a new
+  dependency, and the vectors' secret keys live only in `signing`'s fixtures. So
+  the harness signs nothing: the engine's `RoundCommitment` and `StartReceipt`
+  are the vectors' (the runtime signer, the registry domains, the round, the
+  seed hash, the start deadline, and each start's digest), and the seeded random
+  source scripts the key draw (the vectors' public action key, read from
+  `contracts`' test-only entry at run time and never copied into a file) and
+  then the seed's `fresh` part, so the start the Wrapper signs is the vector's
+  `PlayerSeedStart` and the receipt the vector's. The fake Play API's engine
+  (`harness/player-seed-engine.ts`) answers `getSnapshot`, `rounds:start`, the
+  sessionless `rounds/{roundId}/start`, and `rounds:continue` with computed
+  answers: the bet gets the vendored, signed commitment; the one start (checked
+  against the vector's digest, `fresh`, and typed text; the signature is not
+  recovered) gets the receipt of the scripted result, and a resend the same one;
+  a config round is then `starting` and `active` a version later, a book round
+  `won` at once, and a late or mismatching receipt leaves it `canceled`; scripts
+  lose a bet's or a start's answer, set the receipt's result, tamper the
+  commitment, or give a wrong reveal. These rows prove the flow, the order of
+  the checks, one start per round, and what the tab keeps (W-85); they do
+  **not** prove the signature's recovery (`signing` replays the vectors and the
+  shell's unit tests verify its own signature), and the fake gives a receipt
+  only for the vector's exact start, where the backend gives every stored start
+  one. The fake Play API can also answer a code no vector holds (`own-problem`),
+  a `valid/` Snapshot at another `version` (`snapshot-version`, for W-29's drop:
+  only `version` is replaced, and the value is checked against the vendored
+  schema's `version`, an integer at or above its minimum, before the answer is
+  queued, so the body stays one the schema accepts; a `version` definition with
+  any keyword but `description`, `type`, and `minimum` allows no override, fail
+  closed), and, for W-28 only, an `invalid/` Snapshot. The harness's own checks
+  have their tests (the `fake-play-*.spec.ts` files). A row that cannot run yet
+  is a `test.fixme`, reported as skipped and never as passed; none is. Every
+  spec file runs in all three projects except the proofs of the blocks (above):
   `hermetic-workers.spec.ts` in Chromium only, and `hermetic-proxy.spec.ts` and
   `hermetic-webrtc.spec.ts` in Firefox and WebKit only, each skipped elsewhere
   with its reason. One browser behavior is pinned per project, since the Wrapper
@@ -702,82 +685,22 @@ development-only, so it may import the test-only entry of `contracts`.
   and `lost` with a tampered copy per check 5 to 8 (`verify-book-rounds.ts`,
   #156), and two rounds the backend recorded (`recorded-rounds/`, a `won` and a
   `lost` one, so checks 5 and 7 recompute and match, each with a tampered copy);
-  the host's rewrite of `/verify/rounds/*` to the bundle's `verify/index.html`;
-  and the round tests' fake RPC endpoints for check 6. Its own tests are
-  `fake-verify-api.spec.ts` and `fake-verify-book-rounds.spec.ts`; VT-5 is
-  `verify-page.spec.ts`, `verify-page-recorded.spec.ts`, and
-  `verify-page-book.spec.ts`, which run against the bundle's page and fail, with
-  a message, if the bundle lacks it (they never skip). The catch-all route still
-  refuses and records any other request (VT-8's last clause). The remaining
-  rows: VT-6 (`verify-link.spec.ts`: the Wrapper's verify link after a win opens
-  the page in a new page, which reaches V-6, and after T-24's book round, V-8's
-  book reason), VT-7 (`verify-page-accessibility.spec.ts`,
-  `verify-page-keyboard.spec.ts`: axe on every state, keyboard, focus, live
-  regions, 200 % zoom), and VT-8 (`verify-page-policy.spec.ts`: the page served
-  with the built `headers.json` `/verify/*` policy, its placeholder filled as
-  the deploy side does, via the `verifyPolicy` option of `verify-page.ts`: no
-  `securitypolicyviolation`, the policy enforced, `integrity` on every script
-  and stylesheet and enforced by the browser, no request outside the configured
-  origins).
-- **The signed start** (RFC-008, T-61 and VT-21;
-  `harness/signed-start-round.ts`, `harness/signed-start-play.ts`,
-  `harness/fake-play-start.ts`, `harness/fake-play-start-checks.ts`,
-  `harness/verify-signed-start-rounds.ts`) runs on the round of the vendored
-  `player-start/v1` vectors, read at run time: its `StartIssued` and
-  `StartReceived` (the runtime signer and the draw registry domain the
-  configuration pins), its session (`redeemAs`), its stake as the bet in its
-  currency (`USD`, a cost of 1), its cluster (mainnet-beta, the `solana`-only
-  document's), and its fallback slot, laid over the vendored book Snapshots. The
-  e2e suite cannot sign or recover a signature: it may not import `signing` (the
-  dependency direction), Node has no Keccak-256, and the vectors' secret keys
-  live only in `signing`'s fixtures (decided for this slice, 2026-12-02: no rule
-  change and no new dependency). So the browser rows prove the flow, the start's
-  ten `PlayerStart` fields byte for byte, the seed binding, the slot read and
-  its fallback, the receipt and failure paths, one start per round, and the
-  verify page's check 11. They do **not** prove: the signature's recovery (the
-  session's key is the round harness's scripted one; `signing` replays the
-  vectors and the shell's unit tests verify its own signature), so the fake
-  never answers `BAD_SIGNATURE` on its own (only on a test's `refuseNext`, where
-  a recovery failure would sit); a valid receipt for a start the kit sampled
-  (`slotSource` 1: "not received" is asserted); and a receipt for every stored
-  start: the backend gives each one a receipt (`SECOND_START`, the refusals
-  after a void), the fake only the vector's exact start. The fake Play API
-  answers the round through an engine of computed answers (an answer kind
-  `computed`, worked out from the request's body and checked as a queued answer
-  is, and `problem-document`, a `PlayProblem` the harness wrote with a listed
-  status), following the backend's published `submit-start.md` and
-  `player-start.md`: `rounds:start` answers `starting` with `start`; a
-  `rounds:submitStart` body off its wire form (`0x` hex for the `bytes32`
-  fields, a decimal `stake` and `slot`, `slotSource` 1 or 2, a 65-byte
-  signature) is answered 400 `INVALID_ARGUMENT` before the engine, as the BFF
-  does, and the round waits; the first well-formed start is checked in the
-  engine's table order and refused `SIGNED_START_FAILED` (422, the detail its
-  code: `WRONG_ROUND` for another round id, round, session, or currency,
-  `WRONG_SECRET_HASH`, `WRONG_CLUSTER`, `WRONG_BLOCKHASH`, `STAKE_MISMATCH`),
-  which voids the round (read idle at `version` 8); an accepted start binds the
-  draw by `kernel/public/v1/book-seed`'s formula (the harness's own SHA-256) and
-  answers the round `won`, with `startReceipt` only for the vector's exact
-  start, and `failAcceptedAnswer` loses that answer (a failed connection, or a
-  retryable 503 `UNAVAILABLE`), the start still accepted, so the shell's resend
-  meets the idempotent path; in any state the identical bytes answer the round
-  as it stands (its Snapshot or the void's problem) and a different start is
-  `SECOND_START`, which changes nothing. The engine keeps each distinct start
-  (`starts`). The fake Solana RPC gives the finalized head a block (`headBlock`,
-  base58 on the wire) with the behaviors `other-hash` and `ahead` (six slots on,
-  past the shell's five-slot freshness) besides the existing ones (`skip` and
-  `gap` answer -32007 for the head, `pruned` -32001, `error` -32000); by default
-  both endpoints answer -32000, so the start signs the vector's fallback slot.
-  The seeded random source may script the draw after the key's (`next`, the
-  round harness's `nextDraw` option): the client seed, the next 32-byte draw
-  after the action key's, which is public and so not one of the scan's secrets.
-  The ended Snapshot's `randomnessProof.source` and `blockNumber` stay the book
-  vector's (the vendored slot, 2^63 + 1, has no exact JSON integer), and on the
-  verify page that slot is beyond the chain read, so VT-21's checks 6 and 7 are
-  not verified and its verdict is "could not be verified against the chain". The
-  run found that the voided round reads idle after a `SIGNED_START_FAILED`, so
-  W-81's refusal line shows in the start's failure alert (decided by the TPO,
-  2026-12-02), and the refused case asserts it there.
-  <!-- TODO(RFC-008, human): a fake engine that signs fresh StartIssued and StartReceived statements and recovers the PlayerStart needs a decision: let e2e import `signing` (the `e2e/**` lint rule and packages.md), or add a Keccak and secp256k1 development dependency. -->
+  the host's rewrite of `/verify/rounds/*` to the bundle's `verify/index.html`.
+  Its own tests are `fake-verify-api.spec.ts` and
+  `fake-verify-book-rounds.spec.ts`; VT-5 is `verify-page.spec.ts`,
+  `verify-page-recorded.spec.ts`, and `verify-page-book.spec.ts`, which run
+  against the bundle's page and fail, with a message, if the bundle lacks it
+  (they never skip). The catch-all route still refuses and records any other
+  request (VT-8's last clause). The remaining rows: VT-6 (`verify-link.spec.ts`:
+  the Wrapper's verify link after a win opens the page in a new page, which
+  reaches V-6, and after T-24's book round, V-8's book reason), VT-7
+  (`verify-page-accessibility.spec.ts`, `verify-page-keyboard.spec.ts`: axe on
+  every state, keyboard, focus, live regions, 200 % zoom), and VT-8
+  (`verify-page-policy.spec.ts`: the page served with the built `headers.json`
+  `/verify/*` policy, its placeholder filled as the deploy side does, via the
+  `verifyPolicy` option of `verify-page.ts`: no `securitypolicyviolation`, the
+  policy enforced, `integrity` on every script and stylesheet and enforced by
+  the browser, no request outside the configured origins).
 - **Locally**, `pnpm exec playwright install chromium` (in `e2e/`) installs the
   browser once; `pnpm test:e2e` runs the `chromium` project unless
   `SE_E2E_PROJECT` names another (`firefox`, `webkit`, after installing that
@@ -873,8 +796,9 @@ backend repository.
   `https:` game origin both games run at, different from the preview origin; the
   suite serves the reference game's build at it by a route.
   `SE_E2E_PREVIEW_ALLOWED_ORIGINS` (optional): comma-separated origins the
-  browser may reach besides the preview origin, such as the chain RPC endpoints.
-  There is no variable for a launch code, a token, a key, or a funding endpoint.
+  browser may reach besides the preview origin, such as the verifier's record
+  endpoint. There is no variable for a launch code, a token, a key, or a funding
+  endpoint.
 - **The launch hook.** Called once per session a test opens, as
   `<command> <game id>` with `coin-flip` or `cash-or-crash` (the kit's own
   labels for the backend to map), without a shell, with standard input closed
@@ -894,28 +818,27 @@ backend repository.
   fixtures only: a request (or WebSocket) to an origin on the allow-list (the
   preview origin and the listed ones, exact match, no pattern) continues to the
   network and any other is aborted and recorded **as an origin only**, never a
-  URL, because the path or query of an RPC URL can hold a provider key. The
-  shared game origin is not on the list: a route fulfils it from
-  `apps/reference-game/dist`. The browser-level block stays: Chromium's
-  `--host-resolver-rules` is `MAP * ~NOTFOUND` plus an `EXCLUDE` per host of the
-  allow-list. Chromium applies the rules to an IP literal too, so a literal is
-  excluded as well, an IPv6 one without its brackets. The fake projects' flags
-  are constants and are not computed from any variable. A request the test makes
-  itself (the verify API read, the environment document) is checked on the same
-  list and refused before it is sent, naming the origin only, and follows no
-  redirect, since only its first URL is checked.
+  URL, because the path or query of a URL can hold a key. The shared game origin
+  is not on the list: a route fulfils it from `apps/reference-game/dist`. The
+  browser-level block stays: Chromium's `--host-resolver-rules` is
+  `MAP * ~NOTFOUND` plus an `EXCLUDE` per host of the allow-list. Chromium
+  applies the rules to an IP literal too, so a literal is excluded as well, an
+  IPv6 one without its brackets. The fake projects' flags are constants and are
+  not computed from any variable. A request the test makes itself (the verify
+  API read, the environment document) is checked on the same list and refused
+  before it is sent, naming the origin only, and follows no redirect, since only
+  its first URL is checked.
 - **The environment document check** (global setup, and again in each test's
   fixture): the document is fetched as the Wrapper fetches it (no credentials,
   no cache, no redirect, 15 s). `environment` other than `preview` stops the
   run; `playApiBaseUrl` and `verifyApiBaseUrl` are read from the document, never
   derived from the preview origin; every origin the browser would reach (the two
-  API bases, each RPC endpoint) must be on the allow-list, and `gameOrigins`
-  must list the shared game origin; a failure names the check or the origin
-  only. The Wrapper's own rules (W-26a, W-26b, the `preview` boot rule) are not
-  relaxed. A best-effort comparison of the served page's hashed asset names with
-  `apps/wrapper/dist` is reported on a mismatch and never fails the run; the
-  primary check is that the runner hands the stack and this project the same
-  pin.
+  API bases) must be on the allow-list, and `gameOrigins` must list the shared
+  game origin; a failure names the check or the origin only. The Wrapper's own
+  rules (the `preview` boot rule) are not relaxed. A best-effort comparison of
+  the served page's hashed asset names with `apps/wrapper/dist` is reported on a
+  mismatch and never fails the run; the primary check is that the runner hands
+  the stack and this project the same pin.
 - **The rows in preview mode** assert properties the contracts promise, read
   from the Snapshots the browser received (in memory, never logged), not vector
   bytes. T-10 and T-11 play Coin Flip rounds until a win (T-10) or a loss (T-11)
@@ -1002,26 +925,25 @@ backend repository.
   started with these four alone, and the job has not run. A name is added only
   when a runner needs one (the runbook's Troubleshooting).
 
-## Amended 2026-12-08: the player-seed rule set's tests (RFC-009, ADR-015)
+## The player-seed rule set's tests (RFC-009, ADR-015)
 
-- **The fake Play API** answers the new rule set from the vendored version 2
+- **The fake Play API** answers the rule set from the vendored version 2
   vectors: the harness cannot sign for the engine, so a round's commitment,
-  receipt, and reveal are the vectors' (T-67, T-68). The `block` specs keep
-  running.
-- **The storage scans are rewritten, never weakened** (T-13, T-56, T-64): they
-  allow W-85's named evidence keys in `sessionStorage` and still fail on any
-  other key, any other storage, and a launch code, play token, or action key in
-  any key, value, console message, or request. `t56-earlier-round.spec.ts`
-  asserts the evidence exception instead of "no storage".
-  `tools/shared-origin.ts` keeps forbidding storage on the verify page (V-36).
+  receipt, and reveal are the vectors' (T-67, T-68).
+- **The storage scans allow exactly W-85's named evidence keys** in
+  `sessionStorage` and still fail on any other key, any other storage, and a
+  launch code, play token, or action key in any key, value, console message, or
+  request (T-13, T-56, T-64). `t56-earlier-round.spec.ts` asserts the evidence
+  exception instead of "no storage". `tools/shared-origin.ts` keeps forbidding
+  storage on the verify page (V-36).
 - **The size budgets** (the Wrapper's and the verify page's) are measured after
-  the change and any rise recorded in `tools/size-budget.ts` and here together,
-  by the measured amount.
-- **New specs** (T-67 to T-69, VT-25): a config round and a book round under the
-  new rules, a bet with no answer, a start resent after a dropped answer, a late
+  a change and any rise recorded in `tools/size-budget.ts` and here together, by
+  the measured amount.
+- **The specs of the rule set** (T-67 to T-69, VT-25): a config round and a book
+  round, a bet with no answer, a start resent after a dropped answer, a late
   refusal, a bad commitment, a wrong reveal, a reload mid-round, the session
   ended with an unfinished book start, a new launch in the same tab, a full
-  store, `refuseOldRuleStarts` on and off, and the verify page with and without
-  evidence, with a missing record and a differing record.
+  store, and the verify page with and without evidence, with a missing record
+  and a differing record.
 - Any change to the sync, generate, size-budget, or config-parity tools runs
   `pnpm test:tools`.

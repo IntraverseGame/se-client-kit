@@ -42,11 +42,6 @@ export const MESSAGES = {
   "mismatch.text":
     "At least one check failed, so no result of this round is established. The failed checks are:",
 
-  "chainUnverified.heading":
-    "This round could not be verified against the chain",
-  "chainUnverified.text":
-    "The entropy chain could not be read well enough to check block N, so no result of this round is established.",
-
   "notEnded.heading": "This round has not ended yet",
   "notEnded.text":
     "The checks below are what could be checked so far. The rest waits for the round's end.",
@@ -119,10 +114,13 @@ export const MESSAGES = {
   "checks.absent": "absent",
   "check.matches": "matches",
   "check.mismatch": "does not match",
-  "check.unverified": "could not be verified",
   "check.notChecked": "not checked",
   "check.notApplicable": "does not apply",
-  "check.degraded": "Chain check not independent (development).",
+  "block.none":
+    "The round carries no block value, so this page cannot recompute its seed.",
+  "block.stored":
+    "This page did not check this block value against the chain. It uses the value stored with the round, which was read from the chain when the round started. Look the block up in a public explorer to compare it.",
+  "block.explorer": "Look up this block in a public explorer",
   "check.earlierSigned":
     "Signed under an earlier registry and signer, which this page's configuration lists.",
   "check.earlierChecked":
@@ -247,9 +245,7 @@ export const MESSAGES = {
   "start.onchain": "The on-chain draw record is pending: it is not read yet.",
   "start.noDomain":
     "This page's configuration pins no draw registry domain, so the signature cannot be checked.",
-  "start.skipped": "The signed slot was skipped: it has no block to sign.",
   "start.fallback": "the engine's fallback slot",
-  "start.pinned": "this page's pinned value",
 
   "notChecked.heading": "Not checked by this page",
   "notChecked.text":
@@ -287,7 +283,6 @@ export const MESSAGES = {
 
   "icon.matches": "Matches",
   "icon.mismatch": "Does not match",
-  "icon.unverified": "Could not be verified",
   "icon.notChecked": "Not checked",
   "icon.error": "Error",
   "icon.info": "Information",

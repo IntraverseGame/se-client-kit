@@ -11,15 +11,10 @@
 
 import type { Frame } from "@playwright/test";
 
-import { roundEnvironmentConfig } from "./harness/environment-config.ts";
 import { embedWrapper, serveListing } from "./harness/operator-page.ts";
-import {
-  advanceUntil,
-  expect,
-  scriptRound,
-  test,
-} from "./harness/round-play.ts";
-import { pickCheck, ROUND_PINS } from "./harness/round-vector.ts";
+import { expect, seededConfig, test } from "./harness/player-seed-play.ts";
+import { checkMove } from "./harness/player-seed-ui.ts";
+import { advanceUntil } from "./harness/round-play.ts";
 import { TEXT, WRAPPER_PAGE } from "./harness/wrapper-page.ts";
 
 /**
@@ -46,12 +41,11 @@ test("the status slot takes its tab stop while it overflows, and the bar's heigh
   page,
   fakePlayApi,
   playApiBaseUrl,
+  engine,
+  round,
 }) => {
-  await serveListing(
-    context,
-    roundEnvironmentConfig(playApiBaseUrl, ROUND_PINS),
-  );
-  scriptRound(fakePlayApi);
+  await serveListing(context, seededConfig(playApiBaseUrl, round));
+  engine.loseTheRound();
   const frame = await embedWrapper(page, fakePlayApi.launchUrl(WRAPPER_PAGE), {
     box: { width: 320, height: 900 },
   });
@@ -59,11 +53,7 @@ test("the status slot takes its tab stop while it overflows, and the bar's heigh
   await frame.getByRole("button", { name: TEXT.placeBet }).click();
   const game = frame.locator("iframe:not([inert])");
   await advanceUntil(page, () => game.isVisible());
-  fakePlayApi.answer("continueRound", {
-    kind: "snapshot",
-    vector: "coinflip-lost",
-    expect: pickCheck,
-  });
+  checkMove(fakePlayApi, engine, round);
   await frame
     .frameLocator("iframe")
     .getByRole("button", { name: "Tails" })

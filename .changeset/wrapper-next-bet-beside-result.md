@@ -2,7 +2,7 @@
 "@intraverse/se-client-wrapper": patch
 ---
 
-A round that ended (`won`, `lost`, `canceled`, or the shell's cancel `ended`)
+A round that ended (`won`, `lost`, or `canceled`)
 now shows its result with the next bet beside it: the bet selector and the
 start button, drawn from that Snapshot's own `bet`. The separate "New round"
 control is gone. The Play API's Snapshot read keeps answering the ended round

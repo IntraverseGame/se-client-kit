@@ -1,69 +1,34 @@
 // The typedData the shell sends is the canonical encoding, byte for byte: a
-// move, a cash-out, and a cancel built by the shell (through the round flow,
-// or its request builder) carry exactly the vendored `typed-data/` vectors'
-// base64. The Coin Flip pick and cancel are tied to the vendored round
-// `valid/coinflip-active-ready-hash` (`previous` is its `readyHash`); the
+// move and a cash-out built by the shell carry exactly the vendored
+// `typed-data/` vectors' base64. The Coin Flip pick is tied to the vendored
+// round `valid/coinflip-active-ready-hash` (`previous` is its `readyHash`); the
 // multi-path pick and the cash-out to the worked round of `signing.json`
-// (`previous` is its T_2 and T_3). The cancel's signature is replayed against
-// the independent signer's vector in cancel-vector.test.ts.
+// (`previous` is its T_2 and T_3).
 
 import { describe, expect, it } from "vitest";
 
-import { coinFlip } from "./fixtures/coin-flip.ts";
-import { createFakePlay, ok } from "./fixtures/fake-play.ts";
-import { TIP_FAILED, TIP_PASSED } from "./fixtures/flow-stand-ins.ts";
-import { vendoredRound } from "./fixtures/round-auth.ts";
+import { createFakePlay } from "./fixtures/fake-play.ts";
 import { openTestSession, openWorkedRound } from "./fixtures/session.ts";
+import { vectorRound } from "./fixtures/vector-round.ts";
 import { ROUND_ID, snapshot, typedDataVector } from "./fixtures/vectors.ts";
 import { cashOut, playMoves, requestOf } from "./fixtures/worked-round.ts";
-import { createRoundDelivery } from "./round-delivery.ts";
+import { createRoundDelivery, type RoundDelivery } from "./round-delivery.ts";
 import { legalMove } from "./round-legality.ts";
-
-type Body = Readonly<Record<string, unknown>>;
+import type { RoundSigner } from "./round-signer.ts";
 
 const AUTHORIZATION = (): string => "Bearer placeholder";
-
-/** The hex of a base64 text, to compare with a vector's `hex`. */
-const hexOf = (base64: string): string =>
-  `0x${Buffer.from(base64, "base64").toString("hex")}`;
-
-describe("through the round flow, with the production encoder", () => {
-  it("the first Coin Flip move carries the coinflip-pick vector", async () => {
-    const { flow, play } = await coinFlip(TIP_PASSED);
-    await flow.observe(vendoredRound());
-    expect(flow.verdict().state).toBe("ready");
-    play.answer("continueRound", ok(vendoredRound()));
-    expect(await flow.pick({ step: 0, option: 1 })).toEqual({ accepted: true });
-    const body = play.sent("continueRound")[0]?.body as Body;
-    const vector = typedDataVector("coinflip-pick");
-    expect(body["typedData"]).toBe(vector.base64);
-    expect(hexOf(vector.base64)).toBe(vector.hex);
-  });
-
-  it("the required Coin Flip cancel carries the coinflip-cancel vector", async () => {
-    const { flow, play } = await coinFlip(TIP_FAILED);
-    play.answer("cancelRound", ok(vendoredRound()));
-    await flow.observe(vendoredRound());
-    // Answered `active`: the cancel did not take (W-25).
-    expect(flow.cancel()).toBe("not-taken");
-    const body = play.sent("cancelRound")[0]?.body as Body;
-    expect(body["typedData"]).toBe(typedDataVector("coinflip-cancel").base64);
-  });
-});
 
 /** The request of a legal move, or a thrown error. */
 const moveRequest = (
   ...args: Parameters<typeof legalMove>
-): Parameters<ReturnType<typeof createRoundDelivery>["sign"]>[1] => {
+): Parameters<RoundDelivery["sign"]>[1] => {
   const legality = legalMove(...args);
   if (!legality.legal) throw new TypeError("fixture: the move is not legal");
   return legality.request;
 };
 
 /** The request builder over the worked round's transcript state. */
-const builder = (
-  round: ReturnType<typeof openWorkedRound>,
-): ReturnType<typeof createRoundDelivery> =>
+const builder = (round: RoundSigner): RoundDelivery =>
   createRoundDelivery(
     { transport: createFakePlay().transport, authorization: AUTHORIZATION },
     {
@@ -72,6 +37,19 @@ const builder = (
       signer: () => round,
     },
   );
+
+describe("through the request builder, on the vendored Coin Flip round", () => {
+  it("the first Coin Flip move carries the coinflip-pick vector", async () => {
+    const round = await vectorRound("coinflip-active-ready-hash");
+    const sent = round.pick({ step: 0, option: 1 });
+    const vector = typedDataVector("coinflip-pick");
+    expect(sent.body["typedData"]).toBe(vector.base64);
+    expect(sent.action.message.previous).toBe(round.readyHash);
+    expect(`0x${Buffer.from(vector.base64, "base64").toString("hex")}`).toBe(
+      vector.hex,
+    );
+  });
+});
 
 describe("through the request builder, on the worked round", () => {
   it("the third move (path [0, 1, 2]) carries the pick-multi-path vector", async () => {

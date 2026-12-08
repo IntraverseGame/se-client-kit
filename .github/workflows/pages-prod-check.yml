@@ -16,10 +16,10 @@ name: Pages production check
 #     shell build, validation, and encryption steps, word for word, so the two sites'
 #     configuration documents (and, with `PAGES_SIGNER_ORIGIN`, the signing
 #     page's, checked by the page's own validator) are built from that
-#     environment's nine secrets (the last two optional), and encrypted with
-#     its `PAGES_CONFIG_KEY`, a tenth, in production mode
+#     environment's seven secrets (the last two optional), and encrypted with
+#     its `PAGES_CONFIG_KEY`, an eighth, in production mode
 #     (`pages-config-cli.ts --production`: `environment` must be `production`,
-#     so W-26a's quorum rule applies, and every origin must be one the deploy's
+#     and every origin must be one the deploy's
 #     headers step accepts); then the Wrapper's build, for its `headers.json`,
 #     and the deploy's own headers step on the two sites (three with the signing
 #     page's), which refuses what the deploy would, among them a `_headers` line
@@ -85,15 +85,11 @@ jobs:
           PAGES_WRAPPER_ORIGIN: ${{ secrets.PAGES_WRAPPER_ORIGIN }}
           PAGES_VERIFIER_ORIGIN: ${{ secrets.PAGES_VERIFIER_ORIGIN }}
           PAGES_CHAIN_PINS: ${{ secrets.PAGES_CHAIN_PINS }}
-          PAGES_RPC_ENDPOINTS: ${{ secrets.PAGES_RPC_ENDPOINTS }}
-          PAGES_RPC_ORIGINS: ${{ secrets.PAGES_RPC_ORIGINS }}
           PAGES_GAME_ORIGINS: ${{ secrets.PAGES_GAME_ORIGINS }}
           PAGES_OPERATOR_ORIGINS: ${{ secrets.PAGES_OPERATOR_ORIGINS }}
           PAGES_SIGNER_ORIGIN: ${{ secrets.PAGES_SIGNER_ORIGIN }}
           PAGES_ACCEPT_PENDING_NOTICES:
             ${{ secrets.PAGES_ACCEPT_PENDING_NOTICES }}
-          PAGES_REFUSE_OLD_RULE_STARTS:
-            ${{ secrets.PAGES_REFUSE_OLD_RULE_STARTS }}
           PAGES_CONFIG_KEY: ${{ secrets.PAGES_CONFIG_KEY }}
         shell: bash
         run: |
@@ -217,13 +213,9 @@ jobs:
               printf "%s" "$entries" | LC_ALL=C sort -u | paste -s -d ' ' -
             fi
           }
-          # The origin of each endpoint URL: its scheme and authority.
-          rpc_origins="$(jq --raw-output '
-            [.rpcEndpoints[][].url | capture("^(?<o>[a-z]+://[^/?#]+)").o]
-            | join(" ")' "$config")"
-          # The verifier's site also connects to the contract record's endpoint
-          # (V-40, `recordEndpoint`), a field of its document only; absent, the
-          # verifier's list is the RPC origins alone.
+          # The verifier's site connects to the contract record's endpoint
+          # (V-40, `recordEndpoint`), a field of its document only, by its
+          # origin: its scheme and authority; absent, the list is empty.
           record_origin=""
           if [ -f "$SITES/verifier/environment-config.json" ]; then
             record_origin="$(jq --raw-output '
@@ -232,10 +224,9 @@ jobs:
           fi
           game_origins="$(jq --raw-output '.gameOrigins | join(" ")' "$config")"
           operator_origins="$(jq --raw-output '.operatorOrigins | join(" ")' "$config")"
-          # An empty `connect-src` list leaves `'self'` alone; an empty frame or
-          # ancestor list is `'none'`.
-          connect="$(source_list rpcEndpoints "$rpc_origins" "")"
-          verify_connect="$(source_list "rpcEndpoints and recordEndpoint" "$rpc_origins $record_origin" "")"
+          # An empty verifier `connect-src` list leaves `'self'` alone; an empty
+          # frame or ancestor list is `'none'`.
+          verify_connect="$(source_list recordEndpoint "$record_origin" "")"
           game="$(source_list gameOrigins "$game_origins" "'none'")"
           ancestors="$(source_list operatorOrigins "$operator_origins" "'none'")"
           # The Wrapper's origin, for the game's `frame-ancestors`: the origin
@@ -248,6 +239,9 @@ jobs:
             echo "::error::The Wrapper's configuration document has no Wrapper origin."
             exit 1
           fi
+          # The Wrapper's `connect-src` is `'self'` and the Play origin, which is
+          # the Wrapper's own.
+          connect="$wrapper_origin"
           # The game's ancestors: the Wrapper and, since `frame-ancestors`
           # checks every ancestor (operator, Wrapper, game), the operator
           # origins; the Wrapper alone when there are none (never `'none'`

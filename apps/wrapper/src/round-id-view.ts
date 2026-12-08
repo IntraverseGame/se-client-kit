@@ -1,7 +1,7 @@
 // The round id with its copy control and the verify link (W-39): in the round
 // receipt's popover once a round has ended (W-40; decided by the human,
 // 2026-11-13), and in the round line of a state on the cover that gives them
-// (out of sync, a cancel left to check later).
+// (out of sync, a failed check).
 
 import {
   button,

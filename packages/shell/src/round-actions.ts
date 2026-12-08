@@ -1,10 +1,11 @@
-// The round's player actions: a pick (W-23), a cash-out (W-24), and the W-16
-// resend. Each is refused, with nothing signed, unless the round's verdict is
-// `ready`, its transcript state takes new signatures, the page holds the
-// signer lock, nothing is in flight or pending, and the request is legal in
-// the shell's own latest validated Snapshot (round-legality.ts). A step is
-// signed at most once. `accepted` means signed and sent at least once; the
-// Snapshot decides what happened.
+// The round's player actions: a pick (W-23) and a cash-out (W-24). Each is
+// refused, with nothing signed, unless the round is ready, its transcript state
+// takes new signatures, the page holds the signer lock, nothing is in flight or
+// pending, and the request is legal in the shell's own latest validated
+// Snapshot (round-legality.ts). A step is signed at most once. `accepted` means
+// signed and sent at least once; the Snapshot decides what happened.
+
+import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
 import type { PickOutcome, PickUseCase } from "./controller-bridge.ts";
 import type { RejectReason } from "./controller-protocol.ts";
@@ -17,8 +18,6 @@ import {
   legalMove,
 } from "./round-legality.ts";
 import type { RoundSigner } from "./round-signer.ts";
-import type { RoundTracking } from "./round-tracking.ts";
-import type { AnySnapshot } from "./session-snapshot.ts";
 import type { SigningSession } from "./signing-session.ts";
 
 export type RoundActions = {
@@ -29,14 +28,6 @@ export type RoundActions = {
    * nothing signed or sent. The UI offers the cash-out control only then.
    */
   readonly cashOutOffered: () => boolean;
-  /**
-   * Sends the pending move or cash-out again with the same bytes and key, its
-   * one W-16 resend. `not_active` when nothing may be resent: no pending move
-   * or cash-out, a cancel (sent again only after a Snapshot read, W-25), a
-   * round held after W-19, or an action that had its resend already (the flow's
-   * own after a lost send included): never a third send.
-   */
-  readonly resend: () => Promise<PickOutcome>;
 };
 
 const ACCEPTED: PickOutcome = Object.freeze({ accepted: true });
@@ -52,15 +43,18 @@ const reasonOf = (error: unknown): RejectReason => {
   return error.code === "equivocation" ? "not_legal" : "not_active";
 };
 
-/** What the actions read of the round's tracking: its signer, verdict, Snapshot. */
-export type ActionsTracking = Pick<RoundTracking, "signer" | "verdict"> & {
-  readonly latest: () => AnySnapshot;
+/** What the actions read of the round: its signer, readiness, and Snapshot. */
+export type ActionsTracking = {
+  readonly signer: () => RoundSigner | undefined;
+  /** Whether the round is ready to sign: its commitment checked, started. */
+  readonly ready: () => boolean;
+  readonly latest: () => ValidSnapshotV2;
 };
 
 export const createRoundActions = (
   session: SigningSession,
   tracking: ActionsTracking,
-  delivery: RoundDelivery<AnySnapshot>,
+  delivery: RoundDelivery,
 ): RoundActions => {
   // The steps the shell has signed a move for, by position: never twice, even
   // when an older Snapshot shows one again.
@@ -73,7 +67,7 @@ export const createRoundActions = (
     const phase = signer?.phase();
     if (
       signer === undefined ||
-      tracking.verdict().state !== "ready" ||
+      !tracking.ready() ||
       session.state() !== "signing" ||
       (phase !== "open" && phase !== "adopted")
     ) {
@@ -130,19 +124,5 @@ export const createRoundActions = (
     );
   };
 
-  const resend = async (): Promise<PickOutcome> => {
-    if (delivery.busy()) return rejected("busy");
-    const action = tracking.signer()?.resendable();
-    const sent = delivery.lastSent();
-    if (
-      action === undefined ||
-      sent?.action !== action ||
-      !(await delivery.resendOnce(sent))
-    ) {
-      return rejected("not_active");
-    }
-    return ACCEPTED;
-  };
-
-  return Object.freeze({ pick, cashOut, cashOutOffered, resend });
+  return Object.freeze({ pick, cashOut, cashOutOffered });
 };

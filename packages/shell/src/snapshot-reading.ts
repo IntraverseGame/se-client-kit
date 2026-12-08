@@ -1,3 +1,5 @@
+import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
+
 // What a validated Snapshot says about the action the shell has signed and not
 // seen applied (W-18, W-19). PROVISIONAL: the backend's signed-action
 // specification, which would tie a sequence to the Snapshot's progress, is not
@@ -8,8 +10,8 @@
 // - `step` counts the moves applied (the schema: "progress through the round:
 //   0 .. steps.length"), and the moves are a round's first signed messages, so
 //   the move at sequence `s` is applied exactly when `step` is `s`;
-// - a cash-out or a cancel is never seen applied in a round that is still
-//   open; it ends the round, so a terminal status closes it;
+// - a cash-out is never seen applied in a round that is still open; it ends
+//   the round, so a terminal status closes it;
 // - a terminal Snapshot's `step` still counts the moves applied (the vendored
 //   `won` and `lost` vectors count the final move), so a pending move at
 //   sequence `step` was applied before the round closed;
@@ -19,10 +21,8 @@
 // - `step` above what the shell signed means an action it did not sign was
 //   applied: the shell cannot know `T` then, and stops (out of sync).
 
-import type { AnySnapshot } from "./session-snapshot.ts";
-
 /** What the shell signed for a round and has not seen applied. */
-export type PendingKind = "action" | "cash-out" | "cancel";
+export type PendingKind = "action" | "cash-out";
 
 /** What the shell knows of its round when it reads a Snapshot. */
 export type RoundPosition = {
@@ -63,8 +63,7 @@ export type RoundEnd = {
  * place the kit decides it from a Snapshot, read by the shell's transcript
  * state and by the Wrapper's polling (W-35) and rendering (W-39, W-40). The
  * status alone decides: `canceled` is final, with or without a `closeReason`
- * (`se.snapshot/1` as vendored from b27afc5). Whether a round with a cancel
- * still settling is over is the round flow's cancel state, not this.
+ * (`se.snapshot/2`).
  */
 export const isRoundOver = (snapshot: RoundEnd): boolean =>
   TERMINAL.has(snapshot.status);
@@ -83,7 +82,7 @@ export const isStale = (snapshot: Versioned, latest: Versioned): boolean =>
 
 export const readSnapshot = (
   position: RoundPosition,
-  snapshot: AnySnapshot,
+  snapshot: ValidSnapshotV2,
 ): SnapshotReading => {
   if (snapshot.status === "idle" || snapshot.roundId !== position.roundId) {
     return "other-round";
@@ -112,7 +111,7 @@ export const readSnapshot = (
  */
 export const closingAppliesPending = (
   position: RoundPosition,
-  snapshot: AnySnapshot,
+  snapshot: ValidSnapshotV2,
 ): boolean =>
   isRoundOver(snapshot) &&
   position.pending?.kind === "action" &&

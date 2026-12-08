@@ -116,13 +116,6 @@ describe("the report (V-6 to V-8)", () => {
     expect(ui.text()).not.toContain("€1.94");
   });
 
-  it("V-7: a chain-only failure names check 6 and shows no result", () => {
-    const ui = mount();
-    ui.show({ kind: "report", report: report({ kind: "chain-unverified" }) });
-    expect(ui.alert()).toContain("6. Check 6");
-    expect(ui.text()).not.toContain(M["round.result"]);
-  });
-
   it.each(["voided", "refused"] as const)(
     "V-8: a %s round says so, in plain words, with no check-again control",
     reason => {
@@ -180,23 +173,24 @@ describe("the report (V-6 to V-8)", () => {
     );
   });
 
-  it("shows the development indicator beside check 6, not dismissable", () => {
-    const degraded: CheckResult = {
+  it("links check 6's block in the explorer the page chose, as a link that opens apart", () => {
+    const stored: CheckResult = {
       id: 6,
       title: "Check 6",
-      status: "matches",
+      status: "not-checked",
       comparisons: [],
-      degraded: true,
+      note: M["block.stored"],
+      explorerUrl: "https://explorer.solana.com/block/380000000",
     };
     const ui = mount();
     ui.show({
       kind: "report",
-      report: report({ kind: "matches" }, { checks: checks(degraded) }),
+      report: report({ kind: "matches" }, { checks: checks(stored) }),
     });
-    const indicator = ui.host.querySelector(".vp-degraded");
-    expect(indicator?.textContent).toContain(M["check.degraded"]);
-    expect(indicator?.closest("li")?.textContent).toContain("6. Check 6");
-    expect(indicator?.querySelectorAll("button")).toHaveLength(0);
+    const link = ui.host.querySelector("li a");
+    expect(link?.getAttribute("href")).toBe(stored.explorerUrl);
+    expect(link?.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(link?.closest("li")?.textContent).toContain(M["block.stored"]);
   });
 
   it("labels a check it did not run as not checked, with the reason", () => {

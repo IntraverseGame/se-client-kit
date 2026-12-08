@@ -81,7 +81,7 @@ test.describe("the verify page, book rounds (VT-5, #156)", () => {
       await expect(heading(page, TEXT.bookDraw)).toBeVisible();
       await expect(heading(page, TEXT.apiError)).toHaveCount(0);
       await Promise.all([
-        ...([1, 5, 6, 7] as const).map(id =>
+        ...([1, 5, 7] as const).map(id =>
           expect(checkHeading(page, CHECK[id])).toContainText("matches"),
         ),
         ...([2, 3, 4] as const).map(id =>
@@ -109,7 +109,7 @@ test.describe("the verify page, book rounds (VT-5, #156)", () => {
     });
 
     for (const check of [
-      5, 6, 7, 8,
+      5, 7, 8,
     ] as const satisfies readonly TamperedBookCheck[]) {
       test(`${ending}: names check ${String(check)} when its field is tampered`, async ({
         page,
@@ -150,7 +150,7 @@ test.describe("a book round with its table (#291)", () => {
     await verifyPage.open(page, BOOK_ROUND_ID);
     await expect(heading(page, TEXT.matches)).toBeVisible();
     await Promise.all(
-      ([1, 5, 6, 7, 8] as const).map(id =>
+      ([1, 5, 7, 8] as const).map(id =>
         expect(checkHeading(page, CHECK[id])).toContainText("matches"),
       ),
     );

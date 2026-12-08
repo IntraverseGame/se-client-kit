@@ -1,8 +1,6 @@
-// The environment configuration document (specs/wrapper.md, Configuration)
-// and the two boot rules, each in both directions: `production` refuses a
-// `minRpcQuorum` below 2 (W-26a), and a source with fewer configured endpoints
-// than `minRpcQuorum` is refused (W-26b). The chain part is the shell's
-// `validateChainConfig`, reached through the shell's public entry.
+// The environment configuration document (specs/wrapper.md, Configuration).
+// The session part is the shell's `validateSessionConfig`, reached through the
+// shell's public entry.
 
 import { describe, expect, it } from "vitest";
 
@@ -12,12 +10,7 @@ import {
   type EnvironmentConfigIssueCode,
   validateEnvironmentConfig,
 } from "./environment-config.ts";
-import {
-  endpoints,
-  environmentDocument,
-  SE_ORIGIN,
-  SOURCE,
-} from "./fixtures/environment.ts";
+import { environmentDocument, SE_ORIGIN } from "./fixtures/environment.ts";
 
 const codes = (document: unknown): readonly EnvironmentConfigIssueCode[] => {
   const result = validateEnvironmentConfig(document, SE_ORIGIN);
@@ -47,9 +40,7 @@ const issuesOf = (overrides: Readonly<Record<string, unknown>>): unknown => {
 describe("validateEnvironmentConfig", () => {
   it("accepts a production document and returns it typed and frozen", () => {
     const config = accepted(environmentDocument());
-    expect(config.chain.environment).toBe("production");
-    expect(config.chain.minRpcQuorum).toBe(2);
-    expect(config.chain.degraded).toBe(false);
+    expect(config.session.environment).toBe("production");
     expect(config.playApiBaseUrl).toBe("https://se.example/play/v1");
     expect(config.verifyBaseUrl).toBe("https://verify.example/");
     expect(config.gameOrigins).toEqual(["https://game.example"]);
@@ -70,7 +61,6 @@ describe("validateEnvironmentConfig", () => {
         "autoplay",
         "signingPageOrigin",
         "acceptPendingNotices",
-        "refuseOldRuleStarts",
       ]),
     );
   });
@@ -90,98 +80,6 @@ describe("validateEnvironmentConfig", () => {
     expect(codes(null)).toContain("invalid-environment");
     expect(codes([])).toContain("invalid-play-api-base");
     expect(codes("{}")).toContain("invalid-game-origins");
-  });
-});
-
-describe("boot rule W-26a: production needs a quorum of at least 2", () => {
-  it("refuses production with minRpcQuorum 1", () => {
-    expect(
-      codes(
-        environmentDocument({
-          minRpcQuorum: 1,
-          rpcEndpoints: { [SOURCE]: endpoints(1) },
-        }),
-      ),
-    ).toEqual(["production-quorum"]);
-  });
-
-  it("accepts production with minRpcQuorum 2 and two endpoints", () => {
-    expect(accepted(environmentDocument()).chain.minRpcQuorum).toBe(2);
-  });
-
-  it("defaults minRpcQuorum to 2 when the document sets none", () => {
-    const document = environmentDocument();
-    delete document["minRpcQuorum"];
-    expect(accepted(document).chain.minRpcQuorum).toBe(2);
-    expect(
-      codes({ ...document, rpcEndpoints: { [SOURCE]: endpoints(1) } }),
-    ).toEqual(["quorum-unreachable"]);
-  });
-
-  it("accepts preview with minRpcQuorum 1, marked degraded", () => {
-    const config = accepted(
-      environmentDocument({
-        environment: "preview",
-        minRpcQuorum: 1,
-        rpcEndpoints: { [SOURCE]: endpoints(1) },
-      }),
-    );
-    expect(config.chain.minRpcQuorum).toBe(1);
-    expect(config.chain.degraded).toBe(true);
-  });
-});
-
-describe("boot rule W-26b: every source can reach the quorum", () => {
-  it("refuses a source with fewer endpoints than minRpcQuorum", () => {
-    expect(
-      codes(
-        environmentDocument({
-          minRpcQuorum: 3,
-          rpcEndpoints: { [SOURCE]: endpoints(2) },
-        }),
-      ),
-    ).toEqual(["quorum-unreachable"]);
-  });
-
-  it("accepts a source with exactly minRpcQuorum endpoints", () => {
-    const config = accepted(
-      environmentDocument({
-        minRpcQuorum: 3,
-        rpcEndpoints: { [SOURCE]: endpoints(3) },
-      }),
-    );
-    expect(config.chain.sources[SOURCE]?.endpoints).toHaveLength(3);
-  });
-
-  it("refuses a second source that cannot reach the quorum", () => {
-    expect(
-      codes(
-        environmentDocument({
-          rpcEndpoints: {
-            [SOURCE]: endpoints(2),
-            other: endpoints(1, "other"),
-          },
-          entropyChainKind: { [SOURCE]: "evm", other: "evm" },
-          entropyChainId: { [SOURCE]: 8453, other: 10 },
-          tipLagMargin: { [SOURCE]: 2, other: 2 },
-        }),
-      ),
-    ).toEqual(["quorum-unreachable"]);
-  });
-
-  it("refuses two endpoints of one provider (the shell's rule)", () => {
-    expect(
-      codes(
-        environmentDocument({
-          rpcEndpoints: {
-            [SOURCE]: [
-              { provider: "p1", url: "https://rpc1.example/base" },
-              { provider: "p1", url: "https://rpc2.example/base" },
-            ],
-          },
-        }),
-      ),
-    ).toEqual(["shared-provider"]);
   });
 });
 

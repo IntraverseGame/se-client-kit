@@ -1,19 +1,16 @@
-// RFC-009 amends VT-21: the rounds here are the `block` case (the old
-// rule set, answered by the vendored v1 vectors) and run as they did; the
-// `player-seed` cases are T-67 to T-69 (t67-*, t68-*, t69-*) and VT-25.
+// The rounds here are old rounds (the vendored v1 vectors); the `player-seed`
+// cases are T-67 and T-68 (t67-*, t68-*) and VT-25.
 //
 // The canned book rounds of the fake verify API (specs/verify-page.md, "The
 // e2e fake of the verify API", #156): the vendored `valid/book-lifecycle-won`
 // and `-lost` rounds as a book round's `RoundVerification` body, their
 // commitment and seed computed from the vector's secret and block value, and a
-// tampered copy of each that changes one field; and the signed-start book
-// round (V-24, VT-21, verify-signed-start-rounds.ts). No page is loaded (the
-// browser rows are verify-page-book.spec.ts and verify-page-signed-start.spec.ts).
+// tampered copy of each that changes one field. No page is loaded (the browser rows are
+// verify-page-book.spec.ts).
 
 import { createHash } from "node:crypto";
 
 import { changedPaths } from "./harness/json-paths.ts";
-import { START_ROUND, VECTOR_START } from "./harness/signed-start-round.ts";
 import { kernelVector } from "./harness/vectors.ts";
 import {
   BOOK_BLOCK_VALUE,
@@ -25,10 +22,6 @@ import {
   tamperedBookRound,
 } from "./harness/verify-book-rounds.ts";
 import { expect, test } from "./harness/verify-page.ts";
-import {
-  signedStartRound,
-  type SignedStartTamper,
-} from "./harness/verify-signed-start-rounds.ts";
 
 /** SHA-256 of `0x` hex values' bytes, concatenated, as `0x` hex. */
 const sha256 = (...values: readonly string[]): string =>
@@ -106,45 +99,5 @@ test.describe("the canned book rounds (#156)", () => {
     expect(won?.payout.amount).toBe("200");
     expect(lost).toMatchObject({ status: "lost", multiplierMilli: "0" });
     expect(lost?.payout.amount).toBe("0");
-  });
-});
-
-test.describe("the canned signed-start book round (V-24)", () => {
-  test("publishes the vector's start, its seed by the book-seed formula, and its signer", () => {
-    const body = signedStartRound();
-    const start = {
-      playerStart: { ...VECTOR_START },
-      signature: START_ROUND.signature,
-    };
-    expect(body["signedStart"]).toEqual(start);
-    expect(body["receivedStarts"]).toEqual([start]);
-    expect(body["reveal"]).toEqual({
-      roundSecret: START_ROUND.roundSecret,
-      seed: START_ROUND.seed,
-    });
-    expect(body["commitment"]).toEqual({
-      roundSecretHash: sha256(START_ROUND.roundSecret),
-    });
-    expect(body["bet"]).toMatchObject({
-      amount: VECTOR_START.stake,
-      currency: "USD",
-    });
-    expect(body["book"]).toMatchObject({
-      actionKey: START_ROUND.actionKey,
-      resultHash: START_ROUND.resultHash,
-    });
-  });
-
-  test("a tampered copy changes one signed value", () => {
-    const tampers: readonly SignedStartTamper[] = ["stake", "signer"];
-    expect(
-      tampers.map(tamper =>
-        changedPaths(signedStartRound(), signedStartRound(tamper)),
-      ),
-    ).toEqual([
-      // The accepted start is also the one start received.
-      ["signedStart.playerStart.stake", "receivedStarts.0.playerStart.stake"],
-      ["book.actionKey"],
-    ]);
   });
 });
