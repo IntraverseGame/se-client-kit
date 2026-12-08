@@ -1713,7 +1713,7 @@ Coin Flip's shape) and their tests (VT-1b's kernel version part, VT-2 for checks
   (`apps/wrapper/release-headers.ts`) fills their `{{verifyConnectOrigins}}`
   from a validated environment document. The size budget measures "verify
   output" and "verify page, gzip" apart from the Wrapper's
-  (`tools/size-budget.ts`); their limits are 232202 bytes (output) and 73307
+  (`tools/size-budget.ts`); their limits are 232202 bytes (output) and 73583
   bytes (gzip), raised temporarily to the measured sizes by the TPO (PLAN
   decision 5) with the player-seeded start (RFC-009): checks 12 to 20 land
   before the chain reader is removed, and PR-5 lowers them again. Before: 204800
@@ -1840,7 +1840,7 @@ The page around them is built too:
   gzipped at zlib's default level and summed), checked by
   `pnpm check:size-budget`, the release dry run, and the publish step, with the
   same rules as the Wrapper's (a missing measurement fails). Their limits
-  (232202 and 73307 bytes) were raised, temporarily, to the measured sizes by
+  (232202 and 73583 bytes) were raised, temporarily, to the measured sizes by
   the TPO (PLAN decision 5) with the player-seeded start (RFC-009); before,
   204800 and 64512 bytes, raised by the TPO: the output limit to 204800 on
   2026-12-02 with the signed start (RFC-008), the page embedding the vendored

@@ -30,10 +30,11 @@ const VALIDATORS = [
 
 const ITERATIONS = 2000;
 
-// The seeded runs take well under a second alone, but CI runs every package's
-// tests in parallel on a small runner, where one has taken over Vitest's 5 s
-// default. The inputs and assertions are fixed; only the time limit is raised.
-const FUZZ_TIMEOUT_MS = 30_000;
+// The seeded runs take about a second alone, but CI runs every package's tests
+// in parallel on a small runner, where one has taken 34 s (six validators over
+// the version 1 and 2 vectors). The inputs and assertions are fixed; only the
+// time limit is raised.
+const FUZZ_TIMEOUT_MS = 120_000;
 
 const POINTER = /^(?:\/(?:[^~/]|~[01])*)*$/u;
 

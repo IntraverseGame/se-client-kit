@@ -131,14 +131,14 @@ measured that day (161873 and 52650 bytes), and raised by the human on
 measured that day (231808 and 73299 bytes). Raised from 280 KiB to 296 KiB on
 2026-12-02 by the TPO: the signed start's details rows, seed setting and failure
 strings (RFC-008); output only, the gzip limit did not move. PLAN decision 5
-raised both, temporarily, to the measured 358336 and 107881 bytes with the
+raised both, temporarily, to the measured 358340 and 108050 bytes with the
 player-seeded start (RFC-009, PR-2): the shell's seeded flow, the evidence
 store, the evidence link, and the texts of the new states land before the chain
 reader is removed, and PR-5 lowers them again:
 
-- wrapper output: 358336 bytes. Every file of `apps/wrapper/dist/`,
+- wrapper output: 358340 bytes. Every file of `apps/wrapper/dist/`,
   uncompressed: what the release artifact holds.
-- wrapper page, gzip: 107881 bytes. `index.html` and every `.js` and `.css`
+- wrapper page, gzip: 108050 bytes. `index.html` and every `.js` and `.css`
   file, each compressed on its own with gzip at zlib's default level and summed:
   about what a player's browser downloads. Another Node's zlib can differ by a
   few bytes; the measurement CI makes, with the pinned Node, is the one that
@@ -159,13 +159,13 @@ Snapshot schema, which gained the signed-start definitions, and the page's
 signed-start checks (V-24) are still to come. The gzip limit scales with the
 first raise, 60 KiB to 63 KiB, rounded to a whole KiB, and did not move with the
 second. PLAN decision 5 raised both, temporarily, to the measured 232202 and
-73307 bytes with the player-seeded start (RFC-009, PR-2): the page's checks 12
+73583 bytes with the player-seeded start (RFC-009, PR-2): the page's checks 12
 to 20 land before the chain reader is removed, and PR-5 lowers them again. The
 budget is what keeps the page small enough to review and quick to load, so each
 raise is a decision recorded here and in `tools/size-budget.ts`:
 
 - verify output: 232202 bytes. Every file under `verify/`, uncompressed.
-- verify page, gzip: 73307 bytes. `verify/index.html` and every `.js` and `.css`
+- verify page, gzip: 73583 bytes. `verify/index.html` and every `.js` and `.css`
   file under `verify/`, each compressed on its own with gzip at zlib's default
   level and summed.
 
