@@ -159,17 +159,15 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
         // read that landed while it was in flight (the previous round's
         // result, say) never does (W-61).
         inFlight = false;
-        if (
-          answer.kind === "snapshot" &&
-          answer.snapshot.roundId !== undefined
-        ) {
-          awaited = answer.snapshot.roundId;
-        }
+        const round =
+          answer.kind === "snapshot" ? answer.snapshot.roundId : undefined;
+        if (round !== undefined) awaited = round;
         see(answer);
         // A start answered with no round to wait on would leave the run
         // waiting for ever: a void back to `idle` ends it, anything else is
-        // an error.
-        if (running() && awaited === undefined && answer.kind === "snapshot") {
+        // an error. A named round may already be over (a book round's result
+        // comes with its start), and `see` has armed the next start then.
+        if (running() && round === undefined && answer.kind === "snapshot") {
           stop(answer.snapshot.status === "idle" ? "round-ended" : "error");
         }
         ports.answer(answer);

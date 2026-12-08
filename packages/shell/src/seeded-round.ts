@@ -56,6 +56,9 @@ export const createSeededRound = (
 
   const observe = async (snapshot: AnySnapshot): Promise<void> => {
     stale = undefined;
+    // A Snapshot that changed the session is not read in (W-53), of any round:
+    // an action's answer reaches the round without the session's own read.
+    if (options.admit?.(snapshot) === false) return;
     if (
       !isV2(snapshot) ||
       snapshot.status === "idle" ||
@@ -63,8 +66,6 @@ export const createSeededRound = (
     ) {
       return;
     }
-    // A Snapshot that changed the session is not read in (W-53).
-    if (options.admit?.(snapshot) === false) return;
     c.newest = Math.max(c.newest, snapshot.version);
     if (!readIn(c, snapshot)) {
       stale = snapshot;
