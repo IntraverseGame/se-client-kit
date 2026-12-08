@@ -1,7 +1,7 @@
 // The page controller aborts a read that a newer one replaces (V-5), shows
 // nothing for an `aborted` answer, and still drops a late answer of a replaced
 // read. The abort reaches the checks that follow a found round too (V-12): the
-// chain requests in flight end, and an aborted check run shows nothing.
+// record read in flight ends, and an aborted check run shows nothing.
 
 import { describe, expect, it, vi } from "vitest";
 
@@ -10,7 +10,6 @@ import { ROUND_PATH, setup } from "./fixtures/page-controller.ts";
 import {
   configFetch,
   CONFIG_URL,
-  configDocument,
   evidence,
   ORIGIN,
   recordingView,
@@ -18,6 +17,9 @@ import {
   ROUND_ID,
   stillClock,
 } from "./fixtures/page.ts";
+import { RECORD_URL, SEED_ROUND_ID } from "./fixtures/player-seed-case.ts";
+import { seedDocument } from "./fixtures/player-seed-config.ts";
+import { seededBookEvidence } from "./fixtures/player-seed-round.ts";
 import { createVerifyPage } from "./page-state.ts";
 import type { RoundReport } from "./round-report.ts";
 import type { VerifyApi, VerifyApiResult } from "./verify-api.ts";
@@ -206,17 +208,19 @@ describe("the checks of a found round are aborted with their read (V-5, V-12)", 
   });
 });
 
+const SEED_PATH = `/verify/rounds/${SEED_ROUND_ID}`;
+
+// A `player-seed` round whose record read, to the configured endpoint, is the
+// one request the default checks make: it stays pending until aborted.
 const parkedPage = () => {
-  const rpc = fake({
-    "https://rpc1.example/eth": { park: true },
-    "https://rpc2.example/eth": { park: true },
-  });
+  const rpc = fake({ [RECORD_URL]: { park: true } });
   const send = rpc.deps.fetch;
-  const net = configFetch(configDocument());
+  const net = configFetch(seedDocument());
   const view = recordingView();
-  const readRound = vi.fn<VerifyApi["readRound"]>(() =>
-    Promise.resolve<VerifyApiResult>({ kind: "found", evidence: evidence() }),
-  );
+  const readRound = vi.fn<VerifyApi["readRound"]>(async () => ({
+    kind: "found",
+    evidence: await seededBookEvidence(),
+  }));
   const page = createVerifyPage(
     {
       fetch: ((input: RequestInfo | URL, init?: RequestInit) =>
@@ -227,7 +231,9 @@ const parkedPage = () => {
       origin: ORIGIN,
       configUrl: CONFIG_URL,
       location: {
-        pathname: () => ROUND_PATH,
+        pathname: () => SEED_PATH,
+        hash: () => "",
+        clearHash: () => {},
         push: () => {},
         assign: () => {},
       },
@@ -248,21 +254,21 @@ const inFlight = async (
   });
 };
 
-describe("the chain requests of the default checks are aborted (V-5, V-12)", () => {
-  it("aborts them when a newer read starts, and shows nothing for them", async () => {
+describe("the record request of the default checks is aborted (V-5, V-12)", () => {
+  it("aborts it when a newer read starts, and shows nothing for it", async () => {
     const { rpc, view, page } = parkedPage();
     const started = page.start();
-    await inFlight(rpc, 4);
+    await inFlight(rpc, 1);
     const first = [...rpc.signals];
     expect(first.every(signal => signal?.aborted === false)).toBe(true);
     const retried = page.retry();
-    await inFlight(rpc, 8);
+    await inFlight(rpc, 2);
     expect(first.every(signal => signal?.aborted === true)).toBe(true);
     expect(
-      rpc.signals.slice(4).every(signal => signal?.aborted === false),
+      rpc.signals.slice(1).every(signal => signal?.aborted === false),
     ).toBe(true);
     await started;
-    expect(view.last()).toEqual({ kind: "loading", roundId: ROUND_ID });
+    expect(view.last()).toEqual({ kind: "loading", roundId: SEED_ROUND_ID });
     await page.submit("not an id");
     await retried;
     expect(rpc.signals.every(signal => signal?.aborted === true)).toBe(true);
@@ -272,10 +278,10 @@ describe("the chain requests of the default checks are aborted (V-5, V-12)", () 
     expect(kinds.at(-1)).toBe("form");
   });
 
-  it("aborts them when the form replaces the read", async () => {
+  it("aborts it when the form replaces the read", async () => {
     const { rpc, view, page } = parkedPage();
     const started = page.start();
-    await inFlight(rpc, 4);
+    await inFlight(rpc, 1);
     await page.submit("not an id");
     expect(rpc.signals.every(signal => signal?.aborted === true)).toBe(true);
     await started;

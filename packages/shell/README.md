@@ -5,22 +5,19 @@ custody of the player's action key, the transcript, and the boundary to the
 game.
 
 **Status:** pre-release. Today the public entry holds the redacting logger, the
-package's error type, the validation of the chain part of the environment
+package's error type, the validation of the session part of the environment
 configuration, the game bridge with the `se.controller/1` message types, the
 operator channel with the `se.operator/1` message types, the Snapshot reader,
 and the session: `takeLaunchCode`, `discardLaunchCode`, and `openPlaySession`,
 whose use cases (`read`, `checkAgain`, `start`, `grants`, `cashOut`,
-`setClientSeed`, a run of autoplay of book rounds, the game's pick through
-`mountGame`) and read-only round state (with the required cancel's state and a
-book round's signed start) are what a UI gets. Key custody, the signer lock, the
-transcript state, the play token and its refresh, the chain tip check, the
-round's `CreateRoundAuth` and `T_0` checks, the one cancel a round that failed
-only its tip check requires, and a book round's signed start (the engine's
-`StartIssued` checked, the client seed, a finalized Solana slot read from the
-configured endpoints, one `PlayerStart` per round sent to `rounds:submitStart`,
-and its receipt verified; kept in memory only) are built and tested inside the
-package and are not exposed. The bind mode is a provisional input until the
-contract that carries it is published.
+`setPlayerSeed`, a run of autoplay of book rounds, the game's pick through
+`mountGame`) and read-only round state are what a UI gets. Every round runs
+under the player-seed rule set (`se.snapshot/2`): the engine's commitment is
+checked, one `PlayerSeedStart` is signed and kept as evidence, its receipt is
+verified, and the revealed secret is checked at the end. Key custody, the signer
+lock, the transcript state, the play token and its refresh are built and tested
+inside the package and are not exposed. A bet the engine answers under the old
+rule set (`se.snapshot/1`) is refused (`old-rule-refused`) and its seed dropped.
 
 ## Install
 
@@ -67,11 +64,9 @@ const opening = await openPlaySession({
   playApiBaseUrl: config.playApiBaseUrl,
   fetch: (url, init) => globalThis.fetch(url, init),
   clock,
-  config: config.chain,
+  config: config.session,
   locks: navigator.locks,
   randomUuid: () => crypto.randomUUID(),
-  rpc,
-  bindMode: "tip",
   // The game allow-list and the page's own origin, fixed for the session. D,
   // the game's origin, is the redeem answer's `gameOrigin`: no option gives it.
   gameOrigins: config.gameOrigins,
@@ -97,17 +92,15 @@ if (opening.kind === "open") {
 A code that will not be redeemed, because the configuration or the framing was
 refused and no session opens, is forgotten with `discardLaunchCode(launchCode)`.
 
-Validating the environment configuration at boot:
+Validating the session part of the environment configuration at boot:
 
 ```ts
-import { validateChainConfig } from "@intraverse/se-client-shell";
+import { validateSessionConfig } from "@intraverse/se-client-shell";
 
-const result = validateChainConfig(JSON.parse(documentText));
+const result = validateSessionConfig(JSON.parse(documentText));
 if (!result.ok) {
   // Each issue is a code and a field name, never a value.
   showConfigurationError(result.issues);
-} else if (result.config.degraded) {
-  showIndicator("chain check not independent (development)");
 }
 ```
 
@@ -123,7 +116,7 @@ const result = createControllerBridge({
   gameOrigin, // D: the redeem answer's `gameOrigin` (the game's catalog entry)
   gameOrigins: config.gameOrigins,
   ownOrigin: globalThis.location.origin,
-  environment: config.chain.environment, // only `local` exempts loopback hosts
+  environment: config.session.environment, // only `local` exempts loopback hosts
   frame,
   listen: handler => {
     globalThis.addEventListener("message", handler);
@@ -187,36 +180,13 @@ else showGenericError(); // rejected: not rendered
     fields, and it never passes secret text. The sink gets a frozen plain
     record; a sink that throws is ignored.
   - `REDACTED` is the text every redacting value prints: `[redacted]`.
-  - `validateChainConfig(document)` reads the chain part of the parsed
+  - `validateSessionConfig(document)` reads the session part of the parsed
     environment configuration: `environment`, `runtimeSigner`, `registryDomain`
-    (`chainId`, `verifyingContract`), `rpcEndpoints` (per entropy source,
-    `{ provider, url }` entries), `entropyChainKind` (per source, required:
-    `"evm"` or `"solana"`), `entropyChainId` (per source, required: the chain
-    the source's blocks are on, or a Solana source's cluster number),
-    `minRpcQuorum` (default 2, `DEFAULT_MIN_RPC_QUORUM`), and `tipLagMargin`
-    (per source, required). It returns the configuration typed and frozen, or
-    every issue found. It refuses `production` with `minRpcQuorum` below 2, two
-    endpoints of one source that share a provider or a URL, a source with fewer
-    endpoints than `minRpcQuorum`, and a source whose kind disagrees with its
-    key or its chain: a `solana` source is keyed `solana` on cluster 101, 102,
-    or 103, and an `evm` source never uses those numbers; and a `production`
-    document whose `solana` source is not on cluster 101, mainnet-beta
-    (`production-cluster`). Each `SourceConfig` is a union on `kind`; a `solana`
-    source carries its cluster's `genesisHash`, which the package pins, never
-    read from the configuration. The tip check reads each round's source by its
-    kind: Ethereum JSON-RPC for `evm`, Solana JSON-RPC for `solana` (its genesis
-    hash compared with the pinned one, and its final slot). `local` and
-    `preview` may set `minRpcQuorum` to 1; the configuration is then `degraded`.
-    The pinned signer, registry domain, and entropy sources' kinds and chain ids
-    are the only trust anchor of the chain checks.
-  - `RpcTransport`, `RpcCall`, and `BlockTag` type the RPC transport the Wrapper
-    supplies: one JSON-RPC 2.0 call (`eth_chainId` or `eth_getBlockByNumber` for
-    an `evm` source, `getGenesisHash` or `getSlot` at `finalized` for a `solana`
-    source), its `method` and `params` sent as given, to one endpoint, resolving
-    with the response's `result`. The optional third argument is an abort signal
-    (`play-client`'s `CancelSignal`, which the platform `AbortSignal` satisfies)
-    that the shell aborts when the call times out; a transport may ignore it,
-    and a late answer is ignored.
+    (`chainId`, `verifyingContract`), and the optional `drawRegistryDomain` (the
+    draw registry's domain, when it is not the registry domain's). It returns
+    the configuration typed and frozen, or every issue found
+    (`invalid-environment`, `invalid-signer`, `invalid-domain`). The pinned
+    signer and domains are the trust anchor of the round's checks.
   - `createControllerBridge(options)` mounts the boundary to the game iframe
     (`se.controller/1`). It refuses a game origin that is not on the
     configuration's allow-list, is the Wrapper's own origin, may share the
@@ -271,16 +241,16 @@ else showGenericError(); // rejected: not rendered
     with a `SessionOpening`: `open` with a `PlaySession`, or `no-launch-code`,
     `redeem-failed`, `other-tab`, `unsupported`, or `key-generation` (the action
     key, drawn at the open, could not be drawn). A `PlaySession` is what a UI
-    plays through: `read`, `checkAgain`, `start`, `previousRound` (the earlier
-    round the redeem answer named, as play-client read it, or none; fixed at the
-    open, never refreshed), `grants` (the usable free-bet grants as
-    `FreeBetGrant[]`, validated, page after page by `nextPageToken`, at most 10
-    pages of 100; none when the first page fails or the session ended; a later
-    page that fails while the session stands keeps the pages already read; a
-    failure that is not the Play API's rejects, and the Wrapper treats a
-    rejection as none), `cashOut`, `round`, `gameOrigin`, `mountGame`,
-    `autoplay`, `stopAutoplay`, `autoplayState`, `onAutoplay`, the wallet
-    delegation's `delegation`, `delegationOffer`, `beginDelegation`,
+    plays through: `read`, `checkAgain`, `setPlayerSeed`, `onRoundFailed`,
+    `start`, `previousRound` (the earlier round the redeem answer named, as
+    play-client read it, or none; fixed at the open, never refreshed), `grants`
+    (the usable free-bet grants as `FreeBetGrant[]`, validated, page after page
+    by `nextPageToken`, at most 10 pages of 100; none when the first page fails
+    or the session ended; a later page that fails while the session stands keeps
+    the pages already read; a failure that is not the Play API's rejects, and
+    the Wrapper treats a rejection as none), `cashOut`, `round`, `gameOrigin`,
+    `mountGame`, `autoplay`, `stopAutoplay`, `autoplayState`, `onAutoplay`, the
+    wallet delegation's `delegation`, `delegationOffer`, `beginDelegation`,
     `receiveDelegation`, `dropDelegation`, and `onDelegation`, `onChange`,
     `onEnd`, `ended`, and `end`.
     - `autoplay({ count, bet, minIntervalMs })` begins a run of book rounds:
@@ -319,10 +289,9 @@ else showGenericError(); // rejected: not rendered
       `roundId`, `bet` (the bet the round's start sent: `value` in base units
       and `unit`, for a config and a book round), `grantId` (the grant the start
       carried, when it was a free bet), `verdict`, `outOfSync`,
-      `cashOutOffered`, `cancel`, and, when set, `shown` (what a `failed`
-      verdict tells the player), `failure`, `tipFailure`, and
-      `delegationFailure` (which check refused the round, as a machine code a UI
-      labels: `RoundFailure`, `RoundTipFailure`, `DelegationFailure`),
+      `cashOutOffered`, `seeded` (the player-seed round's stage, receipt, and
+      both seed parts once it is over: `SeededState`), and, when set,
+      `seededFailure` (which check refused the round, as data: `SeededFailure`),
       `unconfirmed` (a lost resend, settled only by a read) and `pending` (the
       move or cash-out signed and not yet seen applied, with no signature, key,
       or bytes in it).
@@ -344,11 +313,20 @@ else showGenericError(); // rejected: not rendered
     not), or `network` (no response); `latest()` is the last validated Snapshot;
     `grants()` reads the free-bet grants page by page, and a `stop` that answers
     `true` before a page ends it with `[]`. `SnapshotRead`, `SnapshotReader`,
-    and `SnapshotReaderOptions` type it, and `ValidSnapshot` and
-    `ValidPlayProblem` are re-exported from `@intraverse/se-client-snapshot`. It
-    returns data only: no key, no token, no signing capability. Only the shell
-    or the Wrapper's composition root, which owns the session, builds one; the
-    UI receives the reader object, never its options.
+    and `SnapshotReaderOptions` type it, and `ValidSnapshotV2` and
+    `ValidPlayProblemV2` are re-exported from `@intraverse/se-client-snapshot`.
+    It returns data only: no key, no token, no signing capability. Only the
+    shell or the Wrapper's composition root, which owns the session, builds one;
+    the UI receives the reader object, never its options.
+  - The evidence store of the player-seeded start: `createEvidenceStore` over an
+    `EvidenceStorage` the host passes (`createMemoryStorage` is the in-memory
+    one), bounded by `MAX_EVIDENCE_BYTES`, `MAX_EVIDENCE_ROUNDS`, and
+    `RESERVED_ROUND_BYTES`, under `EVIDENCE_KEY_PREFIX` and
+    `EVIDENCE_INDEX_KEY`; `evidenceOf`, `evidenceFragmentOf`,
+    `resendKeptStarts`, and `resendKeptStartsAt`; and the types `EvidenceStore`,
+    `StoredEvidence`, `SeededState`, `SeededStage`, `SeededFailure`,
+    `SeededRefusal`, `CommitmentFailure`, `RevealFailure`, `StartProblem`, and
+    `RoundFailedEvent`.
   - `ShellError` is the error the package throws, with a stable `code`
     (`ShellErrorCode`) and a fixed message per code that never carries an input
     value.
@@ -384,9 +362,14 @@ else showGenericError(); // rejected: not rendered
   before it is sent, and a resend sends the same bytes. A move is checked
   against the shell's own latest validated Snapshot and a step is signed at most
   once; after a refused move the shell reads the Snapshot and continues only
-  when it shows its own move applied. A round signs at most one cancel.
-- Nothing is written to `localStorage`, `sessionStorage`, IndexedDB, cookies, or
-  a URL.
+  when it shows its own move applied.
+- Nothing is written to `localStorage`, IndexedDB, cookies, or a URL. The one
+  exception is the player-seeded start's evidence (both seed parts, the
+  commitment, the signed start, the receipt, the round id), which only an
+  injected `EvidenceStore` writes, through a port the host supplies
+  (`sessionStorage` in the Wrapper, memory when it is blocked), under the keys
+  `se.evidence.v1.*` and `se.evidence.index.v1`; the key and the token never
+  enter it.
 - The game is untrusted: it gets only the allow-listed fields of a validated
   Snapshot and the closed `reject` reasons, never a key, a token, a signature,
   or a proof, and every message to it names its origin, never `*`.
@@ -394,27 +377,15 @@ else showGenericError(); // rejected: not rendered
   `@intraverse/se-client-snapshot`, `@intraverse/se-client-play-client`, and the
   runtime entry of `@intraverse/se-client-contracts` (for the wallet
   delegation's notices only).
-- A round started with a wallet's delegation is checked beside the chain check:
-  the round's evidence must carry exactly the delegation the start sent,
-  compared by value, and a round started without one must carry none. A failure
-  with the round's ready evidence settled requires the one cancel; a later read
-  that carries another delegation stops all signing for the round.
-- Amounts and block numbers are strings or `bigint`, never `number`.
-- The chain check asks every configured endpoint, needs `minRpcQuorum` of them
-  to answer, all of them to report the source's pinned chain id, and all of them
-  to agree, and never drops an outlier.
-- A round's `CreateRoundAuth` is trusted only when its domain, signer, and
-  entropy chain id equal the pinned configuration, its fields match the round
-  and what the shell sent, and its signature recovers to the pinned signer;
-  `T_0` is recomputed and must equal the Snapshot's `readyHash`. Until every
-  check passes, nothing is signed for the round.
-- A book round (the `playback` presentation) starts like any round, with the bet
-  and the action key's address, and nothing is ever signed for it: a pick or a
-  cash-out is refused `not_legal` with no request sent. The checks above do not
-  run on it. Once a Snapshot of the round carries `randomnessProof`, a later one
-  with another `source`, `blockNumber`, or `roundSecretHash`, with another
-  `config.packageHash`, or with no `randomnessProof`, fails the round's
-  verification for good.
+- Amounts are strings or `bigint`, never `number`.
+- A round is checked before anything is signed: the engine's commitment
+  (signature, round, stake, currency, game, version, key, seed hash, a deadline
+  still ahead) must hold, or the round fails (the operator's `roundFailed`
+  message) and no start is signed. The one signed start is kept as evidence
+  before it is first sent and resent with the same bytes until a receipt is
+  held; the secret is checked against the committed hash once it is revealed.
+  `resendKeptStarts` resends a kept start with no receipt on a new launch, and
+  `evidenceFragmentOf` builds the verify link's fragment.
 
 ## More
 

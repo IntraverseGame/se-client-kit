@@ -1,57 +1,27 @@
 // A signed-start book round's refusals and edge cases (V-24), over the
-// page-written fixture and the Solana fake: a signed slot other than the one
-// read, a skipped slot, no pinned Solana source, a `slotSource` outside 1 and
-// 2, signatures `signing` refuses or the body cannot hold, a body without its
-// entropy, and a delegation on a book round (V-18).
+// page-written fixture: no explorer link for a chain the page has none for, a
+// `slotSource` outside 1 and 2, signatures `signing` refuses or the body cannot
+// hold, a body without its entropy, and a delegation on a book round (V-18).
 
 import { describe, expect, it } from "vitest";
 
 import { checkOf } from "./fixtures/book-run.ts";
 import { evidenceOfBody, highS } from "./fixtures/rounds.ts";
-import { startBody, startConfig } from "./fixtures/signed-start-round.ts";
+import { startBody } from "./fixtures/signed-start-round.ts";
 import { runStart } from "./fixtures/signed-start-run.ts";
-import { both } from "./fixtures/solana-round.ts";
-import { blockAt, skipping, SLOT, VALUE_B } from "./fixtures/solana-rpc.ts";
 import { asRecord, vectorDelegation } from "./fixtures/verify-body.ts";
-import { MESSAGES as M } from "./messages.ts";
 
 const signatureOf = (body: Record<string, unknown>): string =>
   String(asRecord(body["signedStart"])["signature"]);
 
-describe("the signed slot", () => {
-  it("fails checks 6 and 7 when the signed slot's block is not the signed blockhash", async () => {
-    const other = SLOT + 1n;
-    const { body } = await startBody({ slot: other.toString() });
-    const report = await runStart(
-      body,
-      both({
-        blocks: {
-          [other.toString()]: { result: blockAt(other, VALUE_B.base58) },
-        },
-      }),
-    );
-    expect(report.verdict).toEqual({ kind: "mismatch", failed: [6, 7] });
-  });
-
-  it("refuses a skipped signed slot, whose value is the next block's", async () => {
-    const { body } = await startBody();
-    const report = await runStart(body, both(skipping()));
-    const block = checkOf(report, 6);
-    expect(block.status).toBe("mismatch");
-    expect(block.note).toBe(M["start.skipped"]);
-    expect(block.comparisons.find(c => c.name === "slot")?.matches).toBe(false);
-    expect(report.verdict).toEqual({ kind: "mismatch", failed: [6] });
-  });
-
-  it("is not verified, never a mismatch, with no Solana source pinned", async () => {
-    const { body } = await startBody();
-    const { solana: _solana, ...sources } = startConfig.sources;
-    const report = await runStart(body, {}, { ...startConfig, sources });
-    const block = checkOf(report, 6);
-    expect(block.status).toBe("unverified");
-    expect(block.chainFailure).toBe("config");
-    expect(block.comparisons).toEqual([]);
-    expect(report.verdict).toEqual({ kind: "chain-unverified" });
+describe("the explorer link of the signed slot", () => {
+  it("has none for a chain the page knows no explorer of", async () => {
+    const { body } = await startBody({}, b => {
+      asRecord(b["entropy"])["chainId"] = 1;
+    });
+    const block = checkOf(await runStart(body), 6);
+    expect(block.status).toBe("not-checked");
+    expect(block.explorerUrl).toBeUndefined();
   });
 });
 

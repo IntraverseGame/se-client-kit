@@ -33,10 +33,12 @@ import {
 } from "./harness/environment-config.ts";
 import { expect, test } from "./harness/fixtures.ts";
 import { SIGNER_ORIGIN } from "./harness/origins.ts";
+import { seededConfig, test as seeded } from "./harness/player-seed-play.ts";
+import { startCalls } from "./harness/player-seed-ui.ts";
+import { advanceUntil, shows } from "./harness/round-play.ts";
 import {
   alertPanel,
   launch,
-  scriptStartingRound,
   servedFor,
   statusHeading,
   TEXT,
@@ -224,40 +226,61 @@ test.describe("T-50: the wallet delegation, the Wrapper's half (S6)", () => {
       ),
     ).toBe(0);
   });
-
-  test("a blocked window: opened under the click, told, the entry still offered, the start undelegated", async ({
-    page,
-    fakePlayApi,
-  }) => {
-    await stubWindowOpen(page);
-    scriptStartingRound(fakePlayApi);
-    await launch(page, fakePlayApi);
-    await expect(statusHeading(page)).toHaveText(TEXT.idle);
-    const dialog = await openDialog(page);
-    await dialog.getByRole("button", { name: CONFIRM }).click();
-    await expect(dialog).toBeHidden();
-    expect(await opensOf(page)).toEqual([
-      {
-        url: `${SIGNER_ORIGIN}/`,
-        target: "_blank",
-        features: "popup,width=480,height=720",
-        active: true,
-      },
-    ]);
-    await expect(alertPanel(page)).toContainText(COULD_NOT_CONNECT);
-    await expect(alertPanel(page)).toContainText(
-      "You can play on without a wallet.",
-    );
-    await page.getByRole("button", { name: TEXT.menu }).click();
-    await expect(page.getByRole("button", { name: LINK })).toBeVisible();
-    await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: TEXT.placeBet }).click();
-    await expect(statusHeading(page)).toHaveText(TEXT.starting);
-    await expect
-      .poll(() => servedFor(fakePlayApi, "startRound").length)
-      .toBe(1);
-    const [start] = servedFor(fakePlayApi, "startRound");
-    expect(start?.body).toEqual(expect.any(Object));
-    expect(start?.body).not.toHaveProperty("keyDelegation");
-  });
 });
+
+seeded.describe(
+  "T-50: a blocked signing window, on the player-seed engine",
+  () => {
+    seeded.beforeEach(async ({ context, playApiBaseUrl, round }) => {
+      await serveEnvironmentConfig(context, {
+        ...seededConfig(playApiBaseUrl, round),
+        signingPageOrigin: SIGNER_ORIGIN,
+        acceptPendingNotices: true,
+      });
+    });
+
+    seeded(
+      "a blocked window: opened under the click, told, the entry still offered, the start undelegated",
+      async ({ page, fakePlayApi, engine }) => {
+        await stubWindowOpen(page);
+        // No receipt comes, so the round stays `starting`.
+        engine.noReceipt();
+        await launch(page, fakePlayApi);
+        await expect(statusHeading(page)).toHaveText(TEXT.idle);
+        const dialog = await openDialog(page);
+        await dialog.getByRole("button", { name: CONFIRM }).click();
+        await expect(dialog).toBeHidden();
+        expect(await opensOf(page)).toEqual([
+          {
+            url: `${SIGNER_ORIGIN}/`,
+            target: "_blank",
+            features: "popup,width=480,height=720",
+            active: true,
+          },
+        ]);
+        await expect(alertPanel(page)).toContainText(COULD_NOT_CONNECT);
+        await expect(alertPanel(page)).toContainText(
+          "You can play on without a wallet.",
+        );
+        await page.getByRole("button", { name: TEXT.menu }).click();
+        await expect(page.getByRole("button", { name: LINK })).toBeVisible();
+        await page.keyboard.press("Escape");
+        await page.getByRole("button", { name: TEXT.placeBet }).click();
+        await advanceUntil(page, shows(statusHeading(page), TEXT.starting));
+        await expect
+          .poll(() => servedFor(fakePlayApi, "startRound").length)
+          .toBe(1);
+        const [bet] = servedFor(fakePlayApi, "startRound");
+        expect(bet?.body).toEqual(expect.any(Object));
+        expect(bet?.body).not.toHaveProperty("keyDelegation");
+        // The start the round signs carries no delegation either (it has none).
+        await expect
+          .poll(() => startCalls(fakePlayApi).length)
+          .toBeGreaterThan(0);
+        expect(startCalls(fakePlayApi)[0]?.body).not.toHaveProperty(
+          "keyDelegation",
+        );
+      },
+    );
+  },
+);

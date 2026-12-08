@@ -16,12 +16,12 @@ const REQUEST = { method: "GET", path: "/play/v1/snapshot" } as const;
 
 /** A schema-valid active Snapshot whose `version` is not a safe integer. */
 const unsafeVersion = (): Record<string, unknown> => ({
-  ...vectorInput("valid", "coinflip-active"),
+  ...vectorInput("config-lifecycle-active"),
   version: 2 ** 60,
 });
 
 const longTitle = (): Record<string, unknown> => ({
-  ...vectorInput("valid", "problem-insufficient-funds"),
+  ...vectorInput("problem-insufficient-funds"),
   title: "t".repeat(PROBLEM_LIMITS.title + 1),
 });
 
@@ -38,7 +38,7 @@ describe("a Snapshot over a bound", () => {
   });
 
   it("is accepted unchanged when it is within them", () => {
-    const body = vectorInput("valid", "coinflip-active");
+    const body = vectorInput("config-lifecycle-active");
     expect(snapshotReadOf(body)).toEqual({ kind: "snapshot", snapshot: body });
   });
 });

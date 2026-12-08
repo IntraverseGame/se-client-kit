@@ -2,29 +2,33 @@
 // one-change mutations of every vector, and their results are well formed. The
 // random source is seeded, so every run checks the same inputs.
 
-import { snapshotVectors } from "@intraverse/se-client-contracts/testing";
+import {
+  snapshotV2Vectors,
+  snapshotVectors,
+} from "@intraverse/se-client-contracts/testing";
 import { describe, expect, it } from "vitest";
 
 import {
   type ValidationResult,
   validateAmountRequest,
   validatePlayProblem,
-  validateSnapshot,
+  validateSnapshotV2,
 } from "./index.ts";
 import { arbitraryJson, mutateJson, seededRandom } from "./test/arbitrary.ts";
 
 const VALIDATORS = [
-  validateSnapshot,
+  validateSnapshotV2,
   validatePlayProblem,
   validateAmountRequest,
 ] as const;
 
 const ITERATIONS = 2000;
 
-// The seeded runs take well under a second alone, but CI runs every package's
-// tests in parallel on a small runner, where one has taken over Vitest's 5 s
-// default. The inputs and assertions are fixed; only the time limit is raised.
-const FUZZ_TIMEOUT_MS = 30_000;
+// The seeded runs take about a second alone, but CI runs every package's tests
+// in parallel on a small runner, where one has taken 34 s (six validators over
+// the version 1 and 2 vectors). The inputs and assertions are fixed; only the
+// time limit is raised.
+const FUZZ_TIMEOUT_MS = 120_000;
 
 const POINTER = /^(?:\/(?:[^~/]|~[01])*)*$/u;
 
@@ -68,6 +72,8 @@ const checkAll = (input: unknown, counts: Tally): void => {
 const documents = [
   ...Object.values(snapshotVectors.valid),
   ...Object.values(snapshotVectors.invalid),
+  ...Object.values(snapshotV2Vectors.valid),
+  ...Object.values(snapshotV2Vectors.invalid),
 ].map(file => (file as { readonly input: unknown }).input);
 
 describe("validators on arbitrary input", { timeout: FUZZ_TIMEOUT_MS }, () => {
@@ -77,7 +83,9 @@ describe("validators on arbitrary input", { timeout: FUZZ_TIMEOUT_MS }, () => {
     for (let index = 0; index < ITERATIONS; index += 1) {
       checkAll(arbitraryJson(random), counts);
     }
-    expect(counts.accepted + counts.rejected).toBe(ITERATIONS * 3);
+    expect(counts.accepted + counts.rejected).toBe(
+      ITERATIONS * VALIDATORS.length,
+    );
     expect(counts.rejected).toBeGreaterThan(0);
   });
 
@@ -103,7 +111,9 @@ describe("validators on arbitrary input", { timeout: FUZZ_TIMEOUT_MS }, () => {
       }
       checkAll(document, counts);
     }
-    expect(counts.accepted + counts.rejected).toBe((ITERATIONS / 4) * 3);
+    expect(counts.accepted + counts.rejected).toBe(
+      (ITERATIONS / 4) * VALIDATORS.length,
+    );
   });
 
   it("never throw on deep or large JSON", () => {
@@ -123,8 +133,8 @@ describe("validators on arbitrary input", { timeout: FUZZ_TIMEOUT_MS }, () => {
       }
     }
     const counts = tally();
-    checkAll(JSON.parse('{"__proto__": {"schema": "se.snapshot/1"}}'), counts);
-    expect(counts).toEqual({ accepted: 0, rejected: 3 });
+    checkAll(JSON.parse('{"__proto__": {"schema": "se.snapshot/2"}}'), counts);
+    expect(counts).toEqual({ accepted: 0, rejected: VALIDATORS.length });
   });
 });
 
@@ -153,7 +163,7 @@ describe("validators on values that are not JSON", () => {
       },
     ),
     "a cycle": (() => {
-      const cycle: Record<string, unknown> = { schema: "se.snapshot/1" };
+      const cycle: Record<string, unknown> = { schema: "se.snapshot/2" };
       cycle["context"] = cycle;
       return cycle;
     })(),

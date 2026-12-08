@@ -9,7 +9,9 @@
 // every pick.
 
 import type { IconName } from "./icons.ts";
-import type { MessageKey, Messages } from "./messages.ts";
+import type { Messages } from "./messages.ts";
+import { failureData } from "./seeded-failure.ts";
+import { BLOCKING_COVERS, roundFailedOf, type Texts } from "./stage-covers.ts";
 import { isFinal, type WrapperState } from "./wrapper-state.ts";
 
 /** The stage's cover (W-57): its heading, detail, and how it is announced. */
@@ -43,98 +45,6 @@ export type StagePlan = {
 };
 
 const NO_OVERLAY: Overlay = Object.freeze({ form: "none" });
-
-type Texts = {
-  readonly heading: MessageKey;
-  readonly detail?: MessageKey;
-  readonly icon: IconName;
-  readonly alert: boolean;
-  readonly focusOnPlayer: boolean;
-};
-
-/** Each blocking state's cover (W-44, W-57's table). */
-const BLOCKING_COVERS: Readonly<
-  Record<NonNullable<WrapperState["blocking"]>, Texts>
-> = {
-  loading: {
-    heading: "status.loading",
-    icon: "progress",
-    alert: false,
-    focusOnPlayer: false,
-  },
-  "configuration-error": {
-    heading: "state.configuration",
-    detail: "state.configurationDetail",
-    icon: "error",
-    alert: false,
-    focusOnPlayer: false,
-  },
-  "unsupported-browser": {
-    heading: "state.unsupported",
-    detail: "state.unsupportedDetail",
-    icon: "info",
-    alert: false,
-    focusOnPlayer: false,
-  },
-  "session-ended": {
-    heading: "state.sessionEnded",
-    detail: "state.sessionEndedDetail",
-    icon: "info",
-    alert: true,
-    focusOnPlayer: true,
-  },
-  // W-40a: a session that was open and ended says what becomes of a round in play.
-  "session-lapsed": {
-    heading: "state.sessionEnded",
-    detail: "state.sessionLapsedDetail",
-    icon: "info",
-    alert: true,
-    focusOnPlayer: true,
-  },
-  "other-tab": {
-    heading: "state.otherTab",
-    detail: "state.otherTabDetail",
-    icon: "info",
-    alert: true,
-    focusOnPlayer: false,
-  },
-  // W-53: "this round failed verification", final until a reload.
-  "session-changed": {
-    heading: "state.verificationFailed",
-    detail: "state.sessionChangedDetail",
-    icon: "error",
-    alert: true,
-    focusOnPlayer: false,
-  },
-  "verification-failed": {
-    heading: "state.verificationFailed",
-    detail: "state.verificationFailedDetail",
-    icon: "error",
-    alert: true,
-    focusOnPlayer: true,
-  },
-  "chain-unverified": {
-    heading: "state.chainUnverified",
-    detail: "state.chainUnverifiedDetail",
-    icon: "error",
-    alert: true,
-    focusOnPlayer: true,
-  },
-  "out-of-sync": {
-    heading: "state.outOfSync",
-    detail: "state.outOfSyncDetail",
-    icon: "error",
-    alert: true,
-    focusOnPlayer: true,
-  },
-  "snapshot-rejected": {
-    heading: "state.rejected",
-    detail: "state.rejectedDetail",
-    icon: "error",
-    alert: true,
-    focusOnPlayer: true,
-  },
-};
 
 /** "Game not compatible" (W-38): it follows the game's `hello`, not the player. */
 const INCOMPATIBLE: Texts = {
@@ -173,13 +83,18 @@ const COPY_FAILED: Texts = {
   focusOnPlayer: false,
 };
 
-const coverOf = (m: Messages, key: string, texts: Texts): Overlay => ({
+const coverOf = (
+  m: Messages,
+  key: string,
+  texts: Texts,
+  data: readonly string[] = [],
+): Overlay => ({
   form: "cover",
   cover: {
-    key,
+    key: data.length === 0 ? key : `${key}:${data.join()}`,
     heading: m[texts.heading],
     icon: texts.icon,
-    lines: texts.detail === undefined ? [] : [m[texts.detail]],
+    lines: [...(texts.detail === undefined ? [] : [m[texts.detail]]), ...data],
     alert: texts.alert,
     focusOnPlayer: texts.focusOnPlayer,
   },
@@ -211,6 +126,17 @@ const overlayOf = (m: Messages, state: WrapperState): Overlay => {
   ) {
     return coverOf(m, "game-incompatible", INCOMPATIBLE);
   }
+  if (blocking === "round-failed") {
+    const failure = check?.seededFailure;
+    return coverOf(
+      m,
+      blocking,
+      roundFailedOf(state),
+      failure === undefined || failure.check === "evidence"
+        ? []
+        : [`${m["state.failedBy"]} ${failureData(failure)}`],
+    );
+  }
   if (blocking !== undefined) {
     return coverOf(m, blocking, BLOCKING_COVERS[blocking]);
   }
@@ -238,10 +164,10 @@ const overlayOf = (m: Messages, state: WrapperState): Overlay => {
  * Whether the frame takes input (W-58): only at `active`, in a round the shell
  * holds with the verdict `ready`, and none of W-58's conditions: a blocking
  * state, out of sync, a move or cash-out not confirmed, a cash-out call in
- * flight (`calling`: no start can be in flight at `active`), the shell's cancel
- * in any state but `none`, or "game not compatible". A connection problem, a
- * typed error, the generic error, the slow notice, the development indicator, a
- * move in flight, and a pending move leave it interactive.
+ * flight (`calling`: no start can be in flight at `active`), or "game not
+ * compatible". A connection problem, a typed error, the generic error, the slow
+ * notice, the development indicator, a move in flight, and a pending move leave
+ * it interactive.
  */
 export const playable = (state: WrapperState, calling: boolean): boolean => {
   const { snapshot, check } = state;
@@ -253,8 +179,7 @@ export const playable = (state: WrapperState, calling: boolean): boolean => {
     check !== undefined &&
     check.verdict === "ready" &&
     !check.outOfSync &&
-    check.unconfirmed === undefined &&
-    check.cancel === "none"
+    check.unconfirmed === undefined
   );
 };
 

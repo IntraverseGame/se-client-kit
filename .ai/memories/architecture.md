@@ -1,6 +1,6 @@
 ---
 description: Package boundaries, key custody, how contracts and vectors flow, and decisions an agent must not "fix". Read before changing structure or adding packages.
-last-verified: 2026-12-01 (the verify API document re-vendored with the four book-draw vectors named in the status description, #244; the verify page's book payout and won or lost label in check 8, #291, OQ-B12; the verify page's check 10, items 1 to 10 (`signed-closing.ts`: item 8 checks the closing-rules sentence the vendored document carries and no more; `signed-close-authorization.ts`: item 10 checks the engine's signed close statement, #292); architecture, package map, and contracts sections reviewed against the code)
+last-verified: 2026-12-09 (PR-5: the `block` rule set, the cancel, the chain reads, and the tip checks are gone from the shell and the Wrapper; the player-seed rule set is the only start path; earlier: the verify API document re-vendored with the four book-draw vectors named in the status description, #244; the verify page's book payout and won or lost label in check 8, #291, OQ-B12; the verify page's check 10, items 1 to 10 (`signed-closing.ts`: item 8 checks the closing-rules sentence the vendored document carries and no more; `signed-close-authorization.ts`: item 10 checks the engine's signed close statement, #292); architecture, package map, and contracts sections reviewed against the code)
 ---
 
 # Architecture (agent context)
@@ -9,8 +9,8 @@ The contract is the kit's [client kit spec](../../specs/client-kit.md) and
 [Wrapper spec](../../specs/wrapper.md); this note is the orientation around
 them. `contracts`, `signing`, `snapshot`, and `play-client` have code; `shell`
 has five slices (redaction, logger, key custody, the signer lock, the
-transcript state; the chain configuration and tip check; the W-26
-`CreateRoundAuth` checks and the round's verdict; the `se.controller/1` game
+transcript state; the session configuration; the seeded start with its
+commitment and reveal checks; the `se.controller/1` game
 bridge; the round flows, the pick use case, and the UI's Snapshot reader; the
 session: the launch code, the redeem, the token keeper, and the UI's use cases);
 the Wrapper app opens a session and renders from it (configuration, rendering,
@@ -70,15 +70,11 @@ structure below.
   routes and wire types from the document's generated types; a route that
   drifts from the document does not compile. The redeem and refresh hand the
   new token to a `seal` the shell passes and return only the sealed value.
-  `cancelRound` has the retry class `never`, like the redeem: the document
-  does not answer a repeated cancel from a log, so after a lost response or a
-  `503` the caller reads the Snapshot first. Do not make it `idempotent`. A
-  round signs at most one cancel: after a refused one (a 400 included) the
-  shell reads the Snapshot and never signs at sequence 1 again (W-15, W-25).
+  `cancelRound` has the retry class `never`, like the redeem, though the shell
+  signs no cancel any more (W-25 is withdrawn): do not make it `idempotent`.
 - **Shell internals stay internal.** The shell's public entry is the redacting
-  logger, `REDACTED`, `ShellError`, and the chain configuration's validation
-  (`validateChainConfig`, for W-26a's boot rule) with the RPC transport types
-  the Wrapper implements, and the game bridge (`createControllerBridge`) with
+  logger, `REDACTED`, `ShellError`, and the session configuration's validation
+  (`validateSessionConfig`, for the boot rule), and the game bridge (`createControllerBridge`) with
   the `se.controller/1` message types, and the UI's Snapshot reader
   (`createSnapshotReader`: validated Snapshots and typed Play API errors only,
   decided in human review 2026-10-17; never a key, a token, or a signing
@@ -110,11 +106,9 @@ structure below.
   parent's origin from its `parentOrigin` URL parameter (checked against
   `location.ancestorOrigins`): the Wrapper's mount appends it
   (`gameUrlOf(gameOrigin, gamePath, ownOrigin)` in `session-wiring.ts`, which
-  frames the page at the redeem answer's `gamePath` on D, `/` when absent). The tip check and its pass-or-fail decision, the
-  W-26 `CreateRoundAuth` checks, and the round's verdict
-  (`round-verification.ts`, which alone settles `T_0`, typed
-  `SettledInitial`, and says when a `PlayerCancel` must be signed), the round
-  flows (`round-flow.ts`), and the pick use case (`pick-use-case.ts`) are
+  frames the page at the redeem answer's `gamePath` on D, `/` when absent). The seeded start (`seeded-*.ts`, with its commitment and reveal checks,
+  W-84 to W-88), the round flows (`round-actions.ts`, `round-delivery.ts`,
+  `round-signer.ts`), and the pick use case (`pick-use-case.ts`) are
   internal: the UI reaches them only through the session (`openPlaySession`,
   `session-play.ts`), whose use cases (`read`, `start`, `cashOut`, `mountGame`
   with the session's pick use case) and read-only `RoundState` are public.
@@ -127,71 +121,22 @@ structure below.
   session-ending answer to any call ends the session through the transport
   wrapper in `play-session.ts`. Whether a round is over is decided only by
   `isRoundOver` (`snapshot-reading.ts`) from a Snapshot (`canceled` is final,
-  per b27afc5), and, while the shell's own cancel has not settled, by the round
-  flow's cancel state (`cancel-state.ts`); the Wrapper keeps no status list. The
+  per b27afc5); the Wrapper keeps no status list. The
   launch code is taken by `takeLaunchCode`, which the Wrapper's entry calls
   before any request. The environment configuration, never a Snapshot or a
-  response, pins the backend signer, the registry domain, and each entropy
-  source's chain id (an `evm` source's endpoints report it with `eth_chainId`, a
-  `solana` source's the pinned genesis hash; another chain or cluster fails the
-  check). Each source also pins its kind, `entropyChainKind` (`evm` or `solana`,
-  RFC-007 slice 1), cross-checked with its key and chain id; the shell's
-  `SourceConfig` is a union on `kind`, and a `solana` source carries its
-  cluster's genesis hash, pinned in code (`solana-clusters.ts`; the verify page
-  holds a copy, held to the shell spec's table by
-  `tools/solana-clusters.test.ts`). The tip check reads each round's source by
-  its kind (RFC-007 slices 2 and 3): `tip-check-evm.ts` with Ethereum JSON-RPC,
-  `tip-check-solana.ts` with `getGenesisHash` and `getSlot` at `finalized` (no
-  `h_low` pass, no base58 decoding: genesis hashes compared as strings), reusing
-  W-26b's failure codes; the record is a union on `kind` (`null` for
-  `unknown-source`). The public `RpcCall` holds the four calls, and the
-  Wrapper's transport sends any of them unchanged. The verify page's check 6
-  reads a `solana` source by RFC-007's section 4 (slice 4: `chain-read-solana.ts`
-  beside the unchanged EVM `chain-read.ts`, picked by kind in `block-check.ts`,
-  with the page's own base58 decoder and no library). Slice 1's interim
-  fail-closed guards are gone from both reads. The rest of the Solana work is
-  RFC-007's slices 5 to 7, then the rollout in section 9's steps 8 and 9
-  (staging on mainnet-beta, then production's first document; RFC-007 active;
-  ADR-013 accepted 2026-11-20): build it by that RFC's slice plan, not ad hoc.
+  response, pins the backend signer and the registry domains
+  (`validateSessionConfig`); the shell reads no chain.
   The signing session (lock + key) and
   the per-round transcript state are not exported, so the UI cannot sign an
   arbitrary action text; they are reached through the round flows. Every use of
   the key checks the signer lock first (no lock, no Web Locks API, a lost lock:
   `lock-not-held`). Its injected seams are listed in
-  `specs/client-kit/the-shell-package.md` ("Provisional items"): the domain, the
-  tip check with the bind mode, and the Snapshot-reading rule, which is the
+  `specs/client-kit/the-shell-package.md` ("Provisional items"): the domain and the Snapshot-reading rule, which is the
   shell's own. Do not hard-code them. After a 400 `INVALID_ARGUMENT` or a
   409 `STALE_ACTION` a round holds and reads the Snapshot; it signs again, from
   the next sequence, only when the Snapshot shows its own action applied
-  (W-19). A round signs at most one cancel, and a cancel is never resent
-  blindly: only after a lost response or a 503, and a read that shows the
-  round still `active` with no move, are the same bytes sent again, once. Per `se.snapshot/1` as vendored from the backend's b27afc5, `canceled` is
-  final and a cancel not yet answered shows `resolving`: a `resolving` answer (or a `resolving` read after any failed cancel call, a failed read after an unknown outcome or a 422, or an unknown outcome and an `active` read with no move when no resend is
-  allowed) puts the cancel in `settling` (no
-  `unconfirmed` state: nothing leaves a possibly stored cancel unread); the flow's `observe` holds back every Snapshot of the round from
-  signing until it settles (`in-flight`, `settling`, `check-later`; the gate is
-  before the tracking), and only the flow's own counted reads (`refresh`,
-  `checkAgain`, one at a time) settle it: `canceled`, `won`, `lost` give `sent`,
-  `active` (also as the answer, or after a 400/422) gives `not-taken`, `idle`
-  gives `ended` (neutral "round ended"; since 726f0a2 not expected, as `idle`
-  never follows `active`: a defensive fallback); after 30 reads it is `check-later`
-  ("still resolving — contact support"). Since b47b286 a cancel that arrives
-  after the round had closed settles by that closure (`won`/`lost` with its
-  `payout`, or `canceled` with `closeReason: "expired"`, the cancel never
-  honored; the shell reads it as `sent`). The Wrapper shows such a `canceled`
-  `expired` as "This round failed verification." (not "and was canceled"),
-  and such a `won`/`lost` with "…; it closed before the cancel arrived." A 500
-  `INTERNAL` to the cancel is "may be stored" like a 503 (`mayBeStored` in
-  `round-request.ts`; the Play API document since 65504f5: after a lost
-  response, `UNAVAILABLE`, or `INTERNAL` the cancel may already have been
-  taken), so a failed read after it keeps settling. After either, the shell
-  reads only and never resends the cancel (an `active` read is `not-taken`),
-  more conservative than the document, which allows a resend after the read
-  (human review, 2026-10-19). A 400, or a 500 with another code, is a
-  refusal. A round the engine cannot settle on its own stays
-  `resolving` until resolved manually (65504f5): `check-later`. Cancel refusals go to the evidence.
-  No new round while `in-flight`, `settling`, or `check-later`; `ended` does
-  not block one. The Snapshot read keeps answering the session's ended round
+  (W-19). The shell signs no cancel (W-25 is withdrawn): a round the engine
+  cannot settle stays `resolving` until the engine settles it. The Snapshot read keeps answering the session's ended round
   until the next start (726f0a2), so the Wrapper offers the next bet (bet
   selector and start, from that Snapshot's `bet`) beside a round's result, with
   no separate "new round" step; the ended round's id and verify link go once
@@ -221,43 +166,23 @@ structure below.
   an `active` round, the start's answer from an ended round), the Wrapper
   re-reads (`snapshot-reread.ts`, W-35): 4 reads at the backoff, then one
   every 30 s, until one is not dropped for a lower `version`; reads only, no
-  notice, never in `settling` or `check-later`, nor after `ended`. At `idle`
+  notice. At `idle`
   and on a round's result, where nothing polls, the page becoming visible
   again (not `focus`) reads once after a 1 s debounce (`balance-refresh.ts`, wired in
   `boot.ts`; RFC-001 Q16): a quiet read (`readQuietly`) that drops a failure. The
   rules change only with a vendored contract change
-  (W-25, W-35). The session folds them in (`session-reads.ts`): the round
-  guard keys on the cancel state first (whatever the session read), a read
-  from elsewhere is replaced by the round's latest Snapshot for the UI, and not
-  sent to the game, while the cancel holds the round (the flow is the session's
-  round before its first observe, `startRoundFlow`'s `onFlow`), `read()` is the counted read while
-  `settling` and `checkAgain` from `check-later`, and an action whose cancel
-  moved to a read-decided state answers with the round, not the cancel call's
-  failure (`lastError` is never cleared: compare it by identity and compare the
-  cancel state). `RoundState.cancel` carries the state to the UI. A
-  re-issue stops every new signature while a W-16 resend still goes out. A
+  (W-35). The session folds them in (`session-reads.ts`). A
   move or cash-out whose send had an unknown outcome (no answer, or a 503 not
   marked `retryable: false`) is resent once, from the flow's `observe`, when a
   read shows the round `active` at the step before it (`round-flow.ts`,
-  `resendLost`; human review, 2026-10-18): the recorded body, never re-signed,
-  also after a re-issue (unlike the cancel). The once-only state is the
+  `resendLost`; human review, 2026-10-18): the recorded body, never re-signed. The once-only state is the
   delivery's (`resendOnce`), shared with the manual `resend`: never a third
-  send. `isUnknownOutcome` is the one definition of a lost send for every
-  action, the cancel included. The start is not a signed action and has its own
-  one resend (`startMayBeStored` in `round-request.ts`, used by
-  `round-start.ts`; W-22, human review, 2026-10-19): no answer, a 503
-  `UNAVAILABLE` whatever its `retryable`, a bare 503, or a 500 `INTERNAL`
-  resends the same key and body right away, once (never a third time, the
-  transport's own repeats aside), after checking the lock again (`address`:
-  `lock-not-held` or `session-ended`, nothing sent); a voided start's 503
-  (`FUNDING_UNCONFIRMED`, ...) and every other failure are thrown with one
-  send. The Play API document says so since 075b850 (after a lost response,
-  `UNAVAILABLE`, or `INTERNAL` the round may already have been started; the
-  same key and body answer it); a bare 503 is the kit's own reading. It says the
-  same of a move or cash-out, but the kit keeps them more conservative (human
-  review, 2026-10-19): no resend after a 500 `INTERNAL` or a 503 marked
-  `retryable: false`, the reads decide. Keep `isUnknownOutcome` and
-  `mayBeStored` as they are for the move, cash-out, and cancel. The backend
+  send. `isUnknownOutcome` is the one definition of a lost send for every action. The bet is never resent: a lost answer is recovered by polling the
+  Snapshot (`seeded-bet.ts`, W-83, W-84). The Play API document says a move or
+  cash-out may be resent after a 500 `INTERNAL` or a 503, but the kit keeps them
+  more conservative (human review, 2026-10-19): no resend after a 500
+  `INTERNAL` or a 503 marked `retryable: false`, the reads decide. Keep
+  `isUnknownOutcome` and `mayBeStored` as they are for the move and cash-out. The backend
   recognises a repeat by its signed action (sequence and bytes) in the round's
   action log, not by the key (still sent, not stored yet). Only the newest read by `version` triggers the resend.
   A read that caused the resend answers with the resend's answer
@@ -305,9 +230,7 @@ structure below.
   [`RoundState.pending`](../../specs/client-kit/the-shell-package.md),
   [W-49d](../../specs/wrapper/operator-embedding.md), and
   [ADR-010](../../decisions/ADR-010-resize-height-is-a-minimum.md).
-  A cancel 503 `retryable: false` earns no resend but keeps the reads going
-  (it may be stored). Any other failed verdict puts the transcript state
-  in `failed`. A pick needs both a `ready` verdict and an `open` or `adopted`
+  A failed verdict puts the transcript state in `failed`. A pick needs both a `ready` verdict and an `open` or `adopted`
   state: keep both guards.
   `createSnapshotReader` is built only by the shell or the Wrapper's
   composition root; only the reader object reaches the UI.
@@ -315,7 +238,7 @@ structure below.
   (`typed-data.ts`); no options type carries an encoder: a test passes one
   only as the separate `FlowTestHooks` argument of the internal constructors,
   and the session passes none. Do not move it back into an options type.
-  Provisional session input: `bindMode` (the Wrapper wires `tip`). D is the
+  D is the
   redeem answer's `gameOrigin`, fixed at open; no session option gives it, so
   do not add one back (W-37). The page path on D is the redeem answer's
   optional `gamePath` (`/` when absent), fixed at open too and returned by an
@@ -370,7 +293,7 @@ structure below.
   row derived from the path (`r = len(path) - 1`). `hashPlayerCancel` encodes
   `PlayerCancel`, pinned by the independent signer's `signed-action/` vector
   (#41) and by the signing vectors of contracts release 1.0.0 (`types` and the
-  `player-cancel` round of `closes`); the shell uses it directly (no injected cancel encoding). Draw-registry types are
+  `player-cancel` round of `closes`); the verify page uses it, and the shell signs no cancel. Draw-registry types are
   encoded internally for the vector
   replay only. `KeyDelegation` (RFC-006, slices S3 and S2): its struct types
   sit in `types.ts` beside the registry's, its functions in
@@ -400,14 +323,11 @@ structure below.
 - Vectors are **append-only**: a released version's vector files are never
   edited; new cases are new files or a new version. A vendored vector file
   records the commit it came from.
-- Changes within `/play/v1` and `se.snapshot/1` are additive; clients are
+- Changes within `/play/v1` and `se.snapshot/2` are additive; clients are
   tolerant readers only within what the synced schema allows (its objects are
   closed, so a new Snapshot field or status needs a kit sync). A breaking
   change is a new surface or schema version and a new major of the affected
-  packages. One pre-release exception (OQ-7): `se.snapshot/1` made
-  `proofs.createRoundAuth` required on a config Snapshot with `proofs`, and
-  changed or removed existing vectors; the kit vendored it with
-  `--allow-vector-change`. After the first release, additive only.
+  packages. After the first release, additive only.
 - The Snapshot's `payout` (synced from the backend's f8cc92b) is an optional
   server-computed `Amount` on `won` and `lost` only. The generator emits it as
   `Amount1`, a structural copy of `Amount` that, like `Snapshot1`, is not
@@ -424,13 +344,10 @@ structure below.
   `shownPayout`, and `cashOutButton` in `round-view.ts`; the multiplier alone
   without it), and the game's copy drops it (W-38). Never
   derive it from `currentMultiplier`.
-- The Solana entropy reads `entropy/v1/solana` (`produced-slot`, `skipped-slot`,
-  `skipped-slots-long-term-storage`, `skipped-slot-ledger-gap`; one group each
-  in `tools/contracts-groups.ts`, locked under `entropy/v1/solana/<case>`) are
-  vendored as data under `vectors/entropy/v1/solana/`, on the test-only entry as
-  `entropyVectors.solana`; their consumers are the verify page's unit tests
-  (`chain-read-solana-vectors.test.ts`) and the e2e fake Solana RPC. The two
-  Solana Snapshot vectors are `valid/coinflip-won-solana*`.
+- The Solana entropy reads `entropy/v1/solana` are retired (ADR-015, decision
+  6): no lock entry, group, or export remains. The two Solana Snapshot vectors
+  (`valid/coinflip-won-solana*`) stay with `se.snapshot/1`, which old rounds'
+  evidence needs.
 - The five recorded verify bodies `verify/v1/<case>` (`steps-cancel`,
   `steps-cash-out`, `steps-expired`, `steps-full-depth-win`, `steps-loss`; one
   group each, locked under `verify/v1/<case>`, vendored with the
@@ -470,24 +387,22 @@ structure below.
 
 ## Book playback in the shell (#146)
 
-- **The session holds a `SessionRound`** (`session-round.ts`): a config
-  round's `RoundFlow`, or a `BookRound` (`book-round.ts`) when the start's
-  first Snapshot is `playback`. A book round signs nothing and holds no
-  transcript state; a pick or a cash-out is `not_legal` with no request, and
-  its verdict is `ready` until W-52's values change (`failed`). The session's
-  start is `startSessionRound`; `startRoundFlow` stays the config flow's.
+- **The session holds a `SeededRound`** (`session-round.ts`, `seeded-round.ts`),
+  config or book, through the one `player-seed` start. A book round signs only
+  its `PlayerSeedStart`: a pick or a cash-out on it is `not_legal` with no
+  request.
 - **The W-53 guard runs before every round rule.** `session-presentation.ts`
   fixes the session's `presentation`, `model`, `config.kind`, and
   `config.model` from its first validated Snapshot. `session-reads.ts` owns it
   and admits every Snapshot (`see`, a start's answer, a `ROUND_ACTIVE`
   problem's embedded one), and a config round checks it too through
-  `RoundFlowOptions.admit` (its own answers and cancel reads). The first
+  its `admit` option (its own answers and reads). The first
   refusal closes the game's bridge; every use case then answers the
   `SessionRead` kind `session-changed` and reads, starts, signs, and forwards
   nothing.
 - **A book round's statuses are the schema's rule.** The vendored schema
   (from a later synced version on) refuses a `playback` Snapshot at `active`,
-  `resolving`, or `canceled`, so `validateSnapshot` and `validatePlayProblem`
+  `resolving`, or `canceled`, so `validateSnapshotV2` and `validatePlayProblem`
   do, first at `/status`. The shell validates with them directly and has no
   book-status rule of its own; do not add one back (the interim
   `book-status.ts` of #161 was removed by the re-vendor).
@@ -497,25 +412,7 @@ structure below.
   once a later copy is built). It sends only the presentations the game
   declared; another makes the game incompatible. A `hello` needs all seven
   statuses, not `steps`.
-- **A signed-start book round signs one `PlayerStart`** (W-75 to W-81,
-  RFC-008): `book-start.ts`, run by the book round on the first read-in
-  Snapshot with `start`; its checks in `start-checks.ts` in W-79's order, the
-  slot read in `start-slot.ts` (the tip check's calls, then `getBlock` of
-  `h_low`), the seed and stake in `start-inputs.ts`, the session's parts in
-  `start-parts.ts`. The key custody's `signStart` refuses a second start for a
-  round. Everything is memory only (RFC-008 question 2, decided 2026-12-02); a
-  reload signs nothing for an earlier round. With no `modeCost` lookup the
-  cost is 1, which holds only under W-50's one base mode: a priced mode needs
-  the backend's cost first.
-- **The Wrapper's side of the signed start** (W-77, W-81): `RoundCheck` and
-  `EndedRound.verdict` carry `startFailure` and `signedStart`; the round
-  receipt's popover shows them (`startDetails`, `failureText` in
-  `fairness-view.ts`), and the menu's "My seed" (`bar-menu.ts`, book games
-  only) calls the `seed` intent wired in `session-wiring.ts`. The shell has no
-  getter for the pending seed, so `seedViewOf` (`session-read.ts`) mirrors the
-  value it set and drops it once `session.round()`, for a round not seen
-  before, shows a `startHash` with a player's seed: an unsigned start keeps it.
-- **The verify page's side of the signed start** (V-24): a book body with
+- **The verify page's side of the `block` signed start** (V-24, old rounds): a book body with
   `signedStart`, `receivedStarts`, or `startRefusal` is a signed-start round.
   `book-checks.ts` keeps V-19's numbering: check 5 adds the signed
   `secretHash`, check 6 reads the signed slot on the `solana` source
@@ -525,6 +422,29 @@ structure below.
   (`book.actionKey`, under `drawRegistryDomain`), and `book.resultHash`. The
   session is never verified (no delegation on a book round) and the on-chain
   draw record is pending (no draw-registry read); neither is a failure.
+
+## The player-seeded start (RFC-009, ADR-015)
+
+One rule set in the kit's flow: `player-seed` (every round the engine starts
+under the player's seed). The `block` rule set (old rounds, V-1 to V-35 checks,
+unchanged, verifiable for good) is the verify page's alone.
+
+- `signing`: `player-seed.ts`, `seeded-start.ts` (the `player-start/v2` and
+  `round-commitment/v1` formulas, replaying the vendored vectors),
+  `evidence-fragment.ts` (the verify link's fragment).
+- `snapshot`: `se.snapshot/2` only (`narrowing-v2.ts`, `validateSnapshotV2`).
+- `shell`: `seeded-*.ts` and `session-seeded.ts` run the flow; the evidence sits
+  behind a port the shell owns. The Wrapper injects `sessionStorage` (memory when
+  blocked) in `apps/wrapper/src/evidence-storage.ts`, the only storage it
+  touches, under `se.evidence.v1.*` and `se.evidence.index.v1`. The key and the
+  token never enter it (AGENTS.md).
+- `apps/verify`: `verify-rule-set.ts` picks the rule set; `player-seed-*.ts`
+  hold its checks, `contract-record.ts` the one chain read (the record
+  endpoint, V-40), `record-codec.ts` its hand-rolled codec.
+- The shell refuses a Snapshot of the old rule set (`old-rule-refused`, W-82),
+  and the Wrapper refuses `se.snapshot/1`. The chain-reading code, the cancel,
+  and the tip checks are deleted (PR-5); `refuseOldRuleStarts` is gone, and so
+  are the temporary size-budget raises.
 
 ## Things not to "fix"
 
@@ -554,26 +474,19 @@ structure below.
   in CI.
 - The Wrapper (`apps/wrapper/src`): `boot.ts` reads and validates the
   environment configuration document (`environment-config.ts`, which reuses
-  the shell's `validateChainConfig` for the chain part and both boot rules);
+  the shell's `validateSessionConfig` for the pins and the boot rule);
   `wrapper-app.ts` holds the UI state (`wrapper-state.ts`, pure transitions),
   renders it (`render.ts` with `round-view.ts`, `state-views.ts`,
-  `cancel-views.ts`, `dom.ts`), and polls (`snapshot-poller.ts`). Whether a
-  round is over and how it is polled take the shell's cancel state
-  (`round-input.ts`: `roundEnded`, `pollModeOf`): `settling` polls fast at any
-  status and through the round's failed state, a typed error, or a rejected
-  read (only a final state stops it, `wrapper-app.ts` `followed`);
-  `check-later` reads every 30 s (`checkLaterDelayMs`) plus "check again",
-  and so does an `active` round whose move or cash-out is not confirmed
-  (`pollModeOf`'s `unconfirmed`, W-16), which a typed error stops like any
-  poll outside the cancel's states; "check again" first clears a shown typed
-  error, as "try again" does (`wrapper-app.ts`);
-  `ended`, `not-taken`, and `sent` stop it. `main.ts` takes the launch code first;
+  `dom.ts`), and polls (`snapshot-poller.ts`). Whether a round is over and how
+  it is polled (`round-input.ts`: `roundEnded`, `pollModeOf`): an `active` round
+  whose move or cash-out is not confirmed reads every 30 s plus "check again"
+  (`pollModeOf`'s `unconfirmed`, W-16), which a typed error stops; "check again"
+  first clears a shown typed error, as "try again" does (`wrapper-app.ts`). `main.ts` takes the launch code first;
   `boot.ts` opens the session once configured, and `session-wiring.ts` shows
   the opening, connects the session's read and intents, maps the shell's
   `RoundState` to the UI's `RoundCheck`, and mounts the game frame (sandboxed,
   `src` set only after the bridge accepted D, with `?parentOrigin=`), into a
-  game host `render.ts` builds once and never re-renders. `json-rpc.ts` is the
-  tip check's transport. The operator contract
+  game host `render.ts` builds once and never re-renders.  The operator contract
   (`specs/wrapper/operator-embedding.md`, W-49a to W-49f; ADR-006, accepted)
   is built: `message-dispatch.ts` is the page's one `message` listener,
   installed at boot before the configuration is read and routing by `source`
@@ -587,8 +500,7 @@ structure below.
   `height-observer.ts` for `resize` (`H_min`) after it; `operator-links.ts` builds the
   lobby and deposit anchors from `context.links` in W-49f's states only, once
   the gate opened (`allowLinks`), never while a start or cash-out call is in
-  flight (`callInFlight`, from `session-wiring.ts`), and the "chain check not
-  independent" notice hides nothing. Never relax a refusal to "allow when
+  flight (`callInFlight`, from `session-wiring.ts`). Never relax a refusal to "allow when
   unknown", never navigate from script, and keep the configuration's
   disjoint-origins rule (`overlapping-origins`) checked against the page's own
   origin. The UI reads only its input types (`round-input.ts`),
@@ -702,8 +614,7 @@ structure below.
   vendored `kernel/public/v1/shuffle-draw` set's description; it has no
   rejection vector (every vector accepts at counter 0), so the kit's unit
   tests of the limit (`drawLimit`, `acceptDraw`) exercise a rejection. Decided 2026-10-18: a new private app `apps/verify`
-  that never imports `shell` and holds no credential; a quorum read of block
-  N's hash through its own read-only JSON-RPC module (W-26a and W-26b's rules);
+  that never imports `shell` and holds no credential; no chain read: an old round is checked from the block value stored with it;
   its own size budget; a required `verifyApiBaseUrl` configuration field (the
   Wrapper's validator accepts and requires it, and does not use it at run time; the
   validated document keeps it for `verifyContentSecurityPolicyFor`; it ships
@@ -747,17 +658,15 @@ structure below.
   request). Specs: `specs/wrapper/the-wallet-delegation.md` (W-62 to W-73),
   `specs/signing-page.md` (SP-1 to SP-15), V-22 (the verify page's check 9).
   A player may sign, once per session, a `KeyDelegation` naming the shell's
-  own action key (now drawn at the session's open, W-9); every start carries
-  it, W-22's resend too. All wallet code is in `apps/signing-page`, on its own
+  own action key (now drawn at the session's open, W-9);  every start carries it. All wallet code is in `apps/signing-page`, on its own
   origin on another registrable domain (its own Pages project: staging's is the `pages-stage`
   secret `PAGES_SIGNER_PROJECT`, production's the `pages-prod` one; no custom
   domain is assumed; origins are deployment configuration, not confidential, never in the repository), shipped under `signer/` in the Wrapper's artifact, never served on
   the Wrapper's site; `connect-src 'self'` for its configuration document, no
   API, no COOP. The Wrapper opens it under the click, talks `se.delegation/1`
   (a third route of the one listener; same-window messages dropped), and the
-  shell checks the signature itself. At the W-26 point a delegation check sits
-  beside the tip check (by bytes and integer; `missing` judged past
-  `starting`; a later different object is `changed`, handled as a re-issue).
+  shell checks the signature itself. The shell no longer checks the round's delegation (W-72 is withdrawn): the
+  engine's commitment names the action key (W-84).
   Production offers nothing until a release vendors an `approved` notice: the
   only notice is `en-draft-1`, `pending`, and `acceptPendingNotices` is
   refused in production. The configuration job builds `signingPageOrigin`,

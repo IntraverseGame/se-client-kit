@@ -1,7 +1,7 @@
 // The round id with its copy control and the verify link (W-39): in the round
 // receipt's popover once a round has ended (W-40; decided by the human,
 // 2026-11-13), and in the round line of a state on the cover that gives them
-// (out of sync, a cancel left to check later).
+// (out of sync, a failed check).
 
 import {
   button,
@@ -12,7 +12,7 @@ import {
   shortRoundId,
 } from "./dom.ts";
 import type { Messages } from "./messages.ts";
-import { verifyUrlFor } from "./verify-link.ts";
+import { downloadEvidence, verifyUrlFor } from "./verify-link.ts";
 import type { ViewOptions } from "./view-options.ts";
 
 export { shortRoundId };
@@ -32,6 +32,17 @@ export const roundActions = (
   announce: (text: string) => void,
 ): HTMLElement => {
   const copy = options.intents.copyText;
+  const fragment = options.evidence?.fragment(roundId);
+  const save: HTMLButtonElement | undefined =
+    fragment === undefined
+      ? undefined
+      : quiet(
+          button(el, m["action.downloadEvidence"], "download-evidence", () => {
+            if (save !== undefined) {
+              downloadEvidence(save.ownerDocument, roundId, fragment);
+            }
+          }),
+        );
   return el("div", { class: "se-actions" }, [
     copy !== undefined &&
       quiet(
@@ -53,10 +64,11 @@ export const roundActions = (
       externalLink(
         el,
         m,
-        verifyUrlFor(options.verifyBaseUrl, roundId),
+        verifyUrlFor(options.verifyBaseUrl, roundId, fragment),
         "action.verify",
         "verify",
       ),
+    save,
   ]);
 };
 

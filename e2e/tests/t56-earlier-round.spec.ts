@@ -13,6 +13,7 @@ import type { Page } from "@playwright/test";
 import { auditAccessibility } from "./harness/accessibility.ts";
 import type { PreviousRoundAnswer } from "./harness/fake-play-types.ts";
 import { expect, test } from "./harness/fixtures.ts";
+import { storageViolation } from "./harness/storage-rule.ts";
 import {
   coverHeading,
   launch,
@@ -81,13 +82,26 @@ test.describe("an earlier page's round after a relaunch (W-40a)", () => {
       page.getByRole("button", { name: TEXT.placeBet }),
     ).toBeVisible();
     expect(await auditAccessibility(page)).toEqual([]);
-    // Nothing of the round is stored: no storage, no cookie (W-40a).
+    // Nothing of the round is stored (W-40a, W-85): the scan's storage rule
+    // (harness/storage-rule.ts) holds for every entry; no evidence is kept here.
+    const entries = await page.evaluate(() => ({
+      local: Object.entries(localStorage).map(([k, v]) => `${k}=${v}`),
+      session: Object.entries(sessionStorage).map(([k, v]) => `${k}=${v}`),
+      cookie: document.cookie,
+    }));
+    // This page played no round, so it kept no evidence either.
     expect(
-      await page.evaluate(
-        () =>
-          localStorage.length + sessionStorage.length + document.cookie.length,
+      [...entries.local, ...entries.session].filter(e =>
+        e.startsWith("se.evidence."),
       ),
-    ).toBe(0);
+    ).toEqual([]);
+    expect(
+      [
+        ...entries.local.map(e => storageViolation("local-storage", e)),
+        ...entries.session.map(e => storageViolation("session-storage", e)),
+        storageViolation("cookie", entries.cookie),
+      ].filter(violation => violation !== undefined),
+    ).toEqual([]);
   });
 
   test("a round that ended while the player was away shows its payout and no verdict", async ({

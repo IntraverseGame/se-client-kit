@@ -2,7 +2,7 @@
 // validated Snapshot with the shell's checks of its round when the session
 // holds that round, a typed error, or the session's refusal. It hands the UI
 // only validated Snapshots, typed errors, and the shell's read-only checks;
-// and the player's seed as the menu shows it (W-77).
+// and the player's seed as the menu shows it (W-83).
 
 import type {
   PlaySession,
@@ -14,22 +14,17 @@ import type { RoundCheck, SnapshotRead } from "./round-input.ts";
 import type { SeedView } from "./view-options.ts";
 
 /**
- * The player's seed (W-77). The shell keeps it and has no getter, so it is
- * mirrored here, and gone once the shell's round shows a signed start
- * (`startHash`) bound with a player's seed, for a round not seen before: that
- * start consumed it. A start not signed (no slot, the deadline, an exception)
- * leaves it held, so the mirror keeps it too.
+ * The player's typed seed (W-83). The shell keeps it and has no getter, so it
+ * is mirrored here, and gone once a player-seed round of this page shows: that
+ * bet consumed it. A bet that was refused leaves it held, so the mirror keeps
+ * it too.
  */
 export const seedViewOf = (session: PlaySession): SeedView => {
-  let seed: `0x${string}` | undefined;
-  let seenIn: string | undefined;
+  let seed: string | undefined;
+  let setIn: string | undefined;
   const follow = (): void => {
     const round = session.round();
-    const start = round?.signedStart;
-    if (start?.clientSeed?.source !== "player") return;
-    if (start.startHash === undefined || round?.roundId === seenIn) return;
-    seenIn = round?.roundId;
-    seed = undefined;
+    if (round !== undefined && round.roundId !== setIn) seed = undefined;
   };
   return {
     pending: () => {
@@ -38,8 +33,11 @@ export const seedViewOf = (session: PlaySession): SeedView => {
     },
     set: next => {
       follow();
-      const set = session.setClientSeed(next);
-      if (set) seed = next;
+      const set = session.setPlayerSeed(next);
+      if (set) {
+        seed = next;
+        setIn = session.round()?.roundId;
+      }
       return set;
     },
   };
@@ -47,23 +45,15 @@ export const seedViewOf = (session: PlaySession): SeedView => {
 
 /** The shell's checks of the round, as the UI reads them. */
 const checkOf = (round: RoundState): RoundCheck => ({
-  verdict:
-    round.verdict === "failed"
-      ? (round.shown ?? "verification-failed")
-      : round.verdict,
-  ...(round.failure === undefined ? {} : { failure: round.failure }),
-  ...(round.tipFailure === undefined ? {} : { tipFailure: round.tipFailure }),
-  ...(round.startFailure === undefined
+  verdict: round.verdict === "failed" ? "verification-failed" : round.verdict,
+  seeded: round.seeded,
+  ...(round.seededFailure === undefined
     ? {}
-    : { startFailure: round.startFailure }),
-  ...(round.signedStart === undefined
-    ? {}
-    : { signedStart: round.signedStart }),
+    : { seededFailure: round.seededFailure }),
   outOfSync: round.outOfSync,
   cashOutOffered: round.cashOutOffered,
   bet: round.bet,
   ...(round.grantId === undefined ? {} : { grantId: round.grantId }),
-  cancel: round.cancel,
   ...(round.unconfirmed === undefined
     ? {}
     : { unconfirmed: round.unconfirmed }),
@@ -83,9 +73,8 @@ export const uiReadOf = (
         : { kind: "snapshot", snapshot: read.snapshot };
     }
     case "refused": {
-      return read.reason === "session-ended"
-        ? { kind: "session-ended" }
-        : { kind: "refused" };
+      if (read.reason === "session-ended") return { kind: "session-ended" };
+      return { kind: "refused", reason: read.reason };
     }
     default: {
       return read;

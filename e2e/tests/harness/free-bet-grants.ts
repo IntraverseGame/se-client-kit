@@ -1,10 +1,8 @@
 // Free-bet grants for the e2e suite (W-74): grants of the fake Play API whose
 // stake is the Coin Flip idle Snapshot's own default bet, so the Wrapper's
-// bar shows a stake the vectors serve, and the start check a free-bet start
-// must pass.
+// bar shows a stake the vectors serve.
 
-import type { BodyCheck, PlayGrant } from "./fake-play-wire.ts";
-import { startCheck } from "./round-vector.ts";
+import type { PlayGrant } from "./fake-play-wire.ts";
 import { validVector } from "./vectors.ts";
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
@@ -43,20 +41,3 @@ export const manyGrants = (count: number): readonly PlayGrant[] =>
       .replace(".000Z", "Z"),
     grantId: `01927c5e-8b3a-7f21-9c4d-${(index + 1).toString(16).padStart(12, "0")}`,
   }));
-
-/** The start is the round's and carries `grantId`, with the stake as its bet. */
-export const freeStartCheck =
-  (grant: PlayGrant): BodyCheck =>
-  body => {
-    const refusal = startCheck(body);
-    if (refusal !== undefined) return refusal;
-    if (!isRecord(body) || body["grantId"] !== grant.grantId) {
-      return "the start does not carry the grant's id";
-    }
-    const bet = body["bet"];
-    return isRecord(bet) &&
-      bet["value"] === grant.stake.value &&
-      bet["unit"] === grant.stake.unit
-      ? undefined
-      : "the start's bet is not the grant's stake";
-  };

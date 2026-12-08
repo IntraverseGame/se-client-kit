@@ -18,8 +18,8 @@ export type ShellErrorCode =
   /** The shell already holds transcript state for this round (W-15). */
   | "round-exists"
   /**
-   * A different action was asked at a sequence that already has a signature,
-   * including a cancel against the first move and the reverse (W-15, W-17).
+   * A different action was asked at a sequence that already has a signature
+   * (W-15).
    */
   | "equivocation"
   /**
@@ -43,7 +43,22 @@ export type ShellErrorCode =
    * as not yet) or chosen to continue without the wallet (W-71): nothing is
    * sent.
    */
-  | "delegation-refused";
+  | "delegation-refused"
+  /**
+   * The evidence store is full, or storage refused the seed's write (W-85): the
+   * bet is refused and nothing is sent.
+   */
+  | "evidence-full"
+  /**
+   * The engine answered the bet under the old rule set (`se.snapshot/1`, W-82):
+   * the seed is dropped and nothing is signed for the round.
+   */
+  | "old-rule-refused"
+  /**
+   * A round of this page is in the failed-round state (W-88): no further bet is
+   * taken until the page is reloaded or relaunched.
+   */
+  | "round-failed";
 
 // One fixed message per code. A message never carries an input value, so no
 // key, token, launch code, or signed bytes can reach an error (W-4, W-41).
@@ -58,6 +73,9 @@ const MESSAGES: Readonly<Record<ShellErrorCode, string>> = {
   "snapshot-rejected": "the response is not a valid Snapshot of the round",
   "use-case-failed": "the request failed with no answer to show",
   "delegation-refused": "the wallet link was refused; sign again or continue",
+  "evidence-full": "the evidence store is full",
+  "old-rule-refused": "a round under the old rules was refused",
+  "round-failed": "a round of this page failed its check",
 };
 
 /** The error the shell throws. Its message is fixed per `code`. */

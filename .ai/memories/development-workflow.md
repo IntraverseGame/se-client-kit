@@ -214,18 +214,21 @@ Several agents and people work in one clone at once. Rules:
     (scripts off), four downloads checked against their digests, lays out the
     sites with `_worker.js`, `environment-config.json`, `_routes.json` per site,
     writes `_headers` with bash and `jq` (CSP lists read from the Wrapper's
-    configuration document: RPC endpoints' origins, an empty RPC list leaves
-    `connect-src 'self'`; game and operator origins, `'none'` when empty), and
+    configuration document: the Play origin for the Wrapper's `connect-src`, the
+    verifier's record endpoint origin for its `connect-src`; game and operator
+    origins, `'none'` when empty), and
     `wrangler pages deploy <site> --no-bundle` per project. No repository
     script.
 
   `pages-stage` holds secrets only (read with `secrets.`):
   `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, the four project names above,
-  `PAGES_RPC_ORIGINS`, `PAGES_GAME_ORIGINS`, `PAGES_OPERATOR_ORIGINS` (bare
+  `PAGES_GAME_ORIGINS`, `PAGES_OPERATOR_ORIGINS` (bare
   `https` only, never the Wrapper's, the verifier's, or a game origin, no
   repeats; appending one is a whole-value `gh secret set` and a redeploy: the
-  runbook), `PAGES_WRAPPER_ORIGIN`, `PAGES_VERIFIER_ORIGIN`, `PAGES_CHAIN_PINS`,
-  `PAGES_RPC_ENDPOINTS`, and the wallet delegation's optional
+  runbook), `PAGES_WRAPPER_ORIGIN`, `PAGES_VERIFIER_ORIGIN`, `PAGES_CHAIN_PINS`
+  (`environment`, `runtimeSigner`, `registryDomain`, and the optional
+  `drawRegistryDomain`, `earlierPins`, `recordEndpoint`), and the wallet
+  delegation's optional
   `PAGES_SIGNER_ORIGIN` and `PAGES_ACCEPT_PENDING_NOTICES` (`true` or unset;
   never in production), set only once the backend confirms staging accepts
   `keyDelegation` (runbook, Turning on the wallet delegation). One input builds
@@ -235,25 +238,13 @@ Several agents and people work in one clone at once. Rules:
   Each Pages project needs `SE_API_UPSTREAM_ORIGIN`, `SE_API_PATH_PREFIXES`, and
   a compatibility date of 2024-11-11 or later. Project settings are managed as
   code by the infrastructure's maintainers: ask for a change (never the
-  dashboard; an apply removes it), and redeploy when they ask. Staging's
-  entropy chain, its source key, `minRpcQuorum`, and `tipLagMargin` are values
-  of the configuration (a `preview` configuration may use one provider with
-  quorum 1, which shows the degraded indicator); a source's kind is in
-  `entropyChainKind` (RFC-007's one-step migration: the secret set right before
-  the merge that requires it, no merge between); the URL is configuration,
-  never in the repo. A chain switch: set the three RPC/pin secrets right after
-  the backend's switch, redeploy `main`, check `environment-config.json`
-  (runbook). Production's providers and lag margin are #133's. **Solana**
-  (RFC-007; the runbook's "Solana entropy sources"): a `solana` source's
-  endpoints go under the key `solana` after the provider checklist (P-1 to
-  P-7, browser keys, from both origins); a rotated browser key stays valid
-  until every session opened before the redeploy has ended; staging moves by
-  step 8 (add `solana` beside the old source at quorum 1, the backend's switch
-  and drain, then drop the old source and raise the quorum to 2, then a canary
-  of Coin Flip rounds that restarts on any other Coin Flip outcome or a change
-  of provider, not on a key's rotation or a Cash or Crash round, recorded in a
-  public tracking issue); production's first document (Solana-only, step 9)
-  and `RELEASE_PUBLISH_ENABLED` wait for slice 1, P-1 to P-6, and the canary.
+  dashboard; an apply removes it), and redeploy when they ask. The kit reads
+  no chain: no RPC endpoint, entropy source, quorum, or lag margin is
+  configured (the secrets `PAGES_RPC_ENDPOINTS`, `PAGES_RPC_ORIGINS`, and
+  `PAGES_REFUSE_OLD_RULE_STARTS` are no longer read, and the four chain fields
+  of `PAGES_CHAIN_PINS` are refused). The pins and the code change in one step,
+  and the unused secrets are deleted last (runbook, Removing the chain fields
+  and secrets).
   **Production** (`pages-prod.yml`, ADR-009): called by release.yml's
   `production` job after `wrapper-assets`, or dispatched from `main` with a
   tag. `release-check` (`actions: read`) validates the tag, refuses a dispatch
@@ -326,10 +317,11 @@ Several agents and people work in one clone at once. Rules:
   uncompressed, limit 303104) and `wrapper page, gzip` (`index.html`, `.js`,
   `.css`, each gzip at zlib's default level, summed, limit 92160), decided by
   the human on 2026-10-18, raised on 2026-11-13 for RFC-005, and the output
-  raised to 296 KiB by the TPO on 2026-12-02 (RFC-008)
-  (`WRAPPER_BUDGET`), plus two of the verify page's
+  raised to 296 KiB by the TPO on 2026-12-02 (RFC-008), and both raised
+  temporarily on PLAN decision 5 with the player-seeded start (RFC-009, PR-2)
+  and lowered in PR-5 to 303104 and 92160 (`WRAPPER_BUDGET`), plus two of the verify page's
   under `verify/` (`verify output`, `verify page, gzip`; `VERIFY_BUDGET`,
-  limits 204800 and 64512, the output raised to 200 KiB by the TPO on 2026-12-02 with the signed start (RFC-008: the page embeds the vendored Snapshot schema), after 196608 raised to 192 KiB by the TPO on 2026-12-01 with the steps payout (#290), after checks 8, 10 and the book payout used the headroom (gzip 60 to 63 KiB, rounded to a whole KiB); before: 188416 and 61440 raised 2026-11-20 for the Solana read about 25% over 150909 and 48928, first set 2026-10-20 at 150000 and 49152; V-16, D-3), counted apart from the
+  limits 225280 and 70656, lowered in PR-5 from 232202 and 73583 (raised temporarily on PLAN decision 5 with the player-seeded start, RFC-009, PR-2), after 204800 and 64512, the output raised to 200 KiB by the TPO on 2026-12-02 with the signed start (RFC-008: the page embeds the vendored Snapshot schema), after 196608 raised to 192 KiB by the TPO on 2026-12-01 with the steps payout (#290), after checks 8, 10 and the book payout used the headroom (gzip 60 to 63 KiB, rounded to a whole KiB); before: 188416 and 61440 raised 2026-11-20 for the Solana read about 25% over 150909 and 48928, first set 2026-10-20 at 150000 and 49152; V-16, D-3), counted apart from the
   Wrapper's, and two of the signing page's under `signer/` (`signer output`,
   `signer page, gzip`; `SIGNER_BUDGET`, SP-14: limits 78848 and 29696 set
   from the first build's 62565 and 23469, approved by the human on

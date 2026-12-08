@@ -1,10 +1,9 @@
 // The recorded rounds the fake verify API serves (specs/verify-page.md, "The e2e
 // fake of the verify API"): their shapes, what the configuration pins from them,
-// their tampered copies, and the block hash the fake RPC endpoints give. The
+// and their tampered copies. The
 // verify page itself is not loaded (its browser rows are
 // verify-page-recorded.spec.ts).
 
-import { rpcAnswer, blockHash } from "./harness/fake-rpc.ts";
 import {
   recordedBlock,
   recordedPins,
@@ -71,8 +70,6 @@ test.describe("the recorded rounds", () => {
         pins.domain.verifyingContract,
       );
       expect(round.commitment["registryChainId"]).toBe(pins.domain.chainId);
-      expect(round.entropy["source"]).toBe(pins.source);
-      expect(round.entropy["chainId"]).toBe(pins.entropyChainId);
       expect(round.entropy["block"]).toBe(Number(recordedBlock().number));
       expect(round.entropy["value"]).toBe(recordedBlock().hash);
     }
@@ -96,21 +93,5 @@ test.describe("the recorded rounds", () => {
         ),
       ).toEqual(["payout.amount"]);
     }
-  });
-
-  test("the fake RPC gives block N its recorded hash, and the other chain another", () => {
-    const { number, hash } = recordedBlock();
-    const chain = {
-      chainId: BigInt(recordedPins().entropyChainId),
-      blockNumber: number,
-      blockNumberHash: hash,
-    };
-    const params = [`0x${number.toString(16)}`, false];
-    expect(
-      rpcAnswer("agree", "eth_getBlockByNumber", params, chain),
-    ).toMatchObject({ result: { hash } });
-    expect(
-      rpcAnswer("other-hash", "eth_getBlockByNumber", params, chain),
-    ).toMatchObject({ result: { hash: blockHash(number, "b") } });
   });
 });

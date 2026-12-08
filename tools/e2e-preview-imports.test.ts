@@ -2,8 +2,8 @@
 // `e2e/tests/harness/` imports from `preview-support/` (directly or through
 // another module), and no fake-project spec reaches it except those under
 // `preview-guard/`, so the fake projects cannot import or reach `guardPreview`;
-// the preview code never imports the fake Play API, the fake verify API, the
-// fake RPC, or the round vectors' checks; and the pure modules read no
+// the preview code never imports the fake Play API, the fake verify API, or
+// the round vectors' checks; and the pure modules read no
 // `process.env` (it reaches them as a parameter).
 
 import { describe, expect, it } from "vitest";
@@ -21,7 +21,6 @@ const SPEC = /\.spec\.ts$/u;
 const FORBIDDEN: ReadonlySet<string> = new Set([
   "harness/fake-play-api.ts",
   "harness/fake-verify-api.ts",
-  "harness/fake-rpc.ts",
   "harness/round-vector.ts",
   "harness/round-play.ts",
   "harness/fixtures.ts",
@@ -81,7 +80,7 @@ describe("the import boundary of the preview support", () => {
     expect(reaching(FAKE_SPECS, "preview-guard")).toEqual([]);
   });
 
-  it("the preview specs and support never import the fake Play API, the fake verify API, the fake RPC, or the round checks", () => {
+  it("the preview specs and support never import the fake Play API, or the round checks", () => {
     const previewFiles = [...filesIn("preview"), ...filesIn("preview-support")];
     const offenders = previewFiles
       .map(

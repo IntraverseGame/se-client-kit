@@ -49,11 +49,10 @@ The kit is a repository of packages and apps. These are its ownership lines.
 - **The SuperEngine backend owns** (the source of truth, in private
   repositories):
   - the Play API contract (an OpenAPI document per surface) and its versioning;
-  - the Snapshot schema `se.snapshot/1` and its golden vectors;
+  - the Snapshot schemas `se.snapshot/1` (old rounds, vendored for their
+    evidence; the kit starts none) and `se.snapshot/2` (the `player-seed` rule
+    set), and their golden vectors;
   - the signed-action spec and its vectors;
-  - the Solana entropy reads `entropy/v1/solana`
-    ([RFC-007](../rfcs/active/RFC-007-solana-entropy-in-the-browser.md);
-    vendored since its slice 6);
   - the key-delegation contract `key-delegation/v1`: its notices and their
     vectors ([RFC-006](../rfcs/archived/RFC-006-wallet-delegated-action-key.md),
     accepted; vendored since slice S2 of #220);
@@ -61,6 +60,10 @@ The kit is a repository of packages and apps. These are its ownership lines.
     the engine's receipt vectors;
     [RFC-008](../rfcs/active/RFC-008-signed-start-for-book-rounds.md); vendored
     since its `signing` slice);
+  - the player-seeded start's vectors (RFC-009, ADR-015): `round-commitment/v1`,
+    `player-start/v2` (its vectors and the engine's receipt vectors), and the
+    kernel's `round-seed` file in `kernel/public/v1`; the retirement rule for
+    vendored sets is in ADR-015, decision 6;
   - every rule of what the backend accepts, and its error codes;
   - the preview stack the end-to-end tests run against, and the deploy of a
     released Wrapper to the SuperEngine origin.
@@ -80,7 +83,7 @@ se-client-kit/
   packages/
     contracts/      DATA ONLY: the vendored contracts, generated types, the lock file
     signing/        EIP-712 and secp256k1
-    snapshot/       validator and render helpers for se.snapshot/1
+    snapshot/       validator and render helpers for se.snapshot/2
     play-client/    typed /play/v1 client
     shell/          headless part of the Wrapper
   apps/
@@ -145,8 +148,8 @@ keep vectors out of every browser bundle and published tarball. See
 
 ### The `snapshot` package
 
-The `se.snapshot/1` validators, their issues and fail-closed keyword profile,
-strictness, the `ValidSnapshot` and `ValidPlayProblem` narrowing, the amount
+The `se.snapshot/2` validators, their issues and fail-closed keyword profile,
+strictness, the `ValidSnapshotV2` and `ValidPlayProblemV2` narrowing, the amount
 readers, and the tests. See
 [`client-kit/the-snapshot-package.md`](./client-kit/the-snapshot-package.md).
 
@@ -203,7 +206,7 @@ and for the scheduled comparison with what each environment serves,
   the `GITHUB_TOKEN` the Actions runtime provides to that job with least
   privilege, never a stored secret and never in the repository
   ([release runbook](../runbook/client-kit-release.md#release)).
-- **Contract compatibility.** A kit built for `/play/v1` and `se.snapshot/1`
+- **Contract compatibility.** A kit built for `/play/v1` and `se.snapshot/2`
   keeps working through every additive change that stays within the schema it
   was built against; a change that adds a Snapshot field, `status`, or error
   `code` needs a kit release that syncs it (rule 4 of
@@ -244,7 +247,7 @@ another origin.
    Subresource Integrity attributes are generated), the attestation, and a
    headers file with the recommended `Content-Security-Policy` (no
    `unsafe-inline`, no `unsafe-eval`, `connect-src` limited to the SE origin and
-   the configured RPCs, `frame-src` the game origins),
+   the Play origin, `frame-src` the game origins),
    `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, a
    `Permissions-Policy`, `Strict-Transport-Security: max-age=31536000` (no
    `includeSubDomains` and no preload: the zone is shared with the operator
@@ -368,14 +371,14 @@ another origin.
    (`PAGES_WRAPPER_PROJECT`, `PAGES_VERIFIER_PROJECT`, `PAGES_GAME_PROJECT`, and
    `PAGES_SIGNER_PROJECT`, the last only with a signing page, each a lowercase
    Pages project name, all different; a missing one fails the deploy first, by
-   name), the configuration key `PAGES_CONFIG_KEY`, the site origins, the RPC
-   endpoints, and the origin lists are secrets of the same environment
-   (deployment configuration; the logs mask them as incidental hygiene, not as a
-   control, and a site origin is not confidential: ADR-008, amendment note of
-   2026-12-01). The environments `pages-stage`, `pages-prod-config`,
-   `pages-prod`, and `release` are restricted to `main`, a required setting. The
-   API's origin is a variable of each Pages project, never in this repository or
-   CI. No hostname and no Pages project name is written in this repository.
+   name), the configuration key `PAGES_CONFIG_KEY`, the site origins, and the
+   origin lists are secrets of the same environment (deployment configuration;
+   the logs mask them as incidental hygiene, not as a control, and a site origin
+   is not confidential: ADR-008, amendment note of 2026-12-01). The environments
+   `pages-stage`, `pages-prod-config`, `pages-prod`, and `release` are
+   restricted to `main`, a required setting. The API's origin is a variable of
+   each Pages project, never in this repository or CI. No hostname and no Pages
+   project name is written in this repository.
 4. A rollback is a Pages rollback to an earlier deployment, per project
    ([runbook](../runbook/client-kit-release.md#deploy-to-cloudflare-pages)). The
    Wrapper's and the signing page's projects are rolled back together, to
@@ -468,14 +471,14 @@ Each site serves its own environment configuration document
 `environment-config.json` next to its page, written by the deploy; the
 artifact's bytes and digest are unchanged. The config job builds them from the
 `pages-stage` secrets (`PAGES_WRAPPER_ORIGIN`, `PAGES_VERIFIER_ORIGIN`,
-`PAGES_CHAIN_PINS`, `PAGES_RPC_ENDPOINTS`, `PAGES_RPC_ORIGINS`,
-`PAGES_GAME_ORIGINS`, `PAGES_OPERATOR_ORIGINS`, and the two optional ones of the
-wallet delegation, `PAGES_SIGNER_ORIGIN` and `PAGES_ACCEPT_PENDING_NOTICES`)
-with `apps/wrapper/pages-config.ts` (with `pages-earlier-pins.ts`), and
-validates each with its own page's validator for its site's origin (the
-Wrapper's and the verifier's with the Wrapper's, the verifier's without
-`earlierPins`, below; the signing page's with the signing page's, SP-3); any
-issue fails the job, naming an input or a field, never a value.
+`PAGES_CHAIN_PINS`, `PAGES_GAME_ORIGINS`, `PAGES_OPERATOR_ORIGINS`, and the two
+optional ones of the wallet delegation, `PAGES_SIGNER_ORIGIN` and
+`PAGES_ACCEPT_PENDING_NOTICES`) with `apps/wrapper/pages-config.ts` (with
+`pages-earlier-pins.ts`), and validates each with its own page's validator for
+its site's origin (the Wrapper's and the verifier's with the Wrapper's, the
+verifier's without `earlierPins`, below; the signing page's with the signing
+page's, SP-3); any issue fails the job, naming an input or a field, never a
+value.
 
 **The tool's own rules** (`apps/wrapper/pages-config-rules.ts`; ADR-009,
 amendment note of 2026-11-17), beyond the validator's, so that a configuration
@@ -485,38 +488,29 @@ job refuses what its deploy would refuse later:
   Wrapper's document must match that step's `origin` pattern (code
   `not-https-origin`): `https`, lowercase dot-separated labels of letters,
   digits, and inner `-`, and an optional port of up to five digits. It holds for
-  the origin of each RPC endpoint URL (its scheme and authority, as the step
-  takes it), each game and operator origin, and the Wrapper's origin. The
-  validator accepts some origins the step refuses (a host with an uppercase
-  letter in an RPC URL, an `_`, a bracketed IPv6 host, `http` on a loopback
-  host); the tool refuses them all, on staging as in production. The pattern is
-  the step's, character for character, and a test runs the step's own script on
-  the same values to hold the two to one verdict
+  each game and operator origin, the Wrapper's origin, and the origin of the
+  verifier's `recordEndpoint` URL (its scheme and authority, as the step takes
+  it). The validator accepts some origins the step refuses (a host with an
+  uppercase letter, an `_`, a bracketed IPv6 host, `http` on a loopback host);
+  the tool refuses them all, on staging as in production. The pattern is the
+  step's, character for character, and a test runs the step's own script on the
+  same values to hold the two to one verdict
   (`tools/pages-config-origins.test.ts`).
 - **In production mode** (`pages-config-cli.ts --production`, from the
   `pages-prod-config` secrets, the same names as staging's), `environment` must
   also be `production` (code `not-production`, at `PAGES_CHAIN_PINS`'
-  `environment`), so W-26a's boot rule applies to the documents: `minRpcQuorum`
-  at least 2, its default when unset (the validator's `production-quorum`), so
-  every RPC source needs at least two endpoints (W-26b), and every `solana`
-  source (its `entropyChainKind` entry `solana`) on cluster 101, mainnet-beta
-  (the validator's `production-cluster`, at `entropyChainId.<source>`; RFC-007,
-  Q10), so a test cluster's entropy never reaches production. Production mode
-  adds no rule of its own for the cluster: the Wrapper's and the verify page's
-  validators refuse it in a `production` document, at boot as here. A
-  staging-like `preview` or `local` document, or a quorum of 1, never reaches
-  production. Staging runs as `preview`, without the flag; its `solana` source,
-  once added (RFC-007, section 9, step 8), is cluster 101 too.
+  `environment`), so a staging-like `preview` or `local` document never reaches
+  production. Staging runs as `preview`, without the flag.
 
-An issue names the input and the field (an RPC endpoint by its source and index,
-a list entry by its index) with the code, never a value.
+An issue names the input and the field (a list entry by its index) with the
+code, never a value.
 
-- `PAGES_CHAIN_PINS` holds the chain pins only (`environment`, `runtimeSigner`,
-  `registryDomain`, `entropyChainKind`, `entropyChainId`, `minRpcQuorum`,
-  `tipLagMargin`, and the optional `drawRegistryDomain` and `earlierPins`;
-  `CHAIN_PIN_FIELDS` in `apps/wrapper/pages-config.ts`); `PAGES_RPC_ORIGINS`
-  must list exactly the origins of `PAGES_RPC_ENDPOINTS`' URLs, which hold every
-  source's endpoints under its key.
+- `PAGES_CHAIN_PINS` holds the pins only (`environment`, `runtimeSigner`,
+  `registryDomain`, and the optional `drawRegistryDomain`, `earlierPins`, and
+  `recordEndpoint`; `CHAIN_PIN_FIELDS` in `apps/wrapper/pages-config.ts`). A
+  field of the removed chain reads (`entropyChainKind`, `entropyChainId`,
+  `minRpcQuorum`, `tipLagMargin`) fails the job
+  (`field ... is not a chain pin`).
 - `drawRegistryDomain` (W-75, RFC-008), when set, goes into both documents right
   after `registryDomain`, under the validators' rule for it (`chainId` an
   integer from 1 to 2^53 - 1, `verifyingContract` a non-zero address; a
@@ -540,10 +534,10 @@ a list entry by its index) with the code, never a value.
   proxy); `verifyBaseUrl` is the verifier's origin plus `/verify` in both, so
   the Wrapper's verify link opens `<verifier origin>/verify/rounds/{roundId}` on
   the verifier's site.
-- The same documents feed the sites' policies: the deploy reads the RPC
-  endpoints' origins, the game origins, and the operator origins for `_headers`
-  from the Wrapper's document, so the policy and the configuration cannot
-  disagree.
+- The same documents feed the sites' policies: the deploy reads the Play origin
+  (the Wrapper's own), the game origins, and the operator origins for `_headers`
+  from the Wrapper's document, and the record endpoint's origin from the
+  verifier's, so the policy and the configuration cannot disagree.
 - **The wallet delegation's documents come from one input** (SP-15). With
   `PAGES_SIGNER_ORIGIN` set (an `https` origin of the headers step's pattern,
   `not-https-origin` otherwise, and not one of the other sites' origins,
@@ -609,20 +603,20 @@ would need a looser policy:
   fonts, `base-uri`, `form-action`, and `object-src` `'none'`, Trusted Types
   required, and three placeholders the deploy side fills from the environment's
   document (the Pages deploy fills them from each site's configuration document:
-  the RPC endpoints' origins, the game origins, and the operator origins, each
-  sorted and unique; an empty RPC list leaves `connect-src 'self'`, an empty
-  game or operator list is `'none'`; the Play and verify APIs are same-origin
-  there, through the proxy): `connect-src 'self' {{connectOrigins}}` (the Play
-  API's and the RPC endpoints' origins), `frame-src {{gameOrigins}}`, and
-  `frame-ancestors {{operatorOrigins}}` (`'none'` when the list is empty).
-  `contentSecurityPolicyFor` computes the filled policy for a validated
-  document; `verifyContentSecurityPolicyFor` does the same for the verify page's
-  (its `connect-src` takes the origin of `verifyApiBaseUrl`, which the validated
-  document keeps and which validation holds to the page's own origin,
-  verify-page.md V-3a, and the RPC endpoints' origins). `Permissions-Policy`
-  turns off camera, microphone, geolocation, payment, USB, MIDI, display
-  capture, credential `get`, and clipboard read (clipboard write is not a
-  recognised feature and is not listed); this list is proposed for review;
+  the Play origin, the game origins, and the operator origins, each sorted and
+  unique; an empty game or operator list is `'none'`; the Play and verify APIs
+  are same-origin there, through the proxy):
+  `connect-src 'self' {{connectOrigins}}` (the Play API's origin),
+  `frame-src {{gameOrigins}}`, and `frame-ancestors {{operatorOrigins}}`
+  (`'none'` when the list is empty). `contentSecurityPolicyFor` computes the
+  filled policy for a validated document; `verifyContentSecurityPolicyFor` does
+  the same for the verify page's (its `connect-src` takes the origin of
+  `verifyApiBaseUrl`, which the validated document keeps and which validation
+  holds to the page's own origin, verify-page.md V-3a; the deploy's headers step
+  adds the record endpoint's origin, V-40). `Permissions-Policy` turns off
+  camera, microphone, geolocation, payment, USB, MIDI, display capture,
+  credential `get`, and clipboard read (clipboard write is not a recognised
+  feature and is not listed); this list is proposed for review;
 - the verify page (`apps/verify`, built on its own) is copied into the output
   under `verify/` with the same rules: its own `<meta>` policy (the one above
   with `worker-src 'none'`), SRI on every script and stylesheet, which must lie
@@ -683,9 +677,8 @@ staging; production should give each game its own origin.
   `coin-flip-v1` and `cash-or-crash-v1` both name this origin. `book-slot-v1`
   names it too, and the same page plays its book rounds in the game's base mode
   (issue #146, decided 2026-10-28; W-50 to W-56), with no change to the layout
-  or the headers: the shell checks a book round under W-52, which replaced
-  W-26's `missing` refusal, and signs nothing for it
-  ([Book playback](./wrapper/book-playback.md),
+  or the headers: the shell checks a book round under W-52, and signs nothing
+  for it ([Book playback](./wrapper/book-playback.md),
   [the reference game](./client-kit/the-reference-game.md)).
 - **Headers** (`_headers`, on `/*`), written by the deploy: the page's own
   `<meta>` policy with `frame-ancestors` added, which a `<meta>` cannot carry
@@ -716,16 +709,6 @@ staging; production should give each game its own origin.
   its `frame-src`) holds this origin; the deployment's configuration sets it.
 
 <!-- TODO(hosting, #133): deferred to #133 (owner: the deployment). Production hosting: its Pages projects and hostnames, the secrets of `pages-prod` and of the separate configuration environment, which holds no deploy credential, and the real operator origins behind `frame-ancestors` (staging's list holds the staging operators' origins). Hostnames are shared out of band, never written in this repository. Reason: ADR-008 deploys staging only; production is to come. -->
-
-**The RPC providers** ([wrapper.md](./wrapper.md#configuration)): staging's
-entropy chain is an EVM test chain, and both sites' configuration names one
-endpoint, which the browser reads directly (it sends CORS for any origin;
-nothing is added on the backend's edge). With one provider, staging runs as
-`preview` with `minRpcQuorum` 1, so the tip check passes under W-26a's degraded
-indicator. The endpoint's URL is configuration (`PAGES_RPC_ENDPOINTS`), set by
-the deployment, never written in this repository.
-
-<!-- TODO(hosting, #133): deferred to #133 (owner: the deployment). Production's RPC provider list (two independent providers per entropy source), with its CORS behavior and `connect-src` entries. Reason: production is to come; the list is shared out of band, never written in this repository. -->
 
 #### The signing page's site
 
@@ -781,9 +764,10 @@ request, workflow log, agent output, or release note:
 - unpublished backend internals: only the player-facing contracts (the Play API
   document, the Snapshot schema bundle, the signed-action specification, the
   signing vectors, the public vector bundle of the SuperEngine fairness kernel,
-  kernelVersion 1 (its sets `kernel/public/v1/*`), the Solana entropy reads
-  `entropy/v1/solana`, the key-delegation contract `key-delegation/v1`, its
-  notices and their vectors, and the signed start's vectors `player-start/v1`)
+  kernelVersion 1 (its sets `kernel/public/v1/*`), the key-delegation contract
+  `key-delegation/v1`, its notices and their vectors, the signed start's vectors
+  `player-start/v1`, and the player-seeded start's: the Snapshot schema
+  `se.snapshot/2` and its vectors, `round-commitment/v1`, and `player-start/v2`)
   are shared, and only as copies; no operator, wallet, or admin API document, no
   internal module names or designs. That "wallet" names a backend API document;
   `key-delegation/v1` is not one: it is the player-facing contract a player's
@@ -806,16 +790,22 @@ wireit (what may be cached and how inputs are listed). See
 The Wrapper's build is identical in every environment; the values come from one
 environment configuration document ([wrapper.md](./wrapper.md#configuration))
 whose schema the kit owns. The release build **refuses** a configuration fixture
-with `minRpcQuorum` below 2 outside the `local` and `preview` fixtures, so the
-single-RPC gap of the first release cannot ship by accident. This is an
-**additional guard**: the Wrapper itself also refuses to start with
-`environment: production` and `minRpcQuorum` below 2
-([wrapper.md](./wrapper.md#contract), W-26a). The configuration schema, and so
-the fixture check, also refuses an entropy source with fewer configured
-endpoints than `minRpcQuorum` (W-26b), and `acceptPendingNotices: true` with
-`environment: production` (W-63). The signing page has a configuration document
-of its own, with a schema of its own in `apps/signing-page`, built from the same
-inputs as the Wrapper's ([signing-page.md](./signing-page.md), SP-3, SP-15).
+with `acceptPendingNotices: true` and `environment: production` (W-63). The
+signing page has a configuration document of its own, with a schema of its own
+in `apps/signing-page`, built from the same inputs as the Wrapper's
+([signing-page.md](./signing-page.md), SP-3, SP-15).
+
+The verifier's document carries the record endpoint and its chain id (V-40,
+[the player-seed rule set](./verify-page/the-player-seed-rule-set.md)); the
+Wrapper's never does. Every field is in each closed list at once: the Wrapper's
+validator, the verifier's, the Pages configuration tool's `CHAIN_PIN_FIELDS`,
+and the config parity test. The fields of the removed chain reads
+(`rpcEndpoints`, `entropyChainKind`, `entropyChainId`, `minRpcQuorum`,
+`tipLagMargin`, `refuseOldRuleStarts`) are in none of them, and the secrets
+change in the runbook's lockstep order. The Wrapper's `connect-src` is `'self'`
+and the Play origin, and the verifier's is its own origin and the record
+endpoint's, from configuration, in the headers step (kept in step in all three
+workflow copies).
 
 ### Bootstrap
 
@@ -877,10 +867,11 @@ workflow's logs are public and hold no secret.
   [ADR-001](../decisions/ADR-001-toolchain-and-signing.md),
   [runbook/client-kit-release.md](../runbook/client-kit-release.md).
 - Backend-owned contracts, by name and version: the Play API `/play/v1`; the
-  Snapshot schema `se.snapshot/1` and its bundle; the signed-action spec; the
-  signing vectors; the Solana entropy reads `entropy/v1/solana`; the
+  Snapshot schemas `se.snapshot/1` (old rounds' evidence) and `se.snapshot/2`
+  and their bundles; the signed-action spec; the signing vectors; the
   key-delegation contract `key-delegation/v1`, its notices and their vectors;
-  the signed start's vectors `player-start/v1`.
+  the signed start's vectors `player-start/v1`; the player-seeded start's:
+  `round-commitment/v1` and `player-start/v2`.
 - [signing-page.md](./signing-page.md) (the wallet signing page),
   [RFC-006](../rfcs/archived/RFC-006-wallet-delegated-action-key.md),
   [ADR-012](../decisions/ADR-012-the-signing-page-on-its-own-origin.md).

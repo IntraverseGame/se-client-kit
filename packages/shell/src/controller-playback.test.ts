@@ -6,7 +6,7 @@
 // pick while the latest Snapshot sent is a book round's is `not_legal` before
 // the status check, never `not_active`.
 
-import type { ValidSnapshot } from "@intraverse/se-client-snapshot";
+import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 import { describe, expect, it } from "vitest";
 
 import type { GamePlaybackSnapshot } from "./controller-protocol.ts";
@@ -26,7 +26,7 @@ const BOTH = { ...HELLO, presentations: ["steps", "playback"] };
 const PLAYBACK = { ...HELLO, presentations: ["playback"] };
 
 /** The copy of `value`, or a thrown error when it failed. */
-const copyOf = (value: ValidSnapshot): GamePlaybackSnapshot => {
+const copyOf = (value: ValidSnapshotV2): GamePlaybackSnapshot => {
   const result = toPlaybackCopy(value);
   if (!result.ok) throw new Error("the copy failed");
   return result.copy;
@@ -102,10 +102,10 @@ describe("forwarding a book round (W-38, RFC-003)", () => {
     ]);
     expect(game.copies).toEqual([true, false]);
     // A later Snapshot whose copy succeeds is forwarded, and the notice goes.
-    game.bridge.sendSnapshot(wonWithData([{ side: "heads" }], 4));
+    game.bridge.sendSnapshot(wonWithData([{ side: "heads" }], 9));
     expect(game.posted.map(p => p.message)).toMatchObject([
       { snapshot: { status: "starting" } },
-      { snapshot: { status: "won", version: 4 } },
+      { snapshot: { status: "won", version: 9 } },
     ]);
     expect(game.copies).toEqual([true, false, true]);
   });
@@ -152,11 +152,11 @@ describe("a pick on a book round (W-23's pre-check, RFC-003)", () => {
     game.bridge.sendSnapshot({
       ...bookSnapshot("won"),
       version: 1,
-    } as ValidSnapshot);
+    } as ValidSnapshotV2);
     game.bridge.sendSnapshot({
       ...snapshot("resolving"),
       version: 2,
-    } as ValidSnapshot);
+    } as ValidSnapshotV2);
     game.posted.length = 0;
     game.send(action("p", 0, 0));
     expect(game.posted.map(p => p.message)).toEqual([

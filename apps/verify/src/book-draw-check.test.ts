@@ -190,8 +190,8 @@ describe("a round whose check 8 recomputes to a match (fixture C)", () => {
     const report = await run(await fixtureC());
     expect(
       [5, 6, 7, 8].map(id => checkOf(report, id as 5 | 6 | 7 | 8).status),
-    ).toEqual(["matches", "matches", "matches", "matches"]);
-    expect(report.verdict).toEqual({ kind: "matches" });
+    ).toEqual(["matches", "not-checked", "matches", "matches"]);
+    expect(report.verdict).toEqual({ kind: "matches", unrun: [6] });
   });
 
   it("without the table, check 8 is not checked and the round stays at V-8's book reason", async () => {

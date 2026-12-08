@@ -20,7 +20,7 @@ import {
 } from "./fixtures/delegation.ts";
 import { ok } from "./fixtures/fake-play.ts";
 import { open, sessionOf } from "./fixtures/play-session.ts";
-import { issueRound } from "./fixtures/round-auth.ts";
+import { snapshot } from "./fixtures/vectors.ts";
 import type { PlaySession } from "./session-types.ts";
 
 const delegated = async (): Promise<PlaySession> =>
@@ -78,7 +78,7 @@ describe("the offer (W-62 to W-64)", () => {
   it("offers nothing while a round is open", async () => {
     const opened = await openDelegated();
     const session = sessionOf(opened);
-    opened.play.answer("startRound", ok(issueRound().snapshot));
+    opened.play.answer("startRound", ok(snapshot("starting")));
     await session.start({ value: "100", unit: "EUR" });
     expect(session.delegationOffer()).toEqual({
       kind: "not-offered",

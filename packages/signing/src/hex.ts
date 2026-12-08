@@ -31,6 +31,20 @@ export const decodeHex = (value: unknown, length: number): Uint8Array => {
   return hexToBytes(value.slice(2));
 };
 
+/** Decode `0x`-prefixed hex of 0 to `max` bytes, or throw `invalid-input`. */
+export const decodeHexUpTo = (value: unknown, max: number): Uint8Array => {
+  if (
+    typeof value !== "string" ||
+    !value.startsWith("0x") ||
+    value.length % 2 !== 0 ||
+    value.length > 2 + max * 2 ||
+    !HEX_BODY.test(value.slice(2))
+  ) {
+    throw new SigningError("invalid-input");
+  }
+  return hexToBytes(value.slice(2));
+};
+
 export const encodeHex = (bytes: Uint8Array): Hex => `0x${bytesToHex(bytes)}`;
 
 /**

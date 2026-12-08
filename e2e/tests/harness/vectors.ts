@@ -1,5 +1,4 @@
-// The Snapshot vectors the fake Play API answers with, and the Solana entropy
-// reads the fake Solana RPC replays (`entropyVector`). This module is the e2e
+// The Snapshot vectors the fake Play API answers with. This module is the e2e
 // suite's only importer of the test-only entry of the `contracts` package: the
 // suite is development-only, and nothing here reaches a bundle.
 //
@@ -19,9 +18,10 @@
 // files (`playerStartFile`) name their signers by address only.
 
 import {
-  entropyVectors,
   kernelVectors,
   playerStartVectors,
+  roundCommitmentVectors,
+  snapshotV2Vectors,
   snapshotVectors,
 } from "@intraverse/se-client-contracts/testing";
 
@@ -42,6 +42,19 @@ const isDefinition = (value: unknown): value is VectorDefinition =>
   value === "PlayProblem" || value === "Snapshot";
 
 /**
+ * The `snapshot-v2/valid/` vector the Wrapper reads where the suite names a
+ * `valid/` (`se.snapshot/1`) one: the Wrapper refuses a version 1 Snapshot
+ * (W-82), so the fake serves the same state as version 2.
+ */
+const V2_OF: Readonly<Record<string, string>> = {
+  "coinflip-idle": "config-lifecycle-idle",
+  "coinflip-starting": "config-lifecycle-starting-waiting",
+  "coinflip-starting-created": "config-lifecycle-starting-waiting",
+  "coinflip-active": "config-lifecycle-active",
+  "coinflip-won": "config-lifecycle-won",
+};
+
+/**
  * The `valid/` vector `name`, checked to be an instance of `definition`. Throws
  * on an unknown name, a vector that is not `expected: "valid"`, or a vector of
  * another definition, so a test cannot serve a body the document does not allow
@@ -51,6 +64,10 @@ export const validVector = (
   name: string,
   definition: VectorDefinition,
 ): ValidVector => {
+  const v2 = definition === "Snapshot" ? V2_OF[name] : undefined;
+  if (v2 !== undefined) {
+    return { name, definition, input: snapshotV2Input(v2) };
+  }
   const file: unknown = snapshotVectors.valid[name];
   if (!isRecord(file)) {
     throw new Error(`no valid/ Snapshot vector named "${name}"`);
@@ -65,6 +82,19 @@ export const validVector = (
     );
   }
   return { name, definition: actual, input };
+};
+
+/**
+ * The `valid/` Snapshot `name` as vendored: an `se.snapshot/1` document, which
+ * the Wrapper refuses (W-82).
+ */
+export const snapshotV1Document = (
+  name: string,
+): Readonly<Record<string, unknown>> => {
+  const file: unknown = snapshotVectors.valid[name];
+  const input = isRecord(file) ? file["input"] : undefined;
+  if (!isRecord(input)) throw new Error(`no valid/ Snapshot vector "${name}"`);
+  return input;
 };
 
 /** An amount a vector carries: the strings a test compares, never a number. */
@@ -129,15 +159,6 @@ const textOf = (
   const value = record[key];
   if (typeof value !== "string") throw new TypeError(`${where}: no ${key}`);
   return value;
-};
-
-/** The `entropy/v1/solana` read `name`: one read of a slot, as vendored. */
-export const entropyVector = (
-  name: string,
-): Readonly<Record<string, unknown>> => {
-  const file: unknown = entropyVectors.solana[name];
-  if (!isRecord(file)) throw new Error(`no entropy/v1/solana read "${name}"`);
-  return file;
 };
 
 /** The base64 `typedData` of the `typed-data/` vector `name`. */
@@ -212,3 +233,50 @@ export const playerStartFile = (
   if (!isRecord(file)) throw new Error(`no player-start/v1 file "${name}"`);
   return file;
 };
+
+/** The `player-start/v2` file `name` (`vectors` or `start-receipts`). */
+export const playerStartV2File = (
+  name: "vectors" | "start-receipts",
+): Readonly<Record<string, unknown>> => {
+  const file: unknown = playerStartVectors.v2[name];
+  if (!isRecord(file)) throw new Error(`no player-start/v2 file "${name}"`);
+  return file;
+};
+
+/** The `round-commitment/v1` vectors file. */
+export const roundCommitmentFile = (): Readonly<Record<string, unknown>> => {
+  const file: unknown = roundCommitmentVectors.v1["vectors"];
+  if (!isRecord(file)) throw new Error("no round-commitment/v1 vectors file");
+  return file;
+};
+
+/**
+ * The `input` of the `snapshot-v2/valid/` vector `name`: a `se.snapshot/2`
+ * document the vendored schema accepts, as vendored (its signatures are
+ * placeholders; the signed values are the commitment and receipt vectors').
+ */
+export const snapshotV2Input = (
+  name: string,
+): Readonly<Record<string, unknown>> => {
+  const file: unknown = snapshotV2Vectors.valid[name];
+  if (
+    !isRecord(file) ||
+    file["expected"] !== "valid" ||
+    !isRecord(file["input"])
+  ) {
+    throw new Error(`no valid snapshot-v2 vector named "${name}"`);
+  }
+  return file["input"];
+};
+
+/** The `kernel/public/v1/round-seed` vector `name`: its input and expected. */
+export const roundSeedVector = (
+  name: string,
+): {
+  readonly input: Readonly<Record<string, string>>;
+  readonly expected: Readonly<Record<string, string>>;
+} =>
+  kernelVector("round-seed", name) as {
+    readonly input: Readonly<Record<string, string>>;
+    readonly expected: Readonly<Record<string, string>>;
+  };

@@ -183,7 +183,6 @@ const shown = (fields: Partial<WrapperState>): WrapperState => ({
   connectionProblem: false,
   offline: false,
   slow: false,
-  chainNotIndependent: false,
   ...fields,
 });
 
@@ -217,17 +216,6 @@ describe("mayRefreshBalance", () => {
       false,
     );
     expect(mayRefreshBalance(shown({ ...base, offline: true }))).toBe(false);
-  });
-
-  it("is false while the shell's cancel is mid-way", () => {
-    const lost = snapshotVector("coinflip-lost");
-    for (const cancel of ["in-flight", "settling", "check-later"] as const) {
-      expect(
-        mayRefreshBalance(
-          shown({ snapshot: lost, check: { verdict: "ok", cancel } as never }),
-        ),
-      ).toBe(false);
-    }
   });
 
   it("is false for a round in progress", () => {

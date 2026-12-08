@@ -1,8 +1,7 @@
 // What a W-16 resend may send (`resendable`): the pending move or cash-out in
-// the `open`, `adopted`, and `reissued` phases, and nothing in any other phase
-// (W-19's hold, a failed check, out of sync, closed, the session ended) or for
-// a cancel. The flow's one resend after a lost send (round-flow.ts) and the
-// player actions' `resend` both ask it first.
+// the `open` and `adopted` phases, and nothing in any other phase (W-19's hold,
+// a failed check, out of sync, closed, the session ended). The round's one
+// resend after a lost send (seeded-channel.ts) asks it first.
 
 import { describe, expect, it } from "vitest";
 
@@ -11,13 +10,10 @@ import { snapshot } from "./fixtures/vectors.ts";
 import { firstMove, playMoves, secondMove } from "./fixtures/worked-round.ts";
 
 describe("resendable (W-16)", () => {
-  it("gives the pending move while open, after an adopted read, and after a re-issue (W-26)", async () => {
+  it("gives the pending move while open", async () => {
     const round = openWorkedRound(await openTestSession());
     const action = round.sign(firstMove);
     expect(round.phase()).toBe("open");
-    expect(round.resendable()).toBe(action);
-    round.reissue();
-    expect(round.phase()).toBe("reissued");
     expect(round.resendable()).toBe(action);
   });
 
@@ -67,11 +63,5 @@ describe("resendable (W-16)", () => {
     session.end();
     expect(ended.phase()).toBe("ended");
     expect(ended.resendable()).toBeUndefined();
-  });
-
-  it("never gives a cancel, which is sent again only after a read (W-25)", async () => {
-    const round = openWorkedRound(await openTestSession());
-    round.signCancel();
-    expect(round.resendable()).toBeUndefined();
   });
 });

@@ -9,13 +9,12 @@ import type { PlayClientError } from "./protocol-error.ts";
  * - `never`: the redeem of a launch code, and a round's cancel. The code is
  *   single use, so a lost or failed redeem is never repeated (W-1, W-2); a
  *   cancel is not answered from a log, so the caller reads the Snapshot before
- *   it sends one again (W-25).
+ *   it sends one again.
  * - `refresh`: a token refresh. A retryable problem or a lost response is
  *   repeated with the same old token while it is valid (W-6, W-7).
- * - `idempotent`: a mutating call with its intent's idempotency key, a book
- *   round's signed start (an identical resend answers the round as it stands),
- *   or a read. A retryable problem or a lost response is repeated with the same
- *   bytes and key (W-16, W-42, W-43, W-80).
+ * - `idempotent`: a mutating call with its intent's idempotency key, or a read. A
+ *   retryable problem or a lost response is repeated with the same bytes and
+ *   key (W-16, W-42, W-43, W-86).
  * - `start`: the start of a round. A lost response is repeated with the same
  *   bytes and key as for `idempotent`, but a problem only when its code is
  *   `UNAVAILABLE` (an allow-list, so a code added later is not repeated). Any
@@ -24,10 +23,28 @@ import type { PlayClientError } from "./protocol-error.ts";
  *   `ROUND_VOIDED`) included, whatever its `retryable`, is answered once: the
  *   Play API document says to retry such a start with a new key, which is the
  *   player's next start (W-16, W-36, W-42).
+ * - `resend`: the sessionless signed start of a player-seeded round (W-82). A
+ *   lost response, a timeout, and any `429` or `503` are repeated with the same
+ *   bytes with no attempt limit: the caller owns the stop (its signal, or
+ *   `notAfterMs`), and the wait is the longer of the backoff and the response's
+ *   `Retry-After`. Any other problem is answered once.
  *
- * A problem that is not `retryable` is never repeated.
+ * A problem that is not `retryable` is never repeated. A bet refused before
+ * anything moved (`PREVIOUS_ROUND_SETTLING`, `RECORDS_BEHIND`) is answered once
+ * by `start`: the player's next bet is a new intent.
  */
-export type RetryClass = "never" | "refresh" | "idempotent" | "start";
+export type RetryClass =
+  | "never"
+  | "refresh"
+  | "idempotent"
+  | "start"
+  | "resend";
+
+/** The least wait between two `resend` attempts, whatever the configuration. */
+export const RESEND_MIN_DELAY_MS = 250;
+
+/** The most a `Retry-After` can make a call wait. */
+export const MAX_RETRY_AFTER_MS = 60_000;
 
 /** The problem codes a `start` call repeats with the same key. */
 const START_REPEATED_CODES: ReadonlySet<string> = new Set(["UNAVAILABLE"]);
@@ -91,6 +108,12 @@ export const isRepeatable = (
   }
   if (error instanceof NetworkError) {
     return error.reason !== "aborted";
+  }
+  if (retryClass === "resend") {
+    // Any 429 or 503, a problem body or not: an edge may answer without one.
+    const status =
+      error instanceof ProblemError ? error.problem.status : error.status;
+    return status === 429 || status === 503;
   }
   return (
     error instanceof ProblemError &&

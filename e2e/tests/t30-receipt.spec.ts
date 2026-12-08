@@ -9,15 +9,10 @@
 
 import type { Frame } from "@playwright/test";
 
-import { roundEnvironmentConfig } from "./harness/environment-config.ts";
 import { embedWrapper, serveListing } from "./harness/operator-page.ts";
-import {
-  advanceUntil,
-  expect,
-  scriptRound,
-  test,
-} from "./harness/round-play.ts";
-import { pickCheck, ROUND, ROUND_PINS } from "./harness/round-vector.ts";
+import { expect, seededConfig, test } from "./harness/player-seed-play.ts";
+import { checkMove } from "./harness/player-seed-ui.ts";
+import { advanceUntil } from "./harness/round-play.ts";
 import { openReceipt, TEXT, WRAPPER_PAGE } from "./harness/wrapper-page.ts";
 
 const WIDTHS = [320, 400, 900, 1280] as const;
@@ -48,19 +43,17 @@ const rowOf = (): Row => {
 const heading = (frame: Frame): ReturnType<Frame["locator"]> =>
   frame.locator(".se-status h1");
 
-test.beforeEach(async ({ context, playApiBaseUrl }) => {
-  await serveListing(
-    context,
-    roundEnvironmentConfig(playApiBaseUrl, ROUND_PINS),
-  );
+test.beforeEach(async ({ context, playApiBaseUrl, round, engine: _engine }) => {
+  await serveListing(context, seededConfig(playApiBaseUrl, round));
 });
 
 for (const width of WIDTHS) {
   test(`a win at ${String(width)} CSS pixels is one row that fits, its receipt one click from the verify link`, async ({
     page,
     fakePlayApi,
+    engine,
+    round,
   }) => {
-    scriptRound(fakePlayApi);
     const frame = await embedWrapper(
       page,
       fakePlayApi.launchUrl(WRAPPER_PAGE),
@@ -70,19 +63,15 @@ for (const width of WIDTHS) {
     await frame.getByRole("button", { name: TEXT.placeBet }).click();
     const game = frame.locator("iframe:not([inert])");
     await advanceUntil(page, () => game.isVisible());
-    fakePlayApi.answer("continueRound", {
-      kind: "snapshot",
-      vector: "coinflip-won-payout",
-      expect: pickCheck,
-    });
+    checkMove(fakePlayApi, engine, round);
     await frame
       .frameLocator("iframe")
       .getByRole("button", { name: "Tails" })
       .click();
     await expect(heading(frame)).toHaveText(TEXT.won);
     const chip = frame.locator(".se-receipt");
-    await expect(chip).toHaveText(`…${ROUND.roundId.slice(-8)}`);
-    await expect(chip).toHaveAccessibleName(new RegExp(ROUND.roundId, "u"));
+    await expect(chip).toHaveText(`…${round.roundId.slice(-8)}`);
+    await expect(chip).toHaveAccessibleName(new RegExp(round.roundId, "u"));
     const row = await frame.evaluate(rowOf);
     expect(row.fits).toBe(true);
     const [headingCentre = 0, chipCentre = 0] = row.centres;
@@ -90,12 +79,15 @@ for (const width of WIDTHS) {
 
     await openReceipt(frame);
     await expect(chip).toHaveAttribute("aria-expanded", "true");
-    await expect(frame.locator(".se-receipt__id")).toHaveText(ROUND.roundId);
+    await expect(
+      frame.locator(".se-receipt__id", { hasText: round.roundId }),
+    ).toHaveText(round.roundId);
     const link = frame.getByRole("link", { name: TEXT.verify });
     await expect(link).toHaveAttribute("rel", "noopener noreferrer");
     await expect(link).toHaveAttribute(
       "href",
-      new RegExp(`/rounds/${ROUND.roundId}$`, "u"),
+      // The round's page, with the evidence in the fragment (W-98).
+      new RegExp(`/rounds/${round.roundId}#se\\.evidence\\.v1\\.[\\w-]+$`, "u"),
     );
     await page.keyboard.press("Escape");
     await expect(chip).toHaveAttribute("aria-expanded", "false");

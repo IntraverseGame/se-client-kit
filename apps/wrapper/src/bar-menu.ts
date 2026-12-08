@@ -8,9 +8,9 @@
 // the consent dialog (delegation-wiring.ts), "Signing window open", which
 // focuses that window, or the line "Wallet linked for this session", read when
 // the menu opens. Opening the menu dismisses a delegation failure's alert
-// (W-69). In a book game, "My seed" (W-77): the player's client seed for the
-// next signed start, set or cleared, and its state. The popover is not a
-// dialog (popover.ts).
+// (W-69). "My seed" (W-83): the player's typed seed for the next bet, set or
+// cleared, and its state; and "Round rules" (W-99), the start deadline and
+// what a reload does. The popover is not a dialog (popover.ts).
 
 import { withCount } from "./bar-messages.ts";
 import { button, type Builder, type Child } from "./dom.ts";
@@ -46,7 +46,7 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
   let current: MenuShown | undefined;
   let signature = "";
   // The seed item's field and state line, updated in place, so the bar's
-  // updates keep the focus and a value being typed (W-77).
+  // updates keep the focus and a value being typed (W-83).
   let seedNow: string | undefined;
   let showSeed: ((seed?: string) => void) | undefined;
   const menuButton = el("button", {
@@ -76,9 +76,18 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
         ? undefined
         : walletItem(current.delegation, m),
       current.seed !== undefined && seedItem(current.seed, m),
+      rulesItem(m),
     ];
   };
-  /** "My seed" (W-77): the shell's `setClientSeed`, never a value logged. */
+  /** The round rules, reachable before the first bet (W-99). */
+  const rulesItem = (m: Messages): HTMLElement =>
+    el("section", { class: "se-rules" }, [
+      el("h2", { class: "se-popover__title" }, [m["rules.title"]]),
+      el("p", {}, [m["rules.start"]]),
+      el("p", {}, [m["rules.reload"]]),
+      el("p", {}, [m["rules.paying"]]),
+    ]);
+  /** "My seed" (W-83): the shell's `setPlayerSeed`, never a value logged. */
   const seedItem = (view: SeedView, m: Messages): HTMLElement => {
     const input = el("input", {
       id: "se-seed",
@@ -112,9 +121,8 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
     ]);
     form.addEventListener("submit", event => {
       event.preventDefault();
-      // 64 hex digits, `0x` optional, any case: the shell's lowercase form.
-      const seed =
-        `0x${input.value.trim().replace(/^0x/iu, "").toLowerCase()}` as const;
+      // 1 to 64 bytes of text, as typed: the shell decides (W-83).
+      const seed = input.value;
       if (view.set(seed)) {
         showSeed?.(seed);
         return;

@@ -5,8 +5,11 @@
 // a newer one replaced is aborted (its API request and its chain requests), and
 // its answer, if it comes anyway, is dropped, never shown.
 
+import type { EvidenceFragment } from "@intraverse/se-client-signing";
+
 import type { ChainReadClock } from "./chain-read.ts";
 import type { VerifyConfig } from "./environment-config.ts";
+import { createLinkReader } from "./evidence-link.ts";
 import { loadEnvironmentConfig } from "./load-config.ts";
 import type { RoundEvidence } from "./round-evidence.ts";
 import { normalizeRoundId, parseRoute, roundUrl } from "./round-id.ts";
@@ -16,7 +19,7 @@ import {
   type VerifyApi,
   type VerifyApiResult,
 } from "./verify-api.ts";
-import { verifyRound } from "./verify-round.ts";
+import { verifyByRuleSet } from "./verify-rule-set.ts";
 
 export type PageState =
   /** The configuration is being read; nothing else is known yet. */
@@ -57,6 +60,10 @@ export type PageView = {
 export type PageLocation = {
   /** The current path, e.g. `/verify/rounds/{roundId}`. */
   readonly pathname: () => string;
+  /** The current fragment (`#...`), read once for the link's evidence (V-36). */
+  readonly hash: () => string;
+  /** Removes the fragment from the address bar without a new entry (V-36). */
+  readonly clearHash: () => void;
   /** Adds a same-origin entry to the history without loading the page. */
   readonly push: (url: string) => void;
   /** Loads another page (a `verifyBaseUrl` on another origin). */
@@ -76,15 +83,16 @@ export type PageDeps = {
   /** The verify API port; defaults to `createVerifyApi` (tests inject one). */
   readonly api?: (config: VerifyConfig) => VerifyApi;
   /**
-   * The checks of V-12; defaults to `verifyRound` (tests inject one). `signal`
-   * is the read's: when it aborts, the chain requests end and the promise
-   * rejects (the controller shows nothing for it).
+   * The checks of V-12; defaults to `verifyByRuleSet` (tests inject one).
+   * `signal` is the read's: when it aborts, the chain requests end and the
+   * promise rejects (the controller shows nothing for it).
    */
   readonly verify?: (
     config: VerifyConfig,
     evidence: RoundEvidence,
     asked: string,
     signal: AbortSignal,
+    link: EvidenceFragment,
   ) => Promise<RoundReport>;
 };
 
@@ -133,17 +141,22 @@ export const createVerifyPage = (
       evidence: RoundEvidence,
       asked: string,
       signal: AbortSignal,
+      link: EvidenceFragment,
     ) =>
-      verifyRound(
+      verifyByRuleSet(
         { fetch: deps.fetch, clock: deps.clock },
         cfg,
         evidence,
         asked,
         signal,
+        link,
       ));
+
+  const linkFor = createLinkReader(deps.location);
 
   const read = async (roundId: string, focus: boolean): Promise<void> => {
     if (api === undefined || config === undefined) return;
+    const link = linkFor(roundId);
     generation += 1;
     const mine = generation;
     current = roundId;
@@ -170,6 +183,7 @@ export const createVerifyPage = (
             answer.evidence,
             roundId,
             controller.signal,
+            link,
           );
         } catch {
           // The checks should not throw; if they do, nothing is claimed. An

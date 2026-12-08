@@ -3,6 +3,8 @@
 // language from (V-14). Every string is plain text; values from the network
 // are added beside it as text nodes, never interpolated into markup.
 
+import { PLAYER_SEED_MESSAGES } from "./messages-player-seed.ts";
+
 export const MESSAGES = {
   "page.title": "Verify a round",
 
@@ -34,21 +36,11 @@ export const MESSAGES = {
   "matches.actionsComplete":
     "The round's action key signed these actions, in order, and the engine's signed close statement names the last of them, so no later action was dropped. This page checked that none follows a losing pick, a last pick, or a cash-out and that a cancel is alone, but not any other closing rule or the close statement's result hash. The key is not shown to be the player's.",
 
-  // V-6a: a canceled book round's "matches", whose cancel no signed action
-  // authenticates.
-  "matchesCancel.heading":
-    "This round matches its evidence, but its cancellation is not authenticated",
-  "matchesCancel.text":
-    "Every check that applies to this round was recomputed in your browser and matches. The round was canceled, but this page found no cancel signed by the round's key, so it does not establish that the player canceled it.",
+  ...PLAYER_SEED_MESSAGES,
 
   "mismatch.heading": "This round does not match its evidence",
   "mismatch.text":
     "At least one check failed, so no result of this round is established. The failed checks are:",
-
-  "chainUnverified.heading":
-    "This round could not be verified against the chain",
-  "chainUnverified.text":
-    "The entropy chain could not be read well enough to check block N, so no result of this round is established.",
 
   "notEnded.heading": "This round has not ended yet",
   "notEnded.text":
@@ -122,10 +114,13 @@ export const MESSAGES = {
   "checks.absent": "absent",
   "check.matches": "matches",
   "check.mismatch": "does not match",
-  "check.unverified": "could not be verified",
   "check.notChecked": "not checked",
   "check.notApplicable": "does not apply",
-  "check.degraded": "Chain check not independent (development).",
+  "block.none":
+    "The round carries no block value, so this page cannot recompute its seed.",
+  "block.stored":
+    "This page did not check this block value against the chain. It uses the value stored with the round, which was read from the chain when the round started. Look the block up in a public explorer to compare it.",
+  "block.explorer": "Look up this block in a public explorer",
   "check.earlierSigned":
     "Signed under an earlier registry and signer, which this page's configuration lists.",
   "check.earlierChecked":
@@ -250,9 +245,7 @@ export const MESSAGES = {
   "start.onchain": "The on-chain draw record is pending: it is not read yet.",
   "start.noDomain":
     "This page's configuration pins no draw registry domain, so the signature cannot be checked.",
-  "start.skipped": "The signed slot was skipped: it has no block to sign.",
   "start.fallback": "the engine's fallback slot",
-  "start.pinned": "this page's pinned value",
 
   "notChecked.heading": "Not checked by this page",
   "notChecked.text":
@@ -290,7 +283,6 @@ export const MESSAGES = {
 
   "icon.matches": "Matches",
   "icon.mismatch": "Does not match",
-  "icon.unverified": "Could not be verified",
   "icon.notChecked": "Not checked",
   "icon.error": "Error",
   "icon.info": "Information",

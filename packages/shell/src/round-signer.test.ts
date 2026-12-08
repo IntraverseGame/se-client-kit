@@ -240,15 +240,6 @@ describe("T advances only on an applied Snapshot (W-18)", () => {
     expect(round.pending()).toBe(action);
   });
 
-  it("never confirms a pending cancel, even at a terminal step equal to its sequence", async () => {
-    const round = openWorkedRound(await openTestSession());
-    const cancel = round.signCancel();
-    expect(round.observe(snapshot("canceled", { step: 1 }))).toBe("closed");
-    expect(round.last()).toBe(workedInitial);
-    expect(round.nextSequence()).toBe(1);
-    expect(round.pending()).toBe(cancel);
-  });
-
   it("never sees a cash-out applied while the round is open", async () => {
     const round = openWorkedRound(await openTestSession());
     playMoves(round, 3);

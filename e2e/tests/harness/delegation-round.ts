@@ -1,18 +1,23 @@
-// T-50's delegated round (S6b): the round tests' harness (round-play.ts: the
-// scripted key, the round's pins, the fake RPC endpoints) with the wallet
-// delegation on. The key-delegation vector was signed for the same action key
-// as the vendored round (anvil account 3, the round harness's scripted key), so
-// the fake's redeem answers the vector's session id and hard end
-// (`redeemAs`), and the browser's clock is installed before the page loads at
-// the fake's time, before the vector's expiry (1795000000, already past in real
-// time), so the session is still open and the expiry still ahead. The
-// configuration names the signing page and accepts the vendored `pending`
-// notice; the signing page is served from the release's `signer/` at its own
-// origin (signing-page.ts), and the replay wallet is announced there
+// T-50's delegated session (S6b): the round tests' harness (round-play.ts: the
+// scripted key, the page's clock) with the wallet delegation on. The
+// key-delegation vector was signed for the action key of the
+// `signed-action/coinflip-cancel` vector's test key (anvil account 3, the round
+// harness's scripted key), so the fake's redeem answers the vector's session id
+// and hard end (`redeemAs`), and the browser's clock is installed before the
+// page loads at the fake's time, before the vector's expiry (1795000000,
+// already past in real time), so the session is still open and the expiry still
+// ahead. The configuration names the signing page and accepts the vendored
+// `pending` notice; the signing page is served from the release's `signer/` at
+// its own origin (signing-page.ts), and the replay wallet is announced there
 // (replay-wallet.ts). The Wrapper's page is served with the release's `/*`
 // `Cross-Origin-Opener-Policy` (`same-origin-allow-popups`), as the deploy
 // serves it on a top-level launch, so the signing window is opened and kept
 // under it.
+//
+// The key is the wallet vector's, not the player-seed vectors' (whose
+// commitment names another action key), so no round is played here: the
+// delegation is read from the bet the Wrapper sends (`startRound`'s
+// `keyDelegation`), which the fake answers with a typed error.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -20,7 +25,7 @@ import { join } from "node:path";
 import type { BrowserContext, Page } from "@playwright/test";
 
 import {
-  roundEnvironmentConfig,
+  environmentConfig,
   serveEnvironmentConfig,
 } from "./environment-config.ts";
 import {
@@ -30,8 +35,7 @@ import {
   WRAPPER_ORIGIN,
 } from "./origins.ts";
 import { delegationVector, replayWallet } from "./replay-wallet.ts";
-import { advanceUntil, expect, test as roundTest } from "./round-play.ts";
-import { ROUND_PINS } from "./round-vector.ts";
+import { advanceUntil, expect, roundSession } from "./round-play.ts";
 import { serveSigningPage } from "./signing-page.ts";
 import { TEXT } from "./wrapper-page.ts";
 
@@ -81,7 +85,7 @@ export const DELEGATION_TEXT = {
 
 type DelegationFixtures = { readonly delegation: null };
 
-export const test = roundTest.extend<DelegationFixtures>({
+export const test = roundSession.extend<DelegationFixtures>({
   // Before the vector's expiry, at the fake's time (see the header).
   // An override keeps the round harness's registration (automatic).
   pageClock: async ({ page }, use) => {
@@ -89,16 +93,15 @@ export const test = roundTest.extend<DelegationFixtures>({
     await use(page.clock);
   },
 
-  // After `fakeRpc`, so this configuration is the one served.
   delegation: [
-    async ({ context, fakePlayApi, fakeRpc: _rpc, playApiBaseUrl }, use) => {
+    async ({ context, fakePlayApi, playApiBaseUrl }, use) => {
       const vector = delegationVector();
       fakePlayApi.redeemAs({
         sessionId: vector.sessionId,
         sessionExpiresAt: new Date(vector.expiry * 1000).toISOString(),
       });
       await serveEnvironmentConfig(context, {
-        ...roundEnvironmentConfig(playApiBaseUrl, ROUND_PINS),
+        ...environmentConfig(playApiBaseUrl),
         signingPageOrigin: SIGNER_ORIGIN,
         acceptPendingNotices: true,
       });

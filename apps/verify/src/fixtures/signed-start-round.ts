@@ -2,7 +2,7 @@
 // (specs/verify-page.md, V-24): no vendored verify body is one. The vendored
 // won book round (`bookBody`) with a one-row table at x2, its start signed by
 // an ephemeral key (OQ-SA15) under the `player-start/v1` vector's domain, over
-// slot N of the Solana fake (`VALUE_A`) on mainnet-beta. Its seed is the page's
+// the stored slot N (`SLOT`) and block value (`VALUE_A`) on mainnet-beta. Its seed is the page's
 // own `bookSeedOf` and its result hash the page's `resultHashOf`, each pinned
 // against the vendored sets by `signed-start-vectors.test.ts`. A start field
 // may be signed otherwise than the round used (`signed`), to tamper with it.
@@ -19,8 +19,7 @@ import { resultHashOf } from "../start-signature-check.ts";
 import { tableCommitment } from "../table-commitment.ts";
 import { BOOK_ROUND_ID, type Json } from "./book-run.ts";
 import { bodyWith } from "./book-table-body.ts";
-import { mixedConfig } from "./solana-round.ts";
-import { SLOT, VALUE_A } from "./solana-rpc.ts";
+import { configFor, signatureVector } from "./rounds.ts";
 import { asRecord } from "./verify-body.ts";
 
 /** The `player-start/v1` vector's draw registry domain. */
@@ -33,9 +32,15 @@ export const DRAW_DOMAIN: Domain = {
 };
 
 export const startConfig = {
-  ...mixedConfig,
+  ...configFor(signatureVector("create-round-auth-accept").pinned),
   drawRegistryDomain: DRAW_DOMAIN,
 };
+
+/** The round's slot N, and its block value as the start signs it. */
+export const SLOT = 380_000_000n;
+export const VALUE_A = {
+  hex: "0xce59db5080fc2c6d3bcf7ca90712d3c2e5e6c28f27f0dfbb9953bdb0894c03ab",
+} as const;
 
 /** Mainnet-beta's genesis hash as `bytes32`. */
 export const MAINNET_HEX =

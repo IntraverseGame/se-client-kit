@@ -17,17 +17,6 @@ const PINS = {
     chainId: 31337,
     verifyingContract: "0xd5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5",
   },
-  entropyChainKind: { base: "evm" },
-  entropyChainId: { base: 8453 },
-  minRpcQuorum: 2,
-  tipLagMargin: { base: 2 },
-};
-
-const ENDPOINTS = {
-  base: [
-    { provider: "p1", url: "https://rpc1.example/base" },
-    { provider: "p2", url: "https://rpc2.example/base" },
-  ],
 };
 
 const inputs = (
@@ -36,8 +25,6 @@ const inputs = (
   PAGES_WRAPPER_ORIGIN: WRAPPER,
   PAGES_VERIFIER_ORIGIN: VERIFIER,
   PAGES_CHAIN_PINS: JSON.stringify(PINS),
-  PAGES_RPC_ENDPOINTS: JSON.stringify(ENDPOINTS),
-  PAGES_RPC_ORIGINS: "https://rpc2.example https://rpc1.example",
   PAGES_GAME_ORIGINS: "https://game.example",
   PAGES_OPERATOR_ORIGINS:
     "https://operator-b.example\nhttps://operator-a.example",
@@ -76,11 +63,10 @@ describe("the Pages sites' configuration documents", () => {
     expect(verifier["verifyBaseUrl"]).toBe(`${VERIFIER}/verify`);
   });
 
-  it("shares the chain pins, endpoints, and origin lists between the two", () => {
+  it("shares the chain pins and origin lists between the two", () => {
     const { wrapper, verifier } = built();
     for (const document of [wrapper, verifier]) {
       expect(document).toMatchObject(PINS);
-      expect(document["rpcEndpoints"]).toEqual(ENDPOINTS);
       expect(document["gameOrigins"]).toEqual(["https://game.example"]);
       expect(document["operatorOrigins"]).toEqual([
         "https://operator-b.example",
@@ -107,11 +93,6 @@ describe("the Pages sites' configuration documents", () => {
       "verifyApiBaseUrl",
       "runtimeSigner",
       "registryDomain",
-      "rpcEndpoints",
-      "entropyChainKind",
-      "entropyChainId",
-      "minRpcQuorum",
-      "tipLagMargin",
       "gameOrigins",
       "operatorOrigins",
     ]);
@@ -152,21 +133,6 @@ describe("the Pages sites' configuration documents", () => {
       { PAGES_CHAIN_PINS: JSON.stringify({ ...PINS, gameOrigins: [] }) },
       "PAGES_CHAIN_PINS: field gameOrigins",
     ],
-    [
-      "chain pins without the chain kind",
-      {
-        PAGES_CHAIN_PINS: JSON.stringify({
-          ...PINS,
-          entropyChainKind: undefined,
-        }),
-      },
-      "wrapper document: invalid-entropy-chain-kind at entropyChainKind",
-    ],
-    [
-      "missing RPC endpoints",
-      { PAGES_RPC_ENDPOINTS: "" },
-      "PAGES_RPC_ENDPOINTS",
-    ],
   ])("refuses %s", (_, overrides, expected) => {
     const issues = issuesOf(overrides);
     expect(issues.join("\n")).toContain(expected);
@@ -193,16 +159,6 @@ describe("the Pages sites' configuration documents", () => {
       { PAGES_OPERATOR_ORIGINS: "https://game.example" },
       "overlapping-origins at operatorOrigins",
     ],
-    [
-      "one RPC endpoint under a quorum of two",
-      {
-        PAGES_RPC_ENDPOINTS: JSON.stringify({
-          base: ENDPOINTS.base.slice(0, 1),
-        }),
-        PAGES_RPC_ORIGINS: "https://rpc1.example",
-      },
-      "wrapper document:",
-    ],
   ])(
     "refuses a document with %s, by the validator",
     (_, overrides, expected) => {
@@ -210,29 +166,10 @@ describe("the Pages sites' configuration documents", () => {
     },
   );
 
-  it("refuses RPC origins that are not exactly the endpoints' origins", () => {
-    for (const origins of [
-      "https://rpc1.example",
-      "https://rpc1.example https://rpc2.example https://rpc3.example",
-      "",
-    ]) {
-      expect(issuesOf({ PAGES_RPC_ORIGINS: origins }).join("\n")).toContain(
-        "PAGES_RPC_ORIGINS: not exactly the origins of PAGES_RPC_ENDPOINTS",
-      );
-    }
-  });
-
-  it("accepts one https origin as the RPC endpoint and the game origin, with no operator origin", () => {
-    // One endpoint, a quorum of one (preview), the endpoint's origin as the only
-    // RPC and game origin, and an empty operator list.
+  it("accepts one https origin as the game origin, with no operator origin", () => {
     const placeholder = "https://invalid.example";
     expect(
       issuesOf({
-        PAGES_CHAIN_PINS: JSON.stringify({ ...PINS, minRpcQuorum: 1 }),
-        PAGES_RPC_ENDPOINTS: JSON.stringify({
-          base: [{ provider: "placeholder", url: placeholder }],
-        }),
-        PAGES_RPC_ORIGINS: placeholder,
         PAGES_GAME_ORIGINS: placeholder,
         PAGES_OPERATOR_ORIGINS: "",
       }),

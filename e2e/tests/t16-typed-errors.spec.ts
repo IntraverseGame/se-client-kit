@@ -2,24 +2,22 @@
 // to a start, shows its message and `requestId` (a "try again" only when it is
 // retryable, "Back to start" for a voided start), and `ROUND_ACTIVE` resumes
 // the open round; the degraded states the fake can produce are each shown
-// distinctly. Every state passes the
+// distinctly (a round that fails its check among them). Every state passes the
 // accessibility audit. The out-of-sync state, the session-ending codes in a
 // round, and a rejected Snapshot of the round are t16-round-errors.
 
 import { auditAccessibility } from "./harness/accessibility.ts";
-import {
-  ENVIRONMENT_CONFIG_PATH,
-  environmentConfig,
-  serveEnvironmentConfig,
-} from "./harness/environment-config.ts";
+import { ownProblem } from "./harness/fake-play-wire.ts";
 import { expect, test } from "./harness/fixtures.ts";
+import { test as seeded } from "./harness/player-seed-play.ts";
+import { seededDocument } from "./harness/player-seed-ui.ts";
+import { advanceUntil } from "./harness/round-play.ts";
 import { validVector } from "./harness/vectors.ts";
 import {
   alertPanel,
   coverHeading,
   launch,
   launchAndStart,
-  statusHeading,
   TEXT,
 } from "./harness/wrapper-page.ts";
 
@@ -93,29 +91,6 @@ test.describe("T-16: typed errors (W-42)", () => {
       expect(await auditAccessibility(page)).toEqual([]);
     });
   }
-
-  test("ROUND_ACTIVE resumes the open round, which this page cannot move in", async ({
-    page,
-    fakePlayApi,
-  }) => {
-    fakePlayApi.answer("getSnapshot", {
-      kind: "snapshot",
-      vector: "coinflip-idle",
-    });
-    fakePlayApi.answer("startRound", {
-      kind: "problem",
-      vector: "problem-round-active",
-    });
-    await launchAndStart(page, fakePlayApi);
-    // The cover "This round can't be played here" over the game, mounted at D
-    // (the redeem answer's) and inert: this page holds no round it can move in
-    // (W-31, W-37, W-57, W-58).
-    await expect(coverHeading(page)).toHaveText(TEXT.notHeld);
-    await expect(page.locator("iframe")).toHaveCount(1);
-    await expect(page.locator("iframe")).toHaveAttribute("inert", "");
-    await expect(page.locator('.se-overlay[data-form="cover"]')).toBeVisible();
-    expect(await auditAccessibility(page)).toEqual([]);
-  });
 });
 
 test.describe("T-16: degraded states (W-44)", () => {
@@ -128,52 +103,54 @@ test.describe("T-16: degraded states (W-44)", () => {
     await expect(coverHeading(page)).toHaveText(TEXT.sessionEnded);
     expect(await auditAccessibility(page)).toEqual([]);
   });
-
-  test("the round failed verification: nothing is shown as ready", async ({
-    page,
-    fakePlayApi,
-  }) => {
-    // The vendored round is signed by another signer than the one this
-    // environment pins (W-26, check 2).
-    fakePlayApi.answer("getSnapshot", {
-      kind: "snapshot",
-      vector: "coinflip-idle",
-    });
-    fakePlayApi.answer("startRound", {
-      kind: "snapshot",
-      vector: "coinflip-active-create-round-auth",
-    });
-    await launchAndStart(page, fakePlayApi);
-    await expect(alertPanel(page)).toContainText(TEXT.verificationFailed);
-    await expect(page.getByText(TEXT.active)).toHaveCount(0);
-    expect(await auditAccessibility(page)).toEqual([]);
-  });
-
-  test("the chain check is not independent (development)", async ({
-    page,
-    context,
-    fakePlayApi,
-    playApiBaseUrl,
-  }) => {
-    const base = environmentConfig(playApiBaseUrl);
-    await serveEnvironmentConfig(context, {
-      ...base,
-      environment: "local",
-      minRpcQuorum: 1,
-    });
-    fakePlayApi.answerEvery("getSnapshot", {
-      kind: "snapshot",
-      vector: "coinflip-idle",
-    });
-    await launch(page, fakePlayApi);
-    // A small icon in the bar's corner: its words are its tooltip and its
-    // accessible text.
-    const notice = page.locator(".se-notice--chain");
-    await expect(notice).toBeVisible();
-    await expect(notice).toHaveAttribute("title", TEXT.chainNotIndependent);
-    await expect(notice).toContainText(TEXT.chainNotIndependent);
-    await expect(statusHeading(page)).toHaveText(TEXT.idle);
-    expect(ENVIRONMENT_CONFIG_PATH).toBe("/environment-config.json");
-    expect(await auditAccessibility(page)).toEqual([]);
-  });
 });
+
+seeded.describe(
+  "T-16: a round on the player-seed engine (W-42, W-44, W-84)",
+  () => {
+    seeded(
+      "ROUND_ACTIVE resumes the open round, which this page cannot move in",
+      async ({ page, fakePlayApi, engine, round }) => {
+        // The open round is another page's: the problem names it as a Snapshot.
+        fakePlayApi.answer("startRound", {
+          kind: "problem-document",
+          body: {
+            ...ownProblem("ROUND_ACTIVE", 409),
+            snapshot: seededDocument(round, "active", engine.version() + 1),
+          },
+        });
+        await launchAndStart(page, fakePlayApi);
+        // The cover "This round can't be played here" over the game, mounted at D
+        // (the redeem answer's) and inert: this page holds no round it can move in
+        // (W-31, W-37, W-57, W-58).
+        await expect(coverHeading(page)).toHaveText(TEXT.notHeld);
+        await expect(page.locator("iframe")).toHaveCount(1);
+        await expect(page.locator("iframe")).toHaveAttribute("inert", "");
+        await expect(
+          page.locator('.se-overlay[data-form="cover"]'),
+        ).toBeVisible();
+        expect(await auditAccessibility(page)).toEqual([]);
+      },
+    );
+
+    seeded(
+      "the round failed its check: nothing is shown as ready",
+      async ({ page, fakePlayApi, engine, round }) => {
+        // The commitment is signed by another signer than the one this
+        // environment pins (W-84).
+        engine.commitmentAs({
+          ...round.commitment,
+          signer: `0x${"cd".repeat(20)}`,
+        });
+        await launchAndStart(page, fakePlayApi);
+        await advanceUntil(
+          page,
+          async () =>
+            (await page.getByText("This round failed its check").count()) > 0,
+        );
+        await expect(page.getByText(TEXT.active)).toHaveCount(0);
+        expect(await auditAccessibility(page)).toEqual([]);
+      },
+    );
+  },
+);

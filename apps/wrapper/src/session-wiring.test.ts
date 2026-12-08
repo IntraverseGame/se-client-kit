@@ -1,9 +1,9 @@
-// The session's wiring into the UI (W-1a, W-2, W-14, W-22, W-24, W-26, W-31,
+// The session's wiring into the UI (W-1a, W-2, W-14, W-22, W-24, W-31,
 // W-44): what opening the session shows, the shell's checks of the round
 // (verifying, ready, failed, out of sync), and the start and cash-out intents.
 // The session is a scripted stand-in (fixtures/fake-session.ts).
 
-import type { RoundState, SessionOpening } from "@intraverse/se-client-shell";
+import type { SessionOpening } from "@intraverse/se-client-shell";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -72,7 +72,7 @@ describe("opening the session (W-1a, W-2, W-9, W-14)", () => {
   });
 });
 
-describe("the shell's checks of the round (W-26, W-31, W-44)", () => {
+describe("the shell's checks of the round (W-31, W-44)", () => {
   it("an active round still being checked is not shown as ready", async () => {
     const ui = await wired(fake => {
       fake.reads.push(snapshotRead(ACTIVE));
@@ -115,15 +115,12 @@ describe("the shell's checks of the round (W-26, W-31, W-44)", () => {
     expect(buttonNamed(ui.host, m["action.cashOut"])).toBeUndefined();
   });
 
-  it.each<[NonNullable<RoundState["shown"]>, string]>([
-    ["verification-failed", m["state.verificationFailed"]],
-    ["chain-unverified", m["state.chainUnverified"]],
-  ])("a %s round shows its state, not the game", async (shown, heading) => {
+  it("a failed round shows its state, not the game", async () => {
     const ui = await wired(fake => {
       fake.reads.push(snapshotRead(ACTIVE));
-      fake.setRound(round({ verdict: "failed", shown }));
+      fake.setRound(round({ verdict: "failed" }));
     });
-    expect(alertText(ui.host)).toContain(heading);
+    expect(alertText(ui.host)).toContain(m["state.verificationFailed"]);
     expect(gamePlayable(ui)).toBe(false);
     expect(overlayForm(ui)).toBe("cover");
   });

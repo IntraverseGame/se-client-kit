@@ -4,16 +4,29 @@
 // `role="alert"`, the bar's slots, and the controls a player can use. The UI
 // is mounted with a game frame in place, as the session mounts it.
 
-import type { RoundCheck, SnapshotRead } from "../round-input.ts";
+import type { RoundCheck, SeededState, SnapshotRead } from "../round-input.ts";
 import { type Mounted, mount } from "./app.ts";
 import { snapshotVector } from "./vectors.ts";
 
-/** The shell's checks of a round it holds and found ready (W-26). */
+const SEEDED: SeededState = {
+  ruleSet: "player-seed",
+  kind: "config",
+  stage: "started",
+  revealChecked: false,
+};
+
+/** The shell's checks of a round it holds and found ready (W-84). */
 export const HELD: RoundCheck = Object.freeze({
   verdict: "ready",
   outOfSync: false,
   cashOutOffered: false,
-  cancel: "none",
+  seeded: SEEDED,
+});
+
+/** The checks of a round whose reveal the shell checked: all passed. */
+export const CHECKED: RoundCheck = Object.freeze({
+  ...HELD,
+  seeded: { ...SEEDED, revealChecked: true },
 });
 
 /** A read of the vector `name`, with the shell's `check` of its round. */

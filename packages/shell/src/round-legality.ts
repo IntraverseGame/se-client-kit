@@ -19,7 +19,7 @@ import {
   SigningError,
   type TranscriptRequest,
 } from "@intraverse/se-client-signing";
-import type { ValidSnapshot } from "@intraverse/se-client-snapshot";
+import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
 import type { Pick, RejectReason } from "./controller-protocol.ts";
 
@@ -56,7 +56,7 @@ type AtProgress =
 
 /** The steps of an `active` steps round at the shell's own progress. */
 const stepsAt = (
-  snapshot: ValidSnapshot | undefined,
+  snapshot: ValidSnapshotV2 | undefined,
   applied: number,
 ): AtProgress => {
   if (snapshot?.status !== "active") return { refusal: refused("not_active") };
@@ -82,7 +82,7 @@ const built = (make: () => TranscriptRequest, row: number): Legality => {
  * the option is in its range.
  */
 export const legalMove = (
-  snapshot: ValidSnapshot | undefined,
+  snapshot: ValidSnapshotV2 | undefined,
   applied: number,
   pick: Pick,
 ): Legality => {
@@ -105,7 +105,7 @@ export const legalMove = (
  * shell's own progress, at least one step was survived, and one is left.
  */
 export const legalCashOut = (
-  snapshot: ValidSnapshot | undefined,
+  snapshot: ValidSnapshotV2 | undefined,
   applied: number,
 ): Legality => {
   const at = stepsAt(snapshot, applied);

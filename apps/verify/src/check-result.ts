@@ -2,7 +2,6 @@
 // every comparison with the two values compared, and a status that never
 // stands in for a result the page did not establish.
 
-import type { ChainReadFailure } from "./chain-read.ts";
 import type { Comparison } from "./fairness-checks.ts";
 
 /**
@@ -22,16 +21,37 @@ export const PAYOUT_COMPARISON = "payout";
  * round's only, and 9 a delegated config round's only, and 10 a config round's
  * signed actions, and 11 a signed-start book round's signed start.
  */
-export type CheckId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
+export type CheckId =
+  | 1
+  | 2
+  | 3
+  | 4
+  | 5
+  | 6
+  | 7
+  | 8
+  | 9
+  | 10
+  | 11
+  | 12
+  | 13
+  | 14
+  | 15
+  | 16
+  | 17
+  | 18
+  | 19
+  | 20;
 
 export type CheckStatus =
   /** Every comparison matches. */
   | "matches"
   /** At least one comparison does not match, or an input is absent or refused. */
   | "mismatch"
-  /** Check 6 only: the chain could not be read well enough to say (V-7). */
-  | "unverified"
-  /** The check did not run, with the reason in `note` (V-13). */
+  /**
+   * The check did not run, or took a stored value as given; `note` says why
+   * (V-13).
+   */
   | "not-checked"
   /**
    * The check has nothing to check for this kind of round, with the reason in
@@ -113,10 +133,8 @@ export type CheckResult = {
   readonly note?: string | undefined;
   /** Labelled values the check recomputed or read, shown as text. */
   readonly details?: readonly Detail[] | undefined;
-  /** Check 6 only: W-26a's "chain check not independent (development)". */
-  readonly degraded?: boolean | undefined;
-  /** Check 6 only, when `unverified`: why the chain read failed. */
-  readonly chainFailure?: ChainReadFailure | undefined;
+  /** Check 6 only: the block in a public explorer (a link the page builds). */
+  readonly explorerUrl?: string | undefined;
   /** Check 9 only: the delegation, as the page shows it (V-22). */
   readonly delegation?: DelegationShown | undefined;
   /** Check 10 only: the signed actions, as the page shows them (V-23). */
@@ -140,6 +158,15 @@ export const CHECK_TITLES: Readonly<Record<CheckId, string>> = {
   9: "Wallet link",
   10: "Signed actions",
   11: "Signed start",
+  12: "Commitment",
+  13: "Start",
+  14: "Seed parts",
+  15: "Receipt",
+  16: "Secret",
+  17: "Result",
+  18: "Refused round",
+  19: "Evidence",
+  20: "Record",
 };
 
 export const compare = (
@@ -159,7 +186,7 @@ export const settled = (
   comparisons: readonly Comparison[],
   extra: Pick<
     CheckResult,
-    "note" | "details" | "degraded" | "delegation" | "actions" | "losers"
+    "note" | "details" | "delegation" | "actions" | "losers"
   > = {},
 ): CheckResult => ({
   id,
@@ -193,5 +220,5 @@ export const adding = (
   const comparisons = [...result.comparisons, ...more];
   return more.every(c => c.matches)
     ? { ...result, comparisons }
-    : { ...result, status: "mismatch", comparisons, chainFailure: undefined };
+    : { ...result, status: "mismatch", comparisons };
 };

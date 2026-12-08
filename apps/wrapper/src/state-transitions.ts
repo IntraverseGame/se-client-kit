@@ -5,6 +5,7 @@
 // re-exports them with the rest of the state's transitions.
 
 import type { RoundCheck, SnapshotInput } from "./round-input.ts";
+import type { RoundVerdict } from "./round-verdict.ts";
 import type { EndedRound, WrapperState } from "./wrapper-state.ts";
 
 const withoutEndedRound = ({
@@ -15,6 +16,14 @@ const withoutEndedRound = ({
 /** The earlier page's round goes once a round of this page shows (W-40a). */
 export const withoutEarlierRound = ({
   earlierRound: _earlier,
+  ...rest
+}: WrapperState): WrapperState => rest;
+
+/** A Snapshot is the next answer: the last error and refusal go (W-42). */
+export const withoutAnswers = ({
+  problem: _problem,
+  refused: _refused,
+  refusal: _refusal,
   ...rest
 }: WrapperState): WrapperState => rest;
 
@@ -63,8 +72,8 @@ export const gameCopied = (
 
 /**
  * The shown round is over: it is kept as the ended round until the player
- * starts another one (W-40), with its result, or `ended` when the shell's
- * cancel ended it (W-33). The slow notice goes with the poll.
+ * starts another one (W-40), with its result. The slow notice goes with the
+ * poll.
  */
 export const endRound = (
   state: WrapperState,
@@ -78,25 +87,16 @@ export const endRound = (
         slow: false,
         endedRound: {
           roundId: snapshot.roundId,
-          status:
-            check?.cancel === "ended"
-              ? "ended"
-              : (snapshot.status as EndedRound["status"]),
+          status: snapshot.status as EndedRound["status"],
           ...(check === undefined ? {} : { verdict: verdictOf(check) }),
         },
       };
 
 /** What the ended round keeps of the shell's checks (W-59). */
-export const verdictOf = (
-  check: RoundCheck,
-): NonNullable<EndedRound["verdict"]> => ({
+export const verdictOf = (check: RoundCheck): RoundVerdict => ({
   verdict: check.verdict,
-  ...(check.failure === undefined ? {} : { failure: check.failure }),
-  ...(check.tipFailure === undefined ? {} : { tipFailure: check.tipFailure }),
-  ...(check.startFailure === undefined
+  ...(check.seeded === undefined ? {} : { seeded: check.seeded }),
+  ...(check.seededFailure === undefined
     ? {}
-    : { startFailure: check.startFailure }),
-  ...(check.signedStart === undefined
-    ? {}
-    : { signedStart: check.signedStart }),
+    : { seededFailure: check.seededFailure }),
 });

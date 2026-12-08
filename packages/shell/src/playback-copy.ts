@@ -21,7 +21,7 @@
 
 import {
   isPlaybackPresentation,
-  type ValidSnapshot,
+  type ValidSnapshotV2,
 } from "@intraverse/se-client-snapshot";
 
 import type {
@@ -152,7 +152,7 @@ const copyEvent = (
 
 const copyDraw = (
   draw: NonNullable<
-    Extract<ValidSnapshot["config"], { readonly kind: "book" }>["draw"]
+    Extract<ValidSnapshotV2["config"], { readonly kind: "book" }>["draw"]
   >,
   budget: Budget,
 ): GameBookDraw =>
@@ -174,7 +174,7 @@ const FAILED: PlaybackCopy = Object.freeze({ ok: false });
  * The game's `playback` copy of a validated book Snapshot (W-38), or a failure
  * that closes it. Called only with a `playback` Snapshot.
  */
-export const toPlaybackCopy = (snapshot: ValidSnapshot): PlaybackCopy => {
+export const toPlaybackCopy = (snapshot: ValidSnapshotV2): PlaybackCopy => {
   if (!isPlaybackPresentation(snapshot)) return FAILED;
   const { config } = snapshot;
   const budget: Budget = { used: 0 };

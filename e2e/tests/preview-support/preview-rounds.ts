@@ -46,7 +46,7 @@ export const startRound = async (page: Page): Promise<void> => {
 };
 
 /**
- * Waits until the Wrapper shows the round `active` (W-26 passed) with its game
+ * Waits until the Wrapper shows the round `active` (W-84 passed) with its game
  * playable: the frame shows from its mount, so the signal is the frame without
  * `inert` and the status "Your round is in play" (W-57, W-58).
  */

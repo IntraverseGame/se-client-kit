@@ -24,30 +24,22 @@ logic packages read it and never write to it.
   the verify page's tests, with no kernel logic here), the recorded verify
   bodies `verify/v1/<case>` (`steps-cancel`, `steps-cash-out`, `steps-expired`,
   `steps-full-depth-win`, and `steps-loss`: the verify API's answers for five
-  recorded steps rounds, test data read by the verify page's tests), the Solana
-  entropy reads `entropy/v1/solana` (`entropy/v1/solana/produced-slot`,
-  `entropy/v1/solana/skipped-slot`,
-  `entropy/v1/solana/skipped-slots-long-term-storage`, and
-  `entropy/v1/solana/skipped-slot-ledger-gap`: each the raw JSON-RPC exchanges
-  of one read of a slot and what the read gives, synthetic values and not
-  mainnet blocks, which the verify page's unit tests and the e2e fake Solana RPC
-  replay; the two Solana Snapshot vectors that go with them,
-  `valid/coinflip-won-solana` and `valid/coinflip-won-solana-skipped-slot`, are
-  `valid/` vectors), the key-delegation contract `key-delegation/v1` (its
-  notices, `key-delegation/v1 notices`, which the shell, the signing page, and
-  the verify page read at run time, and its vectors,
-  `key-delegation/v1 vectors`, which `signing`, the shell, and the e2e suite
-  replay in tests), the signed start's vectors `player-start/v1`
-  (`player-start/v1 vectors` and `player-start/v1 receipt vectors`, which
-  `signing` replays in tests), the types generated from the documents and the
-  schema (`openapi-typescript` for the OpenAPI documents, with `exportType` so
-  every object is a `type` alias, and `emptyObjectsUnknown` so an object schema
-  without properties is a record of `unknown` values; a leftover
-  `export interface` fails the generation; `openapi-typescript` is pinned at
-  6.7.6, which has no TypeScript dependency, reads the document from a `file:`
-  URL, and is given a `fetch` that refuses, so a reference outside the document
-  fails the generation; every `$ref` in the vendored documents is local, which a
-  test checks ([ADR-004](../../decisions/ADR-004-openapi-typescript-6.md));
+  recorded steps rounds, test data read by the verify page's tests), the
+  key-delegation contract `key-delegation/v1` (its notices,
+  `key-delegation/v1 notices`, which the shell, the signing page, and the verify
+  page read at run time, and its vectors, `key-delegation/v1 vectors`, which
+  `signing`, the shell, and the e2e suite replay in tests), the signed start's
+  vectors `player-start/v1` (`player-start/v1 vectors` and
+  `player-start/v1 receipt vectors`, which `signing` replays in tests), the
+  types generated from the documents and the schema (`openapi-typescript` for
+  the OpenAPI documents, with `exportType` so every object is a `type` alias,
+  and `emptyObjectsUnknown` so an object schema without properties is a record
+  of `unknown` values; a leftover `export interface` fails the generation;
+  `openapi-typescript` is pinned at 6.7.6, which has no TypeScript dependency,
+  reads the document from a `file:` URL, and is given a `fetch` that refuses, so
+  a reference outside the document fails the generation; every `$ref` in the
+  vendored documents is local, which a test checks
+  ([ADR-004](../../decisions/ADR-004-openapi-typescript-6.md));
   `json-schema-to-typescript` for the Snapshot schema, which gives the
   structural types only: the conditional blindness rules stay with the validator
   in `snapshot`; its `export interface` declarations are rewritten as
@@ -80,14 +72,9 @@ logic packages read it and never write to it.
   `book-table-commitment.json`, `book-seed.json`, and `steps-payout.json`,
   recorded in the lock under their set ids; `vectors/verify/v1/`, the five
   bodies' files, recorded under their manifest names (`verify/v1/steps-cancel`,
-  and so on, one group each); `vectors/entropy/v1/solana/`, the four reads'
-  files `produced-slot.json`, `skipped-slot.json`,
-  `skipped-slots-long-term-storage.json`, and `skipped-slot-ledger-gap.json`,
-  recorded in the lock under their manifest names
-  (`entropy/v1/solana/produced-slot`, and so on, one group each in
-  `tools/contracts-groups.ts`); `vectors/key-delegation/v1/vectors.json`,
-  recorded as `key-delegation/v1 vectors`; and `vectors/player-start/v1/`, the
-  files `vectors.json` and `start-receipts.json`, recorded as
+  and so on, one group each); `vectors/key-delegation/v1/vectors.json`, recorded
+  as `key-delegation/v1 vectors`; and `vectors/player-start/v1/`, the files
+  `vectors.json` and `start-receipts.json`, recorded as
   `player-start/v1 vectors` and `player-start/v1 receipt vectors`), and any
   module that only the test-only entry uses. Nothing else belongs in `src/`. A
   module that both entries import is a runtime module by definition, so it lives
@@ -111,12 +98,9 @@ logic packages read it and never write to it.
   `round-secret-hash`, `coin-flip-payout`, `weighted-draw`, `book-draw`,
   `book-table-commitment`, `book-seed`, and `steps-payout`), `verifyBodies`
   (`v1` from `verify/v1/`, keyed by file name: the five cases above),
-  `entropyVectors` (`solana` from `entropy/v1/solana/`, keyed by file name:
-  `produced-slot`, `skipped-slot`, `skipped-slots-long-term-storage`, and
-  `skipped-slot-ledger-gap`), `keyDelegationVectors` (`v1`, the
-  `key-delegation/v1 vectors` file as data of unknown shape), and
-  `playerStartVectors` (`v1` from `player-start/v1/`, keyed by file name:
-  `vectors` and `start-receipts`).
+  `keyDelegationVectors` (`v1`, the `key-delegation/v1 vectors` file as data of
+  unknown shape), and `playerStartVectors` (`v1` from `player-start/v1/`, keyed
+  by file name: `vectors` and `start-receipts`).
 
 - **Tarball.** What is published is the allow-list of check 3 below. The
   manifest still exports `./testing` for the kit's own tests; the published
@@ -335,11 +319,10 @@ logic packages read it and never write to it.
   `verify` and `signing-page` apps; the test-only entry has these consumers,
   **all of them tests and all of them development dependencies**: the unit tests
   of `signing`, `snapshot`, and `shell`; the Wrapper's component tests; the
-  verify page's unit tests (the fairness kernel's, the Solana entropy reads',
-  and the key-delegation vectors); the signing page's unit tests (the
-  key-delegation vectors); and the e2e suite (its fake Play API, its fake Solana
-  RPC, and the replay wallet of T-50). It never reaches a published tarball or a
-  browser bundle (the three checks above).
+  verify page's unit tests (the fairness kernel's and the key-delegation
+  vectors); the signing page's unit tests (the key-delegation vectors); and the
+  e2e suite (its fake Play API and the replay wallet of T-50). It never reaches
+  a published tarball or a browser bundle (the three checks above).
 - **Replaceable by design.** The backend publishes the files the kit vendors at
   public locations with a manifest of their hashes, not as a package; that
   publication does not replace the copies (ADR-001 amendment note of 2026-11-17,
@@ -351,3 +334,24 @@ logic packages read it and never write to it.
   (or becomes a thin re-export of it). No logic package changes, because none
   holds a copy or an import path of its own.
 - **The lock file lives here.** A contract sync touches one package.
+
+## Amended 2026-12-08: the player-seeded start's files (RFC-009, ADR-015)
+
+The package vendors, beside what it holds, the Snapshot schema `se.snapshot/2`
+with its generated types and its `valid/` and `invalid/` vectors, the vectors
+`round-commitment/v1`, `player-start/v2` (its vectors and its receipt vectors),
+the kernel's `round-seed` file (the existing `kernel/v1` folder group picks it
+up); and re-vendors the Play API and verify API documents. Nothing existing
+changes except one additive edit the backend made to a released schema:
+`se.snapshot/1`'s `PlayProblem` `code` enum (and its retryable list) gained
+`PREVIOUS_ROUND_SETTLING` and `RECORDS_BEHIND`; no vector changed. A sync that
+asks for the flag that allows a vector change means something already published
+was edited, and stops. The catalog types, the lock tests, and the set lists in
+`AGENTS.md` follow. The retirement of a set (ADR-015, decision 6) is by one
+release that removes it from the lock, the catalog, and the package, never an
+in-place edit. **Retired** (the step that deleted the kit's chain reads): the
+Solana entropy reads `entropy/v1/solana` (four files, their four lock entries,
+and the catalog's `entropyVectors`). The Solana Snapshot vectors
+(`valid/coinflip-won-solana*`, the two `signature/` vectors) stay with
+`se.snapshot/1`, which old rounds' evidence needs. The name `entropy/v1/solana`
+is never published again.

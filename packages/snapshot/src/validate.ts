@@ -1,6 +1,6 @@
 import {
   type AmountRequest,
-  snapshotSchema,
+  snapshotSchemaV2,
 } from "@intraverse/se-client-contracts";
 
 import {
@@ -8,7 +8,7 @@ import {
   type Evaluator,
   type ValidationIssue,
 } from "./evaluator/evaluator.ts";
-import type { ValidPlayProblem, ValidSnapshot } from "./narrowing.ts";
+import type { ValidPlayProblemV2, ValidSnapshotV2 } from "./narrowing-v2.ts";
 
 /**
  * The outcome of a validation: the value, typed, or the failed keywords in
@@ -22,19 +22,15 @@ export type ValidationResult<T> =
       readonly issues: readonly [ValidationIssue, ...ValidationIssue[]];
     };
 
+/** One evaluator, created on first use, so importing does no work. */
 let evaluator: Evaluator | undefined;
-
-/** Created on first use, so importing the package does no work. */
-const schemaEvaluator = (): Evaluator => {
-  evaluator ??= createEvaluator(snapshotSchema);
-  return evaluator;
-};
 
 const validateAgainst = <T>(
   ref: string,
   input: unknown,
 ): ValidationResult<T> => {
-  const [first, ...rest] = schemaEvaluator()(ref, input);
+  evaluator ??= createEvaluator(snapshotSchemaV2);
+  const [first, ...rest] = evaluator(ref, input);
   if (first === undefined) {
     // The schema accepted the value, which is what the type states.
     return { ok: true, value: input as T };
@@ -42,15 +38,18 @@ const validateAgainst = <T>(
   return { ok: false, issues: [first, ...rest] };
 };
 
-/** Validates an untrusted value as a `se.snapshot/1` Snapshot. Never throws. */
-export const validateSnapshot = (
+/** Validates an untrusted value as a `se.snapshot/2` Snapshot. Never throws. */
+export const validateSnapshotV2 = (
   input: unknown,
-): ValidationResult<ValidSnapshot> => validateAgainst("#", input);
+): ValidationResult<ValidSnapshotV2> => validateAgainst("#", input);
 
-/** Validates an untrusted value as a typed Play API error. Never throws. */
+/**
+ * Validates an untrusted value as a typed Play API error, whose `ROUND_ACTIVE`
+ * Snapshot is `se.snapshot/2`. Never throws.
+ */
 export const validatePlayProblem = (
   input: unknown,
-): ValidationResult<ValidPlayProblem> =>
+): ValidationResult<ValidPlayProblemV2> =>
   validateAgainst("#/$defs/PlayProblem", input);
 
 /** Validates a value as a request-side amount. Never throws. */

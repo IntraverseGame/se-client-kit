@@ -4,8 +4,7 @@
 // `verify/index.html` (V-2), the environment configuration the page reads (the
 // round tests' pins, with `verifyBaseUrl` the Wrapper's origin plus `/verify`
 // and `verifyApiBaseUrl` the fake verify API's, on the same origin as in
-// preview), the fake verify API (fake-verify-api.ts), and the fake RPC
-// endpoints for check 6 (fake-rpc.ts, the round tests' two providers). Every
+// preview), the fake verify API (fake-verify-api.ts). Every
 // route is a Playwright route; the hermetic guard refuses all other requests,
 // so a request that leaves these origins fails the test (VT-8).
 //
@@ -20,16 +19,14 @@ import { join } from "node:path";
 import type { BrowserContext, Page } from "@playwright/test";
 
 import {
-  ROUND_RPC_ENDPOINTS,
   type RoundPins,
   roundEnvironmentConfig,
   serveEnvironmentConfig,
 } from "./environment-config.ts";
-import { createFakeRpc, type FakeRpc } from "./fake-rpc.ts";
 import { createFakeVerifyApi, type FakeVerifyApi } from "./fake-verify-api.ts";
 import { expect, test as base } from "./fixtures.ts";
 import { WRAPPER_DIST, WRAPPER_ORIGIN } from "./origins.ts";
-import { blockFor, pinsFor, type VerifyRounds } from "./verify-round-sets.ts";
+import { pinsFor, type VerifyRounds } from "./verify-round-sets.ts";
 
 /** The page's file in the release bundle. */
 const VERIFY_INDEX = join(WRAPPER_DIST, "verify", "index.html");
@@ -74,13 +71,12 @@ export const verifyEnvironmentConfig = (
 
 /**
  * The response headers of the bundle's `headers.json` entry for `/verify/*`,
- * with `{{verifyConnectOrigins}}` filled with the origins of `verifyApiBaseUrl`
- * and of the configured RPC endpoints, as the deploy side does (V-16). The file
- * is read as built, never rewritten; a missing entry or placeholder throws.
+ * with `{{verifyConnectOrigins}}` filled with the origin of `verifyApiBaseUrl`,
+ * as the deploy side does (V-16). The file is read as built, never rewritten; a
+ * missing entry or placeholder throws.
  */
 export const verifyPolicyHeaders = (
   verifyApiBaseUrl: string,
-  rpcUrls: readonly string[],
 ): Readonly<Record<string, string>> => {
   const file = JSON.parse(readFileSync(HEADERS_FILE, "utf8")) as Record<
     string,
@@ -89,13 +85,11 @@ export const verifyPolicyHeaders = (
   const entry = file["/verify/*"];
   if (entry === undefined)
     throw new Error("headers.json has no /verify/* entry");
-  const origins = [
-    ...new Set([verifyApiBaseUrl, ...rpcUrls].map(url => new URL(url).origin)),
-  ];
+  const { origin } = new URL(verifyApiBaseUrl);
   const filled = Object.fromEntries(
     Object.entries(entry).map(([name, value]) => [
       name,
-      value.replaceAll(CONNECT_PLACEHOLDER, origins.join(" ")),
+      value.replaceAll(CONNECT_PLACEHOLDER, origin),
     ]),
   );
   if (JSON.stringify(filled).includes("{{")) {
@@ -135,10 +129,8 @@ type VerifyOptions = {
   /**
    * Which rounds the page is configured for: `canned` (the vendored round the
    * round tests play, the default), `recorded` (the backend's recorded won and
-   * lost rounds: their signer, domain, and entropy source pinned, and their
-   * block N with its recorded hash on the fake RPC endpoints), or `book` (the
-   * canned book rounds, #156: the round tests' pins, and the book vector's
-   * block N with its `blockValue` on the fake RPC endpoints).
+   * lost rounds: their signer and domain pinned), or `book` (the canned book
+   * rounds, #156: the round tests' pins).
    */
   readonly verifyRounds: VerifyRounds;
   /**
@@ -150,8 +142,6 @@ type VerifyOptions = {
 
 type VerifyFixtures = {
   readonly fakeVerifyApi: FakeVerifyApi;
-  /** Check 6's fake RPC endpoints (the round tests' two providers). */
-  readonly verifyRpc: FakeRpc;
   /** The page, its rewrite, and its configuration. */
   readonly verifyPage: {
     /** Opens the page at `roundId`'s URL, or the start page without one. */
@@ -161,8 +151,7 @@ type VerifyFixtures = {
 
 /**
  * The suite's `test` with the fake verify API. `fakeVerifyApi` serves only the
- * API; `verifyPage` also serves the page, its configuration, and the RPC
- * endpoints.
+ * API; `verifyPage` also serves the page and its configuration.
  */
 export const test = base.extend<VerifyOptions & VerifyFixtures>({
   verifyApiBaseUrl: [`${WRAPPER_ORIGIN}/verify/v1`, { option: true }],
@@ -181,25 +170,10 @@ export const test = base.extend<VerifyOptions & VerifyFixtures>({
     );
   },
 
-  verifyRpc: async ({ context, hermetic: _guard, verifyRounds }, use) => {
-    const block = blockFor(verifyRounds);
-    const rpc = createFakeRpc({
-      endpoints: ROUND_RPC_ENDPOINTS,
-      chainId: BigInt(pinsFor(verifyRounds).entropyChainId),
-      blockNumber: block.number,
-      ...(block.hash === undefined ? {} : { blockNumberHash: block.hash }),
-      allowOrigin: WRAPPER_ORIGIN,
-    });
-    await rpc.install(context);
-    await use(rpc);
-    expect(rpc.unexpected(), "calls the fake RPC did not know").toEqual([]);
-  },
-
   verifyPage: async (
     {
       context,
       fakeVerifyApi: _api,
-      verifyRpc: _rpc,
       playApiBaseUrl,
       verifyApiBaseUrl,
       verifyRounds,
@@ -217,12 +191,7 @@ export const test = base.extend<VerifyOptions & VerifyFixtures>({
     );
     await serveVerifyPage(
       context,
-      verifyPolicy
-        ? verifyPolicyHeaders(
-            verifyApiBaseUrl,
-            ROUND_RPC_ENDPOINTS.map(endpoint => endpoint.url),
-          )
-        : undefined,
+      verifyPolicy ? verifyPolicyHeaders(verifyApiBaseUrl) : undefined,
     );
     await use({
       open: async (page, roundId) => {

@@ -22,13 +22,8 @@ const ROUND_ID = String(snapshotVector("coinflip-won").roundId);
 const SHORT = `…${ROUND_ID.slice(-8)}`;
 
 /** A plan of `kind`, ended or not. */
-const plan = (
-  kind: ChipPlan["kind"],
-  ended: boolean,
-  game: ChipPlan["game"] = "config",
-): ChipPlan => ({
+const plan = (kind: ChipPlan["kind"], ended: boolean): ChipPlan => ({
   kind,
-  game,
   ...(ended ? { endedRoundId: ROUND_ID } : {}),
 });
 
@@ -66,13 +61,11 @@ describe("the receipt's label (T-30)", () => {
     ],
     ["checking", m["receipt.checking"], `${m["chip.checking"]}: ${open}`],
     ["checked", m["receipt.checked"], `${m["chip.checked"]}: ${open}`],
-    ["dev", m["chip.dev"], `${m["chip.dev"]}: ${open}`],
     [
       "not-verified",
       m["chip.notVerified"],
       `${m["chip.notVerified"]}: ${open}`,
     ],
-    ["recorded", m["chip.recorded"], `${m["chip.recorded"]}: ${open}`],
   ] as const)(
     "reads short words before a round ends, and Q1's in its name: %s",
     (kind, words, name) => {
@@ -81,7 +74,7 @@ describe("the receipt's label (T-30)", () => {
     },
   );
 
-  it.each(["how", "checked", "dev", "recorded"] as const)(
+  it.each(["how", "checked"] as const)(
     "reads the shortened round id once the round has ended: %s",
     kind => {
       expect(receiptLabel(m, plan(kind, true))).toBe(SHORT);

@@ -7,7 +7,7 @@ import { SigningError } from "./errors.ts";
 
 // The same test as the hash library's own: a `Uint8Array`, or one from another
 // realm (an iframe, jsdom), whose `instanceof` is false here.
-const isBytes = (value: unknown): value is Uint8Array =>
+export const isBytes = (value: unknown): value is Uint8Array =>
   value instanceof Uint8Array ||
   (ArrayBuffer.isView(value) && value.constructor.name === "Uint8Array");
 

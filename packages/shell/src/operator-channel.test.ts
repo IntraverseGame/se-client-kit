@@ -251,3 +251,21 @@ describe("the timeout (T-9a, 4)", () => {
     expect(await outcome).toEqual({ ok: false, reason: "handshake-timeout" });
   });
 });
+
+describe("roundFailed (W-84, W-98)", () => {
+  it("posts the closed `se.operator/2` message once the channel is open, and nothing before", async () => {
+    const op = createFakeOperator();
+    const outcome = op.check();
+    op.channel.roundFailed();
+    expect(op.posted).toEqual([]);
+    op.send(HELLO);
+    await outcome;
+    op.channel.roundFailed();
+    expect(op.posted.at(-1)).toMatchObject({
+      message: { schema: "se.operator/2", type: "roundFailed" },
+    });
+    expect(
+      Object.keys((op.posted.at(-1) as { message: object }).message),
+    ).toEqual(["schema", "type"]);
+  });
+});

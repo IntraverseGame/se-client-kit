@@ -1,63 +1,40 @@
 // The round receipt (W-59, RFC-005 section 3): what the shell has checked for
 // the round the bar shows, in plain words. It reads the shell's verdicts only
-// and claims nothing the shell did not check: never "Verified". It keys on
-// the round's kind, not on the verdict alone, since a book round's verdict is
-// `ready` too and must never read as a config round's. A failure wins and
-// stays: a round whose verdict failed (any W-26 check, a re-issue, the tip
-// check, W-26a's "could not verify the chain") or a changed book round (W-52)
-// reads "Not verified" from then on, after it ends too and through the
-// required cancel. An ended config round reads "Checked before play" only when
-// its last verdict was `ready`.
+// and claims nothing the shell did not check: never "Verified". A failure wins
+// and stays: a round whose verdict failed reads "Not verified" from then on,
+// after it ends too. An ended round reads "Checked" only when its seed checks
+// have all passed (`revealChecked`).
 
 import {
-  type RoundCheck,
-  type RoundFailure,
-  type RoundTipFailure,
-  roundEnded,
-  type SignedStartState,
-  type StartFailure,
+  roundIsOver,
+  type SeededFailure,
+  type SeededState,
 } from "./round-input.ts";
+import type { RoundVerdict } from "./round-verdict.ts";
 import { isFinal, type WrapperState } from "./wrapper-state.ts";
 
 export type ChipKind =
   /** No round yet, or one the shell does not hold: how rounds are checked. */
   | "how"
-  /** A config round being checked (W-26). */
+  /** A round being checked (W-84). */
   | "checking"
-  /** A config round that passed W-26, and its last verdict was `ready`. */
+  /** A round whose seed checks all passed. */
   | "checked"
-  /** As `checked`, under W-26a's degraded chain check (development). */
-  | "dev"
-  /** A round that failed verification, or a changed book round. */
-  | "not-verified"
-  /** A book round whose record stayed the same (W-52). */
-  | "recorded";
+  /** A round that failed verification. */
+  | "not-verified";
 
 export type ChipPlan = {
   readonly kind: ChipKind;
-  /** The session's kind of round: a config round or a book round (W-53). */
-  readonly game: "config" | "book";
   /** The round the chip speaks of, once it has ended (W-39's id and link). */
   readonly endedRoundId?: string;
-  /** When `not-verified`: which check refused it, and why (W-48 labels). */
-  readonly failure?: RoundFailure;
-  readonly tipFailure?: RoundTipFailure;
-  readonly startFailure?: StartFailure;
-  /** A signed-start book round's start, for its details (W-77). */
-  readonly signedStart?: SignedStartState;
-  /** When `not-verified`: W-26a's "could not verify the chain". */
-  readonly chainUnverified?: boolean;
+  /** A round's seed state: both seed parts once it is over (W-83). */
+  readonly seeded?: SeededState;
+  /** When `not-verified`: which check refused it (W-88). */
+  readonly seededFailure?: SeededFailure;
 };
 
-type Verdict = Pick<
-  RoundCheck,
-  "verdict" | "failure" | "tipFailure" | "startFailure" | "signedStart"
->;
-
-const failed = (verdict: Verdict): boolean =>
-  verdict.verdict === "verification-failed" ||
-  verdict.verdict === "chain-unverified" ||
-  verdict.failure !== undefined;
+const failed = (verdict: RoundVerdict): boolean =>
+  verdict.verdict === "verification-failed";
 
 /**
  * The round the chip speaks of: the ended round's while it is kept (W-40), else
@@ -67,7 +44,7 @@ const roundOf = (
   state: WrapperState,
 ):
   | {
-      readonly verdict: Verdict | undefined;
+      readonly verdict: RoundVerdict | undefined;
       readonly endedRoundId?: string;
     }
   | undefined => {
@@ -84,9 +61,7 @@ const roundOf = (
   if (snapshot?.roundId === undefined) return undefined;
   return {
     verdict: check,
-    ...(roundEnded(snapshot, check?.cancel)
-      ? { endedRoundId: snapshot.roundId }
-      : {}),
+    ...(roundIsOver(snapshot) ? { endedRoundId: snapshot.roundId } : {}),
   };
 };
 
@@ -95,7 +70,6 @@ export const chipOf = (state: WrapperState): ChipPlan | undefined => {
   const { snapshot } = state;
   if (snapshot === undefined || isFinal(state)) return undefined;
   if (state.blocking === "loading") return undefined;
-  const game = snapshot.presentation === "playback" ? "book" : "config";
   const round = roundOf(state);
   const ended =
     round?.endedRoundId === undefined
@@ -103,39 +77,30 @@ export const chipOf = (state: WrapperState): ChipPlan | undefined => {
       : { endedRoundId: round.endedRoundId };
   const verdict = round?.verdict;
   // A round the shell does not hold: no claim, but its receipt (W-39).
-  if (verdict === undefined) return { kind: "how", game, ...ended };
-  const start =
-    verdict.signedStart === undefined
-      ? {}
-      : { signedStart: verdict.signedStart };
+  if (verdict === undefined) return { kind: "how", ...ended };
+  const start = verdict.seeded === undefined ? {} : { seeded: verdict.seeded };
   if (failed(verdict)) {
     return {
       kind: "not-verified",
-      game,
       ...ended,
       ...start,
-      ...(verdict.failure === undefined ? {} : { failure: verdict.failure }),
-      ...(verdict.tipFailure === undefined
+      ...(verdict.seededFailure === undefined
         ? {}
-        : { tipFailure: verdict.tipFailure }),
-      ...(verdict.startFailure === undefined
-        ? {}
-        : { startFailure: verdict.startFailure }),
-      ...(verdict.verdict === "chain-unverified"
-        ? { chainUnverified: true }
-        : {}),
+        : { seededFailure: verdict.seededFailure }),
     };
   }
-  if (game === "book") return { kind: "recorded", game, ...ended, ...start };
-  // A round that ended before its verdict was decided claims nothing.
-  if (verdict.verdict === "checking") {
-    return round?.endedRoundId === undefined
-      ? { kind: "checking", game }
-      : { kind: "how", game, ...ended };
-  }
+  // A refused round, or one over with no reveal, is not being checked: no
+  // reveal will come (W-87 leaves an ended round with no `s` to the verify page).
+  const settled =
+    verdict.seeded?.stage === "refused" || verdict.seeded?.seed !== undefined;
   return {
-    kind: state.chainNotIndependent ? "dev" : "checked",
-    game,
+    kind:
+      verdict.seeded?.revealChecked === true
+        ? "checked"
+        : settled
+          ? "how"
+          : "checking",
     ...ended,
+    ...start,
   };
 };

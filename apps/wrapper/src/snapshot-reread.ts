@@ -6,7 +6,7 @@
 // on the first read that is not dropped for a lower `version` (taken, equal, a
 // typed error, a rejected answer, the session's end), and whenever the host
 // says no re-read may run (a poll runs, a typed error or a blocking state
-// shows, the shell's cancel reads the round itself; the host calls `stop` the
+// shows; the host calls `stop` the
 // moment that turns true, so no timer is left). A read with no response
 // waits the slow rate (W-43). It only reads: it never sends or signs, and it
 // shows no notice. Time comes from the injected timers only.

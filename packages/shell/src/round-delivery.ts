@@ -13,7 +13,7 @@ import {
   type Transport,
 } from "@intraverse/se-client-play-client";
 import type { TranscriptRequest } from "@intraverse/se-client-signing";
-import type { ValidSnapshot } from "@intraverse/se-client-snapshot";
+import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
 import { ShellError } from "./errors.ts";
 import type { PendingAction } from "./pending-action.ts";
@@ -33,12 +33,18 @@ export type DeliveryOptions = {
   readonly transport: Transport;
   /** The play token's `Authorization` value, read once per attempt. */
   readonly authorization: Authorization;
+  /**
+   * How an answer's body becomes the round's Snapshot: any `se.snapshot/2`
+   * document by default (`snapshotOf`), or the seeded round's
+   * (seeded-channel.ts).
+   */
+  readonly parse?: (body: unknown) => ValidSnapshotV2;
 };
 
 export type DeliveryHost = {
   readonly roundId: string;
   /** Reads a validated Snapshot of the round. */
-  readonly observe: (snapshot: ValidSnapshot) => Promise<unknown>;
+  readonly observe: (snapshot: ValidSnapshotV2) => Promise<unknown>;
   readonly signer: () => RoundSigner | undefined;
 };
 
@@ -82,12 +88,12 @@ export type RoundDelivery = {
    * As `refresh`, keeping a call failure as `lastError` instead. Resolves with
    * the Snapshot this read validated, or `undefined` when the read failed.
    */
-  readonly resync: () => Promise<ValidSnapshot | undefined>;
+  readonly resync: () => Promise<ValidSnapshotV2 | undefined>;
   /**
    * Reads and validates the Snapshot without observing it, keeping a call
    * failure as `lastError`: `undefined` when the read failed.
    */
-  readonly fetch: () => Promise<ValidSnapshot | undefined>;
+  readonly fetch: () => Promise<ValidSnapshotV2 | undefined>;
   /** Observes an answer's body, validated. */
   readonly observeBody: (body: unknown) => Promise<void>;
 };
@@ -105,6 +111,7 @@ export const createRoundDelivery = (
   hooks: FlowTestHooks = {},
 ): RoundDelivery => {
   const { transport, authorization } = options;
+  const snapshotFrom = options.parse ?? snapshotOf;
   const encode = encoderOf(hooks);
   const signed: PendingAction[] = [];
   let lastSent: Sent | undefined;
@@ -125,7 +132,7 @@ export const createRoundDelivery = (
   };
 
   const observeBody = async (body: unknown): Promise<void> => {
-    await host.observe(snapshotOf(body));
+    await host.observe(snapshotFrom(body));
   };
 
   const refresh = async (): Promise<void> => {
@@ -133,10 +140,10 @@ export const createRoundDelivery = (
     await observeBody(result.body);
   };
 
-  const fetch = async (): Promise<ValidSnapshot | undefined> => {
+  const fetch = async (): Promise<ValidSnapshotV2 | undefined> => {
     try {
       const result = await getSnapshot(transport, { authorization });
-      return snapshotOf(result.body);
+      return snapshotFrom(result.body);
     } catch (error) {
       // A later read decides (W-19, W-43).
       if (!isCallError(error)) throw error;
@@ -145,10 +152,10 @@ export const createRoundDelivery = (
     }
   };
 
-  const resync = async (): Promise<ValidSnapshot | undefined> => {
+  const resync = async (): Promise<ValidSnapshotV2 | undefined> => {
     try {
       const result = await getSnapshot(transport, { authorization });
-      const snapshot = snapshotOf(result.body);
+      const snapshot = snapshotFrom(result.body);
       await host.observe(snapshot);
       return snapshot;
     } catch (error) {

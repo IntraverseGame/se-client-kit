@@ -1,11 +1,11 @@
+import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
+
 // The controller protocol `se.controller/1` (W-38): the closed message set
 // between the Wrapper and the game, and the allow-list that builds the game's
 // copy of a Snapshot. The copy is built field by field from the allow-list,
 // never by removing fields, so a field the schema adds later never reaches the
 // game until this list names it. The parser of what the game sends is in
 // `game-message.ts`.
-
-import type { ValidSnapshot } from "@intraverse/se-client-snapshot";
 
 /** The protocol's name and version, carried by every message. */
 export const CONTROLLER_SCHEMA = "se.controller/1";
@@ -234,7 +234,7 @@ const gameStep = (step: {
  * copy is `toPlaybackCopy`'s (playback-copy.ts).
  */
 export const toGameSnapshot = (
-  snapshot: ValidSnapshot,
+  snapshot: ValidSnapshotV2,
 ): GameSnapshot | undefined => {
   if (snapshot.presentation !== "steps" || snapshot.config.kind !== "steps") {
     return undefined;

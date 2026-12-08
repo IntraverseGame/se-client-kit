@@ -1,6 +1,6 @@
 ---
 description: How tests are organized and how to add one. Read before writing or changing tests.
-last-verified: 2026-12-01 (the verify API document re-vendored with the four book-draw vectors named in the status description, #244; the verify page's book payout and won or lost label in check 8, #291, OQ-B12: unit tests over the 38 vendored `book-draw` vectors and page-written bodies; the verify page's check 10, items 1 to 10 (item 10: `signed-close-authorization.test.ts` over the six vendored `closeRound` vectors, the four recorded bodies' close statements, and ephemeral `createSigner` keys): unit tests over the signing vectors, page-written lists on the vendored `derive` terms, an ephemeral `createSigner` key, and the five recorded steps bodies, the verdict requiring check 10 to match, #292; test layers, harness, and CI jobs reviewed against the code)
+last-verified: 2026-12-09 (PR-5: the `block` start path, the cancel, and the chain reads are gone, with their tests, fixtures, and e2e harness; the player-seed rounds are the shell's and the e2e suite's only round; earlier: the verify API document re-vendored with the four book-draw vectors named in the status description, #244; the verify page's book payout and won or lost label in check 8, #291, OQ-B12: unit tests over the 38 vendored `book-draw` vectors and page-written bodies; the verify page's check 10, items 1 to 10 (item 10: `signed-close-authorization.test.ts` over the six vendored `closeRound` vectors, the four recorded bodies' close statements, and ephemeral `createSigner` keys): unit tests over the signing vectors, page-written lists on the vendored `derive` terms, an ephemeral `createSigner` key, and the five recorded steps bodies, the verdict requiring check 10 to match, #292; test layers, harness, and CI jobs reviewed against the code)
 ---
 
 # Testing (agent context)
@@ -17,13 +17,9 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   vector files (signing vectors, Snapshot `valid/`, `invalid/`, `signature/`,
   and `typed-data/` vectors) read through the test-only entry of the `contracts`
   package. The `signed-action/` vectors (`snapshotVectors.signedAction`) are
-  replayed by `signing`'s and the shell's `cancel-vector.test.ts` (the Coin
-  Flip `PlayerCancel`) and `cash-out-vector.test.ts` (the Cash or Crash
-  `PlayerCashOut`, with its pick's chain from the round's `readyHash`). The
+  replayed by `signing`'s `cancel-vector.test.ts` (the Coin Flip `PlayerCancel`, which the verify page's old rounds still need) and `cash-out-vector.test.ts` (the Cash or Crash `PlayerCashOut`, with its pick's chain from the round's `readyHash`). The
   Cash or Crash round won on its last row has no `signed-action/` vector (nothing
-  is signed after its last pick): `signing`'s and the shell's
-  `last-row-vector.test.ts` replay its three `typed-data/` picks and their chain,
-  and the shell's also that nothing is offered or signed after the last;
+  is signed after its last pick): `signing`'s `last-row-vector.test.ts` replays its three `typed-data/` picks and their chain;
   `tools/contracts-signed-action.test.ts` checks their pairing with `typed-data/` and `valid/` and that their embedded
   key is signing's `PLAYER_KEY`. The fairness kernel's public vectors
   (`kernelVectors.v1`) are replayed by the verify page's unit tests
@@ -77,8 +73,7 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   `RoundVerification` body, `fixtures/verify-body.ts`, since no vendored vector
   is a verify API body, and parses that through the page's own verify API
   read; `tools/verify-api-patterns.test.ts` holds the reader's patterns to the
-  vendored document). A case that needs a round signed for another source or
-  chain (a `solana` round on 101, staging's `anvil`) issues it again with a
+  vendored document). A case that needs a round signed for another source or chain issues it again with a
   registry key drawn at run time from a seeded source
   (`fixtures/issued-round.ts`, the shell's `issueRound` approach, since the
   page cannot import the shell), so checks 1 to 5 hold and only the check
@@ -91,18 +86,7 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   Node types. `tools/config-parity.test.ts` runs one shared set of
   configuration documents (`tools/fixtures/config-documents.ts`) through the
   Wrapper's and the verify page's validators and requires the same verdict and
-  issues (V-3), the chain kind's cases (RFC-007) included;
-  `tools/solana-clusters.test.ts` loads both Solana genesis tables by path and
-  holds them to the shell spec's table; the verify page's Solana chain read
-  (VT-13, VT-14) runs on `fixtures/solana-rpc.ts`, a scripted fake endpoint set
-  on a manual clock (`advance` fires due timers in order, so a test can place an
-  answer just before a 15 s deadline), with synthetic answers (RFC-007's base58
-  vectors as `blockhash` texts, a synthetic Solana book round for check 7); the
-  vendored `entropy/v1/solana` reads (`entropyVectors.solana`) replay in
-  `chain-read-solana-vectors.test.ts` through `fixtures/entropy-vectors.ts`
-  (the calls the vector records, in order, and its value or `ledger-gap`); the
-  shell's `create-round-auth-solana-vectors.test.ts` replays the two vendored
-  Solana Snapshot rounds through W-26's checks 1 to 4; `earlierPins` (V-3b) is the one field
+  issues (V-3); the verify page reads no chain (the vendored `entropy/v1/solana` reads are retired); `earlierPins` (V-3b) is the one field
   apart, with its own cases there that also run the Pages tool; `test:tools` builds `contracts`, `signing`, and `shell` first
   for it. Only tests may import that entry, and no
   vector may reach a bundle (a lint rule and a build check). Prefer adding a
@@ -165,18 +149,12 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   and 2, in `src/fixtures/keys.ts`); its refusals are in `signed-start.test.ts`
   (`PlayerStart`) and `start-receipts.test.ts` (`StartIssued`,
   `StartReceived`); the sync's groups in `tools/contracts-player-start.test.ts`.
-  The shell's side (T-59) runs on `src/fixtures/signed-start.ts` (the runtime
-  signer, draw domain, a `starting` Snapshot with `start`, issuance and receipt
-  signatures), `signed-start-round.ts`, `signed-start-answers.ts` (a fake
-  `submitStart` that answers with a receipt), and `fake-solana-rpc.ts` (a
-  `blockhash` answers `getBlock`; a function `slot` moves the head); no network,
-  a manual clock, a seeded random source.
-  The verify page's side (VT-20) replays `kernel/public/v1/book-seed` and the
+  The shell's player-seed rounds (W-82 to W-90) run on `src/fixtures/seeded-engine.ts`, a scripted engine (below); `src/fixtures/signed-start.ts` holds the runtime key and the configuration that pins it.
+  The verify page's side of the old `block` rounds (VT-20) replays `kernel/public/v1/book-seed` and the
   `player-start/v1` vector (`signed-start-vectors.test.ts`) and runs a
   page-written signed-start round (`fixtures/signed-start-round.ts`, a start
   signed by an ephemeral `createSigner` key; a field may be signed otherwise
-  than the round used, to tamper with it) through the Solana fake
-  (`signed-start-checks.test.ts`).
+  than the round used, to tamper with it) (`signed-start-checks.test.ts`).
 - **The wallet delegation** (#220; T-43 to T-51, VT-16): no real wallet and
   no key. The accepted key-delegation vector's action key is the
   signed-action test key the seeded random source already gives, so a fake
@@ -193,15 +171,12 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   `play-client`'s `operations-start-delegation.test.ts` and its fake's strict
   `keyDelegation` decoding, the e2e fake's (`fake-play-key-delegation.spec.ts`,
   vectors read by `harness/key-delegation-vectors.ts`), and the Wrapper's alert
-  for the three codes (`key-delegation-errors.test.ts`). T-44 and T-45 (S5)
-  are the shell's: `fixtures/delegation.ts` opens a session keyed with the
+  for the three codes (`key-delegation-errors.test.ts`). T-44 (S5) is the shell's (T-45's delegation check is withdrawn with W-72): `fixtures/delegation.ts` opens a session keyed with the
   signed-action test key (its bytes read from `contracts`' test-only entry at
   run time into `scriptedRandom`, never written down), a redeem of the
   vector's session and expiry, `signingPageOrigin`, and pending notices
   accepted, and gives a fake window that records `postMessage` and `close`;
-  `delegation-*.test.ts`, `session-delegation*.test.ts`,
-  `round-verification-delegation.test.ts`, and `round-flow-delegation.test.ts`
-  hold them. A 422 the shell reads must be a valid `PlayProblem`
+  `delegation-*.test.ts` and `session-delegation*.test.ts` hold them. A 422 the shell reads must be a valid `PlayProblem`
   (`retryable: false` outside 503), or it is `rejected`, not a refusal. Since
   S5 the key is drawn at the session's open, so a test that counts draws sees
   one right after the open (T-3, T-13). T-46 (S6) is the Wrapper's:
@@ -330,7 +305,7 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   `--host-resolver-rules` to IP literals too: an IP-literal host needs its own
   `EXCLUDE` (IPv6 without brackets). Playwright 1.64.0 loads the config in the
   runner and in every worker. Preview specs never import the fake Play API, the
-  fake verify API, the fake RPC, or the round checks; no `harness/` module
+  fake verify API, or the round checks; no `harness/` module
   imports `preview-support/`. The backend's first real run
   passed T-10, T-11, and T-12 and the preview-guard specs in 19.1 s; its one
   failure was the checkout path having a `preview` directory in it: Playwright
@@ -423,38 +398,21 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   the scan's negative tests). The Wrapper's browser rows drive the release
   bundle through `harness/wrapper-page.ts` (`launch`, `launchAndStart`,
   `scriptStartingRound`, the English texts); a launch must be a new navigation
-  (a fragment-only change does not reload the page). With the shared `test`,
-  the vectors are not issued for the session's key, so a round never passes
-  W-26: use `coinflip-starting-created` (no `CreateRoundAuth`, W-26 waits) to
-  keep a round `starting`, and a vector with one to show the failed
-  verification. A round that passes W-26 needs `harness/round-play.ts`'s `test`:
-  it overrides `randomDraws` so the Wrapper's key draw is the
-  `signed-action/coinflip-cancel` vector's test key (read at run time from
-  `vectors.ts`, never written into a file, not even a comment), serves the
-  round configuration, and installs the fake RPC endpoints (`fakeRpc`, whose
-  `behave` fails the tip check on purpose). Script it with `scriptRound` /
-  `toReady` / `callTails` (the move is tails, the vector's), or `scriptCancel`
-  for the cancel (the start answers the round `active`, so the cancel's reads
-  are the next reads, in order). T-12 (`t12-cash-out.spec.ts`) plays the
-  vendored Cash or Crash round (`CASH_OR_CRASH` in `round-vector.ts`, issued for
-  the same action key, signer, domain, entropy source, entropy chain id, and
-  randomness block, which the module checks at load and names any value that
-  differs): the
-  start answers `active` step 0, the pick (row 1 tile 3) `active` step 1, and
-  the cash-out `won`, each read moved to the same vector before the click; its
-  `resolving` vector is never answered (the Play API answers `resolving` only
-  to a cancel). The same file's second test plays the round won on its last
-  row (`LAST_ROW`, checked at load the same way): three picks (row 1 tile 1,
-  row 2 tile 3, row 3 tile 2), each answered with the next vector, the last
-  `won`; it asserts the payout is the Snapshot's own `formatted`, three
-  `continueRound` calls, and no `cashOutRound` or any other call but reads
-  after the last pick. The fake checks bodies through an answer's `expect`
-  (`startCheck`, `pickCheck`, `cancelCheck`, `cashOrCrashPickCheck`,
-  `cashOutCheck`, `lastRowPickCheck(row)`). Mind W-29: the vectors'
-  versions are fixed, so never answer a later read with an equal version
-  (`coinflip-canceled` after `coinflip-resolving-cancel`, both v3, is
-  ignored). One round per session (the transcript refuses a second open of the
-  round id). The round `test` installs `page.clock` before every page loads
+  (a fragment-only change does not reload the page). With the shared `test`, a session has no round the shell lets play. A
+  round needs `harness/round-play.ts`'s `test`: it overrides `randomDraws` so
+  the Wrapper's key draw is the `signed-action/coinflip-cancel` vector's test
+  key (read at run time from `vectors.ts`, never written into a file, not even a
+  comment) and the seeds made before each bet (W-83) are scripted. The rounds
+  are the player-seed rounds of the vendored vectors (`harness/player-seed-round.ts`,
+  `player-seed-play.ts`, `player-seed-snapshot.ts`, `player-seed-source.ts`) over
+  the fake Play API's engine (`harness/player-seed-engine.ts`, which gives the
+  vendored, signed commitment and receipt; the e2e suite signs nothing), and T-12
+  plays a Cash or Crash `[3,3,4]` steps game over the same round
+  (`harness/player-seed-steps.ts`). The specs share `harness/player-seed-ui.ts`
+  (playing to the point a test looks at, and reading what the tab kept and every
+  URL it asked for). Mind W-29: the Snapshots' versions are fixed, so never
+  answer a later read with an equal version. One round per session (the
+  transcript refuses a second open of the round id). The round `test` installs `page.clock` before every page loads
   (`pageClock`), unpaused: the Wrapper's timers still run in real time, and
   `advanceUntil` or `page.clock.runFor` moves them forward so a poll or a retry
   comes at once. Keep it running there. A clock paused before load does not
@@ -466,12 +424,7 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   move: every axe audit (33 of the 39 round tests that failed with it paused,
   in Chromium), and the waits the round rows leave to real time (the other 6:
   T-14's keyboard play waiting for the `starting` poll, T-27's typed error
-  and its resize). T-36 pauses it on purpose (below). Write no
-  assertion that needs a timer not to fire (T-19 counts reads up to
-  `check-later`, which no extra real-time poll changes). `advanceUntil` gives up
-  after 15 s of real time, about 10 s of the page's clock, so before waiting on
-  a 30 s background read (`check-later`, a move not confirmed) run
-  `page.clock.runFor(30_500)` first (t15-unconfirmed). axe resolves each rule
+  and its resize). T-36 pauses it on purpose (below). Write no assertion that needs a timer not to fire. `advanceUntil` gives up after 15 s of real time, about 10 s of the page's clock, so before waiting on a 30 s background read (a move not confirmed) run `page.clock.runFor(30_500)` first (t15-unconfirmed). axe resolves each rule
   with a page `setTimeout(…, 0)`, so an audit under `page.clock` needs that
   clock moving: paused, it never finishes. `auditAccessibility` is bounded at
   `AUDIT_LIMIT_MS` (20 s, the runner's real timer) and fails past it; one
@@ -557,9 +510,7 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   test can hold, for the one-read, one-redeem guard). Under
   `referrerpolicy="no-referrer"` Playwright 1.64's Firefox masks the entry,
   its WebKit and an installed Chrome 155 (`SE_E2E_BROWSER_CHANNEL=chrome`) do
-  not (the test annotates it per run). Rows that cannot run yet stay `test.fixme` in
-  `pending.spec.ts`, never a body that passes; it lists none now (T-12's
-  last surviving move was the last). The reference game's build is
+  not (the test annotates it per run).  The reference game's build is
   served at D, `https://game.e2e-games.test` (`GAME_ORIGIN`, origins.ts), for
   every test (`serve-origins.ts`): the fake's redeem answers it as `gameOrigin`
   and it is the configuration's only `gameOrigins` entry, so every Wrapper
@@ -593,63 +544,10 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   tests: `harness/stand-in-starts.ts`.
   A test whose own work is long is `test.slow(true, reason)`, the reason on
   the call: it triples the 30 s default for that test alone, and no assertion
-  or wait changes. T-19's 30 reads (13 s in Firefox alone: 30 clock ticks, each
-  waiting for its read, and two audits) and `hermetic-proxy.spec.ts` (one or two
+  or wait changes. `hermetic-proxy.spec.ts` (one or two
   browsers of the test's own, behind the start lock) ran past 30 s in Firefox
   on a busy host (#233).
-- **The signed-start e2e** (RFC-008, T-61, VT-21): `harness/signed-start-play.ts`'s
-  `test` plays the vendored `player-start/v1` round (`signed-start-round.ts`:
-  its StartIssued/StartReceived, session via `redeemAs`, USD stake as the bet,
-  fallback slot) against the fake Play API's engine (`fake-play-start.ts`,
-  `computed` and `problem-document` answers; auto fixture `startEngine`,
-  `refuseNext`) and the fake Solana RPC's `headBlock` (`slotRead` option, default
-  both -32000 so the vector's fallback is signed). The page clock is installed at
-  `FAKE_NOW` (the signed deadline is past in real time). `nextDraw` scripts the
-  client seed as the draw after the key's (`RandomDraws.isPublic`, not a scan
-  secret). e2e cannot sign or recover (no `signing`, no keccak): field-exact
-  checks only; a slotSource-1 start has no valid receipt. The vector payout is
-  one unit below the stake: the result heading is "Part of your bet returned".
-  W-81's SIGNED_START_FAILED line shows in the start's failure alert (the void
-  read is idle; the voided round is not kept), and so does the late-start line
-  (`lateNext`: a retryable 503 PREPARATION_TIMEOUT with detail START_TIMEOUT,
-  repeated as any 503: up to 3 transport attempts, then the shell's resend, so
-  2 to 6 identical sends; the real backend drops 5xx details today, #337). The
-  browser harness needs POSIX `ps -A` (`browser-start.ts`), so e2e does not run
-  on Windows, Git Bash included: CI runs it. Engine: off-form body → 400
-  INVALID_ARGUMENT (round waits);
-  session/currency → WRONG_ROUND; BAD_SIGNATURE only via refuseNext;
-  `failAcceptedAnswer` for the idempotent resend; `starts()` is distinct starts.
-  Verify: `verify-page-signed-start.spec.ts` re-serves the config with
-  `drawRegistryDomain` inside the test body (a `beforeEach` route loses to the
-  fixture's later one); slot 2^63+1 is beyond the chain read (checks 6, 7 not
-  verified).
-- **The Solana e2e** (RFC-007, T-42, VT-15): `harness/fake-solana-rpc.ts` is a
-  Playwright route per Solana endpoint (`environment-config.ts`'s
-  `SOLANA_RPC_ENDPOINTS`, `s1` and `s2`), answering from `harness/solana-ledger.ts`,
-  one vendored `entropy/v1/solana` read as a list of recorded exchanges: only a
-  request with a recorded method and parameters is answered, anything else is
-  `unexpected` and fails the test; `behave(provider, ...)` sets `agree`,
-  `other-cluster`, `error`, `lagging`, `skip`, `gap`, or `pruned`. The Wrapper's
-  round tests for it use `harness/solana-round-play.ts`'s `test` (the
-  `roundSession` of `round-play.ts`: the scripted key and the page clock, no
-  chain) with `solanaDocument` (`solana-only` or `evm-and-solana`) and
-  `solanaCase` options; the round is `harness/solana-round.ts`'s `solanaRound`,
-  the vendored Solana Snapshot's `createRoundAuth`, round id, and slot laid over
-  the Coin Flip `active` or `resolving` Snapshot and answered as
-  `snapshot-document`; its `readyHash` is the one constant the harness holds,
-  and a wrong value fails check 5 so the round never reaches `ready`. The verify
-  page's rows use `harness/verify-solana-page.ts`'s `test` (`solanaCase`,
-  `solanaDocument`, `solanaRpc`, `solanaVerifyPage`) and `solanaBookRound`. The
-  two Solana `signature/` vectors are vendored and replayed by the shell's
-  unit tests (T-8), not in the browser; no Solana `signed-action/` vector
-  exists or is needed. A Solana cancel is checked for its round, its
-  `typedData`, and a 65-byte signature.
-- **The verify page's e2e** uses `harness/verify-page.ts`'s `test` (the shared
-  fixtures plus `fakeVerifyApi`, `verifyRpc`, `verifyPage`): script a round id
-  with `fakeVerifyApi.answerEvery` / `answer` (queued, used once) from
-  `harness/verify-rounds.ts` (`matchingRound`, `tamperedRound(check)`,
-  `notEndedRound`, `unknownKernelRound`), open it with `verifyPage.open`, and
-  fail check 6 with `verifyRpc.behave`. The browser rows (`verify-page.spec.ts`)
+- **The verify page's e2e** uses `harness/verify-page.ts`'s `test` (the shared fixtures plus `fakeVerifyApi`, `verifyPage`): script a round id with `fakeVerifyApi.answerEvery` / `answer` (queued, used once) from `harness/verify-rounds.ts` (`matchingRound`, `tamperedRound(check)`, `notEndedRound`, `unknownKernelRound`) and open it with `verifyPage.open`. The browser rows (`verify-page.spec.ts`)
   run against `apps/wrapper/dist/verify/index.html` (the page, `#verify-root`)
   and fail, with a message, if the bundle lacks it (they never skip). The
   page's headings start with their icon's text, so match a name by what it
@@ -657,8 +555,7 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   `harness/recorded-rounds.ts` serves two the backend recorded
   (`harness/recorded-rounds/*.json`, fixtures, not `contracts`
   vectors, kept as recorded and ignored by the formatter): set
-  `test.use({ verifyRounds: "recorded" })` to pin their signer, registry, and
-  entropy source and give block N its recorded hash on `verifyRpc`; the rows are
+  `test.use({ verifyRounds: "recorded" })` to pin their signer, registry, and entropy source; the rows are
   `verify-page-recorded.spec.ts` (checks 5 and 7 recomputed and matching, a
   tampered loser names check 7, a tampered round secret check 5; check 10
   matches for the recorded action (its path, tile, and the replay agree), so the
@@ -692,10 +589,7 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   (#156): `harness/verify-book-rounds.ts` builds `bookRound(ending)` and
   `tamperedBookRound(ending, check)` (5 to 8) from `valid/book-lifecycle-won`
   and `-lost`, computing `commitment.roundSecretHash` and `reveal.seed` with
-  SHA-256 (the vector's `roundSecretHash` is a placeholder); set
-  `test.use({ verifyRounds: "book" })` so `verifyRpc` gives block N the
-  vector's `blockValue` (`harness/verify-round-sets.ts` resolves each
-  `verifyRounds` value's pins and block). The rows are
+  SHA-256 (the vector's `roundSecretHash` is a placeholder); set `test.use({ verifyRounds: "book" })` (`harness/verify-round-sets.ts` resolves each `verifyRounds` value's pins). The rows are
   `verify-page-book.spec.ts` (V-8's book reason, a tampered copy per check,
   `bookRoundWithTable`: the lost ending over the vendored one-row table reaches
   V-6 and its payout or label tampered names check 8, axe) and `fake-verify-book-rounds.spec.ts`;
@@ -704,19 +598,14 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   `changedPaths` holds a tampered copy to one changed field. In the unit
   tests, `fixtures/book-body.ts` writes the same rounds as a body (Web Crypto
   SHA-256) and `fixtures/book-run.ts` runs `verifyRound` over them.
-  VT-6 to VT-8 are built: `verify-link.spec.ts` uses `round-play.ts`'s `test`
-  (the Wrapper plays a win) and installs the verify page, fake verify API, and a
-  configuration with `verifyBaseUrl` on the Wrapper's origin itself (a later
-  route wins), then follows the verify link into a new page; its book round
-  (T-24's, won) is built over the hash the round fixtures' fake RPC gives
-  block N (`bookRound(ending, blockHash(N, "a"))`).
+  VT-6 to VT-8 are built: the Wrapper's verify link after a win opens the page in a new page (`round-play.ts`'s `test`, the verify page, the fake verify API, and a configuration with `verifyBaseUrl` on the Wrapper's origin itself, a later route wins).
   `verify-page-accessibility.spec.ts` (axe per state) and
   `verify-page-keyboard.spec.ts` (keyboard, focus, live regions, 200 % zoom) are
   VT-7; the form error is announced by the polite region, a failure by
   `role="alert"`. `verify-page-policy.spec.ts` (VT-8) sets
   `test.use({ verifyPolicy: true })`: `verify-page.ts` then serves the page with
   the built `apps/wrapper/dist/headers.json` `/verify/*` entry, its placeholder
-  filled with the API and RPC origins (`verifyPolicyHeaders`), and the test
+  filled with the API origin (`verifyPolicyHeaders`), and the test
   records `securitypolicyviolation` events from an init script. A route cannot
   `fetch()` a fake origin: serve changed bytes from `WRAPPER_DIST` instead.
 - **Contracts check:** CI recomputes the hash of every file in the `contracts` package
@@ -830,9 +719,7 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   job's secrets only), and `tools/pages-prod-check-scripts.test.ts` runs the
   settings step (missing settings, project-name rule, same project, no value
   printed) and `config-check`'s layout and headers steps on the built
-  `headers.json` with production's first document's shape (one `solana`
-  source, cluster 101, RFC-007 step 9; 100 RPC origins fail the
-  2000-character line limit, naming the site and header);
+  `headers.json` with production's first document's shape (100 origins fail the 2000-character line limit, naming the site and header);
   `tools/pages-prod-scripts.test.ts` runs
   `release-check` (refusal while a
   release run is requested, queued, pending, waiting, or in progress; tag shape;
@@ -864,9 +751,7 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   `apps/wrapper/dist/headers.json` (tools may not import an app's source; the
   lint forbids it), and the Pages configuration builder is tested in the
   Wrapper app (`apps/wrapper/src/pages-config.test.ts`; the tool's own rules
-  in `pages-config-rules.test.ts`: `preview`/`local` refused in production mode
-  only, a quorum of 1 refused, an uppercase, `_`, IPv6, or loopback-`http` RPC
-  host and `_` in the origin lists refused in both modes).
+  in `pages-config-rules.test.ts`: `preview`/`local` refused in production mode only, an uppercase, `_`, IPv6, or loopback-`http` host and `_` in the origin lists refused in both modes).
   `tools/pages-config-origins.test.ts` loads the builder by path (as
   `tools/config-parity.test.ts` does), requires its origin pattern to be the
   headers step's `origin='...'` character for character, and runs the step's
@@ -899,93 +784,45 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   golden `valid/` vectors with `roundId` and `step` replaced and validated;
   the worked round of the signing vectors is replayed through a round's
   state. `no-secret.test.ts` replaces storage, cookie, URL, network, and
-  messaging globals with recording getters for a whole session. The tip check
-  runs against a scripted JSON-RPC transport and a manual clock
-  (`fixtures/fake-rpc.ts`): each provider's chain id and answer, a silence, a
-  rejection, or a late answer is scripted, and timeouts fire only when the test
-  fires them. A `solana` source's tip check (T-40) runs against its own
-  scripted transport (`fixtures/fake-solana-rpc.ts`: each provider's genesis
-  hash and final slot, with the same behaviors, a deferred answer keyed by
-  provider and method) and the same clock; `runScripted` returns only an EVM
-  (or unlisted) record and `runSolanaScripted` only a Solana one. Its answers
-  are synthetic: the vendored `entropy/v1/solana` reads hold no genesis hash and
-  no shell call.
-  The `signature/` vectors replay their verdicts through the W-26 checks
-  (`create-round-auth-vectors.test.ts`). They do not pin the entropy chain
-  id: each source is configured with the chain id its accepted vector
-  carries (Ethereum 1, Solana 101), so
-  `create-round-auth-entropy-chain-id-solana` is Solana's wrong-chain case
-  and the EVM wrong-chain cases are unit tests. A case that needs a signed
-  change issues the round with a registry key drawn at run time from a seeded
-  source (`fixtures/round-auth.ts`; one seed per call, never a module-level
-  counter), which the configuration then pins: never write a key down to sign
-  a test round. The round flows run against a scripted Play API transport
-  (`fixtures/fake-play.ts`: queued answers per operation, a lost response, a
-  problem, or a deferred answer to hold a call in flight) and a round issued
-  for the session's own key (`fixtures/round-flow.ts`). The typedData encoder
-  there is the canonical one, wrapped to record what it got;
-  `typed-data-vectors.test.ts` checks that the shell's move, cash-out, and
-  cancel carry the vendored `typed-data/` vectors' base64, through the flow
-  with no encoder passed (the production default) and through the request
-  builder. `signing`'s `close-vectors.test.ts` replays the signing vectors'
-  `closes` (nine rounds, read through `fixtures/close-vectors.ts`) with the
-  kit's encoders: struct hashes, digests, signatures, signers, `CloseRoundAuth`,
-  and the `closed` and `canceled` hashes; the `payoutTerms` hashes are only
-  checked against each round's `payoutTermsHash` (no `PayoutTerms` encoder).
-  The `PlayerCancel` vector (`signed-action/coinflip-cancel`) is
-  replayed twice: `signing`'s `cancel-vector.test.ts` reproduces every hash and
-  the exact signature with the `player` fixture key (its test key; never read
-  the key from the vector), and the shell's `cancel-vector.test.ts` checks that
-  the flow's cancel has its struct hash and digest. A scripted `cancelRound`
-  answer of `resolving` needs a `getSnapshot` answer too: the flow reads once at
-  once, and further reads go through `refresh` (`round-cancel-settle.test.ts`,
-  `round-cancel-answers.test.ts`, `round-cancel-check-later.test.ts`, and
-  `round-cancel-failures.test.ts`, over `fixtures/cancel-settle.ts`; they pin
-  the gate before the tracking, the in-flight hold, the stale read, `canceled`
-  as final, `idle` as `ended`, another round, `active` as `not-taken`, the
-  reads after each kind of failed call, the joined counted read, the 30-read
-  limit and `check-later`; their mutants were checked).
-  `round-cancel-over.test.ts` pins the flow's `over()` per cancel state. The
-  session's cancel tests (`play-session-cancel-hold.test.ts`,
-  `play-session-cancel-settled.test.ts`, over `fixtures/session-cancel.ts`)
-  open a session whose RPC endpoints disagree (`disagreeingRpc` in
-  `fixtures/session-round.ts`), so only the tip check fails and the cancel is
-  required. The cancel is in flight through the session in two ways: a round
-  started `starting` (no cancel yet) and then read `active` puts it in flight
-  inside a `read()`; and a start whose own answer requires the cancel puts it
-  in flight inside `start()`, where the flow is already the session's round
-  (`startRoundFlow`'s `onFlow`), so a deferred cancel answer and concurrent
-  reads show the hold during the start. Snapshots meant to reach the game need a higher `version`
-  than the round's (`later`), or the bridge drops them and a hold test passes
-  vacuously. `issuedOther` (`fixtures/session-round.ts`) is a second round
-  for the session's key, for a read of one round that another round's start
-  overtakes. The Wrapper's are `cancel-states.test.ts` and
-  `cancel-ended.test.ts` (views, polling, and the one read after `ended`, over
-  `fixtures/cancel.ts` and the fake session, which counts `served()` reads and
-  `checks()`) and the
-  poller's cancel cases; a focus assertion checks the focused element's id,
-  since `body`'s text contains every heading. Their mutants were checked; one
-  shell mutant is equivalent: dropping `over()`'s hold clause, which is
-  defensive (the guard checks the hold first, and the latest Snapshot is not
-  over while held).
-  `resolving-cancel-vector.test.ts` replays the golden
-  `valid/coinflip-resolving-cancel`. The flow layers its guards, so
-  `round-actions.test.ts` pins each one alone with stand-ins for the tracking
-  and the transcript state; a mutation run (one mutant per guard) checks that
-  each guard is tested on its own.
+  messaging globals with recording getters for a whole session. The round flows
+  run against a scripted Play API transport (`fixtures/fake-play.ts`: queued
+  answers per operation, a lost response, a problem, or a deferred answer to
+  hold a call in flight). The player-seed rounds (W-82 to W-90) run on a
+  scripted engine (`fixtures/seeded-engine.ts`): it answers a bet with a
+  `starting` Snapshot whose commitment it signs under a runtime key drawn at run
+  time from a seeded source (`fixtures/signed-start.ts`, which holds the
+  configuration that pins its address; never write a key down to sign a test
+  round), a start with a signed receipt, and the later Snapshots up to the
+  reveal, each the vendored `snapshot-v2` vector with only the engine's own
+  fields replaced and validated. `fixtures/seeded-session.ts` opens a session
+  over it with a recording evidence storage, a seeded `fresh` source, and the
+  fixture clock. `signing`'s `close-vectors.test.ts` replays the signing
+  vectors' `closes` (nine rounds, read through `fixtures/close-vectors.ts`) with
+  the kit's encoders: struct hashes, digests, signatures, signers,
+  `CloseRoundAuth`, and the `closed` and `canceled` hashes; the `payoutTerms`
+  hashes are only checked against each round's `payoutTermsHash` (no
+  `PayoutTerms` encoder). The `PlayerCancel` vector
+  (`signed-action/coinflip-cancel`) is replayed by `signing`'s
+  `cancel-vector.test.ts`, which reproduces every hash and the exact signature
+  with the `player` fixture key (its test key; never read the key from the
+  vector); the shell signs no cancel. Snapshots meant to reach the game need a
+  higher `version` than the round's (`later`), or the bridge drops them and a
+  hold test passes vacuously. The flow layers its guards, so a guard of the
+  round flows is pinned alone with stand-ins for the tracking and the transcript
+  state, and a mutation run (one mutant per guard) checks that each guard is
+  tested on its own.
 - **The session's tests** (`packages/shell/src/play-session-*.test.ts`,
   `token-keeper.test.ts`, `launch-code.test.ts`) open a session over the
   scripted Play API with `openSessionOver` (`fixtures/play-session.ts`) and a
   manual wall clock (`fixtures/wall-clock.ts`, timers fire in due order only on
   `advance`); the round is issued for the key `recordingRandom(1)` draws, with
-  agreeing RPC endpoints (`fixtures/session-round.ts`), so W-26 passes. Token
+  the pinned configuration (`fixtures/seeded-session.ts`). Token
   times come from fixture timestamps, never from numbers in the test. A
   responder that records `request.authorization?.()` when called sees the token
   each attempt presented (reading it later sees the current one). The play
   token's disposal is observed in `play-session-token.test.ts`, which wraps
   the real `redaction.ts` with `vi.mock` only to keep the sealed tokens and
-  asks `revealSecret` whether each is still live; a cashable session round is
-  `issuedSteps`/`stepsAt` (`fixtures/session-round.ts`). The Wrapper's W-37
+  asks `revealSecret` whether each is still live; a cashable steps round is the scripted engine's. The Wrapper's W-37
   test records every frame `src` (a `MutationObserver`, and the frame's `src`
   inside the fake session's mount) so a refused D is never given one.
 - **Play client operations** run against a fake Play API server built from the
@@ -1052,8 +889,7 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   line, never a way to hide setup that can be shared.
 - Assert on typed error `code`s, not messages; on money as strings or `bigint`.
 - The payout display (W-31) is tested over the `valid/` vectors that carry
-  one (`apps/wrapper/src/payout.test.ts`, and the cancel closures in
-  `cancel-closure.test.ts`); read the amount from the vector, never write it
+  one (`apps/wrapper/src/payout.test.ts`); read the amount from the vector, never write it
   down. T-10 answers the move with `coinflip-won-payout` (identical to
   `coinflip-won` but for `payout`) and asserts "Payout" with its `formatted`.
   The field-access test's allow-list (`render-snapshots.test.ts`) includes
@@ -1121,10 +957,10 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
 - **T-24 plays the backend's book round of one session**
   (`valid/book-lifecycle-*`, `e2e/tests/t24-book-round.spec.ts`) on the round
   fixture (`harness/round-play.ts`: the scripted key is the start's
-  `actionKey`; a book round has no `CreateRoundAuth`), once to `won` and once
+  `actionKey`; the Snapshot carries the commitment of the player-seed start), once to `won` and once
   to `lost` (`book-lifecycle-won` and `-lost` are alternative endings of one
   `roundId`), plus a start answered 401 `SESSION_REVOKED`.
-  `pending.spec.ts` lists nothing.
+  
 - **T-36 times the play token in the browser** (`t36-token-lifecycle.spec.ts`).
   It audits nothing, so unlike the round rows it pauses `page.clock` before
   load on purpose (`install` a minute before the session's open, then
@@ -1146,10 +982,7 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
 ## Commands and CI jobs
 
 - `pnpm test` runs the `vitest run` of every workspace that has tests (today `apps/wrapper`, `apps/reference-game`, `packages/signing`, `packages/snapshot`, `packages/play-client`, and `packages/shell`; each must be listed in the root `test` dependencies; a package gets a `test` script with its first real test) plus the tooling tests in
-  `tools/` (`test:tools`); `pnpm test:e2e` runs the Playwright suite (the
-  harness's tests, the preview mode's hermetic tests, a smoke run on the
-  Wrapper's bundle, one on the reference game's build, and the pending T-rows
-  as skipped). `pnpm check` is everything below.
+  `tools/` (`test:tools`); `pnpm test:e2e` runs the Playwright suite (the harness's tests, the preview mode's hermetic tests, a smoke run on the Wrapper's bundle, and one on the reference game's build). `pnpm check` is everything below.
 - `tools/import-direction.test.ts` is the proof that the dependency-direction
   and other lint rules fail on a violation: it runs the real oxlint binary and
   `.oxlintrc.json` over scratch files, with the cases in

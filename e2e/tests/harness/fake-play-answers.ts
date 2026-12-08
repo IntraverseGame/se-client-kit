@@ -65,6 +65,10 @@ export const answerPlayer =
         await problem(route, answer.body);
         return;
       }
+      case "start-answer": {
+        await json(route, 200, answer.body);
+        return;
+      }
       case "computed": {
         // The fake works a computed answer out before it plays one.
         throw new Error("a computed answer reached the player unresolved");

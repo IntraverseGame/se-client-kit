@@ -8,7 +8,7 @@ import {
   type EnvironmentConfigIssue,
   validateEnvironmentConfig,
 } from "./environment-config.ts";
-import { LOCAL_ORIGIN, localDocument, SOURCE } from "./fixtures/environment.ts";
+import { LOCAL_ORIGIN, localDocument } from "./fixtures/environment.ts";
 
 const issuesIn = (
   document: Readonly<Record<string, unknown>>,
@@ -25,9 +25,9 @@ describe("loopback http", () => {
   it.each(["preview", "production"])(
     "is refused in a %s document, in each field that reads a URL",
     environment => {
-      const fields = issuesIn({ ...localDocument(), environment })
-        .map(issue => issue.field)
-        .filter(field => !field.startsWith("rpcEndpoints"));
+      const fields = issuesIn({ ...localDocument(), environment }).map(
+        issue => issue.field,
+      );
       expect(fields).toEqual(
         expect.arrayContaining([
           "playApiBaseUrl",
@@ -47,13 +47,6 @@ describe("loopback http", () => {
     expect(
       issuesIn({ ...document, environment: "preview" }).map(i => i.field),
     ).toContain("operatorOrigins");
-  });
-
-  it("is refused in an RPC endpoint outside local", () => {
-    const document = localDocument();
-    expect(
-      issuesIn({ ...document, environment: "preview" }).map(i => i.field),
-    ).toContain(`rpcEndpoints.${SOURCE}`);
   });
 
   it("is not accepted when the environment is missing or unknown", () => {

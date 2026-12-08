@@ -20,12 +20,15 @@ export const PLAY_ROUTES: PlayApiOperationRoutes = {
   redeemLaunchCode: { path: "/play/v1/sessions:redeem", method: "post" },
   refreshPlayToken: { path: "/play/v1/sessions:refresh", method: "post" },
   startRound: { path: "/play/v1/rounds:start", method: "post" },
-  submitStart: { path: "/play/v1/rounds:submitStart", method: "post" },
   continueRound: { path: "/play/v1/rounds:continue", method: "post" },
   cashOutRound: { path: "/play/v1/rounds:cashOut", method: "post" },
   cancelRound: { path: "/play/v1/rounds:cancel", method: "post" },
   getSnapshot: { path: "/play/v1/snapshot", method: "get" },
   listGrants: { path: "/play/v1/grants", method: "get" },
+  submitPlayerStart: {
+    path: "/play/v1/rounds/{roundId}/start",
+    method: "post",
+  },
 };
 
 export const PLAY_OPERATIONS = Object.keys(
@@ -50,12 +53,12 @@ export const LISTED_STATUSES = {
   redeemLaunchCode: [200, 400, 401, 500, 503],
   refreshPlayToken: [200, 401, 404, 500, 503],
   startRound: [200, 400, 401, 404, 409, 422, 500, 503],
-  submitStart: [200, 400, 401, 404, 422, 500, 503],
   continueRound: [200, 400, 401, 404, 409, 422, 500, 503],
   cashOutRound: [200, 400, 401, 404, 409, 422, 500, 503],
   cancelRound: [200, 400, 401, 404, 422, 500, 503],
   getSnapshot: [200, 401, 404, 422, 500, 503],
   listGrants: [200, 400, 401, 404, 500, 503],
+  submitPlayerStart: [200, 404, 409, 429, 500, 503],
 } as const satisfies ListedStatuses;
 
 /** A status the document lists that `LISTED_STATUSES` leaves out: `never`. */
@@ -129,6 +132,7 @@ const REQUEST_SHAPES: RequestShapes = {
     shape: "optional",
     grantId: "optional",
     keyDelegation: "optional",
+    playerSeedHash: "optional",
   },
   continueRound: {
     idempotencyKey: "required",
@@ -148,13 +152,14 @@ const REQUEST_SHAPES: RequestShapes = {
     typedData: "required",
     signature: "required",
   },
-  submitStart: {
-    roundId: "required",
-    playerStart: "required",
-    signature: "required",
-  },
   getSnapshot: undefined,
   listGrants: undefined,
+  submitPlayerStart: {
+    commitment: "required",
+    fresh: "required",
+    typed: "required",
+    signature: "required",
+  },
 };
 
 type KeyDelegationRequest = NonNullable<
@@ -217,10 +222,12 @@ export const isAcceptedBody = (id: PlayOperationId, body: unknown): boolean => {
 /** The operations whose 200 body is a Snapshot. */
 export type SnapshotOperationId = Exclude<
   PlayOperationId,
-  "redeemLaunchCode" | "refreshPlayToken"
+  "redeemLaunchCode" | "refreshPlayToken" | "submitPlayerStart"
 >;
 
 export const isSnapshotOperation = (
   id: PlayOperationId,
 ): id is SnapshotOperationId =>
-  id !== "redeemLaunchCode" && id !== "refreshPlayToken";
+  id !== "redeemLaunchCode" &&
+  id !== "refreshPlayToken" &&
+  id !== "submitPlayerStart";

@@ -10,7 +10,7 @@ import type { Page } from "@playwright/test";
 
 import type { FakePlayApi } from "./harness/fake-play-types.ts";
 import { manyGrants } from "./harness/free-bet-grants.ts";
-import { expect, snapshotAnswer, test } from "./harness/round-play.ts";
+import { expect, test } from "./harness/player-seed-play.ts";
 import { launch, servedFor } from "./harness/wrapper-page.ts";
 
 const GRANTS = manyGrants(130);
@@ -33,7 +33,6 @@ test.describe("T-55: a player with more grants than a page", () => {
     fakePlayApi,
   }) => {
     fakePlayApi.answerEvery("listGrants", { kind: "grants", grants: GRANTS });
-    fakePlayApi.answerEvery("getSnapshot", snapshotAnswer("coinflip-idle"));
     await launch(page, fakePlayApi);
     await expect(
       page.getByRole("switch", { name: /^Free bet/u }),
@@ -63,7 +62,6 @@ test.describe("T-55: a player with more grants than a page", () => {
       { kind: "grants", grants: GRANTS },
       { kind: "own-problem", code: "INTERNAL", status: 500 },
     );
-    fakePlayApi.answerEvery("getSnapshot", snapshotAnswer("coinflip-idle"));
     await launch(page, fakePlayApi);
     await expect(
       page.getByRole("switch", { name: /^Free bet/u }),

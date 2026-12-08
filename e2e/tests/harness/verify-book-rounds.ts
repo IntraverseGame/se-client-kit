@@ -7,17 +7,16 @@
 // SHA-256: `commitment.roundSecretHash` is `SHA-256(roundSecret)` (the
 // vector's own `roundSecretHash` is a placeholder no secret hashes to), and
 // `reveal.seed` is `SHA-256(blockValue || roundSecret)`. Block N's hash is the
-// vector's `blockValue` (the `book` rounds of verify-page.ts give it on the fake
-// RPC endpoints), or another one a test passes (VT-6: the round fixtures' fake
-// RPC). The table's commitments and the mode's cost are made-up values of the right
+// vector's `blockValue`, or another one a test passes. The table's commitments and the mode's cost are made-up values of the right
 // shape: no vector carries them, and the page shows them without checking
 // them (`bookRoundWithTable` carries a vendored table instead). A tampered round
 // is a change of one field of the matching one.
 
 import { createHash } from "node:crypto";
 
+import { ROUND_ENTROPY } from "./round-vector.ts";
 import { validVector } from "./vectors.ts";
-import { KERNEL_V1_VECTOR_SETS, VERIFY_PINS } from "./verify-rounds.ts";
+import { KERNEL_V1_VECTOR_SETS } from "./verify-rounds.ts";
 
 type Json = Record<string, unknown>;
 
@@ -58,18 +57,9 @@ const sha256 = (...values: readonly string[]): string =>
 /** The book rounds' id (both endings are one round). */
 export const BOOK_ROUND_ID = String(copy("book-lifecycle-won")["roundId"]);
 
-/** The vector's block N hash, which the `book` fake RPC endpoints give. */
+/** The vector's block N hash. */
 export const BOOK_BLOCK_VALUE = String(
   randomnessOf(copy("book-lifecycle-won"), "book-lifecycle-won")["blockValue"],
-);
-
-/** The vector's block N. */
-export const BOOK_BLOCK_NUMBER = BigInt(
-  Number(
-    randomnessOf(copy("book-lifecycle-won"), "book-lifecycle-won")[
-      "blockNumber"
-    ],
-  ),
 );
 
 /** What the tests read of an ending: its result, payout, draw, and mode. */
@@ -152,7 +142,7 @@ export const bookRound = (
     commitment: { roundSecretHash: sha256(roundSecret) },
     entropy: {
       source: chain?.source ?? randomness["source"],
-      chainId: chain?.chainId ?? VERIFY_PINS.entropyChainId,
+      chainId: chain?.chainId ?? ROUND_ENTROPY.chainId,
       block: chain?.block ?? randomness["blockNumber"],
       value: blockValue,
     },
@@ -190,7 +180,7 @@ export const tamperedBookRound = (
       String(commitment["roundSecretHash"]),
     );
   } else if (check === 6) {
-    field(round, "entropy", ending)["chainId"] = VERIFY_PINS.entropyChainId + 1;
+    field(round, "entropy", ending)["chainId"] = ROUND_ENTROPY.chainId + 1;
   } else if (check === 7) {
     const reveal = field(round, "reveal", ending);
     reveal["seed"] = other(String(reveal["seed"]));

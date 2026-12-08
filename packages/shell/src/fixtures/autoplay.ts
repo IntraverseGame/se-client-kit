@@ -2,12 +2,11 @@
 // timer, starts the test answers, and the session's latest Snapshot the test
 // sets. Book Snapshots from fixtures/book.ts, validated.
 
-import type { ValidSnapshot } from "@intraverse/se-client-snapshot";
+import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
 import { type AutoplayRun, createAutoplayRun } from "../autoplay-run.ts";
 import type { AutoplayRequest, AutoplayStop } from "../autoplay-types.ts";
-import type { Bet } from "../round-start.ts";
-import type { RoundFailure } from "../session-round.ts";
+import type { Bet } from "../round-types.ts";
 import type { SessionRead } from "../session-types.ts";
 import { bookInput, versioned } from "./book.ts";
 
@@ -19,7 +18,7 @@ export const REQUEST: AutoplayRequest = {
   minIntervalMs: 2500,
 };
 
-export const read = (value: ValidSnapshot): SessionRead => ({
+export const read = (value: ValidSnapshotV2): SessionRead => ({
   kind: "snapshot",
   snapshot: value,
 });
@@ -29,7 +28,7 @@ export const book = (
   status: "idle" | "starting" | "won" | "lost",
   version: number,
   edit: (bet: Record<string, unknown>) => void = () => {},
-): ValidSnapshot => {
+): ValidSnapshotV2 => {
   const input = bookInput(status);
   edit(input["bet"] as Record<string, unknown>);
   return versioned(input, version);
@@ -50,20 +49,19 @@ export type Harness = {
   /** What the run handed to the UI. */
   readonly answers: SessionRead[];
   readonly timers: Timer[];
-  readonly state: { latest: ValidSnapshot };
+  readonly state: { latest: ValidSnapshotV2 };
   /** Answers the start in flight and lets the run see it. */
   readonly answer: (value: SessionRead) => Promise<void>;
   /** The start in flight rejects. */
   readonly failStart: () => Promise<void>;
   /** A read the session made (the Wrapper's poll), seen by the run. */
-  readonly see: (value: ValidSnapshot) => void;
+  readonly see: (value: ValidSnapshotV2) => void;
   /** Fires the oldest timer. */
   readonly fire: () => void;
-  readonly fail: (value: RoundFailure) => void;
   readonly close: () => void;
 };
 
-export const harness = (latest: ValidSnapshot = book("idle", 1)): Harness => {
+export const harness = (latest: ValidSnapshotV2 = book("idle", 1)): Harness => {
   const starts: Bet[] = [];
   const answers: SessionRead[] = [];
   const timers: Timer[] = [];
@@ -73,9 +71,8 @@ export const harness = (latest: ValidSnapshot = book("idle", 1)): Harness => {
         readonly reject: (error: Error) => void;
       }
     | undefined;
-  let failure: RoundFailure | undefined;
   let closed = false;
-  const state = { latest };
+  const state: { latest: ValidSnapshotV2 } = { latest };
   const run = createAutoplayRun({
     latest: () => state.latest,
     start: bet => {
@@ -84,7 +81,6 @@ export const harness = (latest: ValidSnapshot = book("idle", 1)): Harness => {
         pending = { resolve, reject };
       });
     },
-    failure: () => failure,
     closed: () => closed,
     answer: answer => {
       answers.push(answer);
@@ -118,7 +114,7 @@ export const harness = (latest: ValidSnapshot = book("idle", 1)): Harness => {
     await settled();
   };
   /** A read the session made (the Wrapper's poll), seen by the run. */
-  const see = (value: ValidSnapshot): void => {
+  const see = (value: ValidSnapshotV2): void => {
     state.latest = value;
     run.see(read(value));
   };
@@ -137,9 +133,6 @@ export const harness = (latest: ValidSnapshot = book("idle", 1)): Harness => {
     failStart,
     see,
     fire,
-    fail: (value: RoundFailure): void => {
-      failure = value;
-    },
     close: (): void => {
       closed = true;
     },

@@ -14,14 +14,16 @@ import {
   sessionIdBytes32,
 } from "@intraverse/se-client-signing";
 
-import type { ExpectedDelegation } from "./delegation-check.ts";
 import { sessionNotice } from "./delegation-notice.ts";
 import {
   DELEGATION_SCHEMA,
   type DelegationRequest,
   type DelegationResult,
 } from "./delegation-protocol.ts";
-import type { DelegationRefusalCode } from "./delegation-types.ts";
+import type {
+  DelegationRefusalCode,
+  ExpectedDelegation,
+} from "./delegation-types.ts";
 
 /** The session's delegation inputs, fixed at open. */
 export type DelegationInputs = {

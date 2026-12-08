@@ -1,6 +1,6 @@
 # `@intraverse/se-client-snapshot`
 
-The validator for the SuperEngine Snapshot (`se.snapshot/1`), the typed Play API
+The validator for the SuperEngine Snapshot (`se.snapshot/2`), the typed Play API
 error, and the request-side amount, with types that narrow a validated Snapshot
 by `presentation` and `status`.
 
@@ -24,21 +24,25 @@ which returns it as `unknown`) or holding the player's key.
 ## Entry points
 
 - `@intraverse/se-client-snapshot`: the only entry.
-  - `validateSnapshot(input)`, `validatePlayProblem(input)`, and
+  - `validateSnapshotV2(input)`, `validatePlayProblem(input)`, and
     `validateAmountRequest(input)` take an `unknown` value and return
     `{ ok: true, value }` or `{ ok: false, issues }`. They never throw.
   - Each issue names where validation failed (`instancePath` in the document,
     `schemaPath` in the schema) and the failing `keyword`; `issues[0]` is the
     first failure. An issue never contains a value from the document.
-  - A validated Snapshot (`ValidSnapshot`) is a union discriminated by `status`
+  - A validated Snapshot (`ValidSnapshotV2`, `se.snapshot/2`: a round's
+    commitment and the start's receipt) is a union discriminated by `status`
     (`idle`, `starting`, `active`, `resolving`, `won`, `lost`, `canceled`):
     switching on it narrows to the fields that status carries (for example
     `roundId` from `starting` on, the revealed round secret on `won` and
     `lost`). `isStepsPresentation` and `isPlaybackPresentation` narrow it by
     `presentation`.
-  - A validated Play API error (`ValidPlayProblem`) is discriminated by `code`:
-    `ROUND_ACTIVE` carries the open round's validated Snapshot, and `retryable`
-    is typed from the code.
+  - A validated Play API error (`ValidPlayProblemV2`) is discriminated by
+    `code`: `ROUND_ACTIVE` carries the open round's validated Snapshot, and
+    `retryable` is typed from the code.
+  - The helpers `commitmentOf`, `hasCommitment`, `seedHashOf`,
+    `openingRecordOf`, `acceptedReceipt`, `isAcceptedStart`, `isNewRound`, and
+    `isNewDrawRound` read what a version-2 round carries.
   - `checkSnapshotBounds(snapshot)` and `checkPlayProblemBounds(problem)` take a
     validated value and refuse what the schema leaves unbounded: an integer
     beyond 2^53 - 1, an `optionCount` over 256, a URL with userinfo, event

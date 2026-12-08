@@ -65,8 +65,7 @@ A player-supplied key (a key the player imports) stays out of scope.
      configured, the session is open, the delegation's state is `offered`,
      `declined`, `failed`, or `refused` (W-69; in `refused` the item is W-71's
      "Sign again" too), and no round is open (the shell would let a start
-     through: no round held, or the held one over, and no cancel in `in-flight`,
-     `settling`, or `check-later`, W-25);
+     through: no round held, or the held one over);
 
   2. the game is not a book game: the latest Snapshot is not `playback` (the
      test autoplay's `not-book` uses). The backend refuses a book start that
@@ -367,58 +366,14 @@ A player-supplied key (a key the player imports) stays out of scope.
 
 ## The delegation check
 
-- **W-72. The round's evidence carries the delegation the shell sent.** The
-  backend publishes a delegated round's delegation in the Snapshot as
-  `proofs.keyDelegation` (`wallet`, `actionKey`, `sessionId` as `bytes32`,
-  `expiry`, `noticeId`, `noticeHash`, `notice`, `signature`, `domain`,
-  `acceptedAt`), on every Snapshot of the round that carries `proofs`, the same
-  in every read; a round started without one never carries one, and a book round
-  never does (the Snapshot schema refuses it, W-28). At W-26's point the shell
-  checks it, beside the tip check (W-26b), for every config round of the
-  session:
-  - **Compared by value, never by string.** With a delegation sent: `wallet`,
-    `noticeHash`, and `signature` equal the sent ones as the bytes their hex
-    decodes to (`sameHex`; the backend echoes every hex value in lowercase, and
-    `wallet` carries no EIP-55 checksum, so a string compare against a
-    checksummed `wallet` would fail and cancel every delegated round);
-    `actionKey` equals the shell's own key's address by bytes; `sessionId`
-    equals `sessionIdBytes32` of the redeem's `sessionId` by bytes; `expiry`
-    equals the sent `expiry` as an integer; `noticeId` and `notice` equal the
-    chosen notice's `id` and text exactly. `domain` is fixed by the schema;
-    `acceptedAt` is the engine's statement and is not compared.
-  - **The failure's causes** (the round's `failure` is `delegation`, with
-    `delegationFailure` one of): `mismatch` (any field above differs); `missing`
-    (a delegation was sent and the round's Snapshot carries no
-    `proofs.keyDelegation` once it is past `starting`: "missing" is judged on
-    the first read past `starting`, as W-26's check 1 is, never on a `starting`
-    one); `unexpected` (the round was started without a delegation and the first
-    read of it that is judged, the first past `starting`, carries one);
-    `changed` (a later read of the round carries a `proofs.keyDelegation` that
-    differs, field by field as validated JSON, from the first one the shell
-    checked, whether or not that one passed; or, decided by the human on
-    2026-11-20, a round started without a delegation was judged on a read past
-    `starting` that carried none, and a later read carries one; a read without
-    the object is `missing` only under the rule above).
-  - **Under W-26's `T_0` rule** (decided 2026-11-17):
-    - **`T_0` settled** (checks 1 to 5 passed) and the delegation check failed
-      with `mismatch`, `missing`, or `unexpected`: the shell signs
-      `PlayerCancel` (W-25) once the round is `active`, as for a failed tip
-      check, and signs it once, whichever of the two failed first or both did.
-    - **Before check 5 has run**, a delegation failure waits for it, as a tip
-      check failure does; if check 5 then fails, the next branch applies.
-    - **`T_0` not settled** (one of checks 1 to 5 failed): the shell signs
-      nothing for the round, not even `PlayerCancel` (W-26, W-15).
-    - **`changed`** is handled as W-26's re-issue: the shell signs nothing more
-      for the round (no cancel: a move may already be signed), the game's picks
-      get `reject`, no cash-out is offered or signed, and a W-16 resend of a
-      move or a cash-out already signed still goes out.
-  - **What the player sees** is W-26's: "this round failed verification" (and
-    "and was canceled" once a cancel shows it `canceled`), and the round
-    receipt's reason `delegation` (W-59), labelled "The wallet link in this
-    round's evidence does not match." (W-48). The round's evidence (W-27) keeps
-    every `proofs.keyDelegation` the shell read for it.
-  - A failed delegation check does not change the delegation's state: the
-    session's later starts still carry it, and each round is checked on its own.
+- **W-72. Withdrawn** with the `block` rule set (RFC-009 step 4, ADR-015
+  decision 7). The shell compared the delegation a round's Snapshot published
+  (`proofs.keyDelegation`) with the one it sent, beside W-26's checks, and
+  signed a `PlayerCancel` when they differed. The checks of the player-seed rule
+  set (W-84 to W-88) do not cover it, the shell signs no cancel (W-25), and the
+  Wrapper shows no delegation failure: no round fails for a delegation, and the
+  delegation's state (W-69) is changed by no round's Snapshot. The id is not
+  reused.
 
 ## What is stored, logged, and sent
 
@@ -429,14 +384,14 @@ A player-supplied key (a key the player imports) stays out of scope.
   shell's redacting logger stays the only way to log near them (W-4). No
   telemetry. The only places they go are the `request` and `result` messages of
   W-67, every delegated `start` (W-70), and the menu's shortened address (W-64).
-  The player-started evidence export (W-27) holds the round's Snapshots,
-  `proofs.keyDelegation` included, as the evidence publishes it.
+  The player-started evidence export (W-27) is W-85's closed list, which holds
+  none of it.
 
 ## Tests
 
 Rows T-43 to T-51 of the [test plan](../wrapper.md#test-plan): the vendored
 contract (T-51), the start's field and codes (T-43), the shell's delegation use
-case and `se.delegation/1` (T-44), the delegation check (T-45), the Wrapper's
-entry, dialog, window, and configuration (T-46), the signing page (T-47 and
-T-48, [Signing page](../signing-page.md)), the release and the deploy (T-49),
-and the browser flow (T-50).
+case and `se.delegation/1` (T-44; T-45, the delegation check, is withdrawn with
+W-72), the Wrapper's entry, dialog, window, and configuration (T-46), the
+signing page (T-47 and T-48, [Signing page](../signing-page.md)), the release
+and the deploy (T-49), and the browser flow (T-50).

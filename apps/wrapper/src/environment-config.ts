@@ -1,24 +1,19 @@
 // The environment configuration document (specs/wrapper.md, Configuration).
 // One document per environment, served from the SE origin, holds only public
-// values; the Wrapper refuses to start on an invalid one. The chain part
-// (`environment`, `runtimeSigner`, `registryDomain`, `rpcEndpoints`,
-// `entropyChainKind`, `entropyChainId`, `minRpcQuorum`, `tipLagMargin`) is
-// validated by the shell's `validateChainConfig`, which also applies both boot
-// rules, `production` with `minRpcQuorum` below 2 (W-26a) and a source with
-// fewer endpoints than `minRpcQuorum` (W-26b), and the chain kind's
-// cross-check (RFC-007 section 1). This module reads the rest and refuses any
-// field the schema does not list, and applies the disjoint-origins rule:
+// values; the Wrapper refuses to start on an invalid one. The session part
+// (`environment`, `runtimeSigner`, `registryDomain` and the optional
+// `drawRegistryDomain`, W-75, RFC-008) is validated by the shell's
+// `validateSessionConfig`. This module reads the rest and refuses any field
+// the schema does not list, and applies the disjoint-origins rule:
 // `operatorOrigins` and `gameOrigins` share no entry, and neither holds the
 // Wrapper's own origin (the SE origin), so no origin is both an embedder and a
 // game (W-49, specs/wrapper/operator-embedding.md). The wallet delegation's
-// two optional fields are delegation-config.ts's (W-62, W-63, ADR-012). The
-// optional `drawRegistryDomain` (W-75, RFC-008) is validated by the shell's
-// `validateChainConfig` too, and exposed here as the shell read it.
+// two optional fields are delegation-config.ts's (W-62, W-63, ADR-012).
 
 import {
-  type ChainConfig,
-  type ChainConfigIssueCode,
-  validateChainConfig,
+  type SessionConfig,
+  type SessionConfigIssueCode,
+  validateSessionConfig,
 } from "@intraverse/se-client-shell";
 
 import { type AutoplayConfig, readAutoplayConfig } from "./autoplay-config.ts";
@@ -37,13 +32,13 @@ import {
 
 /** A document that passed `validateEnvironmentConfig`, frozen. */
 export type EnvironmentConfig = {
-  /** The chain part, as the shell validated it (W-26, W-26a, W-26b). */
-  readonly chain: ChainConfig;
+  /** The session part, as the shell validated it. */
+  readonly session: SessionConfig;
   /**
    * The draw registry's EIP-712 domain (W-75), when the document pins one;
-   * under the rule of `chain.registryDomain`, never derived from it.
+   * under the rule of `session.registryDomain`, never derived from it.
    */
-  readonly drawRegistryDomain?: ChainConfig["registryDomain"];
+  readonly drawRegistryDomain?: SessionConfig["registryDomain"];
   /** The Play API base, ending with `/play/v1` (no trailing slash). */
   readonly playApiBaseUrl: string;
   /** The verify page base (W-39). */
@@ -65,9 +60,9 @@ export type EnvironmentConfig = {
   readonly acceptPendingNotices?: boolean;
 };
 
-/** Why a document was refused: the shell's chain codes, and the Wrapper's. */
+/** Why a document was refused: the shell's session codes, and the Wrapper's. */
 export type EnvironmentConfigIssueCode =
-  | ChainConfigIssueCode
+  | SessionConfigIssueCode
   /** A top-level field the schema does not list. */
   | "unknown-field"
   /** `playApiBaseUrl` is not an absolute URL ending with `/play/v1`. */
@@ -112,11 +107,6 @@ export const ENVIRONMENT_CONFIG_FIELDS: readonly string[] = Object.freeze([
   "runtimeSigner",
   "registryDomain",
   "drawRegistryDomain",
-  "rpcEndpoints",
-  "entropyChainKind",
-  "entropyChainId",
-  "minRpcQuorum",
-  "tipLagMargin",
   "gameOrigins",
   "operatorOrigins",
   "autoplay",
@@ -159,14 +149,16 @@ export const validateEnvironmentConfig = (
       issues.push({ code: "unknown-field", field });
     }
   }
-  const chain = validateChainConfig(document);
-  if (!chain.ok) {
+  const session = validateSessionConfig(document);
+  if (!session.ok) {
     issues.push(
-      ...chain.issues.map(issue => ({ code: issue.code, field: issue.field })),
+      ...session.issues.map(issue => ({
+        code: issue.code,
+        field: issue.field,
+      })),
     );
   }
-  // Loopback `http:` is read in a `local` document only (the shell's rule for
-  // RPC endpoints, the signing page's, and W-37's).
+  // Loopback `http:` is read in a `local` document only (the signing page's and W-37's rule).
   const local = own(fields, "environment") === "local";
   const playApiBaseUrl = readPlayApiBase(own(fields, "playApiBaseUrl"), local);
   if (playApiBaseUrl === undefined) {
@@ -214,7 +206,7 @@ export const validateEnvironmentConfig = (
   );
   issues.push(...delegationIssues);
   if (
-    !chain.ok ||
+    !session.ok ||
     issues.length > 0 ||
     playApiBaseUrl === undefined ||
     verifyBaseUrl === undefined ||
@@ -230,10 +222,10 @@ export const validateEnvironmentConfig = (
   return Object.freeze({
     ok: true,
     config: Object.freeze({
-      chain: chain.config,
-      ...(chain.config.drawRegistryDomain === undefined
+      session: session.config,
+      ...(session.config.drawRegistryDomain === undefined
         ? {}
-        : { drawRegistryDomain: chain.config.drawRegistryDomain }),
+        : { drawRegistryDomain: session.config.drawRegistryDomain }),
       playApiBaseUrl,
       verifyBaseUrl,
       verifyApiBaseUrl,

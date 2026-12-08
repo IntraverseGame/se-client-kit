@@ -1,6 +1,9 @@
 # ADR-006 — The operator protocol `se.operator/1`: a separate protocol, operator first with record-then-check, and lobby and deposit as navigations
 
-- Status: accepted; decision 2's handshake on every framed browser superseded in
+- Status: accepted; to be superseded by
+  [ADR-016](./ADR-016-the-operator-protocol-se-operator-2.md) (proposed;
+  `se.operator/2` adds one message and keeps every decision below for version
+  1's messages); decision 2's handshake on every framed browser superseded in
   part by [ADR-011](./ADR-011-no-hello-where-the-parent-is-proven.md)
   (accepted): no `hello` where `location.ancestorOrigins` proves a single listed
   parent

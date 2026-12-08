@@ -11,14 +11,13 @@
 // browser without Web Locks (W-14, W-44).
 // Each other state is audited where its own row produces it:
 // - won: t10-win; lost: t11-loss;
-// - the typed errors, `ROUND_ACTIVE`, the session ended at open, a failed
-//   verification at open, and the not-independent indicator: t16-typed-errors;
+// - the typed errors, `ROUND_ACTIVE`, the session ended at open, and a failed
+//   check at open: t16-typed-errors;
 // - out of sync, the session ended in a round, and a rejected Snapshot:
 //   t16-round-errors;
 // - the connection problem while a move is signed: t15-signed-action;
 // - a move not confirmed (W-16): t15-unconfirmed;
-// - a failed verification and "could not verify the chain" while the cancel
-//   settles, canceled, round ended, and still resolving: t19-cancel-paths;
+// - a failed check, canceled, and round ended: t19-cancel-paths, t67-*;
 // - another tab: t17-two-tabs.
 // The Wrapper's timers run on the page's clock (round-play.ts).
 
@@ -26,20 +25,19 @@ import type { Locator, Page } from "@playwright/test";
 
 import { auditAccessibility } from "./harness/accessibility.ts";
 import { serveEnvironmentConfig } from "./harness/environment-config.ts";
+import { expect, test } from "./harness/player-seed-play.ts";
+import { checkMove, seededDocument, toPlay } from "./harness/player-seed-ui.ts";
 import {
   advanceUntil,
   callTails,
-  expect,
   gameFrame,
-  snapshotAnswer,
-  test,
-  toReady,
+  shows,
 } from "./harness/round-play.ts";
-import { pickCheck, ROUND_VECTOR, startCheck } from "./harness/round-vector.ts";
 import {
   coverHeading,
+  isPlayable,
   launch,
-  scriptStartingRound,
+  launchAndStart,
   servedFor,
   statusHeading,
   TEXT,
@@ -90,8 +88,9 @@ test.describe("T-14: keyboard-only play", () => {
   test("a round is played with the keyboard alone, with a visible focus and no trap", async ({
     page,
     fakePlayApi,
+    engine,
+    round,
   }) => {
-    fakePlayApi.answer("getSnapshot", snapshotAnswer("coinflip-idle"));
     await launch(page, fakePlayApi);
     await page.evaluate(() => {
       (document.activeElement as HTMLElement | null)?.blur();
@@ -100,22 +99,12 @@ test.describe("T-14: keyboard-only play", () => {
     await expect(start).toBeVisible();
     await tabTo(page, start);
     expect(await showsFocus(start)).toBe(true);
-    // `scriptRound`'s answers: the start, then the round on every read.
-    fakePlayApi.answer(
-      "startRound",
-      snapshotAnswer("coinflip-starting", startCheck),
-    );
-    fakePlayApi.answerEvery("getSnapshot", snapshotAnswer(ROUND_VECTOR));
     await page.keyboard.press("Enter");
-    await advanceUntil(page, () => page.locator("iframe").isVisible());
+    await advanceUntil(page, () => isPlayable(page));
     const tails = gameFrame(page).getByRole("button", { name: "Tails" });
     await tabTo(page, tails);
     expect(await showsFocus(tails)).toBe(true);
-    fakePlayApi.answer("continueRound", {
-      kind: "snapshot",
-      vector: "coinflip-won-payout",
-      expect: pickCheck,
-    });
+    checkMove(fakePlayApi, engine, round);
     await page.keyboard.press("Space");
     await focusStaysOnResult(page);
     // No keyboard trap: Tab reaches the Wrapper's own controls.
@@ -131,12 +120,7 @@ test.describe("T-14: the focus after a move in the game (W-46)", () => {
     page,
     fakePlayApi,
   }) => {
-    await toReady(page, fakePlayApi);
-    fakePlayApi.answer("continueRound", {
-      kind: "snapshot",
-      vector: "coinflip-won-payout",
-      expect: pickCheck,
-    });
+    await toPlay(page, fakePlayApi);
     await callTails(page);
     await focusStaysOnResult(page);
   });
@@ -144,20 +128,16 @@ test.describe("T-14: the focus after a move in the game (W-46)", () => {
 
 test.describe("T-14: the audit of a round's states", () => {
   test("idle", async ({ page, fakePlayApi }) => {
-    fakePlayApi.answerEvery("getSnapshot", {
-      kind: "snapshot",
-      vector: "coinflip-idle",
-    });
     await launch(page, fakePlayApi);
     await expect(statusHeading(page)).toHaveText(TEXT.idle);
     expect(await auditAccessibility(page)).toEqual([]);
   });
 
-  test("starting", async ({ page, fakePlayApi }) => {
-    scriptStartingRound(fakePlayApi);
-    await launch(page, fakePlayApi);
-    await page.getByRole("button", { name: TEXT.placeBet }).click();
-    await expect(statusHeading(page)).toHaveText(TEXT.starting);
+  test("starting", async ({ page, fakePlayApi, engine }) => {
+    // No receipt comes, so the round stays `starting`.
+    engine.noReceipt();
+    await launchAndStart(page, fakePlayApi);
+    await advanceUntil(page, shows(statusHeading(page), TEXT.starting));
     expect(await auditAccessibility(page)).toEqual([]);
   });
 
@@ -165,7 +145,7 @@ test.describe("T-14: the audit of a round's states", () => {
     page,
     fakePlayApi,
   }) => {
-    await toReady(page, fakePlayApi);
+    await toPlay(page, fakePlayApi);
     await expect(statusHeading(page)).toHaveText(TEXT.active);
     await expect(
       gameFrame(page).getByRole("button", { name: "Tails" }),
@@ -173,12 +153,16 @@ test.describe("T-14: the audit of a round's states", () => {
     expect(await auditAccessibility(page)).toEqual([]);
   });
 
-  test("resolving, after the move", async ({ page, fakePlayApi }) => {
-    await toReady(page, fakePlayApi);
+  test("resolving, after the move", async ({
+    page,
+    fakePlayApi,
+    engine,
+    round,
+  }) => {
+    await toPlay(page, fakePlayApi);
     fakePlayApi.answer("continueRound", {
-      kind: "snapshot",
-      vector: "coinflip-resolving",
-      expect: pickCheck,
+      kind: "snapshot-document",
+      document: seededDocument(round, "resolving", engine.version() + 1),
     });
     await callTails(page);
     await expect(statusHeading(page)).toHaveText(TEXT.resolving);

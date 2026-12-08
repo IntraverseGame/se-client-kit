@@ -6,10 +6,11 @@
 // (nothing is sent or signed). The game stays shown, waiting and inert (W-58);
 // a read that settles the round replaces this view.
 
-import { checkAgainControl } from "./cancel-views.ts";
 import {
   type BarParts,
+  button,
   type Builder,
+  type Child,
   EMPTY_BAR,
   heading,
   roundIdField,
@@ -18,6 +19,18 @@ import {
 import type { Messages } from "./messages.ts";
 import type { RoundCheck } from "./round-input.ts";
 import type { Intents } from "./view-options.ts";
+
+/** "Check again" in the start slot, as a secondary control (W-16). */
+const checkAgainControl = (
+  el: Builder,
+  m: Messages,
+  checkAgain: (() => void) | undefined,
+): Child[] => {
+  if (checkAgain === undefined) return [];
+  const control = button(el, m["action.checkAgain"], "check-again", checkAgain);
+  control.classList.add("se-button--wide");
+  return [control];
+};
 
 export const unconfirmedView = (
   el: Builder,

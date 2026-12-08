@@ -2,9 +2,9 @@
 
 import type { Bytes32 } from "@intraverse/se-client-signing";
 
-import type { SettledInitial } from "../create-round-auth.ts";
 import { ShellError, type ShellErrorCode } from "../errors.ts";
 import type { RoundSigner } from "../round-signer.ts";
+import type { SettledInitial } from "../round-types.ts";
 import {
   openSigningSession,
   type SigningSession,
@@ -31,8 +31,9 @@ export const openTestSession = (
   });
 
 /**
- * A vector's `T_0` taken as settled. Test-only: in the shell, only check 5
- * settles a `T_0` (W-26); the worked round's is the signing vectors' `ready`.
+ * A vector's `T_0` taken as settled. Test-only: in the shell, only the seeded
+ * round makes one (W-84, W-86); the worked round's is the signing vectors'
+ * `ready`.
  */
 export const settledForTest = (initial: Bytes32): SettledInitial =>
   initial as SettledInitial;

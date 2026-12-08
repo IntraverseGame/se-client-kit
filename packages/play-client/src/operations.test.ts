@@ -11,7 +11,6 @@ import {
   refreshAnswer,
   startBody,
   startingSnapshot,
-  submitStartBody,
 } from "./fixtures/play-bodies.ts";
 import {
   createServerHarness,
@@ -24,7 +23,6 @@ import {
   SERVER_AHEAD_DATE,
   START_MS,
 } from "./fixtures/session.ts";
-import { submitStart } from "./operations-submit-start.ts";
 import {
   cancelRound,
   cashOutRound,
@@ -52,7 +50,6 @@ type SnapshotCall = {
   readonly id: Extract<
     PlayOperationId,
     | "startRound"
-    | "submitStart"
     | "continueRound"
     | "cashOutRound"
     | "cancelRound"
@@ -69,12 +66,6 @@ const SNAPSHOT_CALLS: readonly SnapshotCall[] = [
     sent: startBody,
     headers: { "content-type": "application/json" },
     call: x => startRound(x.transport, startBody, x.auth),
-  },
-  {
-    id: "submitStart",
-    sent: submitStartBody,
-    headers: { "content-type": "application/json" },
-    call: x => submitStart(x.transport, submitStartBody, x.auth),
   },
   {
     id: "continueRound",
@@ -108,7 +99,7 @@ describe("the routes", () => {
       redeemLaunchCode: { method: "POST", path: "/sessions:redeem" },
       refreshPlayToken: { method: "POST", path: "/sessions:refresh" },
       startRound: { method: "POST", path: "/rounds:start" },
-      submitStart: { method: "POST", path: "/rounds:submitStart" },
+      submitPlayerStart: { method: "POST", path: "/rounds/{roundId}/start" },
       continueRound: { method: "POST", path: "/rounds:continue" },
       cashOutRound: { method: "POST", path: "/rounds:cashOut" },
       cancelRound: { method: "POST", path: "/rounds:cancel" },

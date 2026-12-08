@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { headersStep } from "./pages-headers-step.ts";
+import { headersStep, WRAPPER_ORIGIN } from "./pages-headers-step.ts";
 
 // The Pages workflow's headers step (.github/workflows/pages.yml, "Write the
 // Pages headers files"; ADR-008, decision 3): its own script, read from the
@@ -37,22 +37,18 @@ describe("the Pages headers step", () => {
   const { run } = step;
   afterEach(step.cleanup);
 
-  const RPC_INPUT = [
-    "https://rpc-b.example/base",
-    "https://rpc-a.example:8545/",
-    "https://rpc-b.example/other?key=x",
-  ];
-  const RPC = "https://rpc-a.example:8545 https://rpc-b.example";
+  const RECORD = "https://record.example:8443/rpc?x=1";
+  const RECORD_ORIGIN = "https://record.example:8443";
 
   const verifyLines = (): string[] =>
     Object.entries(verify).map(
       ([name, value]) =>
-        `  ${name}: ${value.replace("{{verifyConnectOrigins}}", RPC)}`,
+        `  ${name}: ${value.replace("{{verifyConnectOrigins}}", RECORD_ORIGIN)}`,
     );
 
   it("writes the Wrapper's rule, then the verify page's replacing it", () => {
     const result = run(REAL, {
-      rpc: RPC_INPUT,
+      record: RECORD,
       game: ["https://game.example"],
       operator: [],
     });
@@ -63,7 +59,7 @@ describe("the Pages headers step", () => {
         ...Object.entries(wrapper).map(
           ([name, value]) =>
             `  ${name}: ${value
-              .replace("{{connectOrigins}}", RPC)
+              .replace("{{connectOrigins}}", WRAPPER_ORIGIN)
               .replace("{{gameOrigins}}", "https://game.example")
               .replace("{{operatorOrigins}}", "'none'")}`,
         ),
@@ -89,20 +85,19 @@ describe("the Pages headers step", () => {
   it("accepts one https origin in every list", () => {
     const placeholder = "https://invalid.example";
     const result = run(REAL, {
-      rpc: [placeholder],
+      record: placeholder,
       game: [placeholder],
       operator: [placeholder],
     });
     expect(result.status).toBe(0);
-    expect(result.wrapper).toContain(`connect-src 'self' ${placeholder}`);
     expect(result.wrapper).toContain(`frame-src ${placeholder}`);
     expect(result.wrapper).toContain(`frame-ancestors ${placeholder}`);
     expect(result.verifier).toContain(`connect-src 'self' ${placeholder}`);
   });
 
   it("writes no game headers, and the same Wrapper and verifier headers, with no game site", () => {
-    const withGame = run(REAL, { rpc: RPC_INPUT });
-    const without = run(REAL, { rpc: RPC_INPUT }, { game: false });
+    const withGame = run(REAL, { record: RECORD });
+    const without = run(REAL, { record: RECORD }, { game: false });
     expect(without.status).toBe(0);
     expect(without.game).toBeNull();
     expect(without.wrapper).toBe(withGame.wrapper);
@@ -110,7 +105,7 @@ describe("the Pages headers step", () => {
   });
 
   it("gives the verifier's site the verify page's headers on every path", () => {
-    const result = run(REAL, { rpc: RPC_INPUT });
+    const result = run(REAL, { record: RECORD });
     expect(result.status).toBe(0);
     expect(result.verifier).toBe(["/*", ...verifyLines(), ""].join("\n"));
     expect(result.verifier).toContain(
@@ -120,7 +115,24 @@ describe("the Pages headers step", () => {
     expect(result.verifier).not.toContain("{{");
   });
 
-  it("leaves connect-src 'self' alone, and makes an empty frame list 'none'", () => {
+  it("gives the Wrapper's connect-src its own origin, and the verifier's the record origin, each alone", () => {
+    const result = run(REAL, { record: RECORD });
+    expect(result.status).toBe(0);
+    expect(result.wrapper).toContain(`connect-src 'self' ${WRAPPER_ORIGIN};`);
+    expect(result.verifier).toContain(`connect-src 'self' ${RECORD_ORIGIN};`);
+    expect(result.verifier).not.toContain(WRAPPER_ORIGIN);
+  });
+
+  it("refuses a non-https record endpoint without printing it", () => {
+    const bad = run(REAL, { record: "http://record.example/x" });
+    expect(bad.status).not.toBe(0);
+    expect(bad.output).toContain(
+      "recordEndpoint holds an entry that is not an https origin.",
+    );
+    expect(bad.output).not.toContain("record.example");
+  });
+
+  it("leaves the verifier's connect-src 'self' alone without a record endpoint, and makes an empty frame list 'none'", () => {
     const result = run({
       "/*": {
         "Content-Security-Policy":
@@ -137,7 +149,7 @@ describe("the Pages headers step", () => {
     expect(result.wrapper).toBe(
       [
         "/*",
-        "  Content-Security-Policy: connect-src 'self'; frame-src 'none'; frame-ancestors 'none'",
+        `  Content-Security-Policy: connect-src 'self' ${WRAPPER_ORIGIN}; frame-src 'none'; frame-ancestors 'none'`,
         "  Permissions-Policy: camera=()",
         "/verify/*",
         "  ! Content-Security-Policy",
@@ -146,22 +158,6 @@ describe("the Pages headers step", () => {
         "",
       ].join("\n"),
     );
-  });
-
-  it.each([
-    ["plain http", "http://rpc.example/base"],
-    ["a wildcard", "https://*.example/base"],
-    ["a directive", "https://rpc.example;script-src/base"],
-    ["upper case", "https://RPC.example/base"],
-  ])("refuses an RPC endpoint with %s, without printing it", (_, url) => {
-    const result = run(REAL, { rpc: [url] });
-    expect(result.status).not.toBe(0);
-    expect(result.output).toContain(
-      "rpcEndpoints holds an entry that is not an https origin.",
-    );
-    expect(result.output).not.toContain(url);
-    expect(result.wrapper).toBeNull();
-    expect(result.verifier).toBeNull();
   });
 
   it.each([

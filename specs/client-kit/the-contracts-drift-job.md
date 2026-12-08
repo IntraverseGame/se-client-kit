@@ -25,8 +25,7 @@ In scope: the lock entries whose source is the backend, which publishes them:
 the Play and verify OpenAPI documents, the Snapshot schema `se.snapshot/1` and
 its vectors (`valid/`, `invalid/`, `signature/`, `typed-data/`,
 `signed-action/`), the fairness kernel's public sets (`kernel/public/v1/*`), and
-the Solana entropy reads (`entropy/v1/solana/*`), and the `key-delegation/v1`
-notices and vectors.
+the `key-delegation/v1` notices and vectors.
 
 Out of scope:
 
@@ -60,7 +59,6 @@ environment. Each file has a strong ETag, the manifest is served with
 | The `/verify/v1` OpenAPI document                    | `/swagger/verify.yaml`                                      | `verify/v1 OpenAPI document`                   |
 | The `se.snapshot/1` schema                           | `/swagger/contracts/snapshot/v1/se.snapshot.v1.schema.json` | `se.snapshot/1 schema`                         |
 | An `se.snapshot/1` vector                            | `/swagger/contracts/snapshot/v1/vectors/<class>/<file>`     | `se.snapshot/1 vectors/<class>/<file>`         |
-| A Solana entropy read                                | `/swagger/contracts/entropy/v1/solana/<case>.json`          | `entropy/v1/solana/<case>`                     |
 | A public set of the fairness kernel, kernelVersion 1 | `/swagger/contracts/kernel/v1/<set>.json`                   | `kernel/public/v1/<set>`                       |
 | The `key-delegation/v1` notices                      | `/swagger/contracts/key-delegation/v1/notices.json`         | `key-delegation/v1 notices`                    |
 | The `key-delegation/v1` vectors                      | `/swagger/contracts/key-delegation/v1/vectors.json`         | `key-delegation/v1 vectors`                    |
@@ -151,7 +149,7 @@ calls a change "additive" or "breaking" by its content.
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
 | in sync          | a pinned name is served with the same SHA-256                                                                                              | none     |
 | `drift-document` | a pinned OpenAPI document, the Snapshot schema, or the key-delegation notices is served with another SHA-256 (a change within its version) | warning  |
-| `drift-vector`   | a pinned vector file, kernel set, Solana entropy read, or the key-delegation vectors is served with another SHA-256                        | failure  |
+| `drift-vector`   | a pinned vector file, kernel set, or the key-delegation vectors is served with another SHA-256                                             | failure  |
 | `missing`        | a pinned name is not in the manifest                                                                                                       | failure  |
 | `new-version`    | a name in the manifest is not pinned, and the lock pins its contract only at other versions (for example `se.snapshot/2 schema`)           | failure  |
 | `not-vendored`   | any other name in the manifest that is not pinned (a new vector, a new kernel set, a contract the kit does not use)                        | warning  |
@@ -368,6 +366,17 @@ Acceptance criteria:
    `` `www.example.com` ``); a list over 100 rows says it is incomplete, and the
    log lists every finding.
 10. A run writes nothing to the lock (its SHA-256 is the same after the run).
+
+**Amended 2026-12-08 (RFC-009, ADR-015).** The Solana entropy reads
+(`entropy/v1/solana/*`) leave the list when the backend stops publishing them
+and the kit retires them (the contracts package spec): the backend's manifest
+must agree first. The job's list of compared files gains the player-seeded
+start's, as the backend's manifest names them (the Snapshot schema
+`se.snapshot/2` and its vectors, `round-commitment/v1`, `player-start/v2` and
+its receipt vectors, the kernel's `round-seed` file). The job turns red if an
+environment publishes the new names before the kit that vendors them has merged,
+and stays green the other way round, so the backend is told when the kit's
+change is ready to merge.
 
 ## References
 

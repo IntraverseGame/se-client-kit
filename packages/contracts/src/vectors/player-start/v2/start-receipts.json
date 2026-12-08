@@ -1,0 +1,133 @@
+{
+  "name": "start-receipts-v2",
+  "_comment": "Generated independently by viem. start and standing are PlayerSeedStart digests from player-start-v2.json (typed-0-bytes is the standing start, typed-1-byte a second one). Signer: the runtime key (private key 2).",
+  "encodeType": "StartReceipt(bytes32 round,bytes32 start,bytes32 standing,uint8 result,uint64 receivedAt)",
+  "typeHash": "0x124b19915c71285d9d9e3b873de9ef3db50754163e815a13f2790270ae7c6967",
+  "signer": "0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF",
+  "domain": {
+    "name": "SuperEngine",
+    "version": "1",
+    "chainId": 31337,
+    "verifyingContract": "0x1111111111111111111111111111111111111111"
+  },
+  "domainSeparator": "0x2bff285481e05972c979be936a54a42911acac52a91b5a2b51cde1e152780713",
+  "positive": [
+    {
+      "name": "accepted",
+      "message": {
+        "round": "0x0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+        "start": "0x2bb3e19629ea4eed1fc58e2a15524046f1200cb8aea53d900af89635ecbdb8f1",
+        "standing": "0x2bb3e19629ea4eed1fc58e2a15524046f1200cb8aea53d900af89635ecbdb8f1",
+        "result": 1,
+        "receivedAt": "1795773600"
+      },
+      "structHash": "0x588476cb3fa8c19474142e992f64841ce00b6d5b0b68a099b75432560a2559b3",
+      "digest": "0x7692b62020ae5ef5124c5f5ccd56c4f30870d9433099c361c53526ad7e681e90",
+      "signature": "0xd80feeb3ccc482f9b557b7899d68df150158c3e8aea7e86172b30d305cc1bb5b41b133d9af904249041f8f9a5a790f31966143633fbb935da3bdbd365f3d72b81c"
+    },
+    {
+      "name": "late",
+      "message": {
+        "round": "0x0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+        "start": "0x2bb3e19629ea4eed1fc58e2a15524046f1200cb8aea53d900af89635ecbdb8f1",
+        "standing": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "result": 2,
+        "receivedAt": "1795773611"
+      },
+      "structHash": "0xad221fc0e37b3a4b4206697e1eddd776cd7f244a8beae0a6cccc379c67eb087a",
+      "digest": "0xa9266e60c74dffd56e2f6d071557b8c95b30dafca86f9b60edffd57a092ee03a",
+      "signature": "0x7a6e6312a54aaa41ae56c2fc838dc0ff7aa54ccf93f61343febb6de59154acf16ae6f94111a9f0268f0ac1edfceb716ae4c8b5c65d7eef70584aab807208fc081c"
+    },
+    {
+      "name": "seed-mismatch",
+      "message": {
+        "round": "0x0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+        "start": "0x2bb3e19629ea4eed1fc58e2a15524046f1200cb8aea53d900af89635ecbdb8f1",
+        "standing": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "result": 3,
+        "receivedAt": "1795773600"
+      },
+      "structHash": "0xbf07790285ced21e07393dc4b76ca956f1dda367590179571d997951ffb487e9",
+      "digest": "0xdde819f70129adfac6b66f4d97d273f827f7d935c7085fd1dc053168018d6ce4",
+      "signature": "0xe8d75eba1af686febddeb47be4cf8640c25619dec27a0c0232ec1f6cc99d5371324cfc3f2a6d3654d8f7f4f69821db862734203bf3261c206c64e455571850c21b"
+    },
+    {
+      "name": "second-start",
+      "message": {
+        "round": "0x0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+        "start": "0xc7d969a93140fd4be72b08d61b702077aa4965c03d4f8c73dfac4dcea8266904",
+        "standing": "0x2bb3e19629ea4eed1fc58e2a15524046f1200cb8aea53d900af89635ecbdb8f1",
+        "result": 4,
+        "receivedAt": "1795773605"
+      },
+      "structHash": "0xeca51aed7abdd7fa4b0bc669f906a6f6eb22521d95b25ef310922bea56d4096c",
+      "digest": "0x5f4a006861d0e73d16c924cc42917876cecd34169ad4380b5851e32db9e6dd2c",
+      "signature": "0x26eb4df969167b9eff74542b3d1f4fc7f6eea185f7fe1f101bc8b0289a16bb2c1dc9b4a6a5478474c80b5192b830b2dc586e8875f1cf1ef0bc9a97ea999a68751c"
+    },
+    {
+      "name": "not-open",
+      "message": {
+        "round": "0x0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+        "start": "0x2bb3e19629ea4eed1fc58e2a15524046f1200cb8aea53d900af89635ecbdb8f1",
+        "standing": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "result": 5,
+        "receivedAt": "1795777210"
+      },
+      "structHash": "0xf3d4c5aad9126bdbb98401d3e273e579a675e759b906d3c76099b062b928e9a2",
+      "digest": "0x84cbe5f017b21260c5d3b41e16b8afadb2a60570286f987f0262a9f5faf0d240",
+      "signature": "0x705ae580424fe5927aa24ffad2af0e8d83c44f8a37fd6165fe50eedc3771fa8074d79b5f0a7295c83bf32b7ca39cdad006550fb947a1477bbcf595f333d2d1b91b"
+    }
+  ],
+  "negative": [
+    {
+      "name": "result-0",
+      "expect": "refused: result 0 is invalid",
+      "message": {
+        "round": "0x0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+        "start": "0x2bb3e19629ea4eed1fc58e2a15524046f1200cb8aea53d900af89635ecbdb8f1",
+        "standing": "0x2bb3e19629ea4eed1fc58e2a15524046f1200cb8aea53d900af89635ecbdb8f1",
+        "result": 0,
+        "receivedAt": "1795773600"
+      },
+      "structHash": "0x54a1642162241f1db3eb299e9b2050bd5a64268bb284059b5e883ff7ed670b73",
+      "digest": "0xe57d3d1eb6c033bc04bbb00b3bb2cac81a707ed62af816e1319e84a22840a52a",
+      "signature": "0xa8c4385af9178be7929953b821464f53ae297da9ff5717f8ab6ae264b8b358550993c21e2ce4ec6261e865af21baf5825ea1d0d5c1884b05f77999ce1fbf08c01b"
+    },
+    {
+      "name": "wrong-domain-theOtherKindOfRegistry",
+      "domain": {
+        "name": "SuperEngine",
+        "version": "1",
+        "chainId": 31337,
+        "verifyingContract": "0x2222222222222222222222222222222222222222"
+      },
+      "correctDigest": "0x7692b62020ae5ef5124c5f5ccd56c4f30870d9433099c361c53526ad7e681e90",
+      "expect": "signature does not recover the runtime key under the correct domain",
+      "message": {
+        "round": "0x0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+        "start": "0x2bb3e19629ea4eed1fc58e2a15524046f1200cb8aea53d900af89635ecbdb8f1",
+        "standing": "0x2bb3e19629ea4eed1fc58e2a15524046f1200cb8aea53d900af89635ecbdb8f1",
+        "result": 1,
+        "receivedAt": "1795773600"
+      },
+      "structHash": "0x588476cb3fa8c19474142e992f64841ce00b6d5b0b68a099b75432560a2559b3",
+      "digest": "0xf3399006b5987c41ff683780d2fb9b65201c9263d731e3c6c37ee1942ef97e38",
+      "signature": "0x0d6ecf35b3d9893efe06b85c85e1b2c0bd8caf37763a0b5d71538a710cac6443362573b012ced95bd70de2ebc473aafb9d09c66d3b8af387c1c6aa257dfea7a11c"
+    },
+    {
+      "name": "wrong-signer-action-key",
+      "signedBy": "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf",
+      "expect": "recovered signer is not the runtime key",
+      "message": {
+        "round": "0x0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+        "start": "0x2bb3e19629ea4eed1fc58e2a15524046f1200cb8aea53d900af89635ecbdb8f1",
+        "standing": "0x2bb3e19629ea4eed1fc58e2a15524046f1200cb8aea53d900af89635ecbdb8f1",
+        "result": 1,
+        "receivedAt": "1795773600"
+      },
+      "structHash": "0x588476cb3fa8c19474142e992f64841ce00b6d5b0b68a099b75432560a2559b3",
+      "digest": "0x7692b62020ae5ef5124c5f5ccd56c4f30870d9433099c361c53526ad7e681e90",
+      "signature": "0x2274be9a3a100fe0301ec16fc13aa458bc5544bf63bd900c766ed539a3cc1e5424d37458c31e47f25492cb346a81ec0a313fff54e136218e9ca1e134366af6431c"
+    }
+  ]
+}

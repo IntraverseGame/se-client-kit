@@ -654,6 +654,8 @@
         "SIGNED_START_FAILED",
         "SECOND_START",
         "LANE_LIMIT",
+        "PREVIOUS_ROUND_SETTLING",
+        "RECORDS_BEHIND",
         "ROUND_VOIDED",
         "ROUND_ACTIVE",
         "SESSION_EXPIRED",
@@ -695,7 +697,7 @@
         {
           "if": {
             "properties": {
-              "code": { "enum": ["FUNDING_UNCONFIRMED", "ENTROPY_UNAVAILABLE", "PREPARATION_TIMEOUT", "LANE_LIMIT", "ROUND_VOIDED", "UNAVAILABLE"] }
+              "code": { "enum": ["FUNDING_UNCONFIRMED", "ENTROPY_UNAVAILABLE", "PREPARATION_TIMEOUT", "LANE_LIMIT", "PREVIOUS_ROUND_SETTLING", "RECORDS_BEHIND", "ROUND_VOIDED", "UNAVAILABLE"] }
             }
           },
           "then": {

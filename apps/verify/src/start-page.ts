@@ -40,6 +40,15 @@ export const startVerifyPage = (win: Window): void => {
       configUrl: new URL(ENVIRONMENT_CONFIG_PATH, win.location.origin).href,
       location: {
         pathname: () => win.location.pathname,
+        hash: () => win.location.hash,
+        // Replaces the entry, so the fragment is gone from the history too.
+        clearHash: () => {
+          win.history.replaceState(
+            null,
+            "",
+            win.location.pathname + win.location.search,
+          );
+        },
         push: url => {
           win.history.pushState(null, "", url);
         },

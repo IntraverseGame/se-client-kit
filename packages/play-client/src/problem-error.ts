@@ -10,6 +10,8 @@ export class ProblemError extends Error {
   readonly method: string;
   readonly path: string;
   readonly problem: ProblemSummary;
+  /** The response's `Retry-After`, in milliseconds, when it sent seconds. */
+  readonly retryAfterMs?: number;
   /** Non-enumerable, so a console dump shows what the JSON form shows. */
   declare readonly body: unknown;
 
@@ -17,6 +19,7 @@ export class ProblemError extends Error {
     request: RequestDescription,
     problem: ProblemSummary,
     body: unknown,
+    retryAfterMs?: number,
   ) {
     super(
       `${describeRequest(request, problem.status, problem.requestId)}: ${problem.code}`,
@@ -24,6 +27,7 @@ export class ProblemError extends Error {
     this.method = request.method;
     this.path = request.path;
     this.problem = problem;
+    if (retryAfterMs !== undefined) this.retryAfterMs = retryAfterMs;
     Object.defineProperty(this, "body", {
       value: body,
       enumerable: false,

@@ -80,14 +80,29 @@ signer.destroy(); // at the end of the session
     each with its `id`, `text`, `noticeHash` (checked against the text), and
     `status`; with the types `KeyDelegationNotice` and `NoticeStatus`. Choosing
     a notice by status, or looking one up by hash, is the caller's.
-  - The signed start of a book round, under the draw registry's domain (passed
-    in, never defaulted): `playerStartHash` (a `PlayerStart`'s `startHash`, its
-    EIP-712 digest), `signPlayerStart` (signs it with a signer's `sign` and
-    returns `{ startHash, signature }`), `recoverPlayerStart` (the address a
-    signature recovers to), and `verifyStartIssued` and `verifyStartReceived`
-    (whether the engine's `StartIssued` or `StartReceived` signature is the
-    given runtime signer's); with the types `PlayerStart`, `SignedPlayerStart`,
-    `StartIssued`, and `StartReceived`.
+  - The `block` signed start of a book round (the verify page's old rounds; the
+    shell does not use it), under the draw registry's domain (passed in, never
+    defaulted): `playerStartHash` (a `PlayerStart`'s `startHash`, its EIP-712
+    digest), `signPlayerStart` (signs it with a signer's `sign` and returns
+    `{ startHash, signature }`), `recoverPlayerStart` (the address a signature
+    recovers to), and `verifyStartIssued` and `verifyStartReceived` (whether the
+    engine's `StartIssued` or `StartReceived` signature is the given runtime
+    signer's); with the types `PlayerStart`, `SignedPlayerStart`, `StartIssued`,
+    and `StartReceived`.
+  - The player-seeded start (`player-start/v2`, `round-commitment/v1`): the
+    seed's hashes and mix (`hashPlayerSeed`, `hashRoundSeed`, `hashRoundSecret`,
+    `mixPlayerSeed`, `roundSeed`, `typedSeedHex`), `playerSeedStartDigest`,
+    `hashPlayerSeedStart`, `signPlayerSeedStart`, `recoverPlayerSeedStart`, and
+    `verifyPlayerSeedStart` for the player's start; `roundCommitmentDigest`,
+    `verifyRoundCommitment`, and `checkRoundCommitment` (the commitment against
+    what the player asked for, as a `CommitmentRefusal` or none) for the
+    engine's commitment; `hashStartReceipt` and `verifyStartReceipt` for its
+    receipt (`START_RESULTS`); `configTranscriptRoot`; and `sha256`. The
+    evidence a verify link carries in its fragment is built and read by
+    `buildEvidenceFragment` and `parseEvidenceFragment` (bounded by
+    `MAX_FRAGMENT_LENGTH`); with the types `PlayerSeedStart`, `RoundCommitment`,
+    `StartReceipt`, `StartResult`, `CommitmentExpectation`, `Evidence`,
+    `EvidenceFragment`, and `Signed`.
   - `sameHex`: whether two hex values hold the same bytes, in either case (an
     EIP-55 address and its lowercase spelling match); not constant-time, for
     public values only, never a secret.
@@ -128,6 +143,9 @@ signer.destroy(); // at the end of the session
   seconds), are a `bigint` or a decimal string in range. A verification returns
   `false` for a canonical signature by anyone else or over another message or
   domain, and throws for a malformed value or a non-canonical signature.
+- The player's typed seed is at most `MAX_TYPED_BYTES` and is mixed with the
+  engine's seed by hashing, never used as given; a fragment is bounded and
+  validated before any field of it is used.
 - Every value is checked against its EIP-712 field type; nothing is truncated.
 - `encodeTypedData` is deterministic and refuses an unknown kind, an empty
   action, an action with a lone surrogate, a path entry outside `uint8`, a

@@ -1,28 +1,22 @@
 // T-27 (W-57 "The height", W-31): the cash-out control with the amount on it
 // fits the bar's reserved rows on the real layout. In each of T-27's operator
-// boxes the vendored Cash or Crash round is played to its step-1 Snapshot with
-// `cashOutValue` (`valid/cashorcrash-active-cash-out-value`); the control reads
+// boxes a Cash or Crash round (player-seed-steps.ts) is played to its step-1
+// Snapshot with `cashOutValue`; the control reads
 // "Cash out" with the amount, the controls and the round line fit their rows,
 // and the document does not scroll. The rest of T-27 is
 // t27-filling-the-box.spec.ts.
 
 import type { Frame } from "@playwright/test";
 
-import { roundEnvironmentConfig } from "./harness/environment-config.ts";
 import { embedWrapper, serveListing } from "./harness/operator-page.ts";
+import { expect, seededConfig, test } from "./harness/player-seed-play.ts";
 import {
-  advanceUntil,
-  expect,
-  snapshotAnswer,
-  test,
-} from "./harness/round-play.ts";
-import {
-  CASH_OR_CRASH,
-  cashOrCrashPickCheck,
-  ROUND_PINS,
-  startCheck,
-} from "./harness/round-vector.ts";
-import { amountOf } from "./harness/vectors.ts";
+  FIRST_PICK,
+  stakeShare,
+  stepsShape,
+} from "./harness/player-seed-steps.ts";
+import { actionCheck, seededDocument } from "./harness/player-seed-ui.ts";
+import { advanceUntil } from "./harness/round-play.ts";
 import { TEXT, WRAPPER_PAGE } from "./harness/wrapper-page.ts";
 
 const BOXES = [
@@ -31,8 +25,6 @@ const BOXES = [
   { width: 800, height: 600 },
   { width: 400, height: 900 },
 ] as const;
-
-const QUOTE = amountOf(CASH_OR_CRASH.step1, "cashOutValue");
 
 type Fit = {
   readonly fits: boolean;
@@ -61,11 +53,8 @@ const measure = (): Fit => {
 
 const fitOf = (frame: Frame): Promise<Fit> => frame.evaluate(measure);
 
-test.beforeEach(async ({ context, playApiBaseUrl }) => {
-  await serveListing(
-    context,
-    roundEnvironmentConfig(playApiBaseUrl, ROUND_PINS),
-  );
+test.beforeEach(async ({ context, playApiBaseUrl, round, engine: _engine }) => {
+  await serveListing(context, seededConfig(playApiBaseUrl, round));
 });
 
 for (const box of BOXES) {
@@ -74,13 +63,11 @@ for (const box of BOXES) {
   test(`fits the amount on the cash-out control in a ${size} box`, async ({
     page,
     fakePlayApi,
+    engine,
+    round,
   }) => {
-    fakePlayApi.answer("getSnapshot", snapshotAnswer("coinflip-idle"));
-    fakePlayApi.answer(
-      "startRound",
-      snapshotAnswer(CASH_OR_CRASH.step0, startCheck),
-    );
-    fakePlayApi.answerEvery("getSnapshot", snapshotAnswer(CASH_OR_CRASH.step0));
+    engine.shapeSnapshots(stepsShape(round, { picks: [] }));
+    const quote = stakeShare(round, 1455);
     const frame = await embedWrapper(
       page,
       fakePlayApi.launchUrl(WRAPPER_PAGE),
@@ -95,11 +82,21 @@ for (const box of BOXES) {
     await advanceUntil(page, () => game.isVisible());
     await expect(heading).toHaveText(TEXT.active);
 
-    fakePlayApi.answer(
-      "continueRound",
-      snapshotAnswer(CASH_OR_CRASH.step1, cashOrCrashPickCheck),
-    );
-    fakePlayApi.answerEvery("getSnapshot", snapshotAnswer(CASH_OR_CRASH.step1));
+    fakePlayApi.answer("continueRound", {
+      kind: "snapshot-document",
+      expect: actionCheck(round),
+      document: seededDocument(
+        round,
+        "active",
+        engine.version() + 1,
+        document => {
+          stepsShape(round, { picks: [FIRST_PICK], quote: 1455 })(
+            document,
+            "active",
+          );
+        },
+      ),
+    });
     const tile = frame
       .frameLocator("iframe")
       .getByRole("group", { name: "Row 1" })
@@ -108,7 +105,7 @@ for (const box of BOXES) {
     await tile.click();
 
     await expect(frame.getByRole("button", { name: TEXT.cashOut })).toHaveText(
-      `${TEXT.cashOut} ${QUOTE.formatted}`,
+      `${TEXT.cashOut} ${String(quote["formatted"])}`,
     );
     expect(await fitOf(frame)).toEqual({
       fits: true,

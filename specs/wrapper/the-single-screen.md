@@ -20,16 +20,16 @@ The Wrapper is one screen: the game frame stays in one place at one size for the
 whole session, over one control bar that changes in place. The shell keeps every
 money control and every signature (W-20 to W-27); the game still sends only
 picks (W-38). What hiding the frame did before, this file keeps by other means:
-**a round never reads as ready before the shell's checks pass** (W-26).
+**a round never reads as ready before the shell's checks pass** (W-84).
 
 Out of scope: the operator page's own controls (fullscreen, theater mode, a real
 or fun toggle, a recent-bets list), which an operator page may build around the
-Wrapper's iframe; a player-initiated cancel (W-25: `se.controller/1` has no verb
-for it); a cash-out amount the Wrapper would compute itself (W-34: the control
-shows the Snapshot's `cashOutValue`, below); and lifecycle events to the
-operator page, a follow-up that needs `se.operator/2` and a new ADR superseding
-ADR-006 (RFC-004 Q7, decided 2026-10-30; `roundEnded` will carry the round id,
-Q8).
+Wrapper's iframe; a player-initiated cancel (`se.controller/1` has no verb for
+it, and the shell signs none); a cash-out amount the Wrapper would compute
+itself (W-34: the control shows the Snapshot's `cashOutValue`, below); and
+lifecycle events to the operator page, a follow-up that needs `se.operator/2`
+and a new ADR superseding ADR-006 (RFC-004 Q7, decided 2026-10-30; `roundEnded`
+will carry the round id, Q8).
 
 ## The screen
 
@@ -45,24 +45,22 @@ Q8).
      of controls (RFC-005 section 1), each 2.75rem tall (44 CSS pixels at the
      default text size) with a radius of 0.5rem, so the row has one centre line,
      in this visual and tab order: the **menu**, the **balance**, the **bet**
-     (the stepper, W-31), the **status slot**, and the **start control**.
-     W-26a's badge is a small icon in the bar's top corner, for the whole
-     session: its words are its tooltip and its accessible text, and it takes no
-     row. Its top edge is the **state edge** (W-60). The bar element itself
-     takes the focus on a click (`tabindex="-1"`, not a tab stop), and while the
-     focus is on the bar itself, never on one of its controls, a field, or the
-     game frame, Space presses the start control (Q5); never a cash-out. The
-     start control names the shortcut in its tooltip and `aria-keyshortcuts`,
-     not in a visible hint. Its slots:
+     (the stepper, W-31), the **status slot**, and the **start control**. Its
+     top edge is the **state edge** (W-60). The bar element itself takes the
+     focus on a click (`tabindex="-1"`, not a tab stop), and while the focus is
+     on the bar itself, never on one of its controls, a field, or the game
+     frame, Space presses the start control (Q5); never a cash-out. The start
+     control names the shortcut in its tooltip and `aria-keyshortcuts`, not in a
+     visible hint. Its slots:
      - the **menu**: a button whose popover holds "This session" (the time since
        the session opened, in whole minutes, and the rounds played, kept in
        memory only, never stored, logged, or sent; no amount, Q4), then the
        lobby and the deposit, each exactly when W-49f offers it, then the wallet
        delegation's item, "Link a wallet" (or "Signing window open", or the line
        "Wallet linked for this session"), exactly when W-64 offers it
-       ([The wallet delegation](./the-wallet-delegation.md)), then, in a book
-       game, "My seed", the player's client seed for the next signed start
-       ([The signed start](./the-signed-start.md), W-77); choosing "Link a
+       ([The wallet delegation](./the-wallet-delegation.md)), then "My seed",
+       the player's typed seed for the next bet
+       ([The signed start](./the-signed-start.md), W-83); choosing "Link a
        wallet" closes the menu and opens W-65's consent dialog, a modal dialog,
        unlike the bar's popovers. In the session-ended state (including
        `session-lapsed`, the same cover with W-40a's notice) the lobby is the
@@ -119,14 +117,14 @@ Q8).
        too narrow for the whole first line, it wraps inside the box and its end
        scrolls with the rest;
      - the **round line**, in the status slot after the alert line, only in a
-       state on the cover that gives it (out of sync; a cancel left to check
-       later; a move not confirmed): the round id with its copy control and the
-       verify link (W-39). There the round id is **shown shortened**: "…" and
-       its last eight characters (`…7a8b9c0d`; a UUIDv7's first characters are
-       its timestamp, the same for rounds close in time); its title, and the
-       text an assistive technology reads (visually hidden), are the full id.
-       After a round ends, the round id, its copy control, and the verify link
-       are the round receipt's (W-59, W-39);
+       state on the cover that gives it (out of sync; a move not confirmed): the
+       round id with its copy control and the verify link (W-39). There the
+       round id is **shown shortened**: "…" and its last eight characters
+       (`…7a8b9c0d`; a UUIDv7's first characters are its timestamp, the same for
+       rounds close in time); its title, and the text an assistive technology
+       reads (visually hidden), are the full id. After a round ends, the round
+       id, its copy control, and the verify link are the round receipt's (W-59,
+       W-39);
      - the **start control** (RFC-005 section 5): one primary button of one
        width in every state and label (11rem on a wide screen), its label
        centred, no icon at rest, and a spinner at its right edge, out of the
@@ -187,7 +185,7 @@ Q8).
   stepper preset to `defaultBet` (RFC-004 Q4). The cash-out control reads "Cash
   out" with the Snapshot's `cashOutValue.formatted` beside it when the Snapshot
   carries one: the server's quote of what cashing out now credits, which
-  `se.snapshot/1` serves on an `active` steps round after its first step (a
+  `se.snapshot/2` serves on an `active` steps round after its first step (a
   value of 0 is shown as served). Without a value the control reads "Cash out"
   with the Snapshot's `currentMultiplier` beside it as a display value (`×1.94`)
   and no amount: W-34 forbids computing one from a multiplier (Q3), and the
@@ -212,7 +210,7 @@ Wrapper's current labels.
 | `idle` with a typed error or the generic error (a void, `INSUFFICIENT_FUNDS`, ...)                              | as `idle`                                                                                                                                                                             | as `idle`, and the alert line: for a start refused `SIGNED_START_FAILED` first W-81's refusal line (its code and detail as text), the code's message, the `requestId`, and its control ("Back to start" for the four voided-start codes, "Try again" when retryable, the deposit for funds, W-42) | as `idle`, and the alert's control                                                                    | the alert's heading, after the player's start                                                                         | alert                                                |
 | A start or cash-out call in flight                                                                              | unchanged; inert for a cash-out (W-58)                                                                                                                                                | unchanged; the pressed control is busy (`aria-disabled`) until the answer; no lobby or deposit (W-49f)                                                                                                                                                                                            | none                                                                                                  | stays on the pressed control; when the control goes, the status heading (W-46)                                        | nothing new                                          |
 | `starting` (config or book)                                                                                     | frame shown, inert; the game shows its own `starting` view                                                                                                                            | status "Preparing the round", detail "The round is being prepared and checked."                                                                                                                                                                                                                   | none                                                                                                  | not moved                                                                                                             | the status line                                      |
-| `active`, verdict not yet `ready` (W-26 checking)                                                               | frame shown, inert, the game held at its last copy (W-38's hold); scrim with "The round is being checked before you play."                                                            | status "Preparing the round"                                                                                                                                                                                                                                                                      | none                                                                                                  | not moved                                                                                                             | the status line                                      |
+| `active`, verdict not yet `ready` (W-84 checking)                                                               | frame shown, inert, the game held at its last copy (W-38's hold); scrim with "The round is being checked before you play."                                                            | status "Preparing the round"                                                                                                                                                                                                                                                                      | none                                                                                                  | not moved                                                                                                             | the status line                                      |
 | `active`, verdict `ready`                                                                                       | frame shown, interactive (the only such row); no overlay                                                                                                                              | status "Your round is in play"; the multiplier; "Cash out" with `cashOutValue.formatted` when the Snapshot carries one, else with the multiplier, when the shell offers it (W-24); no lobby or deposit                                                                                            | game picks; cash-out when offered                                                                     | the iframe element, once, when the round the player started becomes ready (W-46); a pick keeps the focus in the frame | the status line                                      |
 | `active`, a round the shell does not hold (a `ROUND_ACTIVE` resume, W-42; a round left open by an earlier page) | frame shown, inert, the game held at its last copy (W-38's hold); cover: **new** "This round can't be played here" and **new** "Nothing is signed for it. It ends by its time limit." | empty; no lobby or deposit (W-49f)                                                                                                                                                                                                                                                                | none                                                                                                  | the cover's heading, after the player's start that led to it; otherwise not moved                                     | the cover's heading                                  |
 | `active`, a move or cash-out not confirmed (W-16)                                                               | frame shown, inert; the game waiting                                                                                                                                                  | status "Your move hasn't been confirmed" (or the cash-out's), detail "If it never arrives, the round ends by its time limit."; the round id; "Check again"                                                                                                                                        | "Check again"                                                                                         | the status heading, after the player's own action only                                                                | the status line                                      |
@@ -224,20 +222,13 @@ Wrapper's current labels.
 | A book round's result whose `playback` copy failed closed (W-38, W-55)                                          | cover: "The game can't show this round."                                                                                                                                              | as `won` or `lost`                                                                                                                                                                                                                                                                                | as `won`                                                                                              | as `won`                                                                                                              | the status line                                      |
 | Connection problem (W-43)                                                                                       | as the round's state (at `active` and `ready` the frame stays interactive, W-58)                                                                                                      | as the round's state, and the alert line: "Connection problem", its detail, "Your device is offline." when it is; while a move or cash-out is pending, the status detail **new** "Waiting for your move to be confirmed."; no lobby or deposit                                                    | as the round's state; game picks go to the shell's gate ([below](#a-pick-during-an-error-or-offline)) | after a control of the bar: the alert's heading; after a poll or a pick in the frame: not moved (W-46)                | alert (plain text when a cover state owns the alert) |
 | A typed error or the generic error during a round                                                               | as the round's state (at `active` and `ready` the frame stays interactive, W-58)                                                                                                      | as the round's state, and the alert line with its control (W-42); while a move or cash-out is pending, the status detail "Waiting for your move to be confirmed."                                                                                                                                 | as the round's state, game picks through the shell's gate, and the alert's control                    | after the player's action in the bar: the alert's heading; after a pick in the frame: stays in the frame (W-46)       | alert (plain text when a cover state owns the alert) |
-| Round failed verification (W-26), a re-issue, a changed round in play (W-52)                                    | frame inert; cover: "This round failed verification" and its detail, as the alert                                                                                                     | empty but the lobby (W-49f)                                                                                                                                                                                                                                                                       | lobby                                                                                                 | the cover's heading, after the player's action; the inert-frame rule (W-46)                                           | alert                                                |
-| Could not verify the chain (W-26a)                                                                              | frame inert; cover: "Could not verify the chain" and its detail, as the alert                                                                                                         | empty (W-49f: no link)                                                                                                                                                                                                                                                                            | none                                                                                                  | as above                                                                                                              | alert                                                |
+| Round failed verification (W-88)                                                                                | frame inert; cover: "This round failed verification" and its detail, as the alert                                                                                                     | empty but the lobby (W-49f)                                                                                                                                                                                                                                                                       | lobby                                                                                                 | the cover's heading, after the player's action; the inert-frame rule (W-46)                                           | alert                                                |
 | Out of sync (W-19)                                                                                              | frame inert; cover: "This round is out of sync" and its detail, as the alert                                                                                                          | the round id and the verify link; the lobby                                                                                                                                                                                                                                                       | copy, verify link, lobby                                                                              | as above                                                                                                              | alert                                                |
 | Snapshot rejected (W-28)                                                                                        | frame inert; cover: "The game state could not be read" and its detail, as the alert                                                                                                   | the lobby (no retry, as today)                                                                                                                                                                                                                                                                    | lobby                                                                                                 | as above                                                                                                              | alert                                                |
 | "Game not compatible" (W-38)                                                                                    | frame inert; cover: "This game is not compatible with the player."                                                                                                                    | empty (W-49f: no link); no start control                                                                                                                                                                                                                                                          | none                                                                                                  | not moved (it follows the game's `hello`, not the player)                                                             | alert                                                |
-| The shell's cancel `in-flight` or `settling` (W-25, W-33)                                                       | frame inert; cover: "This round failed verification", as the alert                                                                                                                    | status "Resolving" while a `resolving` read shows; nothing else                                                                                                                                                                                                                                   | none                                                                                                  | not moved                                                                                                             | the status line; the cover as alert                  |
-| The shell's cancel `check-later`                                                                                | frame inert; cover: "This round failed verification", as the alert                                                                                                                    | status "Still resolving — contact support"; the round id and the verify link; "Check again"                                                                                                                                                                                                       | "Check again", copy, verify link                                                                      | the result it settles on, after "check again"                                                                         | the status line                                      |
-| The shell's cancel `ended`                                                                                      | frame shown, inert (view only); no overlay                                                                                                                                            | status "Round ended"; the round id and the verify link; the next bet; the balance of the one read after it (W-33)                                                                                                                                                                                 | as `won`                                                                                              | as `won`                                                                                                              | the status line                                      |
-| The shell's cancel `not-taken`                                                                                  | as round failed verification                                                                                                                                                          | as round failed verification                                                                                                                                                                                                                                                                      | lobby                                                                                                 | as above                                                                                                              | alert                                                |
-| The shell's cancel `sent`, with `canceled`, `won`, or `lost`                                                    | as the result                                                                                                                                                                         | as the result, with W-33's line ("This round failed verification and was canceled.", or "...; it closed before the cancel arrived.")                                                                                                                                                              | as `won`                                                                                              | as `won`                                                                                                              | the status line                                      |
 | Session ended (W-7, W-42)                                                                                       | frame hidden; cover: "Your session has ended" and its detail                                                                                                                          | the lobby, labelled "Relaunch from the lobby" (W-49f)                                                                                                                                                                                                                                             | lobby                                                                                                 | the cover's heading only when the player's own call ended it (W-46); otherwise not moved                              | alert                                                |
 | Open in another tab (W-14)                                                                                      | frame hidden; cover: "This session is open in another tab" and its detail                                                                                                             | the lobby                                                                                                                                                                                                                                                                                         | lobby                                                                                                 | not moved                                                                                                             | alert                                                |
 | A changed session (W-53)                                                                                        | frame hidden; cover: "This round failed verification", "The game changed during this session. Reload to continue."                                                                    | the lobby                                                                                                                                                                                                                                                                                         | lobby                                                                                                 | not moved                                                                                                             | alert                                                |
-| "Chain check not independent (development)" (W-26a)                                                             | unchanged (it does not make the frame inert)                                                                                                                                          | a badge in the bar, for the whole session; it hides no control                                                                                                                                                                                                                                    | unchanged                                                                                             | not moved                                                                                                             | once, with the first status                          |
 
 - The bar's furniture is the same in every row with a session: the menu (whose
   lobby and deposit are the table's "lobby, deposit", W-49f) and the fairness
@@ -278,8 +269,7 @@ common one), so the stage's ratio follows it.
   `body` take `height: 100%`, with no margin; the root element sets
   `scrollbar-gutter: stable`. Every slot of the bar keeps its size whatever it
   holds, so no state makes the bar grow and the stage never moves; the bar's
-  height `B` depends only on the width, the player's text size or zoom, and
-  W-26a's badge (set for the session).
+  height `B` depends only on the width and the player's text size or zoom.
 - **The bar by width** (CSS `rem`, so it follows the text size; RFC-005 section
   1):
   - from 66rem (1056 CSS pixels at the default text size): **one line** of
@@ -293,9 +283,6 @@ common one), so the stage's ratio follows it.
   - under 40rem: **three rows**: the status slot (two rows of 3.375rem), the
     balance and the bet, then the menu and a full-width start control; MIN and
     MAX are hidden. No control shrinks below 2.75rem by 2.75rem.
-
-  W-26a's badge is an icon in the bar's top corner and takes no row, so it never
-  changes `B`.
 
 - **The bar floats or docks** (RFC-005 section 1; decided: the bar never covers
   anything the game needs to show, and the game extends behind it). From 66rem,
@@ -378,26 +365,24 @@ common one), so the stage's ratio follows it.
 
 - **W-58.** The Wrapper sets the `inert` attribute on the game's iframe element
   in every state but one: the round is `active`, the shell holds it and its
-  verdict is `ready` (W-26), and none of these holds:
+  verdict is `ready` (W-84), and none of these holds:
   - a blocking state of the UI (`WrapperState.blocking`): `loading`,
     `configuration-error`, `session-ended`, `session-lapsed` (the same cover
     with W-40a's notice), `other-tab`, `unsupported-browser`,
-    `verification-failed`, `chain-unverified`, `out-of-sync`,
-    `snapshot-rejected`, or `session-changed`;
-  - the round's verdict `failed`, or a re-issue (W-26);
+    `verification-failed`, `out-of-sync`, `snapshot-rejected`, or
+    `session-changed`;
+  - the round's verdict `failed` (W-88);
   - the round out of sync (W-19);
   - a move or cash-out not confirmed (`RoundState.unconfirmed`, W-16);
   - a cash-out call in flight;
-  - the shell's cancel in any state but `none` (W-25);
   - "game not compatible" (W-38).
 
   These do **not** make the frame inert (RFC-004 Q12): a connection problem
-  (W-43), a typed error, the generic error, the slow notice (W-35), the "chain
-  check not independent (development)" indicator (W-26a), a move in flight (the
-  bridge answers a second pick `busy` and the game shows its own wait), and
-  `RoundState.pending`. So the frame is inert at `idle`, while preparing and
-  checking, while `resolving`, on every result, in a round the shell does not
-  hold, and in every blocked state.
+  (W-43), a typed error, the generic error, the slow notice (W-35), a move in
+  flight (the bridge answers a second pick `busy` and the game shows its own
+  wait), and `RoundState.pending`. So the frame is inert at `idle`, while
+  preparing and checking, while `resolving`, on every result, in a round the
+  shell does not hold, and in every blocked state.
 
   `inert` takes the frame out of the tab order and the accessibility tree and
   blocks the player's input to it; the browser applies it to the frame's
@@ -423,7 +408,7 @@ common one), so the stage's ratio follows it.
 
   W-58 is defense in depth. The trust measure is W-38's hold: the untrusted game
   is never sent an `active` Snapshot that has no `ready` verdict. Neither
-  replaces the shell's own gate: the pick use case still re-checks W-26 and W-23
+  replaces the shell's own gate: the pick use case still re-checks W-84 and W-23
   (W-38).
 
 ### A pick during an error or offline
@@ -460,18 +445,17 @@ second action is signed at the sequence.
   flight (W-24, `cashOutOffered`).
 - **`RoundState.pending`** (`move` or `cash-out`) is the flag the session gives
   the UI for this, beside `unconfirmed`. It is derived and read only: the round
-  signer's pending move or cash-out (`RoundSigner.pending()`, never a cancel)
-  while the signer's phase (`phase()`) is `open` or `adopted`, and absent
-  otherwise. So it is set from the signature (recorded before its send, W-16)
-  until a Snapshot shows the action applied, and it is absent once a final
-  answer has held signing (a 400 or a 409 puts the signer in `stale`, W-19,
-  where the action stays pending inside the signer until a read shows it
-  applied, `adopted`, or not, out of sync), once the round is out of sync,
-  re-issued, failed, or over, and once the session has ended. It carries no
-  signature, key, or bytes (W-41). `unconfirmed` is set only once the action's
-  one W-16 resend was lost too; `pending` stays set beside it, since the phase
-  is still `open` or `adopted`, and the unconfirmed view (W-16) replaces the
-  waiting detail.
+  signer's pending move or cash-out (`RoundSigner.pending()`) while the signer's
+  phase (`phase()`) is `open` or `adopted`, and absent otherwise. So it is set
+  from the signature (recorded before its send, W-16) until a Snapshot shows the
+  action applied, and it is absent once a final answer has held signing (a 400
+  or a 409 puts the signer in `stale`, W-19, where the action stays pending
+  inside the signer until a read shows it applied, `adopted`, or not, out of
+  sync), once the round is out of sync, failed, or over, and once the session
+  has ended. It carries no signature, key, or bytes (W-41). `unconfirmed` is set
+  only once the action's one W-16 resend was lost too; `pending` stays set
+  beside it, since the phase is still `open` or `adopted`, and the unconfirmed
+  view (W-16) replaces the waiting detail.
 - Focus: a pick that the shell refuses does not move focus (the game shows the
   reject); a pick's error keeps the focus in the frame (W-46).
 
@@ -483,13 +467,12 @@ second action is signed at the sequence.
   has checked for the round the bar shows, in plain words, and opens a popover
   that lists it (RFC-005 section 3; Q1 decided 2026-11-30).
   - **Its visible label** is short, beside an icon, and keeps a chevron (▾) in
-    every state: "Fairness" (a shield) before any round; "Checking…" while W-26
-    runs; "Checked" (a shield with a check) on a config round in play whose last
-    verdict is `ready`, "Checked (dev)" under W-26a's degraded check; "Recorded"
-    on a book round in play; "Not verified" (a warning icon) after a failed
-    check. Once the round has ended, the label is the shortened round id
-    ("…7a8b9c0d") beside the same icon, and "Not verified …7a8b9c0d" after a
-    failure (a failure wins and stays).
+    every state: "Fairness" (a shield) before any round; "Checking…" while the
+    round's checks run (W-84 to W-87); "Checked" (a shield with a check) once
+    the round's seed checks have all passed, the reveal included; "Not verified"
+    (a warning icon) after a failed check. Once the round has ended, the label
+    is the shortened round id ("…7a8b9c0d") beside the same icon, and "Not
+    verified …7a8b9c0d" after a failure (a failure wins and stays).
   - **Its accessible name** says it in full with Q1's words, the words of the
     table below and the popover's heading, led by the visible label when those
     words do not already start with it (WCAG 2.5.3: the name holds what a player
@@ -514,35 +497,22 @@ second action is signed at the sequence.
     round's kind (the session's presentation, W-53), not on the verdict alone: a
     book round's verdict is `ready` too and never reads as a config round's.
 
-  | Round, state                                                                                                                                                                                       | Chip                  | Popover                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-  | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | no round yet (`idle`), a round the shell does not hold, a config round that ended before its verdict                                                                                               | "How it's checked"    | what the shell checks for this game's kind of round, and that the key is made in this tab and never leaves it (a book game: that the randomness record is checked to stay the same, and that checking the draw is the verify page's job, not yet available)                                                                                                                                                                                                                                                                         |
-  | config round, verdict `checking`                                                                                                                                                                   | "Checking"            | checks 1 to 4 of W-26 in full (the round's authorization names this round, is bound to the player's key made in this tab, is for the bet and its currency, commits to the round's secret, takes its randomness from the pinned entropy chain, has the round's randomness target, and is signed by the pinned signer for the pinned domain), check 5 (the ready evidence), and the tip check (W-26b), each "being checked": the shell's verdict has no progress per check                                                            |
-  | config round whose verdict is `ready`, through `active` and `resolving`, and after it ends `won`, `lost`, or `canceled` (the player's own cancel, an expired round) with that last verdict `ready` | "Checked before play" | the same list, each "passed", and what it does not cover: the ready evidence is taken from the Snapshot as given until anchoring; the domain, the signer, and the authorization are not yet checked on-chain (W-26's TODO); the terms taken as signed (`playerRef`, `gameId`, `gameVersion`, `circuitVersion`, `payoutTermsHash`); the unchecked `expiry` and `prepareWindow`; and the outcome, which the shell never checks (the verify page's job)                                                                                |
-  | as above, under W-26a's degraded chain check (development: `minRpcQuorum` 1)                                                                                                                       | "Checked (dev)"       | the list, with the tip check read "from one endpoint only (development)"; never "Checked before play"                                                                                                                                                                                                                                                                                                                                                                                                                               |
-  | any round whose verdict is `failed` (a W-26 check, a re-issue after `ready`, the tip check, the delegation check (W-72), W-26a's "could not verify the chain"), or a changed book round (W-52)     | "Not verified"        | "This round failed verification" (or "Could not verify the chain"), and what refused it: a player label (W-48) for each machine code, the shell's `RoundState.failure` (`missing`, `pinned-mismatch`, `cross-field`, `recover-mismatch`, `ready-mismatch`, `reissued`, `tip-check`, `delegation`, `changed`) and, for the tip check, `tipFailure` (W-26b's seven causes and `bind`), and for the delegation check, `delegationFailure` (W-72's four causes); the cover and status of the failed-verification state stay as they are |
-  | book round (W-50 to W-56), not changed                                                                                                                                                             | "Recorded"            | that the round's randomness record stayed the same from start to result (W-52), and that checking the draw is the verify page's job (not yet, #156)                                                                                                                                                                                                                                                                                                                                                                                 |
-  - **A failure wins and stays.** A round whose verdict failed, or a changed
-    book round, reads "Not verified" from then on: after it ends too, through
-    the required cancel and W-33's cancel states (`in-flight`, `settling`,
-    `check-later`, `sent`, `ended`, `not-taken`), and on the `idle` read that
-    follows the cancel's `ended`. "Checked before play" on an ended config round
-    needs the round's last verdict to be `ready`; the required cancel after a
-    failed check stays "Not verified", since its last verdict is `failed`. The
-    Wrapper keeps the round's last verdict with the ended round
-    (`EndedRound.verdict`) for this.
+  | Round, state                                                                                    | Chip                  | Popover                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+  | ----------------------------------------------------------------------------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | no round yet (`idle`), a round the shell does not hold                                          | "How it's checked"    | that each round is checked in the browser (the engine commits before the bet, the player's seed is in the start that was signed, and the revealed secret must match the commitment), and that the moves are signed with a key made in this tab, which never leaves it                                                                                                                                                                         |
+  | a round in play, or an ended round whose reveal is not yet checked                              | "Checking"            | the checks of W-84 to W-87, each "passed" or "being checked": the engine's commitment is signed by the pinned signer and matches the bet, the player's seed is in the start that was signed, the engine's receipt is signed and names that start, the revealed secret matches the commitment, and the round seed and its hash match after the reveal; and the player's seed, both parts (W-83). The shell's verdict has no progress per check |
+  | a round whose seed checks have all passed (`seeded.revealChecked`) and whose verdict is `ready` | "Checked before play" | the same list, each "passed"                                                                                                                                                                                                                                                                                                                                                                                                                  |
+  | any round whose verdict is `failed`: a commitment, receipt, or reveal check (W-88)              | "Not verified"        | "This round failed verification", and what refused it: a player label (W-48) for the shell's `RoundState.seededFailure` (the check and its reason); the cover and status of the failed-verification state stay as they are                                                                                                                                                                                                                    |
+  - **A failure wins and stays.** A round whose verdict failed reads "Not
+    verified" from then on: after it ends too, and on the `idle` read that
+    follows. "Checked before play" on an ended round needs its seed checks all
+    passed (`revealChecked`) and its last verdict to be `ready`. The Wrapper
+    keeps the round's last verdict with the ended round (`EndedRound.verdict`)
+    for this.
   - **The round id, its copy control, and the verify link** show in the popover
     only once the round has ended (W-39); during a round the popover lists the
     checks only. The popover's content is built while it is open only.
-  - **A signed-start book round** (W-77, W-81) adds to the popover, after the
-    rows of the table and before the round id, a "Signed start" section: its
-    client seed, slot and slot source, and receipt, and the backend's refusal of
-    the start, if any. A round whose start was not signed fails as W-79 says
-    (`RoundState.failure` `signed-start`), and its "what refused it" line is
-    W-81's for its `startFailure`. A round with no signed start shows exactly
-    the table's content.
-  - **W-26a's badge stays** in the bar for the whole session, apart from the
-    chip.
+
   - The receipt is a button with a 44 px hit area and the accessible name above;
     its popover is not a dialog (W-57). The chip's text change is not announced
     (the status line already is, W-46). Its colour never carries its meaning
@@ -676,10 +646,9 @@ second action is signed at the sequence.
     ([OQ-11](../wrapper.md#decided-questions)). A demo session has none (the
     server's answer is empty).
   - **When.** Once when the session is wired, once after each round ends (its
-    own end or the shell's cancel ended it, W-33; a round the page saw open),
-    and once after a free-bet start was refused (below). Never polled and never
-    on a timer: a grant that expires or is used meanwhile is found by the
-    start's refusal.
+    own end ended it; a round the page saw open), and once after a free-bet
+    start was refused (below). Never polled and never on a timer: a grant that
+    expires or is used meanwhile is found by the start's refusal.
   - **The control.** The **free-bet switch** is in the bet slot, beside the
     stepper, and only while the latest read holds at least one grant, at the
     next bet only (W-31); with no grant, or after a failed read, nothing shows

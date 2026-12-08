@@ -3,7 +3,6 @@
 // share: a kernel check as a check result, the ended statuses, the wait of a
 // round that has not ended (A-2), and the verdict of failed checks.
 
-import type { ChainReadFailure } from "./chain-read.ts";
 import {
   type CheckId,
   type CheckResult,
@@ -24,11 +23,18 @@ export type Verdict =
    * only with check 10 matching, which authenticates its path, picks, or
    * cancel.
    */
-  | { readonly kind: "matches"; readonly unsigned?: "cancel" | undefined }
+  | {
+      readonly kind: "matches";
+      readonly unsigned?: "cancel" | undefined;
+      /**
+       * A `player-seed` round (V-38): the checks that were not run, which
+       * qualify the match, by their number (14 and 19 without the player's
+       * evidence, 20 without a record read).
+       */
+      readonly unrun?: readonly CheckId[] | undefined;
+    }
   /** At least one check failed; the page names each (V-7). */
   | { readonly kind: "mismatch"; readonly failed: readonly CheckId[] }
-  /** Only check 6 failed: the chain could not be read well enough (V-7). */
-  | { readonly kind: "chain-unverified" }
   /** The round cannot be recomputed (V-8). */
   | {
       readonly kind: "not-recomputable";
@@ -50,6 +56,13 @@ export type Verdict =
         | "voided"
         | "refused"
         /**
+         * A `player-seed` round whose secret, accepted start, or commitment the
+         * data lacks: the result was not recomputed (V-38).
+         */
+        | "player-seed-result"
+        /** A `startRule` this page does not implement (V-37). */
+        | "unknown-rule-set"
+        /**
          * An ended book round: its payout and won or lost label were not
          * recomputed (V-20).
          */
@@ -61,6 +74,8 @@ export type RoundReport = {
   readonly evidence: RoundEvidence;
   readonly checks: readonly CheckResult[];
   readonly verdict: Verdict;
+  /** What the link's fragment held (V-36); `unreadable` is said on the page. */
+  readonly link?: "none" | "unreadable" | "evidence" | undefined;
 };
 
 /** Whether the page implements kernel version `version` (V-12a). */
@@ -111,12 +126,6 @@ export const fromKernel = (id: CheckId, check: KernelCheck): CheckResult => {
  * whose evidence is present and differs stays a mismatch.
  */
 const WAITS = "It waits for the round's end.";
-// A-2 (specs/verify-page.md, decided 2026-10-20): only these chain-read
-// failures can mean block N does not exist yet; any other still surfaces.
-const CHAIN_FAILURES_THAT_WAIT: ReadonlySet<ChainReadFailure> = new Set([
-  "too-few",
-  "no-block",
-]);
 // ASSUMPTION A-2 (specs/verify-page.md): a round that has not ended waits for
 // evidence it does not carry yet, rather than failing on it.
 export const waitsForEnd = (check: CheckResult): CheckResult => {
@@ -126,37 +135,25 @@ export const waitsForEnd = (check: CheckResult): CheckResult => {
   ) {
     return notChecked(check.id, WAITS);
   }
-  // Block N may not exist yet while the round runs: such a chain read waits too.
-  if (
-    check.status === "unverified" &&
-    check.chainFailure !== undefined &&
-    CHAIN_FAILURES_THAT_WAIT.has(check.chainFailure)
-  ) {
-    return {
-      ...notChecked(check.id, `${check.note ?? ""} ${WAITS}`.trim()),
-      details: check.details,
-    };
-  }
   return check;
 };
 
 /**
- * The verdict of failed checks, before any other (V-7): every failed check,
- * with check 6 when it could not be verified too; check 6 alone is V-7's chain
- * wording. `undefined` when no check failed.
+ * What qualifies a "matches" verdict (V-6): check 6 took the round's stored
+ * block value as given and did not check it against the chain.
+ */
+export const blockUnrun = (
+  checks: readonly CheckResult[],
+): { readonly unrun?: readonly CheckId[] } =>
+  checks.find(c => c.id === 6)?.status === "not-checked" ? { unrun: [6] } : {};
+
+/**
+ * The verdict of failed checks, before any other (V-7): every failed check.
+ * `undefined` when no check failed.
  */
 export const failureVerdict = (
   checks: readonly CheckResult[],
 ): Verdict | undefined => {
   const failed = checks.filter(c => c.status === "mismatch").map(c => c.id);
-  const unverified = checks
-    .filter(c => c.status === "unverified")
-    .map(c => c.id);
-  if (failed.length > 0) {
-    return {
-      kind: "mismatch",
-      failed: [...failed, ...unverified].toSorted((a, b) => a - b),
-    };
-  }
-  return unverified.length > 0 ? { kind: "chain-unverified" } : undefined;
+  return failed.length > 0 ? { kind: "mismatch", failed } : undefined;
 };

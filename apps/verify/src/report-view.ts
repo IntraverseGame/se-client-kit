@@ -3,7 +3,7 @@
 // from the API are text, never followed.
 
 import { actionsPart } from "./actions-view.ts";
-import type { CheckResult } from "./check-result.ts";
+import { CHECK_TITLES, type CheckResult } from "./check-result.ts";
 import { delegationPart } from "./delegation-view.ts";
 import type { Child } from "./dom.ts";
 import type { Comparison } from "./fairness-checks.ts";
@@ -62,13 +62,19 @@ const check = (p: Parts, result: CheckResult): HTMLElement =>
         `${result.id}. ${result.title}: ${M[STATUS_TEXT[result.status]]}`,
       ]),
     ]),
-    result.degraded === true &&
-      p.el("p", { class: "vp-degraded" }, [
-        iconOf(p, "unverified"),
-        " ",
-        M["check.degraded"],
-      ]),
     result.note !== undefined && paragraph(p, [result.note]),
+    result.explorerUrl !== undefined &&
+      paragraph(p, [
+        p.el(
+          "a",
+          {
+            href: result.explorerUrl,
+            rel: "noopener noreferrer",
+            target: "_blank",
+          },
+          [M["block.explorer"]],
+        ),
+      ]),
     ...(result.delegation === undefined
       ? []
       : delegationPart(p, result.delegation)),
@@ -110,6 +116,9 @@ export const reportView = (p: Parts, report: RoundReport): View => {
   const complete =
     report.checks.find(c => c.id === 10)?.actions?.complete === true;
   const details = [
+    ...(report.link === "unreadable"
+      ? [paragraph(p, [M["evidence.unreadable"]])]
+      : []),
     ...checksList(p, report.checks),
     ...notCheckedSection(p, report.evidence, report.checks),
   ];
@@ -121,6 +130,18 @@ export const reportView = (p: Parts, report: RoundReport): View => {
         icon: "matches",
         body: [
           paragraph(p, [M[`${key}.text`]]),
+          ...(verdict.unrun === undefined || verdict.unrun.length === 0
+            ? []
+            : [
+                paragraph(p, [
+                  M["matchesPartial.text"],
+                  " ",
+                  verdict.unrun
+                    .map(id => `${String(id)}. ${CHECK_TITLES[id]}`)
+                    .join("; "),
+                  ".",
+                ]),
+              ]),
           // A config round only: a book round has no signed actions (V-18).
           ...(report.evidence.book === undefined
             ? [
@@ -143,20 +164,6 @@ export const reportView = (p: Parts, report: RoundReport): View => {
           failedNames(p, report, verdict.failed),
         ],
         body: [summary(p, report, false), ...details],
-      };
-    case "chain-unverified":
-      return {
-        heading: M["chainUnverified.heading"],
-        icon: "unverified",
-        alert: [
-          paragraph(p, [M["chainUnverified.text"]]),
-          failedNames(p, report, [6]),
-        ],
-        body: [
-          retryButton(p, "action.checkAgain"),
-          summary(p, report, false),
-          ...details,
-        ],
       };
     default:
       // "not-recomputable"
@@ -203,6 +210,31 @@ export const reportView = (p: Parts, report: RoundReport): View => {
             body: [
               paragraph(p, [M["actionsNotChecked.text"]]),
               summary(p, report, false, true),
+              ...details,
+            ],
+          };
+        case "player-seed-result":
+          // V-38: nothing to check again, the same evidence gives the same answer.
+          return {
+            heading: M["playerSeedResult.heading"],
+            icon: "info",
+            body: [
+              paragraph(p, [M["playerSeedResult.text"]]),
+              summary(p, report, false, true),
+              ...details,
+            ],
+          };
+        case "unknown-rule-set":
+          return {
+            heading: M["unknownRuleSet.heading"],
+            icon: "info",
+            body: [
+              paragraph(p, [
+                M["unknownRuleSet.text"],
+                " ",
+                report.evidence.startRule ?? "",
+              ]),
+              summary(p, report, false),
               ...details,
             ],
           };

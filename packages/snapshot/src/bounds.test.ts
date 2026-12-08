@@ -2,7 +2,7 @@
 // stays within them, and each bound refuses the value the schema alone lets
 // through. The inputs are the backend's vectors with one member changed.
 
-import { snapshotVectors } from "@intraverse/se-client-contracts/testing";
+import { snapshotV2Vectors } from "@intraverse/se-client-contracts/testing";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -13,16 +13,16 @@ import {
   MAX_OPTION_COUNT,
   PROBLEM_LIMITS,
   validatePlayProblem,
-  validateSnapshot,
-  type ValidPlayProblem,
-  type ValidSnapshot,
+  validateSnapshotV2,
+  type ValidPlayProblemV2,
+  type ValidSnapshotV2,
 } from "./index.ts";
 import { accepted, issuesOf, valueOf } from "./test/results.ts";
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- test edits of vector JSON
 
 const vectorInput = (set: "valid" | "invalid", name: string): Json => {
-  const file = snapshotVectors[set][name] as { input: Json } | undefined;
+  const file = snapshotV2Vectors[set][name] as { input: Json } | undefined;
   if (file === undefined) throw new Error(`no ${set} vector ${name}`);
   return structuredClone(file.input);
 };
@@ -31,13 +31,13 @@ const vectorInput = (set: "valid" | "invalid", name: string): Json => {
 const snapshotWith = (name: string, change: (input: Json) => void) => {
   const input = vectorInput("valid", name);
   change(input);
-  return accepted(validateSnapshot(input));
+  return accepted(validateSnapshotV2(input));
 };
 
-const paths = (snapshot: ValidSnapshot): string[] =>
+const paths = (snapshot: ValidSnapshotV2): string[] =>
   issuesOf(checkSnapshotBounds(snapshot)).map(issue => issue.instancePath);
 
-const withProblem = (fields: Json): ValidPlayProblem =>
+const withProblem = (fields: Json): ValidPlayProblemV2 =>
   accepted(
     validatePlayProblem({
       type: "https://errors.example.test/unavailable",
@@ -52,20 +52,19 @@ const withProblem = (fields: Json): ValidPlayProblem =>
 type VectorFile = { readonly definition: string; readonly input: unknown };
 
 const vectorsOf = (definition: string): [string, unknown][] =>
-  Object.entries(snapshotVectors.valid)
+  Object.entries(snapshotV2Vectors.valid)
     .map(([name, file]) => [name, file as VectorFile] as const)
     .filter(([, file]) => file.definition === definition)
     .map(([name, file]) => [name, file.input]);
 
-const STEPS = "cashorcrash-active-row2";
+const STEPS = "config-lifecycle-active";
 const BOOK = "book-lifecycle-won";
-const BOUND = "book-lifecycle-starting-bound";
 
 describe("checkSnapshotBounds", () => {
   it.each(vectorsOf("Snapshot"))(
     "accepts valid/%s, and returns the same value",
     (_name, input) => {
-      const snapshot = accepted(validateSnapshot(input));
+      const snapshot = accepted(validateSnapshotV2(input));
       const result = checkSnapshotBounds(snapshot);
       expect(issuesOf(result)).toEqual([]);
       expect(valueOf(result)).toBe(snapshot);
@@ -76,14 +75,14 @@ describe("checkSnapshotBounds", () => {
     const snapshot = snapshotWith(STEPS, input => {
       input["version"] = 1e300;
       input["config"].steps[0].index = 2 ** 53;
-      input["config"].steps[1].optionCount = MAX_OPTION_COUNT + 1;
-      input["config"].steps[2].selectedIndex = 1e21;
+      input["config"].steps[0].optionCount = MAX_OPTION_COUNT + 1;
+      input["config"].steps[0].selectedIndex = 1e21;
     });
     expect(paths(snapshot)).toEqual([
       "/version",
       "/config/steps/0/index",
-      "/config/steps/1/optionCount",
-      "/config/steps/2/selectedIndex",
+      "/config/steps/0/optionCount",
+      "/config/steps/0/selectedIndex",
     ]);
   });
 
@@ -94,26 +93,14 @@ describe("checkSnapshotBounds", () => {
     expect(paths(snapshot)).toEqual([]);
   });
 
-  it("refuses a block number beyond the safe range", () => {
-    const snapshot = snapshotWith(BOUND, input => {
-      input["proofs"].randomnessProof.blockNumber = 1e30;
-    });
-    expect(paths(snapshot)).toEqual(["/proofs/randomnessProof/blockNumber"]);
-  });
-
   it("refuses a URL with userinfo, wherever the schema has one", () => {
-    const snapshot = snapshotWith(BOUND, input => {
-      input["proofs"].randomnessProof.blockExplorerUrl =
-        "https://user:pass@explorer.example.test/block/1";
+    const snapshot = snapshotWith(STEPS, input => {
       input["context"].links = {
         lobby: "https://@lobby.example.test/",
         deposit: "https://deposit.example.test/?next=https://a@b.test",
       };
     });
-    expect(paths(snapshot)).toEqual([
-      "/context/links/lobby",
-      "/proofs/randomnessProof/blockExplorerUrl",
-    ]);
+    expect(paths(snapshot)).toEqual(["/context/links/lobby"]);
   });
 
   it("refuses a draw and an event index beyond the safe range", () => {

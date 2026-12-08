@@ -1,4 +1,4 @@
-// Test-only: the wallet delegation's tests (T-44, T-45). The vendored
+// Test-only: the wallet delegation's tests (T-44). The vendored
 // `key-delegation/v1` vectors, read from `contracts`' test-only entry at run
 // time: the accepted vector's wallet, signature, session, and expiry, and its
 // refused high-`s` and `v` forms. Its action key is the `signed-action/`
@@ -15,12 +15,15 @@ import {
 } from "@intraverse/se-client-contracts/testing";
 import type { PlayResponse } from "@intraverse/se-client-play-client";
 
-import type { ExpectedDelegation } from "../delegation-check.ts";
 import {
   DELEGATION_SCHEMA,
   type DelegationReady,
 } from "../delegation-protocol.ts";
-import type { DelegationEvent, DelegationWindow } from "../delegation-types.ts";
+import type {
+  DelegationEvent,
+  DelegationWindow,
+  ExpectedDelegation,
+} from "../delegation-types.ts";
 import type { PlaySession } from "../session-types.ts";
 import {
   GAME,
@@ -30,7 +33,6 @@ import {
   sessionOf,
   TOKEN,
 } from "./play-session.ts";
-import type { RoundParts } from "./round-auth.ts";
 import { scriptedRandom } from "./seeded.ts";
 import { hex, type Json, record, text, vectorInput } from "./vectors.ts";
 
@@ -100,10 +102,9 @@ export const refusedSignature = (name: string): string => {
  */
 export const carriedObject = (): Record<string, unknown> => ({
   ...record(
-    record(
-      vectorInput("valid", "coinflip-active-key-delegation")["proofs"],
-      "proofs",
-    )["keyDelegation"],
+    record(vectorInput("coinflip-active-key-delegation")["proofs"], "proofs")[
+      "keyDelegation"
+    ],
     "proofs.keyDelegation",
   ),
 });
@@ -259,12 +260,3 @@ export const expectedOf = (
   notice: text(carried, "notice", "keyDelegation"),
   signature: hex(carried, "signature", "keyDelegation"),
 });
-
-/** An edit that puts the vector's object (edited by `edit`) on the round. */
-export const carrying =
-  (edit?: (object: Record<string, unknown>) => void) =>
-  (parts: RoundParts): void => {
-    const object = carriedObject();
-    edit?.(object);
-    parts.proofs["keyDelegation"] = object;
-  };

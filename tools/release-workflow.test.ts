@@ -189,12 +189,14 @@ describe("the release workflow", () => {
     expect(jobKeys("prod-check", "environment")).toEqual([]);
   });
 
-  it("checks production's configuration through pages-prod-check.yml before publish, passing it no input and no secret", () => {
+  // A called workflow reads no secret, not even its job's environment ones,
+  // unless passed (run 48087752248): `secrets: inherit`, nothing named.
+  it("checks production's configuration through pages-prod-check.yml before publish, passing it no input and inheriting secrets", () => {
     expect(scalarAt(release, jobKey("prod-check", "uses"))).toBe(
       "./.github/workflows/pages-prod-check.yml",
     );
     expect(jobKeys("prod-check", "with")).toEqual([]);
-    expect(jobKeys("prod-check", "secrets")).toEqual([]);
+    expect(scalarAt(release, jobKey("prod-check", "secrets"))).toBe("inherit");
     expect(jobKeys("prod-check", "steps")).toEqual([]);
     expect(scalarAt(release, jobKey("publish", "needs"))).toContain(
       "prod-check",
@@ -212,14 +214,14 @@ describe("the release workflow", () => {
     );
   });
 
-  it("deploys production through pages-prod.yml with the released tag, passing it no secret", () => {
+  it("deploys production through pages-prod.yml with the released tag, inheriting secrets", () => {
     expect(scalarAt(release, jobKey("production", "uses"))).toBe(
       "./.github/workflows/pages-prod.yml",
     );
     expect(mappingAt(release, jobKey("production", "with"))).toEqual([
       "tag: ${{ needs.wrapper-build.outputs.release-tag }}",
     ]);
-    expect(jobKeys("production", "secrets")).toEqual([]);
+    expect(scalarAt(release, jobKey("production", "secrets"))).toBe("inherit");
     expect(release.filter(line => line.text.includes("secrets."))).toEqual([]);
   });
 

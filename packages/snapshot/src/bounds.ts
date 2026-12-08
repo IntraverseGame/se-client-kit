@@ -4,7 +4,7 @@
 // renders or stores a validated value runs them on it.
 
 import type { ValidationIssue } from "./evaluator/evaluator.ts";
-import type { ValidPlayProblem, ValidSnapshot } from "./narrowing.ts";
+import type { ValidPlayProblemV2, ValidSnapshotV2 } from "./narrowing-v2.ts";
 import type { ValidationResult } from "./validate.ts";
 
 /** Most options a step may have (the schema allows a step list of 256). */
@@ -93,16 +93,6 @@ const checkEventData = (
 
 const checkProofs = (issues: Issues, proofs: unknown): void => {
   const randomness = member(proofs, "randomnessProof");
-  checkInteger(
-    issues,
-    "/proofs/randomnessProof/blockNumber",
-    member(randomness, "blockNumber"),
-  );
-  checkUrl(
-    issues,
-    "/proofs/randomnessProof/blockExplorerUrl",
-    member(randomness, "blockExplorerUrl"),
-  );
   checkUrl(
     issues,
     "/proofs/randomnessProof/zkProof/proofLink",
@@ -112,11 +102,6 @@ const checkProofs = (issues: Issues, proofs: unknown): void => {
     issues,
     "/proofs/fairnessProof/zkProof/proofLink",
     member(member(member(proofs, "fairnessProof"), "zkProof"), "proofLink"),
-  );
-  checkUrl(
-    issues,
-    "/proofs/record/explorerUrl",
-    member(member(proofs, "record"), "explorerUrl"),
   );
 };
 
@@ -155,6 +140,38 @@ const checkConfig = (issues: Issues, config: unknown): void => {
   }
 };
 
+/**
+ * A version 2 Snapshot's commitment and receipts: Unix seconds and the chain
+ * id.
+ */
+const checkEvidence = (
+  issues: Issues,
+  proofs: unknown,
+  start: unknown,
+): void => {
+  const commitment = member(proofs, "commitment");
+  checkInteger(
+    issues,
+    "/proofs/commitment/startDeadline",
+    member(commitment, "startDeadline"),
+  );
+  checkInteger(
+    issues,
+    "/proofs/commitment/domain/chainId",
+    member(member(commitment, "domain"), "chainId"),
+  );
+  const receipts = member(start, "receipts");
+  if (Array.isArray(receipts)) {
+    receipts.forEach((receipt: unknown, position) => {
+      checkInteger(
+        issues,
+        `/start/receipts/${String(position)}/receivedAt`,
+        member(receipt, "receivedAt"),
+      );
+    });
+  }
+};
+
 const check = <T>(value: T, issues: Issues): ValidationResult<T> => {
   const [first, ...rest] = issues;
   return first === undefined
@@ -165,15 +182,16 @@ const check = <T>(value: T, issues: Issues): ValidationResult<T> => {
 /**
  * Checks a validated Snapshot against the sanity bounds: `version`, `step`,
  * every step's `index`, `selectedIndex`, and `losingIndex`, the draw's and
- * every event's `index`, and `blockNumber` are safe integers; an `optionCount`
- * is at most `MAX_OPTION_COUNT`; no URL carries userinfo; the events' `data`
- * stays within `EVENT_DATA_MAX_DEPTH` levels and `EVENT_DATA_MAX_VALUES`
- * values. Returns the same value, or the failed locations. Never throws on a
- * validated Snapshot, and an issue holds no value from it.
+ * every event's `index`, and the commitment's deadline and the receipts' times
+ * are safe integers; an `optionCount` is at most `MAX_OPTION_COUNT`; no URL
+ * carries userinfo; the events' `data` stays within `EVENT_DATA_MAX_DEPTH`
+ * levels and `EVENT_DATA_MAX_VALUES` values. Returns the same value, or the
+ * failed locations. Never throws on a validated Snapshot, and an issue holds no
+ * value from it.
  */
-export const checkSnapshotBounds = (
-  snapshot: ValidSnapshot,
-): ValidationResult<ValidSnapshot> => {
+export const checkSnapshotBounds = <S extends ValidSnapshotV2>(
+  snapshot: S,
+): ValidationResult<S> => {
   const issues: Issues = [];
   checkInteger(issues, "/version", member(snapshot, "version"));
   checkInteger(issues, "/step", member(snapshot, "step"));
@@ -181,6 +199,7 @@ export const checkSnapshotBounds = (
   checkUrl(issues, "/context/links/lobby", member(links, "lobby"));
   checkUrl(issues, "/context/links/deposit", member(links, "deposit"));
   checkProofs(issues, member(snapshot, "proofs"));
+  checkEvidence(issues, member(snapshot, "proofs"), member(snapshot, "start"));
   checkConfig(issues, member(snapshot, "config"));
   return check(snapshot, issues);
 };
@@ -190,9 +209,9 @@ export const checkSnapshotBounds = (
  * the Snapshot a `ROUND_ACTIVE` error carries against `checkSnapshotBounds`
  * (its issues are at `/snapshot/...`).
  */
-export const checkPlayProblemBounds = (
-  problem: ValidPlayProblem,
-): ValidationResult<ValidPlayProblem> => {
+export const checkPlayProblemBounds = <P extends ValidPlayProblemV2>(
+  problem: P,
+): ValidationResult<P> => {
   const issues: Issues = [];
   for (const [key, limit] of Object.entries(PROBLEM_LIMITS)) {
     const text = member(problem, key);
@@ -202,7 +221,7 @@ export const checkPlayProblemBounds = (
   }
   const snapshot = member(problem, "snapshot");
   if (snapshot !== undefined) {
-    const nested = checkSnapshotBounds(snapshot as ValidSnapshot);
+    const nested = checkSnapshotBounds(snapshot as ValidSnapshotV2);
     if (!nested.ok) {
       for (const issue of nested.issues) {
         issues.push({

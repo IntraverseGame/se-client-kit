@@ -7,22 +7,24 @@
 import {
   checkPlayProblemBounds,
   checkSnapshotBounds,
-  type ValidPlayProblem,
-  type ValidSnapshot,
+  type ValidPlayProblemV2,
+  type ValidSnapshotV2,
   validatePlayProblem,
-  validateSnapshot,
+  validateSnapshotV2,
 } from "@intraverse/se-client-snapshot";
 
-/** `body` as a Snapshot within the bounds, or `undefined`. */
-export const boundedSnapshot = (body: unknown): ValidSnapshot | undefined => {
-  const result = validateSnapshot(body);
+/** `body` as a `se.snapshot/2` Snapshot within the bounds, or `undefined`. */
+export const boundedSnapshot = (body: unknown): ValidSnapshotV2 | undefined => {
+  const result = validateSnapshotV2(body);
   return result.ok && checkSnapshotBounds(result.value).ok
     ? result.value
     : undefined;
 };
 
 /** `body` as a Play API error within the bounds, or `undefined`. */
-export const boundedProblem = (body: unknown): ValidPlayProblem | undefined => {
+export const boundedProblem = (
+  body: unknown,
+): ValidPlayProblemV2 | undefined => {
   const result = validatePlayProblem(body);
   return result.ok && checkPlayProblemBounds(result.value).ok
     ? result.value

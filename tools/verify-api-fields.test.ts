@@ -25,7 +25,7 @@ const load = async (name: string): Promise<Readonly<Record<string, Fields>>> =>
     pathToFileURL(join(root, "apps", "verify", "src", name)).href
   )) as Readonly<Record<string, Fields>>;
 
-const [body, parts, game, amount, book, delegation, close, start] =
+const [body, parts, game, amount, book, delegation, close, start, round] =
   await Promise.all([
     load("verify-body.ts"),
     load("verify-parts.ts"),
@@ -35,6 +35,7 @@ const [body, parts, game, amount, book, delegation, close, start] =
     load("verify-delegation.ts"),
     load("verify-close-authorization.ts"),
     load("verify-signed-start.ts"),
+    load("verify-new-round.ts"),
   ]);
 
 /** Each object schema of the document, with the reader's field object. */
@@ -47,7 +48,7 @@ const READERS: Readonly<Record<string, Fields | undefined>> = {
   Recomputation: parts["RECOMPUTATION_FIELDS"],
   Entropy: parts["ENTROPY_FIELDS"],
   Commitment: parts["COMMITMENT_FIELDS"],
-  CreateRoundAuth: parts["CREATE_ROUND_AUTH_FIELDS"],
+  CreateRoundAuth: round["CREATE_ROUND_AUTH_FIELDS"],
   Reveal: parts["REVEAL_FIELDS"],
   Game: game["GAME_FIELDS"],
   PayoutTerms: game["PAYOUT_TERMS_FIELDS"],
@@ -62,6 +63,13 @@ const READERS: Readonly<Record<string, Fields | undefined>> = {
   ReceivedStart: start["RECEIVED_START_FIELDS"],
   PlayerStart: start["PLAYER_START_FIELDS"],
   DrawRegistryDomain: start["DRAW_REGISTRY_DOMAIN_FIELDS"],
+  PlayerSeedEvidence: start["PLAYER_SEED_EVIDENCE_FIELDS"],
+  PlayerSeedCommitment: start["PLAYER_SEED_COMMITMENT_FIELDS"],
+  PlayerSeedStart: start["PLAYER_SEED_START_FIELDS"],
+  PlayerSeedStartEvidence: start["PLAYER_SEED_START_EVIDENCE_FIELDS"],
+  PlayerSeedStartReceipt: start["PLAYER_SEED_START_RECEIPT_FIELDS"],
+  OpeningMessages: start["OPENING_MESSAGES_FIELDS"],
+  MarkReadyAuth: start["MARK_READY_AUTH_FIELDS"],
 };
 
 /**

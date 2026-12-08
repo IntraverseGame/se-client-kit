@@ -5,8 +5,7 @@
 // the one the round's signed `newRound` names; `expiry` is after `acceptedAt`;
 // and the notice is in the page's own list, looked up by hash, `retired`
 // entries included. Hex values compare as bytes (`sameHex`), the times as
-// integers, the notice's id and text exactly, as the shell's check does
-// (W-72). A value `signing` refuses is a mismatch naming the field, never an
+// integers, the notice's id and text exactly. A value `signing` refuses is a mismatch naming the field, never an
 // exception. Pure: no clock, no fetch.
 
 import { keyDelegationNotices } from "@intraverse/se-client-contracts";

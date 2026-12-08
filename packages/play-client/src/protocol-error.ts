@@ -11,12 +11,20 @@ export class ProtocolError extends Error {
   readonly method: string;
   readonly path: string;
   readonly status: number;
+  /** The response's `Retry-After`, in milliseconds, when it sent seconds. */
+  readonly retryAfterMs?: number;
 
-  constructor(request: RequestDescription, status: number, what: string) {
+  constructor(
+    request: RequestDescription,
+    status: number,
+    what: string,
+    retryAfterMs?: number,
+  ) {
     super(`${describeRequest(request, status)}: ${what}`);
     this.method = request.method;
     this.path = request.path;
     this.status = status;
+    if (retryAfterMs !== undefined) this.retryAfterMs = retryAfterMs;
   }
 }
 

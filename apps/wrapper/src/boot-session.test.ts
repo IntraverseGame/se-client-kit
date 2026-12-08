@@ -1,6 +1,6 @@
 // Boot opens the session only once the configuration is accepted, with that
 // configuration, and shows what the opening led to; a refused configuration
-// opens nothing (W-1a, W-26a), and an opening that throws signs nothing. Boot
+// opens nothing (W-1a), and an opening that throws signs nothing. Boot
 // that opens no session discards the launch code, once; boot that opens one
 // leaves it to the session. The operator gate's cases (W-49a to W-49d) are in
 // operator-gate.test.ts.

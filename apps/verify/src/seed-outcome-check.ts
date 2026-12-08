@@ -10,6 +10,7 @@ import {
   compare,
   type Comparison,
   decode,
+  type Derived,
   type EndedStatus,
   type KernelCheck,
   recompute,
@@ -48,10 +49,7 @@ export type CoinFlipEvidence = AmountEvidence & {
 
 /** Check 7's evidence, with both reveals. */
 export type OutcomeEvidence = {
-  /**
-   * Block N's hash: the one check 6 agreed on, or, until the quorum read is
-   * built, `randomnessProof.blockValue`.
-   */
+  /** The block value check 6 took: `randomnessProof.blockValue`. */
   readonly blockValue: Hash32;
   /** `randomnessProof.roundSecret`. */
   readonly roundSecret: Hash32;
@@ -156,61 +154,95 @@ export const checkSeedAndOutcome = (
   recompute(kernelVersion, async kernel => {
     const blockValue = decode("blockValue", evidence.blockValue);
     const secret = decode("roundSecret", evidence.roundSecret);
-    const seed = await kernel.seed(blockValue, secret);
-    const { coinFlip, signedSteps } = evidence;
-    const canceled = evidence.status === "canceled";
-    // A won or lost Coin Flip round whose replay played no step still has its
-    // one step; a canceled round derives nothing for an empty path.
-    const steps: readonly PlayedStep[] =
-      evidence.steps.length === 0 && coinFlip !== undefined && !canceled
-        ? [{ ...ONE_STEP_TWO_OPTIONS[0], losers: undefined }]
-        : evidence.steps;
-    const { derived, comparisons, values } = compareLosers(
+    return outcomeOfSeed(
       kernel,
-      seed,
-      steps,
-      canceled,
+      await kernel.seed(blockValue, secret),
+      evidence,
     );
+  });
+
+/** What follows the seed in check 7's evidence. */
+export type OutcomeInputs = Omit<
+  OutcomeEvidence,
+  "blockValue" | "roundSecret" | "seed"
+> & {
+  /** The revealed seed, when the body carries one: compared, never needed. */
+  readonly seed?: Hash32 | undefined;
+};
+
+/**
+ * Check 7's outcome half over a seed the caller derived (the `player-seed` rule
+ * set's round seed, V-38 check 17): the same derivation, comparisons and payout
+ * as `checkSeedAndOutcome`, with the seed taken as given.
+ */
+export const checkOutcomeOfSeed = (
+  kernelVersion: number,
+  seed: Hash32,
+  evidence: OutcomeInputs,
+): Promise<KernelCheck> =>
+  recompute(kernelVersion, kernel =>
+    Promise.resolve(outcomeOfSeed(kernel, decode("seed", seed), evidence)),
+  );
+
+const outcomeOfSeed = (
+  kernel: Kernel,
+  seed: Uint8Array,
+  evidence: OutcomeInputs,
+): Derived => {
+  const { coinFlip, signedSteps } = evidence;
+  const canceled = evidence.status === "canceled";
+  // A won or lost Coin Flip round whose replay played no step still has its
+  // one step; a canceled round derives nothing for an empty path.
+  const steps: readonly PlayedStep[] =
+    evidence.steps.length === 0 && coinFlip !== undefined && !canceled
+      ? [{ ...ONE_STEP_TWO_OPTIONS[0], losers: undefined }]
+      : evidence.steps;
+  const { derived, comparisons, values } = compareLosers(
+    kernel,
+    seed,
+    steps,
+    canceled,
+  );
+  if (evidence.seed !== undefined) {
     comparisons.unshift(compare("seed", values["seed"], evidence.seed));
-    const losers = derived.map(step => step.losers);
-    if (coinFlip === undefined) {
-      const end =
-        signedSteps === undefined ? undefined : endOfSteps(signedSteps, losers);
-      if (signedSteps === undefined || end === undefined) {
-        return {
-          comparisons,
-          values,
-          losers,
-          note: signedSteps === undefined ? NO_SIGNED_PATH : NOT_COVERED,
-        };
-      }
-      const settled = settleSteps(kernel, signedSteps, end, evidence.status);
+  }
+  const losers = derived.map(step => step.losers);
+  if (coinFlip === undefined) {
+    const end =
+      signedSteps === undefined ? undefined : endOfSteps(signedSteps, losers);
+    if (signedSteps === undefined || end === undefined) {
       return {
-        comparisons: [...comparisons, ...settled.comparisons],
-        values: { ...values, ...settled.values },
+        comparisons,
+        values,
         losers,
-        note: settled.note,
+        note: signedSteps === undefined ? NO_SIGNED_PATH : NOT_COVERED,
       };
     }
-    if (canceled) return { comparisons, values, losers };
-    const [losingIndex] = derived[0]?.losers ?? [];
-    if (losingIndex === undefined) throw new KernelError("k-out-of-range");
-    const outcome = outcomeOf(
-      coinFlip.selectedIndex,
-      losingIndex,
-      ONE_STEP_TWO_OPTIONS[0].n,
-    );
-    comparisons.push(compare(STATUS_COMPARISON, outcome, evidence.status));
-    const { payoutTerms } = coinFlip;
-    const paid = settle(coinFlip, bet =>
-      payoutOf(kernel, outcome, bet, payoutTerms),
-    );
+    const settled = settleSteps(kernel, signedSteps, end, evidence.status);
     return {
-      comparisons: [...comparisons, ...paid.comparisons],
-      values:
-        paid.written === undefined
-          ? values
-          : { ...values, payout: paid.written },
+      comparisons: [...comparisons, ...settled.comparisons],
+      values: { ...values, ...settled.values },
       losers,
+      note: settled.note,
     };
-  });
+  }
+  if (canceled) return { comparisons, values, losers };
+  const [losingIndex] = derived[0]?.losers ?? [];
+  if (losingIndex === undefined) throw new KernelError("k-out-of-range");
+  const outcome = outcomeOf(
+    coinFlip.selectedIndex,
+    losingIndex,
+    ONE_STEP_TWO_OPTIONS[0].n,
+  );
+  comparisons.push(compare(STATUS_COMPARISON, outcome, evidence.status));
+  const { payoutTerms } = coinFlip;
+  const paid = settle(coinFlip, bet =>
+    payoutOf(kernel, outcome, bet, payoutTerms),
+  );
+  return {
+    comparisons: [...comparisons, ...paid.comparisons],
+    values:
+      paid.written === undefined ? values : { ...values, payout: paid.written },
+    losers,
+  };
+};

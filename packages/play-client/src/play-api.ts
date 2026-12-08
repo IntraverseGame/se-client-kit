@@ -40,8 +40,11 @@ export type RefreshPlayTokenResponse = PlaySuccessBody<"refreshPlayToken">;
 export type StartRoundRequest = PlayRequestBody<"startRound">;
 /** A signed move, cash-out, or cancel, passed to the engine unread. */
 export type RoundActionRequest = PlayRequestBody<"continueRound">;
-/** A book round's signed start (`PlayerStart`), passed to the engine unread. */
-export type SubmitStartRequest = PlayRequestBody<"submitStart">;
+
+/** A round's signed start under the player seed rule set (`PlayerSeedStart`). */
+export type SubmitPlayerStartRequest = PlayRequestBody<"submitPlayerStart">;
+/** The engine's signed receipt and the round's public result so far. */
+export type SubmitPlayerStartResponse = PlaySuccessBody<"submitPlayerStart">;
 
 type DocumentPath = keyof PlayApiPaths;
 type DocumentMethod = "get" | "post";
@@ -106,10 +109,10 @@ export const PLAY_ROUTES: Readonly<Record<PlayOperationId, PlayRoute>> =
       "/play/v1/sessions:refresh",
     ),
     startRound: playRoute("startRound", "post", "/play/v1/rounds:start"),
-    submitStart: playRoute(
-      "submitStart",
+    submitPlayerStart: playRoute(
+      "submitPlayerStart",
       "post",
-      "/play/v1/rounds:submitStart",
+      "/play/v1/rounds/{roundId}/start",
     ),
     continueRound: playRoute(
       "continueRound",
