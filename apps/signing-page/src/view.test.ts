@@ -71,6 +71,7 @@ describe("createView (SP-10, SP-11)", () => {
       notice,
       expiry: EXPIRY,
       wallets: [wallet("One"), wallet("Two")],
+      picked: "One",
     });
     const buttons = [...root.querySelectorAll("button")];
     expect(buttons.map(button => button.disabled)).toEqual([true, true]);

@@ -215,7 +215,13 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   test waits in real time: the states spec installs `context.clock` at
   `FAKE_NOW` (one clock for the stand-in and the popup) and runs it forward
   (`runFor` 10 s and 1 s); the round harness's `openSigningWindow` and the
-  window-closed case use `advanceUntil` and `runFor`. VT-16 (S7) is the
+  window-closed case use `advanceUntil` and `runFor`. The looks (T-90, T-91):
+  an audit of a page that animates emulates reduced motion or awaits
+  `getAnimations()`' `finished`, so axe never reads a half-faded page;
+  `locator.waitFor` backs off to 500 ms, longer than the 200 ms fade, so read an
+  arrival animation from the page, not after a late wait. The stylesheet tests
+  read the CSS as text (`apps/wrapper/src/fixtures/contrast.ts` computes the
+  pairs). VT-16 (S7) is the
   verify page's: check 9 reads no clock (the expiry is compared with
   `acceptedAt`, never the time), so its tests inject none.
   `key-delegation-check.test.ts` reads the vendored

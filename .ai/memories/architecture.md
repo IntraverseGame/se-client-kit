@@ -681,6 +681,8 @@ unchanged, verifiable for good) is the verify page's alone.
   configuration fields `delegation-config.ts`'s, spelled again in
   `apps/verify` and held alike by `tools/config-parity.test.ts`. Do not add a
   wallet call, a `window.ethereum` read, or wallet storage to the Wrapper or
-  the shell; the UI's look waits for #256.
+  the shell. Their designed look (#256) is `specs/signing-page/the-look.md`
+  (SP-16 to SP-23) and `specs/wrapper/the-consent-look.md` (W-91 to W-96); the
+  delegation's outcomes in the bar wait for the control bar's work.
 
 <!-- TODO: production hosting of the Wrapper (staging is ADR-008's push to Cloudflare Pages; production is to come, #133; credentials and hostnames stay outside this repository). -->
