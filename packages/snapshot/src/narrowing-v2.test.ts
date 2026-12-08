@@ -22,7 +22,7 @@ import {
   openingRecordOf,
   seedHashOf,
   type ValidSnapshotV2,
-  validateAnyPlayProblem,
+  validatePlayProblem,
   validateSnapshotV2,
 } from "./index.ts";
 import { accepted, issuesOf } from "./test/results.ts";
@@ -174,13 +174,13 @@ describe("version 2 bounds", () => {
 
 describe("the Play API error of a version 2 round", () => {
   it("carries a version 2 Snapshot, validated by its schema", () => {
-    const result = validateAnyPlayProblem(
+    const result = validatePlayProblem(
       problem(inputOf("config-lifecycle-active")),
     );
     expect(result.ok).toBe(true);
     expect(
       issuesOf(
-        validateAnyPlayProblem(
+        validatePlayProblem(
           problem({ ...inputOf("config-lifecycle-active"), roundId: 1 }),
         ),
       )[0]?.instancePath,
@@ -189,9 +189,9 @@ describe("the Play API error of a version 2 round", () => {
     expect(issuesOf(checkPlayProblemBounds(checked))).toEqual([]);
   });
 
-  it("still validates a version 1 error, and one with no Snapshot", () => {
+  it("validates an error with no Snapshot", () => {
     expect(
-      validateAnyPlayProblem({
+      validatePlayProblem({
         type: "https://errors.example.test/previous",
         title: "Previous round settling",
         status: 409,

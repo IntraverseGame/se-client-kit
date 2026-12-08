@@ -65,7 +65,6 @@ const KEYS = [
 
 const STRINGS = [
   "",
-  "se.snapshot/1",
   "se.snapshot/2",
   "accepted",
   "newRound",

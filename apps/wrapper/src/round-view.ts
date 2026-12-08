@@ -9,10 +9,8 @@
 // `closeReason`'s line; the round id, its copy control, and the verify link are
 // the round receipt's (W-59, fairness-view.ts). The balance is the bar's own
 // slot. An `active` round is shown as ready only once the shell's
-// checks passed (W-26); until then it reads as being prepared, under the
-// stage's scrim. After the shell's own cancel (W-25, W-33), `ended` is a
-// neutral "round ended" with no result claim, and a `canceled` result is the
-// round failed verification and canceled (W-26). A move or cash-out not
+// checks passed (W-84); until then it reads as being prepared, under the
+// stage's scrim. A move or cash-out not
 // confirmed (W-16) shows its own state in place of the `active` round. Money
 // is the Snapshot's `formatted`; a choice compares `value` as a `bigint`
 // (bet-options.ts). A `won` or `lost` round shows its `payout` as `formatted`
@@ -23,7 +21,6 @@
 // `config.rtp.decimal` by string operations (W-56); never an amount from the
 // draw's `payoutMultiplier`, the bet, or the RTP.
 
-import { endedView } from "./cancel-views.ts";
 import {
   type BarParts,
   type Builder,
@@ -43,7 +40,7 @@ import {
 } from "./round-controls.ts";
 import {
   type RoundCheck,
-  roundEnded,
+  roundIsOver,
   type SnapshotInput,
 } from "./round-input.ts";
 import { pickPrompt } from "./start-control.ts";
@@ -80,30 +77,8 @@ export const statusLine = (
 const resultDetail = (
   m: Localized["messages"],
   snapshot: SnapshotInput,
-  check: RoundCheck | undefined,
-): string | undefined => {
-  // After the shell's required cancel (W-26, W-33; decided in human review,
-  // 2026-10-19): `canceled` is the round failed verification and canceled,
-  // or, when the time limit had closed it first (`closeReason: "expired"`,
-  // the cancel never honored), only failed verification, with the time
-  // limit's line in the round line; `won` or `lost` is a round that closed by
-  // play before the cancel arrived, so its result shows with that note.
-  const afterCancel = check?.cancel === "sent";
-  if (snapshot.status === "canceled") {
-    const unverified =
-      snapshot.closeReason === "expired"
-        ? m["detail.unverified"]
-        : m["detail.canceledUnverified"];
-    return afterCancel ? unverified : m["detail.canceled"];
-  }
-  if (afterCancel) return m["detail.closedBeforeCancel"];
-  // A changed book round (W-52) that is over: its result, with the failure
-  // beside it, as the closed-before-cancel line (W-54).
-  return snapshot.presentation === "playback" &&
-    check?.verdict === "verification-failed"
-    ? m["detail.unverified"]
-    : undefined;
-};
+): string | undefined =>
+  snapshot.status === "canceled" ? m["detail.canceled"] : undefined;
 
 /**
  * A player-seed round's own line (W-86): a late start's cancelled round, and,
@@ -197,7 +172,7 @@ const ownOf = (
           ]),
         );
       }
-      return { ...own, detail: resultDetail(m, snapshot, check) };
+      return { ...own, detail: resultDetail(m, snapshot) };
     }
     default: {
       return own;
@@ -218,24 +193,10 @@ export const roundView = (
   intents: Intents,
   bar: BarContext,
   check?: RoundCheck,
-  cancelEnded: boolean = check?.cancel === "ended",
   detail?: string,
 ): BarParts => {
   const m = localized.messages;
-  if (cancelEnded) {
-    const ended = endedView(
-      el,
-      doc,
-      m,
-      nextBet(el, doc, m, snapshot, intents, bar, "action.playAgain"),
-    );
-    return {
-      ...ended,
-      status: [...statusLine(el, ended.heading, detail), ...ended.round],
-      round: [],
-    };
-  }
-  // An `active` round the shell has not passed is not shown as ready (W-26):
+  // An `active` round the shell has not passed is not shown as ready (W-84):
   // it reads as being prepared, under the stage's scrim (W-57).
   const verifying =
     snapshot.status === "active" && check?.verdict === "checking";
@@ -277,7 +238,7 @@ export const roundView = (
   // Snapshot's `bet` (W-31, W-40): the read keeps showing the ended round until
   // the next start.
   const next =
-    snapshot.status === "idle" || roundEnded(snapshot, check?.cancel)
+    snapshot.status === "idle" || roundIsOver(snapshot)
       ? nextBet(el, doc, m, snapshot, intents, bar)
       : undefined;
   const shownDetail = detail ?? seededDetail(m, check) ?? own.detail;

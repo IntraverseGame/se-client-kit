@@ -1,6 +1,6 @@
-// T-4 (W-15 to W-17) and T-17's unit-level half (W-14): under seeded random
-// sequences of failures, lost responses, retries, `STALE_ACTION`, cancels
-// against moves, and a second tab of the same session, no sequence ever has
+// T-4 (W-15, W-16, W-18) and T-17's unit-level half (W-14): under seeded random
+// sequences of failures, lost responses, retries, `STALE_ACTION`, and a
+// second tab of the same session, no sequence ever has
 // two signatures and the chain never breaks.
 
 import { describe, expect, it } from "vitest";

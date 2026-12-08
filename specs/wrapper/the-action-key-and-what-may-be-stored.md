@@ -52,12 +52,7 @@ Part of the [Wrapper spec](../wrapper.md), section
     remain
     ([ADR-012](../../decisions/ADR-012-the-signing-page-on-its-own-origin.md);
     [Signing page](../signing-page.md), SP-9).
-  - **A signed start** (W-79, RFC-008). The signed request, its verified
-    issuance, its receipt, and the player's next client seed are memory-only
-    too, under this rule (RFC-008 question 2, decided by the TPO on 2026-12-02:
-    memory only for now; a durable store is a later decision). A reload loses
-    them, and the shell signs no start for a round it held before the reload.
-    The action key and the play token are never persisted.
+
   - **Amended 2026-12-08 (RFC-009,
     [ADR-015](../../decisions/ADR-015-the-player-seeded-start-in-the-kit.md)):
     the evidence exception.** The rule above stands for **the key, the token,
@@ -73,16 +68,15 @@ Part of the [Wrapper spec](../wrapper.md), section
     so a scan can allow exactly them and still fail on a token or a key.
     `localStorage`, IndexedDB, cookies, and the Cache API stay forbidden, and a
     duplicated tab's copy of the evidence holds no key. A reload keeps the
-    evidence and still ends the session. The "signed start" bullet above is the
-    `block` rule set's (old rounds only); under `player-seed` its signed request
-    and receipt are evidence and are stored.
+    evidence and still ends the session. The signed start's request and the
+    engine's receipt are evidence and are stored.
 - **W-12.** What the Wrapper MAY keep after a page is gone: nothing. In
-  particular no key, token, launch code, `CreateRoundAuth`, or signed action (a
-  signed start included, W-79), no wallet address or delegation (W-73), and no
-  identifier derived from them. The one exception is a download the **player
-  starts** (the evidence export of W-27): the file goes to the player, and the
-  page holds no copy of it afterwards. A persistent evidence store is deferred
-  with the post-round evidence check ([OQ-1](../wrapper.md#decided-questions)).
+  particular no key, token, launch code, or signed action (W-85's evidence
+  apart, below), no wallet address or delegation (W-73), and no identifier
+  derived from them. The one exception is a download the **player starts** (the
+  evidence export of W-27): the file goes to the player, and the page holds no
+  copy of it afterwards. A persistent evidence store is deferred with the
+  post-round evidence check ([OQ-1](../wrapper.md#decided-questions)).
   - **Amended 2026-12-08 (RFC-009, ADR-015).** What the Wrapper MAY keep after a
     page is gone is **the evidence of W-11's amendment, while the tab is open,
     and nothing else**: it is gone when the tab closes. A new launch in the same
@@ -91,6 +85,6 @@ Part of the [Wrapper spec](../wrapper.md), section
     verify link carry the same content (W-98, W-27); the persistent store the
     paragraph above defers stays unbuilt.
 - **W-13.** The shell MUST serialize the key's use behind its Web Lock (W-14)
-  and MUST sign only on a player action or on the `PlayerCancel` that W-26
-  requires. It MUST NOT sign in response to a message from the game that is not
-  a validated action request (W-37, W-38).
+  and MUST sign only on a player action (a move or a cash-out) or the round's
+  one `PlayerSeedStart` (W-86). It MUST NOT sign in response to a message from
+  the game that is not a validated action request (W-37, W-38).

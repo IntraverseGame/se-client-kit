@@ -164,10 +164,10 @@ const overlayOf = (m: Messages, state: WrapperState): Overlay => {
  * Whether the frame takes input (W-58): only at `active`, in a round the shell
  * holds with the verdict `ready`, and none of W-58's conditions: a blocking
  * state, out of sync, a move or cash-out not confirmed, a cash-out call in
- * flight (`calling`: no start can be in flight at `active`), the shell's cancel
- * in any state but `none`, or "game not compatible". A connection problem, a
- * typed error, the generic error, the slow notice, the development indicator, a
- * move in flight, and a pending move leave it interactive.
+ * flight (`calling`: no start can be in flight at `active`), or "game not
+ * compatible". A connection problem, a typed error, the generic error, the slow
+ * notice, the development indicator, a move in flight, and a pending move leave
+ * it interactive.
  */
 export const playable = (state: WrapperState, calling: boolean): boolean => {
   const { snapshot, check } = state;
@@ -179,8 +179,7 @@ export const playable = (state: WrapperState, calling: boolean): boolean => {
     check !== undefined &&
     check.verdict === "ready" &&
     !check.outOfSync &&
-    check.unconfirmed === undefined &&
-    check.cancel === "none"
+    check.unconfirmed === undefined
   );
 };
 

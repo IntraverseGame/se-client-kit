@@ -5,8 +5,7 @@
 // or a result's payout, and at most one line of detail), the round receipt at
 // its end (W-59: the round id, its copy control, and the verify link once a
 // round has ended, W-39), after them on the same row the alert line (an error
-// that does not stop the round), and a cover state's round line. W-26a's badge sits in a row of
-// its own above, for the whole session. A slot with nothing to show stays
+// that does not stop the round), and a cover state's round line. A slot with nothing to show stays
 // empty, its space kept; no control shows disabled for a state that does not
 // offer it. When a cover state owns the page's alert region, the bar's error
 // is plain text: its icon and styling stay, its `role` and its announcement
@@ -87,7 +86,6 @@ export const createBarView = (
       el("div", { class: "se-edge", "aria-hidden": "true" }, [
         el("i", { class: "se-edge__mark" }),
       ]),
-      chrome.notices,
       el("div", { class: "se-menu-slot" }, [chrome.menu]),
       balance,
       betSlot,
@@ -160,12 +158,6 @@ export const createBarView = (
       snapshot !== undefined &&
       state.gameIncompatible !== true &&
       !(snapshot.status === "active" && state.check === undefined);
-    // The shell's cancel ended the round (W-33): "round ended" stays, with the
-    // balance of the read that followed (`idle`), until the player starts
-    // another round.
-    const cancelEnded =
-      state.check?.cancel === "ended" ||
-      (state.endedRound?.status === "ended" && snapshot?.status === "idle");
     const detail = waitingDetail(m, state, options);
     const key = JSON.stringify([
       language,
@@ -179,7 +171,6 @@ export const createBarView = (
       options.intents.checkAgain !== undefined,
       options.intents.copyText !== undefined,
       options.verifyBaseUrl ?? null,
-      cancelEnded,
       detail ?? null,
       isFinal(state) ? null : (state.endedRound ?? null),
       state.earlierRound ?? null,
@@ -212,7 +203,6 @@ export const createBarView = (
         { el, doc, model, announce },
         input,
         showsRound,
-        cancelEnded,
         detail,
       );
       section(status, key, () => shown.status);

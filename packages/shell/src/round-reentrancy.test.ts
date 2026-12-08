@@ -1,4 +1,4 @@
-// W-15, W-16, W-17: an injected function (the idempotency key source) that
+// W-15, W-16: an injected function (the idempotency key source) that
 // calls back into the round's state while it signs is refused, so one sequence
 // never gets two actions and a pending action keeps one idempotency key.
 
@@ -80,35 +80,6 @@ describe("a call back into the round while it signs", () => {
     const action = state.round.sign(firstMove);
     expect(state.nested).toEqual(["equivocation"]);
     expect(state.round.sign(firstMove)).toBe(action);
-  });
-
-  it("from the idempotency key source during sign, asking a cancel, is refused", async () => {
-    const state: Reentry = { round: undefined, nested: [] };
-    const session = await openTestSession({
-      randomUuid: reenteringUuids(state, round => round.signCancel()),
-    });
-    state.round = openWorkedRound(session);
-    const action = state.round.sign(firstMove);
-    expect(state.nested).toEqual(["equivocation"]);
-    expect(state.round.pending()).toBe(action);
-    expect(shellCodeOf(() => state.round?.signCancel())).toBe("equivocation");
-  });
-
-  it("from the idempotency key source during signCancel is refused", async () => {
-    const state: Reentry = { round: undefined, nested: [] };
-    const session = await openTestSession({
-      randomUuid: reenteringUuids(state, round => round.sign(firstMove)),
-    });
-    state.round = openWorkedRound(session);
-    const cancel = state.round.signCancel();
-    expect(state.nested).toEqual(["equivocation"]);
-    expect(state.round.pending()).toBe(cancel);
-    expect(state.round.signCancel()).toBe(cancel);
-    expect(state.round.signCancel().idempotencyKey).toBe(cancel.idempotencyKey);
-    expect(shellCodeOf(() => state.round?.sign(firstMove))).toBe(
-      "equivocation",
-    );
-    expect(atSequenceOne([cancel, state.round.pending()])).toBe(1);
   });
 
   it("is allowed again once the outer call returned", async () => {

@@ -8,7 +8,7 @@
 // - every Snapshot and every scripted problem is a `valid/` vector (vectors.ts)
 //   of the definition the answer needs (`snapshot-version` replaces only its
 //   `version`, checked against the schema; `snapshot-document` is a Snapshot
-//   the harness lays out from vendored vectors, solana-round.ts); a problem
+//   the harness lays out from vendored vectors); a problem
 //   keeps its own `status`, which the operation must list;
 // - the bodies the fake writes itself (redeem and refresh responses, problems
 //   of a missing token or a malformed body, an `own-problem` for a code no

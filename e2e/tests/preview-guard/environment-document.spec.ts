@@ -14,7 +14,6 @@ import {
   loadPreviewDocument,
   PreviewSafetyError,
 } from "../preview-support/environment-document.ts";
-import { OriginRefusedError } from "../preview-support/guard-preview.ts";
 import {
   parsePreviewEnvironment,
   type PreviewEnvironment,
@@ -30,8 +29,7 @@ const environmentAt = (origin: string): PreviewEnvironment =>
     SE_E2E_PREVIEW_ORIGIN: origin,
     SE_E2E_PREVIEW_LAUNCH_COMMAND: "/opt/runner/launch-hook",
     SE_E2E_PREVIEW_GAME_ORIGIN: GAME_ORIGIN,
-    SE_E2E_PREVIEW_ALLOWED_ORIGINS:
-      "https://verify.other-host.test,https://rpc1.example.test,https://rpc2.example.test",
+    SE_E2E_PREVIEW_ALLOWED_ORIGINS: "https://verify.other-host.test",
   });
 
 /** A valid `preview` document for a stack whose Play API is on `origin`. */
@@ -40,12 +38,6 @@ const documentAt = (origin: string): Record<string, unknown> => ({
   playApiBaseUrl: `${origin}/play/v1`,
   // On another origin than the preview one: read from the document, not derived.
   verifyApiBaseUrl: "https://verify.other-host.test/verify/v1",
-  rpcEndpoints: {
-    base: [
-      { provider: "p1", url: `https://rpc1.example.test/base/${SENTINEL}` },
-      { provider: "p2", url: "https://rpc2.example.test/base" },
-    ],
-  },
   gameOrigins: [GAME_ORIGIN],
 });
 
@@ -70,7 +62,6 @@ test.describe("the environment document check", () => {
     );
     expect(new URL(read.verifyApiBaseUrl).origin).not.toBe(ORIGIN);
     expect(read.gameOrigins).toEqual([GAME_ORIGIN]);
-    expect(read.rpcUrls).toHaveLength(2);
   });
 
   for (const value of ["production", "local", "staging", "", 1, null]) {
@@ -80,25 +71,6 @@ test.describe("the environment document check", () => {
       expect(error).toMatchObject({ check: "environment" });
     });
   }
-
-  test("refuses an origin off the list, naming the origin only", () => {
-    const document = {
-      ...documentAt(ORIGIN),
-      rpcEndpoints: {
-        base: [
-          {
-            provider: "p1",
-            url: `https://off-list.example.test/rpc/${SENTINEL}?key=${SENTINEL}`,
-          },
-        ],
-      },
-    };
-    const error = refusal(document);
-    expect(error).toBeInstanceOf(OriginRefusedError);
-    expect(error).toMatchObject({ origin: "https://off-list.example.test" });
-    expect(String(error)).not.toContain(SENTINEL);
-    expect(JSON.stringify(error)).not.toContain(SENTINEL);
-  });
 
   for (const field of ["playApiBaseUrl", "verifyApiBaseUrl"]) {
     test(`refuses a ${field} off the list`, () => {
@@ -127,10 +99,6 @@ test.describe("the environment document check", () => {
       [],
       { environment: "preview" },
       { ...documentAt(ORIGIN), playApiBaseUrl: 3 },
-      { ...documentAt(ORIGIN), rpcEndpoints: [] },
-      { ...documentAt(ORIGIN), rpcEndpoints: { base: "x" } },
-      { ...documentAt(ORIGIN), rpcEndpoints: { base: [{ provider: "p" }] } },
-      { ...documentAt(ORIGIN), rpcEndpoints: { base: [{ url: "not a url" }] } },
       { ...documentAt(ORIGIN), gameOrigins: "x" },
     ];
     for (const document of BAD) {

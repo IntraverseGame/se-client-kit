@@ -14,17 +14,18 @@ import { isDeepStrictEqual } from "node:util";
 
 import { auditAccessibility } from "./harness/accessibility.ts";
 import type { BodyCheck } from "./harness/fake-play-wire.ts";
+import { expect, test } from "./harness/player-seed-play.ts";
+import {
+  actionCheck,
+  seededDocument,
+  toPlay,
+} from "./harness/player-seed-ui.ts";
 import {
   advanceUntil,
   callTails,
-  expect,
   gameFrame,
   shows,
-  snapshotAnswer,
-  test,
-  toReady,
 } from "./harness/round-play.ts";
-import { pickCheck, ROUND } from "./harness/round-vector.ts";
 import {
   alertPanel,
   servedFor,
@@ -44,9 +45,11 @@ test.describe("T-15: a move not confirmed (W-16)", () => {
   test("its one resend lost too: the state shows, check again and the background read only read, and a result settles it", async ({
     page,
     fakePlayApi,
+    engine,
+    round,
     network,
   }) => {
-    await toReady(page, fakePlayApi);
+    await toPlay(page, fakePlayApi);
     await network.goOffline();
     await callTails(page);
     await advanceUntil(page, shows(alertPanel(page), TEXT.connection));
@@ -55,7 +58,7 @@ test.describe("T-15: a move not confirmed (W-16)", () => {
       .toBeGreaterThan(0);
     const attempts = network.sent("continueRound");
     const [first] = attempts;
-    expect(pickCheck(first)).toBeUndefined();
+    expect(actionCheck(round)(first)).toBeUndefined();
     // Every attempt of the resend gets no answer either.
     fakePlayApi.answerEvery("continueRound", {
       kind: "network-failure",
@@ -71,7 +74,7 @@ test.describe("T-15: a move not confirmed (W-16)", () => {
     expect(sent).toBe(2 * attempts.length);
     const status = page.locator(".se-bar");
     await expect(status).toContainText(TEXT.unconfirmedDetail);
-    await expect(status).toContainText(ROUND.roundId);
+    await expect(status).toContainText(round.roundId);
     const checkAgain = page.getByRole("button", { name: TEXT.checkAgain });
     await expect(checkAgain).toBeVisible();
     await expect(alertPanel(page)).not.toContainText(TEXT.connection);
@@ -91,10 +94,10 @@ test.describe("T-15: a move not confirmed (W-16)", () => {
     expect(network.sent("continueRound")).toHaveLength(sent);
 
     // The background read, 30 s later, finds the round won: it settles.
-    fakePlayApi.answerEvery(
-      "getSnapshot",
-      snapshotAnswer("coinflip-won-payout"),
-    );
+    fakePlayApi.answerEvery("getSnapshot", {
+      kind: "snapshot-document",
+      document: seededDocument(round, "won", engine.version() + 1),
+    });
     await page.clock.runFor(30_500);
     await advanceUntil(
       page,

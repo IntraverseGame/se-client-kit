@@ -69,7 +69,6 @@ describe("a book round (W-86, W-87)", () => {
     await runClock(ctx.opened.clock, session.start(BET));
     expect(session.round()).toMatchObject({
       verdict: "failed",
-      failure: "player-seed",
       seededFailure: { check: "reveal", reason: "secret" },
       seeded: { stage: "failed", revealChecked: false },
     });

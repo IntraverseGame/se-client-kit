@@ -1,4 +1,4 @@
-// T-44's starts (W-22, W-70, W-71) and T-45's receipt reason (W-72): every
+// T-44's starts (W-22, W-70, W-71): every
 // start of a registered session carries the same `keyDelegation` (the
 // canonical signature, lowercase), W-22's resend included, and an unregistered
 // one carries no such field; a 422 `KEY_DELEGATION_*` makes the state
@@ -13,10 +13,10 @@ import { describe, expect, it } from "vitest";
 
 import type { DelegationState } from "./delegation-types.ts";
 import { bookSnapshot } from "./fixtures/book.ts";
+import { runClock } from "./fixtures/clock-run.ts";
 import {
   ACCEPTED,
   answered,
-  carrying,
   event,
   failedAnswer,
   fakeWindow,
@@ -28,14 +28,16 @@ import {
 } from "./fixtures/delegation.ts";
 import { lost, ok, problem } from "./fixtures/fake-play.ts";
 import { type Opened, settleMany } from "./fixtures/play-session.ts";
-import { issueRound } from "./fixtures/round-auth.ts";
-import { reread } from "./fixtures/round-edits.ts";
-import type { PlaySession } from "./session-types.ts";
+import { snapshot } from "./fixtures/vectors.ts";
+import type { PlaySession, SessionRead } from "./session-types.ts";
 
 const BET = { value: "100", unit: "EUR" } as const;
-const ROUND = issueRound();
-/** The round's Snapshot carrying the vector's delegation. */
-const DELEGATED_ROUND = reread(ROUND.snapshot, carrying());
+/** The answer of a start that made a round: the commitment is still to come. */
+const STARTED = snapshot("starting");
+
+/** A start, with the clock running while the round waits for its commitment. */
+const go = (opened: Session): Promise<SessionRead> =>
+  runClock(opened.clock, opened.session.start(BET));
 
 /** The accepted vector's `keyDelegation`, as every delegated start sends it. */
 const SENT = {
@@ -54,18 +56,17 @@ const starts = (opened: Session): readonly unknown[] =>
 const refusedWith = async (code: string): Promise<Session> => {
   const opened = await registered();
   opened.play.answer("startRound", problem(422, code));
-  await opened.session.start(BET);
+  await go(opened);
   return opened;
 };
 
 describe("every start of a registered session carries it (W-70)", () => {
   it("carries the canonical signature, whatever form the window sent", async () => {
     const opened = await registered();
-    const session = sessionWithHighS(opened);
-    opened.play.answer("startRound", ok(DELEGATED_ROUND));
-    await session.start(BET);
+    sessionWithHighS(opened);
+    opened.play.answer("startRound", ok(STARTED));
+    await go(opened);
     expect(starts(opened)).toEqual([SENT]);
-    expect(session.round()?.verdict).toBe("ready");
   });
 
   it("is sent once: a lost bet is polled, never repeated (W-84)", async () => {
@@ -82,8 +83,8 @@ describe("every start of a registered session carries it (W-70)", () => {
   it("an unregistered session's start has no keyDelegation field, never null", async () => {
     const opened = await registered();
     opened.session.dropDelegation();
-    opened.play.answer("startRound", ok(ROUND.snapshot));
-    await opened.session.start(BET);
+    opened.play.answer("startRound", ok(STARTED));
+    await go(opened);
     const [request] = opened.play.sent("startRound");
     expect(Object.hasOwn(request?.body as object, "keyDelegation")).toBe(false);
   });
@@ -107,7 +108,7 @@ describe("a refused delegated start (W-71)", () => {
       const opened = await refusedWith(code);
       const { session } = opened;
       expect(session.delegation()).toEqual({ state: "refused", code });
-      expect(await session.start(BET)).toEqual({
+      expect(await go(opened)).toEqual({
         kind: "refused",
         reason: "delegation-refused",
       });
@@ -121,8 +122,8 @@ describe("a refused delegated start (W-71)", () => {
     const opened = await refusedWith("KEY_DELEGATION_EXPIRED");
     opened.session.dropDelegation();
     expect(opened.session.delegation()).toEqual({ state: "offered" });
-    opened.play.answer("startRound", ok(ROUND.snapshot));
-    await opened.session.start(BET);
+    opened.play.answer("startRound", ok(STARTED));
+    await go(opened);
     expect(starts(opened)).toEqual([SENT, undefined]);
   });
 
@@ -133,8 +134,8 @@ describe("a refused delegated start (W-71)", () => {
       state: "registered",
       wallet: ACCEPTED.wallet,
     });
-    opened.play.answer("startRound", ok(DELEGATED_ROUND));
-    await opened.session.start(BET);
+    opened.play.answer("startRound", ok(STARTED));
+    await go(opened);
     expect(starts(opened)).toEqual([SENT, SENT]);
   });
 
@@ -191,37 +192,15 @@ describe("a refused delegated start (W-71)", () => {
     "another refusal (%s) keeps the delegation registered",
     async (_name, status, code) => {
       const opened = await registered();
-      opened.play.answer(
-        "startRound",
-        problem(status, code),
-        ok(DELEGATED_ROUND),
-      );
-      await opened.session.start(BET);
+      opened.play.answer("startRound", problem(status, code), ok(STARTED));
+      await go(opened);
       expect(opened.session.delegation()).toMatchObject({
         state: "registered",
       });
-      await opened.session.start(BET);
+      await go(opened);
       expect(starts(opened)).toEqual([SENT, SENT]);
     },
   );
-});
-
-describe("the round's receipt reason (W-72)", () => {
-  it("is delegation when the round's evidence does not carry what was sent", async () => {
-    const opened = await registered();
-    opened.play.answer("startRound", ok(ROUND.snapshot));
-    opened.play.answer("cancelRound", problem(422, "FAILED_PRECONDITION"));
-    await opened.session.start(BET);
-    expect(opened.session.round()).toMatchObject({
-      verdict: "failed",
-      shown: "verification-failed",
-      failure: "delegation",
-      delegationFailure: "missing",
-    });
-    expect(opened.play.sent("cancelRound")).toHaveLength(1);
-    // A failed check does not change the delegation's state (W-72).
-    expect(opened.session.delegation()).toMatchObject({ state: "registered" });
-  });
 });
 
 describe("the window's messages", () => {
@@ -241,14 +220,14 @@ describe("the refusal's match and the held starts (W-71)", () => {
     opened.play.answer(
       "startRound",
       problem(409, "KEY_DELEGATION_INVALID"),
-      ok(DELEGATED_ROUND),
+      ok(STARTED),
     );
-    expect(await opened.session.start(BET)).toMatchObject({
+    expect(await go(opened)).toMatchObject({
       kind: "problem",
       problem: { status: 409, code: "KEY_DELEGATION_INVALID" },
     });
     expect(opened.session.delegation()).toMatchObject({ state: "registered" });
-    await opened.session.start(BET);
+    await go(opened);
     expect(starts(opened)).toEqual([SENT, SENT]);
   });
 
@@ -257,7 +236,7 @@ describe("the refusal's match and the held starts (W-71)", () => {
     const win = fakeWindow();
     opened.session.beginDelegation(win);
     expect(opened.session.delegation()).toEqual({ state: "signing" });
-    expect(await opened.session.start(BET)).toEqual({
+    expect(await go(opened)).toEqual({
       kind: "refused",
       reason: "delegation-refused",
     });
@@ -265,8 +244,8 @@ describe("the refusal's match and the held starts (W-71)", () => {
     opened.session.receiveDelegation(event(win, READY));
     opened.session.receiveDelegation(event(win, result()));
     expect(opened.session.delegation()).toMatchObject({ state: "registered" });
-    opened.play.answer("startRound", ok(DELEGATED_ROUND));
-    await opened.session.start(BET);
+    opened.play.answer("startRound", ok(STARTED));
+    await go(opened);
     expect(starts(opened)).toEqual([SENT, SENT]);
   });
 
@@ -277,8 +256,8 @@ describe("the refusal's match and the held starts (W-71)", () => {
     opened.session.dropDelegation();
     // The attempt goes on: the state stays `signing`, and nothing is carried.
     expect(opened.session.delegation()).toEqual({ state: "signing" });
-    opened.play.answer("startRound", ok(ROUND.snapshot));
-    await opened.session.start(BET);
+    opened.play.answer("startRound", ok(STARTED));
+    await go(opened);
     expect(starts(opened)).toEqual([SENT, undefined]);
     expect(opened.session.delegation()).toEqual({ state: "signing" });
   });

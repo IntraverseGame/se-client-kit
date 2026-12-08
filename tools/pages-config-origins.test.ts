@@ -57,24 +57,16 @@ const PINS = {
     chainId: 31337,
     verifyingContract: "0xd5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5",
   },
-  entropyChainKind: { base: "evm" },
-  entropyChainId: { base: 8453 },
-  minRpcQuorum: 2,
-  tipLagMargin: { base: 2 },
 };
 
 type Case = {
-  readonly rpc?: readonly string[];
   readonly game?: string;
   readonly operator?: string;
   readonly wrapper?: string;
   readonly record?: string;
 };
 
-const RPC = "https://rpc1.example/base";
-
 const inputsOf = ({
-  rpc = [RPC, "https://rpc2.example/base"],
   game = "https://game.example",
   operator = "https://operator.example",
   wrapper = "https://wrapper.example",
@@ -88,25 +80,12 @@ const inputsOf = ({
       ? {}
       : { recordEndpoint: { url: record, chainId: 8453 } }),
   }),
-  PAGES_RPC_ENDPOINTS: JSON.stringify({
-    base: rpc.map((url, index) => ({ provider: `p${String(index)}`, url })),
-  }),
-  PAGES_RPC_ORIGINS: [...new Set(rpc.map(url => new URL(url).origin))].join(
-    " ",
-  ),
   PAGES_GAME_ORIGINS: game,
   PAGES_OPERATOR_ORIGINS: operator,
 });
 
 const CASES: readonly (readonly [string, Case])[] = [
   ["accepted values", {}],
-  ["an RPC host with a port", { rpc: [RPC, "https://rpc2.example:8545/x"] }],
-  ["an RPC URL with no path", { rpc: [RPC, "https://rpc2.example"] }],
-  ["an IPv4 RPC host", { rpc: [RPC, "https://192.0.2.1:8545/"] }],
-  ["an uppercase RPC host", { rpc: [RPC, "https://RPC2.example/base"] }],
-  ["an underscore in an RPC host", { rpc: [RPC, "https://rpc_2.example/b"] }],
-  ["a leading hyphen in an RPC host", { rpc: [RPC, "https://-rpc2.example/"] }],
-  ["an IPv6 RPC host", { rpc: [RPC, "https://[::1]:8545/"] }],
   ["an underscore in a game origin", { game: "https://game_1.example" }],
   ["a game origin with a port", { game: "https://game.example:8443" }],
   ["an underscore in an operator origin", { operator: "https://op_1.example" }],
@@ -153,7 +132,6 @@ describe("the configuration tool against the deploy's headers step", () => {
 
   /** The headers step's exit status with the case's values in the document. */
   const stepStatus = ({
-    rpc = [RPC, "https://rpc2.example/base"],
     game = "https://game.example",
     operator = "https://operator.example",
     wrapper = "https://wrapper.example",
@@ -162,7 +140,6 @@ describe("the configuration tool against the deploy's headers step", () => {
     step.run(
       HEADERS,
       {
-        rpc,
         game: [game],
         operator: operator === "" ? [] : [operator],
         playApiBaseUrl: `${wrapper}/play/v1`,
@@ -190,7 +167,7 @@ describe("the configuration tool against the deploy's headers step", () => {
   // step does, and the Wrapper validators refuse the documents built from it
   // too, so these cases are not held to "no issue but the https rule".
   it.each([
-    ["a loopback http RPC endpoint", { rpc: [RPC, "http://localhost:8545/"] }],
+    ["a loopback http record endpoint", { record: "http://localhost:8545/" }],
     ["a loopback http game origin", { game: "http://localhost:5173" }],
   ] as const)("refuses %s", (_what, values) => {
     const inputs = inputsOf(values);

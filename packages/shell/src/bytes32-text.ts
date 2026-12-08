@@ -1,4 +1,4 @@
-// Text in the `bytes32` forms the round's `newRound` uses (W-26, check 3):
+// Text in the `bytes32` forms the round's `newRound` uses (W-84, check 2):
 // the bet's unit and the entropy source as ASCII, and the round id as its 16
 // UUID bytes, each left-aligned and zero-padded to 32 bytes.
 

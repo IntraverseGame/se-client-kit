@@ -1,8 +1,9 @@
 // T-5 (specs/wrapper.md): every `valid/` vector validates and every `invalid/`
-// vector fails at its `failsAt` pointer. Every `signature/` vector is a valid
-// Snapshot; its verdict belongs to the shell's W-26 checks, not to this
-// package. The vectors come from the contracts package's test-only entry, as
-// copied from the backend; they are never regenerated from this code.
+// vector fails at its `failsAt` pointer. The vectors come from the contracts
+// package's test-only entry, as copied from the backend; they are never
+// regenerated from this code. Of the version 1 set only the request-side
+// amount and the typed errors that carry no Snapshot still apply: the
+// package validates `se.snapshot/2` alone.
 
 import {
   snapshotV2Vectors,
@@ -13,9 +14,7 @@ import { describe, expect, it } from "vitest";
 import {
   type ValidationResult,
   validateAmountRequest,
-  validateAnySnapshot,
   validatePlayProblem,
-  validateSnapshot,
   validateSnapshotV2,
 } from "./index.ts";
 import { issuesOf, valueOf } from "./test/results.ts";
@@ -52,7 +51,7 @@ const validators: Record<
   Vector["definition"],
   (input: unknown) => ValidationResult<unknown>
 > = {
-  Snapshot: validateSnapshot,
+  Snapshot: validateSnapshotV2,
   PlayProblem: validatePlayProblem,
   AmountRequest: validateAmountRequest,
 };
@@ -64,31 +63,32 @@ const run = (vector: Vector): ValidationResult<unknown> =>
 const isAtOrBelow = (path: string, pointer: string | undefined): boolean =>
   pointer !== undefined && (path === pointer || path.startsWith(`${pointer}/`));
 
-const valid = Object.entries(snapshotVectors.valid).map(([name, file]) => ({
-  name,
-  vector: readVector(name, file),
-}));
-const invalid = Object.entries(snapshotVectors.invalid).map(([name, file]) => ({
-  name,
-  vector: readVector(name, file),
-}));
+// A version 1 vector applies when it is not a Snapshot and carries none.
+const appliesToV2 = (vector: Vector): boolean =>
+  vector.definition === "AmountRequest" ||
+  (vector.definition === "PlayProblem" &&
+    !(isRecord(vector.input) && "snapshot" in vector.input));
 
-const signature = Object.entries(snapshotVectors.signature).map(
-  ([name, file]) => ({ name, vector: readVector(name, file) }),
-);
+const entries = (
+  set: Readonly<Record<string, unknown>>,
+): { name: string; vector: Vector }[] =>
+  Object.entries(set)
+    .map(([name, file]) => ({ name, vector: readVector(name, file) }))
+    .filter(({ vector }) => appliesToV2(vector));
 
-describe("Snapshot vectors", () => {
+const valid = entries(snapshotVectors.valid);
+const invalid = entries(snapshotVectors.invalid);
+
+describe("Version 1 request and error vectors", () => {
   it("has vectors in every set", () => {
     expect(valid.length).toBeGreaterThan(0);
     expect(invalid.length).toBeGreaterThan(0);
-    expect(signature.length).toBeGreaterThan(0);
   });
 
   it("files every vector under the set its expectation names", () => {
     expect(valid.every(v => v.vector.expected === "valid")).toBe(true);
     expect(invalid.every(v => v.vector.expected === "invalid")).toBe(true);
     expect(invalid.every(v => typeof v.vector.failsAt === "string")).toBe(true);
-    expect(signature.every(v => v.vector.expected === "valid")).toBe(true);
   });
 
   it.each(valid)("accepts valid/$name", ({ vector }) => {
@@ -115,22 +115,10 @@ describe("Snapshot vectors", () => {
       expect(outside).toEqual([]);
     },
   );
-
-  it.each(signature)("accepts signature/$name as a Snapshot", ({ vector }) => {
-    expect(vector.definition).toBe("Snapshot");
-    const result = run(vector);
-    expect(issuesOf(result)).toEqual([]);
-    expect(valueOf(result)).toBe(vector.input);
-  });
-
-  it("includes the pattern-trailing-newline case", () => {
-    expect(invalid.map(v => v.name)).toContain("pattern-trailing-newline");
-  });
 });
 
-// T-5, version 2: the `snapshot-v2/` vectors, each through the version 2
-// evaluator (`schema-v1-value` is a version 2 file whose `schema` member is
-// the version 1 value, so only that evaluator can fail it at `/schema`).
+// T-5, version 2: the `snapshot-v2/` vectors (`schema-v1-value` is a file whose
+// `schema` member is the version 1 value: it fails at `/schema`).
 const valid2 = Object.entries(snapshotV2Vectors.valid).map(([name, file]) => ({
   name,
   vector: readVector(name, file),
@@ -149,11 +137,6 @@ describe("Snapshot version 2 vectors", () => {
     const result = validateSnapshotV2(vector.input);
     expect(issuesOf(result)).toEqual([]);
     expect(valueOf(result)).toBe(vector.input);
-    // The dispatch picks version 2 from `schema`, and version 1 refuses it.
-    expect(valueOf(validateAnySnapshot(vector.input))).toBe(vector.input);
-    expect(issuesOf(validateSnapshot(vector.input))[0]?.instancePath).toBe(
-      "/schema",
-    );
   });
 
   it.each(invalid2)(
@@ -170,29 +153,14 @@ describe("Snapshot version 2 vectors", () => {
     },
   );
 
-  it.each(invalid2.filter(v => v.name !== "schema-v1-value"))(
-    "also rejects snapshot-v2/invalid/$name through the dispatch",
-    ({ vector }) => {
-      expect(validateAnySnapshot(vector.input).ok).toBe(false);
-    },
-  );
-
-  it("dispatches schema-v1-value as version 1, whose schema refuses the v2 members", () => {
-    const vector = invalid2.find(v => v.name === "schema-v1-value")?.vector;
-    const issues = issuesOf(validateAnySnapshot(vector?.input));
-    // Not at the vector's `/schema`: version 1's schema fails it at `/start`.
-    expect(issues[0]?.instancePath).toBe("/start");
-    expect(issues.map(issue => issue.keyword)).not.toContain("unsupported");
-  });
-
-  it("refuses an unknown schema version at /schema, as version 1 always did", () => {
+  it("refuses an unknown schema version at /schema", () => {
     const input = {
       ...(valid2[0]?.vector.input as object),
       schema: "se.snapshot/3",
     };
-    expect(issuesOf(validateAnySnapshot(input))[0]?.instancePath).toBe(
+    expect(issuesOf(validateSnapshotV2(input))[0]?.instancePath).toBe(
       "/schema",
     );
-    expect(validateAnySnapshot({}).ok).toBe(false);
+    expect(validateSnapshotV2({}).ok).toBe(false);
   });
 });

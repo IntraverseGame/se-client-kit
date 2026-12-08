@@ -2,7 +2,7 @@
 // validated Snapshot with the shell's checks of its round when the session
 // holds that round, a typed error, or the session's refusal. It hands the UI
 // only validated Snapshots, typed errors, and the shell's read-only checks;
-// and the player's seed as the menu shows it (W-77).
+// and the player's seed as the menu shows it (W-83).
 
 import type {
   PlaySession,
@@ -24,8 +24,7 @@ export const seedViewOf = (session: PlaySession): SeedView => {
   let setIn: string | undefined;
   const follow = (): void => {
     const round = session.round();
-    if (round?.seeded !== undefined && round.roundId !== setIn)
-      seed = undefined;
+    if (round !== undefined && round.roundId !== setIn) seed = undefined;
   };
   return {
     pending: () => {
@@ -46,19 +45,8 @@ export const seedViewOf = (session: PlaySession): SeedView => {
 
 /** The shell's checks of the round, as the UI reads them. */
 const checkOf = (round: RoundState): RoundCheck => ({
-  verdict:
-    round.verdict === "failed"
-      ? (round.shown ?? "verification-failed")
-      : round.verdict,
-  ...(round.failure === undefined ? {} : { failure: round.failure }),
-  ...(round.tipFailure === undefined ? {} : { tipFailure: round.tipFailure }),
-  ...(round.startFailure === undefined
-    ? {}
-    : { startFailure: round.startFailure }),
-  ...(round.signedStart === undefined
-    ? {}
-    : { signedStart: round.signedStart }),
-  ...(round.seeded === undefined ? {} : { seeded: round.seeded }),
+  verdict: round.verdict === "failed" ? "verification-failed" : round.verdict,
+  seeded: round.seeded,
   ...(round.seededFailure === undefined
     ? {}
     : { seededFailure: round.seededFailure }),
@@ -66,7 +54,6 @@ const checkOf = (round: RoundState): RoundCheck => ({
   cashOutOffered: round.cashOutOffered,
   bet: round.bet,
   ...(round.grantId === undefined ? {} : { grantId: round.grantId }),
-  cancel: round.cancel,
   ...(round.unconfirmed === undefined
     ? {}
     : { unconfirmed: round.unconfirmed }),

@@ -1,5 +1,5 @@
 // T-46, W-48's catalogue holds every text of the wallet delegation (W-64,
-// W-65, W-69, W-71, W-72): the menu's entry, the dialog, each failure reason's
+// W-65, W-69, W-71): the menu's entry, the dialog, each failure reason's
 // label, the refusal's line, its codes' labels and its controls, and the
 // round receipt's `delegation` reason. Each is non-empty, none names a
 // machine code, and a session language with no catalogue falls back to
@@ -55,7 +55,7 @@ const SPEC: Readonly<Record<DelegationMessageKey, string>> = {
     "The signature did not come from the wallet that was named.",
 };
 
-/** The refusal's texts and the receipt's reason, from the other catalogues. */
+/** The refusal's texts, from the other catalogues. */
 const OTHERS: readonly (readonly [MessageKey, string])[] = [
   [
     "error.keyDelegationRefused",
@@ -66,10 +66,6 @@ const OTHERS: readonly (readonly [MessageKey, string])[] = [
   [
     "error.KEY_DELEGATION_NOTICE_UNKNOWN",
     "The signed text is not accepted here.",
-  ],
-  [
-    "fail.delegation",
-    "The wallet link in this round's evidence does not match.",
   ],
 ];
 

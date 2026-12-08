@@ -222,8 +222,7 @@ body {
   overflow-wrap: anywhere;
 }
 
-.vp-unchecked,
-.vp-degraded {
+.vp-unchecked {
   display: flex;
   align-items: center;
   gap: 0.25rem;

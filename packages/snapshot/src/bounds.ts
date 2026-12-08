@@ -5,7 +5,6 @@
 
 import type { ValidationIssue } from "./evaluator/evaluator.ts";
 import type { ValidPlayProblemV2, ValidSnapshotV2 } from "./narrowing-v2.ts";
-import type { ValidPlayProblem, ValidSnapshot } from "./narrowing.ts";
 import type { ValidationResult } from "./validate.ts";
 
 /** Most options a step may have (the schema allows a step list of 256). */
@@ -94,16 +93,6 @@ const checkEventData = (
 
 const checkProofs = (issues: Issues, proofs: unknown): void => {
   const randomness = member(proofs, "randomnessProof");
-  checkInteger(
-    issues,
-    "/proofs/randomnessProof/blockNumber",
-    member(randomness, "blockNumber"),
-  );
-  checkUrl(
-    issues,
-    "/proofs/randomnessProof/blockExplorerUrl",
-    member(randomness, "blockExplorerUrl"),
-  );
   checkUrl(
     issues,
     "/proofs/randomnessProof/zkProof/proofLink",
@@ -113,11 +102,6 @@ const checkProofs = (issues: Issues, proofs: unknown): void => {
     issues,
     "/proofs/fairnessProof/zkProof/proofLink",
     member(member(member(proofs, "fairnessProof"), "zkProof"), "proofLink"),
-  );
-  checkUrl(
-    issues,
-    "/proofs/record/explorerUrl",
-    member(member(proofs, "record"), "explorerUrl"),
   );
 };
 
@@ -198,13 +182,14 @@ const check = <T>(value: T, issues: Issues): ValidationResult<T> => {
 /**
  * Checks a validated Snapshot against the sanity bounds: `version`, `step`,
  * every step's `index`, `selectedIndex`, and `losingIndex`, the draw's and
- * every event's `index`, and `blockNumber` are safe integers; an `optionCount`
- * is at most `MAX_OPTION_COUNT`; no URL carries userinfo; the events' `data`
- * stays within `EVENT_DATA_MAX_DEPTH` levels and `EVENT_DATA_MAX_VALUES`
- * values. Returns the same value, or the failed locations. Never throws on a
- * validated Snapshot, and an issue holds no value from it.
+ * every event's `index`, and the commitment's deadline and the receipts' times
+ * are safe integers; an `optionCount` is at most `MAX_OPTION_COUNT`; no URL
+ * carries userinfo; the events' `data` stays within `EVENT_DATA_MAX_DEPTH`
+ * levels and `EVENT_DATA_MAX_VALUES` values. Returns the same value, or the
+ * failed locations. Never throws on a validated Snapshot, and an issue holds no
+ * value from it.
  */
-export const checkSnapshotBounds = <S extends ValidSnapshot | ValidSnapshotV2>(
+export const checkSnapshotBounds = <S extends ValidSnapshotV2>(
   snapshot: S,
 ): ValidationResult<S> => {
   const issues: Issues = [];
@@ -224,9 +209,7 @@ export const checkSnapshotBounds = <S extends ValidSnapshot | ValidSnapshotV2>(
  * the Snapshot a `ROUND_ACTIVE` error carries against `checkSnapshotBounds`
  * (its issues are at `/snapshot/...`).
  */
-export const checkPlayProblemBounds = <
-  P extends ValidPlayProblem | ValidPlayProblemV2,
->(
+export const checkPlayProblemBounds = <P extends ValidPlayProblemV2>(
   problem: P,
 ): ValidationResult<P> => {
   const issues: Issues = [];
@@ -238,9 +221,7 @@ export const checkPlayProblemBounds = <
   }
   const snapshot = member(problem, "snapshot");
   if (snapshot !== undefined) {
-    const nested = checkSnapshotBounds(
-      snapshot as ValidSnapshot | ValidSnapshotV2,
-    );
+    const nested = checkSnapshotBounds(snapshot as ValidSnapshotV2);
     if (!nested.ok) {
       for (const issue of nested.issues) {
         issues.push({

@@ -4,16 +4,15 @@
 import type { Clock, RandomUuid } from "@intraverse/se-client-play-client";
 
 import type { DelegationInputs } from "./delegation-request.ts";
-import type { RoundFlowOptions } from "./round-flow.ts";
+import type { RoundWire } from "./round-types.ts";
 import type { GameMountingHost } from "./session-mount.ts";
 import type { SessionReads } from "./session-reads.ts";
 import type { SeededInputs } from "./session-seeded.ts";
 import type { PlaySession } from "./session-types.ts";
-import type { SignedStartParts } from "./start-parts.ts";
 
 export type PlaySessionParts = {
-  /** The round flows' options: the signing session, transport, token, checks. */
-  readonly flow: RoundFlowOptions;
+  /** What the rounds are played over: the signing session, transport, token. */
+  readonly flow: RoundWire;
   readonly randomUuid: RandomUuid;
   /** D, the redeem answer's `gameOrigin`, fixed at open (W-37). */
   readonly gameOrigin: string;
@@ -40,9 +39,7 @@ export type PlaySessionParts = {
   readonly clock: Pick<Clock, "setTimeout" | "clearTimeout">;
   /** The wallet delegation's inputs, fixed at open (W-62 to W-67). */
   readonly delegation: DelegationInputs;
-  /** The signed start's session parts: seed, slot read, cost (W-77 to W-79). */
-  readonly signedStart: SignedStartParts;
-  /** The player-seed rule set's parts (W-83 to W-85, W-97). */
+  /** The player-seed rule set's parts (W-82 to W-85). */
   readonly seeded: SeededInputs;
 };
 

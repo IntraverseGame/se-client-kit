@@ -1,6 +1,5 @@
 // The Wrapper's UI controller: it holds `WrapperState`, renders it, and polls
-// the Snapshot while a round is `starting` or `resolving`, while the shell's
-// cancel of the round is `settling` or `check-later` (W-35), or while the
+// the Snapshot while a round is `starting` or `resolving`, or while the
 // round's move or cash-out is not confirmed (W-16, in the background). It
 // reads the Snapshot only through the read port the session hands it, which
 // returns a validated Snapshot or typed error (W-28); it never sees a key or a
@@ -9,7 +8,7 @@
 //
 // The session (session-wiring.ts) supplies `readSnapshot` and the start,
 // cash-out, and "check again" intents through `connect`; its reads carry the
-// shell's checks of the round (W-19, W-26), and the states it decides at open
+// shell's checks of the round (W-19, W-84), and the states it decides at open
 // (`session-ended`, `other-tab`, `unsupported-browser`) arrive through `block`.
 
 import { createAppExtras } from "./app-extras.ts";
@@ -61,8 +60,6 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
   });
   let readSnapshot: (() => Promise<SnapshotRead>) | undefined;
   let roundIntents: RoundIntents = {};
-  // The round whose `ended` cancel was followed by its one read (W-33).
-  let endedReadFor: string | undefined;
   // The ended round the player started another round from (W-40): its panel
   // goes once a Snapshot of another round is shown.
   let startedFrom: string | undefined;
@@ -82,21 +79,14 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
     }
     state = extras.follow(state);
     view.update(state, focus.causeOf(state, cause));
-    const { round, cancel, unconfirmed } = followed(state);
-    poller.follow(round, cancel, unconfirmed);
+    const { round, unconfirmed } = followed(state);
+    poller.follow(round, unconfirmed);
     // A re-read stops the moment one may no longer run (W-35): no timer stays.
     if (!mayReread()) reread.stop();
-    const ended =
-      state.check?.cancel === "ended" ? state.snapshot?.roundId : undefined;
-    if (ended !== undefined && ended !== endedReadFor) {
-      endedReadFor = ended;
-      void readQuiet();
-    }
   };
 
-  // A read nobody asked for (W-33, RFC-001 Q16), applied only as a Snapshot or
-  // the session's end: after the shell's cancel ended a round, and when the
-  // page returns. A final state is kept (`acceptRead` never replaces one).
+  // A read nobody asked for (RFC-001 Q16), applied only as a Snapshot or the
+  // session's end: when the page returns. A final state is kept (`acceptRead` never replaces one).
   const readQuiet = (): Promise<void> =>
     readQuietly(readSnapshot, read => apply(acceptRead(state, read), "poll"));
 
@@ -172,14 +162,11 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
     ...(options.pollConfig === undefined ? {} : { config: options.pollConfig }),
   });
 
-  // Only where no poll runs, no typed error or blocking state shows, and the
-  // shell's cancel does not read the round itself (W-35).
+  // Only where no poll runs and no typed error or blocking state shows (W-35).
   const mayReread = (): boolean =>
     readSnapshot !== undefined &&
     !poller.running() &&
-    followed(state).round !== undefined &&
-    state.check?.cancel !== "settling" &&
-    state.check?.cancel !== "check-later";
+    followed(state).round !== undefined;
 
   const reread = createSnapshotReread({
     read: (): Promise<SnapshotRead> =>
@@ -218,7 +205,6 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
       apply(
         {
           ...state,
-          chainNotIndependent: config.chain.degraded,
           connectionProblem: false,
         },
         "poll",

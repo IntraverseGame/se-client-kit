@@ -1,4 +1,4 @@
-// The signed start's refusals (RFC-008, W-79): a `PlayerStart` with a changed
+// The signed start's refusals (RFC-008): a `PlayerStart` with a changed
 // domain or message recovers to another signer, and a value outside its field
 // is refused with `invalid-input`, never truncated.
 

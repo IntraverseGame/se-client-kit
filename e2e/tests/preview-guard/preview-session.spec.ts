@@ -1,5 +1,5 @@
 // The preview session's observation of the browser's own responses (RFC-002),
-// proven on the fake round of T-10 (Q8: where a fake round can stand in): the
+// proven on the player-seed fake round of T-10 (Q8: where a fake round can stand in): the
 // Snapshot a response carried is read in memory (the payout as a `bigint`, the
 // round id, the version), the play token is registered with the scan as a needle
 // the moment the `sessions:redeem` response is read, the version of every
@@ -8,8 +8,10 @@
 // own specs; the three preview specs run against a real stack in the backend's
 // job.
 
-import { callTails, expect, test, toReady } from "../harness/round-play.ts";
-import { pickCheck } from "../harness/round-vector.ts";
+import { expect, test } from "../harness/player-seed-play.ts";
+import { amountOf } from "../harness/player-seed-snapshot.ts";
+import { checkMove, toPlay } from "../harness/player-seed-ui.ts";
+import { callTails } from "../harness/round-play.ts";
 import { statusHeading, TEXT } from "../harness/wrapper-page.ts";
 import { parsePreviewEnvironment } from "../preview-support/preview-environment.ts";
 import { expectSettledRound } from "../preview-support/preview-rounds.ts";
@@ -32,6 +34,8 @@ test.describe("the preview session", () => {
     context,
     fakePlayApi,
     playApiBaseUrl,
+    engine,
+    round,
     secretScan,
   }) => {
     const registered: string[] = [];
@@ -42,7 +46,6 @@ test.describe("the preview session", () => {
         playApiBaseUrl,
         verifyApiBaseUrl: "https://verify.e2e.test/verify/v1",
         gameOrigins: [],
-        rpcUrls: [],
       },
       scan: {
         ...secretScan,
@@ -53,25 +56,29 @@ test.describe("the preview session", () => {
       },
       sources: [],
     });
-    await toReady(page, fakePlayApi, secretScan);
-    fakePlayApi.answer("continueRound", {
-      kind: "snapshot",
-      vector: "coinflip-won-payout",
-      expect: pickCheck,
-    });
+    await toPlay(page, fakePlayApi, secretScan);
+    checkMove(fakePlayApi, engine, round);
     await callTails(page);
     await expect(statusHeading(page)).toHaveText(TEXT.won);
     await expect.poll(() => session.settledCount()).toBe(1);
 
     const settled = session.lastSettled();
+    const paid = amountOf(
+      (BigInt(round.stake) * 2n).toString(),
+      round.currency,
+    );
     expect(settled).toMatchObject({
       status: "won",
-      payout: { value: 194n, unit: "EUR", formatted: "€1.94" },
+      payout: {
+        value: BigInt(String(paid["value"])),
+        unit: round.currency,
+        formatted: paid["formatted"],
+      },
     });
     expect(typeof settled?.payout?.value).toBe("bigint");
     expect(typeof settled?.roundId).toBe("string");
     expect(registered).toContain("play token");
-    // The start and the move: the calls that change a round.
+    // The bet and the move: the `rounds:` calls that change a round.
     expect(session.roundCalls()).toBe(2);
     expect(session.snapshots().length).toBeGreaterThan(1);
     expect(session.versions()).toHaveLength(session.snapshots().length);
@@ -101,12 +108,26 @@ test.describe("the preview session", () => {
     const checked = async (
       args: Pick<
         Parameters<Parameters<typeof test>[2]>[0],
-        "page" | "context" | "fakePlayApi" | "playApiBaseUrl" | "secretScan"
+        | "page"
+        | "context"
+        | "fakePlayApi"
+        | "playApiBaseUrl"
+        | "engine"
+        | "round"
+        | "secretScan"
       >,
       verifyBody: unknown,
     ): Promise<void> => {
       if (started === undefined) throw new Error("the server is not started");
-      const { page, context, fakePlayApi, playApiBaseUrl, secretScan } = args;
+      const {
+        page,
+        context,
+        fakePlayApi,
+        playApiBaseUrl,
+        engine,
+        round,
+        secretScan,
+      } = args;
       const environment = parsePreviewEnvironment({
         SE_E2E_PREVIEW_ORIGIN: "https://wrapper.e2e.test",
         SE_E2E_PREVIEW_LAUNCH_COMMAND: "/opt/runner/launch-hook",
@@ -120,17 +141,12 @@ test.describe("the preview session", () => {
           playApiBaseUrl,
           verifyApiBaseUrl: `${started.origin}/verify/v1`,
           gameOrigins: [],
-          rpcUrls: [],
         },
         scan: secretScan,
         sources: [],
       });
-      await toReady(page, fakePlayApi);
-      fakePlayApi.answer("continueRound", {
-        kind: "snapshot",
-        vector: "coinflip-won-payout",
-        expect: pickCheck,
-      });
+      await toPlay(page, fakePlayApi);
+      checkMove(fakePlayApi, engine, round);
       await callTails(page);
       await expect(statusHeading(page)).toHaveText(TEXT.won);
       await expect.poll(() => session.settledCount()).toBe(1);
@@ -146,14 +162,28 @@ test.describe("the preview session", () => {
       context,
       fakePlayApi,
       playApiBaseUrl,
+      engine,
+      round,
       secretScan,
     }) => {
       await checked(
-        { page, context, fakePlayApi, playApiBaseUrl, secretScan },
         {
-          roundId: "01927c5e-8b3a-7f21-9c4d-5e6f7a8b9c0d",
+          page,
+          context,
+          fakePlayApi,
+          playApiBaseUrl,
+          engine,
+          round,
+          secretScan,
+        },
+        {
+          roundId: round.roundId,
           status: "won",
-          payout: { amount: "194", currency: "EUR", decimals: 2 },
+          payout: {
+            amount: (BigInt(round.stake) * 2n).toString(),
+            currency: round.currency,
+            decimals: 6,
+          },
         },
       );
     });
@@ -163,15 +193,29 @@ test.describe("the preview session", () => {
       context,
       fakePlayApi,
       playApiBaseUrl,
+      engine,
+      round,
       secretScan,
     }) => {
       await expect(
         checked(
-          { page, context, fakePlayApi, playApiBaseUrl, secretScan },
           {
-            roundId: "01927c5e-8b3a-7f21-9c4d-5e6f7a8b9c0d",
+            page,
+            context,
+            fakePlayApi,
+            playApiBaseUrl,
+            engine,
+            round,
+            secretScan,
+          },
+          {
+            roundId: round.roundId,
             status: "won",
-            payout: { amount: "195", currency: "EUR", decimals: 2 },
+            payout: {
+              amount: (BigInt(round.stake) * 2n + 1n).toString(),
+              currency: round.currency,
+              decimals: 6,
+            },
           },
         ),
       ).rejects.toThrow();

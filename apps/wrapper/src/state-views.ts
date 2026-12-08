@@ -2,10 +2,9 @@
 // line's errors that do not stop the round (W-41 to W-43): a typed error with
 // its `requestId`, the generic error, and the connection problem. The states
 // that stop the round show on the stage's cover (stage-plan.ts); beside a
-// failed verification the bar keeps a cancel left to check later (W-33). The
+// failed check the bar keeps the round line. The
 // round id and the verify link (W-39) are round-id-view.ts's.
 
-import { checkLaterView } from "./cancel-views.ts";
 import {
   type DelegationAction,
   delegationActions,
@@ -20,26 +19,20 @@ import {
   EMPTY_BAR,
   field,
   heading,
-  STATUS_HEADING_ID,
 } from "./dom.ts";
 import { isFreeBetStart } from "./free-bets.ts";
 import { type MessageKey, type Messages, problemMessage } from "./messages.ts";
 import { roundIdAndVerify } from "./round-id-view.ts";
-import type { ProblemInput } from "./round-input.ts";
-import { refusalLine } from "./start-details.ts";
 import type { DelegationView, ViewOptions } from "./view-options.ts";
 import { isFinal, type WrapperState } from "./wrapper-state.ts";
 
 /**
- * The bar's slots in a state the stage's cover shows (W-44, W-57): the cancel
- * left to check later ("still resolving — contact support" and "check again"),
- * "Resolving" while the required cancel settles on a `resolving` read, and the
- * round id with the verify link where the table gives them (out of sync, check
- * later). The cover itself is stage-plan.ts's.
+ * The bar's slots in a state the stage's cover shows (W-44, W-57): the round id
+ * with the verify link where the table gives them (out of sync, failed round).
+ * The cover itself is stage-plan.ts's.
  */
 export const blockingView = (
   el: Builder,
-  doc: Document,
   m: Messages,
   state: WrapperState,
   options: ViewOptions,
@@ -52,32 +45,6 @@ export const blockingView = (
       : roundIdAndVerify(el, m, roundId, options, announce);
   switch (state.blocking) {
     case "verification-failed":
-    case "chain-unverified": {
-      const cancel = state.check?.cancel;
-      if (cancel === "check-later") {
-        return {
-          ...checkLaterView(el, doc, m, options.intents),
-          round: roundLine(),
-        };
-      }
-      return (cancel === "in-flight" || cancel === "settling") &&
-        state.snapshot?.status === "resolving"
-        ? {
-            ...EMPTY_BAR,
-            status: [
-              heading(
-                el,
-                doc,
-                "h1",
-                STATUS_HEADING_ID,
-                m["status.resolving"],
-                "progress",
-                m["icon.progress"],
-              ),
-            ],
-          }
-        : EMPTY_BAR;
-    }
     case "out-of-sync":
     case "round-failed": {
       return { ...EMPTY_BAR, round: roundLine() };
@@ -120,8 +87,6 @@ export type AlertContent = {
   readonly heading: string;
   readonly lines: readonly string[];
   readonly requestId?: string;
-  /** A refused start's code and detail, for W-81's refusal line (W-42). */
-  readonly refusal?: Pick<ProblemInput, "code" | "detail">;
   readonly retry: boolean;
   /** The control's text when it is not "Try again" (a voided start, W-42). */
   readonly retryLabel?: MessageKey;
@@ -141,17 +106,7 @@ const VOIDED_START_CODES: ReadonlySet<string> = new Set([
   "ROUND_VOIDED",
 ]);
 
-/**
- * Whether the problem answering a start carries W-81's refusal line in its
- * alert: a refused start (`SIGNED_START_FAILED`), and a start the engine took
- * as late (`PREPARATION_TIMEOUT` with the detail `START_TIMEOUT`, #337).
- */
-const showsRefusal = (problem: ProblemInput): boolean =>
-  problem.code === "SIGNED_START_FAILED" ||
-  (problem.code === "PREPARATION_TIMEOUT" &&
-    problem.detail === "START_TIMEOUT");
-
-/** The words of a bet's refusal (W-85, W-88, W-97). */
+/** The words of a bet's refusal (W-82, W-85, W-88). */
 const REFUSAL_LINES: Readonly<Record<string, MessageKey>> = {
   "evidence-full": "error.evidenceFull",
   "old-rule-refused": "error.oldRuleRefused",
@@ -197,8 +152,6 @@ export const alertContent = (
       ...(VOIDED_START_CODES.has(problem.code)
         ? { retryLabel: "action.backToStart" as const }
         : {}),
-      // The voided round reads `idle`, so the refusal shows here (W-81).
-      ...(showsRefusal(problem) ? { refusal: problem } : {}),
       ...(other ? { actions: ["continueWithoutWallet"] as const } : {}),
     };
   }
@@ -249,9 +202,6 @@ export const alertView = (
       "error",
       m["icon.error"],
     ),
-    // First, on the alert's one visible row (W-57); the rest scrolls.
-    error.refusal !== undefined &&
-      refusalLine(el, m, error.refusal, { class: "se-detail" }),
     ...error.lines.map(line => el("p", { class: "se-detail" }, [line])),
     error.requestId !== undefined &&
       field(el, m["label.requestId"], error.requestId),

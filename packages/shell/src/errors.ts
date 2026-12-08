@@ -18,8 +18,8 @@ export type ShellErrorCode =
   /** The shell already holds transcript state for this round (W-15). */
   | "round-exists"
   /**
-   * A different action was asked at a sequence that already has a signature,
-   * including a cancel against the first move and the reverse (W-15, W-17).
+   * A different action was asked at a sequence that already has a signature
+   * (W-15).
    */
   | "equivocation"
   /**
@@ -50,8 +50,8 @@ export type ShellErrorCode =
    */
   | "evidence-full"
   /**
-   * The engine answered the bet under the `block` rule set while
-   * `refuseOldRuleStarts` is on (W-97): nothing is signed for the round.
+   * The engine answered the bet under the old rule set (`se.snapshot/1`, W-82):
+   * the seed is dropped and nothing is signed for the round.
    */
   | "old-rule-refused"
   /**

@@ -1,4 +1,4 @@
-// Review fixes: the session's one default store, the redacting block round, the
+// Review fixes: the session's one default store, the
 // reveal check's cases (W-87), a receipt after a late refusal (W-86), the bet's
 // recovery (W-84), and kept starts selected by kind (W-89).
 
@@ -9,13 +9,11 @@ import {
 } from "@intraverse/se-client-signing";
 import { describe, expect, it } from "vitest";
 
-import { blockRound } from "./block-round.ts";
 import { runClock } from "./fixtures/clock-run.ts";
 import { lost, ok } from "./fixtures/fake-play.ts";
 import { BET, seededSession } from "./fixtures/seeded-session.ts";
 import { createWallClock } from "./fixtures/wall-clock.ts";
 import { checkReveal } from "./seeded-receipt.ts";
-import type { BlockRound } from "./session-round.ts";
 import { createSeededUse } from "./session-seeded.ts";
 
 describe("the default evidence store", () => {
@@ -28,16 +26,6 @@ describe("the default evidence store", () => {
     use.evidence.reserve({ fresh: `0x${"02".repeat(32)}`, typed: "" });
     expect(use.evidence.list()).toHaveLength(2);
     expect(use.evidence.get(first as string)).toBeDefined();
-  });
-});
-
-describe("the block round the session holds", () => {
-  it("keeps the redacting wrapper: it prints [redacted]", () => {
-    const held = blockRound({
-      observe: async () => {},
-    } as unknown as BlockRound);
-    expect(String(held)).toBe("[redacted]");
-    expect(JSON.stringify(held)).toBe('"[redacted]"');
   });
 });
 

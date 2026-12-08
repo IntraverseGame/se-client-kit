@@ -60,16 +60,12 @@ describe("the configuration jobs' signing page inputs", () => {
       "PAGES_WRAPPER_ORIGIN: ${{ secrets.PAGES_WRAPPER_ORIGIN }}",
       "PAGES_VERIFIER_ORIGIN: ${{ secrets.PAGES_VERIFIER_ORIGIN }}",
       "PAGES_CHAIN_PINS: ${{ secrets.PAGES_CHAIN_PINS }}",
-      "PAGES_RPC_ENDPOINTS: ${{ secrets.PAGES_RPC_ENDPOINTS }}",
-      "PAGES_RPC_ORIGINS: ${{ secrets.PAGES_RPC_ORIGINS }}",
       "PAGES_GAME_ORIGINS: ${{ secrets.PAGES_GAME_ORIGINS }}",
       "PAGES_OPERATOR_ORIGINS: ${{ secrets.PAGES_OPERATOR_ORIGINS }}",
       "PAGES_SIGNER_ORIGIN: ${{ secrets.PAGES_SIGNER_ORIGIN }}",
       // Folded by the formatter: the key, then its value.
       "PAGES_ACCEPT_PENDING_NOTICES:",
       "${{ secrets.PAGES_ACCEPT_PENDING_NOTICES }}",
-      "PAGES_REFUSE_OLD_RULE_STARTS:",
-      "${{ secrets.PAGES_REFUSE_OLD_RULE_STARTS }}",
       "PAGES_CONFIG_KEY: ${{ secrets.PAGES_CONFIG_KEY }}",
     ]);
     expect(env.join("\n")).not.toContain("CLOUDFLARE");

@@ -74,7 +74,7 @@ const recording = <T extends object>(
 
 const topLevelOf = (path: string): string => path.split(".")[0] ?? "";
 
-/** The shell's checks of a round it holds and found ready (W-26). */
+/** The shell's checks of a round it holds and found ready. */
 const HELD: RoundCheck = Object.freeze({
   verdict: "ready",
   outOfSync: false,

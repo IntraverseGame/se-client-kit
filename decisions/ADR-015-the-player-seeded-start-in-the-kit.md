@@ -9,8 +9,8 @@
 - Date: 2026-12-08
 - Relates to:
   [RFC-009](../rfcs/active/RFC-009-one-player-seeded-start-in-the-kit.md);
-  [RFC-007](../rfcs/active/RFC-007-solana-entropy-in-the-browser.md) (withdrawn
-  for new rounds);
+  [RFC-007](../rfcs/archived/RFC-007-solana-entropy-in-the-browser.md)
+  (withdrawn for new rounds);
   [RFC-008](../rfcs/active/RFC-008-signed-start-for-book-rounds.md) (amended);
   the backend's accepted decision on the one player-seeded start (its ADR on
   that start), cited by name; [ADR-001](./ADR-001-toolchain-and-signing.md) (no

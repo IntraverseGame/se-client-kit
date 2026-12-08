@@ -1,7 +1,7 @@
 // Test-only: a seeded simulation of a round against a network that fails,
 // loses responses, and answers `STALE_ACTION` or `INVALID_ARGUMENT` (W-19:
-// hold, then resynchronize from the Snapshot), with retries, cancels against
-// moves, and a second tab of the same session. It records every signature the
+// hold, then resynchronize from the Snapshot), with retries and a second tab of
+// the same session. It records every signature the
 // shell hands out, so the test can check that no sequence ever has two.
 
 import { actionGrammar } from "@intraverse/se-client-signing";
@@ -18,7 +18,7 @@ const STEPS = 3;
 
 type Backend = {
   applied: number;
-  status: "active" | "won" | "lost" | "canceled";
+  status: "active" | "won" | "lost";
 };
 
 export type SimulationLog = {
@@ -47,11 +47,6 @@ const apply = (
   lose: boolean,
 ): boolean => {
   if (backend.status !== "active") return false;
-  if (action.kind === "cancel") {
-    if (backend.applied !== 0) return false;
-    backend.status = "canceled";
-    return true;
-  }
   if (action.message.sequence !== backend.applied + 1) return false;
   if (action.kind === "cash-out") {
     backend.status = "won";
@@ -140,14 +135,11 @@ const send = (run: Run, round: RoundSigner, action: PendingAction): void => {
 const step = (run: Run, tab: Tab): void => {
   const { round } = tab;
   if (round === undefined) return;
-  const op = run.next(5);
+  const op = run.next(4);
   if (op === 0) {
-    const action = attempt(run, () => round.signCancel());
-    if (action !== undefined) send(run, round, action);
-  } else if (op === 1) {
     const pending = round.pending();
     if (pending !== undefined) send(run, round, pending);
-  } else if (op === 2) {
+  } else if (op === 1) {
     round.observe(current(run.backend));
   } else {
     const request = nextRequest(run, round);

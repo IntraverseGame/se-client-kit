@@ -7,10 +7,9 @@
 //
 // What the page pins for them is read from the response itself, all public
 // values: the signer of `createRoundAuth` (`commitment.adminSigner`), the
-// registry domain (`registryChainId`, `registryAddress`), the entropy source
-// and chain id (`entropy.source`, `entropy.chainId`). The fake RPC endpoints
-// give block N the hash the recording carries (`entropy.value`), so check 6
-// agrees with the API and check 7 runs over the recorded block hash. No private
+// registry domain (`registryChainId`, `registryAddress`). The page does not
+// read the chain: check 7 runs over the block hash the recording carries
+// (`entropy.value`). No private
 // key is read or needed.
 
 import { readFileSync } from "node:fs";
@@ -70,19 +69,16 @@ export const recordedRoundId = (kind: RecordedKind): string =>
 export const recordedPins = (): RoundPins => {
   const round = load("won");
   const commitment = field(round, "commitment");
-  const entropy = field(round, "entropy");
   return {
     signer: text(commitment, "adminSigner"),
     domain: {
       chainId: whole(commitment, "registryChainId"),
       verifyingContract: text(commitment, "registryAddress"),
     },
-    source: text(entropy, "source"),
-    entropyChainId: whole(entropy, "chainId"),
   };
 };
 
-/** The recorded block N and its hash, which the fake RPC endpoints give. */
+/** The recorded block N and its hash, as the recording stores them. */
 export const recordedBlock = (): {
   readonly number: bigint;
   readonly hash: string;

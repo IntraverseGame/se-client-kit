@@ -46,6 +46,9 @@ export const createSeededEngine = (round: SeedCase): SeededEngine => {
   const unanswerable = round.receipts.accepted === undefined;
   let noReceipt = unanswerable;
   let hidden = false;
+  let shape:
+    | ((document: Record<string, unknown>, stage: Stage) => void)
+    | undefined;
   let lostBet: { readonly made: boolean; left: number } | undefined;
   let lostStarts: {
     left: number;
@@ -94,10 +97,9 @@ export const createSeededEngine = (round: SeedCase): SeededEngine => {
         at = outcome;
       }
     }
-    return {
-      kind: "snapshot-document",
-      document: snapshotAt(round, at, options),
-    };
+    const document = snapshotAt(round, at, options);
+    shape?.(document, at);
+    return { kind: "snapshot-document", document };
   };
 
   const betMade = (): Answer<"startRound"> => {
@@ -135,7 +137,7 @@ export const createSeededEngine = (round: SeedCase): SeededEngine => {
   };
 
   const answerBody = (receipt: ReceiptWire): Answer<"submitPlayerStart"> => {
-    const won = snapshotAt(round, "won", { version });
+    const won = snapshotAt(round, outcome, { version });
     const config = isRecord(won["config"]) ? won["config"] : {};
     const accepted = receipt.result === 1;
     return {
@@ -234,6 +236,7 @@ export const createSeededEngine = (round: SeedCase): SeededEngine => {
     submitPlayerStart,
     continueRound,
     stage: () => stage,
+    version: () => version,
     bets: () => [...bets],
     starts: () => [...starts],
     sends: () => sends,
@@ -248,6 +251,9 @@ export const createSeededEngine = (round: SeedCase): SeededEngine => {
     },
     answerReceipts: () => {
       noReceipt = unanswerable;
+    },
+    shapeSnapshots: next => {
+      shape = next;
     },
     hideRound: () => {
       hidden = true;

@@ -1,4 +1,4 @@
-// The session's player-seed state (W-83, W-88, W-97): the typed text the next
+// The session's player-seed state (W-82, W-83, W-88): the typed text the next
 // bet consumes, the failed-round flag that refuses further bets, and the
 // listeners told of a failed round. Memory only.
 
@@ -23,7 +23,6 @@ export type SeededInputs = {
   readonly evidence?: EvidenceStore;
   readonly random?: PlayerSeedStartOptions["seeded"]["random"];
   readonly modeCost?: ModeCost;
-  readonly refuseOldRuleStarts?: boolean;
   readonly expectedGame?: ExpectedGame;
   readonly clock: PlayerSeedStartOptions["seeded"]["clock"];
 };
@@ -64,7 +63,6 @@ export const createSeededUse = (inputs: SeededInputs): SeededUse => {
           evidence,
           random: inputs.random ?? platformRandom,
           modeCost: inputs.modeCost ?? BASE_MODE_COST,
-          refuseOldRuleStarts: inputs.refuseOldRuleStarts === true,
           game: () => pinned,
           pinGame: game => {
             pinned ??= game;

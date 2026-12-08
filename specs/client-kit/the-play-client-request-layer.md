@@ -63,28 +63,27 @@ brackets):
   header, a request body, or the problem's `detail`. A `code` the kit does not
   know is kept as a string, for the status and `retryable` fallback (W-42).
 - **Retry classes.** A request names its class: `never` (the launch-code redeem,
-  W-1, W-2, and a round's cancel, W-25: no repeat at all), `refresh` (a lost
-  response or a retryable problem is repeated with the same old token; the
-  request must name the old token's local deadline, `localDeadlineMs`, as
-  `notAfterMs`, the type and a runtime check refuse a refresh without it, and no
-  repeat starts at or after it, W-6, W-7), or `idempotent` (a mutating call with
-  its intent's idempotency key, a book round's signed start, or a read: a lost
-  response or a retryable problem is repeated with the same bytes, W-16, W-42,
-  W-43, W-80), or `start` (the start of a round, `startRound`: a lost response
-  is repeated as for `idempotent`, but a problem only when its `code` is
-  `UNAVAILABLE` and it is `retryable`. This is an allow-list: a start voided or
-  refused before any money moved, `FUNDING_UNCONFIRMED`, `ENTROPY_UNAVAILABLE`,
-  `PREPARATION_TIMEOUT`, or `ROUND_VOIDED`, and any code added later, is
-  answered once whatever its `retryable`, since the Play API document says to
-  retry such a start with a new key, which only the player's next start does,
-  W-36). A problem that is not `retryable`, an aborted request, and
-  `SESSION_EXPIRED`, `SESSION_REVOKED`, and `UNAUTHENTICATED` whatever their
-  flag, are never repeated. The bound is a configuration value, checked when the
-  transport is created (`maxAttempts` a safe integer of at least 1; both delays
-  finite and non-negative, the initial one not above the maximum). Its defaults
-  are provisional, since W-42 asks only for "a bounded number of times with
-  backoff": 3 attempts in all, waiting 500 ms, then doubling to at most 2 s (the
-  polling rates of W-35), with no jitter.
+  W-1, W-2, and a round's cancel: no repeat at all), `refresh` (a lost response
+  or a retryable problem is repeated with the same old token; the request must
+  name the old token's local deadline, `localDeadlineMs`, as `notAfterMs`, the
+  type and a runtime check refuse a refresh without it, and no repeat starts at
+  or after it, W-6, W-7), or `idempotent` (a mutating call with its intent's
+  idempotency key, or a read: a lost response or a retryable problem is repeated
+  with the same bytes, W-16, W-42, W-43), or `start` (the start of a round,
+  `startRound`: a lost response is repeated as for `idempotent`, but a problem
+  only when its `code` is `UNAVAILABLE` and it is `retryable`. This is an
+  allow-list: a start voided or refused before any money moved,
+  `FUNDING_UNCONFIRMED`, `ENTROPY_UNAVAILABLE`, `PREPARATION_TIMEOUT`, or
+  `ROUND_VOIDED`, and any code added later, is answered once whatever its
+  `retryable`, since the Play API document says to retry such a start with a new
+  key, which only the player's next start does, W-36). A problem that is not
+  `retryable`, an aborted request, and `SESSION_EXPIRED`, `SESSION_REVOKED`, and
+  `UNAUTHENTICATED` whatever their flag, are never repeated. The bound is a
+  configuration value, checked when the transport is created (`maxAttempts` a
+  safe integer of at least 1; both delays finite and non-negative, the initial
+  one not above the maximum). Its defaults are provisional, since W-42 asks only
+  for "a bounded number of times with backoff": 3 attempts in all, waiting 500
+  ms, then doubling to at most 2 s (the polling rates of W-35), with no jitter.
 - **Token schedule.** Pure functions over the deadline the response carries
   (W-5): the clock offset from the `Date` header, the refresh point (the earlier
   of the configured fraction of the lifetime and the margin before the deadline,
@@ -118,25 +117,23 @@ operation but the redeem, whose route has no `security`), and an optional abort
 signal. The redeem and the refresh also take a `seal`, below. The wire types are
 the document's generated types (`PlayApiOperations` in `contracts`), aliased by
 name (`RedeemLaunchCodeRequest`, `RedeemLaunchCodeResponse`,
-`RefreshPlayTokenResponse`, `StartRoundRequest`, `SubmitStartRequest`,
-`RoundActionRequest`); none is written by hand. Each operation's method and path
-are checked at compile time (`PLAY_ROUTES`) against the literal path and method
-`PlayApiOperationRoutes` gives for its `operationId`: a route the document does
-not serve, at that method, for that `operationId`, does not compile, even
-between two operations of one shape (a move at the cash-out route), and a type
-test keeps it so.
+`RefreshPlayTokenResponse`, `StartRoundRequest`, `RoundActionRequest`); none is
+written by hand. Each operation's method and path are checked at compile time
+(`PLAY_ROUTES`) against the literal path and method `PlayApiOperationRoutes`
+gives for its `operationId`: a route the document does not serve, at that
+method, for that `operationId`, does not compile, even between two operations of
+one shape (a move at the cash-out route), and a type test keeps it so.
 
-| Function           | Route                      | Retry class  | Credential | Answers                                                                                                                                                                          |
-| ------------------ | -------------------------- | ------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `redeemLaunchCode` | `POST /sessions:redeem`    | `never`      | none       | `sessionId`, the sealed `playToken`, `tokenExpiresAt`, `sessionExpiresAt`, `gameOrigin`, `gamePath` when the answer has one, and `previousRound` when it has a valid one (below) |
-| `refreshPlayToken` | `POST /sessions:refresh`   | `refresh`    | play token | the sealed `playToken`, `tokenExpiresAt`                                                                                                                                         |
-| `startRound`       | `POST /rounds:start`       | `start`      | play token | the round's Snapshot, `unknown`                                                                                                                                                  |
-| `submitStart`      | `POST /rounds:submitStart` | `idempotent` | play token | the round's Snapshot, `unknown`                                                                                                                                                  |
-| `continueRound`    | `POST /rounds:continue`    | `idempotent` | play token | the round's Snapshot, `unknown`                                                                                                                                                  |
-| `cashOutRound`     | `POST /rounds:cashOut`     | `idempotent` | play token | the round's Snapshot, `unknown`                                                                                                                                                  |
-| `cancelRound`      | `POST /rounds:cancel`      | `never`      | play token | the round's Snapshot, `unknown`                                                                                                                                                  |
-| `getSnapshot`      | `GET /snapshot`            | `idempotent` | play token | the session's Snapshot, `unknown`                                                                                                                                                |
-| `listGrants`       | `GET /grants`              | `idempotent` | play token | one page of the free-bet grants, `unknown`                                                                                                                                       |
+| Function           | Route                    | Retry class  | Credential | Answers                                                                                                                                                                          |
+| ------------------ | ------------------------ | ------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `redeemLaunchCode` | `POST /sessions:redeem`  | `never`      | none       | `sessionId`, the sealed `playToken`, `tokenExpiresAt`, `sessionExpiresAt`, `gameOrigin`, `gamePath` when the answer has one, and `previousRound` when it has a valid one (below) |
+| `refreshPlayToken` | `POST /sessions:refresh` | `refresh`    | play token | the sealed `playToken`, `tokenExpiresAt`                                                                                                                                         |
+| `startRound`       | `POST /rounds:start`     | `start`      | play token | the round's Snapshot, `unknown`                                                                                                                                                  |
+| `continueRound`    | `POST /rounds:continue`  | `idempotent` | play token | the round's Snapshot, `unknown`                                                                                                                                                  |
+| `cashOutRound`     | `POST /rounds:cashOut`   | `idempotent` | play token | the round's Snapshot, `unknown`                                                                                                                                                  |
+| `cancelRound`      | `POST /rounds:cancel`    | `never`      | play token | the round's Snapshot, `unknown`                                                                                                                                                  |
+| `getSnapshot`      | `GET /snapshot`          | `idempotent` | play token | the session's Snapshot, `unknown`                                                                                                                                                |
+| `listGrants`       | `GET /grants`            | `idempotent` | play token | one page of the free-bet grants, `unknown`                                                                                                                                       |
 
 `PLAY_ROUTES` lists every operation of the document, including `listGrants`
 (`GET /grants`, the free-bet grants). `listGrants(transport, options)` reads one
@@ -218,7 +215,7 @@ its stake from the shell's `grants` use case.
   `signature`). `play-client` does not read `typedData`, so it cannot tell one
   signed action from another: the shell guarantees that `continueRound` carries
   only a `PlayerAction` and `cashOutRound` only a `PlayerCashOut`, never a
-  `PlayerCancel` (W-23, W-25).
+  `PlayerCancel` (W-23; the shell signs no cancel, W-25 is withdrawn).
 - **The start's delegation** (slice S4 of #220; W-70, W-71). `startRound`'s body
   is the document's `StartRoundRequest`, which since the S2 sync has the
   optional `keyDelegation` (`wallet`, `expiry`, `noticeHash`, `signature`).
@@ -232,39 +229,21 @@ its stake from the shell's `grants` use case.
   repeat class; a `409` `CONFLICT` (one key with another delegation) likewise.
   `play-client` does not map them; the shell (W-71) and the Wrapper's
   typed-error table (W-42) do.
-- **The signed start, `submitStart`** (RFC-008; W-80).
-  `submitStart(transport, body, options)` sends `POST /rounds:submitStart`; its
-  body is the document's `SubmitStartRequest`,
-  `{ roundId, playerStart, signature }`: the shell's signed `PlayerStart`, its
-  `bytes32` fields and the signature as hex, `stake` and `slot` as decimal
-  strings, passed through as the shell built it and never read, checked, or
-  normalized (as `continueRound` does a signed action). The request has no
-  idempotency key. Its answer is the round's Snapshot, `unknown`. Its retry
-  class is `idempotent`: a lost response and a retryable problem that does not
-  end the session (a `503` `UNAVAILABLE`) are repeated with the same bytes. That
-  is safe because the document says the identical signed data resent answers the
-  round as it stands, a `503` included that answered a start taken when only its
-  receipt could not be signed, so a repeat can never send a different start; a
-  void's code the document marks `retryable` likewise re-reads the voided round,
-  within the bounded attempts. A `SECOND_START` (a different start for the
-  round, which leaves the round unchanged) and a `SIGNED_START_FAILED` (a
-  refused first start) are `422` `ProblemError`s that the Snapshot schema pins
-  to `retryable: false`, so they are never repeated. `play-client` reads no
-  `startReceipt`, on the Snapshot or on the problem; the shell verifies it
-  (W-80).
-- **The cancel is never repeated** (W-25). `cancelRound` takes the body of a
-  move (`RoundActionRequest`), carrying the signed `PlayerCancel` the shell
-  built, and is sent once whatever the failure. The document does not answer a
-  cancel from a log as it does a repeated move: once the engine took a cancel,
-  the same cancel again is `FAILED_PRECONDITION`. So a lost response, a timeout,
-  or a `503 UNAVAILABLE` (even `retryable: true`) is surfaced to the caller as a
-  `NetworkError` or a `ProblemError`, and the caller reads `getSnapshot` before
-  it sends the cancel again. Its answer is the round's Snapshot, `unknown`:
-  `canceled` (final), `resolving` while the engine has not answered the cancel
-  yet, or `active` with a move played when a move won the race; `play-client`
-  does not tell them apart. A cancel of a round that is not `active`, one still
-  `resolving` included, is a `422 FAILED_PRECONDITION`, surfaced as a
-  `ProblemError` like any other. The document lists no `409` for it.
+- **The cancel is never repeated.** The shell sends no cancel (W-25 is
+  withdrawn), but the Play API document has the operation, so `cancelRound`
+  stays, with its rule: it takes the body of a move (`RoundActionRequest`),
+  carrying a signed `PlayerCancel`, and is sent once whatever the failure. The
+  document does not answer a cancel from a log as it does a repeated move: once
+  the engine took a cancel, the same cancel again is `FAILED_PRECONDITION`. So a
+  lost response, a timeout, or a `503 UNAVAILABLE` (even `retryable: true`) is
+  surfaced to the caller as a `NetworkError` or a `ProblemError`, and the caller
+  reads `getSnapshot` before it sends the cancel again. Its answer is the
+  round's Snapshot, `unknown`: `canceled` (final), `resolving` while the engine
+  has not answered the cancel yet, or `active` with a move played when a move
+  won the race; `play-client` does not tell them apart. A cancel of a round that
+  is not `active`, one still `resolving` included, is a
+  `422 FAILED_PRECONDITION`, surfaced as a `ProblemError` like any other. The
+  document lists no `409` for it.
 - **No secret leaves the body or the header.** The launch code travels only in
   the redeem body, the play token only in the `Authorization` header; neither is
   in a URL, and an error never holds a header or a body (W-4).

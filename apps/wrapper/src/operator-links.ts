@@ -38,13 +38,6 @@ const LOBBY_ONLY_STATES: ReadonlySet<string> = new Set([
   "session-changed",
 ]);
 
-/** Cancel states with a signed action not yet seen applied (W-15, W-25). */
-const CANCEL_PENDING: ReadonlySet<string> = new Set([
-  "in-flight",
-  "settling",
-  "check-later",
-]);
-
 /**
  * W-49f's table. Leaving ends the session, so no control is offered while a
  * round runs or an action is not seen applied, nor in a state the table does
@@ -61,14 +54,11 @@ export const offerOf = (state: WrapperState): Offer => {
     return LOBBY_ONLY_STATES.has(state.blocking) ? LOBBY_ONLY : NONE;
   }
   const { snapshot, check } = state;
-  // The "chain check not independent" indicator is a development notice for
-  // the whole session, not a state: it hides nothing (W-49f).
   if (
     snapshot === undefined ||
     state.connectionProblem ||
     state.gameIncompatible === true ||
-    check?.unconfirmed !== undefined ||
-    (check !== undefined && CANCEL_PENDING.has(check.cancel))
+    check?.unconfirmed !== undefined
   ) {
     return NONE;
   }

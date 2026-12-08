@@ -14,12 +14,10 @@ import type {
 } from "@intraverse/se-client-play-client";
 import type { RandomSource } from "@intraverse/se-client-signing";
 
-import type { ChainConfig } from "./chain-config.ts";
-import type { BindMode } from "./chain-decision.ts";
 import type { EvidenceStore } from "./evidence-store.ts";
 import type { LaunchCode } from "./redaction.ts";
-import type { RpcTransport } from "./rpc-transport.ts";
 import type { ExpectedGame } from "./seeded-checks.ts";
+import type { SessionConfig } from "./session-config.ts";
 import type { ModeCost } from "./start-inputs.ts";
 
 /** What the session needs besides its Play API transport. */
@@ -32,21 +30,20 @@ export type SessionParts = {
   readonly launchCode: LaunchCode | undefined;
   /** A wall clock (milliseconds since the epoch) and its timers. */
   readonly clock: Clock;
-  /** The validated chain configuration: W-26's only trust anchor. */
-  readonly config: ChainConfig;
+  /** The validated chain configuration: W-84's only trust anchor. */
+  readonly config: SessionConfig;
   /** The platform `navigator.locks` (W-14); anything else signs nothing. */
   readonly locks: unknown;
   /** `crypto.randomUUID`: one idempotency key per intent (W-36). */
   readonly randomUuid: RandomUuid;
   /**
-   * The seed's random source: the `block` rule set's client seed (W-77) and the
-   * player-seed rule set's `fresh` (W-83), 32 bytes each;
-   * `crypto.getRandomValues` by default.
+   * The seed's random source: the `fresh` part of the player's seed (W-83), 32
+   * bytes; `crypto.getRandomValues` by default.
    */
   readonly seedRandom?: RandomSource;
   /**
    * A book mode's cost in base bets, by the round's `config.packageHash` and
-   * `config.model` (W-79). By default 1, the base mode's: the first version
+   * `config.model` (W-84). By default 1, the base mode's: the first version
    * plays only the game's one mode (W-50). A lookup that answers `undefined`
    * signs no start.
    */
@@ -59,12 +56,6 @@ export type SessionParts = {
    */
   readonly evidence?: EvidenceStore;
   /**
-   * W-97 (the environment configuration's `refuseOldRuleStarts`, `false` when
-   * absent): a bet the engine answers under `block` is refused (`refused`,
-   * `old-rule-refused`) and nothing is signed for the round.
-   */
-  readonly refuseOldRuleStarts?: boolean;
-  /**
    * The game and version this session plays, from the launch's own
    * configuration (never from a Snapshot). The commitment's game and version
    * are checked against it (W-84). With none, the session's first commitment
@@ -74,13 +65,6 @@ export type SessionParts = {
   readonly expectedGame?: ExpectedGame;
   /** The key's random source (W-9); the platform's by default. */
   readonly random?: RandomSource;
-  /** The JSON-RPC transport of the tip check (W-26b), owned by the Wrapper. */
-  readonly rpc: RpcTransport;
-  /**
-   * PROVISIONAL: how the round's block was bound (W-26b's bind rule). No
-   * contract the kit has vendored carries it yet.
-   */
-  readonly bindMode: BindMode;
   /** The refresh fraction and margin (W-6); play-client's defaults otherwise. */
   readonly refresh?: RefreshConfig;
   /**

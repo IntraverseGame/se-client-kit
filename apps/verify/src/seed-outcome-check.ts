@@ -49,10 +49,7 @@ export type CoinFlipEvidence = AmountEvidence & {
 
 /** Check 7's evidence, with both reveals. */
 export type OutcomeEvidence = {
-  /**
-   * Block N's hash: the one check 6 agreed on, or, until the quorum read is
-   * built, `randomnessProof.blockValue`.
-   */
+  /** The block value check 6 took: `randomnessProof.blockValue`. */
   readonly blockValue: Hash32;
   /** `randomnessProof.roundSecret`. */
   readonly roundSecret: Hash32;

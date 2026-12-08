@@ -15,11 +15,10 @@
 // file. The scripted draw is reported like any other, so the secret scan
 // treats it as the action key it is. A scripted draw may name the draws of the
 // same length after it (`next`, in order): they are public values the page
-// shows or stores by design (the player-seed rule set's `fresh`, W-83, and the
-// `block` client seed, W-77), so the scan does not count them secrets. This
-// rests on the order of the draws: the first is the action key's, then the
-// seed made before each bet (W-83), then a `block` round's client seed; a new
-// 32-byte draw between them would take the next one's bytes.
+// shows or stores by design (the seed made before each bet, W-83), so the scan
+// does not count them secrets. This rests on the order of the draws: the first
+// is the action key's, then the seed made before each bet; a new 32-byte draw
+// between them would take the next one's bytes.
 
 import type { BrowserContext, Frame } from "@playwright/test";
 
@@ -46,9 +45,8 @@ export type RandomDraws = {
    */
   readonly settled: () => Promise<void>;
   /**
-   * Whether `draw` is one of the scripted `next` draws: a seed (W-77, W-83),
-   * which is public and shown or stored by design, so it is no secret of the
-   * scan.
+   * Whether `draw` is one of the scripted `next` draws: a seed (W-83), which is
+   * public and shown or stored by design, so it is no secret of the scan.
    */
   readonly isPublic: (draw: Uint8Array) => boolean;
 };

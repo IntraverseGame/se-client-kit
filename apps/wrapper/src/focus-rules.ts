@@ -8,7 +8,7 @@
 // started becomes playable.
 
 import type { BarShown } from "./bar-view.ts";
-import { roundEnded } from "./round-input.ts";
+import { roundIsOver } from "./round-input.ts";
 import type { Cover, StagePlan } from "./stage-plan.ts";
 import type { ChangeCause } from "./view-options.ts";
 import type { WrapperState } from "./wrapper-state.ts";
@@ -55,9 +55,7 @@ export const focusTarget = (input: FocusInput): HTMLElement | undefined => {
       return input.coverHeading;
     }
     if (
-      (snapshot !== undefined &&
-        bar.showsRound &&
-        roundEnded(snapshot, state.check?.cancel)) ||
+      (snapshot !== undefined && bar.showsRound && roundIsOver(snapshot)) ||
       (unconfirmedShown && bar.changed)
     ) {
       return bar.statusHeading;
@@ -123,9 +121,7 @@ export const createIntoGame = (): IntoGame => {
         // it was started from, not its answer; `calling` also covers a cash-out,
         // whose end is decided by the update at the end of the call at the
         // latest.
-        (!calling &&
-          snapshot !== undefined &&
-          roundEnded(snapshot, state.check?.cancel)) ||
+        (!calling && snapshot !== undefined && roundIsOver(snapshot)) ||
         answeredOtherwise
       ) {
         awaiting = false;

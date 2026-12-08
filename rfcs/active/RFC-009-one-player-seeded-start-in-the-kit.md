@@ -11,8 +11,8 @@
   [the verify page](../../specs/verify-page.md);
   [ADR-015](../../decisions/ADR-015-the-player-seeded-start-in-the-kit.md) and
   [ADR-016](../../decisions/ADR-016-the-operator-protocol-se-operator-2.md).
-- Withdraws: [RFC-007](./RFC-007-solana-entropy-in-the-browser.md), for rounds
-  started under the new rules.
+- Withdraws: [RFC-007](../archived/RFC-007-solana-entropy-in-the-browser.md),
+  for rounds started under the new rules.
 - Amends: [RFC-008](./RFC-008-signed-start-for-book-rounds.md).
 
 ## Problem

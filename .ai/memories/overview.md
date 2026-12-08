@@ -26,7 +26,7 @@ world-readable and cannot be taken back, so what may be committed is limited
 | ---------------- | -------------- | ----------------------------------------------------------------------- |
 | `contracts`      | package (leaf) | data only: vendored backend contracts, generated types, the lock file   |
 | `signing`        | package        | EIP-712 and secp256k1 signing and recovery for a fixed set of types     |
-| `snapshot`       | package        | validator and render helpers for the Snapshot (`se.snapshot/1`)         |
+| `snapshot`       | package        | validator and render helpers for the Snapshot (`se.snapshot/2`)         |
 | `play-client`    | package        | typed client for the Play API (`/play/v1`), types from `contracts`      |
 | `shell`          | package        | headless part of the Wrapper: sessions, key custody, transcript, checks |
 | `wrapper`        | app            | the UI, built into a release bundle                                     |
@@ -53,8 +53,7 @@ The player-facing contracts are defined by a separate, private backend
 repository and are **copied** here as documents: the Play API document, the
 Snapshot schema and vectors, the signing vectors, the public vector bundle of
 the SuperEngine fairness kernel, kernelVersion 1 (its sets
-`kernel/public/v1/*`), the Solana entropy reads `entropy/v1/solana` (its files
-`entropy/v1/solana/*`; RFC-007, vendored in slice 6), and the key-delegation
+`kernel/public/v1/*`), and the key-delegation
 contract `key-delegation/v1` (its notices and their vectors; RFC-006, accepted
 2026-11-20, vendored in slice S2).
 The signed-action specification is not copied: the kit refers to it by name and
@@ -73,8 +72,8 @@ Built: `contracts` (the vendored Play API and verify API documents, the Snapshot
 schema and vectors, the signing vectors, the fairness kernel's public vectors,
 generated types), `signing`, `snapshot`, `play-client` (the request layer, the
 Play API operations, and the verify API read), `shell` (key custody, the
-transcript, the tip check, the W-26 `CreateRoundAuth` and `T_0` checks and the
-round's verdict, the game bridge and the operator channel, the start, move,
+transcript, the player-seeded start (the seed, the commitment check, the one
+signed start, the evidence), the `T_0` and the round's verdict, the game bridge and the operator channel, the start, move,
 cash-out, and cancel flows, and the session), the Wrapper UI, the reference game,
 the verify page, and `pages-proxy`. The wallet delegation (#220: S3 merged;
 S2, S4 to S7, and the `signing-page` app built by #220's pull request) is

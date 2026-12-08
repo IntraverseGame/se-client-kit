@@ -68,12 +68,7 @@ export const over = (c: SeededCore): boolean => isRoundOver(c.latest);
 
 export const verdictOf = (c: SeededCore): FlowVerdict => {
   if (c.failure !== undefined) {
-    return Object.freeze({
-      state: "failed",
-      shown: "verification-failed",
-      failure: "player-seed",
-      seededFailure: c.failure,
-    });
+    return Object.freeze({ state: "failed", seededFailure: c.failure });
   }
   return Object.freeze({
     state:

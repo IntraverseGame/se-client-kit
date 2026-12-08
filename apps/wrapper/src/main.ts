@@ -25,7 +25,6 @@ import {
   observeHeight,
   stageMinimumOf,
 } from "./height-observer.ts";
-import { createJsonRpcTransport } from "./json-rpc.ts";
 import { ENVIRONMENT_CONFIG_PATH } from "./load-environment-config.ts";
 import { createStageLayout, type StageLayout } from "./stage-layout.ts";
 import { platformTimers } from "./timers.ts";
@@ -159,7 +158,7 @@ if (host !== null) {
         playApiBaseUrl: config.playApiBaseUrl,
         fetch: (url, init) => globalThis.fetch(url, init as RequestInit),
         clock: wallClock,
-        config: config.chain,
+        config: config.session,
         store: evidence,
       }),
     openSession: config =>
@@ -170,14 +169,9 @@ if (host !== null) {
         // it), so it is an `AbortSignal`; the kit types it structurally.
         fetch: (url, init) => globalThis.fetch(url, init as RequestInit),
         clock: wallClock,
-        config: config.chain,
+        config: config.session,
         locks: navigator.locks,
         randomUuid: (): string => crypto.randomUUID(),
-        rpc: createJsonRpcTransport((url, init) => globalThis.fetch(url, init)),
-        // PROVISIONAL (W-26b): the `tip` bind rule, the weaker of the two,
-        // which an honest `future` bind also satisfies; the stricter rule waits
-        // for the contract that carries the bind's mode.
-        bindMode: "tip",
         // The session checks D, the redeem answer's `gameOrigin` and nothing
         // else, against these, fixed here (W-37).
         gameOrigins: config.gameOrigins,
@@ -189,7 +183,6 @@ if (host !== null) {
           : { signingPageOrigin: config.signingPageOrigin }),
         acceptPendingNotices: config.acceptPendingNotices === true,
         evidence,
-        refuseOldRuleStarts: config.refuseOldRuleStarts === true,
       }),
     // The signing window (W-66): the platform `window.open`, called in the
     // consent dialog's click, and the menu's pointer and hover checks (W-64).

@@ -29,12 +29,14 @@ Part of the [Client kit spec](../client-kit.md), section
   `CreateDrawRoundAuth` and `RecordDrawAuth` are in the vendored vectors and are
   encoded and replayed by the tests through an internal module, but are not
   public API: the Snapshot schema carries neither, and on a book round the shell
-  checks no authorization at all (W-52 replaces W-26's checks with the round's
-  consistency rule; [Book playback](../wrapper/book-playback.md)).
-- **The round's `abi.encode` hashes (W-26).** Three tuples of static fields are
-  hashed as `keccak256(abi.encode(...))`, their 32-byte words concatenated with
-  no type hash: `hashNewRound` (`created`, over the 11 words of `newRound` in
-  the Snapshot schema's order: `bytes32 roundId`, `bytes32 playerRef`,
+  checks no authorization at all (it checks the engine's commitment, W-84;
+  [Book playback](../wrapper/book-playback.md)).
+- **The round's `abi.encode` hashes** (the `block` rule set's W-26, withdrawn:
+  the shell no longer calls them, and the verify page's checks of old rounds
+  keep them). Three tuples of static fields are hashed as
+  `keccak256(abi.encode(...))`, their 32-byte words concatenated with no type
+  hash: `hashNewRound` (`created`, over the 11 words of `newRound` in the
+  Snapshot schema's order: `bytes32 roundId`, `bytes32 playerRef`,
   `bytes32 currency`, `uint128 betAmount`, `uint32 gameId`,
   `uint32 gameVersion`, `uint32 circuitVersion`, `bytes32 roundSecretHash`,
   `bytes32 randomnessTarget`, `address actionKey`, `bytes32 payoutTermsHash`),
@@ -48,19 +50,20 @@ Part of the [Client kit spec](../client-kit.md), section
   its `created` hash is signed (in `CreateRoundAuth`).
   - **`PlayerCancel`** is published in the signed-action specification and is a
     type of the contracts repository's registry (it records the player's cancel
-    of a `Ready` round): the same fields as `PlayerAction`, type hash
+    of a `Ready` round; the shell signs none, W-25 is withdrawn, and the type
+    stays for the verify page's old rounds): the same fields as `PlayerAction`,
+    type hash
     `0xacaf7a5ad98f54f1cf2ba32c94a782121894bc4306dbb28b7683c5ef579a9ce6`.
     `hashPlayerCancel` encodes it, pinned by the independent signer's
     `signed-action/coinflip-cancel` Snapshot vector (Foundry cast; #41) and by
     the signing vectors of contracts release 1.0.0 (their `types.PlayerCancel`
     entry and their `player-cancel` round, below).
   - **`PayoutTerms`** reaches the player only as `newRound.payoutTermsHash`,
-    taken as signed (W-26, check 3). No player-facing document publishes a
-    `PayoutTerms` type, so the kit has none to encode. The signing vectors list
-    six named terms with their hashes (`payoutTerms`); the tests check only that
-    each round of `closes` names the hash of its terms, and do not rebuild one.
-    The kit computes no payout: the server does, and the Snapshot carries it
-    (`payout`).
+    taken as signed. No player-facing document publishes a `PayoutTerms` type,
+    so the kit has none to encode. The signing vectors list six named terms with
+    their hashes (`payoutTerms`); the tests check only that each round of
+    `closes` names the hash of its terms, and do not rebuild one. The kit
+    computes no payout: the server does, and the Snapshot carries it (`payout`).
 - **Raw Keccak-256.** `keccak256(data)` hashes bytes its caller encoded: it
   takes a `Uint8Array` and returns 32 new bytes, Ethereum's Keccak-256 (the
   original Keccak padding, not NIST SHA3-256), without changing its input; any
@@ -136,8 +139,8 @@ Part of the [Client kit spec](../client-kit.md), section
     `invalid-signature-v`, and an `r` or `s` that is zero or not below the order
     is left to the strict check (`invalid-signature`). Comparing the recovered
     wallet with the one the signing page names is the caller's. `recoverAddress`
-    stays strict for every other signature (W-21, W-26, and the verify page's
-    V-12 check 3): `v` 0 or 1 and a high `s` are refused there as before.
+    stays strict for every other signature (W-21 and the verify page's V-12
+    check 3): `v` 0 or 1 and a high `s` are refused there as before.
   - **Comparing by bytes.** `sameHex(a, b)` is true only when both are `0x` hex
     of at least one byte and encode the same bytes, in either case, so an EIP-55
     address matches the backend's lowercase echo. It serves the shell's
@@ -189,12 +192,13 @@ Part of the [Client kit spec](../client-kit.md), section
     [Wrapper test plan](../wrapper.md#test-plan).
   - **What it emits.** Nothing; an error carries its code's fixed message, never
     a signature, an address, or a session.
-- **The signed start**
+- **The `block` signed start**
   ([RFC-008](../../rfcs/active/RFC-008-signed-start-for-book-rounds.md); its
   `signing` slice). The start of a signed-start book round and the engine's two
   statements on it, the values of the backend's published `player-start/v1`
-  contract; the shell ([The signed start](../wrapper/the-signed-start.md), W-76,
-  W-79, W-80) uses them.
+  contract. The shell no longer uses them (W-76, W-79, and W-80 are withdrawn,
+  [The signed start](../wrapper/the-signed-start.md)); they stay for the verify
+  page's check of old rounds.
   - **Types and domain.**
     `PlayerStart(bytes32 round,bytes32 session,bytes32 currency,uint128 stake,bytes32 secretHash,bytes32 clientSeed,bytes32 cluster,uint64 slot,bytes32 blockhash,uint8 slotSource)`,
     type hash
@@ -214,8 +218,8 @@ Part of the [Client kit spec](../client-kit.md), section
     included, is refused although `uint8` would hold it. A missing field, a
     field not of the type, or a value outside its field is `invalid-input`,
     never truncated. `expiresAt` is whole unix seconds: the conversion from the
-    Snapshot's RFC 3339 `start.expiresAt` (W-76, the fraction discarded) is the
-    shell's.
+    Snapshot's RFC 3339 `start.expiresAt` (the fraction discarded) is the
+    caller's.
   - **`startHash`.** `playerStartHash(domain, start)` is the start's EIP-712
     digest, `keccak256(0x1901 ‖ domainSeparator ‖ hashStruct(PlayerStart))`: the
     value the action key signs, the `startHash` the engine's `StartReceived`
@@ -236,9 +240,9 @@ Part of the [Client kit spec](../client-kit.md), section
     field outside its type, a `signer` that is not 20 bytes of `0x` hex, or a
     signature `recoverAddress` refuses throws its `SigningError`. For a receipt
     the caller passes the round's own `round` and the `startHash` of the start
-    it submitted (W-80), never the receipt's echo; for an issuance, the round's
+    it submitted, never the receipt's echo; for an issuance, the round's
     `roundId` in its registry encoding, `start.secretHash`, and the signed
-    deadline (W-76).
+    deadline.
   - **Public API.** `playerStartHash`, `signPlayerStart`, `recoverPlayerStart`,
     `verifyStartIssued`, and `verifyStartReceived`, with the types
     `PlayerStart`, `SignedPlayerStart`, `StartIssued`, and `StartReceived`. The

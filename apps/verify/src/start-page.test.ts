@@ -19,10 +19,6 @@ const localDocument = (origin: string) =>
     playApiBaseUrl: `${origin}/play/v1`,
     verifyBaseUrl: `${origin}/verify`,
     verifyApiBaseUrl: `${origin}/verify/v1`,
-    minRpcQuorum: 1,
-    rpcEndpoints: {
-      base: [{ provider: "node", url: "http://localhost:8545" }],
-    },
     operatorOrigins: [],
     gameOrigins: ["http://localhost:9000"],
   });

@@ -64,7 +64,6 @@ test.describe("the verify page, for rounds the backend recorded (VT-5)", () => {
       page,
       fakeVerifyApi,
       verifyPage,
-      verifyRpc,
     }) => {
       const roundId = recordedRoundId(kind);
       fakeVerifyApi.answerEvery(roundId, {
@@ -74,7 +73,7 @@ test.describe("the verify page, for rounds the backend recorded (VT-5)", () => {
       await verifyPage.open(page, roundId);
       await expect(heading(page, TEXT.matches)).toBeVisible();
       await Promise.all(
-        ([1, 2, 3, 4, 5, 6, 7, 10] as const).map(id =>
+        ([1, 2, 3, 4, 5, 7, 10] as const).map(id =>
           expect(
             page.getByRole("heading", { level: 3, name: `${String(id)}.` }),
           ).toContainText("matches"),
@@ -112,19 +111,8 @@ test.describe("the verify page, for rounds the backend recorded (VT-5)", () => {
       await expect(page.locator("body")).toContainText(
         "but not that the list of signed actions is complete",
       );
-      // Check 6 read the recorded block from both endpoints.
+      // Check 6 shows the recorded block value, stored with the round.
       await expect(page.getByText(recordedBlock().hash).first()).toBeVisible();
-      expect(
-        verifyRpc
-          .calls()
-          .map(call => `${call.provider} ${call.method}`)
-          .toSorted(),
-      ).toEqual([
-        "p1 eth_chainId",
-        "p1 eth_getBlockByNumber",
-        "p2 eth_chainId",
-        "p2 eth_getBlockByNumber",
-      ]);
       expect(fakeVerifyApi.reads()).toEqual([{ roundId, answered: "round" }]);
     });
 
@@ -176,7 +164,7 @@ test.describe("the verify page, for rounds the backend recorded (VT-5)", () => {
           page.getByRole("listitem").filter({ hasText: CHECK[check] }).first(),
         ).toBeVisible();
         // The checks that recompute nothing the tamper touched still match.
-        await expect(checkHeading(page, CHECK[6])).toContainText("matches");
+        await expect(checkHeading(page, CHECK[6])).toContainText("not checked");
       });
     }
   }

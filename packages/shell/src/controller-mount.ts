@@ -2,8 +2,8 @@
 // serialized origins, D is not the Wrapper's own, not on its registrable
 // domain by the comparison key, and on the configuration's allow-list.
 
-import type { Environment } from "./chain-config.ts";
 import { isSerializedOrigin, mayShareSite } from "./serialized-origin.ts";
+import type { Environment } from "./session-config.ts";
 
 /** Why the bridge refused to mount the game (W-37). */
 export type ControllerMountRefusal =

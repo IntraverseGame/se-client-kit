@@ -18,11 +18,8 @@ import {
   sessionOf,
 } from "./play-session.ts";
 import { hexOf } from "./seeded-engine-base.ts";
-import {
-  createEngine,
-  type Engine,
-  type EngineOptions,
-} from "./seeded-engine.ts";
+import type { Engine, EngineOptions } from "./seeded-engine-types.ts";
+import { createEngine } from "./seeded-engine.ts";
 import { recordingRandom } from "./seeded.ts";
 import { BET, signedStartConfig } from "./signed-start.ts";
 

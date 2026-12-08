@@ -27,7 +27,6 @@ export {
   submitPlayerStart,
   type SubmitPlayerStartOptions,
 } from "./operations-submit-player-start.ts";
-export { submitStart } from "./operations-submit-start.ts";
 export type {
   AbortControllerLike,
   AbortSignalLike,
@@ -52,7 +51,6 @@ export {
   type StartRoundRequest,
   type SubmitPlayerStartRequest,
   type SubmitPlayerStartResponse,
-  type SubmitStartRequest,
 } from "./play-api.ts";
 export type { PreviousRound, PreviousRoundStatus } from "./previous-round.ts";
 export { ProblemError } from "./problem-error.ts";

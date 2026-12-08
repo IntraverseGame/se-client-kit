@@ -5,6 +5,10 @@
 import type { BrowserContext, Page } from "@playwright/test";
 
 import type { FakePlayApi } from "./fake-play-types.ts";
+import type { BodyCheck } from "./fake-play-wire.ts";
+import type { SeededEngine } from "./player-seed-engine-types.ts";
+import type { SeedCase } from "./player-seed-round.ts";
+import { snapshotAt, type Stage } from "./player-seed-snapshot.ts";
 import { advanceUntil } from "./round-play.ts";
 import type { SecretScan } from "./secret-scan.ts";
 import { isPlayable, launchAndStart, servedFor } from "./wrapper-page.ts";
@@ -45,4 +49,62 @@ export const collectUrls = (context: BrowserContext): readonly string[] => {
     urls.push(request.url());
   });
   return urls;
+};
+
+/**
+ * The round's Snapshot at `stage` and `version`, as the engine would show it
+ * with the start's receipt, changed by `edit` (a test's own state: a move's
+ * answer, a quote). The version must be above the engine's (W-29).
+ */
+export const seededDocument = (
+  round: SeedCase,
+  stage: Stage,
+  version: number,
+  edit?: (document: Json) => void,
+): Json => {
+  const { accepted } = round.receipts;
+  const document = snapshotAt(round, stage, {
+    version,
+    receipts: accepted === undefined ? [] : [accepted],
+  });
+  edit?.(document);
+  return document;
+};
+
+const SIGNATURE = /^0x[0-9a-f]{130}$/iu;
+
+/**
+ * A move or cash-out of the round: its id, a typed-data text, a 65-byte
+ * signature, and an idempotency key. The signature is the session key's over
+ * bytes no vector holds for this round, so it is not recovered here (the
+ * shell's own tests prove it).
+ */
+export const actionCheck =
+  (round: SeedCase): BodyCheck =>
+  body => {
+    const fields =
+      typeof body === "object" && body !== null
+        ? (body as Readonly<Record<string, unknown>>)
+        : {};
+    if (fields["roundId"] !== round.roundId) return "another round";
+    if (typeof fields["typedData"] !== "string") return "no typedData";
+    const signature = fields["signature"];
+    if (typeof signature !== "string" || !SIGNATURE.test(signature)) {
+      return "the signature is not 65 bytes";
+    }
+    return typeof fields["idempotencyKey"] === "string"
+      ? undefined
+      : "no idempotencyKey";
+  };
+
+/** Queues the engine's answer to the next move, after `actionCheck`. */
+export const checkMove = (
+  fake: FakePlayApi,
+  engine: SeededEngine,
+  round: SeedCase,
+): void => {
+  fake.answer("continueRound", {
+    ...engine.continueRound,
+    expect: actionCheck(round),
+  });
 };

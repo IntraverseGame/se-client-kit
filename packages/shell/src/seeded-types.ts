@@ -26,15 +26,13 @@ export type SeededFailure =
    */
   | { readonly check: "evidence" };
 
-/** Why a round is in the refused state (W-86, W-97). */
+/** Why a round is in the refused state (W-86). */
 export type SeededRefusal =
   /**
    * The start did not arrive in time: the round is cancelled, the stake
    * returned.
    */
-  | "late"
-  /** `refuseOldRuleStarts`: a `block` round was refused (W-97). */
-  | "old-rule";
+  "late";
 
 export type SeededStage =
   /** The bet is answered; the engine's commitment is not in yet. */

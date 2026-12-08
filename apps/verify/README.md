@@ -32,6 +32,10 @@ Crash round as for any other).
 | Another shape (Cash or Crash)     | checks 1 to 4 and 6; check 5 (commitment and reveal); check 7's seed, each played step's losing options, and its status and payout, over the signed path; check 10                                                                                                                                                                                                                                                                             | check 7's payout and won, lost, or cashed-out status for an end the vectors and the document do not cover (a cash-out with no survived pick, a time limit beside a closing action, a list that stops at a surviving pick with no time limit); that the list of signed actions is complete for a round with no close statement, any other closing rule, and a close statement's result hash (#292) |
 | Book round                        | checks 1 and 5 to 8 when the body carries the mode's table (check 8 includes the payout and the won or lost label), checks 1 and 5 to 7 otherwise                                                                                                                                                                                                                                                                                              | check 8 (the draw, the table's commitment, the payout, and the won or lost label) when the body carries no table (a table of more than 250,000 rows comes with its commitments only); check 8 does not apply to a canceled round (no row was drawn)                                                                                                                                               |
 
+In every row, check 6 is not a match: the page takes the round's stored block
+value and says it did not check it against the chain (a match then lists check 6
+as not run).
+
 For another shape the page recomputes each played step's losing options from the
 seed and the game's terms, over the steps the signed actions play, and compares
 them with the verify API's replay of the round; which steps were played, and
@@ -67,8 +71,10 @@ link's fragment: it is read once, bounded and validated, removed from the
 address bar, kept in memory only, and never sent. Without it, checks 14 and 19
 run on the engine's data alone and a match says which checks could not be run.
 Check 20 makes one `eth_call` to the record endpoint the configuration names
-(`recordEndpoint`); without one it is "not checked". Rounds started under a
-block are checked as before.
+(`recordEndpoint`); without one it is "not checked". The page reads no other
+chain. A round started under a block is checked from the block value stored with
+it: check 6 says the page did not check that value against the chain and links
+the block in a public explorer.
 
 Checks 2 to 4 do not apply to a book round (it has no signed creation
 authorization and no ready evidence). Check 9 (the wallet link) appears for a
@@ -124,7 +130,7 @@ checked):
 
 - **Round id.** The round's `bytes32` id is the one you asked for.
 - **Entropy target.** The round was bound, before the block existed, to block N
-  of the entropy chain the page's configuration pins.
+  of the entropy chain the signed creation authorization names.
 - **The backend's signature.** The round's creation was signed by the configured
   signer under the configured registry domain, over the same secret commitment
   the round reveals. The page's configuration may also list earlier pairs of
@@ -132,11 +138,10 @@ checked):
   a round must match one pair exactly, and the check says it is an earlier one
   and names it. Nothing in the verification service's answer can add a pair.
 - **Ready evidence.** The ready hash binds the round to its seed commitment.
-- **Block N.** The page reads block N's hash from the configured chain endpoints
-  itself, and at least the configured quorum (`minRpcQuorum`) of them must
-  agree. A local or preview configuration may use one endpoint with a quorum of
-  1; the page then shows a "chain check not independent (development)" indicator
-  beside the check.
+- **Block N.** The page does not read the chain. It shows block N's number and
+  the block value stored with the round, says it did not check that value
+  against the chain, and links the block in a public explorer (Solana only). A
+  round with no stored value has this check and check 7 not checked.
 
 And, for a round of any shape, under kernelVersion 1:
 
@@ -188,13 +193,14 @@ and the payout labelled as the verification service's.
 
 A book round, whose outcome is a row drawn from a mode's table, has the same
 numbering with different checks. The page compares the round id with the one you
-asked for, recomputes the round secret's commitment, reads block N (by the same
-quorum read), and recomputes the seed (the SHA-256 of block N's hash followed by
-the round secret). A round that has not ended, or that was voided or refused,
-lacks some evidence, and the page then shows those checks as not checked, as it
-does for a `canceled` round that carries neither reveal. The entropy target, the
-backend's signature, and the ready evidence do not apply: such a round has no
-signed creation authorization and no ready evidence, and the page says so.
+asked for, recomputes the round secret's commitment, takes block N's stored
+value (check 6, not checked against the chain), and recomputes the seed (the
+SHA-256 of block N's hash followed by the round secret). A round that has not
+ended, or that was voided or refused, lacks some evidence, and the page then
+shows those checks as not checked, as it does for a `canceled` round that
+carries neither reveal. The entropy target, the backend's signature, and the
+ready evidence do not apply: such a round has no signed creation authorization
+and no ready evidence, and the page says so.
 
 **The draw** (check 8, book rounds only) does not apply to a `canceled` round,
 which drew no row. When the verify API's answer lists the mode's table (every

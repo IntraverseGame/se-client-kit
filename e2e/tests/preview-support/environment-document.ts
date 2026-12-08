@@ -9,13 +9,12 @@
 // - reads `playApiBaseUrl` and `verifyApiBaseUrl` from the document, and does
 //   not derive them from the preview origin;
 // - checks that every origin the browser would reach (the two API bases, each
-//   RPC endpoint) is on the allow-list, and that `gameOrigins` lists the shared
+//   ) is on the allow-list, and that `gameOrigins` lists the shared
 //   game origin.
 //
 // It repeats the Wrapper's own boot rule and does not replace or relax it: the
 // Wrapper validates the whole document. A failure names the check, and an
-// origin where it is an origin; never a path, a query, or the document, because
-// a provider key can sit in an RPC path.
+// origin where it is an origin; never a path, a query, or the document.
 
 import { ENVIRONMENT_CONFIG_PATH } from "../harness/environment-config.ts";
 import { OriginRefusedError } from "./guard-preview.ts";
@@ -45,8 +44,6 @@ export type PreviewDocument = {
   readonly playApiBaseUrl: string;
   readonly verifyApiBaseUrl: string;
   readonly gameOrigins: readonly string[];
-  /** Every RPC endpoint URL; the suite never prints one. */
-  readonly rpcUrls: readonly string[];
 };
 
 export type FetchLike = (
@@ -74,18 +71,6 @@ const stringField = (
   return value;
 };
 
-const rpcUrlsOf = (document: Record<string, unknown>): readonly string[] => {
-  const endpoints = document["rpcEndpoints"];
-  if (!isRecord(endpoints)) throw new PreviewSafetyError("document");
-  return Object.values(endpoints).flatMap(list => {
-    if (!Array.isArray(list)) throw new PreviewSafetyError("document");
-    return list.map((endpoint: unknown) => {
-      if (!isRecord(endpoint)) throw new PreviewSafetyError("document");
-      return stringField(endpoint, "url");
-    });
-  });
-};
-
 const originOf = (url: string): string => {
   try {
     const { origin } = new URL(url);
@@ -110,10 +95,9 @@ export const checkEnvironmentDocument = (
   }
   const playApiBaseUrl = stringField(document, "playApiBaseUrl");
   const verifyApiBaseUrl = stringField(document, "verifyApiBaseUrl");
-  const rpcUrls = rpcUrlsOf(document);
   const gameOrigins = document["gameOrigins"];
   if (!Array.isArray(gameOrigins)) throw new PreviewSafetyError("document");
-  for (const url of [playApiBaseUrl, verifyApiBaseUrl, ...rpcUrls]) {
+  for (const url of [playApiBaseUrl, verifyApiBaseUrl]) {
     const origin = originOf(url);
     if (!environment.allowedOrigins.includes(origin)) {
       throw new OriginRefusedError(origin);
@@ -126,7 +110,6 @@ export const checkEnvironmentDocument = (
     playApiBaseUrl,
     verifyApiBaseUrl,
     gameOrigins: Object.freeze(gameOrigins.map(String)),
-    rpcUrls: Object.freeze(rpcUrls),
   });
 };
 

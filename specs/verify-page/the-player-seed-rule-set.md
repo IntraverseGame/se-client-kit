@@ -11,7 +11,8 @@ today's rules, whose checks 1 to 11 are unchanged by this change and are for old
 rounds only, and `player-seed`, the rules of every round the engine starts under
 the player's seed (the backend's accepted decision, cited by name). A round
 never changes rule set. The new rule set has no block read: nothing in this file
-reads Solana, and the page's one chain read is V-39's.
+reads a chain except the contract record, and the page's one chain read is
+V-39's.
 
 The page's three sources, as before: the verify API's data for the round
 (untrusted), the page's own configuration (V-3), and now the **player's
@@ -128,10 +129,10 @@ evidence**, carried in the link (V-36).
   from 1 to 2^53 - 1. A malformed value refuses the document
   (`invalid-record-endpoint`, at the field). It is optional so a document
   written before it stays valid; without it check 20 says "record not checked".
-  It is separate from `rpcEndpoints` (which serve the block read of `block`
-  rounds) and is **not in the Wrapper's document**. Its origin is added to the
-  verifier's `connect-src` from the configuration, never hard-coded, by the
-  Pages headers step (three copies, kept in step,
+  Its origin is the one chain connection the page makes, and the field is **not
+  in the Wrapper's document**. Its origin is added to the verifier's
+  `connect-src` from the configuration, never hard-coded, by the Pages headers
+  step (three copies, kept in step,
   [the Pages sites' configuration](../client-kit.md#the-pages-sites-configuration));
   the fields live in the verify page's and the Wrapper's validators, the Pages
   configuration tool's `CHAIN_PIN_FIELDS`, and the config parity test, all with
@@ -142,8 +143,7 @@ evidence**, carried in the link (V-36).
 - **D-11. One `eth_call`, hand-written encoding, no library** (V-39, ADR-001).
   The page needs one read of one registry method. Hand-written ABI encoding over
   recorded fixtures adds no dependency to the origin that renders a player's
-  evidence, as the Solana reads did (ADR-013, which this rule set supersedes for
-  new rounds). Rejected: an Ethereum library (a new runtime dependency), and a
+  evidence. Rejected: an Ethereum library (a new runtime dependency), and a
   second endpoint for a quorum (the record is the engine's public copy, so a
   differing answer is a failure the player can re-check later, not a trust
   anchor).

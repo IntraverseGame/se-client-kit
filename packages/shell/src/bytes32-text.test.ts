@@ -1,6 +1,4 @@
-// W-26, check 3: the bytes32 forms of the bet's unit, the entropy source, and
-// the round id.
-
+// The bytes32 forms of the bet's unit, the entropy source, and the round id.
 import { describe, expect, it } from "vitest";
 
 import { asciiBytes32, roundIdBytes32 } from "./bytes32-text.ts";

@@ -79,6 +79,6 @@ export const verifyByRuleSet = async (
           link.kind,
           signal,
         )
-      : await verifyRound(deps, config, evidence, asked, signal);
+      : await verifyRound(config, evidence, asked, signal);
   return { ...report, link: link.kind };
 };

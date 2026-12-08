@@ -30,12 +30,10 @@ and [AGENTS.md](../../AGENTS.md). **Block** on:
   signing; a random or clock source that cannot be injected in a test;
 - **the Wrapper's security invariants** ([wrapper spec](../../specs/wrapper.md)):
   a second action signed at one `(round, sequence)`, or a different action built
-  for a resend; signing before the `CreateRoundAuth` and tip checks pass (other than
-  the required `PlayerCancel`); a `postMessage` handler without both
+  for a resend; signing before the engine's commitment check passes (W-84); a signed cancel (W-25 is withdrawn); a `postMessage` handler without both
   `event.source` and `event.origin` checks or without a closed schema; a relaxed
   iframe sandbox, a game or operator origin allow-list that is widened or read
-  from a message, or a weakened Content Security Policy; a Wrapper that starts in
-  production with `minRpcQuorum` below 2 or in a frame outside `operatorOrigins`;
+  from a message, or a weakened Content Security Policy; a Wrapper that starts in a frame outside `operatorOrigins`;
 - **money:** an amount held, parsed, or compared as a JS `number`; arithmetic
   that is not `bigint` on base units; a decimal used as a ledger amount without
   an explicit rounding mode;

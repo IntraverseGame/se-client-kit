@@ -33,7 +33,6 @@ const staked = (value: string, unit = "EUR"): RoundCheck => ({
   verdict: "ready",
   outOfSync: false,
   cashOutOffered: false,
-  cancel: "none",
   bet: { value, unit },
 });
 

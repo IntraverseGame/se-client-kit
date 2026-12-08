@@ -29,7 +29,7 @@ export type WrapperAppOptions = {
 
 /**
  * The player intents the session wires in (start, cash-out, "check again",
- * autoplay's begin and stop, W-61, and the player's seed, W-77).
+ * autoplay's begin and stop, W-61, and the player's seed, W-83).
  */
 export type RoundIntents = Pick<
   Intents,
@@ -37,7 +37,7 @@ export type RoundIntents = Pick<
 >;
 
 export type WrapperApp = {
-  /** Applies a validated environment configuration (W-26a, W-39). */
+  /** Applies a validated environment configuration (W-39). */
   readonly configure: (config: EnvironmentConfig) => void;
   /** Offers the lobby and deposit controls, once the gate opened (W-49e). */
   readonly allowLinks: (rules: NonNullable<ViewOptions["links"]>) => void;

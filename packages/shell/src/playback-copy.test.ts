@@ -5,7 +5,7 @@
 // levels and 10 000 values over the Snapshot, and data that breaks a bound or
 // is not JSON data fails the copy. Forwarding is controller-playback.test.ts's.
 
-import type { ValidSnapshot } from "@intraverse/se-client-snapshot";
+import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 import { describe, expect, it } from "vitest";
 
 import type { GamePlaybackSnapshot } from "./controller-protocol.ts";
@@ -28,7 +28,7 @@ import {
 type Data = Record<string, unknown>;
 
 /** The copy of `value`, or a thrown error when it failed. */
-const copyOf = (value: ValidSnapshot): GamePlaybackSnapshot => {
+const copyOf = (value: ValidSnapshotV2): GamePlaybackSnapshot => {
   const result = toPlaybackCopy(value);
   if (!result.ok) throw new Error("the copy failed");
   return result.copy;
@@ -40,10 +40,10 @@ const firstData = (copy: GamePlaybackSnapshot): unknown =>
 describe("the playback copy (W-38)", () => {
   it("holds exactly the allow-listed fields of a won book round", () => {
     expect(copyOf(bookSnapshot("won"))).toEqual({
-      version: 3,
+      version: 7,
       presentation: "playback",
       status: "won",
-      roundId: "01927c5e-8b3a-7f21-9c4d-5e6f7a8b9c0d",
+      roundId: "01927c61-4d5e-7f6a-9b7c-8d9e0f1a2b3c",
       context: {
         language: "de",
         device: "mobile",
@@ -53,11 +53,20 @@ describe("the playback copy (W-38)", () => {
         kind: "book",
         model: "base",
         draw: {
-          index: 41,
-          payoutMultiplier: 1.94,
+          index: 2,
+          payoutMultiplier: 2,
           events: [
-            { index: 0, type: "reveal", data: { side: "heads" } },
-            { index: 1, type: "win" },
+            {
+              index: 0,
+              type: "reveal",
+              data: { gems: ["blue", "blue", "blue"] },
+            },
+            {
+              index: 1,
+              type: "win",
+              data: { line: "triple", payoutMultiplier: 200 },
+            },
+            { index: 2, type: "end" },
           ],
         },
       },

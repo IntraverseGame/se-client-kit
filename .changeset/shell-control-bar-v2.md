@@ -23,8 +23,3 @@ refused `busy` while it runs. Its starts' answers reach `onChange` marked
 with the new `ChangeSource` `"autoplay"` (a pick's answer is `"pick"`), so a
 UI moves no focus for them; a start that rejects is answered `refused` with the
 new `ShellErrorCode` `"use-case-failed"`. Nothing of it is stored or logged.
-
-`RoundState` gains `failure` and `tipFailure` when the verdict failed: which
-check refused the round (W-26's check reasons, `reissued`, `tip-check` with
-its cause, or `changed` for a changed book round), with the types
-`RoundFailure` and `RoundTipFailure`.

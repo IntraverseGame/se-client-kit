@@ -6,7 +6,7 @@
 // the switch goes off, so a grant that is gone never stays on. A read that fails
 // is no grants. The bar reads `view()`: absent while there is no grant.
 
-import { roundEnded } from "./round-input.ts";
+import { roundIsOver } from "./round-input.ts";
 import type { FreeBetView, ShownGrant } from "./view-options.ts";
 import type { WrapperState } from "./wrapper-state.ts";
 
@@ -92,7 +92,7 @@ export const createFreeBets = (changed: () => void): FreeBets => {
       port = next;
       void read();
     },
-    follow: ({ snapshot, check, problem }: WrapperState): void => {
+    follow: ({ snapshot, problem }: WrapperState): void => {
       if (
         problem !== undefined &&
         isFreeBetStart(problem) &&
@@ -102,7 +102,7 @@ export const createFreeBets = (changed: () => void): FreeBets => {
         void read();
       }
       if (snapshot === undefined) return;
-      const over = roundEnded(snapshot, check?.cancel);
+      const over = roundIsOver(snapshot);
       if (foundOver === null) foundOver = over ? snapshot.roundId : undefined;
       const { roundId } = snapshot;
       if (

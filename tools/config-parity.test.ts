@@ -24,7 +24,6 @@ import {
   DRAW_DOMAIN_DOCUMENTS,
   DRAW_DOMAIN_EARLIER_PINS_CASES,
 } from "./fixtures/config-draw-documents.ts";
-import { CHAIN_KIND_DOCUMENTS } from "./fixtures/config-kind-documents.ts";
 
 type Issue = { readonly code: string; readonly field: string };
 type Result =
@@ -72,14 +71,8 @@ const toolInputs = (
       runtimeSigner: document["runtimeSigner"],
       registryDomain: document["registryDomain"],
       earlierPins,
-      entropyChainKind: document["entropyChainKind"],
-      entropyChainId: document["entropyChainId"],
-      minRpcQuorum: document["minRpcQuorum"],
-      tipLagMargin: document["tipLagMargin"],
       recordEndpoint,
     }),
-    PAGES_RPC_ENDPOINTS: JSON.stringify(document["rpcEndpoints"]),
-    PAGES_RPC_ORIGINS: "https://rpc1.example https://rpc2.example",
     PAGES_GAME_ORIGINS: "https://game.example",
     PAGES_OPERATOR_ORIGINS: "https://operator.example",
   };
@@ -104,7 +97,6 @@ const issuesOf = (result: Result): string[] =>
 
 const DOCUMENTS = [
   ...CONFIG_DOCUMENTS,
-  ...CHAIN_KIND_DOCUMENTS,
   ...DELEGATION_DOCUMENTS,
   ...DRAW_DOMAIN_DOCUMENTS,
 ];
@@ -217,53 +209,5 @@ describe("recordEndpoint, the verifier's field (V-40)", () => {
         ).ok,
       ).toBe(false);
     }
-  });
-});
-
-describe("refuseOldRuleStarts, the Wrapper's field (W-97)", () => {
-  it("the Wrapper takes a boolean, and the page refuses the field", () => {
-    for (const value of [true, false]) {
-      const document = configDocument({ refuseOldRuleStarts: value });
-      expect(wrapper.validateEnvironmentConfig(document, OWN_ORIGIN).ok).toBe(
-        true,
-      );
-      expect(
-        issuesOf(verify.validateEnvironmentConfig(document, OWN_ORIGIN)),
-      ).toEqual(["unknown-field refuseOldRuleStarts"]);
-    }
-  });
-
-  it("the Wrapper refuses anything but a boolean, naming the field", () => {
-    const document = configDocument({ refuseOldRuleStarts: "true" });
-    expect(
-      issuesOf(wrapper.validateEnvironmentConfig(document, OWN_ORIGIN)),
-    ).toEqual(["invalid-refuse-old-rule-starts refuseOldRuleStarts"]);
-  });
-
-  it("the Pages tool writes it into the Wrapper's document only, and only when true", () => {
-    const built = (flag: string) =>
-      pagesTool.buildPagesConfigs({
-        ...toolInputs([]),
-        PAGES_REFUSE_OLD_RULE_STARTS: flag,
-      });
-    expect(built("true")).toMatchObject({
-      ok: true,
-      configs: {
-        wrapper: expect.stringContaining('"refuseOldRuleStarts": true'),
-        verifier: expect.not.stringContaining("refuseOldRuleStarts"),
-      },
-    });
-    expect(built("")).toMatchObject({
-      ok: true,
-      configs: {
-        wrapper: expect.not.stringContaining("refuseOldRuleStarts"),
-      },
-    });
-    expect(
-      pagesTool.buildPagesConfigs({
-        ...toolInputs([]),
-        PAGES_REFUSE_OLD_RULE_STARTS: "yes",
-      }).ok,
-    ).toBe(false);
   });
 });

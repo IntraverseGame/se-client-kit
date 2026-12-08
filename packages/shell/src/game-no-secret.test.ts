@@ -1,6 +1,6 @@
 // T-9 and W-38, in the style of no-secret.test.ts: a session signs a move
 // through a pick use case while the bridge forwards every Snapshot of the
-// round, `signature/` vectors with `proofs.createRoundAuth` included. Nothing
+// round, every `snapshot-v2/valid` vector with its commitment included. Nothing
 // the game receives holds the key's bytes, the token, the key's address, a
 // signed action's signature or digest, an idempotency key, or a proof, and the
 // bridge touches no messaging, storage, or network global.
@@ -17,12 +17,15 @@ import {
 } from "./fixtures/seeded.ts";
 import { openTestSession, openWorkedRound } from "./fixtures/session.ts";
 import {
-  signatureVectors,
   snapshot,
   type WorkedAction,
+  vectorSnapshots,
   workedActions,
 } from "./fixtures/vectors.ts";
 import { REDACTED, revealSecret, sealSecret } from "./redaction.ts";
+
+/** The vector Snapshots the steps-only game of this test can be sent. */
+const stepsVectors = vectorSnapshots.filter(s => s.presentation === "steps");
 
 const WATCHED = [
   "postMessage",
@@ -112,15 +115,15 @@ describe("no secret reaches the game", () => {
     bridge.sendSnapshot(snapshot("active", { step: 0 }));
     game.send(action("pick-1", 0, 0));
     await flush();
-    for (const vector of signatureVectors) {
-      bridge.sendSnapshot({ ...vector.snapshot, version: 50 });
+    for (const [index, vectorSnapshot] of stepsVectors.entries()) {
+      bridge.sendSnapshot({ ...vectorSnapshot, version: 50 + index });
     }
-    bridge.sendSnapshot({ ...snapshot("won"), version: 60 });
+    bridge.sendSnapshot({ ...snapshot("won"), version: 100 });
     const address = session.address().toLowerCase().slice(2);
     session.end();
 
     expect(signed).toHaveLength(1);
-    expect(game.posted.length).toBeGreaterThan(signatureVectors.length);
+    expect(game.posted.length).toBeGreaterThan(stepsVectors.length);
     const text = game.posted.map(p => JSON.stringify(p.message)).join("\n");
     for (const form of printedForms(keyOf(random))) {
       expect(text).not.toContain(form);

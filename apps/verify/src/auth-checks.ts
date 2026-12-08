@@ -1,10 +1,11 @@
 // Checks 1 to 4 of V-12 over the fetched evidence: the round id, the entropy
 // target, the backend's signature, and the ready evidence. They use `signing`
 // for every keccak256 hash and the signature recovery, and the environment
-// configuration as the only trust anchor (OQ-7): the evidence's domain, signer,
-// and entropy chain id are compared with it, and every digest is built with the
-// configured values, never one taken from the evidence. The evidence only
-// selects among the configured pairs (V-3b); it never adds one.
+// configuration as the only trust anchor (OQ-7): the evidence's domain and
+// signer are compared with it, and every digest is built with the configured
+// values, never one taken from the evidence. The evidence only selects among
+// the configured pairs (V-3b); it never adds one. The entropy chain id is the
+// one the signed `createRoundAuth` carries: no configuration pins a chain.
 
 import {
   type Bytes32,
@@ -61,11 +62,11 @@ export const checkRoundId = (
     evidence.createRoundAuth === undefined ? { note: NO_AUTH } : {},
   );
 
-/** Check 2: `randomnessTarget` from the source, the pinned chain, and block N. */
-export const checkEntropyTarget = (
-  evidence: RoundEvidence,
-  config: VerifyConfig,
-): CheckResult => {
+/**
+ * Check 2: `randomnessTarget` from the source, the signed chain id, and block
+ * N.
+ */
+export const checkEntropyTarget = (evidence: RoundEvidence): CheckResult => {
   const auth = evidence.createRoundAuth;
   if (evidence.randomnessProof === undefined) {
     return {
@@ -80,26 +81,18 @@ export const checkEntropyTarget = (
     };
   }
   const { source, blockNumber } = evidence.randomnessProof;
-  const pinned = Object.hasOwn(config.sources, source)
-    ? config.sources[source]
-    : undefined;
   const word = asciiBytes32(source);
   const target =
-    pinned === undefined || word === undefined
+    auth === undefined || word === undefined
       ? undefined
       : hashRandomnessTarget({
           source: word,
-          entropyChainId: BigInt(pinned.chainId),
+          entropyChainId: BigInt(auth.entropyChainId),
           blockNumber,
         });
   return settled(
     2,
     [
-      compare(
-        "entropyChainId",
-        pinned === undefined ? undefined : String(pinned.chainId),
-        auth === undefined ? undefined : String(auth.entropyChainId),
-      ),
       compare(
         "newRound.randomnessTarget",
         target,
@@ -107,12 +100,7 @@ export const checkEntropyTarget = (
       ),
     ],
     {
-      note:
-        pinned === undefined
-          ? "The configuration does not list this entropy source."
-          : auth === undefined
-            ? NO_AUTH
-            : undefined,
+      note: auth === undefined ? NO_AUTH : undefined,
       details: [{ label: "block number", value: blockNumber.toString() }],
     },
   );

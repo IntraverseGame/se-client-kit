@@ -26,11 +26,11 @@ import {
 } from "@intraverse/se-client-snapshot";
 
 import { asciiBytes32, roundIdBytes32 } from "./bytes32-text.ts";
-import type { ChainConfig } from "./chain-config.ts";
 import {
   REGISTRY_DOMAIN_NAME,
   REGISTRY_DOMAIN_VERSION,
-} from "./create-round-auth.ts";
+} from "./round-types.ts";
+import type { SessionConfig } from "./session-config.ts";
 
 const SEED_BYTES = 32;
 
@@ -100,7 +100,7 @@ export type GameKind = "book" | "config";
 
 /** The registry domain the round is recorded in, pinned in the configuration. */
 export const pinnedDomain = (
-  config: ChainConfig,
+  config: SessionConfig,
   kind: GameKind,
 ): Domain | undefined => {
   const pins =
@@ -233,7 +233,7 @@ export const beforeDeadline = (deadline: number, nowMs: number): boolean =>
 export const checkCommitment = (
   snapshot: ValidSnapshotV2,
   ask: CommitmentAsk,
-  config: ChainConfig,
+  config: SessionConfig,
   nowMs: number,
 ): CheckedCommitment | CommitmentFailure => {
   const proofs = snapshot.proofs;

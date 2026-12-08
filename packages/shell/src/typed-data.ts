@@ -1,4 +1,4 @@
-// The `typedData` field of a signed move, cash-out, or cancel: the canonical
+// The `typedData` field of a signed move or cash-out: the canonical
 // Protocol v1 encoding of the action's typed data (`ActionTypedData`), sent in
 // base64 and passed to the engine unread (the Play API document's
 // `RoundActionRequest`). The bytes are `signing`'s `encodeTypedData`, pinned
@@ -20,10 +20,7 @@ import type { PendingKind } from "./snapshot-reading.ts";
 
 /** What the typedData encoder is given: the message, and which type it is. */
 export type EncodableAction = {
-  /**
-   * `action` is `PlayerAction`, `cash-out` `PlayerCashOut`, `cancel`
-   * `PlayerCancel`.
-   */
+  /** `action` is `PlayerAction`, `cash-out` `PlayerCashOut`. */
   readonly kind: PendingKind;
   readonly message: PlayerMessage;
 };

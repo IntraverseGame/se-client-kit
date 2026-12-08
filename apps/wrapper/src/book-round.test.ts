@@ -58,7 +58,6 @@ const READY: RoundCheck = {
   verdict: "ready",
   outOfSync: false,
   cashOutOffered: false,
-  cancel: "none",
 };
 
 /** The UI showing `snapshot` with the shell's `check` of its round. */

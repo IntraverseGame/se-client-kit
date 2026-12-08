@@ -87,7 +87,12 @@ export const round = (overrides: Partial<RoundState> = {}): RoundState => ({
   verdict: "ready",
   outOfSync: false,
   cashOutOffered: false,
-  cancel: "none",
+  seeded: {
+    ruleSet: "player-seed",
+    kind: "config",
+    stage: "started",
+    revealChecked: false,
+  },
   ...overrides,
 });
 

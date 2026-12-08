@@ -141,7 +141,13 @@ export const opaque = (prefix: string, seed: string, label: string): string =>
 export const hex32 = (seed: string, label: string): string =>
   createHash("sha256").update(`${seed}:${label}`).digest("hex").slice(0, 32);
 
-export type ProblemBody = Omit<PlayProblem, "snapshot">;
+export type ProblemBody = Omit<PlayProblem, "snapshot"> & {
+  /**
+   * The round the problem names, as a `se.snapshot/2` document the harness
+   * built.
+   */
+  readonly snapshot?: Readonly<Record<string, unknown>>;
+};
 
 export const ownProblem = (code: ErrorCode, status: number): ProblemBody => ({
   type: "about:blank",

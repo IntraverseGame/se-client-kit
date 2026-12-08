@@ -146,16 +146,6 @@ describe('the menu\'s "My seed" (T-60, W-83)', () => {
     expect(seed.input.value).toBe(OTHER);
   });
 
-  it("keeps the seed while no round of this page consumed it", async () => {
-    const ui = await bookUi();
-    const seed = seedItem(openMenu(ui.host));
-    seed.apply(SEED);
-    ui.fake.setRound(round({ roundId: bookId }));
-    ui.fake.change(snapshotRead(BOOK), "autoplay");
-    expect(seed.input.value).toBe(SEED);
-    expect(seed.note()).toBe(m["seed.on"]);
-  });
-
   it("shows both parts of the seed after the round, in its receipt", async () => {
     const ui = await bookUi();
     const fresh = `0x${"cd".repeat(32)}` as const;

@@ -46,7 +46,7 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
   let current: MenuShown | undefined;
   let signature = "";
   // The seed item's field and state line, updated in place, so the bar's
-  // updates keep the focus and a value being typed (W-77).
+  // updates keep the focus and a value being typed (W-83).
   let seedNow: string | undefined;
   let showSeed: ((seed?: string) => void) | undefined;
   const menuButton = el("button", {

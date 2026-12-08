@@ -2,8 +2,6 @@
 "@intraverse/se-client-wrapper": patch
 ---
 
-A start the engine refuses with `SIGNED_START_FAILED` now shows the refusal in
-its failure alert (W-81, W-42): first, on the alert's visible row, "The engine
-refused this start:" with the code and the engine's detail as text, then "The
-request could not be completed." and the reference as before. The refused
-round, which reads idle, is not kept. Other alerts are unchanged.
+The round's details show the engine's last problem answering a player-seeded
+start (W-81's rule): "The engine answered this start:" with its status and code
+as text in monospace, never as a claim about fairness.

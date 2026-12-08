@@ -2,6 +2,8 @@
 // game is sent, and the pre-check of a pick against the latest Snapshot sent.
 // Pure functions; the bridge (controller-bridge.ts) holds the state.
 
+import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
+
 import {
   type GamePlaybackSnapshot,
   type GameSnapshot,
@@ -10,11 +12,10 @@ import {
   toGameSnapshot,
 } from "./controller-protocol.ts";
 import { toPlaybackCopy } from "./playback-copy.ts";
-import type { AnySnapshot } from "./session-snapshot.ts";
 
 /** A Snapshot whose copy was built, with that copy. */
 export type HeldCopy = {
-  readonly snapshot: AnySnapshot;
+  readonly snapshot: ValidSnapshotV2;
   readonly copy: GameSnapshot | GamePlaybackSnapshot;
 };
 
@@ -23,7 +24,7 @@ export type HeldCopy = {
  * or `undefined` when a `playback` copy failed closed (playback-copy.ts).
  */
 export const gameCopyOf = (
-  snapshot: AnySnapshot,
+  snapshot: ValidSnapshotV2,
 ): GameSnapshot | GamePlaybackSnapshot | undefined => {
   if (snapshot.presentation === "playback") {
     const built = toPlaybackCopy(snapshot);
@@ -38,7 +39,7 @@ export const gameCopyOf = (
  * `not_active`; W-51, RFC-003), then the status, then the step and the option.
  */
 export const preCheck = (
-  latest: AnySnapshot | undefined,
+  latest: ValidSnapshotV2 | undefined,
   pick: Pick,
 ): RejectReason | undefined => {
   if (latest?.presentation === "playback") return "not_legal";

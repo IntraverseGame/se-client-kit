@@ -64,8 +64,8 @@ the specs' headings.
     — request options, errors, retry classes, the token schedule, and
     [the operations](./client-kit/the-play-client-request-layer.md#operations)
   - [The `shell` package](./client-kit/the-shell-package.md) — redaction, the
-    logger, key custody, the signer lock, the transcript state, the chain
-    configuration, the tip check
+    logger, key custody, the signer lock, the transcript state, the player-seed
+    rule set
   - [The cryptography](./client-kit/the-cryptography.md) — EIP-712 types, keys,
     `SigningError`, the transcript helper, the vectors
   - [How the kit gets its contracts](./client-kit/how-the-kit-gets-its-contracts.md)
@@ -105,7 +105,7 @@ the specs' headings.
   - [Two tabs](./wrapper.md#two-tabs) — W-14
   - [The transcript](./wrapper.md#the-transcript) — W-15 to W-19
   - [Signing start, move, cash-out, and cancel](./wrapper/signing-start-move-cash-out-and-cancel.md)
-    — W-20 to W-27
+    — W-20 to W-27 (W-25, W-26, W-26a, W-26b withdrawn)
   - [Rendering from the Snapshot](./wrapper/rendering-from-the-snapshot.md) —
     W-28 to W-36
   - [The game iframe and the controller boundary](./wrapper/the-game-iframe-and-the-controller-boundary.md)
@@ -114,12 +114,12 @@ the specs' headings.
     2026-10-28): a book round's base-mode playback, nothing signed, its checks,
     the RTP
   - [The signed start](./wrapper/the-signed-start.md) — W-75 to W-90 and W-97 to
-    W-99 (RFC-008, RFC-009; ADR-015): two rule sets, `block` for old rounds
-    (W-75 to W-81) and `player-seed` for every game (W-82 to W-90): the seed
-    before the bet, the commitment check, the evidence store, the start and its
-    resend, the reveal check, the failed-round state, the session-ended page,
-    the new-launch resend, `refuseOldRuleStarts`, the verify link's evidence,
-    and the round rules
+    W-99 (RFC-008, RFC-009; ADR-015): the `player-seed` rule set for every game
+    (W-82 to W-90; the `block` rule set's W-76 to W-80 and W-97 are withdrawn;
+    W-75 pins the draw registry domain): the seed before the bet, the commitment
+    check, the evidence store, the start and its resend, the reveal check, the
+    failed-round state, the session-ended page, the new-launch resend, the
+    verify link's evidence, and the round rules
   - [The single screen](./wrapper/the-single-screen.md) — W-57 to W-61 and W-74
     (RFC-004, decided 2026-10-30; RFC-005's control bar, version 2, decided
     2026-11-30): the stage over one control bar, every state's place in it, the

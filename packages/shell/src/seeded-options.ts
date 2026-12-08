@@ -5,13 +5,13 @@ import type {
   Clock,
   Transport,
 } from "@intraverse/se-client-play-client";
+import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
-import type { ChainConfig } from "./chain-config.ts";
-import type { StartRequest } from "./create-round-auth.ts";
 import type { EvidenceId, EvidenceStore } from "./evidence-store.ts";
+import type { StartRequest } from "./round-types.ts";
 import type { ExpectedGame, SeedParts } from "./seeded-checks.ts";
 import type { RoundFailedEvent } from "./seeded-types.ts";
-import type { AnySnapshot } from "./session-snapshot.ts";
+import type { SessionConfig } from "./session-config.ts";
 import type { SigningSession } from "./signing-session.ts";
 import type { ModeCost } from "./start-inputs.ts";
 
@@ -20,7 +20,7 @@ export type SeededRoundOptions = {
   readonly transport: Transport;
   /** The play token's `Authorization` value, read once per attempt. */
   readonly authorization: Authorization;
-  readonly config: ChainConfig;
+  readonly config: SessionConfig;
   readonly clock: Clock;
   readonly store: EvidenceStore;
   /** The round's record in the store, already bound to the round id. */
@@ -34,7 +34,7 @@ export type SeededRoundOptions = {
   /** What the bet asked for (the idempotency key included, never shown). */
   readonly request: StartRequest;
   /** The session's W-53 guard: a Snapshot it does not admit is not read in. */
-  readonly admit?: (snapshot: AnySnapshot) => boolean;
+  readonly admit?: (snapshot: ValidSnapshotV2) => boolean;
   /** The session ended: nothing more is sent. */
   readonly ended: () => boolean;
   /**

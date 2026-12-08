@@ -227,16 +227,6 @@ describe("autoplay's run (RFC-005, W-61)", () => {
     expect(later.starts).toHaveLength(1);
   });
 
-  it("stops on a changed round (W-52), on its result's own read", async () => {
-    const h = harness();
-    h.run.begin(REQUEST);
-    await h.answer(read(book("starting", 2)));
-    h.fail("changed");
-    h.see(book("won", 3));
-    expect(stopped(h)).toBe("changed-round");
-    expect(h.timers).toEqual([]);
-  });
-
   it("stops when a start is answered with no round to wait on", async () => {
     const h = harness();
     h.run.begin(REQUEST);

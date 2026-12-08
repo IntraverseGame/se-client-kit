@@ -90,9 +90,10 @@ export const hashPlayerCashOut = (message: PlayerMessage): Bytes32 =>
   hashStruct(PLAYER_CASH_OUT, message);
 
 /**
- * `hashStruct(PlayerCancel)`: the `T` of a cancel. The shell signs one only as
- * `action = "cancel"`, an empty path, sequence 1, and `previous = T_0` (W-25);
- * the hash itself takes any message of the shared fields.
+ * `hashStruct(PlayerCancel)`: the `T` of a cancel. The shell signs none any
+ * more (kept for the verify page's old rounds); a cancel is `action =
+ * "cancel"`, an empty path, sequence 1, and `previous = T_0`, and the hash
+ * itself takes any message of the shared fields.
  */
 export const hashPlayerCancel = (message: PlayerMessage): Bytes32 =>
   hashStruct(PLAYER_CANCEL, message);

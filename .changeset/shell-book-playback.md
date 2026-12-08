@@ -5,11 +5,7 @@
 Book playback (#146, W-50 to W-56). The session starts a book round
 (`playback`) like any round, with the bet and the action key's address, and
 signs nothing: a pick or a cash-out of a book round is refused `not_legal` with
-no request sent. W-26's checks, the tip check, and the re-issue rule do not run
-on a book round; instead a later Snapshot of the round with another
-`randomnessProof` `source`, `blockNumber`, or `roundSecretHash`, or another
-`config.packageHash`, is a changed round, failed verification, and kept in the
-round's evidence (W-52). A Snapshot whose `presentation`, `model`,
+no request sent. A Snapshot whose `presentation`, `model`,
 `config.kind`, or `config.model` differs from the session's first is a changed
 session (W-53): it is not read in, the game's bridge is closed, and every use
 case then answers the new `SessionRead` kind `session-changed`, reading,

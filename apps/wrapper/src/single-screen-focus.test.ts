@@ -8,7 +8,7 @@
 // takes the focus once when the round the player started becomes ready, from
 // a result as from `idle`, and not after a start that failed or that ended.
 
-import type { SessionRead, ValidSnapshot } from "@intraverse/se-client-shell";
+import type { SessionRead, ValidSnapshotV2 } from "@intraverse/se-client-shell";
 import { describe, expect, it } from "vitest";
 
 import { buttonNamed } from "./fixtures/app.ts";
@@ -157,12 +157,12 @@ describe("the single screen's focus rules (W-46)", () => {
 /** The round the player starts from a result: another id, a later version. */
 const NEXT_ROUND = "01927c5e-8b3a-7f21-9c4d-000000000002";
 
-const nextRound = (name: string, version: number): ValidSnapshot =>
+const nextRound = (name: string, version: number): ValidSnapshotV2 =>
   ({
     ...validSnapshot(name),
     roundId: NEXT_ROUND,
     version,
-  }) as ValidSnapshot;
+  }) as ValidSnapshotV2;
 
 /** A read of the next round, as a poll answers it. */
 const nextRoundRead = (

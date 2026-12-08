@@ -1,4 +1,4 @@
-// The Wrapper's composition of the session (W-1 to W-14, W-24, W-26, W-37):
+// The Wrapper's composition of the session (W-1 to W-14, W-24, W-37):
 // it shows the outcome of opening the session, connects the session's read and
 // intents to the UI, and mounts the game iframe through the shell's bridge for
 // the game origin D the session holds. It hands the UI only validated
@@ -165,9 +165,9 @@ const mountGame = (
 
 /**
  * Connects an open session to the UI: its read port (polled per W-35, also the
- * background read of a cancel in `check-later`), the start, cash-out, and
- * "check again" intents, the answers of the game's picks, and the session's end
- * (W-7). Then mounts the game.
+ * background read of a move or cash-out not confirmed), the start, cash-out,
+ * and "check again" intents, the answers of the game's picks, and the session's
+ * end (W-7). Then mounts the game.
  */
 export const wireSession = (
   options: SessionWiringOptions,
@@ -292,7 +292,7 @@ export const wireSession = (
       stopAutoplay: (): void => {
         session.stopAutoplay("player");
       },
-      // The player's seed for the next signed start (W-77).
+      // The player's seed for the next signed start (W-83).
       seed: seedViewOf(session),
     },
   });

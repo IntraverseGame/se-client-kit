@@ -221,34 +221,20 @@ const PINS = {
     chainId: 31337,
     verifyingContract: "0xd5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5",
   },
-  entropyChainKind: { solana: "solana" },
-  entropyChainId: { solana: 101 },
-  minRpcQuorum: 2,
-  tipLagMargin: { solana: 64 },
 };
 
-/**
- * Production's Wrapper document with `count` RPC endpoints of their own
- * origins.
- */
+/** Production's Wrapper document with `count` game origins of their own. */
 const wrapperDocument = (count: number): string => {
-  const urls = Array.from(
+  const origins = Array.from(
     { length: count },
-    (_, index) => `https://rpc-${String(index)}.example/browser-key`,
+    (_, index) => `https://game-${String(index)}.example`,
   );
   const result = pagesTool.buildPagesConfigs(
     {
       PAGES_WRAPPER_ORIGIN: "https://wrapper.example",
       PAGES_VERIFIER_ORIGIN: "https://verifier.example",
       PAGES_CHAIN_PINS: JSON.stringify(PINS),
-      PAGES_RPC_ENDPOINTS: JSON.stringify({
-        solana: urls.map((url, index) => ({
-          provider: `p${String(index)}`,
-          url,
-        })),
-      }),
-      PAGES_RPC_ORIGINS: urls.map(url => new URL(url).origin).join(" "),
-      PAGES_GAME_ORIGINS: "https://game.example",
+      PAGES_GAME_ORIGINS: origins.join(" "),
       PAGES_OPERATOR_ORIGINS: "https://operator.example",
     },
     { production: true },
@@ -294,6 +280,6 @@ describe("config-check's headers check", () => {
     expect(result.output).toContain(
       "::error::The wrapper site's _headers line for Content-Security-Policy is over the Pages limit of 2000 characters.",
     );
-    expect(result.output).not.toContain("rpc-1.example");
+    expect(result.output).not.toContain("game-1.example");
   });
 });

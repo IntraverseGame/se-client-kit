@@ -8,13 +8,7 @@ import { describe, expect, it } from "vitest";
 import { bookVerdictOf } from "./book-checks.ts";
 import type { CheckResult } from "./check-result.ts";
 import { type BookEnding, bookBody } from "./fixtures/book-body.ts";
-import {
-  agreeing,
-  changed,
-  checkOf,
-  type Json,
-  run,
-} from "./fixtures/book-run.ts";
+import { changed, checkOf, type Json, run } from "./fixtures/book-run.ts";
 import { field, vectorsOf } from "./fixtures/kernel-vectors.ts";
 import { evidenceOfBody } from "./fixtures/rounds.ts";
 import { asRecord } from "./fixtures/verify-body.ts";
@@ -53,7 +47,11 @@ describe("the verdicts of a book round (V-20)", () => {
     );
     expect(checkOf(report, 8).status).toBe("not-applicable");
     expect(checkOf(report, 5).status).toBe("matches");
-    expect(report.verdict).toEqual({ kind: "matches", unsigned: "cancel" });
+    expect(report.verdict).toEqual({
+      kind: "matches",
+      unsigned: "cancel",
+      unrun: [6],
+    });
   });
 
   it("a canceled round without reveals shows checks 5 and 7 as not checked, at V-6", async () => {
@@ -65,7 +63,11 @@ describe("the verdicts of a book round (V-20)", () => {
     );
     expect(checkOf(report, 5).status).toBe("not-checked");
     expect(checkOf(report, 7).status).toBe("not-checked");
-    expect(report.verdict).toEqual({ kind: "matches", unsigned: "cancel" });
+    expect(report.verdict).toEqual({
+      kind: "matches",
+      unsigned: "cancel",
+      unrun: [6],
+    });
   });
 
   it.each(["idle", "starting", "active", "resolving"])(
@@ -89,14 +91,13 @@ describe("the verdicts of a book round (V-20)", () => {
     },
   );
 
-  it("a round whose block N is not on the chain yet waits for its end", async () => {
+  it("a round whose block N is not stored yet waits for its end", async () => {
     const report = await run(
       await changed(body => {
         body["status"] = "starting";
         body["closed"] = false;
         Reflect.deleteProperty(asRecord(body["entropy"]), "value");
       }),
-      {},
     );
     expect(checkOf(report, 6).status).toBe("not-checked");
     expect(report.verdict).toEqual({
@@ -163,10 +164,7 @@ describe("checks 5 and 7 of a book round against kernel/public/v1/seed", () => {
       const blockValue = `0x${field(vector.input, "blockValue", vector.id)}`;
       const secret = `0x${field(vector.input, "secret", vector.id)}`;
       const seed = `0x${field(vector.expected, "seed", vector.id)}`;
-      const report = await run(
-        await fromVector(blockValue, secret, seed),
-        agreeing(blockValue),
-      );
+      const report = await run(await fromVector(blockValue, secret, seed));
       expect(checkOf(report, 7)).toMatchObject({
         status: "matches",
         details: [{ label: "seed", value: seed }],

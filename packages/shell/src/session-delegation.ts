@@ -14,7 +14,6 @@ import {
   type DelegationChannelEnd,
   openDelegationChannel,
 } from "./delegation-channel.ts";
-import type { ExpectedDelegation } from "./delegation-check.ts";
 import {
   type DelegationInputs,
   isRefusalCode,
@@ -30,6 +29,7 @@ import type {
   DelegationRefusalCode,
   DelegationState,
   DelegationWindow,
+  ExpectedDelegation,
 } from "./delegation-types.ts";
 
 /** What the session reads of itself for the offer (W-64). */

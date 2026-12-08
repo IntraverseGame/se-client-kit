@@ -1,4 +1,4 @@
-// The texts of the player-seed rule set (W-83 to W-99, OQ-20: PROVISIONAL):
+// The texts of the player-seed rule set (W-83 to W-90, W-98, W-99, OQ-20: PROVISIONAL):
 // the round rules, the refused and failed-round states, the refusals of a bet,
 // the session-ended page, and a new launch's wait. Per language, like
 // messages.ts, whose catalogue they join. Plain words: no claim about fairness
@@ -34,6 +34,7 @@ export type SeededMessageKey =
   | "seed.partYours"
   | "seed.partGenerated"
   | "seed.none"
+  | "seed.answered"
   | "fail.player-seed";
 
 export const EN_SEEDED: Readonly<Record<SeededMessageKey, string>> = {
@@ -71,13 +72,15 @@ export const EN_SEEDED: Readonly<Record<SeededMessageKey, string>> = {
   "pop.seedTitle": "Your seed",
   "pop.seedCommitment":
     "The engine's commitment is signed by it and matches your bet",
-  "pop.seedStart": "Your seed is in the start you signed",
+  "pop.seedStart":
+    "Your seed is in the start you signed, and its hash matches your bet",
   "pop.seedReceipt": "The engine's receipt is signed and names your start",
   "pop.seedSecret": "The revealed secret matches the commitment",
   "pop.seedRound": "The round seed and its hash match after the reveal",
   "seed.partYours": "Your part",
   "seed.partGenerated": "Generated part",
   "seed.none": "none",
+  "seed.answered": "The engine answered this start:",
   "fail.player-seed":
     "The engine's commitment, receipt, or revealed seed did not match.",
 };

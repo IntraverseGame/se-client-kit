@@ -90,13 +90,6 @@ export const BLOCKING_COVERS: Readonly<
     alert: true,
     focusOnPlayer: true,
   },
-  "chain-unverified": {
-    heading: "state.chainUnverified",
-    detail: "state.chainUnverifiedDetail",
-    icon: "error",
-    alert: true,
-    focusOnPlayer: true,
-  },
   "out-of-sync": {
     heading: "state.outOfSync",
     detail: "state.outOfSyncDetail",

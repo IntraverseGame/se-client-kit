@@ -23,10 +23,6 @@ const local = (recordEndpoint: unknown) =>
     playApiBaseUrl: "http://localhost:8080/play/v1",
     verifyBaseUrl: "http://localhost:8081/verify",
     verifyApiBaseUrl: "http://localhost:8080/verify/v1",
-    minRpcQuorum: 1,
-    rpcEndpoints: {
-      base: [{ provider: "anvil", url: "http://localhost:8545" }],
-    },
     operatorOrigins: [],
     recordEndpoint,
   });
@@ -82,10 +78,5 @@ describe("recordEndpoint (V-40)", () => {
       ),
     ).toEqual(["invalid-record-endpoint"]);
     expect(codes(document(loopback))).toEqual(["invalid-record-endpoint"]);
-  });
-
-  it("does not turn the endpoint into an entropy source", () => {
-    const config = accepted(document({ url: URL_OK, chainId: 1 }));
-    expect(Object.keys(config.sources)).toEqual(["base"]);
   });
 });

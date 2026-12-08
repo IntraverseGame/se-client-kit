@@ -12,7 +12,7 @@ import type {
   DelegationRefusalCode,
   FreeBetGrant,
   SessionRead,
-  ValidPlayProblem,
+  ValidPlayProblemV2,
 } from "@intraverse/se-client-shell";
 import { describe, expect, it } from "vitest";
 
@@ -38,7 +38,7 @@ const problem = (code: string, status = 422): SessionRead => ({
     code,
     retryable: false,
     requestId: REQUEST_ID,
-  } as ValidPlayProblem,
+  } as ValidPlayProblemV2,
 });
 
 /**

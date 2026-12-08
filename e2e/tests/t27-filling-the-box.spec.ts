@@ -23,15 +23,11 @@ import {
   resizesOf,
   shrinkBox,
 } from "./harness/box-layout.ts";
-import { roundEnvironmentConfig } from "./harness/environment-config.ts";
+import type { FakePlayApi } from "./harness/fake-play-types.ts";
 import { embedWrapper, serveListing } from "./harness/operator-page.ts";
-import {
-  advanceUntil,
-  expect,
-  scriptRound,
-  test,
-} from "./harness/round-play.ts";
-import { pickCheck, ROUND_PINS } from "./harness/round-vector.ts";
+import { expect, seededConfig, test } from "./harness/player-seed-play.ts";
+import { checkMove } from "./harness/player-seed-ui.ts";
+import { advanceUntil } from "./harness/round-play.ts";
 import { TEXT, WRAPPER_PAGE } from "./harness/wrapper-page.ts";
 
 const BOXES: readonly Box[] = [
@@ -47,7 +43,7 @@ const heading = (frame: Frame): ReturnType<Frame["locator"]> =>
 /** The operator page with the Wrapper in `box`, at `idle`. */
 const embedded = async (
   page: Page,
-  fake: Parameters<typeof scriptRound>[0],
+  fake: FakePlayApi,
   box: Box,
 ): Promise<Frame> => {
   const frame = await embedWrapper(page, fake.launchUrl(WRAPPER_PAGE), {
@@ -71,35 +67,30 @@ const toPlayable = async (page: Page, frame: Frame): Promise<void> => {
 const tails = (frame: Frame) =>
   frame.frameLocator("iframe").getByRole("button", { name: "Tails" });
 
-test.beforeEach(async ({ context, playApiBaseUrl }) => {
-  await serveListing(
-    context,
-    roundEnvironmentConfig(playApiBaseUrl, ROUND_PINS),
-  );
+test.beforeEach(async ({ context, playApiBaseUrl, round, engine: _engine }) => {
+  await serveListing(context, seededConfig(playApiBaseUrl, round));
 });
 
 for (const box of BOXES) {
   const size = `${String(box.width)} by ${String(box.height)}`;
-  for (const [ending, vector, shown] of [
-    ["a win", "coinflip-won-payout", TEXT.won],
-    ["a loss", "coinflip-lost", TEXT.lost],
+  for (const [ending, loses, shown] of [
+    ["a win", false, TEXT.won],
+    ["a loss", true, TEXT.lost],
   ] as const) {
     test(`fills a ${size} box in every state of a round to ${ending}, the stage in place`, async ({
       page,
       fakePlayApi,
+      engine,
+      round,
     }) => {
-      scriptRound(fakePlayApi);
+      if (loses) engine.loseTheRound();
       const frame = await embedded(page, fakePlayApi, box);
       const idle = await layoutOf(frame);
       expectFills(idle);
       await toPlayable(page, frame);
       const active = await layoutOf(frame);
       expectFills(active);
-      fakePlayApi.answer("continueRound", {
-        kind: "snapshot",
-        vector,
-        expect: pickCheck,
-      });
+      checkMove(fakePlayApi, engine, round);
       await tails(frame).click();
       await expect(heading(frame)).toHaveText(shown);
       const result = await layoutOf(frame);
@@ -116,10 +107,6 @@ for (const box of BOXES) {
     page,
     fakePlayApi,
   }) => {
-    fakePlayApi.answerEvery("getSnapshot", {
-      kind: "snapshot",
-      vector: "coinflip-idle",
-    });
     // Retryable: the start's resends get it too (W-22, W-43).
     fakePlayApi.answerEvery("startRound", {
       kind: "problem",
@@ -145,7 +132,6 @@ test("below H_min the document scrolls, the stage keeps its minimum, and the scr
   page,
   fakePlayApi,
 }) => {
-  scriptRound(fakePlayApi);
   const frame = await embedded(page, fakePlayApi, { width: 1280, height: 720 });
   const roomy = await layoutOf(frame);
   const resizes = (): Promise<number[]> => resizesOf(page);
@@ -184,17 +170,14 @@ test("below H_min the document scrolls, the stage keeps its minimum, and the scr
 test("at 200 % zoom (a 640 by 360 box) every control stays usable", async ({
   page,
   fakePlayApi,
+  engine,
+  round,
 }) => {
-  scriptRound(fakePlayApi);
   const frame = await embedded(page, fakePlayApi, { width: 640, height: 360 });
   const layout = await layoutOf(frame);
   expect(layout.scrollsX).toBe(false);
   await toPlayable(page, frame);
-  fakePlayApi.answer("continueRound", {
-    kind: "snapshot",
-    vector: "coinflip-won-payout",
-    expect: pickCheck,
-  });
+  checkMove(fakePlayApi, engine, round);
   await tails(frame).click();
   await expect(heading(frame)).toHaveText(TEXT.won);
   await expect(

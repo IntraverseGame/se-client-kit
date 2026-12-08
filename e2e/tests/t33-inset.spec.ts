@@ -8,10 +8,8 @@
 
 import type { Frame, Page } from "@playwright/test";
 
-import { roundEnvironmentConfig } from "./harness/environment-config.ts";
 import { embedWrapper, serveListing } from "./harness/operator-page.ts";
-import { expect, scriptRound, test } from "./harness/round-play.ts";
-import { ROUND_PINS } from "./harness/round-vector.ts";
+import { expect, seededConfig, test } from "./harness/player-seed-play.ts";
 import { TEXT, WRAPPER_PAGE } from "./harness/wrapper-page.ts";
 
 type Boxes = {
@@ -76,18 +74,14 @@ const embedded = async (
   return frame;
 };
 
-test.beforeEach(async ({ context, playApiBaseUrl }) => {
-  await serveListing(
-    context,
-    roundEnvironmentConfig(playApiBaseUrl, ROUND_PINS),
-  );
+test.beforeEach(async ({ context, playApiBaseUrl, round, engine: _engine }) => {
+  await serveListing(context, seededConfig(playApiBaseUrl, round));
 });
 
 test("a wide box: the frame is the whole stage, the bar floats over it, and the game's interface stays above the band", async ({
   page,
   fakePlayApi,
 }) => {
-  scriptRound(fakePlayApi);
   const frame = await embedded(page, fakePlayApi.launchUrl(WRAPPER_PAGE), {
     width: 1280,
     height: 720,
@@ -118,7 +112,6 @@ test("a box under 40rem: the bar docks under the stage and the band drops to 0",
   page,
   fakePlayApi,
 }) => {
-  scriptRound(fakePlayApi);
   // From 40rem the two-row bar floats over an inset game (RFC-005); under it,
   // it docks.
   const frame = await embedded(page, fakePlayApi.launchUrl(WRAPPER_PAGE), {

@@ -1,28 +1,23 @@
 // T-9a, a listed operator that sends `hello` (W-49c, W-49d), in every project:
-// `welcome` arrives, the vendored Coin Flip round plays to a win inside the
+// `welcome` arrives, the player-seed round plays to a win inside the
 // operator's iframe, and `resize` arrives with exactly its fields, one value
 // in every state of the round at one width (`H_min`, W-49d), which the
 // operator page uses as a `min-height` and which then sends nothing more; T-13's
 // secret scan runs over the run and over every message the operator page
-// received. The round harness scripts the session's key (round-play.ts).
+// received. The player-seed harness scripts the session's key (player-seed-play.ts).
 
 import type { Frame } from "@playwright/test";
 
-import { roundEnvironmentConfig } from "./harness/environment-config.ts";
 import {
   embedWrapper,
   operatorReceived,
   secretsIn,
   serveListing,
 } from "./harness/operator-page.ts";
+import { expect, seededConfig, test } from "./harness/player-seed-play.ts";
+import { checkMove } from "./harness/player-seed-ui.ts";
 import { keyDrawSecrets } from "./harness/random-stub.ts";
-import {
-  advanceUntil,
-  expect,
-  scriptRound,
-  test,
-} from "./harness/round-play.ts";
-import { pickCheck, ROUND_PINS } from "./harness/round-vector.ts";
+import { advanceUntil } from "./harness/round-play.ts";
 import { servedFor, TEXT, WRAPPER_PAGE } from "./harness/wrapper-page.ts";
 
 /** The values equal to the one just before them. */
@@ -38,14 +33,12 @@ test.describe("T-9a: a listed operator's round", () => {
     context,
     fakePlayApi,
     playApiBaseUrl,
+    engine,
+    round,
     randomDraws,
     secretScan,
   }) => {
-    await serveListing(
-      context,
-      roundEnvironmentConfig(playApiBaseUrl, ROUND_PINS),
-    );
-    scriptRound(fakePlayApi);
+    await serveListing(context, seededConfig(playApiBaseUrl, round));
     const launchUrl = fakePlayApi.launchUrl(WRAPPER_PAGE);
     secretScan.allowLaunchNavigation(launchUrl);
     const frame = await embedWrapper(page, launchUrl);
@@ -58,11 +51,7 @@ test.describe("T-9a: a listed operator's round", () => {
     const game = frame.locator("iframe:not([inert])");
     await advanceUntil(page, () => game.isVisible());
     await expect(heading(frame)).toHaveText(TEXT.active);
-    fakePlayApi.answer("continueRound", {
-      kind: "snapshot",
-      vector: "coinflip-won-payout",
-      expect: pickCheck,
-    });
+    checkMove(fakePlayApi, engine, round);
     await frame
       .frameLocator("iframe")
       .getByRole("button", { name: "Tails" })

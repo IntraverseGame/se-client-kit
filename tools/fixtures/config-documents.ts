@@ -9,16 +9,6 @@ export const OWN_ORIGIN = "https://se.example";
 /** The own origin of the local documents, a loopback host. */
 export const LOCAL_ORIGIN = "http://localhost:8080";
 
-/** The entropy source of `configDocument()`. */
-export const SOURCE = "ethereum:block";
-
-/** `count` endpoints, providers `p1` to `p<count>`. */
-export const endpoints = (count: number): { provider: string; url: string }[] =>
-  Array.from({ length: count }, (_, i) => ({
-    provider: `p${i + 1}`,
-    url: `https://rpc${i + 1}.example/eth`,
-  }));
-
 /** A valid production document, with `overrides` (`undefined` drops a field). */
 export const configDocument = (
   overrides: Readonly<Record<string, unknown>> = {},
@@ -33,11 +23,6 @@ export const configDocument = (
       chainId: 31337,
       verifyingContract: "0x5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
     },
-    rpcEndpoints: { [SOURCE]: endpoints(2) },
-    entropyChainKind: { [SOURCE]: "evm" },
-    entropyChainId: { [SOURCE]: 1 },
-    minRpcQuorum: 2,
-    tipLagMargin: { [SOURCE]: 2 },
     gameOrigins: ["https://game.example"],
     operatorOrigins: ["https://operator.example"],
     ...overrides,
@@ -140,24 +125,22 @@ export type ConfigCase = {
 const DOCUMENTS: readonly (readonly [string, unknown, string?])[] = [
   ["valid production", configDocument()],
   [
-    "valid local, one loopback node, quorum 1",
+    "valid local",
     configDocument({
       environment: "local",
       playApiBaseUrl: "http://localhost:8080/play/v1",
       verifyBaseUrl: "http://localhost:8080/verify",
       verifyApiBaseUrl: `${LOCAL_ORIGIN}/verify/v1`,
-      rpcEndpoints: {
-        [SOURCE]: [{ provider: "anvil", url: "http://127.0.0.1:8545" }],
-      },
-      minRpcQuorum: 1,
     }),
     LOCAL_ORIGIN,
   ],
-  ["valid, minRpcQuorum absent", configDocument({ minRpcQuorum: undefined })],
   ["valid, no operator origins", configDocument({ operatorOrigins: [] })],
   ["not an object", "text"],
   ["null", null],
   ["an unknown field", configDocument({ extra: 1 })],
+  // Withdrawn with the block start: no validator reads them any more.
+  ["a withdrawn chain field", configDocument({ rpcEndpoints: {} })],
+  ["a withdrawn start field", configDocument({ refuseOldRuleStarts: true })],
   ["environment unknown", configDocument({ environment: "staging" })],
   [
     "runtimeSigner the zero address",
@@ -166,38 +149,6 @@ const DOCUMENTS: readonly (readonly [string, unknown, string?])[] = [
   [
     "registryDomain without a contract",
     configDocument({ registryDomain: { chainId: 31337 } }),
-  ],
-  ["minRpcQuorum 0", configDocument({ minRpcQuorum: 0 })],
-  ["production with quorum 1", configDocument({ minRpcQuorum: 1 })],
-  ["quorum above the endpoints", configDocument({ minRpcQuorum: 3 })],
-  ["no endpoints", configDocument({ rpcEndpoints: {} })],
-  [
-    "endpoint over plain http on a public host",
-    configDocument({
-      rpcEndpoints: {
-        [SOURCE]: [
-          endpoints(1)[0],
-          { provider: "p2", url: "http://rpc2.example/eth" },
-        ],
-      },
-    }),
-  ],
-  [
-    "two endpoints of one provider",
-    configDocument({
-      rpcEndpoints: {
-        [SOURCE]: [
-          { provider: "p1", url: "https://rpc1.example/eth" },
-          { provider: "P1", url: "https://rpc2.example/eth" },
-        ],
-      },
-    }),
-  ],
-  ["entropyChainId missing a source", configDocument({ entropyChainId: {} })],
-  ["entropyChainId 0", configDocument({ entropyChainId: { [SOURCE]: 0 } })],
-  [
-    "tipLagMargin for an unknown source",
-    configDocument({ tipLagMargin: { [SOURCE]: 2, other: 1 } }),
   ],
   [
     "playApiBaseUrl without /play/v1",

@@ -7,7 +7,7 @@
 // itself is ignored, and the page passes the audit. The fixtures serve the game
 // at D for every test (serve-origins.ts). A whole round through the Wrapper is
 // T-10 and T-11 (pending.spec.ts): the Wrapper mounts the game at the redeem
-// answer's D (W-37), but a round W-26 passes is still needed.
+// answer's D (W-37), but a round the commitment check (W-84) passes is still needed.
 
 import type { Frame, Page } from "@playwright/test";
 

@@ -1,4 +1,4 @@
-// T-66 and T-68, the Wrapper's half (W-85 to W-90, W-97, W-98, W-99): the
+// T-66 and T-68, the Wrapper's half (W-82, W-85 to W-90, W-98, W-99): the
 // failed-round state and the operator's one message, the refused states, the
 // verify link's evidence and the download, the round rules before the first
 // bet, and the session-ended page's kept links. The session is a scripted
@@ -150,7 +150,7 @@ describe("a late start and a reload (W-86, W-99)", () => {
   });
 });
 
-describe("a bet the shell refused (W-85, W-88, W-97)", () => {
+describe("a bet the shell refused (W-82, W-85, W-88)", () => {
   it.each([
     ["evidence-full", m["error.evidenceFull"]],
     ["old-rule-refused", m["error.oldRuleRefused"]],
