@@ -20,10 +20,15 @@ const bootWith = (options: {
   readonly newLaunch: boolean;
   readonly events: string[];
   readonly opening: SessionOpening["kind"];
+  readonly keep?: (
+    store: ReturnType<typeof createEvidenceStore>,
+    id: string,
+  ) => void;
 }) => {
   const evidence = createEvidenceStore(createMemoryStorage());
   const id = evidence.reserve({ fresh: FRESH, typed: "" });
   if (id === "full") throw new Error("full");
+  options.keep?.(evidence, id);
   const host = document.createElement("div");
   document.body.replaceChildren(host);
   const { events } = options;
@@ -60,6 +65,45 @@ const bootWith = (options: {
 };
 
 describe("a new launch in a tab holding evidence (W-90)", () => {
+  it("keeps a book start still owed its delivery, and deletes the finished and the not deliverable", async () => {
+    const events: string[] = [];
+    const { result, evidence } = bootWith({
+      newLaunch: true,
+      events,
+      opening: "redeem-failed",
+      keep: (store, id) => {
+        const deadline = String(Math.floor(Date.now() / 1000) + 1000);
+        const commitment = { message: { startDeadline: deadline } } as never;
+        const start = { message: {}, signature: "0x" } as never;
+        const owed = store.bind(id, "owed") as string;
+        store.update(owed, { kind: "book", commitment, start });
+        const done = store.reserve({
+          fresh: `0x${"cd".repeat(32)}`,
+          typed: "",
+        });
+        const finished = store.bind(done as string, "done") as string;
+        store.update(finished, {
+          kind: "book",
+          commitment,
+          start,
+          receipt: {} as never,
+        });
+        const late = store.reserve({
+          fresh: `0x${"ef".repeat(32)}`,
+          typed: "",
+        });
+        const past = store.bind(late as string, "past") as string;
+        store.update(past, {
+          kind: "book",
+          commitment: { message: { startDeadline: "1" } } as never,
+          start,
+        });
+      },
+    });
+    await result;
+    expect(evidence.list()).toEqual(["owed"]);
+  });
+
   it("resends first, deletes the old evidence, and only then opens", async () => {
     const events: string[] = [];
     const { result, evidence } = bootWith({

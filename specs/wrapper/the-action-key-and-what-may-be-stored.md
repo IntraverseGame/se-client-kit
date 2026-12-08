@@ -66,15 +66,16 @@ Part of the [Wrapper spec](../wrapper.md), section
     `sessionStorage`, and nowhere else (W-85,
     [The signed start](./the-signed-start.md)): both seed parts, the engine's
     commitment, the player's signed start, the engine's receipt, the round id,
-    and the round id (without `s`). The seed parts are the player's own and stay
-    secret until the start reveals them, and no item is key material or
-    token-derived; the commitment is signed, so a changed copy fails its check.
-    It is held under named keys only, so a scan can allow exactly them and still
-    fail on a token or a key. `localStorage`, IndexedDB, cookies, and the Cache
-    API stay forbidden, and a duplicated tab's copy of the evidence holds no
-    key. A reload keeps the evidence and still ends the session. The "signed
-    start" bullet above is the `block` rule set's (old rounds only); under
-    `player-seed` its signed request and receipt are evidence and are stored.
+    the game kind (`book` or `config`), and `s` once the engine has revealed it.
+    The seed parts are the player's own and stay secret until the start reveals
+    them, and no item is key material or token-derived; the commitment is
+    signed, so a changed copy fails its check. It is held under named keys only,
+    so a scan can allow exactly them and still fail on a token or a key.
+    `localStorage`, IndexedDB, cookies, and the Cache API stay forbidden, and a
+    duplicated tab's copy of the evidence holds no key. A reload keeps the
+    evidence and still ends the session. The "signed start" bullet above is the
+    `block` rule set's (old rounds only); under `player-seed` its signed request
+    and receipt are evidence and are stored.
 - **W-12.** What the Wrapper MAY keep after a page is gone: nothing. In
   particular no key, token, launch code, `CreateRoundAuth`, or signed action (a
   signed start included, W-79), no wallet address or delegation (W-73), and no

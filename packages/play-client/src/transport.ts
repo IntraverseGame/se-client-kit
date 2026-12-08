@@ -238,19 +238,17 @@ export const createTransport = (options: TransportOptions): Transport => {
         ),
       };
     }
-    const problem = parsed.ok ? readProblem(parsed.value, status) : undefined;
-    if (problem === undefined) {
-      throw new ProtocolError(request, status, "unexpected response");
-    }
+    // Read first: an edge may name its wait with no problem body.
     const retryAfter = response.headers.get("retry-after");
-    throw new ProblemError(
-      request,
-      problem,
-      parsed.value,
+    const retryAfterMs =
       retryAfter !== null && /^\d+$/u.test(retryAfter)
         ? Math.min(Number(retryAfter) * 1000, MAX_RETRY_AFTER_MS)
-        : undefined,
-    );
+        : undefined;
+    const problem = parsed.ok ? readProblem(parsed.value, status) : undefined;
+    if (problem === undefined) {
+      throw new ProtocolError(request, status, "no problem body", retryAfterMs);
+    }
+    throw new ProblemError(request, problem, parsed.value, retryAfterMs);
   };
 
   const send = async (request: PlayRequest): Promise<PlayResponse> => {
@@ -276,7 +274,7 @@ export const createTransport = (options: TransportOptions): Transport => {
         }
         const delayMs = Math.max(
           backoffDelayMs(retry, attemptNumber),
-          error instanceof ProblemError ? (error.retryAfterMs ?? 0) : 0,
+          error instanceof NetworkError ? 0 : (error.retryAfterMs ?? 0),
           request.retry === "resend" ? RESEND_MIN_DELAY_MS : 0,
         );
         if (

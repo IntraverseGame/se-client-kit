@@ -141,8 +141,15 @@ export const checkRecord = async (
     );
   }
   // A cancelled record must be the engine's own cancel, void, or off-chain
-  // settlement; a record the engine does not call cancelled fails.
+  // settlement, and hold the hash of that cancel; a record the engine does not
+  // call cancelled fails, and a hash this page cannot build is not checked.
   if (record.status === (f.isBook ? 3 : 4)) {
+    if (want.canceled === undefined) {
+      return {
+        ...notRun(`this page could not build the hash of a ${status} record.`),
+        details,
+      };
+    }
     const { closure, settledOffChain } = f.evidence;
     const engineCancelled =
       f.evidence.status === "canceled" ||
@@ -157,6 +164,7 @@ export const checkRecord = async (
           text,
           engineCancelled ? text : `engine status ${f.evidence.status}`,
         ),
+        byBytes("evidence hash (Canceled)", want.canceled, record.evidenceHash),
         ...key,
       ],
       { details },

@@ -89,6 +89,12 @@ test.describe("an earlier page's round after a relaunch (W-40a)", () => {
       session: Object.entries(sessionStorage).map(([k, v]) => `${k}=${v}`),
       cookie: document.cookie,
     }));
+    // This page played no round, so it kept no evidence either.
+    expect(
+      [...entries.local, ...entries.session].filter(e =>
+        e.startsWith("se.evidence."),
+      ),
+    ).toEqual([]);
     expect(
       [
         ...entries.local.map(e => storageViolation("local-storage", e)),

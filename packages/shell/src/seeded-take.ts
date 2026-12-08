@@ -195,6 +195,21 @@ const takeCommitment = (c: SeededCore, snapshot: ValidSnapshotV2): void => {
   c.stage = "starting";
 };
 
+// W-52: a book round's package hash is the commitment's terms hash in every
+// Snapshot, not only in the one that carried the commitment.
+const checkTerms = (c: SeededCore, snapshot: ValidSnapshotV2): void => {
+  if (
+    c.commitment === undefined ||
+    failed(c) ||
+    snapshot.config.kind !== "book" ||
+    snapshot.config.packageHash.toLowerCase() ===
+      c.commitment.message.termsHash.toLowerCase()
+  ) {
+    return;
+  }
+  fail(c, { check: "commitment", reason: "terms" });
+};
+
 // W-87: the revealed `s` is checked once, against the commitment.
 const checkRevealed = (c: SeededCore, snapshot: ValidSnapshotV2): void => {
   const secret = snapshot.proofs?.randomnessProof.roundSecret;
@@ -206,6 +221,9 @@ const checkRevealed = (c: SeededCore, snapshot: ValidSnapshotV2): void => {
   ) {
     return;
   }
+  // `s` is public once revealed; kept for the verify link (W-98) even when the
+  // check fails, so the link shows what the player saw.
+  c.options.store.update(c.options.evidenceId, { secret: secret as Bytes32 });
   const reason = checkReveal({
     kind: c.kind,
     round: c.round,
@@ -219,8 +237,6 @@ const checkRevealed = (c: SeededCore, snapshot: ValidSnapshotV2): void => {
     return;
   }
   c.revealChecked = true;
-  // `s` is public once revealed; kept for the verify link (W-98).
-  c.options.store.update(c.options.evidenceId, { secret: secret as Bytes32 });
 };
 
 /**
@@ -231,6 +247,7 @@ export const readIn = (c: SeededCore, snapshot: ValidSnapshotV2): boolean => {
   if (isStale(snapshot, c.latest)) return false;
   c.latest = snapshot;
   takeCommitment(c, snapshot);
+  checkTerms(c, snapshot);
   adoptReceipt(c, snapshot);
   openTranscript(c);
   c.signer?.observe(snapshot);

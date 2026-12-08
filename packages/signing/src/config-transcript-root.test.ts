@@ -60,16 +60,4 @@ describe("the config transcript root", () => {
       ),
     ).toBe(commitmentOf(messageOf(commitmentEntry, where), where).recordHash);
   });
-
-  it("has a config commitment whose record hash is the NewRound's", () => {
-    const commitmentEntry = record(
-      at(must(positive[0], "positive"), "commitment", where),
-      where,
-    );
-    expect(
-      hashNewRound(
-        record(at(commitmentEntry, "record", where), where) as never,
-      ),
-    ).toBe(commitmentOf(messageOf(commitmentEntry, where), where).recordHash);
-  });
 });

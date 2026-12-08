@@ -4,12 +4,17 @@
 
 import { describe, expect, it } from "vitest";
 
+import type { EvidenceStore } from "./evidence-store.ts";
 import { runClock } from "./fixtures/clock-run.ts";
 import { lost } from "./fixtures/fake-play.ts";
 import { settleMany } from "./fixtures/play-session.ts";
 import { BET, seededSession } from "./fixtures/seeded-session.ts";
 import { signedStartConfig } from "./fixtures/signed-start.ts";
 import { resendKeptStarts } from "./kept-starts.ts";
+
+type Kept = NonNullable<
+  NonNullable<ReturnType<EvidenceStore["get"]>>["commitment"]
+>;
 
 /** A session whose start was sent and never answered, then ended (a page gone). */
 const abandoned = async (kind: "book" | "config") => {
@@ -68,6 +73,34 @@ describe("kept starts (W-89, W-90)", () => {
     ctx.opened.play.answer("submitPlayerStart", ctx.engine.receive());
     await resend(ctx);
     const sent = ctx.opened.play.sent("submitPlayerStart").length;
+    await resend(ctx);
+    expect(ctx.opened.play.sent("submitPlayerStart")).toHaveLength(sent);
+  });
+
+  it("sends nothing once the commitment's start deadline has passed", async () => {
+    const ctx = await abandoned("book");
+    const sent = ctx.opened.play.sent("submitPlayerStart").length;
+    ctx.opened.clock.advance(10_001 * 1000);
+    ctx.opened.play.answer("submitPlayerStart", ctx.engine.receive());
+    await resend(ctx);
+    expect(ctx.opened.play.sent("submitPlayerStart")).toHaveLength(sent);
+    expect(ctx.store.get(ctx.engine.roundId)?.receipt).toBeUndefined();
+  });
+
+  it("sends nothing for a commitment the pinned engine key did not sign", async () => {
+    const ctx = await abandoned("book");
+    const sent = ctx.opened.play.sent("submitPlayerStart").length;
+    const kept = ctx.store.get(ctx.engine.roundId)?.commitment as Kept;
+    ctx.store.update(ctx.engine.roundId, {
+      commitment: {
+        message: {
+          ...kept.message,
+          stake: String(BigInt(kept.message.stake) + 1n),
+        },
+        signature: kept.signature,
+      },
+    });
+    ctx.opened.play.answer("submitPlayerStart", ctx.engine.receive());
     await resend(ctx);
     expect(ctx.opened.play.sent("submitPlayerStart")).toHaveLength(sent);
   });

@@ -39,6 +39,38 @@ describe("a config round's hashes", () => {
     ).toBe("mismatch");
   });
 
+  it("ties a Canceled record to the player's cancel: the hash must be the transcript's, and the engine must say cancelled", async () => {
+    const evidence = seededConfigEvidence();
+    const base = factsOf(seedConfig(), evidence, SEED_ROUND_ID);
+    const created = base.record?.hash as `0x${string}`;
+    const seedHash = evidence.fairnessProof?.seedHash as `0x${string}`;
+    const ready = configTranscriptRoot(created, seedHash);
+    const last = `0x${"5a".repeat(32)}` as const;
+    const run = (hash: string, status: string) => {
+      const facts = factsOf(
+        seedConfig(),
+        {
+          ...evidence,
+          status,
+          actions: [{ kind: "cancel" }],
+          transcriptHash: last,
+        } as never,
+        SEED_ROUND_ID,
+      );
+      const answer = `0x${word(4)}${word(1)}${word(0)}${word(0)}${word(1_800_000_000)}${word(BigInt(facts.commitment?.actionKey as string))}${hash.slice(2)}${"00".repeat(32)}`;
+      return checkRecord(
+        { fetch: rpc(answer).fetch, clock, now: () => inside },
+        facts,
+        seedHash,
+      );
+    };
+    // `keccak256(ready ‖ T_1)` is what the record holds.
+    const held = configTranscriptRoot(ready, last);
+    expect((await run(held, "canceled")).status).toBe("matches");
+    expect((await run(created, "canceled")).status).toBe("mismatch");
+    expect((await run(held, "won")).status).toBe("mismatch");
+  });
+
   it("says a round settled off chain stays open on chain, as information and no failure", async () => {
     const evidence = seededConfigEvidence();
     const created = factsOf(seedConfig(), evidence, SEED_ROUND_ID).record

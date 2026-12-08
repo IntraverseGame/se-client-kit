@@ -59,7 +59,11 @@ export type Answer<Id extends PlayOperationId> =
       readonly retryAfterSeconds?: number;
     }
   /** A body that is not JSON, with the given status. */
-  | { readonly kind: "garbage"; readonly status: number }
+  | {
+      readonly kind: "garbage";
+      readonly status: number;
+      readonly retryAfterSeconds?: number;
+    }
   | { readonly kind: "network-failure" }
   /** Never answers: the call can only end by its timeout or its signal. */
   | { readonly kind: "hang" };
@@ -218,6 +222,9 @@ export const createFakePlayServer = (): FakePlayServer => {
         return Promise.resolve(
           response(next.status, "<html>not json</html>", {
             "content-type": "text/html",
+            ...(next.retryAfterSeconds === undefined
+              ? {}
+              : { "retry-after": String(next.retryAfterSeconds) }),
           }),
         );
       }

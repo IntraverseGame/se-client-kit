@@ -43,6 +43,8 @@ export type RecordingStorage = EvidenceStorage & {
   /** Every key now held. */
   readonly keys: () => string[];
   readonly values: () => string[];
+  /** Keys whose writes are refused from now on. */
+  readonly refuse: Set<string>;
 };
 
 /** A memory storage that records its writes. `failWrites` refuses every write. */
@@ -52,11 +54,15 @@ export const recordingStorage = (
   const memory = createMemoryStorage();
   const held = new Set<string>();
   const log: string[] = [];
+  const refuse = new Set<string>();
   return {
     log,
+    refuse,
     getItem: key => memory.getItem(key),
     setItem: (key, value) => {
-      if (options.failWrites === true) throw new Error("quota");
+      if (options.failWrites === true || refuse.has(key)) {
+        throw new Error("quota");
+      }
       log.push(`set ${key}`);
       held.add(key);
       memory.setItem(key, value);

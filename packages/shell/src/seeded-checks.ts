@@ -131,7 +131,12 @@ export type CommitmentFailure =
   /** The opening record is missing, of the other kind, or names another round. */
   | "record"
   /** The start deadline is not in the future (the injected clock). */
-  | "deadline";
+  | "deadline"
+  /**
+   * A later Snapshot of a book round has a package hash other than the terms
+   * hash.
+   */
+  | "terms";
 
 /** What the player asked for, as the shell holds it (W-84, check 2). */
 export type CommitmentAsk = {

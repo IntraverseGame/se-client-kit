@@ -192,20 +192,18 @@ describe("check 20 (V-39)", () => {
     expect(result.note).toMatch(/^Record not checked/u);
   });
 
-  it("ties a Canceled record to the engine's own cancelled status, and fails it against a paid round", async () => {
+  it("does not check a Canceled draw record: the page cannot build its hash, whatever the engine says", async () => {
     const answer = drawAnswer(3, 0, `0x${"ab".repeat(32)}`);
-    const paid = await check(rpc(answer), inside);
-    expect(paid.result.status).toBe("mismatch");
-    expect(paid.result.comparisons.map(c => c.name)).toEqual([
-      "record status (Canceled)",
-    ]);
-    const cancelled = await check(rpc(answer), inside, {
-      mutate: body => {
-        body["status"] = "canceled";
-      },
-    });
-    expect(cancelled.result.status).toBe("matches");
-    expect(cancelled.result.comparisons).toHaveLength(1);
+    for (const status of ["won", "canceled"]) {
+      // oxlint-disable-next-line no-await-in-loop -- two cases, one after the other
+      const { result } = await check(rpc(answer), inside, {
+        mutate: body => {
+          body["status"] = status;
+        },
+      });
+      expect(result.status).toBe("not-checked");
+      expect(result.note).toMatch(/^Record not checked/u);
+    }
   });
 
   it("fails an opening record whose hash is not the commitment's, before any call", async () => {

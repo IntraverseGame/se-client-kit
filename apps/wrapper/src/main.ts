@@ -153,6 +153,7 @@ if (host !== null) {
     evidence,
     // A launch carries a launch code; a reload does not (W-89, W-90).
     newLaunch: launchCode !== undefined,
+    now: wallClock.now,
     resendKept: config =>
       resendKeptStartsAt({
         playApiBaseUrl: config.playApiBaseUrl,

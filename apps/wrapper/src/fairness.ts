@@ -133,8 +133,12 @@ export const chipOf = (state: WrapperState): ChipPlan | undefined => {
   }
   // A player-seed round is judged by its own checks, never the chain's.
   if (verdict.seeded !== undefined) {
+    const { seeded } = verdict;
+    // A refused round, or one over with no reveal, is not being checked: no
+    // reveal will come (W-87 leaves an ended round with no `s` to the verify page).
+    const settled = seeded.stage === "refused" || seeded.seed !== undefined;
     return {
-      kind: verdict.seeded.revealChecked ? "checked" : "checking",
+      kind: seeded.revealChecked ? "checked" : settled ? "how" : "checking",
       game,
       ...ended,
       ...start,

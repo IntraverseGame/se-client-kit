@@ -1713,19 +1713,20 @@ Coin Flip's shape) and their tests (VT-1b's kernel version part, VT-2 for checks
   (`apps/wrapper/release-headers.ts`) fills their `{{verifyConnectOrigins}}`
   from a validated environment document. The size budget measures "verify
   output" and "verify page, gzip" apart from the Wrapper's
-  (`tools/size-budget.ts`); their limits are 232202 bytes (output) and 73583
-  bytes (gzip), raised temporarily to the measured sizes by the TPO (PLAN
-  decision 5) with the player-seeded start (RFC-009): checks 12 to 20 land
-  before the chain reader is removed, and PR-5 lowers them again. Before: 204800
-  and 64512 bytes. The output limit was raised to 204800 by the TPO on
-  2026-12-02 with the signed start (RFC-008): the page embeds the vendored
-  Snapshot schema, which gained the signed-start definitions. Before: 196608
-  bytes (192 KiB) and 64512 bytes, raised to those by the TPO on 2026-12-01 with
-  the steps payout (#290), after checks 8, 10 and the book payout used the
-  headroom (before that: 188416 and 61440 bytes, raised by the human on
-  2026-11-20 for the Solana read, RFC-007 slice 4, about 25 % over the 150909
-  and 48928 bytes measured that day; first set on 2026-10-20 at 150000 and
-  49152, about 25 % over the first build's 119788 and 39199 bytes).
+  (`tools/size-budget.ts`); their limits are 233472 bytes (output) and 74752
+  bytes (gzip), raised temporarily to the whole KiB with at least 1 KiB over the
+  measured sizes (232403 and 73340) by the TPO (PLAN decision 5) with the
+  player-seeded start (RFC-009): checks 12 to 20 land before the chain reader is
+  removed, and PR-5 lowers them again. Before: 204800 and 64512 bytes. The
+  output limit was raised to 204800 by the TPO on 2026-12-02 with the signed
+  start (RFC-008): the page embeds the vendored Snapshot schema, which gained
+  the signed-start definitions. Before: 196608 bytes (192 KiB) and 64512 bytes,
+  raised to those by the TPO on 2026-12-01 with the steps payout (#290), after
+  checks 8, 10 and the book payout used the headroom (before that: 188416 and
+  61440 bytes, raised by the human on 2026-11-20 for the Solana read, RFC-007
+  slice 4, about 25 % over the 150909 and 48928 bytes measured that day; first
+  set on 2026-10-20 at 150000 and 49152, about 25 % over the first build's
+  119788 and 39199 bytes).
 
 The page around them is built too:
 
@@ -1840,20 +1841,21 @@ The page around them is built too:
   gzipped at zlib's default level and summed), checked by
   `pnpm check:size-budget`, the release dry run, and the publish step, with the
   same rules as the Wrapper's (a missing measurement fails). Their limits
-  (232202 and 73583 bytes) were raised, temporarily, to the measured sizes by
-  the TPO (PLAN decision 5) with the player-seeded start (RFC-009); before,
-  204800 and 64512 bytes, raised by the TPO: the output limit to 204800 on
-  2026-12-02 with the signed start (RFC-008), the page embedding the vendored
-  Snapshot schema that gained the signed-start definitions; before it, 196608
-  and 64512 bytes on 2026-12-01 with the steps payout (#290), after checks 8, 10
-  and the book payout used the headroom: 192 KiB for the output, and the gzip
-  limit scaled with it, 60 KiB to 63 KiB, rounded to a whole KiB. The budget is
-  what keeps the page small enough to review and quick to load, so each raise is
-  a recorded decision (D-3); the check stays strict. Before, 188416 and 61440
-  bytes were raised by the human on 2026-11-20 to make room for the Solana read
-  (RFC-007 slice 4), about 25 % over the 150909 and 48928 bytes measured that
-  day, by D-3's rule; they were first set on 2026-10-20 (150000 and 49152 bytes)
-  from the first build's measurement, about 25 % over it, as for the Wrapper
+  (233472 and 74752 bytes) were raised, temporarily, to the whole KiB with at
+  least 1 KiB over the measured sizes (232403 and 73340) by the TPO (PLAN
+  decision 5) with the player-seeded start (RFC-009); before, 204800 and 64512
+  bytes, raised by the TPO: the output limit to 204800 on 2026-12-02 with the
+  signed start (RFC-008), the page embedding the vendored Snapshot schema that
+  gained the signed-start definitions; before it, 196608 and 64512 bytes on
+  2026-12-01 with the steps payout (#290), after checks 8, 10 and the book
+  payout used the headroom: 192 KiB for the output, and the gzip limit scaled
+  with it, 60 KiB to 63 KiB, rounded to a whole KiB. The budget is what keeps
+  the page small enough to review and quick to load, so each raise is a recorded
+  decision (D-3); the check stays strict. Before, 188416 and 61440 bytes were
+  raised by the human on 2026-11-20 to make room for the Solana read (RFC-007
+  slice 4), about 25 % over the 150909 and 48928 bytes measured that day, by
+  D-3's rule; they were first set on 2026-10-20 (150000 and 49152 bytes) from
+  the first build's measurement, about 25 % over it, as for the Wrapper
   ([Testing and CI](./client-kit/testing-and-ci.md)).
 - **V-17. Same build for every environment.** Like the Wrapper, the page holds
   no environment value; it reads them from the configuration document (V-3).

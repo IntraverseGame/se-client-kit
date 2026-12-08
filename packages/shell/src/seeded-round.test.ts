@@ -79,6 +79,8 @@ describe("a book round (W-86, W-87)", () => {
         failure: { check: "reveal", reason: "secret" },
       },
     ]);
+    // The revealed value is kept even though it failed (W-98).
+    expect(ctx.store.get(engine.roundId)?.secret).toBe(`0x${"55".repeat(32)}`);
     // A second read of the same round reports nothing again, and no bet goes.
     opened.play.answer(
       "getSnapshot",
@@ -90,6 +92,30 @@ describe("a book round (W-86, W-87)", () => {
       kind: "refused",
       reason: "round-failed",
     });
+  });
+});
+
+describe("the terms hash on later Snapshots (W-52)", () => {
+  it("fails a book round whose later Snapshot has another package hash", async () => {
+    const ctx = await seededSession({ kind: "book" });
+    const { opened, session, engine, failed } = ctx;
+    opened.play.answer("startRound", engine.start);
+    opened.play.answer("submitPlayerStart", engine.receive());
+    opened.play.answer("getSnapshot", request => {
+      const answer = engine.read("won")(request) as { body: unknown };
+      const body = structuredClone(answer.body) as {
+        config: { packageHash: string };
+      };
+      body.config.packageHash = `0x${"fe".repeat(32)}`;
+      return { ...answer, body } as never;
+    });
+    await runClock(ctx.opened.clock, session.start(BET));
+    const failure = { check: "commitment", reason: "terms" };
+    expect(session.round()).toMatchObject({
+      verdict: "failed",
+      seededFailure: failure,
+    });
+    expect(failed).toEqual([{ roundId: engine.roundId, failure }]);
   });
 });
 

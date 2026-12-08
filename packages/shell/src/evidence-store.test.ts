@@ -174,6 +174,27 @@ describe("the size cap and eviction (W-85; OQ-19)", () => {
     expect(store.reserve(seed(2))).toBe("full");
   });
 
+  it("reserves a record's whole size, not what it holds now", () => {
+    const store = createEvidenceStore(createMemoryStorage(), {
+      maxBytes: 2 * RESERVED_ROUND_BYTES - 1,
+    });
+    expect(store.reserve(seed(1))).not.toBe("full");
+    // A record holds far less than its reservation, but two would not fit.
+    expect(store.reserve(seed(2))).toBe("full");
+  });
+
+  it("leaves no record behind when the index write of a bind is refused", () => {
+    const storage = recordingStorage();
+    const store = createEvidenceStore(storage);
+    const id = store.reserve(seed(1)) as string;
+    storage.refuse.add("se.evidence.index.v1");
+    expect(store.bind(id, "round-1")).toBe("full");
+    store.clear();
+    expect(
+      storage.keys().filter(k => k.startsWith("se.evidence.v1.round")),
+    ).toEqual([]);
+  });
+
   it("evicts to the byte cap too", () => {
     const store = createEvidenceStore(createMemoryStorage(), {
       maxBytes: RESERVED_ROUND_BYTES + 10,

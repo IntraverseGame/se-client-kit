@@ -21,6 +21,8 @@ export type KeptEvidenceOptions = {
   readonly resendKept?: (config: EnvironmentConfig) => Promise<void>;
   /** The page opened with a launch code: a new launch (W-90). */
   readonly newLaunch?: boolean;
+  /** Wall time in ms; `Date.now` when absent. */
+  readonly now?: () => number;
 };
 
 export type KeptEvidence = {
@@ -60,7 +62,20 @@ export const keptEvidence = (options: KeptEvidenceOptions): KeptEvidence => {
       if (store.list().length === 0) return;
       waiting();
       await send(config);
-      store.clear();
+      // Only finished records go (W-90): a book start with no receipt whose
+      // deadline has not passed is still owed its delivery.
+      const now = (options.now ?? Date.now)();
+      for (const id of store.list()) {
+        const record = store.get(id);
+        const deadline = Number(record?.commitment?.message.startDeadline);
+        const owed =
+          record?.kind === "book" &&
+          record.start !== undefined &&
+          record.receipt === undefined &&
+          now < deadline * 1000;
+        if (!owed) store.drop(id);
+      }
+      if (store.list().length === 0) store.clear();
     },
     resend: async (config, shown) => {
       await send(config);

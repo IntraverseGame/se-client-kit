@@ -178,7 +178,12 @@ export const createEvidenceStore = (
   };
 
   const used = (ids: readonly EvidenceId[]): number =>
-    ids.reduce((sum, id) => sum + (storage.getItem(keyOf(id))?.length ?? 0), 0);
+    ids.reduce(
+      (sum, id) =>
+        sum +
+        Math.max(storage.getItem(keyOf(id))?.length ?? 0, RESERVED_ROUND_BYTES),
+      0,
+    );
 
   const evictable = (id: EvidenceId): boolean => {
     const record = get(id);
@@ -225,7 +230,10 @@ export const createEvidenceStore = (
     const next = roundId;
     // The same position in the index: the round keeps its place in the order.
     const moved = readIndex().map(other => (other === id ? next : other));
-    if (!write(next, { ...record, roundId }) || !writeIndex(moved)) {
+    if (!write(next, { ...record, roundId })) return "full";
+    if (!writeIndex(moved)) {
+      // The record is in no index, so `clear` would never delete it.
+      if (next !== id) storage.removeItem(keyOf(next));
       return "full";
     }
     if (next !== id) storage.removeItem(keyOf(id));

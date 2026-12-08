@@ -116,6 +116,10 @@ old rounds only**; it is deleted with the kit's chain reads (ADR-015, decision
   6. the start deadline is in the future by the shell's clock (the injected
      clock, to the whole second), which leaves time to send the start.
 
+  For a book game the terms hash is checked against **every** later Snapshot of
+  the round too: a package hash that differs from the commitment's terms hash
+  fails the round as `terms` (W-52's "changed round", W-88).
+
   A failed check puts the page in the failed-round state (W-88), signs nothing,
   and stores no start. **The page never proceeds without a valid commitment.**
   The shell stores the valid commitment in the evidence store (W-85) before it
@@ -145,17 +149,19 @@ old rounds only**; it is deleted with the kit's chain reads (ADR-015, decision
   `se.evidence.index.v1`, listing round ids oldest first; each value is JSON
   holding only the closed list. The order of writing is: the seed before the bet
   (W-83), the commitment before the start is signed, the signed start before it
-  is first sent, then the receipt. **Size cap**: the store holds at most a fixed
-  number of rounds and bytes (OQ-19). The open round and any round with a start
-  that has no receipt are never evicted; finished rounds leave oldest first. If
-  a write would pass the cap and nothing may be evicted, or storage refuses the
-  write, **the bet is refused** with a message (W-99's) and no reserve is sent.
-  A reload keeps the evidence and ends the session: the action key is gone, so a
-  config round in play is abandoned (the engine ends it by its rules); the page
-  says so before the first bet (W-99). Game code runs on another origin and
-  cannot read the store; the commitment is signed, so a changed copy fails W-84.
-  This replaces `block`'s "memory only" for the evidence (W-79's reload storage
-  paragraph).
+  is first sent, then the receipt, then `s` as soon as it is revealed (before
+  W-87's check, so a failed round's link shows what the player saw). **Size
+  cap**: the store holds at most a fixed number of rounds and bytes (OQ-19),
+  each record counted as at least the size reserved for it. The open round and
+  any round with a start that has no receipt are never evicted; finished rounds
+  leave oldest first. If a write would pass the cap and nothing may be evicted,
+  or storage refuses the write, **the bet is refused** with a message (W-99's)
+  and no reserve is sent. A reload keeps the evidence and ends the session: the
+  action key is gone, so a config round in play is abandoned (the engine ends it
+  by its rules); the page says so before the first bet (W-99). Game code runs on
+  another origin and cannot read the store; the commitment is signed, so a
+  changed copy fails W-84. This replaces `block`'s "memory only" for the
+  evidence (W-79's reload storage paragraph).
 
 - **W-86. The start, the receipt, and the resend.** After W-84 passes, the shell
   signs **one** `PlayerSeedStart` with the session's action key under the same
@@ -233,10 +239,12 @@ old rounds only**; it is deleted with the kit's chain reads (ADR-015, decision
 - **W-90. A new launch resends first.** A launch in a tab whose store holds
   evidence first resends each kept book start that has no receipt and waits for
   its receipt or its start deadline, showing "Finishing your last round" while
-  it waits; then it **deletes all kept evidence**; only then does it redeem the
-  launch code and boot. The launch shows none of the earlier evidence, so the
-  next person on a shared device sees nothing. A start that cannot be delivered
-  by its deadline is dropped with the rest.
+  it waits; then it **deletes the finished evidence**: every record except a
+  book start that has no receipt and whose start deadline has not passed (a
+  resend that failed leaves it owed); only then does it redeem the launch code
+  and boot. The launch shows none of the earlier evidence, so the next person on
+  a shared device sees nothing of a finished round. A start that cannot be
+  delivered by its deadline is dropped with the rest.
 
 - **W-97. `refuseOldRuleStarts`.** An optional boolean of the environment
   configuration (the Wrapper's and the Pages tool's documents, closed field

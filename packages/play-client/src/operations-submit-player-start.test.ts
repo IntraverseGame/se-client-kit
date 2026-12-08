@@ -173,6 +173,20 @@ describe("submitPlayerStart (W-82)", () => {
     expect(h.server.served).toHaveLength(2);
   });
 
+  it("waits the Retry-After of a 503 with no problem body", async () => {
+    h.server.answer(
+      "submitPlayerStart",
+      { kind: "garbage", status: 503, retryAfterSeconds: 10 },
+      success,
+    );
+    const pending = call();
+    await h.clock.advance(9_000);
+    expect(h.server.served).toHaveLength(1);
+    const { error } = await h.settle(pending, 1_000);
+    expect(error).toBeUndefined();
+    expect(h.server.served).toHaveLength(2);
+  });
+
   it("repeats a 429 that says retryable: false", async () => {
     h.server.answer(
       "submitPlayerStart",

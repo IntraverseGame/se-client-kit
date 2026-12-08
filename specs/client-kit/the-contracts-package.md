@@ -359,8 +359,11 @@ with its generated types and its `valid/` and `invalid/` vectors, the vectors
 `round-commitment/v1`, `player-start/v2` (its vectors and its receipt vectors),
 the kernel's `round-seed` file (the existing `kernel/v1` folder group picks it
 up); and re-vendors the Play API and verify API documents. Nothing existing
-changes: a sync that asks for the flag that allows a vector change means
-something already published was edited, and stops. The catalog types, the lock
-tests, and the set lists in `AGENTS.md` follow. The retirement of a set
-(ADR-015, decision 6) is by one release that removes it from the lock, the
-catalog, and the package, never an in-place edit.
+changes except one additive edit the backend made to a released schema:
+`se.snapshot/1`'s `PlayProblem` `code` enum (and its retryable list) gained
+`PREVIOUS_ROUND_SETTLING` and `RECORDS_BEHIND`; no vector changed. A sync that
+asks for the flag that allows a vector change means something already published
+was edited, and stops. The catalog types, the lock tests, and the set lists in
+`AGENTS.md` follow. The retirement of a set (ADR-015, decision 6) is by one
+release that removes it from the lock, the catalog, and the package, never an
+in-place edit.

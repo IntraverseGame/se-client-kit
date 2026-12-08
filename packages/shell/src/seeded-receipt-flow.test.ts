@@ -4,11 +4,17 @@
 import { createSigner } from "@intraverse/se-client-signing";
 import { describe, expect, it } from "vitest";
 
+import { createEvidenceStore } from "./evidence-store.ts";
 import { runClock } from "./fixtures/clock-run.ts";
 import { lost } from "./fixtures/fake-play.ts";
 import { settleMany } from "./fixtures/play-session.ts";
 import { notFound } from "./fixtures/seeded-engine.ts";
-import { BET, FRESH, seededSession } from "./fixtures/seeded-session.ts";
+import {
+  BET,
+  FRESH,
+  recordingStorage,
+  seededSession,
+} from "./fixtures/seeded-session.ts";
 import { recordingRandom } from "./fixtures/seeded.ts";
 
 const roundKey = (id: string): string => `se.evidence.v1.${id}`;
@@ -173,6 +179,21 @@ describe("the start, its resend, and the receipt (W-86; T-65)", () => {
       stage: "refused",
       refusal: "late",
     });
+    expect(failed).toEqual([]);
+  });
+
+  it("a store that cannot bind the round to its key signs and sends nothing: the failed-round state", async () => {
+    const storage = recordingStorage();
+    const real = createEvidenceStore(storage);
+    const { opened, session, engine, failed } = await seededSession({
+      storage,
+      store: { ...real, bind: () => "full" },
+    });
+    opened.play.answer("startRound", engine.start);
+    await runClock(opened.clock, session.start(BET));
+    expect(session.round()?.seededFailure).toEqual({ check: "evidence" });
+    expect(opened.play.sent("submitPlayerStart")).toHaveLength(0);
+    // Not a check of the engine's: the operator channel is not told.
     expect(failed).toEqual([]);
   });
 
