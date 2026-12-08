@@ -9,6 +9,8 @@
 // the signing page's origin plus `/`, `_blank`, and the features; a blocked
 // window (`window.open` stubbed to `null`) is told as "could not connect",
 // leaves the entry offered, and the next start carries no `keyDelegation`.
+// T-91: the entry's name is its text, the audit runs once the dialog has
+// arrived, and its arrival is still under reduced motion.
 //
 // The rest of T-50 runs with the signing page (slice S6b) served from the
 // release's `signer/` at its own origin, with the replay wallet:
@@ -79,6 +81,21 @@ const stubWindowOpen = async (page: Page): Promise<void> => {
 const opensOf = (page: Page): Promise<unknown> =>
   page.evaluate(() => (globalThis as { seOpens?: unknown }).seOpens);
 
+/** Waits until the dialog and its backdrop have arrived (W-95). */
+const arrived = (dialog: Locator): Promise<unknown> =>
+  dialog.evaluate(element =>
+    Promise.all(
+      element.getAnimations({ subtree: true }).map(one => one.finished),
+    ),
+  );
+
+/** The animation names of the dialog and of its backdrop. */
+const arrivalOf = (dialog: Locator): Promise<readonly string[]> =>
+  dialog.evaluate(element => [
+    getComputedStyle(element).animationName,
+    getComputedStyle(element, "::backdrop").animationName,
+  ]);
+
 const openDialog = async (page: Page) => {
   await page.getByRole("button", { name: TEXT.menu }).click();
   await page.getByRole("button", { name: LINK }).click();
@@ -134,6 +151,7 @@ test.describe("T-50: the wallet delegation, the Wrapper's half (S6)", () => {
     );
     await expect(dialog.getByRole("button", { name: CONFIRM })).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Not now" })).toBeVisible();
+    await arrived(dialog);
     expect(await auditAccessibility(page)).toEqual([]);
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
@@ -164,14 +182,49 @@ test.describe("T-50: the wallet delegation, the Wrapper's half (S6)", () => {
     }));
     expect(fit.left).toBeGreaterThanOrEqual(0);
     expect(fit.overflow).toBeLessThanOrEqual(0);
-    const confirm = dialog.getByRole("button", { name: CONFIRM });
+    expect(
+      await dialog.evaluate(
+        element => element.scrollWidth - element.clientWidth,
+      ),
+    ).toBe(0);
+    await arrived(dialog);
     const notNow = dialog.getByRole("button", { name: "Not now" });
-    await tabTo(page, confirm);
-    await expect(confirm).toBeInViewport();
+    const confirm = dialog.getByRole("button", { name: CONFIRM });
     await tabTo(page, notNow);
     await expect(notNow).toBeInViewport();
+    await tabTo(page, confirm);
+    await expect(confirm).toBeInViewport();
+    await page.keyboard.press("Shift+Tab");
+    await expect(notNow).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(dialog).toBeHidden();
+  });
+
+  test("the dialog arrives with its fade and growth, still under reduced motion", async ({
+    page,
+    fakePlayApi,
+  }) => {
+    fakePlayApi.answerEvery("getSnapshot", {
+      kind: "snapshot",
+      vector: "coinflip-idle",
+    });
+    await launch(page, fakePlayApi);
+    await expect(statusHeading(page)).toHaveText(TEXT.idle);
+    await page.getByRole("button", { name: TEXT.menu }).click();
+    const entry = page.getByRole("button", { name: LINK, exact: true });
+    await expect(entry).toHaveAccessibleName(LINK);
+    await entry.click();
+    const dialog = page.getByRole("dialog", { name: HEADING });
+    expect(await arrivalOf(dialog)).toEqual(["se-fade, se-grow", "se-fade"]);
+    await page.keyboard.press("Escape");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openDialog(page);
+    expect(await arrivalOf(dialog)).toEqual(["none", "none"]);
+    expect(
+      await dialog.evaluate(
+        element => element.getAnimations({ subtree: true }).length,
+      ),
+    ).toBe(0);
   });
 });
 

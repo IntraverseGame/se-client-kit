@@ -137,6 +137,8 @@ the specs' headings.
     the notice, the menu entry and the consent dialog, the signing window,
     `se.delegation/1`, the states, every start carrying it, a refused delegated
     start, and the delegation check
+  - [The consent look](./wrapper/the-consent-look.md) — W-91 to W-96 (#256; the
+    consent dialog and the menu's wallet entry)
   - [Configuration](./wrapper.md#configuration)
 - [Errors and edge cases](./wrapper.md#errors-and-edge-cases) ·
   [Security](./wrapper.md#security) ·
@@ -204,6 +206,7 @@ the specs' headings.
     — SP-12, SP-13
   - [Build, release, and deploy](./signing-page.md#build-release-and-deploy-sp-14-sp-15)
     — SP-14, SP-15
+  - [The look](./signing-page/the-look.md) — SP-16 to SP-23 (#256)
 - [Errors and edge cases](./signing-page.md#errors-and-edge-cases) ·
   [Security](./signing-page.md#security) ·
   [Observability](./signing-page.md#observability) ·

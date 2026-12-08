@@ -74,6 +74,8 @@ const launchAndLink = async (
   await expect(statusHeading(page)).toHaveText(TEXT.idle);
   await openConsent(page);
   const signing = await openSigningWindow(page);
+  // So the audit does not read a half-faded page (SP-21).
+  await signing.emulateMedia({ reducedMotion: "reduce" });
   expect(await auditAccessibility(signing)).toEqual([]);
   await signInWindow(page, signing);
 };

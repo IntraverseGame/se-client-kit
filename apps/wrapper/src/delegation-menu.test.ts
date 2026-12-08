@@ -81,6 +81,17 @@ describe("the menu's wallet entry (T-46, W-64)", () => {
     expect(document.querySelector("dialog")).toBeNull();
   });
 
+  it("marks the link entry alone for its chevron, its text unchanged (W-94)", async () => {
+    const ui = await delegationUi();
+    const link = buttonIn(openMenu(ui.host), LINK);
+    expect(link?.textContent).toBe(LINK);
+    expect(link?.classList.contains("se-wallet-link")).toBe(true);
+    link?.click();
+    buttonIn(consentDialog(), m["delegation.confirm"])?.click();
+    const open = buttonIn(openMenu(ui.host), m["delegation.signingOpen"]);
+    expect(open?.classList.contains("se-wallet-link")).toBe(false);
+  });
+
   it("closes the menu and opens the consent dialog when chosen", async () => {
     const ui = await delegationUi();
     buttonIn(openMenu(ui.host), LINK)?.click();

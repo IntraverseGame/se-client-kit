@@ -180,6 +180,24 @@ describe("one signature (SP-8, SP-9)", () => {
     expect(headingOf(host)).toBe(TEXT.finishing);
   });
 
+  it("marks the row of the wallet picked, and no other", async () => {
+    const waiting = stubWallet({
+      ...REPLAY,
+      eth_requestAccounts: { hang: true },
+    });
+    const host = await requested(page => {
+      page.announce("first", "Same", waiting);
+      page.announce("second", "Same", waiting);
+    });
+    await host.clock.advance(DISCOVERY_WAIT_MS);
+    walletButtons(host)[1]?.click();
+    expect(
+      walletButtons(host).map(row =>
+        row.classList.contains("sp-wallet--picked"),
+      ),
+    ).toEqual([false, true]);
+  });
+
   it("revokes before it answers: a hanging revoke delays the answer 3 s", async () => {
     const wallet = stubWallet({
       ...REPLAY,
