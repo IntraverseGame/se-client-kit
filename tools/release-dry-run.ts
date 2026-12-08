@@ -5,9 +5,9 @@
 //   1. copies the working tree (the files git would commit) twice, into two
 //      scratch directories of different path lengths, and installs each from
 //      the lockfile offline with lifecycle scripts off;
-//   2. in each copy, applies the pending changesets (`changeset version`, with
-//      the changelog generator off: it would call the GitHub API) and builds
-//      everything without the task cache;
+//   2. in each copy, applies the pending changesets, if any (`changeset
+//      version`, with the changelog generator off: it would call the GitHub
+//      API) and builds everything without the task cache;
 //   3. in the first copy, runs the build-output and package-files checks, packs
 //      the five published libraries, checks every tarball's contents
 //      (tools/package-tarball.ts), and imports each packed package the way a
@@ -47,7 +47,11 @@ import { parseArgs } from "node:util";
 import { loadVectors } from "./build-output-vectors.ts";
 import { PUBLISHED_PACKAGES, packageNameOf } from "./package-tarball.ts";
 import { checkResolution } from "./release-consumer.ts";
-import { publishDryRun, storeDirectory } from "./release-pnpm.ts";
+import {
+  applyPendingChangesets,
+  publishDryRun,
+  storeDirectory,
+} from "./release-pnpm.ts";
 import {
   buildWrapperArtifact,
   checkTarballs,
@@ -126,11 +130,7 @@ const prepareCopy = (
     configPath,
     `${JSON.stringify({ ...readJson(configPath), changelog: false }, undefined, 2)}\n`,
   );
-  console.log(`[${label}] applying the pending changesets`);
-  run("pnpm", ["exec", "changeset", "version"], options);
-  // The manifests changed: install again, explicitly with lifecycle scripts
-  // off (pnpm's own install-before-run is off in the scratch environment).
-  run("pnpm", offlineInstall, options);
+  applyPendingChangesets(options, offlineInstall);
   const versions = Object.fromEntries([
     ...PUBLISHED_PACKAGES.map(
       name =>
