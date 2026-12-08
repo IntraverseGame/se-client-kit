@@ -1,5 +1,14 @@
 # @intraverse/se-client-wrapper
 
+## 0.1.1
+
+### Patch Changes
+
+- [#365](https://github.com/IntraverseGame/se-client-kit/pull/365) [`f4ef2f7`](https://github.com/IntraverseGame/se-client-kit/commit/f4ef2f7b75b0621fa10d70c1407040d9e3fbbbd2) Thanks [@mimshins](https://github.com/mimshins)! - The first published release. 0.1.0 was never published: the release stopped
+  before npm because its production checks could not read their settings.
+- Updated dependencies [[`f4ef2f7`](https://github.com/IntraverseGame/se-client-kit/commit/f4ef2f7b75b0621fa10d70c1407040d9e3fbbbd2)]:
+  - @intraverse/se-client-shell@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes
