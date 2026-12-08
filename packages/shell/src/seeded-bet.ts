@@ -40,7 +40,8 @@ export const keyDelegationOf = (
  * W-84's recovery of a bet with no answer: polls `getSnapshot` until a round
  * whose commitment carries `playerSeedHash` shows (it is the bet's), the engine
  * says no round was made (`idle`) or another round stands, or `BET_RECOVERY_MS`
- * has passed. `undefined` means this bet made no round.
+ * has passed. `"idle"` means this bet made no round; `"unknown"`, that its fate
+ * is not known.
  */
 const recoverBet = async (
   options: BetWire,
