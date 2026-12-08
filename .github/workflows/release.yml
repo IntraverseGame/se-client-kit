@@ -211,6 +211,9 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/pages-prod-check.yml
+    # A called workflow sees no secret, not even its own job's environment
+    # secrets, unless the caller passes them (run 48087752248).
+    secrets: inherit
 
   # The release. Only for the bump merge with an untagged version, only with
   # publishing on, only once production's settings passed `prod-check`,
@@ -683,3 +686,5 @@ jobs:
     uses: ./.github/workflows/pages-prod.yml
     with:
       tag: ${{ needs.wrapper-build.outputs.release-tag }}
+    # As prod-check: without it the environment secrets read empty.
+    secrets: inherit
