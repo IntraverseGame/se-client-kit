@@ -125,9 +125,11 @@ describe("a player-seed round's report", () => {
     expect(ui.alert()).toContain("19. Evidence");
     expect(ui.host.querySelectorAll("ol.vp-checks > li")).toHaveLength(2);
     // Every icon has a text status beside it (V-14).
-    expect(
-      ui.host.querySelector(".vp-check--mismatch h3")?.textContent,
-    ).toContain(`${CHECK_TITLES[19]}: ${M["check.mismatch"]}`);
+    const heading = ui.host.querySelector(
+      ".vp-check--mismatch h3",
+    )?.textContent;
+    expect(heading).toContain(`${CHECK_TITLES[19]}:`);
+    expect(heading).toContain(M["check.mismatch"]);
   });
 
   it("says the link's evidence was unreadable, as text", () => {

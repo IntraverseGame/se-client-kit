@@ -201,8 +201,8 @@ export const notCheckedSection = (
   return entries.length === 0
     ? []
     : [
-        p.el("h2", { class: "vp-subheading" }, [M["notChecked.heading"]]),
+        p.el("h2", {}, [M["notChecked.heading"]]),
         paragraph(p, [M["notChecked.text"]]),
-        rows(p, entries),
+        rows(p, entries, "vp-card"),
       ];
 };

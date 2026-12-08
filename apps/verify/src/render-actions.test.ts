@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import type { CheckResult } from "./check-result.ts";
 import { shown, surviving } from "./fixtures/check10-view.ts";
+import { headingOf, outsidePanel } from "./fixtures/render.ts";
 import {
   ephemeralRound,
   type SignedRound,
@@ -54,7 +55,7 @@ describe("check 10's display", () => {
   it("shows the statement and the key in full only when the check matches", () => {
     const round = ephemeralRound(3);
     const { item } = shown(check10(round, round.evidence, surviving(3)));
-    expect(item.querySelector("h3")?.textContent).toContain(
+    expect(headingOf(item)).toContain(
       `10. Signed actions: ${M["check.matches"]}`,
     );
     expect(item.textContent).toContain(STATEMENT);
@@ -68,10 +69,19 @@ describe("check 10's display", () => {
     expect(item.textContent).toContain(M["actions.signedByKey"]);
   });
 
+  it("keeps what a matching check did not check visible while its row is closed", () => {
+    const round = ephemeralRound(3);
+    const { item } = shown(check10(round, round.evidence, surviving(3)));
+    const line = M["actions.completeness"];
+    expect(outsidePanel(item).closed).toBe(true);
+    expect(outsidePanel(item).text).toContain(line);
+    expect(item.querySelector(".vp-panel")?.textContent).not.toContain(line);
+  });
+
   it("items 1 to 9 matching: the statement, the path played, item 8's comparison, the list's completeness not checked", () => {
     const round = ephemeralRound(3);
     const { item, ui } = shown(check10(round, round.evidence, surviving(3)));
-    expect(item.querySelector("h3")?.textContent).toContain(
+    expect(headingOf(item)).toContain(
       `10. Signed actions: ${M["check.matches"]}`,
     );
     expect(item.textContent).toContain(STATEMENT);
@@ -104,7 +114,7 @@ describe("check 10's display", () => {
     const round = ephemeralRound(3);
     // Pick 2 (tile 0) loses, and a third action follows it.
     const { item } = shown(check10(round, round.evidence, [[2], [0], [2]]));
-    expect(item.querySelector("h3")?.textContent).toContain(
+    expect(headingOf(item)).toContain(
       `10. Signed actions: ${M["check.mismatch"]}`,
     );
     expect(item.textContent).not.toContain(STATEMENT);
@@ -119,7 +129,7 @@ describe("check 10's display", () => {
       r => r.name === "unchecked-cap",
     ) as SignedRound;
     const { item } = shown(check10(outside));
-    expect(item.querySelector("h3")?.textContent).toContain(
+    expect(headingOf(item)).toContain(
       `10. Signed actions: ${M["check.notChecked"]}`,
     );
     expect(item.textContent).not.toContain(STATEMENT);
@@ -144,7 +154,7 @@ describe("check 10's display", () => {
     const { item } = shown(
       check10(worked, { ...worked.evidence, hasReplay: false }),
     );
-    expect(item.querySelector("h3")?.textContent).toContain(
+    expect(headingOf(item)).toContain(
       `10. Signed actions: ${M["check.notChecked"]}`,
     );
     expect(item.textContent).not.toContain(STATEMENT);
@@ -168,9 +178,7 @@ describe("check 10's display", () => {
     const { item, ui } = shown(
       check10(worked, withAction(worked, 1, { sequence: 9 })),
     );
-    expect(item.querySelector("h3")?.textContent).toContain(
-      M["check.mismatch"],
-    );
+    expect(headingOf(item)).toContain(M["check.mismatch"]);
     expect(item.textContent).not.toContain(STATEMENT);
     expect(
       item.querySelector(".vp-comparison--mismatch")?.textContent,
@@ -214,7 +222,7 @@ describe("check 10's display", () => {
 
   it("a list of 1001 is not checked for the limit, unauthenticated, with its heading", () => {
     const { item } = shown(check10(worked, filler(MAX_ACTIONS + 1, worked)));
-    expect(item.querySelector("h3")?.textContent).toContain(
+    expect(headingOf(item)).toContain(
       `10. Signed actions: ${M["check.notChecked"]}`,
     );
     expect(item.textContent).toContain(M["actions.overLimit"]);

@@ -1,6 +1,6 @@
 ---
 description: Package boundaries, key custody, how contracts and vectors flow, and decisions an agent must not "fix". Read before changing structure or adding packages.
-last-verified: 2026-12-09 (PR-5: the `block` rule set, the cancel, the chain reads, and the tip checks are gone from the shell and the Wrapper; the player-seed rule set is the only start path; earlier: the verify API document re-vendored with the four book-draw vectors named in the status description, #244; the verify page's book payout and won or lost label in check 8, #291, OQ-B12; the verify page's check 10, items 1 to 10 (`signed-closing.ts`: item 8 checks the closing-rules sentence the vendored document carries and no more; `signed-close-authorization.ts`: item 10 checks the engine's signed close statement, #292); architecture, package map, and contracts sections reviewed against the code)
+last-verified: 2026-12-09 (the verify page's designed look, V-25 to V-35, #256 first slice; PR-5: the `block` rule set, the cancel, the chain reads, and the tip checks are gone from the shell and the Wrapper; the player-seed rule set is the only start path; earlier: the verify API document re-vendored with the four book-draw vectors named in the status description, #244; the verify page's book payout and won or lost label in check 8, #291, OQ-B12; the verify page's check 10, items 1 to 10 (`signed-closing.ts`: item 8 checks the closing-rules sentence the vendored document carries and no more; `signed-close-authorization.ts`: item 10 checks the engine's signed close statement, #292); architecture, package map, and contracts sections reviewed against the code)
 ---
 
 # Architecture (agent context)
@@ -422,6 +422,22 @@ structure below.
   (`book.actionKey`, under `drawRegistryDomain`), and `book.resultHash`. The
   session is never verified (no delegation on a book round) and the on-chain
   draw record is pending (no draw-registry read); neither is a failure.
+
+## The verify page's view (#256)
+
+V-25 to V-35, `specs/verify-page/the-look.md`. The header, the footer, and the
+`<noscript>` card are static HTML in `index.html` (`#verify-root` stays empty);
+the script renders only into it. The view is plain DOM over `dom.ts` (text
+glyphs with `role="img"`, no SVG), `view-parts.ts` (badges, rows, Copy),
+`summary-view.ts` (the summary and the round id's fingerprint), and
+`check-view.ts` (each check a heading row over a `hidden` panel, open from the
+start only for a mismatch). A check's reason stays outside the panel, and so
+does whatever it did not establish: `CheckResult.unchecked` (items not run) and
+`CheckResult.caveats` carry that apart from `comparisons` and `details`, so a
+closed row never reads as more than it checked. A new line of that kind goes in
+one of the two, never in a detail (`render-not-established.test.ts`). Heights and states are classes, never an
+inline style (the policy). The tokens live in `styles.css`; the dark ones apply
+on screens only, so paper is light.
 
 ## The player-seeded start (RFC-009, ADR-015)
 

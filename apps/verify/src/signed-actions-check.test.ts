@@ -54,7 +54,7 @@ describe("check 10 over the vendored vectors", () => {
       // Items 1 to 4, then items 5, 6, 7, and 9.
       expect(result.comparisons).toHaveLength(8);
       expect(result.status).toBe("not-checked");
-      expect(result.actions?.unchecked).toContain(
+      expect(result.unchecked).toContain(
         `${M["actions.item8"]}: ${M["actions.noLosers"]}`,
       );
       expect(result.actions?.rows.map(r => r.signedBy)).not.toContain("other");

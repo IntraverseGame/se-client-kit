@@ -1,16 +1,16 @@
 // What check 10 shows of the signed actions (V-23): the statement that the
 // round's action key signed them, only when the check matches (never "the
-// player signed"); the items not checked; and an ordered list of at most
+// player signed"); and an ordered list of at most
 // `MAX_DISPLAYED_ACTIONS` actions with the count of the omitted ones; the path
-// they played, capped the same way, when items 5 to 7 matched; and what they end
-// with, as information only. Every value is text, never markup. The comparisons
-// are the check's own.
+// they played, capped the same way, when items 5 to 7 matched. Every value is
+// text, never markup. The comparisons, what the actions end with, and the items
+// not checked are the check row's own.
 
 import type { ActionRowShown, ActionsShown } from "./check-result.ts";
 import { visibleText } from "./display-text.ts";
 import type { Child } from "./dom.ts";
 import { MESSAGES as M } from "./messages.ts";
-import { iconOf, type Parts, paragraph, rows } from "./view-parts.ts";
+import { type Parts, paragraph, rows } from "./view-parts.ts";
 
 const signer = (a: ActionRowShown, key: string): string => {
   if (a.signedBy === "key") return M["actions.signedByKey"];
@@ -32,13 +32,6 @@ export const actionsPart = (
           : []),
       ]
     : []),
-  ...shown.unchecked.map(item =>
-    p.el("p", { class: "vp-text vp-unchecked" }, [
-      iconOf(p, "not-checked"),
-      " ",
-      item,
-    ]),
-  ),
   shown.rows.length === 0
     ? undefined
     : p.el(
@@ -75,7 +68,4 @@ export const actionsPart = (
         `${M["actions.omittedSteps"]} ${String(shown.playedTotal - shown.played.length)}`,
       ])
     : undefined,
-  shown.end === undefined
-    ? undefined
-    : paragraph(p, [`${shown.end} ${M["actions.endNote"]}`]),
 ];

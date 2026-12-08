@@ -75,7 +75,7 @@ describe("check 10 in a round's run (V-23)", () => {
       `${M["actions.item8"]}, action 1`,
     );
     expect(result?.status).toBe("matches");
-    expect(result?.actions?.unchecked).toEqual([M["actions.completeness"]]);
+    expect(result?.unchecked).toEqual([M["actions.completeness"]]);
     expect(report.verdict).toEqual({ kind: "matches", unrun: [6] });
   });
 

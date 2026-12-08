@@ -159,12 +159,13 @@ first raise, 60 KiB to 63 KiB, rounded to a whole KiB, and did not move with the
 second. PLAN decision 5 raised both, temporarily, to the measured 232202 and
 73583 bytes with the player-seeded start (RFC-009, PR-2); PR-5 lowered them with
 the chain reader gone, to 225280 (220 KiB) and 70656 (69 KiB) over the measured
-220099 and 69118 bytes. The budget is what keeps the page small enough to review
-and quick to load, so each raise is a decision recorded here and in
-`tools/size-budget.ts`:
+220099 and 69118 bytes, and merging the designed look (#256) raised them to
+226304 (221 KiB) and 71680 (70 KiB) over the measured 225686 and 70787 bytes.
+The budget is what keeps the page small enough to review and quick to load, so
+each raise is a decision recorded here and in `tools/size-budget.ts`:
 
-- verify output: 225280 bytes. Every file under `verify/`, uncompressed.
-- verify page, gzip: 70656 bytes. `verify/index.html` and every `.js` and `.css`
+- verify output: 226304 bytes. Every file under `verify/`, uncompressed.
+- verify page, gzip: 71680 bytes. `verify/index.html` and every `.js` and `.css`
   file under `verify/`, each compressed on its own with gzip at zlib's default
   level and summed.
 

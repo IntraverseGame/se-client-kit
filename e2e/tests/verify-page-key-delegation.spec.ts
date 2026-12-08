@@ -10,6 +10,7 @@ import { auditAccessibility } from "./harness/accessibility.ts";
 import {
   delegatedRound,
   tamperedDelegatedRound,
+  unboundDelegatedRound,
   vectorDelegation,
 } from "./harness/verify-delegated-rounds.ts";
 import {
@@ -23,6 +24,9 @@ import { VERIFY_ROUND_ID } from "./harness/verify-rounds.ts";
 const MATCHES = "This round matches its evidence";
 const MISMATCH = "This round does not match its evidence";
 const STATEMENT = "This wallet signed, for this round's key, the text below.";
+const LIMIT = "It does not show where the signature was made";
+const ITEM_3_WAITS =
+  "The round's key: not checked: it waits for the round's signed authorization.";
 
 const h1 = (page: Page, name: string) =>
   page.getByRole("heading", { level: 1, name });
@@ -54,6 +58,9 @@ test.describe("the verify page's key delegation (VT-16)", () => {
     await expect(check.getByRole("heading", { level: 3 })).toContainText(
       "matches",
     );
+    await expect(check.getByText(STATEMENT)).toBeHidden();
+    await expect(check.getByText(LIMIT)).toBeVisible();
+    await check.locator("button[aria-expanded]").click();
     await expect(check.getByText(STATEMENT)).toBeVisible();
     await expect(check.locator("blockquote")).toHaveText(
       String(delegation["notice"]),
@@ -72,6 +79,31 @@ test.describe("the verify page's key delegation (VT-16)", () => {
     await expect(
       check.locator(".vp-row", { hasText: /^Expiry/u }).locator("dd"),
     ).toContainText("(1795000000 unix seconds)");
+    expect(await auditAccessibility(page)).toEqual([]);
+  });
+
+  test("a round not bound yet: check 9 matches, and says item 3 did not run while closed", async ({
+    page,
+    fakeVerifyApi,
+    verifyPage,
+  }) => {
+    fakeVerifyApi.answerEvery(VERIFY_ROUND_ID, {
+      kind: "round",
+      body: unboundDelegatedRound(),
+    });
+    await verifyPage.open(page, VERIFY_ROUND_ID);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "This round has not ended yet",
+    );
+    const check = check9(page);
+    await expect(check.getByRole("heading", { level: 3 })).toContainText(
+      "matches",
+    );
+    await expect(check.locator("button[aria-expanded]")).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    await expect(check.getByText(ITEM_3_WAITS)).toBeVisible();
     expect(await auditAccessibility(page)).toEqual([]);
   });
 

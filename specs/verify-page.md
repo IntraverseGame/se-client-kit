@@ -61,7 +61,11 @@ signed-start book round** (RFC-008, se-client-kit#320,
 [V-24](#a-signed-start-book-round-v-24)) is built: checks 5 to 7 amended and a
 new check 11, the signed start, replaying the vendored
 `kernel/public/v1/book-seed` and `player-start/v1` vectors; its labels are
-provisional, and the on-chain draw record stays pending.
+provisional, and the on-chain draw record stays pending. **The look** (#256,
+[The look](#the-look-v-25-to-v-35), V-25 to V-35) is specified from the human's
+design and built on 2026-12-04: a restyle with no change of check or verdict
+text, adding each check's disclosure toggle and a Copy control for the round id;
+its open points are all decided.
 
 ## Purpose
 
@@ -379,27 +383,28 @@ what happened, and, where the player can act, one control.
   recomputed, OQ-B9 and #290, or, for a book round, the payout check 8
   recomputed, OQ-B12, labelled as the game's full payout, never the credit; a
   payout on any other round is labeled "not checked"), then the list of checks,
-  each with what was compared and "matches". It says plainly what was **not**
-  checked (V-13). Only a round of one step with two options, a config round of
-  more steps whose status and payout check 7 recomputed (V-12 item 7, #290), or
-  a book round whose checks all ran and matched (V-20), can reach it, and a
-  `won` or `lost` config round only with checks 5 and 7 run: a round whose end
-  check 7 did not recompute ends at V-8 (A-3). A config round's V-6 also needs
-  check 10 to match (V-23: items 1 to 10; a book round has no check 10), and
-  then says that the round's key signed the actions (the page never says the
-  player did, and shows that statement only when check 10 matches), what it
-  checked of the closing rules (item 8: no action after a losing pick, a last
-  pick, or a cash-out, and a cancel alone), **either** that the engine's signed
-  close statement names the last of the actions, so no later action was dropped
-  (only when the body carries the close authorization and item 10 matched),
-  **or** that the signed list's completeness was not checked (a round with no
-  close authorization), and that no other closing rule was checked and, with the
-  close authorization, that its result hash was not checked. A canceled book
-  round has no check 10, so its V-6 is qualified (V-6a). **A round started under
-  a block** (the `block` rule set, V-37) is qualified too, by check 6: the page
-  did not check the stored block value against the chain, so V-6 lists check 6
-  as not run (`unrun: [6]`, the qualification a `player-seed` round's V-38 uses
-  for its own unrun checks) and says so in words.
+  each with what was compared (behind the check's own disclosure, V-30) and
+  "matches". It says plainly what was **not** checked (V-13). Only a round of
+  one step with two options, a config round of more steps whose status and
+  payout check 7 recomputed (V-12 item 7, #290), or a book round whose checks
+  all ran and matched (V-20), can reach it, and a `won` or `lost` config round
+  only with checks 5 and 7 run: a round whose end check 7 did not recompute ends
+  at V-8 (A-3). A config round's V-6 also needs check 10 to match (V-23: items 1
+  to 10; a book round has no check 10), and then says that the round's key
+  signed the actions (the page never says the player did, and shows that
+  statement only when check 10 matches), what it checked of the closing rules
+  (item 8: no action after a losing pick, a last pick, or a cash-out, and a
+  cancel alone), **either** that the engine's signed close statement names the
+  last of the actions, so no later action was dropped (only when the body
+  carries the close authorization and item 10 matched), **or** that the signed
+  list's completeness was not checked (a round with no close authorization), and
+  that no other closing rule was checked and, with the close authorization, that
+  its result hash was not checked. A canceled book round has no check 10, so its
+  V-6 is qualified (V-6a). **A round started under a block** (the `block` rule
+  set, V-37) is qualified too, by check 6: the page did not check the stored
+  block value against the chain, so V-6 lists check 6 as not run (`unrun: [6]`,
+  the qualification a `player-seed` round's V-38 uses for its own unrun checks)
+  and says so in words.
 - **V-6a. A canceled book round's matches is qualified (the audit of
   2026-11-30).** A book round carries no signed action (V-18), so nothing
   authenticates its cancel. Its V-6 reads "This round matches its evidence, but
@@ -1424,14 +1429,14 @@ checked exactly as before.
   slot"), and, for a drawn round whose result binding was not compared (the body
   carries no `book.resultHash`, or the page cannot recompute the `resultHash`:
   no `payout`, a payout of 2^128 or more, or a signature `signing` refuses), the
-  row `book.resultHash`: "not checked", so a "matches" never implies the result
-  binding was compared. Its note says the session is not verified (a book round
-  carries no `keyDelegation`, V-18, so V-22 never applies to it, and the page
-  holds no session of its own) and, for a drawn round, that the on-chain draw
-  record is pending: the page does not read the draw registry yet, so that
-  comparison is never failed. A configuration without `drawRegistryDomain`
-  cannot check the signature, and check 11 fails, as the shell signs no start
-  without one (W-75).
+  line `book.resultHash: not checked`, outside the check's panel (V-30), so a
+  "matches" never implies the result binding was compared. Its note says the
+  session is not verified (a book round carries no `keyDelegation`, V-18, so
+  V-22 never applies to it, and the page holds no session of its own) and, for a
+  drawn round, that the on-chain draw record is pending: the page does not read
+  the draw registry yet, so that comparison is never failed. A configuration
+  without `drawRegistryDomain` cannot check the signature, and check 11 fails,
+  as the shell signs no start without one (W-75).
 - **Without `signedStart`**, checks 6, 7, and 11 are "not checked: The round
   carries no signed start, so this page cannot recompute its seed or redraw its
   row."; a `won` or `lost` round without one fails check 11 as missing (its
@@ -1457,6 +1462,27 @@ checked exactly as before.
   to 15 apply to all of them. Check 11 and this section are the `block` rule
   set's, for old rounds only; `drawRegistryDomain` stays the anchor for the old
   rounds' `StartIssued`.
+
+### The look (V-25 to V-35)
+
+Se-client-kit#256; **specified from the human's design; built on 2026-12-04.** A
+restyle of the page the sections above specify, with no change of check or
+verdict text, adding each check's disclosure toggle and a Copy control for the
+round id: the verify page as a receipt, the verdict first, then the summary with
+a decorative fingerprint, then every check as one row that opens, light by
+default and dark under `prefers-color-scheme`. The requirements are in
+[the section](./verify-page/the-look.md): the theme and tokens (V-25), type,
+sizes, controls, focus, and motion (V-26), the header, footer, and column
+(V-27), the verdict card (V-28), the summary and the fingerprint (V-29), the
+checks and their disclosure (V-30), the status badge (V-31), the forms and the
+states without a report (V-32), the narrow layout (V-33), what the look may use
+and its size cost (V-34), and the texts (V-35); with the list of where the
+design and the page differ, the human's decisions of 2026-12-04 (a text wordmark
+with no "How it works", the footer's wording, the fingerprint's source, the
+Wrapper's W-57 type stack, and seven on the page's detail), with no question
+open. The page keeps its inline-style-free, image-free, SVG-free, font-free rule
+(V-34), so its policy and its release tooling do not change. Check 9's own
+display is a later slice and is not part of it.
 
 ### The player-seed rule set (V-36 to V-40)
 
@@ -1597,21 +1623,22 @@ Coin Flip's shape) and their tests (VT-1b's kernel version part, VT-2 for checks
   (`apps/wrapper/release-headers.ts`) fills their `{{verifyConnectOrigins}}`
   from a validated environment document. The size budget measures "verify
   output" and "verify page, gzip" apart from the Wrapper's
-  (`tools/size-budget.ts`); their limits are 225280 bytes (output, 220 KiB) and
-  70656 bytes (gzip, 69 KiB), set by PR-5 of RFC-009 from the measured 220099
-  and 69118 bytes once the chain reader and its Solana modules were deleted
-  (they had been raised temporarily to 232202 and 73583 by the TPO, PLAN
-  decision 5, with the player-seeded start, because checks 12 to 20 landed
-  before the chain reader was removed). Before that: 204800 and 64512 bytes. The
-  output limit was raised to 204800 by the TPO on 2026-12-02 with the signed
-  start (RFC-008): the page embeds the vendored Snapshot schema, which gained
-  the signed-start definitions. Before: 196608 bytes (192 KiB) and 64512 bytes,
-  raised to those by the TPO on 2026-12-01 with the steps payout (#290), after
-  checks 8, 10 and the book payout used the headroom (before that: 188416 and
-  61440 bytes, raised by the human on 2026-11-20 for the Solana read, RFC-007
-  slice 4, about 25 % over the 150909 and 48928 bytes measured that day; first
-  set on 2026-10-20 at 150000 and 49152, about 25 % over the first build's
-  119788 and 39199 bytes).
+  (`tools/size-budget.ts`); their limits are 226304 bytes (output, 221 KiB) and
+  71680 bytes (gzip, 70 KiB), raised on merging the designed look (#256) over
+  the measured 225686 and 70787 bytes; before, 225280 and 70656, set by PR-5 of
+  RFC-009 from the measured 220099 and 69118 bytes once the chain reader and its
+  Solana modules were deleted (they had been raised temporarily to 232202 and
+  73583 by the TPO, PLAN decision 5, with the player-seeded start, because
+  checks 12 to 20 landed before the chain reader was removed). Before that:
+  204800 and 64512 bytes. The output limit was raised to 204800 by the TPO on
+  2026-12-02 with the signed start (RFC-008): the page embeds the vendored
+  Snapshot schema, which gained the signed-start definitions. Before: 196608
+  bytes (192 KiB) and 64512 bytes, raised to those by the TPO on 2026-12-01 with
+  the steps payout (#290), after checks 8, 10 and the book payout used the
+  headroom (before that: 188416 and 61440 bytes, raised by the human on
+  2026-11-20 for the Solana read, RFC-007 slice 4, about 25 % over the 150909
+  and 48928 bytes measured that day; first set on 2026-10-20 at 150000 and
+  49152, about 25 % over the first build's 119788 and 39199 bytes).
 
 The page around them is built too:
 
@@ -1693,7 +1720,11 @@ The page around them is built too:
   loss, targets at least 24 by 24 CSS pixels. Hashes and addresses are shown in
   full, in a monospaced face, wrapped, each with a copy control. The page's
   language is English, the Wrapper's fallback language, in the first release (it
-  has no session to take a language from).
+  has no session to take a language from). The look (V-25 to V-35) keeps every
+  rule above and sets its measures: text and glyph, never an icon file or SVG; a
+  3 px focus ring; controls of 44 px and the inline Copy of at least 24 by 24
+  CSS pixels; reflow with no horizontal scroll at 390 px, 320 px, and 640 by
+  360; and contrast measured in both color schemes.
 
 ### Build and release (V-15 to V-17)
 
@@ -1724,20 +1755,22 @@ The page around them is built too:
   same rules as the Wrapper's (a missing measurement fails). Their limits
   (232202 and 73583 bytes) were raised, temporarily, to the measured sizes by
   the TPO (PLAN decision 5) with the player-seeded start (RFC-009), and set to
-  225280 and 70656 bytes by PR-5 of RFC-009 (220 KiB and 69 KiB, from the
-  measured 220099 and 69118 bytes) with the chain reader removed; before, 204800
-  and 64512 bytes, raised by the TPO: the output limit to 204800 on 2026-12-02
-  with the signed start (RFC-008), the page embedding the vendored Snapshot
-  schema that gained the signed-start definitions; before it, 196608 and 64512
-  bytes on 2026-12-01 with the steps payout (#290), after checks 8, 10 and the
-  book payout used the headroom: 192 KiB for the output, and the gzip limit
-  scaled with it, 60 KiB to 63 KiB, rounded to a whole KiB. The budget is what
-  keeps the page small enough to review and quick to load, so each raise is a
-  recorded decision (D-3); the check stays strict. Before, 188416 and 61440
-  bytes were raised by the human on 2026-11-20 to make room for the Solana read
-  (RFC-007 slice 4), about 25 % over the 150909 and 48928 bytes measured that
-  day, by D-3's rule; they were first set on 2026-10-20 (150000 and 49152 bytes)
-  from the first build's measurement, about 25 % over it, as for the Wrapper
+  226304 and 71680 bytes on merging the designed look (#256, over the measured
+  225686 and 70787 bytes); before, 225280 and 70656 bytes by PR-5 of RFC-009
+  (220 KiB and 69 KiB, from the measured 220099 and 69118 bytes) with the chain
+  reader removed; before, 204800 and 64512 bytes, raised by the TPO: the output
+  limit to 204800 on 2026-12-02 with the signed start (RFC-008), the page
+  embedding the vendored Snapshot schema that gained the signed-start
+  definitions; before it, 196608 and 64512 bytes on 2026-12-01 with the steps
+  payout (#290), after checks 8, 10 and the book payout used the headroom: 192
+  KiB for the output, and the gzip limit scaled with it, 60 KiB to 63 KiB,
+  rounded to a whole KiB. The budget is what keeps the page small enough to
+  review and quick to load, so each raise is a recorded decision (D-3); the
+  check stays strict. Before, 188416 and 61440 bytes were raised by the human on
+  2026-11-20 to make room for the Solana read (RFC-007 slice 4), about 25 % over
+  the 150909 and 48928 bytes measured that day, by D-3's rule; they were first
+  set on 2026-10-20 (150000 and 49152 bytes) from the first build's measurement,
+  about 25 % over it, as for the Wrapper
   ([Testing and CI](./client-kit/testing-and-ci.md)).
 - **V-17. Same build for every environment.** Like the Wrapper, the page holds
   no environment value; it reads them from the configuration document (V-3).
@@ -1871,6 +1904,7 @@ never reported anywhere.
 | VT-19 | unit + e2e          | the steps payout (V-12 item 7, #290): all 16 vectors of `kernel/public/v1/steps-payout` replayed with their own values (`steps-payout-vectors.test.ts`: every step's node, `multiplierMilli`, payout, and `rtp`; the page's own domain refusals); the end the signed actions give (`steps-end.test.ts`: a losing pick, a last pick, a cash-out, the time limit at the bet and below it, and each end the sources do not cover); check 7 over the page-written `[3, 3, 4]` rounds (`steps-outcome-check.test.ts`, `steps-outcome-tamper.test.ts`, `steps-outcome-uncovered.test.ts`: the status, the signed bet, the payout, and the tampers: a payout one base unit off, `won` with a losing pick, `lost` with a cash-out, a payout above the cap, another bet, a missing payout); the five recorded bodies `verify/v1/<case>` through the page's own check functions with checks 2 and 6 as stand-ins, each reaching "matches" with a tampered copy naming check 7 (`recorded-steps-payout.test.ts`); the verdict in those tests, and the display (`render-steps.test.ts`: V-6 with the full-payout label, V-8's text for a steps round); e2e (`verify-page-actions.spec.ts`): the canned round of one step with three options, closed by the vendored cancel, carries no reveal, so check 7 is not checked and it reaches V-8's `payout-not-recomputed` with the signed path. There is no e2e row of a multi-step round with signed picks: the e2e suite holds no signing code (VT-17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | VT-20 | unit                | a signed-start book round (V-24; built: `signed-start-vectors.test.ts`, `signed-start-checks.test.ts`, over the page-written fixture `fixtures/signed-start-round.ts`, a start signed by an ephemeral key, OQ-SA15): `kernel/public/v1/book-seed` replayed through `bookSeedOf`, with its `block-value-length` and `secret-length` refusals; the `player-start/v1` vector read from a verify body through check 11 (its round, currency, stake, signer, `startHash`, and `resultHash`, `slotSource` 2 labelled the engine's fallback) and its seed equal to the book-seed set's first; end to end through `verifyRound`, checks 5, 7, 8, and 11 matching, check 6 "not checked" with the signed blockhash and its explorer link, and V-6 listing check 6 as not run; a start field signed otherwise than the round used fails only its check (`round`, `currency`, `stake`: 11; `secretHash`: 5; `clientSeed`: 7), as do another `book.actionKey`, another draw domain, a configuration without one, a non-canonical signature (refused, never thrown), and another `book.resultHash` (11); without `book.resultHash` nothing is compared and the on-chain record stays pending; a signed `blockhash` that is not 32 bytes fails the body's read, and a start without `entropy` leaves check 5 missing (`signed-start-refusals.test.ts`, which also holds `slotSource` 0 and 3, a high-`s` signature (refused and shown), a signature of the wrong length and a start beside a `keyDelegation` (the body refused, V-10 and V-18)); a drawn round without `book.resultHash` shows that row as "not checked"; a void without a start (`START_TIMEOUT`) checks its secret's commitment and nothing else; a drawn round without a start fails check 11; a book round without the signed-start fields has no check 11                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | VT-21 | e2e, browser        | a signed-start book round in a browser (V-24, RFC-008; `verify-page-signed-start.spec.ts`, the fake verify API's `verify-signed-start-rounds.ts`, tested in `fake-verify-book-rounds.spec.ts`), with the configuration pinning the `player-start/v1` vector's `drawRegistryDomain`: the vector's start as `signedStart` and `receivedStarts`, its seed by `kernel/public/v1/book-seed`'s formula (the harness's own SHA-256): check 11 matches (round, currency, stake, signer, `resultHash`), check 5 matches, and the client seed and `startHash` are shown; a tampered signed stake or `book.actionKey` fails check 11 and the round does not match. Check 6 is "not checked" with the signed block value, and no request leaves for a chain. Chromium run; Firefox and WebKit in CI, where `page.clock` may differ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| VT-22 | component + e2e     | the look (V-25 to V-35, #256; [the plan](./verify-page/the-look.md#test-plan-vt-22)): the stylesheet's tokens, ring, `rem` sizes, and reduced motion; the verdict card, the disclosure of each check (a passing one closed and in the DOM, a failing one open), the badge's glyph and label, and no `svg`, `img`, or `style`; axe with color contrast in both schemes; no horizontal scroll at 390 px, 320 px, and 640 by 360                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | VT-10 | unit (source check) | `apps/verify`'s sources never reference `navigator.locks`, `BroadcastChannel`, `localStorage`, `sessionStorage`, `indexedDB`, `caches`, `document.cookie`, `Worker`, `SharedWorker`, or `serviceWorker` (the shared-origin rule), and its `<meta>` policy carries `worker-src 'none'`. Built: `tools/shared-origin.test.ts` scans every non-test source and HTML file of `apps/verify` as text, comments and strings included, for each name as a whole word (`locks`, `cookie`, and `cookieStore` included), with a case per name; the `<meta>` part is checked in `apps/wrapper/src/release-verify.test.ts`, which feeds the page's `index.html` through the release step, and the source HTML itself is checked for no inline script or style and no policy of its own                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | VT-26 | unit                | check 6 from the stored value (V-12): `verify-round.test.ts`, `book-checks.test.ts`, `signed-start-checks.test.ts` and `render-report.test.ts` hold that it is "not checked", never "matches", shows the stored value and its block number, links Solana mainnet-beta, testnet and devnet blocks and no other chain, makes V-6 list check 6 as not run, and leaves check 7 "not checked" when the round has no value; the configuration refuses the removed fields (`environment-config.test.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | VT-21 | e2e, browser        | amended: the vendored `player-start/v1` book round is the `block` case, and its checks are unchanged; the `player-seed` cases are VT-25                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -2046,7 +2080,8 @@ Decided by the human on 2026-10-18, each the recommended option.
   (RFC-008), the page embedding the vendored Snapshot schema that gained the
   signed-start definitions; the check stays strict. PR-5 of RFC-009 set them to
   225280 and 70656 bytes from the measured 220099 and 69118, after the chain
-  reader was removed.
+  reader was removed; 226304 and 71680 on merging the designed look (#256), over
+  the measured 225686 and 70787.
 - **D-4. A new configuration field, `verifyApiBaseUrl`**, ending with
   `/verify/v1` (V-3), which the Wrapper's schema accepts too and requires
   (built; shipped before, or with, any document that carries it, and with every

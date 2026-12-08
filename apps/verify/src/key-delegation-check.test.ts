@@ -60,8 +60,9 @@ describe("the vendored vector's delegation (V-22)", () => {
       listed: "pending",
       expiry: 1_795_000_000,
       acceptedAt: 1_794_990_000,
-      unchecked: [],
     });
+    expect(result.unchecked).toEqual([]);
+    expect(result.caveats).toEqual([M["delegation.means"]]);
   });
 });
 
@@ -209,9 +210,7 @@ describe("item 5: the notice in this page's list, looked up by hash", () => {
     expect(result.status).toBe("matches");
     expect(result.comparisons.map(c => c.name)).not.toContain("noticeId");
     expect(result.delegation?.listed).toBe("unlisted");
-    expect(result.delegation?.unchecked).toEqual([
-      M["delegation.unlistedItem"],
-    ]);
+    expect(result.unchecked).toEqual([M["delegation.unlistedItem"]]);
   });
 
   it.each<NoticeStatus>(["retired", "approved", "pending"])(
@@ -235,7 +234,7 @@ describe("item 3 before the round is bound (A-2)", () => {
     const result = run({}, { newRound: undefined, ended: false });
     expect(result.status).toBe("matches");
     expect(result.comparisons.map(c => c.name)).not.toContain("actionKey");
-    expect(result.delegation?.unchecked).toEqual([M["delegation.waitsItem"]]);
+    expect(result.unchecked).toEqual([M["delegation.waitsItem"]]);
   });
 
   it("fails on an ended round", () => {

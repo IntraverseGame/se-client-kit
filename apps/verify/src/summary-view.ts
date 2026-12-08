@@ -1,11 +1,44 @@
-// The summary of a report (V-6, V-8, V-20): the round id, the shape, and the
-// result and payout, each labelled as established or as the verify API's.
+// The summary of a report (V-6, V-8, V-20, V-29): the round id with its
+// fingerprint, the shape, the result and payout, each labelled as established
+// or as the verify API's, and the kernel version.
 
 import type { Detail } from "./check-result.ts";
 import { MESSAGES as M } from "./messages.ts";
 import { isOneStepTwoOptions } from "./round-evidence.ts";
 import { ENDED, type RoundReport } from "./round-report.ts";
-import { type Parts, row } from "./view-parts.ts";
+import { copyable, type Parts, row } from "./view-parts.ts";
+
+// Decorates the id alone, never a check or the verdict (V-29).
+const fingerprint = (p: Parts, roundId: string): HTMLElement =>
+  p.el(
+    "span",
+    { class: "vp-print", "aria-hidden": "true" },
+    Array.from(roundId.replaceAll("-", "").slice(-16), digit =>
+      p.el("i", {
+        class: `vp-h${String(1 + Math.floor(Number.parseInt(digit, 16) / 4))}`,
+      }),
+    ),
+  );
+
+const roundIdRow = (p: Parts, roundId: string): HTMLElement =>
+  p.el("div", { class: "vp-row" }, [
+    p.el("dt", {}, [M["round.id"]]),
+    p.el("dd", { class: "vp-id" }, [
+      fingerprint(p, roundId),
+      copyable(p, M["round.id"], roundId),
+    ]),
+  ]);
+
+/** The summary card: the round id's row, then `entries`. */
+export const summaryCard = (
+  p: Parts,
+  roundId: string,
+  entries: readonly Detail[] = [],
+): HTMLElement =>
+  p.el("dl", { class: "vp-rows vp-card vp-summary" }, [
+    roundIdRow(p, roundId),
+    ...entries.map(e => row(p, e.label, e.value)),
+  ]);
 
 /**
  * V-20: a book round's result and payout, each labelled as the verify API's,
@@ -45,7 +78,7 @@ export const summary = (
   asReported = false,
 ): HTMLElement => {
   const { evidence } = report;
-  const entries: Detail[] = [{ label: M["round.id"], value: report.roundId }];
+  const entries: Detail[] = [];
   if (evidence.book !== undefined) {
     entries.push({
       label: M["round.shape"],
@@ -78,9 +111,9 @@ export const summary = (
       });
     }
   }
-  return p.el(
-    "dl",
-    { class: "vp-rows vp-summary" },
-    entries.map(e => row(p, e.label, e.value)),
-  );
+  entries.push({
+    label: M["round.kernelVersion"],
+    value: String(evidence.kernelVersion),
+  });
+  return summaryCard(p, report.roundId, entries);
 };

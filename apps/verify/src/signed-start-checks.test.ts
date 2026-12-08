@@ -42,6 +42,7 @@ describe("a signed-start book round", () => {
     expect(report.verdict).toEqual(MATCHES);
     const start = checkOf(report, 11);
     expect(start.title).toBe("Signed start");
+    expect(start.unchecked).toEqual([]);
     expect(start.note).toContain(M["start.session"]);
     expect(start.note).toContain(M["start.onchain"]);
     expect(start.details?.map(d => d.label)).toEqual([
@@ -151,10 +152,9 @@ describe("a signed-start book round", () => {
     expect(report.verdict).toEqual(MATCHES);
     const check = checkOf(report, 11);
     expect(check.comparisons.map(c => c.name)).not.toContain("book.resultHash");
-    expect(check.details).toContainEqual({
-      label: "book.resultHash",
-      value: M["check.notChecked"],
-    });
+    expect(check.unchecked).toEqual([
+      `book.resultHash: ${M["check.notChecked"]}`,
+    ]);
     expect(check.note).toContain(M["start.onchain"]);
   });
 
@@ -172,10 +172,9 @@ describe("a signed-start book round", () => {
       expect(check.comparisons.map(c => c.name)).not.toContain(
         "book.resultHash",
       );
-      expect(check.details).toContainEqual({
-        label: "book.resultHash",
-        value: M["check.notChecked"],
-      });
+      expect(check.unchecked).toEqual([
+        `book.resultHash: ${M["check.notChecked"]}`,
+      ]);
     },
   );
 });

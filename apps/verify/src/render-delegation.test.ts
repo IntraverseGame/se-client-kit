@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import type { CheckResult } from "./check-result.ts";
 import { dateAndSeconds } from "./delegation-view.ts";
 import { checks, report } from "./fixtures/page.ts";
-import { mount } from "./fixtures/render.ts";
+import { headingOf, mount, outsidePanel } from "./fixtures/render.ts";
 import { delegatedBody } from "./fixtures/verify-body.ts";
 import { checkKeyDelegation } from "./key-delegation-check.ts";
 import { MESSAGES as M } from "./messages.ts";
@@ -43,6 +43,14 @@ const check9 = (
     notices,
   );
 };
+
+/** Check 9 on a running round with no signed authorization yet: item 3 waits. */
+const waiting = ({ keyDelegation }: RoundEvidence): CheckResult => {
+  if (keyDelegation === undefined) throw new TypeError("no delegation");
+  return checkKeyDelegation(keyDelegation, undefined, false);
+};
+
+const unlisted = (evidence: RoundEvidence): CheckResult => check9(evidence, []);
 
 const shown = (
   evidence: RoundEvidence,
@@ -78,9 +86,7 @@ describe("check 9's display in V-6", () => {
   const item = checkItem(ui.host);
 
   it("is headed `Wallet link`, matching", () => {
-    expect(item?.querySelector("h3")?.textContent).toContain(
-      `9. Wallet link: ${M["check.matches"]}`,
-    );
+    expect(headingOf(item)).toContain(`9. Wallet link: ${M["check.matches"]}`);
   });
 
   it("shows the wallet in full, with a copy control, and the statement", () => {
@@ -162,9 +168,7 @@ describe("check 9's display, other cases", () => {
     const ui = shown(evidence, check9(evidence), true);
     expect(ui.alert()).toContain("9. Wallet link");
     const item = checkItem(ui.host);
-    expect(item?.querySelector("h3")?.textContent).toContain(
-      M["check.mismatch"],
-    );
+    expect(headingOf(item)).toContain(M["check.mismatch"]);
     const failed = item?.querySelector(".vp-comparison--mismatch");
     expect(failed?.textContent).toContain(M["delegation.expiryAfter"]);
     expect(failed?.textContent).toContain("1795000000");
@@ -182,6 +186,22 @@ describe("check 9's display, other cases", () => {
       `${M["notChecked.noticePublished"]}${M["check.notChecked"]}`,
     );
   });
+
+  it.each([
+    ["item 3 on a round not bound yet", waiting, M["delegation.waitsItem"]],
+    ["item 5 for an unlisted notice", unlisted, M["delegation.unlistedItem"]],
+  ])(
+    "keeps %s visible while the matching row is closed",
+    (_name, ran, line) => {
+      const evidence = delegatedEvidence();
+      const result = ran(evidence);
+      expect(result.status).toBe("matches");
+      const item = checkItem(shown(evidence, result).host);
+      expect(outsidePanel(item).closed).toBe(true);
+      expect(outsidePanel(item).text).toContain(line);
+      expect(item?.querySelector(".vp-panel")?.textContent).not.toContain(line);
+    },
+  );
 
   it("shows only the seconds past the dates a `Date` holds", () => {
     expect(dateAndSeconds(Number.MAX_SAFE_INTEGER)).toBe(

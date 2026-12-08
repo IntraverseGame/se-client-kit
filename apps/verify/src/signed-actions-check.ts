@@ -155,26 +155,29 @@ export const checkSignedActions = (
           payout,
         });
   if (actions.length === 0) {
-    const shown = { ...shownBase, rows: [], unchecked: UNREAD };
+    const unread = {
+      unchecked: UNREAD,
+      actions: { ...shownBase, rows: [] },
+    };
     // Nothing signed to check, but a close statement that names an action is
     // a list with every action dropped: a mismatch.
     const close = closeFor(ZERO_HASH);
     return close?.comparisons.some(c => !c.matches) === true
       ? settled(10, close.comparisons, {
           note: refusedClose(close)[0],
-          actions: shown,
+          ...unread,
         })
-      : { ...notChecked(10, M["actions.none"]), actions: shown };
+      : { ...notChecked(10, M["actions.none"]), ...unread };
   }
   if (actions.length > MAX_ACTIONS) {
     return {
       ...notChecked(10, M["actions.overLimit"]),
+      unchecked: UNREAD,
       actions: {
         ...shownBase,
         rows: actions
           .slice(0, MAX_DISPLAYED_ACTIONS)
           .map(a => rowOf(a, undefined, key)),
-        unchecked: UNREAD,
       },
     };
   }
@@ -260,16 +263,19 @@ export const checkSignedActions = (
     rows: actions
       .slice(0, MAX_DISPLAYED_ACTIONS)
       .map((a, i) => rowOf(a, done[i], key)),
-    unchecked: uncheckedItems(reasons, close),
     ...(played === undefined
       ? {}
       : {
           played: played.slice(0, MAX_DISPLAYED_ACTIONS),
           playedTotal: played.length,
         }),
-    ...(end === undefined ? {} : { end }),
   };
-  const result = settled(10, comparisons, { note, actions: shown });
+  const result = settled(10, comparisons, {
+    note,
+    unchecked: uncheckedItems(reasons, close),
+    caveats: end === undefined ? [] : [`${end} ${M["actions.endNote"]}`],
+    actions: shown,
+  });
   // An item that did not run (the texts, the losers, a missing replay): not "matches".
   return result.status === "matches" && reasons.some(r => r !== undefined)
     ? { ...result, status: "not-checked" }

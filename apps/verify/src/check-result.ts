@@ -76,8 +76,6 @@ export type DelegationShown = {
   readonly expiry: number;
   /** Unix seconds: the engine's statement, shown as given (V-13). */
   readonly acceptedAt: number;
-  /** The items the page did not check, each with why (V-13). */
-  readonly unchecked: readonly string[];
 };
 
 /** One signed action as check 10 lists it: its row, and who signed it. */
@@ -103,8 +101,6 @@ export type ActionsShown = {
   readonly total: number;
   /** At most `MAX_DISPLAYED_ACTIONS` rows, the first ones. */
   readonly rows: readonly ActionRowShown[];
-  /** The items the page did not check, each with why (V-13). */
-  readonly unchecked: readonly string[];
   /**
    * The engine's signed close statement names the last action (its signature
    * and `lastActionHash` match): the list is complete (V-6, V-23).
@@ -119,8 +115,6 @@ export type ActionsShown = {
     readonly option: number;
   }[];
   readonly playedTotal?: number;
-  /** What the actions end with, when the losers it uses were derived. */
-  readonly end?: string;
 };
 
 export type CheckResult = {
@@ -131,6 +125,10 @@ export type CheckResult = {
   readonly comparisons: readonly Comparison[];
   /** Plain English, as text: why the status is what it is, when it needs words. */
   readonly note?: string | undefined;
+  /** Items the check did not run, each with why: never in the panel (V-30). */
+  readonly unchecked?: readonly string[] | undefined;
+  /** What it could not read or does not establish: never in the panel (V-30). */
+  readonly caveats?: readonly string[] | undefined;
   /** Labelled values the check recomputed or read, shown as text. */
   readonly details?: readonly Detail[] | undefined;
   /** Check 6 only: the block in a public explorer (a link the page builds). */
@@ -186,7 +184,13 @@ export const settled = (
   comparisons: readonly Comparison[],
   extra: Pick<
     CheckResult,
-    "note" | "details" | "delegation" | "actions" | "losers"
+    | "note"
+    | "unchecked"
+    | "caveats"
+    | "details"
+    | "delegation"
+    | "actions"
+    | "losers"
   > = {},
 ): CheckResult => ({
   id,

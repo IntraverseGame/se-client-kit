@@ -16,7 +16,7 @@ import {
   report,
   ROUND_ID,
 } from "./fixtures/page.ts";
-import { failing, mount } from "./fixtures/render.ts";
+import { failing, headingOf, mount } from "./fixtures/render.ts";
 import { MESSAGES as M } from "./messages.ts";
 import type { RandomnessProofEvidence } from "./round-evidence.ts";
 import { FIELD_ID } from "./view-parts.ts";
@@ -41,7 +41,10 @@ describe("the form (V-4, V-14)", () => {
     const input = ui.host.querySelector<HTMLInputElement>(FIELD);
     expect(input?.value).toBe("nope");
     expect(input?.getAttribute("aria-invalid")).toBe("true");
-    expect(ui.describedBy(FIELD)).toEqual([M["form.hint"], M["form.error"]]);
+    expect(ui.describedBy(FIELD)).toEqual([
+      M["form.hint"],
+      `! ${M["form.error"]}`,
+    ]);
     expect(ui.polite()).toBe(M["form.error"]);
   });
 
@@ -207,7 +210,7 @@ describe("the report (V-6 to V-8)", () => {
       report: report({ kind: "matches" }, { checks: checks(skipped) }),
     });
     const item = ui.host.querySelector(".vp-check--not-checked");
-    expect(item?.textContent).toContain(`5. Check 5: ${M["check.notChecked"]}`);
+    expect(headingOf(item)).toContain(`5. Check 5: ${M["check.notChecked"]}`);
     expect(item?.textContent).toContain("not guaranteed");
   });
 });

@@ -1,6 +1,6 @@
 ---
 description: How tests are organized and how to add one. Read before writing or changing tests.
-last-verified: 2026-12-09 (PR-5: the `block` start path, the cancel, and the chain reads are gone, with their tests, fixtures, and e2e harness; the player-seed rounds are the shell's and the e2e suite's only round; earlier: the verify API document re-vendored with the four book-draw vectors named in the status description, #244; the verify page's book payout and won or lost label in check 8, #291, OQ-B12: unit tests over the 38 vendored `book-draw` vectors and page-written bodies; the verify page's check 10, items 1 to 10 (item 10: `signed-close-authorization.test.ts` over the six vendored `closeRound` vectors, the four recorded bodies' close statements, and ephemeral `createSigner` keys): unit tests over the signing vectors, page-written lists on the vendored `derive` terms, an ephemeral `createSigner` key, and the five recorded steps bodies, the verdict requiring check 10 to match, #292; test layers, harness, and CI jobs reviewed against the code)
+last-verified: 2026-12-09 (the verify page's designed look, V-25 to V-35, #256 first slice; PR-5: the `block` start path, the cancel, and the chain reads are gone, with their tests, fixtures, and e2e harness; the player-seed rounds are the shell's and the e2e suite's only round; earlier: the verify API document re-vendored with the four book-draw vectors named in the status description, #244; the verify page's book payout and won or lost label in check 8, #291, OQ-B12: unit tests over the 38 vendored `book-draw` vectors and page-written bodies; the verify page's check 10, items 1 to 10 (item 10: `signed-close-authorization.test.ts` over the six vendored `closeRound` vectors, the four recorded bodies' close statements, and ephemeral `createSigner` keys): unit tests over the signing vectors, page-written lists on the vendored `derive` terms, an ephemeral `createSigner` key, and the five recorded steps bodies, the verdict requiring check 10 to match, #292; test layers, harness, and CI jobs reviewed against the code)
 ---
 
 # Testing (agent context)
@@ -81,9 +81,17 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   signature stale. The page's states are tested on an injected `fetch`,
   clock, and address bar (`page-state.test.ts`, `page-state-config.test.ts`, and the driver `fixtures/page-controller.ts`), and its view in jsdom
   (`render*.test.ts`, with `// @vitest-environment jsdom`, VT-4; axe, keyboard,
-  and zoom are the browser rows, not built). The stylesheet's V-14 rules are
+  and zoom are the browser rows). The stylesheet's V-14 rules are
   checked from `tools/verify-page-styles.test.ts`, since `apps/verify` has no
-  Node types. `tools/config-parity.test.ts` runs one shared set of
+  Node types. The look (V-25 to V-35) is held by the same stylesheet test (tokens,
+  faces, focus ring, control sizes, borders, print rule, dark
+  tokens on screens only) and by
+  `render-look.test.ts` and `render-checks.test.ts`;
+  `render-not-established.test.ts` renders reports the checks produce and fails
+  on a "not checked" kind of line inside a panel (`fixtures/not-established.ts`;
+  a new line of that kind belongs in its pattern); its browser rows are
+  `verify-page-look.spec.ts` (VT-22), and the axe rows run in both color
+  schemes. `tools/config-parity.test.ts` runs one shared set of
   configuration documents (`tools/fixtures/config-documents.ts`) through the
   Wrapper's and the verify page's validators and requires the same verdict and
   issues (V-3); the verify page reads no chain (the vendored `entropy/v1/solana` reads are retired); `earlierPins` (V-3b) is the one field
@@ -549,9 +557,10 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   on a busy host (#233).
 - **The verify page's e2e** uses `harness/verify-page.ts`'s `test` (the shared fixtures plus `fakeVerifyApi`, `verifyPage`): script a round id with `fakeVerifyApi.answerEvery` / `answer` (queued, used once) from `harness/verify-rounds.ts` (`matchingRound`, `tamperedRound(check)`, `notEndedRound`, `unknownKernelRound`) and open it with `verifyPage.open`. The browser rows (`verify-page.spec.ts`)
   run against `apps/wrapper/dist/verify/index.html` (the page, `#verify-root`)
-  and fail, with a message, if the bundle lacks it (they never skip). The
-  page's headings start with their icon's text, so match a name by what it
-  contains. A matching `won` or `lost` round cannot be built from the vectors;
+  and fail, with a message, if the bundle lacks it (they never skip). A check's
+  heading is named by its number and title (`"9. Wallet link:"`); a badge's glyph
+  is text, so its content reads `✓matches`. What a check compared is in a closed
+  panel: call `openEveryCheck` before asserting that it is visible. A matching `won` or `lost` round cannot be built from the vectors;
   `harness/recorded-rounds.ts` serves two the backend recorded
   (`harness/recorded-rounds/*.json`, fixtures, not `contracts`
   vectors, kept as recorded and ignored by the formatter): set

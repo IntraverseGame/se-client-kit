@@ -169,6 +169,9 @@ the specs' headings.
     document carries, item 10 over the engine's signed close statement; six
     decisions of 2026-11-30, two settled by the backend with its text vendored
     at the synced version, fifteen open questions)
+  - [The look](./verify-page/the-look.md) — V-25 to V-35 (#256; specified from
+    the design; built on 2026-12-04; eleven decisions of 2026-12-04, no open
+    question)
   - [The player-seed rule set](./verify-page/the-player-seed-rule-set.md) — V-36
     to V-40 and D-11 (RFC-009; ADR-015): the link's evidence, the rule-set
     table, the checks of a `player-seed` round, the contract record, and the

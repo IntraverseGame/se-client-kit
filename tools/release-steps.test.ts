@@ -162,12 +162,12 @@ describe("checkReleaseSize", () => {
     const root = withDist({
       "index.html": new Uint8Array(1),
       "verify/index.html": new Uint8Array(1),
-      "verify/assets/big.js": new Uint8Array(225_280),
+      "verify/assets/big.js": new Uint8Array(226_304),
       "signer/index.html": new Uint8Array(1),
     });
     try {
       expect(checkReleaseSize(root).problems).toEqual([
-        "verify output: 225281 bytes, over its size budget of 225280 bytes by 1",
+        "verify output: 226305 bytes, over its size budget of 226304 bytes by 1",
       ]);
     } finally {
       rmSync(root, { recursive: true, force: true });

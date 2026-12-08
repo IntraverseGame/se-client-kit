@@ -53,9 +53,7 @@ describe("check 10 over the recorded steps bodies", () => {
       ]);
       expect(close.every(c => c.matches)).toBe(true);
       expect(check10.actions?.complete).toBe(true);
-      expect(check10.actions?.unchecked).toEqual([
-        M["actions.closeResultHash"],
-      ]);
+      expect(check10.unchecked).toEqual([M["actions.closeResultHash"]]);
     },
   );
 
@@ -63,7 +61,7 @@ describe("check 10 over the recorded steps bodies", () => {
     const { check10, evidence } = await run("steps-cancel");
     expect(evidence.closeAuthorization).toBeUndefined();
     expect(check10.actions?.complete).toBe(false);
-    expect(check10.actions?.unchecked).toEqual([M["actions.completeness"]]);
+    expect(check10.unchecked).toEqual([M["actions.completeness"]]);
   });
 
   describe("the recorded close statements, tampered", () => {
@@ -134,7 +132,7 @@ describe("check 10 over the recorded steps bodies", () => {
       }));
       expect(check10.status).toBe("matches");
       expect(check10.actions?.complete).toBe(false);
-      expect(check10.actions?.unchecked).toEqual([M["actions.completeness"]]);
+      expect(check10.unchecked).toEqual([M["actions.completeness"]]);
     });
   });
 

@@ -67,7 +67,7 @@ describe("the close authorization matches", () => {
     expect(result.actions?.complete).toBe(true);
     // The completeness label is gone; the result hash is the one field the
     // page cannot recompute.
-    expect(result.actions?.unchecked).toEqual([M["actions.closeResultHash"]]);
+    expect(result.unchecked).toEqual([M["actions.closeResultHash"]]);
   });
 
   it("a signed time limit agrees with the body's closeReason", () => {
@@ -102,7 +102,7 @@ describe("the close authorization matches", () => {
     ]);
     expect(result.status).toBe("matches");
     expect(result.actions?.complete).toBe(true);
-    expect(result.actions?.unchecked).toEqual([
+    expect(result.unchecked).toEqual([
       M["actions.closeResultHash"],
       M["actions.closeNoPayout"],
     ]);
@@ -115,7 +115,7 @@ describe("a round with no close authorization keeps the label", () => {
     expect(closeComparisons(result)).toEqual([]);
     expect(result.status).toBe("matches");
     expect(result.actions?.complete).toBe(false);
-    expect(result.actions?.unchecked).toEqual([M["actions.completeness"]]);
+    expect(result.unchecked).toEqual([M["actions.completeness"]]);
   });
 });
 
@@ -132,7 +132,7 @@ describe("a close authorization that does not fit is a mismatch", () => {
     expect(failed(result)).toEqual([SIGNATURE]);
     expect(result.status).toBe("mismatch");
     expect(result.actions?.complete).toBe(false);
-    expect(result.actions?.unchecked).toContain(M["actions.completeness"]);
+    expect(result.unchecked).toContain(M["actions.completeness"]);
   });
 
   it("the signer is the pinned one, never one the body names", () => {

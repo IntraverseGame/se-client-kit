@@ -62,8 +62,15 @@ test.describe("check 10 on the canned rounds (VT-17)", () => {
     await expect(item.locator("ol.vp-actions > li")).toHaveCount(1);
     // A cancel plays no step.
     await expect(item.locator("ol.vp-played")).toHaveCount(0);
+    await expect(item.locator("button[aria-expanded]")).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    await expect(
+      item.getByText("That the list is complete is not checked"),
+    ).toBeVisible();
     // A cancel alone is item 8's own comparison, and needs no loser.
-    await expect(item).toContainText("The closing rules, action 1: matches");
+    await expect(item).toContainText("The closing rules, action 1: ✓matches");
     await expect(item).toContainText(
       "That the list is complete is not checked",
     );
@@ -114,6 +121,12 @@ test.describe("check 10 on the canned rounds (VT-17)", () => {
     await expect(
       check10(page).getByRole("heading", { level: 3 }),
     ).toContainText("matches");
+    await expect(
+      check10(page).locator("button[aria-expanded]"),
+    ).toHaveAttribute("aria-expanded", "false");
+    await expect(
+      check10(page).getByText("not that the ending was legal"),
+    ).toBeVisible();
   });
 
   test("a replay that plays a step the signed path did not: check 10 names both values", async ({

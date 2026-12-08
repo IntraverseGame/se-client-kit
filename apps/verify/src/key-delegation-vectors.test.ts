@@ -97,9 +97,7 @@ describe("the `key-delegation/v1` vectors, replayed", () => {
   it("finds `a notice not in the list` unlisted, its signature the wallet's", () => {
     const result = run(evidenceOf(refused("a notice not in the list")));
     expect(result.delegation?.listed).toBe("unlisted");
-    expect(result.delegation?.unchecked).toEqual([
-      M["delegation.unlistedItem"],
-    ]);
+    expect(result.unchecked).toEqual([M["delegation.unlistedItem"]]);
     // Its signature recovers the wallet, in its canonical form.
     const matches = Object.fromEntries(
       result.comparisons.map(c => [c.name, c.matches]),

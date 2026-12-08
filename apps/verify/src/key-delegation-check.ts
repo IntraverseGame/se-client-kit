@@ -192,6 +192,8 @@ export const checkKeyDelegation = (
       ? M["delegation.refused"]
       : M["delegation.refusedMany"];
   return settled(9, comparisons, {
+    unchecked,
+    caveats: [M["delegation.means"]],
     ...(refused.length === 0
       ? {}
       : { note: `${refusedNote} (${refused.join(", ")}).` }),
@@ -202,7 +204,6 @@ export const checkKeyDelegation = (
       listed: listed?.status ?? "unlisted",
       expiry: delegation.expiry,
       acceptedAt: delegation.acceptedAt,
-      unchecked,
     },
   });
 };

@@ -13,8 +13,35 @@
     />
   </head>
   <body>
-    <div id="verify-root"></div>
-    <noscript>The verify page needs JavaScript to recompute a round.</noscript>
+    <header class="vp-top">
+      <span><strong>SuperEngine</strong> verifier</span>
+      <span class="vp-open">open source</span>
+    </header>
+    <main>
+      <div id="verify-root"></div>
+      <noscript>
+        <div class="vp-verdict vp-card vp-verdict--info">
+          <div class="vp-mark">
+            <span
+              class="vp-icon vp-icon--info"
+              role="img"
+              aria-label="Information"
+              >i</span
+            >
+          </div>
+          <div>
+            <h1 class="vp-heading">Verify a round</h1>
+            <p class="vp-text">
+              The verify page needs JavaScript to recompute a round.
+            </p>
+          </div>
+        </div>
+      </noscript>
+    </main>
+    <footer>
+      This page recomputes what it can in your browser and asks no one,
+      SuperEngine included, whether the round was fair.
+    </footer>
     <script
       type="module"
       src="/src/main.ts"

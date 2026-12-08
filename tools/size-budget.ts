@@ -65,16 +65,16 @@ export const VERIFY_PAGE_GZIP = "verify page, gzip";
  * book payout used the headroom; the output raised to 200 KiB (204800 bytes) by
  * the TPO on 2026-12-02 with the signed start (RFC-008), the page embedding the
  * vendored Snapshot schema that gained the signed-start definitions, which
- * measured 197010 bytes that day; raised temporarily to 232202 and 73583 bytes
- * (PLAN decision 5) with the player-seeded start (RFC-009, PR-2), and lowered
- * in PR-5, with the chain reader gone, to 225280 (220 KiB) and 70656 (69 KiB)
- * over the measured 220099 and 69118 bytes; V-16, D-3). The budget keeps the
- * page small enough to review and quick to load, so its growth is a decision. A
- * change is a reviewed change to this list and the spec's together.
+ * measured 197010 bytes that day; set by PR-5 of RFC-009 to 225280 and 70656
+ * (220099 and 69118 measured), then raised to 226304 and 71680 with the
+ * designed look (#256; 225686 and 70787 measured); V-16, D-3). The budget keeps
+ * the page small enough to review and quick to load, so its growth is a
+ * decision. A change is a reviewed change to this list and the spec's
+ * together.
  */
 export const VERIFY_BUDGET: readonly Budget[] = [
-  { name: VERIFY_OUTPUT, limit: 225_280 },
-  { name: VERIFY_PAGE_GZIP, limit: 70_656 },
+  { name: VERIFY_OUTPUT, limit: 226_304 },
+  { name: VERIFY_PAGE_GZIP, limit: 71_680 },
 ];
 
 /** Every file under `signer/`, uncompressed (specs/signing-page.md, SP-14). */

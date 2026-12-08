@@ -1,6 +1,6 @@
-// The building blocks of the page's view (V-14): the player's actions, a
-// state's parts, and values shown as text, a hash or an address in full,
-// monospaced, with a copy control.
+// The building blocks of the page's view (V-14, V-31): the player's actions, a
+// state's parts, the status badge, and values shown as text, a hash or an
+// address in full, monospaced, with a copy control.
 
 import type { CheckStatus, Detail } from "./check-result.ts";
 import { visibleText } from "./display-text.ts";
@@ -20,15 +20,21 @@ export const FIELD_ID = "vp-round-id";
 export const HINT_ID = "vp-round-id-hint";
 export const ERROR_ID = "vp-round-id-error";
 
+export type VerdictIcon = Exclude<IconName, "not-checked" | "not-applicable">;
+
 /** What one state shows. */
 export type View = {
   readonly heading: string;
-  readonly icon?: IconName | undefined;
+  /** A state with a verdict card; the form alone has none (V-28). */
+  readonly icon?: VerdictIcon | undefined;
   /** The failure's text, in the `role="alert"` region. */
   readonly alert?: readonly Child[] | undefined;
   /** What the polite region announces (defaults to the heading). */
   readonly polite?: string | undefined;
-  readonly body: readonly Child[];
+  /** The state's text and its one control, in the verdict (V-28). */
+  readonly lead?: readonly Child[] | undefined;
+  /** What follows the verdict. */
+  readonly body?: readonly Child[] | undefined;
 };
 
 // A hash, an address, or a signature: shown in full, monospaced, with a copy
@@ -39,16 +45,10 @@ export const ICON_LABEL: Readonly<Record<IconName, MessageKey>> = {
   matches: "icon.matches",
   mismatch: "icon.mismatch",
   "not-checked": "icon.notChecked",
+  "not-applicable": "icon.notApplicable",
   error: "icon.error",
   info: "icon.info",
   progress: "icon.progress",
-};
-
-export const STATUS_ICON: Readonly<Record<CheckStatus, IconName>> = {
-  matches: "matches",
-  mismatch: "mismatch",
-  "not-checked": "not-checked",
-  "not-applicable": "not-checked",
 };
 
 export const STATUS_TEXT: Readonly<Record<CheckStatus, MessageKey>> = {
@@ -60,22 +60,29 @@ export const STATUS_TEXT: Readonly<Record<CheckStatus, MessageKey>> = {
 
 export type Parts = {
   readonly el: Builder;
-  readonly doc: Document;
   readonly actions: PageActions;
   readonly announce: (text: string) => void;
 };
 
-export const iconOf = (p: Parts, name: IconName): Element =>
-  icon(p.doc, name, M[ICON_LABEL[name]]);
+export const iconOf = (p: Parts, name: IconName): HTMLElement =>
+  icon(p.el, name, M[ICON_LABEL[name]]);
 
-/**
- * A value as text; a hash or an address in full, monospaced, with a copy
- * control.
- */
-export const value = (p: Parts, label: string, text: string): HTMLElement => {
-  if (!HEX_VALUE.test(text)) {
-    return p.el("span", { class: "vp-value" }, [visibleText(text)]);
-  }
+/** A status as a pill: glyph, then word (V-31). */
+export const badge = (
+  p: Parts,
+  status: CheckStatus,
+  word: string = M[STATUS_TEXT[status]],
+): HTMLElement =>
+  p.el("span", { class: `vp-badge vp-badge--${status}` }, [
+    iconOf(p, status),
+    word,
+  ]);
+
+/** Text that is read and copied but takes no room. */
+export const quiet = (p: Parts, text: string): HTMLElement =>
+  p.el("span", { class: "vp-quiet" }, [text]);
+
+const copyButton = (p: Parts, label: string, text: string): HTMLElement => {
   const copy = p.el(
     "button",
     {
@@ -95,28 +102,48 @@ export const value = (p: Parts, label: string, text: string): HTMLElement => {
       () => false,
     );
   });
-  return p.el("span", { class: "vp-value vp-value--hex" }, [
-    p.el("code", { class: "vp-mono" }, [text]),
-    " ",
-    copy,
-  ]);
+  return copy;
 };
 
-export const row = (p: Parts, label: string, text: string): HTMLElement =>
+/** A value in full, monospaced, with a copy control. */
+export const copyable = (p: Parts, label: string, text: string): HTMLElement =>
+  p.el("span", {}, [
+    p.el("code", { class: "vp-mono" }, [text]),
+    " ",
+    copyButton(p, label, text),
+  ]);
+
+/** A value as text; a hash or an address as `copyable`. */
+export const value = (p: Parts, label: string, text: string): HTMLElement =>
+  HEX_VALUE.test(text)
+    ? copyable(p, label, text)
+    : p.el("span", {}, [visibleText(text)]);
+
+/** One term and value; `prefix` names the value without being shown. */
+export const row = (
+  p: Parts,
+  label: string,
+  text: string,
+  prefix = "",
+): HTMLElement =>
   p.el("div", { class: "vp-row" }, [
-    p.el("dt", { class: "vp-row__label" }, [visibleText(label)]),
-    p.el("dd", { class: "vp-row__value" }, [value(p, label, text)]),
+    p.el("dt", {}, [
+      prefix !== "" && quiet(p, visibleText(prefix)),
+      visibleText(label),
+    ]),
+    p.el("dd", {}, [value(p, `${prefix}${label}`, text)]),
   ]);
 
 export const rows = (
   p: Parts,
   entries: readonly Detail[],
+  look = "",
 ): HTMLElement | undefined =>
   entries.length === 0
     ? undefined
     : p.el(
         "dl",
-        { class: "vp-rows" },
+        { class: `vp-rows ${look}` },
         entries.map(e => row(p, e.label, e.value)),
       );
 
@@ -140,6 +167,11 @@ export const paragraph = (p: Parts, children: readonly Child[]): HTMLElement =>
     ),
   );
 
-/** A span of text from the network, with control characters escaped. */
-export const span = (p: Parts, text: string): HTMLElement =>
-  p.el("span", {}, [visibleText(text)]);
+/** The items a check did not run, each with why (V-13, V-31). */
+export const uncheckedItems = (
+  p: Parts,
+  items: readonly string[],
+): readonly Child[] =>
+  items.map(item =>
+    p.el("p", { class: "vp-note" }, [badge(p, "not-checked"), " ", item]),
+  );

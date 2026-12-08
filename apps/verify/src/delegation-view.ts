@@ -2,14 +2,14 @@
 // "Wallet link": the statement, the signed text as text (never markup), the
 // wallet in full, the notice's id and its status in this page's list, the
 // expiry and `acceptedAt` as dates and times in the browser's locale and time
-// zone with the unix seconds beside them, the items not checked, and what the
-// link means and does not. The comparisons are the check's own.
+// zone with the unix seconds beside them. The comparisons, what the link means
+// and does not, and the items not checked are the check row's own.
 
 import type { DelegationShown } from "./check-result.ts";
 import { visibleText } from "./display-text.ts";
 import type { Child } from "./dom.ts";
 import { MESSAGES as M } from "./messages.ts";
-import { iconOf, type Parts, paragraph, rows } from "./view-parts.ts";
+import { type Parts, paragraph, rows } from "./view-parts.ts";
 
 /**
  * Unix seconds as a date and time in the browser's locale and time zone, with
@@ -45,12 +45,4 @@ export const delegationPart = (
       value: dateAndSeconds(shown.acceptedAt),
     },
   ]),
-  ...shown.unchecked.map(item =>
-    p.el("p", { class: "vp-text vp-unchecked" }, [
-      iconOf(p, "not-checked"),
-      " ",
-      item,
-    ]),
-  ),
-  paragraph(p, [M["delegation.means"]]),
 ];
