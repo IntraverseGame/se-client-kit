@@ -1,0 +1,329 @@
+{
+  "name": "player-start-v2",
+  "_comment": "Generated independently by viem. `typed` is hashed as EIP-712 bytes: keccak256(typed). playerSeed = fresh when typed is empty, else SHA-256(\"RFC024/player-seed-mix/v1\" || len || typed || fresh), len one byte; playerSeedHash = SHA-256(\"RFC024/player-seed-hash/v1\" || playerSeed). Each case carries the commitment it names (signed by the runtime key, private key 2; its recordHash is the real keccak256(abi.encode(...)) of the NewRound (config) or NewDrawRound (book) in `record`, whose randomnessTarget is the playerSeedHash of the case). Start signer: the action key (private key 1).",
+  "encodeType": "PlayerSeedStart(bytes32 round,bytes32 commitment,bytes32 fresh,bytes typed)",
+  "typeHash": "0x25e2e30acdb7d032dea92db661dfa12887721acc37e9f8b427294e617279562c",
+  "signer": "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf",
+  "positive": [
+    {
+      "name": "typed-0-bytes",
+      "domain": {
+        "name": "SuperEngine",
+        "version": "1",
+        "chainId": 31337,
+        "verifyingContract": "0x1111111111111111111111111111111111111111"
+      },
+      "domainSeparator": "0x2bff285481e05972c979be936a54a42911acac52a91b5a2b51cde1e152780713",
+      "typedLength": 0,
+      "typedHash": "0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470",
+      "secret": "0x0303030303030303030303030303030303030303030303030303030303030303",
+      "secretHash": "0x648aa5c579fb30f38af744d97d6ec840c7a91277a499a0d780f3e7314eca090b",
+      "playerSeed": "0x5959595959595959595959595959595959595959595959595959595959595959",
+      "playerSeedHash": "0xee4e343700b5fac8236f23d8c35969ee89e5934cc6b424701cba90634b9eed3d",
+      "commitment": {
+        "message": {
+          "round": "0x0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+          "recordHash": "0xba743acf1c1c44700672475cf0a1ef2442693362061942c441209b23d3d1be7c",
+          "secretHash": "0x648aa5c579fb30f38af744d97d6ec840c7a91277a499a0d780f3e7314eca090b",
+          "playerSeedHash": "0xee4e343700b5fac8236f23d8c35969ee89e5934cc6b424701cba90634b9eed3d",
+          "actionKey": "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf",
+          "currency": "0x5553440000000000000000000000000000000000000000000000000000000000",
+          "stake": "25000000",
+          "gameId": 7,
+          "gameVersion": 2,
+          "termsHash": "0x6161616161616161616161616161616161616161616161616161616161616161",
+          "startDeadline": "1795773610"
+        },
+        "structHash": "0x185eae135c8ea269f050c8211ef991eba7182c58833056a68cf44c221c39ad5d",
+        "digest": "0x014fbc2972befe0ce7e062c0c01e4d14fadf3ab7ede066de7ab53edd45423739",
+        "signature": "0x579dcfd4fb6704d05f4d05cee7967f2289502f25fc36fd110dc7128fd8a4a4e1659568653afd809423370473a964e7f2858b7b575e946d7d41fb3ce22ef68c5f1c",
+        "recordKind": "NewRound",
+        "record": {
+          "roundId": "0x0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+          "playerRef": "0x0192f0c4a1b27c3d8e9f00112233aabc00000000000000000000000000000000",
+          "currency": "0x5553440000000000000000000000000000000000000000000000000000000000",
+          "betAmount": "25000000",
+          "gameId": 7,
+          "gameVersion": 2,
+          "circuitVersion": 3,
+          "roundSecretHash": "0x648aa5c579fb30f38af744d97d6ec840c7a91277a499a0d780f3e7314eca090b",
+          "randomnessTarget": "0xee4e343700b5fac8236f23d8c35969ee89e5934cc6b424701cba90634b9eed3d",
+          "actionKey": "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf",
+          "payoutTermsHash": "0x6161616161616161616161616161616161616161616161616161616161616161"
+        }
+      },
+      "message": {
+        "round": "0x0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+        "commitment": "0x014fbc2972befe0ce7e062c0c01e4d14fadf3ab7ede066de7ab53edd45423739",
+        "fresh": "0x5959595959595959595959595959595959595959595959595959595959595959",
+        "typed": "0x"
+      },
+      "structHash": "0xdbe3c733b3bd8ce6e733ebacf289c1ae9951d25c5d2a916bbdd8f9defaecd088",
+      "digest": "0x2bb3e19629ea4eed1fc58e2a15524046f1200cb8aea53d900af89635ecbdb8f1",
+      "signature": "0x86aacc17a61be969c52606de621dea1acc059cebe3e2eef4743ae87e7e2b3e5b57315dd7c065702e17353a915fbfe8c20ea03d20a75973311147361520f778f01b"
+    },
+    {
+      "name": "typed-1-byte",
+      "domain": {
+        "name": "SuperEngine",
+        "version": "1",
+        "chainId": 31337,
+        "verifyingContract": "0x1111111111111111111111111111111111111111"
+      },
+      "domainSeparator": "0x2bff285481e05972c979be936a54a42911acac52a91b5a2b51cde1e152780713",
+      "typedLength": 1,
+      "typedHash": "0x3ac225168df54212a25c1c01fd35bebfea408fdac2e31ddd6f80a4bbf9a5f1cb",
+      "secret": "0x0303030303030303030303030303030303030303030303030303030303030303",
+      "secretHash": "0x648aa5c579fb30f38af744d97d6ec840c7a91277a499a0d780f3e7314eca090b",
+      "playerSeed": "0xa0e4f5efdd7ce85811fde73f36e5a35a61b46b8177768c471d7c3bcb2b8e7d18",
+      "playerSeedHash": "0x35e464247c80cfcb1f8d842def65483d6c9a59fcfbc78b14343ff2e03a5ba128",
+      "commitment": {
+        "message": {
+          "round": "0x0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+          "recordHash": "0x2796141ece609ff1e1b85239151c64cbedcc5fd3e0289192027ed2088b809375",
+          "secretHash": "0x648aa5c579fb30f38af744d97d6ec840c7a91277a499a0d780f3e7314eca090b",
+          "playerSeedHash": "0x35e464247c80cfcb1f8d842def65483d6c9a59fcfbc78b14343ff2e03a5ba128",
+          "actionKey": "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf",
+          "currency": "0x5553440000000000000000000000000000000000000000000000000000000000",
+          "stake": "25000000",
+          "gameId": 7,
+          "gameVersion": 2,
+          "termsHash": "0x6161616161616161616161616161616161616161616161616161616161616161",
+          "startDeadline": "1795773610"
+        },
+        "structHash": "0x1e9718952609e4314518cca964dc4f6a37d3e0235e1358f1724ad586e20126ec",
+        "digest": "0x229889448222d65f620ecbb52c35d143e58559583bcecf36b7b4ea484fce7f1f",
+        "signature": "0x50b5ac433d4d2782fe89c29d0690b842516ba6293ca0d860e896b58b0fa1e71f566843f485b9e59826c50b1e6e956e6616c063f30d5b2525e61927731e5192a21c",
+        "recordKind": "NewRound",
+        "record": {
+          "roundId": "0x0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+          "playerRef": "0x0192f0c4a1b27c3d8e9f00112233aabc00000000000000000000000000000000",
+          "currency": "0x5553440000000000000000000000000000000000000000000000000000000000",
+          "betAmount": "25000000",
+          "gameId": 7,
+          "gameVersion": 2,
+          "circuitVersion": 3,
+          "roundSecretHash": "0x648aa5c579fb30f38af744d97d6ec840c7a91277a499a0d780f3e7314eca090b",
+          "randomnessTarget": "0x35e464247c80cfcb1f8d842def65483d6c9a59fcfbc78b14343ff2e03a5ba128",
+          "actionKey": "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf",
+          "payoutTermsHash": "0x6161616161616161616161616161616161616161616161616161616161616161"
+        }
+      },
+      "message": {
+        "round": "0x0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+        "commitment": "0x229889448222d65f620ecbb52c35d143e58559583bcecf36b7b4ea484fce7f1f",
+        "fresh": "0x5959595959595959595959595959595959595959595959595959595959595959",
+        "typed": "0x61"
+      },
+      "structHash": "0x46ca8fd920717bc4aba285876ba70e536fad4272a9c1e69b178048ed0b8308a3",
+      "digest": "0xc7d969a93140fd4be72b08d61b702077aa4965c03d4f8c73dfac4dcea8266904",
+      "signature": "0x74bacbbb34ca56cd73bf27e7cff5cc39d88a1d64f668e6283e354764074de65377f9fa47565696d1f4bbf74f4ddc86223dcf73aae81505e3487b618602c8e3641c"
+    },
+    {
+      "name": "typed-64-bytes",
+      "domain": {
+        "name": "SuperEngine",
+        "version": "1",
+        "chainId": 31337,
+        "verifyingContract": "0x2222222222222222222222222222222222222222"
+      },
+      "domainSeparator": "0x1bc8b8097cb60c09d16f6a546299a488092ecba526ada46419bb8d0eef28a368",
+      "typedLength": 64,
+      "typedHash": "0x64d2a464733ca8f78232c593ea624443227b34ef4ce26d4ecf1ecd6425652dd1",
+      "secret": "0x0303030303030303030303030303030303030303030303030303030303030303",
+      "secretHash": "0x648aa5c579fb30f38af744d97d6ec840c7a91277a499a0d780f3e7314eca090b",
+      "playerSeed": "0xf31240fe19b18daf397c33018be00281570f8e5b4e6310e15287dbb4f693c50f",
+      "playerSeedHash": "0x8ed93120a78ce94ef57bb8ab0e22aab43d301f89e22ada327e836bb6cc7912c1",
+      "commitment": {
+        "message": {
+          "round": "0x0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+          "recordHash": "0x1f06a7371d26fbc9e7b632fb6fc96d10b517c96e0e7c277d52069f63e02e025a",
+          "secretHash": "0x648aa5c579fb30f38af744d97d6ec840c7a91277a499a0d780f3e7314eca090b",
+          "playerSeedHash": "0x8ed93120a78ce94ef57bb8ab0e22aab43d301f89e22ada327e836bb6cc7912c1",
+          "actionKey": "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf",
+          "currency": "0x5553440000000000000000000000000000000000000000000000000000000000",
+          "stake": "25000000",
+          "gameId": 7,
+          "gameVersion": 2,
+          "termsHash": "0x6262626262626262626262626262626262626262626262626262626262626262",
+          "startDeadline": "1795773610"
+        },
+        "structHash": "0x3884df028892a9912850a7ed431674f100487b7a059a68771cebaf8bab7fee4b",
+        "digest": "0x5815770c84ba6865825d22939ae2d2f2e53ae173b5abc8833bde039931e0e959",
+        "signature": "0xf8f706b82a130ecc2734b30880d77819c0cea0958aca7f958ec5f599dbca68ce34c8f8202c35262b76ad66188b910367294b425ac89f2471325451213acbc51e1c",
+        "recordKind": "NewDrawRound",
+        "record": {
+          "roundId": "0x0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+          "playerRef": "0x0192f0c4a1b27c3d8e9f00112233aabc00000000000000000000000000000000",
+          "currency": "0x5553440000000000000000000000000000000000000000000000000000000000",
+          "betAmount": "25000000",
+          "gameId": 7,
+          "gameVersion": 2,
+          "circuitVersion": 3,
+          "roundSecretHash": "0x648aa5c579fb30f38af744d97d6ec840c7a91277a499a0d780f3e7314eca090b",
+          "randomnessTarget": {
+            "source": "0x706c617965722d73656564000000000000000000000000000000000000000000",
+            "chainId": "0",
+            "blockNumber": "0"
+          },
+          "package": {
+            "packageHash": "0x6262626262626262626262626262626262626262626262626262626262626262",
+            "merkleRoot": "0x6363636363636363636363636363636363636363636363636363636363636363",
+            "entryCount": "1000",
+            "totalWeight": "5000000",
+            "drawAlgorithmVersion": 1
+          }
+        }
+      },
+      "message": {
+        "round": "0x0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+        "commitment": "0x5815770c84ba6865825d22939ae2d2f2e53ae173b5abc8833bde039931e0e959",
+        "fresh": "0x5959595959595959595959595959595959595959595959595959595959595959",
+        "typed": "0x5246432d30323420747970656420736565643a2036342062797465732065786163746c792c206e6f206d6f726520616e64206e6f206c65737321212121212121"
+      },
+      "structHash": "0xfe582fd118f6919bcffff77fccaa05076efdd70801dd5e4dacbaf0efdd065125",
+      "digest": "0x0adcdd8958deced13aa4ac217eedf40a30a0c657ec3e0ae88123144ab6722dcc",
+      "signature": "0xb6389d6ae5fe21c409d652a7e934485dad8dba715b164e06f93f2b7c1d1d798c00eb7e128e63116142aef4eb3a2fb4c48e8cfd1e8bac67e18b6de27b5b0fb9b21c"
+    }
+  ],
+  "negative": [
+    {
+      "name": "wrong-domain-anotherChain",
+      "domain": {
+        "name": "SuperEngine",
+        "version": "1",
+        "chainId": 1,
+        "verifyingContract": "0x1111111111111111111111111111111111111111"
+      },
+      "correctDigest": "0x2bb3e19629ea4eed1fc58e2a15524046f1200cb8aea53d900af89635ecbdb8f1",
+      "expect": "signature does not recover the action key under the correct domain",
+      "message": {
+        "round": "0x0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+        "commitment": "0x014fbc2972befe0ce7e062c0c01e4d14fadf3ab7ede066de7ab53edd45423739",
+        "fresh": "0x5959595959595959595959595959595959595959595959595959595959595959",
+        "typed": "0x"
+      },
+      "structHash": "0xdbe3c733b3bd8ce6e733ebacf289c1ae9951d25c5d2a916bbdd8f9defaecd088",
+      "digest": "0x3d75837fc469390c94c35a3d4aec02e9beb9fcad631fb4b2aa96553a2f730e6d",
+      "signature": "0x1b9471a11b92cfcad65033be84677a88532f4beb1eef1e42675d91adebc68afa42714d800314a5e611ae755a0ada394acd66ba9d1d1b8a658b9f94922d6132371c"
+    },
+    {
+      "name": "wrong-domain-theOtherKindOfRegistry",
+      "domain": {
+        "name": "SuperEngine",
+        "version": "1",
+        "chainId": 31337,
+        "verifyingContract": "0x2222222222222222222222222222222222222222"
+      },
+      "correctDigest": "0x2bb3e19629ea4eed1fc58e2a15524046f1200cb8aea53d900af89635ecbdb8f1",
+      "expect": "signature does not recover the action key under the correct domain",
+      "message": {
+        "round": "0x0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+        "commitment": "0x014fbc2972befe0ce7e062c0c01e4d14fadf3ab7ede066de7ab53edd45423739",
+        "fresh": "0x5959595959595959595959595959595959595959595959595959595959595959",
+        "typed": "0x"
+      },
+      "structHash": "0xdbe3c733b3bd8ce6e733ebacf289c1ae9951d25c5d2a916bbdd8f9defaecd088",
+      "digest": "0x82e82b40a056c9a89d98068deb4a56d17e162dd57514f7512e17837ab9a15fcb",
+      "signature": "0x5389fe252d8a363b45f2e992f23ebfe53a6148e2b1b0c3a661e2f2969679306d278f26a6901b72369339ecc80d97b3df850f63d78922623cdb9416dafb9da13a1c"
+    },
+    {
+      "name": "wrong-signer-runtime-key",
+      "domain": {
+        "name": "SuperEngine",
+        "version": "1",
+        "chainId": 31337,
+        "verifyingContract": "0x1111111111111111111111111111111111111111"
+      },
+      "signedBy": "0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF",
+      "expect": "recovered signer is not the action key the commitment names",
+      "message": {
+        "round": "0x0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+        "commitment": "0x014fbc2972befe0ce7e062c0c01e4d14fadf3ab7ede066de7ab53edd45423739",
+        "fresh": "0x5959595959595959595959595959595959595959595959595959595959595959",
+        "typed": "0x"
+      },
+      "structHash": "0xdbe3c733b3bd8ce6e733ebacf289c1ae9951d25c5d2a916bbdd8f9defaecd088",
+      "digest": "0x2bb3e19629ea4eed1fc58e2a15524046f1200cb8aea53d900af89635ecbdb8f1",
+      "signature": "0xa3e2aabf859942b95bc2d3e2e345a6c7b5201fad59c6cd840337f1ae639bfe265105066942c70b6cfa06253ebedb045ee037327985d5336fa19ffa618c0ffd7a1c"
+    },
+    {
+      "name": "typed-65-bytes",
+      "domain": {
+        "name": "SuperEngine",
+        "version": "1",
+        "chainId": 31337,
+        "verifyingContract": "0x1111111111111111111111111111111111111111"
+      },
+      "typedLength": 65,
+      "expect": "refused: typed is longer than 64 bytes",
+      "message": {
+        "round": "0x0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+        "commitment": "0x014fbc2972befe0ce7e062c0c01e4d14fadf3ab7ede066de7ab53edd45423739",
+        "fresh": "0x5959595959595959595959595959595959595959595959595959595959595959",
+        "typed": "0x6161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161"
+      },
+      "structHash": "0x2e0f47479f918b5e8e71efbce725985f54d5c4fde8b8866e2972e405377a74fd",
+      "digest": "0xc1b644b43a01556b499e5ee570f2469b204106cf65940e5879321656ddaa65f3",
+      "signature": "0x077c62ca574071129dd106eef70b327814b4064e1e1817d364559ec0fb802fe34265cb9e6c6aa36475d11cef454df85db37e668bd9be2cff59fa6b7e2920deda1c"
+    },
+    {
+      "name": "seed-mismatch",
+      "domain": {
+        "name": "SuperEngine",
+        "version": "1",
+        "chainId": 31337,
+        "verifyingContract": "0x1111111111111111111111111111111111111111"
+      },
+      "committedPlayerSeedHash": "0xee4e343700b5fac8236f23d8c35969ee89e5934cc6b424701cba90634b9eed3d",
+      "playerSeedHashOfParts": "0x61a669c9360c85caf6a7f6a8d48c4512021cc451fd9688c690530cb31f73a3c0",
+      "expect": "valid signature; playerSeedHash of the parts differs from the commitment: receipt seed mismatch",
+      "message": {
+        "round": "0x0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+        "commitment": "0x014fbc2972befe0ce7e062c0c01e4d14fadf3ab7ede066de7ab53edd45423739",
+        "fresh": "0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+        "typed": "0x"
+      },
+      "structHash": "0x0b652f4b8ef35262696d2bf0af8341808dd0423b8813fad83ce4535b7990ebb5",
+      "digest": "0x731d06a9ccc61dd32e645a84c2b0f599540832660189c47dc056f526e5f56a8f",
+      "signature": "0xbe3a0aaf5aefa92a45b32a4b03b7bb5dc06f5d8eaf633e0b5e23aeafdeb2b5fa6d66da0f2f20348469305847a04025d8a628ec05529ce8e8671fbec04a8de0d81b"
+    },
+    {
+      "name": "another-rounds-commitment",
+      "domain": {
+        "name": "SuperEngine",
+        "version": "1",
+        "chainId": 31337,
+        "verifyingContract": "0x1111111111111111111111111111111111111111"
+      },
+      "storedCommitmentDigest": "0x014fbc2972befe0ce7e062c0c01e4d14fadf3ab7ede066de7ab53edd45423739",
+      "namedCommitment": {
+        "message": {
+          "round": "0x0192f0c4a1b27c3d8e9f00112233aabd00000000000000000000000000000000",
+          "recordHash": "0xa18e9ed0647964bb071210f4783bc7b78e7124905daa6c9a9845db45db760fb3",
+          "secretHash": "0x648aa5c579fb30f38af744d97d6ec840c7a91277a499a0d780f3e7314eca090b",
+          "playerSeedHash": "0xee4e343700b5fac8236f23d8c35969ee89e5934cc6b424701cba90634b9eed3d",
+          "actionKey": "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf",
+          "currency": "0x5553440000000000000000000000000000000000000000000000000000000000",
+          "stake": "25000000",
+          "gameId": 7,
+          "gameVersion": 2,
+          "termsHash": "0x6161616161616161616161616161616161616161616161616161616161616161",
+          "startDeadline": "1795773610"
+        },
+        "structHash": "0xa36ba85ca90af37991d3d73cabda4c1319bec999c95b63b6b7e70560f8b9b64b",
+        "digest": "0x369efa6b2fe58afc4e3c7079991818f2fd0f12c6ba9f5e2335f97e939916aeb2"
+      },
+      "expect": "the named commitment digest is not the stored commitment digest of the round",
+      "message": {
+        "round": "0x0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+        "commitment": "0x369efa6b2fe58afc4e3c7079991818f2fd0f12c6ba9f5e2335f97e939916aeb2",
+        "fresh": "0x5959595959595959595959595959595959595959595959595959595959595959",
+        "typed": "0x"
+      },
+      "structHash": "0xefa42518dc49950d0ae0c84c74f5a2485b928bb8c3fc206238fc6c7a95e0adb0",
+      "digest": "0xc18bcd6316c09d3d88029171e493a7b5e4f0424f33bdf9f2f1f872c4e5330c78",
+      "signature": "0xc3c74b647b037773de79672a29c586acad02560c62c351ca54b3313c7d36e41e573762c42a3a5e73ee01bde284538fb57801a18de71b870d822863ea14d77be71c"
+    }
+  ]
+}

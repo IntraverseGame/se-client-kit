@@ -1,12 +1,10 @@
 // W-35's stop rules for the re-read after a drop (W-29): a blocking state, the
 // session's end, or a poll starting cancels the re-reads at once, with no
-// timer left; `dispose` cancels one pending or in flight; the one read after
-// the shell's cancel `ended` stays the only read even when it is dropped; and
-// a drop that comes from a poll, or from a read the Wrapper made, is handled
+// timer left; `dispose` cancels one pending or in flight; and a drop that comes from a poll, or from a read the Wrapper made, is handled
 // like an action's answer: a poll keeps reading on its own schedule, and a
 // read the Wrapper made with no poll running is read again.
 
-import type { SessionRead, ValidSnapshot } from "@intraverse/se-client-shell";
+import type { SessionRead } from "@intraverse/se-client-shell";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -15,10 +13,9 @@ import {
   mount,
   statusHeading,
 } from "./fixtures/app.ts";
-import { active, failedWith, readsOver } from "./fixtures/cancel.ts";
-import { snapshotRead, validSnapshot } from "./fixtures/fake-session.ts";
+import { active, readsOver } from "./fixtures/reads.ts";
 import { at, lowerLoss, onActive } from "./fixtures/reread.ts";
-import { ACTIVE, round, type Wired, wired } from "./fixtures/wired.ts";
+import { round, type Wired, wired } from "./fixtures/wired.ts";
 import { messagesFor } from "./messages.ts";
 
 const m = messagesFor("en").messages;
@@ -108,23 +105,6 @@ describe("the re-reads stop at once (W-35)", () => {
 });
 
 describe("where a dropped read comes from", () => {
-  it("leaves the one read after ended the only one, even dropped", async () => {
-    const lowerIdle = {
-      kind: "snapshot",
-      snapshot: {
-        ...validSnapshot("coinflip-idle"),
-        version: active.version - 1,
-      } as ValidSnapshot,
-    } as const;
-    const ui = await wired(fake => {
-      fake.reads.push(snapshotRead(ACTIVE), lowerIdle);
-      fake.setRound(failedWith("ended"));
-    });
-    expect(ui.fake.served()).toBe(2);
-    expect(statusHeading(ui.host)).toBe(m["status.ended"]);
-    expect(await readsOver(ui, 60_000)).toBe(0);
-  });
-
   it("leaves a poll's dropped read to the poll: no read on top of it", async () => {
     const ui = await wired(fake => {
       fake.reads.push(

@@ -1,5 +1,5 @@
 // VT-5 (specs/verify-page.md): the verify page in a browser, against the e2e
-// fake of the verify API and the fake RPC endpoints of check 6. The page is the
+// fake of the verify API. The page is the
 // Wrapper's release bundle's `verify/` (unmodified), served with the host's
 // rewrite of `/verify/rounds/*`; no request leaves the fake origins (the
 // hermetic guard fails the test for one, VT-8's last clause).
@@ -12,11 +12,8 @@
 
 import type { Page } from "@playwright/test";
 
-import { blockHash } from "./harness/fake-rpc.ts";
-import { ROUND } from "./harness/round-vector.ts";
 import {
   expect,
-  openEveryCheck,
   test,
   verifyPageBuilt,
   verifyUrl,
@@ -41,7 +38,6 @@ const TEXT = {
   start: "Verify a round",
   matches: "This round matches its evidence",
   mismatch: "This round does not match its evidence",
-  chainUnverified: "This round could not be verified against the chain",
   notEnded: "This round has not ended yet",
   voided: "This round was voided",
   refused: "This round was refused",
@@ -95,17 +91,16 @@ test.describe("the verify page (VT-5)", () => {
     await page.getByRole("button", { name: "Verify", exact: true }).click();
     await expect(heading(page, TEXT.matches)).toBeVisible();
     expect(page.url()).toBe(verifyUrl(VERIFY_ROUND_ID));
-    await expect(checkHeading(page, CHECK[6])).toContainText("matches");
+    await expect(checkHeading(page, CHECK[6])).toContainText("not checked");
     expect(fakeVerifyApi.reads()).toEqual([
       { roundId: VERIFY_ROUND_ID, answered: "round" },
     ]);
   });
 
-  test("shows a round opened by its URL matched, with block N read from both endpoints", async ({
+  test("shows a round opened by its URL matched, with block N not checked against the chain", async ({
     page,
     fakeVerifyApi,
     verifyPage,
-    verifyRpc,
   }) => {
     fakeVerifyApi.answerEvery(VERIFY_ROUND_ID, {
       kind: "round",
@@ -114,27 +109,15 @@ test.describe("the verify page (VT-5)", () => {
     await verifyPage.open(page, VERIFY_ROUND_ID);
     await expect(heading(page, TEXT.matches)).toBeVisible();
     await Promise.all(
-      ([1, 2, 3, 4, 6] as const).map(id =>
+      ([1, 2, 3, 4] as const).map(id =>
         expect(checkHeading(page, CHECK[id])).toContainText("matches"),
       ),
     );
-    const asked = verifyRpc
-      .calls()
-      .map(call => `${call.provider} ${call.method}`);
-    expect(asked.toSorted()).toEqual([
-      "p1 eth_chainId",
-      "p1 eth_getBlockByNumber",
-      "p2 eth_chainId",
-      "p2 eth_getBlockByNumber",
-    ]);
-    await openEveryCheck(page);
-    await expect(
-      page.getByText(blockHash(ROUND.blockNumber, "a")).first(),
-    ).toBeVisible();
+    await expect(checkHeading(page, CHECK[6])).toContainText("not checked");
   });
 
   for (const check of [
-    2, 3, 4, 5, 6,
+    2, 3, 4, 5,
   ] as const satisfies readonly TamperedCheck[]) {
     test(`names check ${String(check)} when its field is tampered`, async ({
       page,
@@ -172,24 +155,6 @@ test.describe("the verify page (VT-5)", () => {
     await verifyPage.open(page, UNKNOWN_ROUND_ID);
     await expect(heading(page, TEXT.mismatch)).toBeVisible();
     await expect(checkHeading(page, CHECK[1])).toContainText("does not match");
-  });
-
-  test("could not verify the chain when the endpoints disagree", async ({
-    page,
-    fakeVerifyApi,
-    verifyPage,
-    verifyRpc,
-  }) => {
-    fakeVerifyApi.answerEvery(VERIFY_ROUND_ID, {
-      kind: "round",
-      body: matchingRound(),
-    });
-    verifyRpc.behave("p2", "other-hash");
-    await verifyPage.open(page, VERIFY_ROUND_ID);
-    await expect(heading(page, TEXT.chainUnverified)).toBeVisible();
-    await expect(checkHeading(page, CHECK[6])).toContainText(
-      "could not be verified",
-    );
   });
 
   test("shows that a round is not found", async ({ page, verifyPage }) => {

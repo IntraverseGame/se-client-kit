@@ -10,12 +10,10 @@ import { describe, expect, it } from "vitest";
 
 import { boot, type BootResult } from "./boot.ts";
 import {
-  endpoints,
   environmentDocument,
   LOCAL_ORIGIN,
   localDocument,
   SE_ORIGIN,
-  SOURCE,
 } from "./fixtures/environment.ts";
 import { flush } from "./fixtures/flush.ts";
 import { manualTimers } from "./fixtures/manual-timers.ts";
@@ -132,64 +130,8 @@ describe("boot", () => {
     expect(b.host.textContent).not.toContain(m["state.configuration"]);
   });
 
-  it("refuses production with minRpcQuorum 1 (W-26a)", async () => {
-    const b = booted([
-      ok(
-        environmentDocument({
-          minRpcQuorum: 1,
-          rpcEndpoints: { [SOURCE]: endpoints(1) },
-        }),
-      ),
-    ]);
-    expect(await kindOf(b.result)).toBe("refused");
-    expect(heading(b.host)).toBe(m["state.configuration"]);
-    expect(b.records.map(record => record.code)).toEqual(["production-quorum"]);
-  });
-
-  it("starts local with minRpcQuorum 1 and the degraded indicator", async () => {
+  it("starts a local document", async () => {
     const b = booted([ok(localDocument())], true, LOCAL_ORIGIN);
-    expect(await kindOf(b.result)).toBe("configured");
-    expect(b.host.textContent).toContain(m["notice.chainNotIndependent"]);
-  });
-
-  it("starts preview with minRpcQuorum 1 and the degraded indicator", async () => {
-    const b = booted([
-      ok(
-        environmentDocument({
-          environment: "preview",
-          minRpcQuorum: 1,
-          rpcEndpoints: { [SOURCE]: endpoints(1) },
-        }),
-      ),
-    ]);
-    expect(await kindOf(b.result)).toBe("configured");
-    expect(b.host.textContent).toContain(m["notice.chainNotIndependent"]);
-  });
-
-  it("refuses a source with fewer endpoints than minRpcQuorum (W-26b)", async () => {
-    const b = booted([
-      ok(
-        environmentDocument({
-          minRpcQuorum: 3,
-          rpcEndpoints: { [SOURCE]: endpoints(2) },
-        }),
-      ),
-    ]);
-    expect(await kindOf(b.result)).toBe("refused");
-    expect(b.records.map(record => record.code)).toEqual([
-      "quorum-unreachable",
-    ]);
-  });
-
-  it("starts with a source that has exactly minRpcQuorum endpoints", async () => {
-    const b = booted([
-      ok(
-        environmentDocument({
-          minRpcQuorum: 3,
-          rpcEndpoints: { [SOURCE]: endpoints(3) },
-        }),
-      ),
-    ]);
     expect(await kindOf(b.result)).toBe("configured");
   });
 

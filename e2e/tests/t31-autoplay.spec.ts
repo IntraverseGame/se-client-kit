@@ -1,5 +1,6 @@
 // T-31's browser row (W-61, RFC-005 section 6): autoplay of a book round, in
-// the Wrapper's release bundle against the fake Play API, with the
+// the Wrapper's release bundle against the fake Play API's player-seed engine
+// (the `book-on-config` round), with the
 // environment configuration's `autoplay` field. The player picks a count of 2
 // from the start control's segment; the run's first start goes at once; while
 // it runs the segment shows the count left and the status line "Autoplay · 1
@@ -7,18 +8,9 @@
 // result the player stops the run: no second start is sent, even once the
 // interval has passed, and the menu's links come back.
 
-import {
-  roundEnvironmentConfig,
-  serveEnvironmentConfig,
-} from "./harness/environment-config.ts";
-import {
-  advanceUntil,
-  expect,
-  shows,
-  snapshotAnswer,
-  test,
-} from "./harness/round-play.ts";
-import { ROUND_PINS, startCheck } from "./harness/round-vector.ts";
+import { serveEnvironmentConfig } from "./harness/environment-config.ts";
+import { expect, seededConfig, test } from "./harness/player-seed-play.ts";
+import { advanceUntil, shows } from "./harness/round-play.ts";
 import {
   launch,
   servedFor,
@@ -26,30 +18,24 @@ import {
   TEXT,
 } from "./harness/wrapper-page.ts";
 
-const IDLE = "book-lifecycle-idle";
-const FUNDED = "book-lifecycle-starting-funded";
-const BOUND = "book-lifecycle-starting-bound";
-const WON = "book-lifecycle-won";
-
 /** The run's least interval between a result and the next start. */
 const INTERVAL_MS = 2000;
 
 test.describe("T-31: autoplay of book rounds", () => {
+  test.use({ seedCaseName: "book-on-config" });
+
   test("runs a small count, shows it, offers no links while it runs, and stops on the player's stop", async ({
     context,
     page,
     fakePlayApi,
     playApiBaseUrl,
+    round,
   }) => {
     // The round's configuration, with autoplay turned on (a later route wins).
     await serveEnvironmentConfig(context, {
-      ...roundEnvironmentConfig(playApiBaseUrl, ROUND_PINS),
+      ...seededConfig(playApiBaseUrl, round),
       autoplay: { counts: [2, 5], minIntervalMs: INTERVAL_MS },
     });
-    fakePlayApi.answer("getSnapshot", snapshotAnswer(IDLE));
-    fakePlayApi.answer("startRound", snapshotAnswer(FUNDED, startCheck));
-    fakePlayApi.answer("getSnapshot", snapshotAnswer(BOUND));
-    fakePlayApi.answerEvery("getSnapshot", snapshotAnswer(WON));
 
     await launch(page, fakePlayApi);
     await expect(statusHeading(page)).toHaveText(TEXT.idle);
@@ -65,7 +51,7 @@ test.describe("T-31: autoplay of book rounds", () => {
     // The run counts as a call in flight: no lobby, no deposit (W-49f).
     await expect(menuLinks).toHaveCount(0);
 
-    // The round's `starting` polls run on the page's clock.
+    // The round's start runs on the page's clock.
     await advanceUntil(page, shows(statusHeading(page), TEXT.won));
     await expect(menuLinks).toHaveCount(0);
     await stop.click();

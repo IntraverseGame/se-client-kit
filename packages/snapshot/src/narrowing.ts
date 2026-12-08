@@ -8,39 +8,37 @@ import type {
   Amount,
   BookConfig,
   ErrorCode,
-  FairnessContext,
-  Hash32,
   PlayProblem,
-  RandomnessProof,
   RoundId,
-  Snapshot,
   StepConfig,
 } from "@intraverse/se-client-contracts";
 
+import type { ValidSnapshotV2 } from "./narrowing-v2.ts";
+
 /** No play has happened in the round yet: no progress, multiplier, or bank. */
-type BeforePlay = {
+export type BeforePlay = {
   step?: never;
   currentMultiplier?: never;
   bankedAmount?: never;
 };
 
 /** A round that is not terminal has no close reason (blindness). */
-type NotClosed = { closeReason?: never };
+export type NotClosed = { closeReason?: never };
 
-type InRound = { roundId: RoundId };
+export type InRound = { roundId: RoundId };
 
 /**
  * `payout` is what a finished round credits: the schema allows it on `won` and
  * `lost` only, so every other status carries none.
  */
-type NoPayout = { payout?: never };
+export type NoPayout = { payout?: never };
 
 /**
  * `cashOutValue` is what a cash-out credits right now: the schema allows it on
  * an `active` round of the `steps` presentation after its first step only, so
  * every other status carries none.
  */
-type NoCashOutValue = { cashOutValue?: never };
+export type NoCashOutValue = { cashOutValue?: never };
 
 /**
  * An `active` round may carry `cashOutValue`, the server's quote of what
@@ -49,75 +47,7 @@ type NoCashOutValue = { cashOutValue?: never };
  * never `active`); the narrowing by `status` does not express either. Typed
  * here as the public `Amount`, which the generated type agrees with.
  */
-type MayCashOut = { cashOutValue?: Amount };
-
-/** From `active` on, a round carries its proofs. */
-type WithProofs = { proofs: FairnessContext };
-
-/** A `won` or `lost` round carries the revealed round secret. */
-type Revealed = {
-  proofs: FairnessContext & {
-    randomnessProof: RandomnessProof & { roundSecret: Hash32 };
-  };
-};
-
-/** No round in front of the player, so no round-scoped field. */
-export type IdleSnapshot = Snapshot &
-  BeforePlay &
-  NotClosed &
-  NoPayout &
-  NoCashOutValue & { status: "idle"; roundId?: never; proofs?: never };
-
-/** The round is being prepared; proofs fill in by phase, so they are optional. */
-export type StartingSnapshot = Snapshot &
-  BeforePlay &
-  NotClosed &
-  NoPayout &
-  NoCashOutValue &
-  InRound & { status: "starting" };
-
-/** The one status that may carry `cashOutValue` (after the first step). */
-export type ActiveSnapshot = Snapshot &
-  NotClosed &
-  NoPayout &
-  MayCashOut &
-  InRound &
-  WithProofs & { status: "active" };
-
-export type ResolvingSnapshot = Snapshot &
-  NotClosed &
-  NoPayout &
-  NoCashOutValue &
-  InRound &
-  WithProofs & { status: "resolving" };
-
-/** A finished round shows `payout`, never a cash-out value. */
-export type WonSnapshot = Snapshot &
-  NoCashOutValue &
-  InRound &
-  Revealed & { status: "won" };
-
-export type LostSnapshot = Snapshot &
-  NoCashOutValue &
-  InRound &
-  Revealed & { status: "lost" };
-
-/** A canceled round's bet is returned, not paid: it carries no `payout`. */
-export type CanceledSnapshot = Snapshot &
-  NoPayout &
-  NoCashOutValue &
-  InRound &
-  WithProofs & { status: "canceled" };
-
-/** A Snapshot the validator accepted; `status` discriminates it. */
-export type ValidSnapshot =
-  | IdleSnapshot
-  | StartingSnapshot
-  | ActiveSnapshot
-  | ResolvingSnapshot
-  | WonSnapshot
-  | LostSnapshot
-  | CanceledSnapshot;
+export type MayCashOut = { cashOutValue?: Amount };
 
 /** The `steps` presentation: the config is a `StepConfig`. */
 export type StepsPresentation = { presentation: "steps"; config: StepConfig };
@@ -135,12 +65,12 @@ export type PlaybackPresentation = {
 };
 
 /** Narrows a validated Snapshot to the `steps` presentation. */
-export const isStepsPresentation = <S extends ValidSnapshot>(
+export const isStepsPresentation = <S extends ValidSnapshotV2>(
   snapshot: S,
 ): snapshot is S & StepsPresentation => snapshot.presentation === "steps";
 
 /** Narrows a validated Snapshot to the `playback` presentation. */
-export const isPlaybackPresentation = <S extends ValidSnapshot>(
+export const isPlaybackPresentation = <S extends ValidSnapshotV2>(
   snapshot: S,
 ): snapshot is S & PlaybackPresentation => snapshot.presentation === "playback";
 
@@ -154,15 +84,10 @@ export type RetryableErrorCode =
   | "ENTROPY_UNAVAILABLE"
   | "PREPARATION_TIMEOUT"
   | "LANE_LIMIT"
+  | "PREVIOUS_ROUND_SETTLING"
+  | "RECORDS_BEHIND"
   | "ROUND_VOIDED"
   | "UNAVAILABLE";
-
-/** `ROUND_ACTIVE` carries the open round's Snapshot, itself validated. */
-export type RoundActiveProblem = PlayProblem & {
-  code: "ROUND_ACTIVE";
-  retryable: false;
-  snapshot: ValidSnapshot;
-};
 
 export type RetryableProblem = PlayProblem & {
   snapshot?: never;
@@ -176,9 +101,3 @@ export type NonRetryableProblem = PlayProblem & {
   retryable: false;
   snapshot?: never;
 };
-
-/** A typed Play API error the validator accepted; `code` discriminates it. */
-export type ValidPlayProblem =
-  | RoundActiveProblem
-  | RetryableProblem
-  | NonRetryableProblem;

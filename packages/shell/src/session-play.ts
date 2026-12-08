@@ -1,23 +1,19 @@
-// The open session's use cases (W-22 to W-26, W-37, W-42): read the Snapshot
+// The open session's use cases (W-22 to W-24, W-37, W-42): read the Snapshot
 // (validated, seen by the current round's checks), start a round, cash out,
-// the game's pick and mount, the player's next client seed (W-77), with the
+// the game's pick and mount, the player's next client seed (W-83), with the
 // current round's read-only state. One start or cash-out at a time: a second
 // in flight is refused `busy`, and a start while the held round is not over
-// `round-exists`; neither sends anything. While the round's required cancel
-// holds the round (W-25) the session's reads are the cancel's own (W-35;
-// session-reads.ts). A book round (`playback`, W-50 to W-52) starts the same way
-// and signs nothing but its signed start (book-round.ts). Every Snapshot passes
-// the session's one-presentation guard first (W-53): one that changes the
-// session is not read in, the game's bridge is closed, and until the page is
-// reloaded every use case answers `session-changed`. The wallet delegation
-// (W-62 to W-71, session-delegation.ts) adds its use case and the delegation
-// every start carries. Every answer is a validated Snapshot, a typed error, or
-// a closed code; nothing returns a key, token, signature, or transcript.
+// `round-exists`; neither sends anything. A start runs the player-seed flow (W-82 to W-88,
+// session-seeded.ts). Every Snapshot passes the session's one-presentation
+// guard first (W-53): one that changes the session is not read in, the game's
+// bridge is closed, and until the page is reloaded every use case answers
+// `session-changed`. The wallet delegation (W-62 to W-71) adds its use case and
+// the delegation every start carries. Every answer is a validated Snapshot, a
+// typed error, or a closed code; nothing returns a key, token, or signature.
 
 import { createAutoplayRun } from "./autoplay-run.ts";
 import { createPickUseCase } from "./pick-use-case.ts";
 import { redacting } from "./redaction.ts";
-import { type Bet, startSessionRound } from "./round-start.ts";
 import { createSessionDelegation } from "./session-delegation.ts";
 import { createGameMounting, type GameMountingHost } from "./session-mount.ts";
 import type { PlaySessionHandle, PlaySessionParts } from "./session-parts.ts";
@@ -31,6 +27,7 @@ import {
   refused,
   type SessionReadsHost,
 } from "./session-reads.ts";
+import { type Bet, createSeededUse } from "./session-seeded.ts";
 import type {
   ChangeSource,
   PlaySession,
@@ -41,7 +38,7 @@ import { createSnapshotReader, type FreeBetGrant } from "./snapshot-read.ts";
 export const createPlaySession = (
   parts: PlaySessionParts,
 ): PlaySessionHandle => {
-  const { flow: flowOptions, ended, signedStart } = parts;
+  const { flow: flowOptions, ended } = parts;
   const endListeners = new Set<() => void>();
   const changeListeners = new Set<
     (read: SessionRead, source: ChangeSource) => void
@@ -50,6 +47,7 @@ export const createPlaySession = (
   let current: ReturnType<SessionReadsHost["current"]>;
   // A start or a cash-out in flight: a second one is refused, never sent.
   let acting = false;
+  const seededUse = createSeededUse(parts.seeded);
 
   const reader = createSnapshotReader({
     transport: flowOptions.transport,
@@ -100,31 +98,24 @@ export const createPlaySession = (
     bet: Bet,
     grantId?: string,
   ): Promise<SessionRead> => {
-    // A new round beside the open one the shell holds is never started.
     if (holdsOpenRound()) return refused("round-exists");
-    // Fixed with the body, so W-22's resend repeats it (W-70).
     const carried = delegation.carried();
-    // A book game's slot is read beside its start (W-78).
-    if (latest()?.presentation === "playback") signedStart.slots?.prefetch();
     try {
-      const flow = await startSessionRound({
-        ...flowOptions,
-        admit,
+      const flow = await seededUse.start({
         randomUuid: parts.randomUuid,
-        signedStart,
         bet,
         ...(grantId === undefined ? {} : { grantId }),
         ...(carried === undefined ? {} : { delegation: carried }),
-        // The round is the session's before its first Snapshot is read, so a
-        // read during the cancel that Snapshot requires is held (W-25).
+        admit,
+        ended,
+        wire: flowOptions,
+        // The round is the session's before its first Snapshot is read.
         onFlow: started => {
           current = started;
         },
       });
       // The start's answer changed the session (W-53): it is not read in.
       if (flow === undefined) return ended() ? ENDED : CHANGED;
-      // A cancel the round's first Snapshot required is part of the start: once
-      // its reads decide it, the start answers with the round (W-25).
       return settle(flow, FRESH);
     } catch (error) {
       if (ended()) return ENDED;
@@ -154,9 +145,10 @@ export const createPlaySession = (
   };
 
   const startNow = (bet: Bet, grantId?: string): Promise<SessionRead> => {
-    // While a delegated start stands refused, nothing is sent (W-71).
+    // No start after a delegated refusal (W-71) or a failed round (W-88).
     const answer =
       closed() ??
+      (seededUse.failed() ? refused("round-failed") : undefined) ??
       (delegation.refusesStart() ? refused("delegation-refused") : undefined);
     return answer === undefined
       ? oneAtATime(() => startOnce(bet, grantId))
@@ -169,7 +161,6 @@ export const createPlaySession = (
   const autoplay = createAutoplayRun({
     latest,
     start: startNow,
-    failure: () => reads.round()?.failure,
     closed: () => closed() !== undefined,
     // Marked as the run's, so the UI moves no focus for it (W-61).
     answer: answer => {
@@ -252,14 +243,16 @@ export const createPlaySession = (
     autoplay.stop("session-ended");
     delegation.end();
     mounting.close();
+    seededUse.end();
     for (const listener of endListeners) listener();
     endListeners.clear();
   };
 
   const session: PlaySession = redacting({
     read: () => seen(read()),
-    setClientSeed: signedStart.seeds.set,
-    // From `check-later`, `read` is the cancel's "check again" read (W-35).
+    setPlayerSeed: seededUse.setPlayerSeed,
+    onRoundFailed: seededUse.onRoundFailed,
+    // "Check again" only reads, as for a move or cash-out not confirmed.
     checkAgain: () => seen(read()),
     start,
     grants,

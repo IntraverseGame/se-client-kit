@@ -80,7 +80,8 @@ const bookRows = (
   book: BookEvidence,
   checks: readonly CheckResult[],
 ): Detail[] => {
-  const status = checks.find(c => c.id === 8)?.status;
+  // A `player-seed` round's draw is check 17, and its binding is the commitment.
+  const status = checks.find(c => c.id === 8 || c.id === 17)?.status;
   const compared = status === "matches" || status === "mismatch";
   return [
     { label: M["notChecked.mode"], value: book.mode },
@@ -114,7 +115,9 @@ const bookRows = (
           },
         ]),
     { label: M["notChecked.packageHash"], value: book.packageHash },
-    { label: M["notChecked.binding"], value: M["check.notChecked"] },
+    ...(checks.some(c => c.id === 12)
+      ? []
+      : [{ label: M["notChecked.binding"], value: M["check.notChecked"] }]),
   ];
 };
 

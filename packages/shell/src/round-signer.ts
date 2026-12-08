@@ -1,29 +1,23 @@
-// One round's transcript state (W-15 to W-19), over `signing`'s transcript
+// One round's transcript state (W-15, W-16, W-18, W-19), over `signing`'s transcript
 // helper. The helper owns the chain and refuses a second, different message at
 // one sequence; this module adds what the Wrapper spec asks on top of it: the
 // idempotency key of each signed action, recorded with it before anything is
-// sent (W-16); the exclusion of a cancel against the first move (W-17);
-// advancing `T` only when a validated Snapshot shows the action applied (W-18);
-// holding on a refused move or cash-out until a Snapshot decides (W-19); and
-// the re-issue state of W-26, which signs nothing new while a W-16 resend of
-// an action already signed still goes out.
+// sent (W-16); advancing `T` only when a validated Snapshot shows the action
+// applied (W-18); and holding on a refused move or cash-out until a Snapshot
+// decides (W-19).
 
 import { newIntent, type RandomUuid } from "@intraverse/se-client-play-client";
 import {
   type Bytes32,
   createTranscript,
-  hashPlayerCancel,
-  type PlayerMessage,
   type SignedEntry,
   type Signature,
   SigningError,
   type Transcript,
   type TranscriptRequest,
-  typedDataDigest,
 } from "@intraverse/se-client-signing";
-import type { ValidSnapshot } from "@intraverse/se-client-snapshot";
+import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
-import type { SettledInitial } from "./create-round-auth.ts";
 import { ShellError } from "./errors.ts";
 import type {
   PendingAction,
@@ -31,6 +25,7 @@ import type {
   RoundSigner,
 } from "./pending-action.ts";
 import { redacting } from "./redaction.ts";
+import type { SettledInitial } from "./round-types.ts";
 import {
   closingAppliesPending,
   type PendingKind,
@@ -45,7 +40,7 @@ export type RoundSignerOptions = {
   readonly domainSeparator: Bytes32;
   readonly roundId: string;
   readonly round: Bytes32;
-  /** `T_0`, settled by the round's verdict (W-26). */
+  /** `T_0`, settled by the commitment check (W-84). */
   readonly initial: SettledInitial;
   /** Signs a digest with the session's key, or throws when it may not. */
   readonly sign: (digest: Bytes32) => Signature;
@@ -56,11 +51,11 @@ export type RoundSignerOptions = {
 };
 
 /**
- * The signer's pending move or cash-out (never a cancel) while its phase is
- * `open` or `adopted`: set from the signature, recorded before its send (W-16),
- * until a Snapshot shows it applied. `undefined` otherwise: once a 400 or 409
- * held signing (`stale`, W-19), once the round is out of sync, re-issued,
- * failed, or closed, and once the session has ended. A word, never the action.
+ * The signer's pending move or cash-out while its phase is `open` or `adopted`:
+ * set from the signature, recorded before its send (W-16), until a Snapshot
+ * shows it applied. `undefined` otherwise: once a 400 or 409 held signing
+ * (`stale`, W-19), once the round is out of sync, failed, or closed, and once
+ * the session has ended. A word, never the action.
  */
 export const pendingOf = (
   signer: RoundSigner | undefined,
@@ -68,7 +63,7 @@ export const pendingOf = (
   const phase = signer?.phase();
   if (phase !== "open" && phase !== "adopted") return undefined;
   const action = signer?.pending();
-  if (action === undefined || action.kind === "cancel") return undefined;
+  if (action === undefined) return undefined;
   return action.kind === "cash-out" ? "cash-out" : "move";
 };
 
@@ -91,19 +86,14 @@ const transcriptFor = (options: RoundSignerOptions): Transcript => {
 };
 
 export const createRoundSigner = (options: RoundSignerOptions): RoundSigner => {
-  const { roundId, round, initial, domainSeparator } = options;
+  const { roundId, round } = options;
   const transcript = transcriptFor(options);
-  let phase: Exclude<RoundPhase, "ended" | "reissued"> = "open";
-  // Kept apart from `phase`: a re-issue stops new signatures for good, while
-  // a `stale` round still learns from its next Snapshot what was applied.
-  let reissued = false;
+  let phase: Exclude<RoundPhase, "ended"> = "open";
   let pending: PendingAction | undefined;
-  let canceled = false;
-  // Set while `sign` or `signCancel` runs. An injected function (the random
-  // source of keys, the signer) that calls back into
-  // either would find the state not yet recorded and could sign a second
-  // action at the same sequence, so such a call is refused, as `signing`'s
-  // transcript refuses one from its sign callback.
+  // Set while `sign` runs. An injected function (the random source of keys, the
+  // signer) that calls back into it would find the state not yet recorded and
+  // could sign a second action at the same sequence, so such a call is
+  // refused, as `signing`'s transcript refuses one from its sign callback.
   let busy = false;
 
   const exclusive = <T>(run: () => T): T => {
@@ -118,7 +108,7 @@ export const createRoundSigner = (options: RoundSignerOptions): RoundSigner => {
 
   const assertOpen = (): void => {
     options.assertLive();
-    if (reissued || (phase !== "open" && phase !== "adopted")) {
+    if (phase !== "open" && phase !== "adopted") {
       throw new ShellError("round-stopped");
     }
   };
@@ -156,7 +146,6 @@ export const createRoundSigner = (options: RoundSignerOptions): RoundSigner => {
 
   const signOnce = (request: TranscriptRequest): PendingAction => {
     assertOpen();
-    if (canceled) throw new ShellError("equivocation");
     if (pending !== undefined) {
       // The same request returns the pending entry; any other one throws.
       signEntry(request);
@@ -167,38 +156,10 @@ export const createRoundSigner = (options: RoundSignerOptions): RoundSigner => {
     return record(entry.kind, entry, idempotencyKey);
   };
 
-  const signCancelOnce = (): PendingAction => {
-    assertOpen();
-    if (canceled && pending !== undefined) return pending;
-    if (transcript.pending() !== undefined || transcript.nextSequence() !== 1) {
-      throw new ShellError("equivocation");
-    }
-    const message: PlayerMessage = Object.freeze({
-      action: "cancel",
-      path: Object.freeze([]),
-      sequence: 1,
-      round,
-      previous: initial,
-    });
-    // `signing`'s `PlayerCancel`, pinned by the independent signer's vector.
-    const structHash = hashPlayerCancel(message);
-    const idempotencyKey = drawKey();
-    const digest = typedDataDigest(domainSeparator, structHash);
-    const signature = options.sign(digest);
-    canceled = true;
-    return record(
-      "cancel",
-      { message, structHash, digest, signature },
-      idempotencyKey,
-    );
-  };
-
   const sign = (request: TranscriptRequest): PendingAction =>
     exclusive(() => signOnce(request));
 
-  const signCancel = (): PendingAction => exclusive(signCancelOnce);
-
-  const observe = (snapshot: ValidSnapshot): SnapshotReading => {
+  const observe = (snapshot: ValidSnapshotV2): SnapshotReading => {
     if (phase === "closed" || phase === "out-of-sync") return phase;
     const position: RoundPosition = {
       roundId,
@@ -244,9 +205,6 @@ export const createRoundSigner = (options: RoundSignerOptions): RoundSigner => {
 
   const currentPhase = (): RoundPhase => {
     if (options.isEnded()) return "ended";
-    if (reissued && (phase === "open" || phase === "adopted")) {
-      return "reissued";
-    }
     return phase;
   };
 
@@ -259,14 +217,11 @@ export const createRoundSigner = (options: RoundSignerOptions): RoundSigner => {
     pending: (): PendingAction | undefined => pending,
     resendable: (): PendingAction | undefined => {
       const now = currentPhase();
-      return pending !== undefined &&
-        pending.kind !== "cancel" &&
-        (now === "open" || now === "adopted" || now === "reissued")
+      return pending !== undefined && (now === "open" || now === "adopted")
         ? pending
         : undefined;
     },
     sign,
-    signCancel,
     observe,
     stale: (): void => {
       if (phase === "open" || phase === "adopted") phase = "stale";
@@ -275,9 +230,6 @@ export const createRoundSigner = (options: RoundSignerOptions): RoundSigner => {
       if (phase === "open" || phase === "adopted" || phase === "stale") {
         phase = "failed";
       }
-    },
-    reissue: (): void => {
-      reissued = true;
     },
   });
 };

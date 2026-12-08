@@ -136,7 +136,6 @@ const viewOf = (p: Parts, state: PageState): View => {
 const TONE: Readonly<Record<VerdictIcon, "ok" | "bad" | "info" | "busy">> = {
   matches: "ok",
   mismatch: "bad",
-  unverified: "bad",
   error: "bad",
   info: "info",
   progress: "busy",

@@ -65,13 +65,13 @@ describe("problems (W-42)", () => {
   it("leaves the body out of the JSON form", async () => {
     const body = {
       ...problems["unavailable"],
-      snapshot: { schema: "se.snapshot/1" },
+      snapshot: { schema: "se.snapshot/2" },
     };
     h.api.reply(json(503, body));
     const { error } = await h.settle(
       h.transport.send({ method: "GET", path: "/x", retry: "never" }),
     );
-    expect(JSON.stringify(error)).not.toContain("se.snapshot/1");
+    expect(JSON.stringify(error)).not.toContain("se.snapshot/2");
     expect((error as ProblemError).body).toEqual(body);
   });
 

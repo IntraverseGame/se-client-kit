@@ -167,8 +167,8 @@ describe("the production deploy workflow", () => {
       .map(line => line.text);
     // The five deploy values in two steps, the configuration key in three
     // (the deploy's settings and decryption, the configuration job), and the
-    // configuration job's nine values.
-    expect(secrets).toHaveLength(deploy.length * 2 + 9 + 3);
+    // configuration job's seven values.
+    expect(secrets).toHaveLength(deploy.length * 2 + 7 + 3);
     expect(secrets.filter(text => /CLOUDFLARE|PROJECT/u.test(text))).toEqual([
       ...deploy,
       ...deploy,

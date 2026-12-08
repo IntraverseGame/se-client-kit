@@ -12,19 +12,19 @@ import {
   createSigner,
   type Domain,
   domainSeparator,
-  type PlayerStart,
+  type PlayerSeedStart,
   type RandomSource,
   type Signature,
   type SignedPlayerStart,
   type Signer,
   SigningError,
-  signPlayerStart,
+  signPlayerSeedStart,
 } from "@intraverse/se-client-signing";
 
-import type { SettledInitial } from "./create-round-auth.ts";
 import { ShellError } from "./errors.ts";
 import { redacting } from "./redaction.ts";
 import { createRoundSigner, type RoundSigner } from "./round-signer.ts";
+import type { SettledInitial } from "./round-types.ts";
 import { acquireSignerLock, signerLockName } from "./web-lock.ts";
 
 export type SigningSessionOptions = {
@@ -69,13 +69,13 @@ export type RoundOptions = {
   readonly roundId: string;
   /**
    * The round id as the signed messages carry it (`bytes32`): the Snapshot
-   * schema's `RoundIdBytes32` form of `roundId`, the value check 3 compares
-   * `newRound.roundId` with (W-26).
+   * schema's `RoundIdBytes32` form of `roundId`, the value the commitment's
+   * round is compared with (W-84, check 2).
    */
   readonly round: Bytes32;
   /**
    * `T_0`, the Ready evidence hash the first message links to (W-18), as the
-   * round's verdict settled it (W-26, check 5). The type admits only a settled
+   * commitment check settled it (W-84, W-86). The type admits only a settled
    * value: a round's transcript state is never opened with an unchecked one.
    */
   readonly initial: SettledInitial;
@@ -93,11 +93,14 @@ export type SigningSession = {
   /** The transcript state of a round, if this session holds it (W-42). */
   readonly round: (roundId: string) => RoundSigner | undefined;
   /**
-   * Signs a book round's `PlayerStart` under the draw registry `domain` (W-79):
-   * once per `start.round` in this session; a second is `round-exists`, and
-   * nothing is signed. The caller has checked every field first.
+   * Signs a player-seed round's `PlayerSeedStart` under the registry `domain`
+   * (W-86): once per `start.round` in this session; a second is `round-exists`,
+   * and nothing is signed. The caller has checked the commitment first.
    */
-  readonly signStart: (domain: Domain, start: PlayerStart) => SignedPlayerStart;
+  readonly signSeedStart: (
+    domain: Domain,
+    start: PlayerSeedStart,
+  ) => SignedPlayerStart;
   /**
    * Ends the session: zeroes the key bytes (best effort), releases the lock,
    * and signs nothing more (W-7, W-11). Signed actions stay readable.
@@ -136,7 +139,7 @@ export const openSigningSession = async (
   }
   const lock = await acquireSignerLock(options.locks, name);
   const rounds = new Map<string, RoundSigner>();
-  // The rounds a start was signed for: never a second (W-79).
+  // The rounds a start was signed for: never a second (W-86).
   const started = new Set<string>();
   let signer: Signer | undefined;
   let ended = false;
@@ -198,11 +201,14 @@ export const openSigningSession = async (
       return opened;
     },
     round: (roundId: string): RoundSigner | undefined => rounds.get(roundId),
-    signStart: (domain: Domain, start: PlayerStart): SignedPlayerStart => {
+    signSeedStart: (
+      domain: Domain,
+      start: PlayerSeedStart,
+    ): SignedPlayerStart => {
       assertLive();
       const round = start.round.toLowerCase();
       if (started.has(round)) throw new ShellError("round-exists");
-      const signed = signPlayerStart(domain, start, sign);
+      const signed = signPlayerSeedStart(domain, start, sign);
       started.add(round);
       return Object.freeze({ ...signed });
     },

@@ -2,13 +2,15 @@
 // session wires in, and what the app gives the session's wiring and boot.
 
 import type { Connectivity } from "./connectivity.ts";
+import type { EarlierRound } from "./earlier-round-input.ts";
 import type { EnvironmentConfig } from "./environment-config.ts";
-import type { EarlierRound, SnapshotRead } from "./round-input.ts";
+import type { SnapshotRead } from "./round-input.ts";
 import type { PollConfig } from "./snapshot-poller.ts";
 import type { Timers } from "./timers.ts";
 import type {
   ChangeCause,
   DelegationView,
+  EvidenceView,
   Intents,
   ShownGrant,
   ViewOptions,
@@ -27,7 +29,7 @@ export type WrapperAppOptions = {
 
 /**
  * The player intents the session wires in (start, cash-out, "check again",
- * autoplay's begin and stop, W-61, and the player's seed, W-77).
+ * autoplay's begin and stop, W-61, and the player's seed, W-83).
  */
 export type RoundIntents = Pick<
   Intents,
@@ -35,7 +37,7 @@ export type RoundIntents = Pick<
 >;
 
 export type WrapperApp = {
-  /** Applies a validated environment configuration (W-26a, W-39). */
+  /** Applies a validated environment configuration (W-39). */
   readonly configure: (config: EnvironmentConfig) => void;
   /** Offers the lobby and deposit controls, once the gate opened (W-49e). */
   readonly allowLinks: (rules: NonNullable<ViewOptions["links"]>) => void;
@@ -77,6 +79,8 @@ export type WrapperApp = {
   readonly gameCapable: (inset: boolean) => void;
   /** The wallet delegation as the UI shows it (W-62 to W-71). */
   readonly delegation: (view: DelegationView) => void;
+  /** The tab's kept evidence, for the verify links and the download (W-98). */
+  readonly evidence: (view: EvidenceView) => void;
   /** Clears the typed error the player set aside ("Continue without", W-71). */
   readonly dismissProblem: () => void;
   /** One quiet read of the session's Snapshot (RFC-001 Q16); see `readQuiet`. */

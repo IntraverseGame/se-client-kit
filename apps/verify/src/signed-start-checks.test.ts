@@ -1,21 +1,26 @@
 // A signed-start book round's checks run end to end (V-24), over the
-// page-written fixture of `fixtures/signed-start-round.ts` and the Solana fake:
-// every check matches when nothing is changed; a start field signed otherwise
-// than the round used fails the check that compares it, and nothing else; the
-// quorum read of the signed slot never passes on a disagreement and is not a
-// mismatch when it cannot read; and the on-chain draw record stays pending.
+// page-written fixture of `fixtures/signed-start-round.ts`: every check that
+// applies matches when nothing is changed, and check 6 takes the signed
+// `blockhash` as stored and says it did not check it against the chain; a start
+// field signed otherwise than the round used fails the check that compares it,
+// and nothing else; and the on-chain draw record stays pending.
 
 import { describe, expect, it } from "vitest";
 
 import { checkOf, statuses } from "./fixtures/book-run.ts";
-import { startBody, startConfig } from "./fixtures/signed-start-round.ts";
+import {
+  SLOT,
+  startBody,
+  startConfig,
+  VALUE_A,
+} from "./fixtures/signed-start-round.ts";
 import { runStart } from "./fixtures/signed-start-run.ts";
-import { URLS } from "./fixtures/solana-read.ts";
-import { agreeing, SLOT, VALUE_B } from "./fixtures/solana-rpc.ts";
 import { asRecord } from "./fixtures/verify-body.ts";
 import { MESSAGES as M } from "./messages.ts";
 
 const OTHER = `0x${"ab".repeat(32)}`;
+
+const MATCHES = { kind: "matches", unrun: [6] };
 
 const ALL_MATCH = [
   "1 matches",
@@ -23,7 +28,7 @@ const ALL_MATCH = [
   "3 not-applicable",
   "4 not-applicable",
   "5 matches",
-  "6 matches",
+  "6 not-checked",
   "7 matches",
   "8 matches",
   "11 matches",
@@ -34,7 +39,7 @@ describe("a signed-start book round", () => {
     const { body } = await startBody();
     const report = await runStart(body);
     expect(statuses(report)).toEqual(ALL_MATCH);
-    expect(report.verdict).toEqual({ kind: "matches" });
+    expect(report.verdict).toEqual(MATCHES);
     const start = checkOf(report, 11);
     expect(start.title).toBe("Signed start");
     expect(start.unchecked).toEqual([]);
@@ -52,17 +57,27 @@ describe("a signed-start book round", () => {
       value: String(SLOT),
     });
     expect(start.details).toContainEqual({ label: "slotSource", value: "1" });
-    expect(checkOf(report, 6).comparisons.map(c => c.name)).toEqual([
-      "entropy.chainId",
-      "signedStart.blockhash",
-      "cluster",
-    ]);
+  });
+
+  it("takes the signed blockhash as check 6's stored value, not checked against the chain, with an explorer link", async () => {
+    const { body } = await startBody();
+    const block = checkOf(await runStart(body), 6);
+    expect(block.status).toBe("not-checked");
+    expect(block.note).toBe(M["block.stored"]);
+    expect(block.comparisons).toEqual([]);
+    expect(block.details).toContainEqual({
+      label: "block value (stored with the round)",
+      value: VALUE_A.hex,
+    });
+    expect(block.explorerUrl).toBe(
+      `https://explorer.solana.com/block/${String(SLOT)}`,
+    );
   });
 
   it("labels the engine's fallback slot", async () => {
     const { body } = await startBody({ slotSource: 2 });
     const report = await runStart(body);
-    expect(report.verdict).toEqual({ kind: "matches" });
+    expect(report.verdict).toEqual(MATCHES);
     expect(checkOf(report, 11).details).toContainEqual({
       label: "slotSource",
       value: "2 (the engine's fallback slot)",
@@ -74,8 +89,7 @@ describe("a signed-start book round", () => {
     ["currency", { currency: OTHER }, [11]],
     ["stake", { stake: "101" }, [11]],
     ["secretHash", { secretHash: OTHER }, [5]],
-    ["cluster", { cluster: OTHER }, [6]],
-    ["blockhash", { blockhash: OTHER }, [6]],
+    ["blockhash", { blockhash: OTHER }, [7]],
     ["clientSeed", { clientSeed: OTHER }, [7]],
   ] as const)(
     "fails only the check that compares a signed %s",
@@ -106,7 +120,7 @@ describe("a signed-start book round", () => {
   it("fails check 11 when the configuration pins no draw domain", async () => {
     const { body } = await startBody();
     const { drawRegistryDomain: _pinned, ...config } = startConfig;
-    const report = await runStart(body, undefined, config);
+    const report = await runStart(body, config);
     expect(report.verdict).toEqual({ kind: "mismatch", failed: [11] });
     expect(checkOf(report, 11).note).toContain(M["start.noDomain"]);
   });
@@ -135,7 +149,7 @@ describe("a signed-start book round", () => {
       Reflect.deleteProperty(asRecord(b["book"]), "resultHash");
     });
     const report = await runStart(body);
-    expect(report.verdict).toEqual({ kind: "matches" });
+    expect(report.verdict).toEqual(MATCHES);
     const check = checkOf(report, 11);
     expect(check.comparisons.map(c => c.name)).not.toContain("book.resultHash");
     expect(check.unchecked).toEqual([
@@ -165,38 +179,6 @@ describe("a signed-start book round", () => {
   );
 });
 
-describe("the quorum read of the signed slot", () => {
-  const [a = "", b = ""] = URLS;
-
-  it.each([
-    ["a lone endpoint disagrees", agreeing(VALUE_B.base58), "hash-mismatch"],
-    [
-      "an endpoint lags, without the slot yet",
-      { blocks: { [String(SLOT)]: { error: -32_004 } } },
-      "too-few",
-    ],
-    [
-      "an endpoint is unavailable",
-      { blocks: { [String(SLOT)]: { status: 503 } } },
-      "too-few",
-    ],
-  ] as const)(
-    "is not verified, never matched, when %s",
-    async (_case, other, reason) => {
-      const { body } = await startBody();
-      const report = await runStart(body, {
-        [a]: agreeing(),
-        [b]: other,
-      });
-      const block = checkOf(report, 6);
-      expect(block.status).toBe("unverified");
-      expect(block.chainFailure).toBe(reason);
-      expect(checkOf(report, 7).status).toBe("not-checked");
-      expect(report.verdict).toEqual({ kind: "chain-unverified" });
-    },
-  );
-});
-
 describe("a signed-start book round without its start", () => {
   it("checks the secret's commitment of a void and replays nothing", async () => {
     const { body } = await startBody({}, b => {
@@ -209,7 +191,7 @@ describe("a signed-start book round without its start", () => {
       Reflect.deleteProperty(b, "recomputed");
       Reflect.deleteProperty(asRecord(b["book"]), "drawn");
     });
-    const report = await runStart(body, {});
+    const report = await runStart(body);
     expect(statuses(report)).toEqual([
       "1 matches",
       "2 not-applicable",
@@ -233,7 +215,7 @@ describe("a signed-start book round without its start", () => {
       Reflect.deleteProperty(b, "signedStart");
       b["receivedStarts"] = [];
     });
-    const report = await runStart(body, {});
+    const report = await runStart(body);
     expect(report.verdict).toEqual({ kind: "mismatch", failed: [11] });
   });
 });

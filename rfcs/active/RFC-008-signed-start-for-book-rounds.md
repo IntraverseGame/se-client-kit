@@ -1,7 +1,8 @@
 # RFC-008 — A signed start for book rounds
 
 - Status: active (accepted 2026-12-02 for the kit, se-client-kit#320, and folded
-  into the specs; questions 1 and 2 decided, 3 and 4 open; see
+  into the specs; questions 1 and 2 decided, 3 and 4 open; amended 2026-12-08 by
+  [RFC-009](./RFC-009-one-player-seeded-start-in-the-kit.md); see
   [Decisions](#decisions))
 - Author: amirosein-union
 - Created: 2026-11-26
@@ -10,7 +11,7 @@
   [book playback](../../specs/wrapper/book-playback.md); W-26 and W-26b of
   [signing](../../specs/wrapper/signing-start-move-cash-out-and-cancel.md);
   [the verify page](../../specs/verify-page.md);
-  [RFC-007](./RFC-007-solana-entropy-in-the-browser.md) and
+  [RFC-007](../archived/RFC-007-solana-entropy-in-the-browser.md) and
   [ADR-013](../../decisions/ADR-013-solana-entropy-sources.md) (the shell's
   Solana reads).
 
@@ -303,6 +304,13 @@ unchanged.
 
 ## Decisions
 
+- **Amended by the clean-up (RFC-009, PR-5).** The `block`-rule signed start of
+  this RFC (the finalized-slot read, the client seed after `H(s)`,
+  `rounds:submitStart`, W-76 to W-80 and the block text of W-81, the tests T-60
+  and T-61) is withdrawn with the kit's chain reads; its ids are not reused.
+  What stays: `drawRegistryDomain` (W-75), the refusal line for a failed start
+  (W-81), and the verify page's checks of old rounds signed under it. The files
+  it names (`signed-start-*`, `solana-slot.ts`) no longer exist.
 - **2026-12-02, the TPO** (se-client-kit#320): the proposal is accepted for the
   kit and folded into the specs, spec first; the slices (`signing`,
   `play-client`, `shell`, the Wrapper's UI, and the verify page's checks) are
@@ -361,6 +369,17 @@ unchanged.
   after the one resend of a 503, and its alert carries W-81's late-start line.
   The backend drops the detail of every 5xx problem today, so the line shows
   against it once it sends that detail.
+
+- **2026-12-08, amended by
+  [RFC-009](./RFC-009-one-player-seeded-start-in-the-kit.md)**: for rounds
+  started under the `player-seed` rule set, the book start is the one start of
+  every game. The client seed is a hash made before the bet, the slot is gone,
+  `StartIssued` and `StartReceived` are replaced by the engine's commitment and
+  receipt, and the start goes to a route that needs no session. Question 2
+  (memory only) is reversed for the evidence list of
+  [ADR-015](../../decisions/ADR-015-the-player-seeded-start-in-the-kit.md); the
+  session token and the action key stay in memory. What this RFC decided stays
+  for `block` book rounds.
 
 ## Unresolved questions
 

@@ -1,15 +1,15 @@
 // T-9 and T-23, the allow-lists (W-38): a property test over recorded
-// sessions forwarding every golden Snapshot the session accepts (`valid/`,
-// with the book rounds, and `signature/`) to a game that declared both
+// sessions forwarding every golden Snapshot the session accepts (`snapshot-v2/valid/`,
+// with the book rounds) to a game that declared both
 // presentations, mixed with picks, malformed and forged messages, and use-case
 // outcomes. Every message holds only its own copy's allow-listed fields, goes
 // to D, and carries no proof, signature, session id, link, `packageHash`, RTP,
 // payout, or amount.
 
-import { snapshotVectors } from "@intraverse/se-client-contracts/testing";
+import { snapshotV2Vectors } from "@intraverse/se-client-contracts/testing";
 import {
-  type ValidSnapshot,
-  validateSnapshot,
+  type ValidSnapshotV2,
+  validateSnapshotV2,
 } from "@intraverse/se-client-snapshot";
 import { describe, expect, it } from "vitest";
 
@@ -131,28 +131,34 @@ const snapshotFiles = (
 const inputs = (
   group: string,
   files: Readonly<Record<string, unknown>>,
-): ValidSnapshot[] =>
+): ValidSnapshotV2[] =>
   snapshotFiles(files).map(([name, file]) => {
-    const result = validateSnapshot(file.input);
+    const result = validateSnapshotV2(file.input);
     if (!result.ok) throw new TypeError(`${group}/${name} does not validate`);
     return result.value;
   });
 
-const pool: readonly ValidSnapshot[] = [
-  ...inputs("valid", snapshotVectors.valid),
-  ...inputs("signature", snapshotVectors.signature),
-];
+const pool: readonly ValidSnapshotV2[] = inputs(
+  "valid",
+  snapshotV2Vectors.valid,
+);
 
 /** Text that must never reach the game, collected from the pool itself. */
 const forbidden: readonly string[] = [
   ...new Set(
     pool.flatMap(s => {
-      const auth = s.proofs?.createRoundAuth;
+      const commitment = s.proofs?.commitment;
       return [
         s.context.sessionId,
         ...Object.values(s.context.links ?? {}),
-        ...(auth === undefined ? [] : [auth.signature, auth.signer]),
-        ...(auth === undefined ? [] : [auth.newRound.actionKey]),
+        ...(commitment === undefined
+          ? []
+          : [
+              commitment.signature,
+              commitment.signer,
+              commitment.actionKey,
+              commitment.digest,
+            ]),
         s.bet.balance.formatted,
         ...(s.payout === undefined ? [] : [s.payout.formatted]),
         ...(s.config.kind === "book"
@@ -172,7 +178,7 @@ const forbidden: readonly string[] = [
 const BOTH = { ...HELLO, presentations: ["steps", "playback"] };
 
 /** Whether a Snapshot is a book round carrying its mode's RTP. */
-const hasRtp = (s: ValidSnapshot): boolean =>
+const hasRtp = (s: ValidSnapshotV2): boolean =>
   s.config.kind === "book" && s.config.rtp !== undefined;
 
 const SESSIONS = 25;
@@ -189,7 +195,7 @@ const recordSession = async (seed: number): Promise<Recorded> => {
   const bridge = mount(game);
   let version = 0;
   let settled = 0;
-  let current: ValidSnapshot | undefined;
+  let current: ValidSnapshotV2 | undefined;
   game.send(BOTH);
   for (let event = 0; event < EVENTS; event += 1) {
     const choice = next(7);
@@ -197,7 +203,7 @@ const recordSession = async (seed: number): Promise<Recorded> => {
       const chosen = pool[next(pool.length)];
       if (chosen === undefined) throw new Error("empty pool");
       version += 1;
-      current = { ...chosen, version } as ValidSnapshot;
+      current = { ...chosen, version } as ValidSnapshotV2;
       bridge.sendSnapshot(current);
     } else if (choice === 2) {
       game.send(action(`legal-${event}`, current?.step ?? 0, next(2)));
@@ -229,18 +235,14 @@ const recordSession = async (seed: number): Promise<Recorded> => {
 };
 
 describe("the game receives only allow-listed fields (T-9)", () => {
-  it("the pool is every valid/ and signature/ Snapshot vector, each validated", () => {
-    const valid = snapshotFiles(snapshotVectors.valid).length;
-    const signature = snapshotFiles(snapshotVectors.signature).length;
-    // Every signature/ vector is a Snapshot; none is skipped.
-    expect(signature).toBe(Object.keys(snapshotVectors.signature).length);
+  it("the pool is every snapshot-v2/valid vector, each validated", () => {
+    const valid = snapshotFiles(snapshotV2Vectors.valid).length;
     expect(valid).toBeGreaterThan(0);
-    expect(signature).toBeGreaterThan(0);
-    expect(pool).toHaveLength(valid + signature);
+    expect(pool).toHaveLength(valid);
   });
 
-  it("the pool holds createRoundAuth, links, session ids, and book rounds to leak", () => {
-    expect(pool.some(s => s.proofs?.createRoundAuth !== undefined)).toBe(true);
+  it("the pool holds commitments, links, session ids, and book rounds to leak", () => {
+    expect(pool.some(s => s.proofs?.commitment !== undefined)).toBe(true);
     expect(pool.some(s => s.context.links !== undefined)).toBe(true);
     expect(pool.some(s => hasRtp(s))).toBe(true);
     expect(pool.some(s => s.payout !== undefined)).toBe(true);

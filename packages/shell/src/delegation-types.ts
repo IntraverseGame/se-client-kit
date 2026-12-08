@@ -3,6 +3,12 @@
 // the session id, or the expiry; only `registered` carries the wallet's
 // address, which is public (W-64, W-73).
 
+import type {
+  Address,
+  Bytes32,
+  Signature,
+} from "@intraverse/se-client-signing";
+
 import type { DelegationNotice } from "./delegation-notice.ts";
 import type { DelegationFailed } from "./delegation-protocol.ts";
 
@@ -37,19 +43,20 @@ export type DelegationEvent = {
   readonly data: unknown;
 };
 
-/**
- * Why a round's delegation check failed (W-72): `mismatch` (a compared field
- * differs), `missing` (a delegation was sent and none was received by the time
- * the round is past `starting`), `unexpected` (none was sent and the first
- * judged read carries one), or `changed` (a later object differs from the
- * first, or one appears on a round started without one after a read past
- * `starting` carried none; handled as a re-issue).
- */
-export type DelegationFailure =
-  | "mismatch"
-  | "missing"
-  | "unexpected"
-  | "changed";
+/** The delegation a start carried, with what its evidence must name. */
+export type ExpectedDelegation = {
+  readonly wallet: Address;
+  /** The shell's own action key's address. */
+  readonly actionKey: Address;
+  /** `sessionIdBytes32` of the redeem's `sessionId`. */
+  readonly sessionId: Bytes32;
+  /** Unix seconds: a time, never an amount. */
+  readonly expiry: number;
+  readonly noticeId: string;
+  readonly noticeHash: Bytes32;
+  readonly notice: string;
+  readonly signature: Signature;
+};
 
 /** The 422 codes a delegated start may be refused with (W-71). */
 export type DelegationRefusalCode =

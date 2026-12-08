@@ -1,182 +1,80 @@
-// T-60, the round's signed start in its details (W-77, W-78, W-80, W-81): its
-// client seed whole with whose it is, its slot with its source and W-26a's
-// indicator, and whether the engine's receipt was checked, only for a round
-// with a signed start; every `startFailure` and every refusal has its line,
-// the refusal's code and detail shown as data.
+// A player-seed round's details in the round receipt's popover (W-81, W-83):
+// both seed parts once the round is over, the engine's last problem answering
+// the start as data, and nothing for a round with neither. Backend values go in
+// as text, never as markup.
 
-import type { SignedStartState } from "@intraverse/se-client-shell";
+import type { SeededState } from "@intraverse/se-client-shell";
 import { describe, expect, it } from "vitest";
 
 import { elementBuilder } from "./dom.ts";
-import { chipContent, failureText } from "./fairness-view.ts";
-import type { ChipPlan } from "./fairness.ts";
 import { messagesFor } from "./messages.ts";
+import { seedDetails } from "./start-details.ts";
 
 const m = messagesFor("en").messages;
 const el = elementBuilder(globalThis.document);
 
-const SEED = `0x${"ab".repeat(32)}` as const;
-const BLOCKHASH = `0x${"11".repeat(32)}` as const;
-const START_HASH = `0x${"22".repeat(32)}` as const;
+const FRESH = `0x${"ab".repeat(32)}` as const;
 
-const SIGNED: SignedStartState = {
-  clientSeed: { seed: SEED, source: "player" },
-  slot: {
-    slot: "301234567",
-    blockhash: BLOCKHASH,
-    slotSource: 1,
-    degraded: false,
-  },
-  startHash: START_HASH,
-};
+const seeded = (more: Partial<SeededState> = {}): SeededState => ({
+  ruleSet: "player-seed",
+  kind: "config",
+  stage: "started",
+  revealChecked: false,
+  ...more,
+});
 
-const shownOf = (plan: ChipPlan): HTMLElement =>
-  el("div", {}, [
-    ...chipContent(
-      {
-        el,
-        doc: globalThis.document,
-        m,
-        options: { intents: {} },
-        announce: () => {},
-      },
-      plan,
-    ),
-  ]);
+const shown = (state?: SeededState): HTMLElement =>
+  el("div", {}, [...seedDetails(el, m, state)]);
 
-const textOf = (plan: ChipPlan): string => shownOf(plan).textContent ?? "";
-
-const recorded = (signedStart?: SignedStartState): string =>
-  textOf({
-    kind: "recorded",
-    game: "book",
-    ...(signedStart === undefined ? {} : { signedStart }),
+describe("a player-seed round's seed in its details (W-83)", () => {
+  it("adds nothing to a round with no seed parts and no problem", () => {
+    expect(shown().textContent).toBe("");
+    expect(shown(seeded()).textContent).toBe("");
   });
 
-const startLabel = (
-  startFailure: NonNullable<ChipPlan["startFailure"]>,
-): readonly string[] =>
-  failureText(m, {
-    kind: "not-verified",
-    game: "book",
-    failure: "signed-start",
-    startFailure,
+  it("shows both parts once the round is over", () => {
+    const text = shown(
+      seeded({ seed: { typed: "my seed", fresh: FRESH } }),
+    ).textContent;
+    expect(text).toContain(m["pop.seedTitle"]);
+    expect(text).toContain(`${m["seed.partYours"]}: my seed`);
+    expect(text).toContain(`${m["seed.partGenerated"]}: ${FRESH}`);
   });
 
-describe("the round's signed start in its details (T-60, W-77, W-78, W-80)", () => {
-  it("adds nothing to a round with no signed start", () => {
-    expect(recorded({})).toBe(recorded());
-    expect(recorded()).not.toContain(m["start.title"]);
+  it("names an empty typed part as none", () => {
+    expect(
+      shown(seeded({ seed: { typed: "", fresh: FRESH } })).textContent,
+    ).toContain(`${m["seed.partYours"]}: ${m["seed.none"]}`);
   });
 
-  it("shows the seed whole, the player's, with the slot from the device", () => {
-    const text = recorded(SIGNED);
-    expect(text).toContain(m["start.title"]);
-    expect(text).toContain(`${m["start.seed"]}: ${SEED} (${m["start.yours"]})`);
-    expect(text).toContain(
-      `${m["start.slot"]}: 301234567 (${m["start.device"]})`,
-    );
-    expect(text).not.toContain(m["notice.chainNotIndependent"]);
-    expect(text).not.toContain(BLOCKHASH);
-    expect(text).not.toContain(START_HASH);
-    expect(text).toContain(`${m["start.receipt"]}: ${m["start.receiptNone"]}`);
-  });
-
-  it("names a generated seed, the engine's fallback, W-26a's indicator, and a checked receipt", () => {
-    const text = recorded({
-      ...SIGNED,
-      clientSeed: { seed: SEED, source: "generated" },
-      slot: { slot: "7", blockhash: BLOCKHASH, slotSource: 2, degraded: true },
-      receipt: { startHash: START_HASH, signature: "0x00" },
-    });
-    expect(text).toContain(`(${m["start.generated"]})`);
-    expect(text).toContain(
-      `${m["start.slot"]}: 7 (${m["start.fallback"]}) · ${m["notice.chainNotIndependent"]}`,
-    );
-    expect(text).toContain(
-      `${m["start.receipt"]}: ${m["start.receiptChecked"]}`,
-    );
-  });
-
-  it("shows no receipt line before the start is signed", () => {
-    const { startHash: _unsigned, ...seedOnly } = SIGNED;
-    expect(recorded(seedOnly)).not.toContain(m["start.receipt"]);
-  });
-
-  it.each([
-    [
-      { code: "SIGNED_START_FAILED", detail: "SLOT_TOO_OLD" },
-      "start.refused",
-      "SIGNED_START_FAILED SLOT_TOO_OLD",
-    ],
-    [{ code: "SIGNED_START_FAILED" }, "start.refused", "SIGNED_START_FAILED"],
-    [{ code: "SECOND_START" }, "start.second", "SECOND_START"],
-    [
-      { code: "PREPARATION_TIMEOUT", detail: "START_TIMEOUT" },
-      "start.late",
-      "PREPARATION_TIMEOUT START_TIMEOUT",
-    ],
-    [{ code: "START_TIMEOUT" }, "start.late", "START_TIMEOUT"],
-    [{ code: "NOT_FOUND" }, "start.answered", "NOT_FOUND"],
-  ] as const)(
-    "words the refusal %o with its line and the code as data",
-    (refusal, key, data) => {
-      const text = recorded({ ...SIGNED, refusal });
-      // The line's own words, then the code and the detail, nothing else.
-      expect(text.endsWith(`${m[key]} ${data}`)).toBe(true);
-    },
-  );
-
-  it("puts a refusal's detail in as text, never as markup", () => {
-    const plan: ChipPlan = {
-      kind: "recorded",
-      game: "book",
-      signedStart: SIGNED,
-    };
-    const shown = shownOf(plan);
-    const refused = shownOf({
-      ...plan,
-      signedStart: {
-        ...SIGNED,
-        refusal: { code: "SIGNED_START_FAILED", detail: "<b>x</b>" },
-      },
-    });
-    // The refusal adds its line and one code element; the detail is text.
-    expect(refused.querySelectorAll("*").length).toBe(
-      shown.querySelectorAll("*").length + 2,
-    );
-    expect(refused.querySelector("b")).toBeNull();
-    expect(refused.textContent).toContain("SIGNED_START_FAILED <b>x</b>");
-  });
-
-  it("keeps the details on a round that failed verification", () => {
-    const text = textOf({
-      kind: "not-verified",
-      game: "book",
-      failure: "signed-start",
-      startFailure: "deadline",
-      signedStart: SIGNED,
-    });
-    expect(text).toContain(m["fail.deadline"]);
-    expect(text).toContain(SEED);
+  it("puts the typed text in as text, never as markup", () => {
+    const view = shown(seeded({ seed: { typed: "<b>x</b>", fresh: FRESH } }));
+    expect(view.querySelector("b")).toBeNull();
+    expect(view.textContent).toContain("<b>x</b>");
   });
 });
 
-describe("the signed start's failure lines (T-60, W-79, RFC-008 question 3)", () => {
-  it.each([
-    "issuance",
-    "round",
-    "session",
-    "currency",
-    "stake",
-    "no-draw-domain",
-    "no-cluster",
-  ] as const)("words %s as a check that could not be made", startFailure => {
-    expect(startLabel(startFailure)).toEqual([m["fail.signed-start"]]);
+describe("the engine's problem answering the start (W-81)", () => {
+  it("shows its line, then its status and code as data in a code element", () => {
+    const view = shown(seeded({ problem: { status: 409, code: "NOT_FOUND" } }));
+    expect(view.textContent).toBe(`${m["seed.answered"]} 409 NOT_FOUND`);
+    expect(view.querySelector("code")?.textContent).toBe("409 NOT_FOUND");
   });
 
-  it("words a missed deadline and a missing slot with their own lines", () => {
-    expect(startLabel("deadline")).toEqual([m["fail.deadline"]]);
-    expect(startLabel("no-slot")).toEqual([m["pop.failedChain"]]);
+  it("comes before the seed parts of a round that is over", () => {
+    const text = shown(
+      seeded({
+        problem: { status: 503, code: "UNAVAILABLE" },
+        seed: { typed: "", fresh: FRESH },
+      }),
+    ).textContent;
+    expect(text).toMatch(
+      new RegExp(`${m["seed.answered"]}.*${m["pop.seedTitle"]}`, "u"),
+    );
+  });
+
+  it("puts a code in as text, never as markup", () => {
+    const view = shown(seeded({ problem: { status: 409, code: "<b>x</b>" } }));
+    expect(view.querySelector("b")).toBeNull();
   });
 });

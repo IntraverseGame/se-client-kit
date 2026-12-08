@@ -126,11 +126,7 @@ const wholeSession = async (): Promise<{
       path: vector.path,
     };
     const action = round.sign(request);
-    texts.push(
-      printed(round.sign(request)),
-      printed(action),
-      thrown(() => round.signCancel()),
-    );
+    texts.push(printed(round.sign(request)), printed(action));
     round.observe(snapshot("active", { step: vector.sequence }));
   }
   texts.push(thrown(() => second.address()));

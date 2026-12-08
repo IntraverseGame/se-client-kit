@@ -7,7 +7,7 @@
 // is read in a state that polls, shows a problem, or is final. Time comes from
 // the injected timers only.
 
-import { roundEnded } from "./round-input.ts";
+import { roundIsOver } from "./round-input.ts";
 import type { TimerHandle, Timers } from "./timers.ts";
 import { isFinal, type WrapperState } from "./wrapper-state.ts";
 
@@ -17,8 +17,7 @@ export const BALANCE_REFRESH_DEBOUNCE_MS = 1000;
 /**
  * Whether the state shows a balance that a read may refresh now: `idle`, or a
  * round that ended, with no blocking state, typed error, or connection problem
- * (those have their own reads, W-43, W-44), and not the shell's cancel
- * mid-way.
+ * (those have their own reads, W-43, W-44).
  */
 export const mayRefreshBalance = (state: WrapperState): boolean =>
   !isFinal(state) &&
@@ -27,8 +26,7 @@ export const mayRefreshBalance = (state: WrapperState): boolean =>
   !state.connectionProblem &&
   !state.offline &&
   state.snapshot !== undefined &&
-  (state.snapshot.status === "idle" ||
-    roundEnded(state.snapshot, state.check?.cancel));
+  (state.snapshot.status === "idle" || roundIsOver(state.snapshot));
 
 /** The part of the document that tells when the page is visible again. */
 export type VisibilityTarget = {

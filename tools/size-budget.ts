@@ -38,8 +38,10 @@ export const WRAPPER_PAGE_GZIP = "wrapper page, gzip";
  * 2026-11-13 for RFC-005, about 25% over the 231808 and 73299 bytes measured
  * that day; the output raised from 280 KiB to 296 KiB on 2026-12-02 by the TPO:
  * the signed start's details rows, seed setting and failure strings (RFC-008),
- * which measured 288763 bytes that day). A change is a reviewed change to this
- * list and the spec's together.
+ * which measured 288763 bytes that day; raised temporarily to 358340 and 108050
+ * (PLAN decision 5, RFC-009, PR-2) and restored in PR-5, with the chain reads
+ * gone, over the measured 279622 and 88553). A change is reviewed with the
+ * spec's.
  */
 export const WRAPPER_BUDGET: readonly Budget[] = [
   { name: WRAPPER_OUTPUT, limit: 303_104 },
@@ -63,16 +65,16 @@ export const VERIFY_PAGE_GZIP = "verify page, gzip";
  * book payout used the headroom; the output raised to 200 KiB (204800 bytes) by
  * the TPO on 2026-12-02 with the signed start (RFC-008), the page embedding the
  * vendored Snapshot schema that gained the signed-start definitions, which
- * measured 197010 bytes that day; raised to 204 KiB (208896 bytes) and 65 KiB
- * (66560 bytes), decided by the human, 2026-12-04, with the designed look
- * (#256), which measured 206976 and 65874 bytes that day; V-16, D-3). The
- * budget keeps the page small enough to review and quick to load, so its growth
- * is a decision. A change is a reviewed change to this list and the spec's
+ * measured 197010 bytes that day; set by PR-5 of RFC-009 to 225280 and 70656
+ * (220099 and 69118 measured), then raised to 226304 and 71680 with the
+ * designed look (#256; 225686 and 70787 measured); V-16, D-3). The budget keeps
+ * the page small enough to review and quick to load, so its growth is a
+ * decision. A change is a reviewed change to this list and the spec's
  * together.
  */
 export const VERIFY_BUDGET: readonly Budget[] = [
-  { name: VERIFY_OUTPUT, limit: 208_896 },
-  { name: VERIFY_PAGE_GZIP, limit: 66_560 },
+  { name: VERIFY_OUTPUT, limit: 226_304 },
+  { name: VERIFY_PAGE_GZIP, limit: 71_680 },
 ];
 
 /** Every file under `signer/`, uncompressed (specs/signing-page.md, SP-14). */

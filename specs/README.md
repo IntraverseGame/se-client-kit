@@ -64,8 +64,8 @@ the specs' headings.
     — request options, errors, retry classes, the token schedule, and
     [the operations](./client-kit/the-play-client-request-layer.md#operations)
   - [The `shell` package](./client-kit/the-shell-package.md) — redaction, the
-    logger, key custody, the signer lock, the transcript state, the chain
-    configuration, the tip check
+    logger, key custody, the signer lock, the transcript state, the player-seed
+    rule set
   - [The cryptography](./client-kit/the-cryptography.md) — EIP-712 types, keys,
     `SigningError`, the transcript helper, the vectors
   - [How the kit gets its contracts](./client-kit/how-the-kit-gets-its-contracts.md)
@@ -105,7 +105,7 @@ the specs' headings.
   - [Two tabs](./wrapper.md#two-tabs) — W-14
   - [The transcript](./wrapper.md#the-transcript) — W-15 to W-19
   - [Signing start, move, cash-out, and cancel](./wrapper/signing-start-move-cash-out-and-cancel.md)
-    — W-20 to W-27
+    — W-20 to W-27 (W-25, W-26, W-26a, W-26b withdrawn)
   - [Rendering from the Snapshot](./wrapper/rendering-from-the-snapshot.md) —
     W-28 to W-36
   - [The game iframe and the controller boundary](./wrapper/the-game-iframe-and-the-controller-boundary.md)
@@ -113,6 +113,13 @@ the specs' headings.
   - [Book playback](./wrapper/book-playback.md) — W-50 to W-56 (#146, decided
     2026-10-28): a book round's base-mode playback, nothing signed, its checks,
     the RTP
+  - [The signed start](./wrapper/the-signed-start.md) — W-75 to W-90 and W-97 to
+    W-99 (RFC-008, RFC-009; ADR-015): the `player-seed` rule set for every game
+    (W-82 to W-90; the `block` rule set's W-76 to W-80 and W-97 are withdrawn;
+    W-75 pins the draw registry domain): the seed before the bet, the commitment
+    check, the evidence store, the start and its resend, the reveal check, the
+    failed-round state, the session-ended page, the new-launch resend, the
+    verify link's evidence, and the round rules
   - [The single screen](./wrapper/the-single-screen.md) — W-57 to W-61 and W-74
     (RFC-004, decided 2026-10-30; RFC-005's control bar, version 2, decided
     2026-11-30): the stage over one control bar, every state's place in it, the
@@ -134,9 +141,9 @@ the specs' headings.
 - [Errors and edge cases](./wrapper.md#errors-and-edge-cases) ·
   [Security](./wrapper.md#security) ·
   [Observability](./wrapper.md#observability) ·
-  [Test plan](./wrapper.md#test-plan) (T-1 to T-52) ·
+  [Test plan](./wrapper.md#test-plan) (T-1 to T-69) ·
   [What this spec does not own](./wrapper.md#what-this-spec-does-not-own) ·
-  [Decided questions](./wrapper.md#decided-questions) (OQ-1 to OQ-18) ·
+  [Decided questions](./wrapper.md#decided-questions) (OQ-1 to OQ-24) ·
   [References](./wrapper.md#references)
 
 ### [Verify page](./verify-page.md)
@@ -163,6 +170,10 @@ the specs' headings.
   - [The look](./verify-page/the-look.md) — V-25 to V-35 (#256; specified from
     the design; built on 2026-12-04; eleven decisions of 2026-12-04, no open
     question)
+  - [The player-seed rule set](./verify-page/the-player-seed-rule-set.md) — V-36
+    to V-40 and D-11 (RFC-009; ADR-015): the link's evidence, the rule-set
+    table, the checks of a `player-seed` round, the contract record, and the
+    record endpoint's configuration
   - [What is built](./verify-page.md#what-is-built)
   - [Accessibility](./verify-page.md#accessibility-v-14) — V-14
   - [Build and release](./verify-page.md#build-and-release-v-15-to-v-17) — V-15
@@ -170,8 +181,8 @@ the specs' headings.
 - [Errors and edge cases](./verify-page.md#errors-and-edge-cases) ·
   [Security](./verify-page.md#security) ·
   [Observability](./verify-page.md#observability) ·
-  [Test plan](./verify-page.md#test-plan) (VT-1 to VT-22) ·
-  [Decisions](./verify-page.md#decisions) (D-1 to D-9) ·
+  [Test plan](./verify-page.md#test-plan) (VT-1 to VT-25) ·
+  [Decisions](./verify-page.md#decisions) (D-1 to D-11) ·
   [References](./verify-page.md#references)
 
 ### [Signing page](./signing-page.md)

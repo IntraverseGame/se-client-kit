@@ -9,37 +9,32 @@ bundle is built from it and served from the SuperEngine origin. The name is the
 intended one.
 
 What works today: the Wrapper reads its environment configuration document at
-start and refuses to start on an invalid one (for example `production` with
-fewer than two independent RPC endpoints), and it renders the round from
+start and refuses to start on an invalid one, and it renders the round from
 validated Snapshots: every status, the typed errors, the degraded and
 connection-problem states, the round id with its verify link after a round ends,
 and polling while a round is prepared or resolved. It opens a session from the
 launch code in the URL fragment (removed from the URL before any request),
 starts a round, shows it ready only once the shell's checks passed, and offers a
-cash-out when the shell does. When the shell cancels a round that failed
-verification, the Wrapper keeps reading the round until the cancel settles,
-shows "still resolving — contact support" with a "check again" control when it
-does not, and a neutral "round ended" when the round ended with no result. A
-round that ended shows its result with the next bet beside it. A book round
-shows `idle`, `starting` ("preparing the round"), and `won` or `lost`, with the
-payout as served, never computed from the draw, while the game plays the draw
-back with no input; when its Snapshot carries the mode's `rtp`, "Return to
-player: 96.00%" (for example) shows beside the next bet. The game iframe is
-mounted at the game's origin from the session's redeem answer, and only when the
-shell accepts that origin. Embedded by an operator page, it opens a session only
-when it is embedded directly by a listed operator origin. Where the browser
-reports that origin (`location.ancestorOrigins`), it opens with no message from
-the operator page; where it does not, it waits for the page's `se.operator/1`
-`hello`, and until then it redeems nothing and signs nothing, and with no
-`hello` within 10 s it shows that the game cannot start. It then tells the
-operator page the least height its content needs (a minimum for the iframe's
-box), and offers the operator's lobby and deposit as the player's own links
-between rounds, in the bar's menu, and the lobby alone when the session ended
-(then in the bar itself) or the round cannot go on (it failed verification or is
-out of sync, for example). When a session that was open ends, the screen also
-says that a round still in play ends by its rules and its result reaches the
-player's balance; it names no round (W-40a); a launch with no code or a rejected
-code does not say it.
+cash-out when the shell does. A round that ended shows its result with the next
+bet beside it. A book round shows `idle`, `starting` ("preparing the round"),
+and `won` or `lost`, with the payout as served, never computed from the draw,
+while the game plays the draw back with no input; when its Snapshot carries the
+mode's `rtp`, "Return to player: 96.00%" (for example) shows beside the next
+bet. The game iframe is mounted at the game's origin from the session's redeem
+answer, and only when the shell accepts that origin. Embedded by an operator
+page, it opens a session only when it is embedded directly by a listed operator
+origin. Where the browser reports that origin (`location.ancestorOrigins`), it
+opens with no message from the operator page; where it does not, it waits for
+the page's `se.operator/1` `hello`, and until then it redeems nothing and signs
+nothing, and with no `hello` within 10 s it shows that the game cannot start. It
+then tells the operator page the least height its content needs (a minimum for
+the iframe's box), and offers the operator's lobby and deposit as the player's
+own links between rounds, in the bar's menu, and the lobby alone when the
+session ended (then in the bar itself) or the round cannot go on (it failed
+verification or is out of sync, for example). When a session that was open ends,
+the screen also says that a round still in play ends by its rules and its result
+reaches the player's balance; it names no round (W-40a); a launch with no code
+or a rejected code does not say it.
 
 The control bar is one dark line: a menu (the lobby, the deposit, and this
 session's time and rounds), the balance, a bet stepper over the Snapshot's own
@@ -96,6 +91,15 @@ announced politely and errors as alerts, an update never moves focus unless the
 player acted, win, loss, and error have text and an icon beside colour, motion
 stops when the system asks for reduced motion, and the layout reflows at 200 %
 zoom.
+
+A round under the player's seed (every game the engine starts under that rule)
+asks for an optional seed before the bet, shows the round only after the
+engine's commitment checks, signs one start, and keeps its evidence in the tab's
+`sessionStorage` (the named keys `se.evidence.v1.*` and `se.evidence.index.v1`
+only; never the key or the token) so a reload cannot lose a start. A round the
+engine could not start, or whose reveal failed its check, shows its own state,
+and the verify link carries the evidence in its fragment. A bet the engine
+answers under the old rule set is refused.
 
 ## Release bundle
 

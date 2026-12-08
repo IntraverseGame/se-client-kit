@@ -12,6 +12,7 @@ import {
   type DelegationMessageKey,
   EN_DELEGATION,
 } from "./delegation-messages.ts";
+import { EN_SEEDED, type SeededMessageKey } from "./seeded-messages.ts";
 
 export type MessageKey =
   | "status.loading"
@@ -25,13 +26,9 @@ export type MessageKey =
   | "status.lost"
   | "status.settled"
   | "status.canceled"
-  | "status.ended"
   | "detail.starting"
   | "detail.resolving"
   | "detail.canceled"
-  | "detail.canceledUnverified"
-  | "detail.unverified"
-  | "detail.closedBeforeCancel"
   | "detail.expired"
   | "detail.verifying"
   | "label.balance"
@@ -56,7 +53,6 @@ export type MessageKey =
   | "action.deposit"
   | "notice.copied"
   | "notice.slow"
-  | "notice.chainNotIndependent"
   | "notice.opensInNewTab"
   | "notice.gameCantShow"
   | "state.configuration"
@@ -73,8 +69,6 @@ export type MessageKey =
   | "state.otherTabDetail"
   | "state.unsupported"
   | "state.unsupportedDetail"
-  | "state.chainUnverified"
-  | "state.chainUnverifiedDetail"
   | "state.connection"
   | "state.connectionDetail"
   | "state.offline"
@@ -82,7 +76,6 @@ export type MessageKey =
   | "state.verificationFailedDetail"
   | "state.outOfSync"
   | "state.outOfSyncDetail"
-  | "state.checkLater"
   | "state.moveUnconfirmed"
   | "state.cashOutUnconfirmed"
   | "state.unconfirmedDetail"
@@ -114,7 +107,8 @@ export type MessageKey =
   | "icon.info"
   | "icon.progress"
   | BarMessageKey
-  | DelegationMessageKey;
+  | DelegationMessageKey
+  | SeededMessageKey;
 
 export type Messages = Readonly<Record<MessageKey, string>>;
 
@@ -130,15 +124,9 @@ const EN: Messages = {
   "status.lost": "You lost",
   "status.settled": "Round over",
   "status.canceled": "Round canceled",
-  "status.ended": "Round ended",
   "detail.starting": "The round is being prepared and checked.",
   "detail.resolving": "The result is being settled.",
   "detail.canceled": "Round canceled, your bet was returned.",
-  "detail.canceledUnverified":
-    "This round failed verification and was canceled.",
-  "detail.unverified": "This round failed verification.",
-  "detail.closedBeforeCancel":
-    "This round failed verification; it closed before the cancel arrived.",
   "detail.expired": "The time limit ended this round.",
   "detail.verifying": "The round is being checked before you play.",
   "label.balance": "Balance",
@@ -163,7 +151,6 @@ const EN: Messages = {
   "action.deposit": "Make a deposit",
   "notice.copied": "Round ID copied",
   "notice.slow": "This is taking longer than expected.",
-  "notice.chainNotIndependent": "Chain check not independent (development)",
   "notice.opensInNewTab": "(opens in a new tab)",
   "notice.gameCantShow": "The game can't show this round.",
   "state.configuration": "The game cannot start",
@@ -188,9 +175,6 @@ const EN: Messages = {
   "state.unsupported": "This browser cannot keep your session safe",
   "state.unsupportedDetail":
     "Nothing was signed. Relaunch the game from the lobby in an up-to-date browser.",
-  "state.chainUnverified": "Could not verify the chain",
-  "state.chainUnverifiedDetail":
-    "Nothing more is signed for this round. It ends by its time limit.",
   "state.connection": "Connection problem",
   "state.connectionDetail":
     "Your round is not lost. The game keeps trying to reconnect.",
@@ -201,7 +185,6 @@ const EN: Messages = {
   "state.outOfSync": "This round is out of sync",
   "state.outOfSyncDetail":
     "Nothing more is signed for this round. You can verify it.",
-  "state.checkLater": "Still resolving — contact support",
   "state.moveUnconfirmed": "Your move hasn't been confirmed",
   "state.cashOutUnconfirmed": "Your cash-out hasn't been confirmed",
   "state.unconfirmedDetail":
@@ -239,6 +222,7 @@ const EN: Messages = {
   "icon.progress": "In progress",
   ...EN_BAR,
   ...EN_DELEGATION,
+  ...EN_SEEDED,
 };
 
 /** The language shown when the session's has no catalogue. */

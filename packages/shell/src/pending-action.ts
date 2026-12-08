@@ -7,7 +7,7 @@ import type {
   Signature,
   TranscriptRequest,
 } from "@intraverse/se-client-signing";
-import type { ValidSnapshot } from "@intraverse/se-client-snapshot";
+import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
 import type { PendingKind, SnapshotReading } from "./snapshot-reading.ts";
 
@@ -43,15 +43,8 @@ export type RoundPhase =
    */
   | "adopted"
   /**
-   * The round's `CreateRoundAuth` was re-issued (W-26): no new signature, not
-   * even a cancel, while a W-16 resend of a move or a cash-out already signed
-   * still goes out.
-   */
-  | "reissued"
-  /**
-   * The round failed verification (W-26) for another reason than a re-issue:
-   * nothing more is signed for it (the one required cancel, if any, is already
-   * signed), and nothing is resent.
+   * The round failed verification (W-88, or the bytes sent would not carry what
+   * was signed): nothing more is signed for it, and nothing is resent.
    */
   | "failed"
   /**
@@ -79,8 +72,7 @@ export type RoundSigner = {
   readonly pending: () => PendingAction | undefined;
   /**
    * The pending move or cash-out when a W-16 resend of it may go out: in the
-   * `open`, `adopted`, and `reissued` phases. Never a cancel (a cancel is sent
-   * again only after a Snapshot read, W-25), and nothing while `stale`.
+   * `open` and `adopted` phases, and nothing while `stale`.
    */
   readonly resendable: () => PendingAction | undefined;
   /**
@@ -88,18 +80,10 @@ export type RoundSigner = {
    * idempotency key, before it returns: the caller sends only what this
    * returned. While an action is pending, the same request returns the same
    * action (the same bytes and key) and any other request throws
-   * `equivocation`, as does a call made while another `sign` or `signCancel`
-   * runs (from inside an injected function).
+   * `equivocation`, as does a call made while another `sign` runs (from inside
+   * an injected function).
    */
   readonly sign: (request: TranscriptRequest) => PendingAction;
-  /**
-   * Signs `PlayerCancel` (`action = "cancel"`, empty path, sequence 1,
-   * `previous = T_0`, W-25) with `signing`'s `hashPlayerCancel`. Throws
-   * `equivocation` once a move is signed; a move asked after it throws
-   * `equivocation` too (W-17). A call made while another `sign` or `signCancel`
-   * runs throws `equivocation`.
-   */
-  readonly signCancel: () => PendingAction;
   /**
    * Reads a validated Snapshot: `T` advances only when it shows the pending
    * move applied (W-18). After `stale`, a Snapshot of this round that shows the
@@ -107,7 +91,7 @@ export type RoundSigner = {
    * next sequence; one that does not puts the round out of sync for good. A
    * `resolving` Snapshot decides nothing (W-19).
    */
-  readonly observe: (snapshot: ValidSnapshot) => SnapshotReading;
+  readonly observe: (snapshot: ValidSnapshotV2) => SnapshotReading;
   /**
    * The pending move or cash-out was answered 400 `INVALID_ARGUMENT` or 409
    * `STALE_ACTION`: hold all signing for the round, the resend included, until
@@ -115,13 +99,7 @@ export type RoundSigner = {
    */
   readonly stale: () => void;
   /**
-   * The round's `CreateRoundAuth` was re-issued (W-26): nothing new is signed
-   * for the round from now on, not even a cancel; `resendable` still gives a
-   * move or a cash-out already signed.
-   */
-  readonly reissue: () => void;
-  /**
-   * The round failed verification (W-26): no new signature for it from now on,
+   * The round failed verification (W-88): no new signature for it from now on,
    * and no resend. A no-op once the round is closed or out of sync.
    */
   readonly fail: () => void;

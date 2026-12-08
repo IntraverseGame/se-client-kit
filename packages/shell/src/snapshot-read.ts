@@ -18,8 +18,8 @@ import {
   type Transport,
 } from "@intraverse/se-client-play-client";
 import type {
-  ValidPlayProblem,
-  ValidSnapshot,
+  ValidPlayProblemV2,
+  ValidSnapshotV2,
 } from "@intraverse/se-client-snapshot";
 
 import { boundedProblem, boundedSnapshot } from "./bounded-validation.ts";
@@ -31,7 +31,7 @@ import {
 } from "./grant-list.ts";
 import { redacting } from "./redaction.ts";
 
-export type { FreeBetGrant, ValidPlayProblem, ValidSnapshot };
+export type { FreeBetGrant, ValidPlayProblemV2, ValidSnapshotV2 };
 
 /** The grants of a page: the document's maximum, to read fewer pages. */
 export const GRANT_PAGE_SIZE = 100;
@@ -45,9 +45,12 @@ export const MAX_GRANT_PAGES = 10;
 /** The outcome of one Snapshot read, as the UI receives it. */
 export type SnapshotRead =
   /** A Snapshot that passed validation (W-28). */
-  | { readonly kind: "snapshot"; readonly snapshot: ValidSnapshot }
+  | { readonly kind: "snapshot"; readonly snapshot: ValidSnapshotV2 }
   /** A typed error that passed validation (W-42). */
-  | { readonly kind: "problem"; readonly problem: ValidPlayProblem }
+  | {
+      readonly kind: "problem";
+      readonly problem: ValidPlayProblemV2;
+    }
   /** A response that failed validation, or no usable one: not rendered. */
   | { readonly kind: "rejected" }
   /** No response: offline, DNS, TLS, reset, or the timeout (W-43). */
@@ -69,7 +72,7 @@ export type SnapshotReader = {
   /** Reads the session's Snapshot (`getSnapshot`) and classifies the outcome. */
   readonly read: () => Promise<SnapshotRead>;
   /** The latest Snapshot a read validated, if any. */
-  readonly latest: () => ValidSnapshot | undefined;
+  readonly latest: () => ValidSnapshotV2 | undefined;
   /**
    * The usable free-bet grants (`listGrants`), validated: every page, in turn,
    * by `nextPageToken`, up to `MAX_GRANT_PAGES` pages, a grant id seen again
@@ -118,7 +121,7 @@ export const snapshotReadOfError = (error: unknown): SnapshotRead => {
 export const createSnapshotReader = (
   options: SnapshotReaderOptions,
 ): SnapshotReader => {
-  let latest: ValidSnapshot | undefined;
+  let latest: ValidSnapshotV2 | undefined;
   const read = async (): Promise<SnapshotRead> => {
     let outcome: SnapshotRead;
     try {
@@ -177,7 +180,7 @@ export const createSnapshotReader = (
   };
   return redacting({
     read,
-    latest: (): ValidSnapshot | undefined => latest,
+    latest: (): ValidSnapshotV2 | undefined => latest,
     grants,
   });
 };

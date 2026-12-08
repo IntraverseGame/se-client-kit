@@ -1,5 +1,5 @@
 // A JSON Schema (draft 2020-12) evaluator for the keyword profile that the
-// vendored `se.snapshot/1` schema uses, and nothing more. It interprets the
+// vendored `se.snapshot/2` schema uses, and nothing more. It interprets the
 // schema as data: no code is generated or compiled at run time (no `eval`, no
 // `new Function`), so it runs under a Content Security Policy without
 // `unsafe-eval` (ADR-001, decision 6).

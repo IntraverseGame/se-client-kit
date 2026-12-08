@@ -15,7 +15,7 @@ const NOT_ACTIVE: PickOutcome = Object.freeze({
 
 /** The pick use case over the round flow `current` returns, if any. */
 export const createPickUseCase =
-  (current: () => SessionRound | undefined): PickUseCase =>
+  (current: () => Pick<SessionRound, "pick"> | undefined): PickUseCase =>
   pick => {
     const flow = current();
     return flow === undefined ? Promise.resolve(NOT_ACTIVE) : flow.pick(pick);

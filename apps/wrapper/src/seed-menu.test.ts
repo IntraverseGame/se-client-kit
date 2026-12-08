@@ -1,8 +1,7 @@
-// T-60, the menu's "My seed" (W-77): in a book game only, a labelled field
+// T-60, the menu's "My seed" (W-83, OQ-22): in every game, a labelled field
 // with its hint and a status line, a submit and a clear control, not a dialog;
-// a seed is set in the shell's lowercase form, a bad one is refused by the
-// shell and logs nothing, and the field reads empty once a signed start
-// consumed the seed.
+// the typed text is set as typed, a bad one is refused by the shell and logs
+// nothing, and the field reads empty once a player-seed round consumed it.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -14,10 +13,9 @@ import { messagesFor } from "./messages.ts";
 
 const m = messagesFor("en").messages;
 
-const SEED = `0x${"ab".repeat(32)}`;
-const OTHER = `0x${"0c".repeat(32)}`;
+const SEED = "my lucky seed";
+const OTHER = "another seed";
 const BOOK = "book-signed-start-awaiting";
-const START_HASH = `0x${"22".repeat(32)}` as const;
 const bookId = String(snapshotVector(BOOK).roundId);
 
 const bookUi = (): Promise<Wired> =>
@@ -53,7 +51,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('the menu\'s "My seed" (T-60, W-77)', () => {
+describe('the menu\'s "My seed" (T-60, W-83)', () => {
   it("is a labelled field with its hint and state, and two named controls", async () => {
     const ui = await bookUi();
     const panel = openMenu(ui.host);
@@ -72,7 +70,6 @@ describe('the menu\'s "My seed" (T-60, W-77)', () => {
     );
     expect(note()).toBe(m["seed.off"]);
     expect(input.value).toBe("");
-    // Native controls in the tab order; Enter in the field submits its form.
     expect(set.type).toBe("submit");
     expect(clear.type).toBe("button");
     for (const control of [input, set, clear]) {
@@ -81,49 +78,38 @@ describe('the menu\'s "My seed" (T-60, W-77)', () => {
     expect(panel.querySelector("dialog")).toBeNull();
   });
 
-  it("is absent in a config game", async () => {
+  it("is offered in a config game too", async () => {
     const ui = await wired(fake => {
       fake.reads.push(snapshotRead("coinflip-idle"));
     });
-    expect(openMenu(ui.host).querySelector("#se-seed")).toBeNull();
+    expect(openMenu(ui.host).querySelector("#se-seed")).not.toBeNull();
   });
 
-  it.each([
-    ["with 0x", SEED],
-    ["without 0x", SEED.slice(2)],
-    ["in upper case", `0X${SEED.slice(2).toUpperCase()}`],
-    ["with spaces around", `  ${SEED}  `],
-  ])("sets a seed %s, in the shell's lowercase form", async (_name, value) => {
+  it("sets the text as typed, spaces and all", async () => {
     const ui = await bookUi();
     const seed = seedItem(openMenu(ui.host));
-    seed.apply(value);
-    expect(ui.fake.clientSeed()).toBe(SEED);
-    expect(seed.input.value).toBe(SEED);
+    seed.apply(`  ${SEED}  `);
+    expect(ui.fake.playerSeed()).toBe(`  ${SEED}  `);
     expect(seed.input.hasAttribute("aria-invalid")).toBe(false);
     expect(seed.note()).toBe(m["seed.on"]);
   });
 
   it.each([
     ["empty", ""],
-    ["63 digits", SEED.slice(0, -1)],
-    ["65 digits", `${SEED}a`],
-    ["not hex", `0x${"zz".repeat(32)}`],
-    ["two prefixes", `0x${SEED}`],
+    ["65 bytes", "a".repeat(65)],
+    ["33 two-byte characters", "é".repeat(33)],
   ])(
     "refuses %s, keeps the seed it had, and logs nothing",
-    async (_name, value) => {
-      const logs = (["log", "info", "warn", "error", "debug"] as const).map(
-        level => vi.spyOn(console, level).mockImplementation(() => {}),
-      );
+    async (_n, value) => {
+      const log = vi.spyOn(console, "warn").mockImplementation(() => {});
       const ui = await bookUi();
       const seed = seedItem(openMenu(ui.host));
       seed.apply(OTHER);
       seed.apply(value);
-      expect(ui.fake.clientSeed()).toBe(OTHER);
+      expect(ui.fake.playerSeed()).toBe(OTHER);
       expect(seed.input.getAttribute("aria-invalid")).toBe("true");
       expect(seed.note()).toBe(m["seed.invalid"]);
-      expect(seed.input.value).toBe(value);
-      for (const log of logs) expect(log).not.toHaveBeenCalled();
+      expect(log).not.toHaveBeenCalled();
     },
   );
 
@@ -132,62 +118,56 @@ describe('the menu\'s "My seed" (T-60, W-77)', () => {
     const seed = seedItem(openMenu(ui.host));
     seed.apply(SEED);
     seed.clear.click();
-    expect(ui.fake.clientSeed()).toBeUndefined();
-    expect(ui.fake.seedCalls.at(-1)).toBeUndefined();
+    expect(ui.fake.playerSeed()).toBeUndefined();
     expect(seed.input.value).toBe("");
     expect(seed.note()).toBe(m["seed.off"]);
   });
 
-  it("reads empty once a signed start consumed it, and keeps a seed set after that", async () => {
+  it("reads empty once a player-seed round consumed it, and keeps a seed set after that", async () => {
     const ui = await bookUi();
     const seed = seedItem(openMenu(ui.host));
     seed.apply(SEED);
-    // The shell signed the round's start with the player's seed.
+    // A round of this page that ran under player-seed: the bet took the seed.
     ui.fake.setRound(
       round({
         roundId: bookId,
-        signedStart: {
-          clientSeed: { seed: SEED as `0x${string}`, source: "player" },
-          startHash: START_HASH,
+        seeded: {
+          ruleSet: "player-seed",
+          kind: "book",
+          stage: "started",
+          revealChecked: false,
         },
       }),
     );
     ui.fake.change(snapshotRead(BOOK), "autoplay");
     expect(seed.input.value).toBe("");
-    expect(seed.note()).toBe(m["seed.off"]);
-    // A new seed for the next round is not taken as consumed by this one.
     seed.apply(OTHER);
     ui.fake.change(snapshotRead(BOOK), "autoplay");
     expect(seed.input.value).toBe(OTHER);
-    expect(seed.note()).toBe(m["seed.on"]);
-    // The round's details show the consumed seed as the player's.
-    ui.host.querySelector<HTMLButtonElement>(".se-chip")?.click();
-    expect(
-      ui.host.querySelector(".se-chip-anchor .se-popover")?.textContent,
-    ).toContain(`${m["start.seed"]}: ${SEED} (${m["start.yours"]})`);
   });
 
-  it("keeps the seed while the round's start is not signed, and after it is set again", async () => {
+  it("shows both parts of the seed after the round, in its receipt", async () => {
     const ui = await bookUi();
-    const seed = seedItem(openMenu(ui.host));
-    seed.apply(SEED);
-    // The shell bound the player's seed, then signed nothing (no slot, say):
-    // the seed stays held for the next start.
-    const unsigned = round({
-      roundId: bookId,
-      signedStart: {
-        clientSeed: { seed: SEED as `0x${string}`, source: "player" },
-      },
-    });
-    ui.fake.setRound(unsigned);
-    ui.fake.change(snapshotRead(BOOK), "autoplay");
-    expect(seed.input.value).toBe(SEED);
-    expect(seed.note()).toBe(m["seed.on"]);
-    // The same value set again after the failed start stays shown.
-    seed.apply(SEED);
-    ui.fake.change(snapshotRead(BOOK), "autoplay");
-    expect(ui.fake.clientSeed()).toBe(SEED);
-    expect(seed.input.value).toBe(SEED);
-    expect(seed.note()).toBe(m["seed.on"]);
+    const fresh = `0x${"cd".repeat(32)}` as const;
+    ui.fake.setRound(
+      round({
+        roundId: bookId,
+        verdict: "ready",
+        seeded: {
+          ruleSet: "player-seed",
+          kind: "book",
+          stage: "started",
+          revealChecked: true,
+          seed: { typed: SEED, fresh },
+        },
+      }),
+    );
+    ui.fake.change(snapshotRead("book-lifecycle-won"), "autoplay");
+    ui.host.querySelector<HTMLButtonElement>(".se-chip")?.click();
+    const popover = ui.host.querySelector(".se-chip-anchor .se-popover");
+    expect(popover?.textContent).toContain(`${m["seed.partYours"]}: ${SEED}`);
+    expect(popover?.textContent).toContain(
+      `${m["seed.partGenerated"]}: ${fresh}`,
+    );
   });
 });

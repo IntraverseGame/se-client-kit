@@ -1,6 +1,6 @@
 // The checks of a book round (specs/verify-page.md, V-18 to V-20), numbered as
 // a config round's (V-12): 1 (the round id), 5 (the round secret's commitment),
-// 6 (block N, by the quorum read), 7 (the seed), and 8 (the draw) are
+// 6 (block N, from its stored value), 7 (the seed), and 8 (the draw) are
 // recomputed; 2 to 4 do not apply (a book round has no signed creation
 // authorization and no ready evidence). Check 8 recomputes the table's
 // commitment and the drawn row from `book.table` and the seed; it is not
@@ -12,7 +12,7 @@
 // `matches` when all of its checks ran and matched; it is V-8's book reason
 // while any check is not checked (V-20).
 
-import { checkBlock } from "./block-check.ts";
+import { checkStoredBlock } from "./block-check.ts";
 import {
   checkDraw,
   CANNOT_RECOMPUTE,
@@ -24,7 +24,7 @@ import {
   checkSeed,
   type SeedEvidence,
 } from "./book-fairness.ts";
-import { type ChainReadDeps, throwIfAborted } from "./chain-read.ts";
+import { throwIfAborted } from "./chain-read.ts";
 import {
   adding,
   type CheckResult,
@@ -36,6 +36,7 @@ import {
 import type { VerifyConfig } from "./environment-config.ts";
 import type { BookEvidence, RoundEvidence } from "./round-evidence.ts";
 import {
+  blockUnrun,
   ENDED,
   failureVerdict,
   fromKernel,
@@ -45,7 +46,6 @@ import {
   waitsForEnd,
 } from "./round-report.ts";
 import {
-  checkStartBlock,
   isSignedStartRound,
   noStart,
   secretHashItem,
@@ -67,38 +67,6 @@ const checkBookRoundId = (
   settled(1, [compare("roundId", asked, evidence.roundId)], {
     note: "A book round has no newRound: its bytes32 half does not apply.",
   });
-
-/**
- * Check 6 with `entropy.chainId`, when the body carries it, compared with the
- * chain id the configuration pins for the source (V-19). A source the
- * configuration does not list has already failed the read (`config`).
- */
-const withEntropyChainId = (
-  result: CheckResult,
-  config: VerifyConfig,
-  evidence: RoundEvidence,
-  book: BookEvidence,
-): CheckResult => {
-  const source = evidence.randomnessProof?.source;
-  if (book.entropyChainId === undefined || source === undefined) return result;
-  const pinned = Object.hasOwn(config.sources, source)
-    ? config.sources[source]
-    : undefined;
-  if (pinned === undefined) return result;
-  const chain = compare(
-    "entropy.chainId",
-    String(pinned.chainId),
-    String(book.entropyChainId),
-  );
-  const comparisons = [chain, ...result.comparisons];
-  if (chain.matches) return { ...result, comparisons };
-  return {
-    ...result,
-    status: "mismatch",
-    comparisons,
-    chainFailure: undefined,
-  };
-};
 
 /**
  * Checks 5 and 7 of an ended book round, under its kernel version; `start` is a
@@ -184,25 +152,24 @@ export const bookVerdictOf = (
   }
   // A book round has no signed action to authenticate its cancel (V-6a).
   if (evidence.status === "canceled") {
-    return { kind: "matches", unsigned: "cancel" };
+    return { kind: "matches", unsigned: "cancel", ...blockUnrun(checks) };
   }
   return checks.find(c => c.id === 8)?.status === "not-checked"
     ? { kind: "not-recomputable", reason: "book-payout" }
-    : { kind: "matches" };
+    : { kind: "matches", ...blockUnrun(checks) };
 };
 
 /**
  * Runs a book round's checks (V-19) over `evidence`, asked for as `asked`.
  * Checks 5 and 7 run only for an ended round of a kernel version the page
  * implements, and check 5 also for a voided or refused signed-start round that
- * reveals its secret. A signed-start round (V-24) reads its signed slot in
- * check 6, takes its book seed in check 7, compares its signed `secretHash` in
- * check 5, and has check 11, its signed start. When `signal` aborts, the chain
- * requests in flight end and the run rejects with an `AbortError`: an aborted
- * run has no report.
+ * reveals its secret. A signed-start round (V-24) takes its signed `blockhash`
+ * as check 6's stored value, takes its book seed in check 7, compares its
+ * signed `secretHash` in check 5, and has check 11, its signed start. When
+ * `signal` aborts, the run rejects with an `AbortError`: an aborted run has no
+ * report.
  */
 export const verifyBookRound = async (
-  deps: ChainReadDeps,
   config: VerifyConfig,
   evidence: RoundEvidence,
   book: BookEvidence,
@@ -214,8 +181,11 @@ export const verifyBookRound = async (
   const block = signedStart
     ? start === undefined
       ? { agreed: undefined, result: noStart(6) }
-      : await checkStartBlock(deps, config, start, signal)
-    : await checkBlock(deps, config, evidence, signal);
+      : checkStoredBlock(book.entropyChainId, {
+          blockNumber: BigInt(start.slot),
+          blockValue: start.blockhash,
+        })
+    : checkStoredBlock(book.entropyChainId, evidence.randomnessProof);
   const ended = ENDED.has(evidence.status);
   // The engine reveals a signed-start round's secret on a void too (V-24).
   const revealed =
@@ -249,7 +219,7 @@ export const verifyBookRound = async (
     start === undefined
       ? commitments
       : adding(commitments, [secretHashItem(evidence, start)]),
-    withEntropyChainId(block.result, config, evidence, book),
+    block.result,
     signedStart && start === undefined
       ? { ...noStart(7), title: SEED_TITLE }
       : ended

@@ -10,13 +10,12 @@ import { type Case, only } from "./not-established.ts";
 import { runRecorded } from "./recorded-steps.ts";
 import {
   at,
-  chainDeps,
   configFor,
   evidenceOf,
   ROUND_ID,
-  RPC_URLS,
   signatureVector,
   validSnapshot,
+  withBlockValue,
 } from "./rounds.ts";
 import { ephemeralRound, withActions } from "./signed-actions.ts";
 
@@ -29,9 +28,8 @@ const delegated = async (status: string, bound: boolean) => {
   const config = configFor(signatureVector("create-round-auth-accept").pinned);
   const hash = `0x${"ab".repeat(32)}`;
   return verifyRound(
-    chainDeps(Object.fromEntries(RPC_URLS.map(url => [url, { hash }]))),
     config,
-    await evidenceOf(snapshot),
+    withBlockValue(await evidenceOf(snapshot), hash),
     ROUND_ID,
   );
 };

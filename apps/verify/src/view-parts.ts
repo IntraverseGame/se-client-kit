@@ -44,7 +44,6 @@ export const HEX_VALUE = /^0x[0-9a-fA-F]{40,}$/u;
 export const ICON_LABEL: Readonly<Record<IconName, MessageKey>> = {
   matches: "icon.matches",
   mismatch: "icon.mismatch",
-  unverified: "icon.unverified",
   "not-checked": "icon.notChecked",
   "not-applicable": "icon.notApplicable",
   error: "icon.error",
@@ -55,7 +54,6 @@ export const ICON_LABEL: Readonly<Record<IconName, MessageKey>> = {
 export const STATUS_TEXT: Readonly<Record<CheckStatus, MessageKey>> = {
   matches: "check.matches",
   mismatch: "check.mismatch",
-  unverified: "check.unverified",
   "not-checked": "check.notChecked",
   "not-applicable": "check.notApplicable",
 };

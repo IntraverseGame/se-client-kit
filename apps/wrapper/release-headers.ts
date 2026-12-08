@@ -1,7 +1,7 @@
 // The response headers the release bundle recommends to its host
 // (specs/client-kit.md, How the Wrapper reaches the SuperEngine origin): a
 // strict `Content-Security-Policy` (no `unsafe-inline`, no `unsafe-eval`,
-// `connect-src` limited to the SE origin and the configured RPCs, `frame-src`
+// `connect-src` limited to the SE origin and the Play origin, `frame-src`
 // the game origins), `Referrer-Policy: no-referrer`, `X-Content-Type-Options:
 // nosniff`, a `Permissions-Policy`, and `Strict-Transport-Security`. The
 // Wrapper's rule (`/*`) sends `Cross-Origin-Opener-Policy:
@@ -18,7 +18,7 @@ import type { EnvironmentConfig } from "./src/environment-config.ts";
 
 /** Placeholders the deploy side fills from the environment's document. */
 export const CSP_PLACEHOLDERS = Object.freeze({
-  /** The RPC endpoints' origins, and the Play API's if it is not `'self'`. */
+  /** The Play API's origin, when it is not `'self'`. */
   connect: "{{connectOrigins}}",
   /** `gameOrigins`: where the game iframe may come from (W-37). */
   frame: "{{gameOrigins}}",
@@ -137,7 +137,8 @@ export const VERIFY_META_CONTENT_SECURITY_POLICY: string =
 /**
  * The verify page's header policy. It is never embedded (`frame-ancestors
  * 'none'`) and embeds nothing (`frame-src 'none'`); it connects to its own
- * origin, the verify API, and the RPC endpoints.
+ * origin, the verify API, and the contract record's endpoint (the deploy's
+ * headers step adds the last from the verifier's document).
  */
 export const VERIFY_CONTENT_SECURITY_POLICY_TEMPLATE: string = [
   ...VERIFY_FIXED_DIRECTIVES,
@@ -266,11 +267,6 @@ export const headersFile = (): HeadersFile => {
 
 const originOf = (url: string): string => new URL(url).origin;
 
-const rpcOriginsOf = (config: EnvironmentConfig): string[] =>
-  Object.values(config.chain.sources).flatMap(source =>
-    source.endpoints.map(endpoint => originOf(endpoint.url)),
-  );
-
 const sourceList = (origins: Iterable<string>): string => {
   const unique = [...new Set(origins)].toSorted();
   return unique.length === 0 ? "'none'" : unique.join(" ");
@@ -280,7 +276,7 @@ const sourceList = (origins: Iterable<string>): string => {
 export const contentSecurityPolicyFor = (config: EnvironmentConfig): string => {
   return CONTENT_SECURITY_POLICY_TEMPLATE.replace(
     CSP_PLACEHOLDERS.connect,
-    sourceList([originOf(config.playApiBaseUrl), ...rpcOriginsOf(config)]),
+    sourceList([originOf(config.playApiBaseUrl)]),
   )
     .replace(CSP_PLACEHOLDERS.frame, sourceList(config.gameOrigins))
     .replace(CSP_PLACEHOLDERS.ancestors, sourceList(config.operatorOrigins));
@@ -288,13 +284,13 @@ export const contentSecurityPolicyFor = (config: EnvironmentConfig): string => {
 
 /**
  * The verify page's header policy for one environment's validated document: its
- * `connect-src` names the verify API's origin and the configured RPC endpoints'
- * (specs/verify-page.md, Security).
+ * `connect-src` names the verify API's origin; the deploy's headers step adds
+ * the record endpoint's (specs/verify-page.md, Security).
  */
 export const verifyContentSecurityPolicyFor = (
   config: EnvironmentConfig,
 ): string =>
   VERIFY_CONTENT_SECURITY_POLICY_TEMPLATE.replace(
     VERIFY_CSP_PLACEHOLDER,
-    sourceList([originOf(config.verifyApiBaseUrl), ...rpcOriginsOf(config)]),
+    sourceList([originOf(config.verifyApiBaseUrl)]),
   );

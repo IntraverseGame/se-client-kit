@@ -5,12 +5,13 @@
 
 import {
   signingVectors,
+  snapshotV2Vectors,
   snapshotVectors,
 } from "@intraverse/se-client-contracts/testing";
 import type { Bytes32, Domain, Hex } from "@intraverse/se-client-signing";
 import {
-  type ValidSnapshot,
-  validateSnapshot,
+  type ValidSnapshotV2,
+  validateSnapshotV2,
 } from "@intraverse/se-client-snapshot";
 
 export type Json = Readonly<Record<string, unknown>>;
@@ -104,15 +105,43 @@ export const ROUND_ID = "01927c5e-8b3a-7f21-9c4d-5e6f7a8b9c0d";
 /** Another round's id. */
 export const OTHER_ROUND_ID = "01927c5e-8b3a-7f21-9c4d-000000000001";
 
+// The `snapshot-v2/valid` vector each status is built from, with the round's
+// play (steps, progress, payout) of a version 1 steps vector, which has the
+// three steps the shell's tests play; `canceled` changes the status of `active`.
 const BASES = {
-  idle: "coinflip-idle",
-  starting: "coinflip-starting",
-  active: "cashorcrash-active-row2",
-  resolving: "cashorcrash-resolving-row2",
-  won: "cashorcrash-won-cashout",
-  lost: "cashorcrash-lost-row2",
-  canceled: "coinflip-canceled",
+  idle: { vector: "config-lifecycle-idle" },
+  starting: { vector: "config-lifecycle-starting-accepted" },
+  active: {
+    vector: "config-lifecycle-active",
+    play: "cashorcrash-active-row2",
+  },
+  resolving: {
+    vector: "config-lifecycle-active",
+    play: "cashorcrash-resolving-row2",
+    status: "resolving",
+  },
+  won: { vector: "config-lifecycle-won", play: "cashorcrash-won-cashout" },
+  lost: {
+    vector: "config-lifecycle-won",
+    play: "cashorcrash-lost-row2",
+    status: "lost",
+  },
+  canceled: {
+    vector: "config-lifecycle-active",
+    play: "cashorcrash-active-row2",
+    status: "canceled",
+  },
 } as const;
+
+const PLAY_FIELDS = [
+  "step",
+  "currentMultiplier",
+  "bankedAmount",
+  "cashOutValue",
+  "closeReason",
+  "payout",
+  "config",
+] as const;
 
 export type Status = keyof typeof BASES;
 
@@ -124,73 +153,46 @@ export type Status = keyof typeof BASES;
 export const snapshot = (
   status: Status,
   changes: { readonly roundId?: string; readonly step?: number } = {},
-): ValidSnapshot => {
-  const vector = record(snapshotVectors.valid[BASES[status]], status);
+): ValidSnapshotV2 => {
+  const base = BASES[status];
+  const vector = record(snapshotV2Vectors.valid[base.vector], status);
   const input: Record<string, unknown> = {
     ...record(vector["input"], `${status}.input`),
   };
+  if ("play" in base) {
+    const play = record(
+      record(snapshotVectors.valid[base.play], base.play)["input"],
+      `${base.play}.input`,
+    );
+    for (const field of PLAY_FIELDS) {
+      if (field in play) input[field] = play[field];
+      else delete input[field];
+    }
+  }
+  if ("status" in base) input["status"] = base.status;
   if (changes.roundId !== undefined) input["roundId"] = changes.roundId;
   if (changes.step !== undefined) input["step"] = changes.step;
-  const result = validateSnapshot(input);
+  const result = validateSnapshotV2(input);
   if (!result.ok) throw new TypeError(`${status}: the fixture is not valid`);
   return result.value;
 };
 
 /**
- * A `signature/` vector: a valid Snapshot carrying `proofs.createRoundAuth`,
- * the pinned values and the shell's own inputs it is checked with, and the
- * verdict of the W-26 checks (`refuse` names the failing check's reason).
+ * A deep copy of a vendored vector's `input`, by its name (a `snapshot-v2/`
+ * vector, else a version 1 `problem-*` one, which carries no Snapshot), for a
+ * test to change before it validates it.
  */
-export type SignatureVector = {
-  readonly name: string;
-  readonly verdict: "accept" | "refuse";
-  readonly reason: string | undefined;
-  readonly pinned: Json;
-  readonly shell: Json;
-  readonly snapshot: ValidSnapshot;
-};
-
-/** Every `signature/` vector, read and validated. */
-export const signatureVectors: readonly SignatureVector[] = Object.entries(
-  snapshotVectors.signature,
-).map(([name, file]): SignatureVector => {
-  const vector = record(file, name);
-  const verdict = text(vector, "verdict", name);
-  if (verdict !== "accept" && verdict !== "refuse") {
-    throw new TypeError(`${name}.verdict`);
-  }
-  const reason = vector["reason"];
-  if (reason !== undefined && typeof reason !== "string") {
-    throw new TypeError(`${name}.reason`);
-  }
-  const result = validateSnapshot(vector["input"]);
-  if (!result.ok) throw new TypeError(`${name}: the input is not valid`);
-  return {
+export const vectorInput = (name: string): Record<string, unknown> => {
+  const vector = record(
+    snapshotV2Vectors.valid[name] ?? snapshotVectors.valid[name],
     name,
-    verdict,
-    reason,
-    pinned: record(vector["pinned"], `${name}.pinned`),
-    shell: record(vector["shell"], `${name}.shell`),
-    snapshot: result.value,
-  };
-});
-
-/**
- * A deep copy of a vendored Snapshot vector's `input`, by its set and name, for
- * a test to change before it validates it.
- */
-export const vectorInput = (
-  set: "valid" | "signature",
-  name: string,
-): Record<string, unknown> => {
-  const vectors: Readonly<Record<string, unknown>> = snapshotVectors[set];
-  const vector = record(vectors[name], name);
+  );
   return structuredClone(record(vector["input"], `${name}.input`));
 };
 
 /** `input` validated, or a thrown error: a test never reads it unvalidated. */
-export const validated = (input: unknown): ValidSnapshot => {
-  const result = validateSnapshot(input);
+export const validated = (input: unknown): ValidSnapshotV2 => {
+  const result = validateSnapshotV2(input);
   if (!result.ok) {
     throw new TypeError(
       `not a valid Snapshot: ${result.issues.map(i => i.instancePath).join(", ")}`,
@@ -198,6 +200,11 @@ export const validated = (input: unknown): ValidSnapshot => {
   }
   return result.value;
 };
+
+/** Every `snapshot-v2/valid` vector, validated. */
+export const vectorSnapshots: readonly ValidSnapshotV2[] = Object.keys(
+  snapshotV2Vectors.valid,
+).map(name => validated(vectorInput(name)));
 
 /** A `typed-data/` vector's expected `typedData`: its bytes in hex, and base64. */
 export type TypedDataVector = {

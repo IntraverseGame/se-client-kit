@@ -36,7 +36,6 @@ export const barParts = (
   { el, doc, model, announce }: PartsTools,
   { state, options, localized }: PartsInput,
   showsRound: boolean,
-  cancelEnded: boolean,
   detail: string | undefined,
 ): BarParts => {
   const m = localized.messages;
@@ -54,13 +53,12 @@ export const barParts = (
           options.intents,
           { model, options },
           state.check,
-          cancelEnded,
           detail ??
             (earlier === undefined
               ? undefined
               : earlierRoundDetail(m, earlier)),
         )
-      : blockingView(el, doc, m, state, options, announce);
+      : blockingView(el, m, state, options, announce);
   // The ended round's id, its copy control, and the verify link (W-39, W-40) are
   // the round receipt's (bar-chrome.ts); a state on the cover gives its own
   // round line.

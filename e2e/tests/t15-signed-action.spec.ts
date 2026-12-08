@@ -17,15 +17,13 @@ import { isDeepStrictEqual } from "node:util";
 import { auditAccessibility } from "./harness/accessibility.ts";
 import type { BodyCheck } from "./harness/fake-play-wire.ts";
 import { OFFLINE_ROUTED } from "./harness/network.ts";
+import { expect, test } from "./harness/player-seed-play.ts";
 import {
-  advanceUntil,
-  callTails,
-  expect,
-  shows,
-  test,
-  toReady,
-} from "./harness/round-play.ts";
-import { pickCheck, ROUND_VECTOR } from "./harness/round-vector.ts";
+  actionCheck,
+  seededDocument,
+  toPlay,
+} from "./harness/player-seed-ui.ts";
+import { advanceUntil, callTails, shows } from "./harness/round-play.ts";
 import {
   alertPanel,
   servedFor,
@@ -45,12 +43,14 @@ test.describe("T-15: offline during a signed action", () => {
   test("a lost response to the move is repeated with the same bytes and key", async ({
     page,
     fakePlayApi,
+    engine,
+    round,
   }) => {
-    await toReady(page, fakePlayApi);
+    await toPlay(page, fakePlayApi);
     fakePlayApi.answer(
       "continueRound",
-      { kind: "network-failure", expect: pickCheck },
-      { kind: "snapshot", vector: "coinflip-won-payout", expect: pickCheck },
+      { kind: "network-failure", expect: actionCheck(round) },
+      { ...engine.continueRound, expect: actionCheck(round) },
     );
     await callTails(page);
     // The transport repeats it after its backoff, on the page's clock.
@@ -62,7 +62,7 @@ test.describe("T-15: offline during a signed action", () => {
       call => call.body,
     );
     expect(moves).toHaveLength(2);
-    expect(pickCheck(moves[0])).toBeUndefined();
+    expect(actionCheck(round)(moves[0])).toBeUndefined();
     // The same signed bytes, signature, and idempotency key (W-16).
     expect(moves[1]).toEqual(moves[0]);
   });
@@ -70,10 +70,12 @@ test.describe("T-15: offline during a signed action", () => {
   test("offline: the attempts are one signed move, and the Snapshot is read first", async ({
     page,
     fakePlayApi,
+    engine,
+    round,
     network,
     browserName,
   }) => {
-    await toReady(page, fakePlayApi);
+    await toPlay(page, fakePlayApi);
     await network.goOffline();
     await callTails(page);
     // The transport's attempts fail offline, one backoff after another.
@@ -86,7 +88,7 @@ test.describe("T-15: offline during a signed action", () => {
       .toBeGreaterThan(0);
     const attempts = network.sent("continueRound");
     expect(attempts.length).toBeGreaterThan(0);
-    expect(pickCheck(attempts[0])).toBeUndefined();
+    expect(actionCheck(round)(attempts[0])).toBeUndefined();
     for (const attempt of attempts) expect(attempt).toEqual(attempts[0]);
     // What the fake's route saw of them: each the same move, where it sees an
     // offline request at all.
@@ -102,8 +104,8 @@ test.describe("T-15: offline during a signed action", () => {
     // Whether it is sent, and how often, is t15-resend-lost.spec.ts.
     const [first] = attempts;
     fakePlayApi.answerEvery("continueRound", {
-      kind: "snapshot",
-      vector: ROUND_VECTOR,
+      kind: "snapshot-document",
+      document: seededDocument(round, "active", engine.version() + 1),
       expect: sameMoveAs(first),
     });
     const before = fakePlayApi.served.length;

@@ -25,12 +25,7 @@ import {
   type EnvironmentConfig,
   validateEnvironmentConfig,
 } from "./environment-config.ts";
-import {
-  endpoints,
-  environmentDocument,
-  SE_ORIGIN,
-  SOURCE,
-} from "./fixtures/environment.ts";
+import { environmentDocument, SE_ORIGIN } from "./fixtures/environment.ts";
 
 const directives = (policy: string): Map<string, string> =>
   new Map(
@@ -118,18 +113,15 @@ describe("the recommended headers", () => {
 });
 
 describe("contentSecurityPolicyFor", () => {
-  it("limits connect-src to the SE origin, the Play API, and the RPCs", () => {
+  it("limits connect-src to the SE origin, and the Play API", () => {
     const policy = directives(
       contentSecurityPolicyFor(
         configOf({
-          rpcEndpoints: { [SOURCE]: endpoints(2) },
           operatorOrigins: ["https://b.example", "https://a.example"],
         }),
       ),
     );
-    expect(policy.get("connect-src")).toBe(
-      "'self' https://rpc1.example https://rpc2.example https://se.example",
-    );
+    expect(policy.get("connect-src")).toBe("'self' https://se.example");
     expect(policy.get("frame-src")).toBe("https://game.example");
     expect(policy.get("frame-ancestors")).toBe(
       "https://a.example https://b.example",
@@ -145,15 +137,9 @@ describe("contentSecurityPolicyFor", () => {
 });
 
 describe("verifyContentSecurityPolicyFor", () => {
-  it("limits connect-src to the page's own origin, the verify API, and the RPCs", () => {
-    const policy = directives(
-      verifyContentSecurityPolicyFor(
-        configOf({ rpcEndpoints: { [SOURCE]: endpoints(2) } }),
-      ),
-    );
-    expect(policy.get("connect-src")).toBe(
-      "'self' https://rpc1.example https://rpc2.example https://se.example",
-    );
+  it("limits connect-src to the page's own origin, and the verify API", () => {
+    const policy = directives(verifyContentSecurityPolicyFor(configOf({})));
+    expect(policy.get("connect-src")).toBe("'self' https://se.example");
   });
 
   it("fills its one placeholder and keeps the rest of the template", () => {
@@ -170,9 +156,7 @@ describe("verifyContentSecurityPolicyFor", () => {
         configOf({ playApiBaseUrl: "https://play-api.example/play/v1" }),
       ),
     );
-    expect(policy.get("connect-src")).toBe(
-      "'self' https://rpc1.example https://rpc2.example https://se.example",
-    );
+    expect(policy.get("connect-src")).toBe("'self' https://se.example");
   });
 
   it("is only ever given a same-origin verify API (V-3a, D-10)", () => {

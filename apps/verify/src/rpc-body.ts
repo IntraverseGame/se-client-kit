@@ -1,5 +1,5 @@
-// The body of one JSON-RPC answer for check 6, read with a size cap
-// (specs/verify-page.md, V-12 item 6 and Security): an endpoint is untrusted,
+// The body of one JSON-RPC answer of the contract record read, read with a size cap
+// (specs/verify-page.md, V-39 and Security): an endpoint is untrusted,
 // and the page parses the whole body, so a body past the cap is no answer.
 
 /**

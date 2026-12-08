@@ -1,49 +1,38 @@
 // T-12 (AC1, W-24, W-31): a cash-out, and a round won on its last row, in the
-// Wrapper's release bundle against the fake Play API.
+// Wrapper's release bundle against the fake Play API's player-seed engine, on a
+// Cash or Crash `[3,3,4]` game's rows laid over the engine's Snapshots
+// (player-seed-steps.ts).
 //
-// The cash-out, on the vendored Cash or Crash `[3,3,4]` round
-// (round-vector.ts, CASH_OR_CRASH): the start is answered with the round
-// `active` at step 0 with `T_0` settled; it passes the `CreateRoundAuth` checks
-// and the tip check against the fake RPC endpoints and is shown ready with the
-// game. The player picks row 1 tile 3 (`pick row 0 tile 2`), signed with
-// `typed-data/cashorcrash-pick`'s bytes, and the pick survives; the answer
-// carries `cashOutValue`, so the control reads "Cash out €1.45" (W-31, W-57).
-// The Wrapper's cash-out control then signs `typed-data/cashorcrash-cash-out`'s
-// bytes with `signed-action/cashorcrash-cash-out`'s exact signature. The round
-// ends `won` with the Snapshot's payout as `formatted` (W-31), which agrees with
-// the value the control showed, its round id, and the verify link, and no tile
-// or cash-out is offered after the close.
+// The cash-out: the round is `active` at step 0 with the game. The player picks
+// row 1 tile 3 and the pick survives; the answer carries `cashOutValue`, so the
+// control reads "Cash out" with the Snapshot's own amount (W-31, W-57). The
+// cash-out control then signs and sends the action, and the round ends `won` with
+// the Snapshot's payout as `formatted` (W-31), which agrees with the value the
+// control showed, its round id, and the verify link, and no tile or cash-out is
+// offered after the close.
 //
-// The last surviving move, on the vendored round played through its last row
-// (round-vector.ts, LAST_ROW): three picks, each signed with the bytes of
-// `typed-data/cashorcrash-last-row-pick-row0` to `-row2` and answered with the
-// round's next Snapshot; the last answer is `won`, with the Snapshot's own
-// payout, and nothing is signed or sent after it: no cash-out is offered or
-// called. Both results pass the accessibility audit.
+// The last surviving move: three picks, each answered with the round's next
+// Snapshot; the last answer is `won`, with the Snapshot's own payout, and nothing
+// is signed or sent after it: no cash-out is offered or called. Both results
+// pass the accessibility audit.
 
 import type { Page } from "@playwright/test";
 
 import { auditAccessibility } from "./harness/accessibility.ts";
+import { expect, test } from "./harness/player-seed-play.ts";
 import {
-  advanceUntil,
-  expect,
-  gameFrame,
-  snapshotAnswer,
-  test,
-} from "./harness/round-play.ts";
+  FIRST_PICK,
+  LAST_ROW_PICKS,
+  stakeShare,
+  stepsShape,
+} from "./harness/player-seed-steps.ts";
 import {
-  CASH_OR_CRASH,
-  CASH_OR_CRASH_ROUND_ID,
-  cashOrCrashPickCheck,
-  cashOutCheck,
-  LAST_ROW,
-  LAST_ROW_ROUND_ID,
-  lastRowPickCheck,
-  startCheck,
-} from "./harness/round-vector.ts";
-import { amountOf } from "./harness/vectors.ts";
+  actionCheck,
+  seededDocument,
+  toPlay,
+} from "./harness/player-seed-ui.ts";
+import { gameFrame } from "./harness/round-play.ts";
 import {
-  launchAndStart,
   openReceipt,
   servedFor,
   statusHeading,
@@ -55,10 +44,6 @@ const READS: ReadonlySet<string | undefined> = new Set([
   "getSnapshot",
   "listGrants",
 ]);
-
-/** The round's step-1 quote and its close, read at run time. */
-const QUOTE = amountOf(CASH_OR_CRASH.step1, "cashOutValue");
-const CASH_OUT_PAYOUT = amountOf(CASH_OR_CRASH.won, "payout");
 
 /** No tile takes a pick and no cash-out is offered after the close. */
 const expectClosed = async (page: Page): Promise<void> => {
@@ -74,23 +59,26 @@ test.describe("T-12: a cash-out and a last-row win", () => {
   test("picks a tile that survives, cashes out, and shows the result with its payout, round id, and verify link", async ({
     page,
     fakePlayApi,
+    engine,
+    round,
   }) => {
-    fakePlayApi.answer("getSnapshot", snapshotAnswer("coinflip-idle"));
-    fakePlayApi.answer(
-      "startRound",
-      snapshotAnswer(CASH_OR_CRASH.step0, startCheck),
-    );
-    fakePlayApi.answerEvery("getSnapshot", snapshotAnswer(CASH_OR_CRASH.step0));
-    await launchAndStart(page, fakePlayApi);
-    await advanceUntil(page, () => page.locator("iframe").isVisible());
+    engine.shapeSnapshots(stepsShape(round, { picks: [] }));
+    await toPlay(page, fakePlayApi);
     await expect(statusHeading(page)).toHaveText(TEXT.active);
+    const version = engine.version();
+    const quote = stakeShare(round, 1455);
 
-    // The first row's third tile: the vector's pick, which survives.
-    fakePlayApi.answer(
-      "continueRound",
-      snapshotAnswer(CASH_OR_CRASH.step1, cashOrCrashPickCheck),
-    );
-    fakePlayApi.answerEvery("getSnapshot", snapshotAnswer(CASH_OR_CRASH.step1));
+    // The first row's third tile: the pick that survives.
+    fakePlayApi.answer("continueRound", {
+      kind: "snapshot-document",
+      expect: actionCheck(round),
+      document: seededDocument(round, "active", version + 1, document => {
+        stepsShape(round, { picks: [FIRST_PICK], quote: 1455 })(
+          document,
+          "active",
+        );
+      }),
+    });
     const row = gameFrame(page).getByRole("group", { name: "Row 1" });
     const tile = row.getByRole("button", { name: "Tile 3" });
     await expect(tile).toHaveAttribute("aria-disabled", "false");
@@ -99,62 +87,70 @@ test.describe("T-12: a cash-out and a last-row win", () => {
     // The control shows the Snapshot's quote, never one computed.
     const cashOut = page.getByRole("button", { name: TEXT.cashOut });
     await expect(cashOut).toBeEnabled();
-    expect(QUOTE).toEqual({ value: "145", formatted: "€1.45" });
-    await expect(cashOut).toHaveText(`${TEXT.cashOut} ${QUOTE.formatted}`);
+    await expect(cashOut).toHaveText(`${TEXT.cashOut} ${quote["formatted"]}`);
 
     // The cash-out ends the round `won`, for the value the control showed.
-    fakePlayApi.answer(
-      "cashOutRound",
-      snapshotAnswer(CASH_OR_CRASH.won, cashOutCheck),
-    );
-    fakePlayApi.answerEvery("getSnapshot", snapshotAnswer(CASH_OR_CRASH.won));
+    fakePlayApi.answer("cashOutRound", {
+      kind: "snapshot-document",
+      expect: actionCheck(round),
+      document: seededDocument(round, "won", version + 2, document => {
+        stepsShape(round, { picks: [FIRST_PICK], revealAll: true })(
+          document,
+          "won",
+        );
+        document["payout"] = quote;
+      }),
+    });
     await cashOut.click();
 
     await expect(statusHeading(page)).toHaveText(TEXT.won);
-    expect(CASH_OUT_PAYOUT).toEqual(QUOTE);
     await expect(page.locator(".se-status")).toContainText(
-      `${TEXT.payout} ${CASH_OUT_PAYOUT.formatted}`,
+      `${TEXT.payout} ${quote["formatted"]}`,
     );
     await openReceipt(page);
-    await expect(page.getByText(CASH_OR_CRASH_ROUND_ID)).toBeVisible();
+    await expect(page.getByText(round.roundId)).toBeVisible();
     await expect(page.getByRole("link", { name: TEXT.verify })).toHaveAttribute(
       "rel",
       "noopener noreferrer",
     );
-    // Nothing is offered after the close: no cash-out, and no tile takes a pick.
     await expectClosed(page);
     expect(servedFor(fakePlayApi, "startRound")).toHaveLength(1);
     expect(servedFor(fakePlayApi, "continueRound")).toHaveLength(1);
     expect(servedFor(fakePlayApi, "cashOutRound")).toHaveLength(1);
     expect(await auditAccessibility(page)).toEqual([]);
   });
+
   test("picks a surviving tile on every row, ends won on the last with its payout, and signs nothing after it", async ({
     page,
     fakePlayApi,
+    engine,
+    round,
   }) => {
-    fakePlayApi.answer("getSnapshot", snapshotAnswer("coinflip-idle"));
-    fakePlayApi.answer(
-      "startRound",
-      snapshotAnswer(LAST_ROW.step0, startCheck),
-    );
-    fakePlayApi.answerEvery("getSnapshot", snapshotAnswer(LAST_ROW.step0));
-    await launchAndStart(page, fakePlayApi);
-    await advanceUntil(page, () => page.locator("iframe").isVisible());
+    engine.shapeSnapshots(stepsShape(round, { picks: [] }));
+    await toPlay(page, fakePlayApi);
     await expect(statusHeading(page)).toHaveText(TEXT.active);
+    const version = engine.version();
+    const payout = stakeShare(round, 2909);
 
-    // The vectors' picks, one per row, each answered with the round's next
-    // Snapshot; the last row's pick survives and ends the round `won`.
+    // One pick per row, each answered with the round's next Snapshot; the last
+    // row's pick survives and ends the round `won`.
     const picks = [
-      { row: 0, tile: 0, answer: LAST_ROW.step1 },
-      { row: 1, tile: 2, answer: LAST_ROW.step2 },
-      { row: 2, tile: 1, answer: LAST_ROW.won },
+      { row: 0, tile: 0, stage: "active", pick: LAST_ROW_PICKS[0] },
+      { row: 1, tile: 2, stage: "active", pick: LAST_ROW_PICKS[1] },
+      { row: 2, tile: 1, stage: "won", pick: LAST_ROW_PICKS[2] },
     ] as const;
-    for (const { row, tile, answer } of picks) {
-      fakePlayApi.answer(
-        "continueRound",
-        snapshotAnswer(answer, lastRowPickCheck(row)),
-      );
-      fakePlayApi.answerEvery("getSnapshot", snapshotAnswer(answer));
+    for (const { row, tile, stage } of picks) {
+      fakePlayApi.answer("continueRound", {
+        kind: "snapshot-document",
+        expect: actionCheck(round),
+        document: seededDocument(round, stage, version + row + 1, document => {
+          stepsShape(round, { picks: LAST_ROW_PICKS.slice(0, row + 1) })(
+            document,
+            stage,
+          );
+          if (stage === "won") document["payout"] = payout;
+        }),
+      });
       const button = gameFrame(page)
         .getByRole("group", { name: `Row ${String(row + 1)}` })
         .getByRole("button", { name: `Tile ${String(tile + 1)}` });
@@ -170,13 +166,11 @@ test.describe("T-12: a cash-out and a last-row win", () => {
 
     await expect(statusHeading(page)).toHaveText(TEXT.won);
     // The payout is the Snapshot's own, never one computed from a multiplier.
-    const payout = amountOf(LAST_ROW.won, "payout");
-    expect(payout).toEqual({ value: "289", formatted: "€2.89" });
     await expect(page.locator(".se-status")).toContainText(
-      `${TEXT.payout} ${payout.formatted}`,
+      `${TEXT.payout} ${payout["formatted"]}`,
     );
     await openReceipt(page);
-    await expect(page.getByText(LAST_ROW_ROUND_ID)).toBeVisible();
+    await expect(page.getByText(round.roundId)).toBeVisible();
     await expect(page.getByRole("link", { name: TEXT.verify })).toHaveAttribute(
       "rel",
       "noopener noreferrer",

@@ -60,8 +60,6 @@ describe("the configuration jobs' signing page inputs", () => {
       "PAGES_WRAPPER_ORIGIN: ${{ secrets.PAGES_WRAPPER_ORIGIN }}",
       "PAGES_VERIFIER_ORIGIN: ${{ secrets.PAGES_VERIFIER_ORIGIN }}",
       "PAGES_CHAIN_PINS: ${{ secrets.PAGES_CHAIN_PINS }}",
-      "PAGES_RPC_ENDPOINTS: ${{ secrets.PAGES_RPC_ENDPOINTS }}",
-      "PAGES_RPC_ORIGINS: ${{ secrets.PAGES_RPC_ORIGINS }}",
       "PAGES_GAME_ORIGINS: ${{ secrets.PAGES_GAME_ORIGINS }}",
       "PAGES_OPERATOR_ORIGINS: ${{ secrets.PAGES_OPERATOR_ORIGINS }}",
       "PAGES_SIGNER_ORIGIN: ${{ secrets.PAGES_SIGNER_ORIGIN }}",

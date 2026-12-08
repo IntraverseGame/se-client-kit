@@ -15,7 +15,6 @@ import {
   mount,
   statusHeading,
 } from "./fixtures/app.ts";
-import { LOCAL_ORIGIN, localDocument } from "./fixtures/environment.ts";
 import { problemVector, snapshotVector } from "./fixtures/vectors.ts";
 import { messagesFor } from "./messages.ts";
 import type { ProblemInput } from "./round-input.ts";
@@ -200,7 +199,14 @@ describe("degraded states, each distinct (W-44)", () => {
   // the spec, so it shares that heading; it is tested in book-round.test.ts.
   const HEADINGS: Readonly<
     Record<
-      Exclude<BlockingState, "loading" | "session-changed" | "session-lapsed">,
+      Exclude<
+        BlockingState,
+        | "loading"
+        | "session-changed"
+        | "session-lapsed"
+        | "finishing"
+        | "round-failed"
+      >,
       string
     >
   > = {
@@ -209,7 +215,6 @@ describe("degraded states, each distinct (W-44)", () => {
     "other-tab": m["state.otherTab"],
     "unsupported-browser": m["state.unsupported"],
     "verification-failed": m["state.verificationFailed"],
-    "chain-unverified": m["state.chainUnverified"],
     "out-of-sync": m["state.outOfSync"],
     "snapshot-rejected": m["state.rejected"],
   };
@@ -228,14 +233,6 @@ describe("degraded states, each distinct (W-44)", () => {
     );
     ui.app.block(state as BlockingState);
     expect(allText(ui.host)).toContain(text);
-  });
-
-  it("shows the chain-not-independent indicator for a quorum of 1 (W-26a)", () => {
-    const ui = mount(localDocument(), undefined, LOCAL_ORIGIN);
-    expect(allText(ui.host)).toContain(m["notice.chainNotIndependent"]);
-    expect(allText(mount().host)).not.toContain(
-      m["notice.chainNotIndependent"],
-    );
   });
 
   it("shows open in another tab and reads nothing (T-17, W-14)", async () => {
@@ -269,12 +266,11 @@ describe("degraded states, each distinct (W-44)", () => {
 });
 
 describe("what an error state never shows (W-41)", () => {
-  it("shows no detail, instance, or type text of a problem", () => {
+  it("shows no instance or type text of a problem", () => {
     const ui = idleWith({
       code: "INTERNAL",
       retryable: false,
       requestId: "req_42",
-      detail: "SLOT_TOO_OLD",
     });
     expect(alertText(ui.host)).toBe(
       `${m["error.heading"]}${m["error.generic"]}${m["label.requestId"]} req_42`,

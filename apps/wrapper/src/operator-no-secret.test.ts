@@ -13,13 +13,17 @@ import { snapshotVectors } from "@intraverse/se-client-contracts/testing";
 import type { SessionRead } from "@intraverse/se-client-shell";
 import { describe, expect, it } from "vitest";
 
+import type { EnvironmentConfig } from "./environment-config.ts";
 import { flush } from "./fixtures/flush.ts";
 import {
   bootFramed,
+  DIRECT,
   HELLO,
   OPERATOR,
   type Posted,
 } from "./fixtures/framed-boot.ts";
+import { manualTimers } from "./fixtures/manual-timers.ts";
+import { createOperatorGate } from "./operator-gate.ts";
 
 const ignore = (): void => {};
 
@@ -57,6 +61,14 @@ const NEEDLES: readonly string[] = [
 const isOperatorPost = ({ message, targetOrigin }: Posted): boolean => {
   const record = message as Readonly<Record<string, unknown>>;
   const keys = Object.keys(record).toSorted().join();
+  if (record["type"] === "roundFailed") {
+    // The one se.operator/2 message: no field but its schema and type.
+    return (
+      targetOrigin === OPERATOR &&
+      record["schema"] === "se.operator/2" &&
+      keys === "schema,type"
+    );
+  }
   const shaped =
     record["type"] === "resize"
       ? keys === "height,schema,type" && Number.isInteger(record["height"])
@@ -94,5 +106,26 @@ describe("no secret reaches the operator page (T-9a, 10)", () => {
     expect(framed.posted.length).toBeGreaterThan(GOLDEN.length);
     expect(framed.posted.filter(post => !isOperatorPost(post))).toEqual([]);
     expect(leaks(framed.posted)).toEqual([]);
+  });
+
+  it("the failed-round message holds no Snapshot value, id, token, or key", async () => {
+    const posted: Posted[] = [];
+    const gate = createOperatorGate({
+      window: { addEventListener: ignore, removeEventListener: ignore },
+      timers: manualTimers(),
+      embedding: DIRECT,
+      parent: {
+        postMessage: (message, targetOrigin) => {
+          posted.push({ message: structuredClone(message), targetOrigin });
+        },
+      },
+    });
+    await gate.open({
+      operatorOrigins: [OPERATOR],
+    } as unknown as EnvironmentConfig);
+    gate.roundFailed();
+    expect(posted).toHaveLength(2);
+    expect(posted.filter(post => !isOperatorPost(post))).toEqual([]);
+    expect(leaks(posted)).toEqual([]);
   });
 });

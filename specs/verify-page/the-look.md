@@ -47,8 +47,8 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
   | `chip`      | `#eef1f4` | `#222831` | number chips, neutral badges, the info icon     |
   | `proof`     | `#0b6e55` | `#7fe6c7` | "matches" text and glyph                        |
   | `proof-bg`  | `#e6f4ef` | `#0f2a24` | "matches" badge and icon background             |
-  | `warn`      | `#8a5a12` | `#f5c77f` | mismatch, unverified, and error text and glyph  |
-  | `warn-bg`   | `#fbf1e1` | `#2b2418` | mismatch and unverified rows, the bad verdict   |
+  | `warn`      | `#8a5a12` | `#f5c77f` | mismatch and error text and glyph               |
+  | `warn-bg`   | `#fbf1e1` | `#2b2418` | mismatch rows, the bad verdict                  |
   | `warn-line` | `#e3b971` | `#5a4320` | the amber ring of a badge or a bad verdict card |
   | `act`       | `#14181e` | `#f5f7fa` | the primary button                              |
   | `on-act`    | `#ffffff` | `#101318` | the primary button's text                       |
@@ -122,13 +122,13 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
   card is composed around them, and the alert region's text sits inside the card
   of a bad verdict. The icon is a 44 px circle holding a text glyph:
 
-  | Kind | States                                         | Glyph (label)                     | Look                                                 |
-  | ---- | ---------------------------------------------- | --------------------------------- | ---------------------------------------------------- |
-  | ok   | V-6, V-6a                                      | ✓ Matches                         | `proof` on `proof-bg`, 1 px `proof` border           |
-  | bad  | V-7 mismatch                                   | ✕ Does not match                  | `warn` on `card`, `warn-line` border, card `warn-bg` |
-  | bad  | V-7 chain not verified; V-10; V-11; V-3 (both) | ! Could not be verified, or Error | the same                                             |
-  | info | V-8 (every reason); V-9                        | i Information                     | `fg` on `chip`                                       |
-  | busy | V-5; the start (the configuration read)        | a spinner (In progress)           | 3 px ring, 38 px, `muted` on `chip`                  |
+  | Kind | States                                  | Glyph (label)           | Look                                                 |
+  | ---- | --------------------------------------- | ----------------------- | ---------------------------------------------------- |
+  | ok   | V-6, V-6a                               | ✓ Matches               | `proof` on `proof-bg`, 1 px `proof` border           |
+  | bad  | V-7 mismatch                            | ✕ Does not match        | `warn` on `card`, `warn-line` border, card `warn-bg` |
+  | bad  | V-10; V-11; V-3 (both)                  | ! Error                 | the same                                             |
+  | info | V-8 (every reason); V-9                 | i Information           | `fg` on `chip`                                       |
+  | busy | V-5; the start (the configuration read) | a spinner (In progress) | 3 px ring, 38 px, `muted` on `chip`                  |
 
   The glyph is the page's existing icon for the state (the labels are the
   catalogue's `icon.*`); the design does not say which glyph a service error
@@ -227,7 +227,7 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
     in one line. The differing value is set in `warn` at weight 600, and the
     comparison's word says it too, so color never carries it alone. A value from
     the network is escaped for display as today (Security).
-  - **A mismatching or unverified row** has the `warn-bg` row background.
+  - **A mismatching row** has the `warn-bg` row background.
   - A closed panel is plain `hidden`, never `hidden="until-found"`, so the
     browser's find skips it; a print rule (`@media print`) shows every panel
     (OQ-L6). Print always uses the light tokens, a dark preference included
@@ -245,13 +245,12 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
   rests on a glyph or a color alone (W-47, V-14). The same pill marks a
   comparison, an item of check 9 or 10, and the indicator of V-30.
 
-  | Status         | Glyph | Word                  | `aria-label`          | Look                                    |
-  | -------------- | ----- | --------------------- | --------------------- | --------------------------------------- |
-  | matches        | ✓     | matches               | Matches               | `proof` on `proof-bg`                   |
-  | mismatch       | ✕     | does not match        | Does not match        | `warn` on `card`, 1 px `warn-line` ring |
-  | unverified     | !     | could not be verified | Could not be verified | `warn` on `card`, 1 px `warn-line` ring |
-  | not checked    | –     | not checked           | Not checked           | `muted` on `chip`                       |
-  | does not apply | –     | does not apply        | Does not apply        | `muted` on `chip`                       |
+  | Status         | Glyph | Word           | `aria-label`   | Look                                    |
+  | -------------- | ----- | -------------- | -------------- | --------------------------------------- |
+  | matches        | ✓     | matches        | Matches        | `proof` on `proof-bg`                   |
+  | mismatch       | ✕     | does not match | Does not match | `warn` on `card`, 1 px `warn-line` ring |
+  | not checked    | –     | not checked    | Not checked    | `muted` on `chip`                       |
+  | does not apply | –     | does not apply | Does not apply | `muted` on `chip`                       |
 
   "Not checked" and "does not apply" never take the "matches" colors (V-19). The
   catalogue's words are the page's own (`check.*`); the label "Does not apply"
@@ -367,7 +366,6 @@ places where the design and the page differ, and what this section follows.
 | V-6's statement on the signed actions   | absent from the sample                                                             | shown for a config round (V-6)                                           | the code                                    |
 | "Payout and status not recomputed" text | one sentence shorter                                                               | V-8's full text                                                          | the code                                    |
 | Not found                               | the id inside the sentence                                                         | the sentence, then the id row                                            | the code                                    |
-| The development indicator               | in check 6, "and on the verdict line in staging builds"                            | beside check 6 only; the page has no environment value (V-17)            | the code: check 6's row only (OQ-L7)        |
 | Check 9's dates                         | "date · 1796236860 unix seconds" (the signing page's rule is "never unix seconds") | the date and "(N unix seconds)" (V-22)                                   | the code: seconds kept (OQ-L3)              |
 | Check 9's body                          | a five-item panel with badges                                                      | the comparisons of V-22                                                  | out of scope (a later slice)                |
 | The type stack                          | system faces                                                                       | `system-ui, sans-serif`                                                  | the Wrapper's W-57 stack (decided)          |
@@ -396,16 +394,15 @@ change (Copy's 24 px, the tokens, the glyphs).
   `muted`; the print rule; no `url(`, no `@import`.
 - **Component (jsdom):** each state renders the verdict card, its glyph and
   label (V-28); the header, the footer, the `<main>` landmark; a passing check's
-  panel is `hidden` and present, a mismatching or unverified one is open, with
-  `aria-expanded` and `aria-controls` agreeing; a check without detail has no
-  button; the badge's glyph has `role="img"` and its label, and its word is
-  text; "not checked" and "does not apply" never carry the "matches" class; no
-  `svg`, `img`, `style` attribute, or `<style>` anywhere; the header's two texts
-  with no link, and the footer's line word for word; the fingerprint is
+  panel is `hidden` and present, a mismatching one is open, with `aria-expanded`
+  and `aria-controls` agreeing; a check without detail has no button; the
+  badge's glyph has `role="img"` and its label, and its word is text; "not
+  checked" and "does not apply" never carry the "matches" class; no `svg`,
+  `img`, `style` attribute, or `<style>` anywhere; the header's two texts with
+  no link, and the footer's line word for word; the fingerprint is
   `aria-hidden`, built from classes, and its 16 heights follow the id's last 16
-  digits at each boundary (3 and 4, 7 and 8, b and c); a reason and the
-  development indicator are outside the panel, the indicator in check 6's row
-  only; over reports the page's checks produce, whatever a check did not
+  digits at each boundary (3 and 4, 7 and 8, b and c); a reason is outside the
+  panel; over reports the page's checks produce, whatever a check did not
   establish is outside every panel (the items not run of checks 9, 10, and 11,
   on a matching row too, and the caveats of checks 6, 9, and 10), and a panel
   that holds such a line is found; the round id has its Copy control and the
@@ -439,7 +436,7 @@ text.
   printed, shared, and read in daylight; the Wrapper is dark because it frames a
   game.
 - **Passing checks behind a disclosure, present in the DOM** (answer 2); failing
-  and unverified ones open by themselves.
+  ones open by themselves.
 - **A text wordmark only, no logo file** (answer 3).
 - **No delegation row on a round without one** (answer 4; V-22 already says so).
 - **WCAG 2.2 AA, 44 px controls, 24 px for inline ones, a 3 px focus ring, no
@@ -468,9 +465,8 @@ Decided by the human on 2026-12-04; none is open.
   browser's find skips closed rows. Rejected: `hidden="until-found"`, which
   needs a script to keep `aria-expanded` in step, and a printout without the
   compared values.
-- **OQ-L7. The development indicator is in check 6's row only**, always visible
-  (V-30). Rejected: also on the verdict; the page has no environment value
-  (V-17).
+- **OQ-L7. Withdrawn.** The development indicator went with the chain read
+  (V-12, D-1); the page has no environment value (V-17).
 - **OQ-L8. The form behaves as today** (V-32): the hint stays beside the error,
   no placeholder, no focus on load. Rejected: the design's three.
 - **OQ-L9. The summary takes the monospaced round id with Copy and the "Kernel

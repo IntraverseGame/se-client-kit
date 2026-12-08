@@ -79,10 +79,6 @@ describe("drawRegistryDomain in the Pages sites' documents (W-75)", () => {
       chainId: 31337,
       verifyingContract: "0xd5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5",
     },
-    entropyChainKind: { base: "evm" },
-    entropyChainId: { base: 8453 },
-    minRpcQuorum: 2,
-    tipLagMargin: { base: 2 },
   };
   const PAIR = {
     registryDomain: {
@@ -103,13 +99,6 @@ describe("drawRegistryDomain in the Pages sites' documents (W-75)", () => {
     PAGES_WRAPPER_ORIGIN: WRAPPER,
     PAGES_VERIFIER_ORIGIN: "https://verifier.example",
     PAGES_CHAIN_PINS: JSON.stringify(pins),
-    PAGES_RPC_ENDPOINTS: JSON.stringify({
-      base: [
-        { provider: "p1", url: "https://rpc1.example/base" },
-        { provider: "p2", url: "https://rpc2.example/base" },
-      ],
-    }),
-    PAGES_RPC_ORIGINS: "https://rpc1.example https://rpc2.example",
     PAGES_GAME_ORIGINS: "https://game.example",
     PAGES_OPERATOR_ORIGINS: "https://operator.example",
   });

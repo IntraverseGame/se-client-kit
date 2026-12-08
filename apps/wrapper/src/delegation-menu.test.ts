@@ -1,6 +1,6 @@
 // T-46, the menu's entry (W-64): "Link a wallet" shows only when the shell
 // offers it (a notice and a signing page, the session open, no window open or
-// delegation registered, not a book game, no round or cancel open) and both
+// delegation registered, not a book game, no round open) and both
 // `(pointer: fine)` and `(hover: hover)` match, read when the menu opens; each
 // condition false hides it (absent, not disabled). While the window is open
 // the item reads "Signing window open" and focuses that window; once
@@ -40,10 +40,7 @@ describe("the menu's wallet entry (T-46, W-64)", () => {
     ["no signing page", { kind: "not-offered", reason: "not-configured" }],
     ["the session ended", { kind: "not-offered", reason: "ended" }],
     ["a book game", { kind: "not-offered", reason: "book" }],
-    [
-      "an open round or a cancel in progress",
-      { kind: "not-offered", reason: "round-open" },
-    ],
+    ["an open round", { kind: "not-offered", reason: "round-open" }],
   ])("is absent when the shell does not offer it: %s", async (_name, offer) => {
     const ui = await delegationUi({ offer });
     const panel = openMenu(ui.host);
@@ -74,7 +71,13 @@ describe("the menu's wallet entry (T-46, W-64)", () => {
       fake.reads.push(snapshotRead("coinflip-idle"));
     });
     const panel = openMenu(ui.host);
-    expect(panel.querySelectorAll("button")).toHaveLength(0);
+    // The seed form's two controls are the menu's only buttons.
+    expect(
+      [...panel.querySelectorAll("button")].map(b => b.closest("form")),
+    ).toEqual([
+      panel.querySelector("form.se-seed"),
+      panel.querySelector("form.se-seed"),
+    ]);
     expect(document.querySelector("dialog")).toBeNull();
   });
 

@@ -2,7 +2,7 @@
 // `show` handing the bridge only what the rule gives. The session-level
 // behavior is play-session-hold.test.ts's and play-session-hold-rounds.test.ts's.
 
-import type { ValidSnapshot } from "@intraverse/se-client-snapshot";
+import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 import { describe, expect, it } from "vitest";
 
 import type { ControllerBridge } from "./controller-bridge.ts";
@@ -30,7 +30,6 @@ const standIn = (
     latest: () => snapshot("active"),
     staleRead: () => NONE.value,
     lastError: () => NONE.value,
-    cancel: () => "none",
     observe: () => Promise.resolve(),
   }) as unknown as SessionRound;
 
@@ -42,7 +41,7 @@ describe("the hold's rule, givenToGame (T-26)", () => {
     ["ready, adopted", standIn("ready", "adopted"), true],
     ["ready, unopened (no signer lock)", standIn("ready", "unopened"), true],
     [
-      "checking (a tip check that gave no decision)",
+      "checking (the commitment check not decided yet)",
       standIn("checking"),
       false,
     ],
@@ -71,9 +70,9 @@ describe("the hold's rule, givenToGame (T-26)", () => {
   });
 
   it("show holds a checking round's active Snapshot from the bridge, and gives it once ready", async () => {
-    const sent: ValidSnapshot[] = [];
+    const sent: ValidSnapshotV2[] = [];
     const bridge = {
-      sendSnapshot: (given: ValidSnapshot) => {
+      sendSnapshot: (given: ValidSnapshotV2) => {
         sent.push(given);
       },
     } as unknown as ControllerBridge;

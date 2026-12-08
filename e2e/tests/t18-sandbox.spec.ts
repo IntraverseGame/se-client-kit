@@ -9,7 +9,7 @@
 // end of the bridge's answers, so a late answer is caught without a sleep.
 // Nothing the game receives, nor anything else the scan reads, holds the
 // launch code, the play token, or the key. A forged pick in a round the game
-// could move in needs a round that passes W-26, which the vectors cannot
+// could move in needs a round that passes W-84, which the vectors cannot
 // issue yet (and the frame stays hidden at `active` until then).
 
 import { readFile } from "node:fs/promises";

@@ -10,13 +10,12 @@ import { describe, expect, it } from "vitest";
 
 import type { CheckResult } from "./check-result.ts";
 import {
-  chainDeps,
   configFor,
   evidenceOf,
   ROUND_ID,
-  RPC_URLS,
   signatureVector,
   validSnapshot,
+  withBlockValue,
 } from "./fixtures/rounds.ts";
 import { MESSAGES as M } from "./messages.ts";
 import type { RoundEvidence, SignedActionEvidence } from "./round-evidence.ts";
@@ -55,12 +54,7 @@ const roundWith = async (
 };
 
 const run = (evidence: RoundEvidence): Promise<RoundReport> =>
-  verifyRound(
-    chainDeps(Object.fromEntries(RPC_URLS.map(url => [url, { hash: HASH }]))),
-    config,
-    evidence,
-    ROUND_ID,
-  );
+  verifyRound(config, withBlockValue(evidence, HASH), ROUND_ID);
 
 const check10 = (report: RoundReport): CheckResult | undefined =>
   report.checks.find(c => c.id === 10);
@@ -82,7 +76,7 @@ describe("check 10 in a round's run (V-23)", () => {
     );
     expect(result?.status).toBe("matches");
     expect(result?.unchecked).toEqual([M["actions.completeness"]]);
-    expect(report.verdict).toEqual({ kind: "matches" });
+    expect(report.verdict).toEqual({ kind: "matches", unrun: [6] });
   });
 
   it("a round with no action is not checked, and V-8's actions-not-checked", async () => {

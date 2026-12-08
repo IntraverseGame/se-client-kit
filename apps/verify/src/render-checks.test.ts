@@ -22,12 +22,6 @@ const bare = (
   ...extra,
 });
 
-const UNVERIFIED = bare(6, "unverified", {
-  note: "No endpoint answered.",
-  degraded: true,
-  details: [{ label: "endpoint 1", value: "no answer" }],
-});
-
 const shown = (...replace: readonly CheckResult[]) => {
   const ui = mount();
   ui.show({
@@ -68,12 +62,11 @@ const CLOSED = { expanded: "false", hidden: true, chevron: "▾" };
 const OPEN = { expanded: "true", hidden: false, chevron: "▴" };
 
 describe("a check's disclosure (V-30)", () => {
-  it("keeps a passing check closed and in the DOM, and opens a failing and an unverified one", () => {
-    const { row } = shown(failing(5), UNVERIFIED);
+  it("keeps a passing check closed and in the DOM, and opens a failing one", () => {
+    const { row } = shown(failing(5));
     expect(stateOf(row(1))).toEqual(CLOSED);
     expect(panelOf(row(1)).textContent).toContain(HASH);
     expect(stateOf(row(5))).toEqual(OPEN);
-    expect(stateOf(row(6))).toEqual(OPEN);
   });
 
   it("toggles on activation without moving the focus", () => {
@@ -98,18 +91,15 @@ describe("a check's disclosure (V-30)", () => {
     );
   });
 
-  it("shows the reason and the development indicator outside the panel", () => {
-    const { ui, row } = shown(UNVERIFIED);
-    const panel = panelOf(row(6));
-    expect(row(6).textContent).toContain("No endpoint answered.");
-    expect(panel.textContent).not.toContain("No endpoint answered.");
-    expect(row(6).textContent).toContain(M["check.degraded"]);
-    expect(panel.textContent).not.toContain(M["check.degraded"]);
-    expect(ui.host.querySelectorAll(".vp-degraded")).toHaveLength(1);
-    expect(row(6).querySelectorAll(".vp-degraded button")).toHaveLength(0);
-    expect(ui.host.querySelector(".vp-verdict")?.textContent).not.toContain(
-      M["check.degraded"],
+  it("shows the reason outside the panel", () => {
+    const { row } = shown(
+      bare(6, "not-checked", {
+        note: "No endpoint answered.",
+        details: [{ label: "endpoint 1", value: "no answer" }],
+      }),
     );
+    expect(row(6).textContent).toContain("No endpoint answered.");
+    expect(panelOf(row(6)).textContent).not.toContain("No endpoint answered.");
   });
 
   it("marks the evidence of a mismatch, with the comparison's word", () => {
@@ -161,7 +151,6 @@ const BADGES: readonly (readonly [
 ])[] = [
   ["matches", "✓", "icon.matches", "check.matches"],
   ["mismatch", "✕", "icon.mismatch", "check.mismatch"],
-  ["unverified", "!", "icon.unverified", "check.unverified"],
   ["not-checked", "–", "icon.notChecked", "check.notChecked"],
   ["not-applicable", "–", "icon.notApplicable", "check.notApplicable"],
 ];

@@ -1,8 +1,8 @@
 // T-30, the fairness chip's view (W-59, RFC-005 section 3): its popover, with
-// checks 1 to 4 in full and what they do not cover; the round id and the
-// verify link only once the round has ended (W-39); a player label for every
-// machine code (W-48), never the code; no "Verified" anywhere; and the chip in
-// the bar, beside W-26a's badge, with its popover opened and closed.
+// the seed checks; the round id and the verify link only once the round has
+// ended (W-39); a player label for a failed round (W-48), with the check that
+// refused it as data; no "Verified" anywhere; and the chip in the bar, with
+// its popover opened and closed.
 
 import { describe, expect, it } from "vitest";
 
@@ -10,8 +10,7 @@ import { elementBuilder } from "./dom.ts";
 import { chipContent, failureText } from "./fairness-view.ts";
 import { chipOf, type ChipPlan } from "./fairness.ts";
 import { mount } from "./fixtures/app.ts";
-import { LOCAL_ORIGIN, localDocument } from "./fixtures/environment.ts";
-import { HELD } from "./fixtures/screen.ts";
+import { CHECKED } from "./fixtures/screen.ts";
 import { snapshotVector } from "./fixtures/vectors.ts";
 import { messagesFor } from "./messages.ts";
 import {
@@ -22,13 +21,13 @@ import {
 
 const m = messagesFor("en").messages;
 
-/** The state after one read of the vector `name`, with `HELD`. */
+/** The state after one read of the vector `name`, with `CHECKED`. */
 const heldAfter = (name: string): WrapperState => {
   const { blocking: _loading, ...open } = initialState;
   return acceptRead(open, {
     kind: "snapshot",
     snapshot: snapshotVector(name),
-    check: HELD,
+    check: CHECKED,
   });
 };
 
@@ -57,75 +56,34 @@ describe("the chip's popover (T-30)", () => {
     expect(textOf(chipOf(ended) as ChipPlan)).toContain(id.slice(-8));
   });
 
-  it("lists checks 1 to 4 in full and what they do not cover", () => {
-    const text = textOf({ kind: "checked", game: "config" });
+  it("lists the seed checks of a round, each with its outcome", () => {
+    const text = textOf({
+      kind: "checked",
+      seeded: {
+        ruleSet: "player-seed",
+        kind: "config",
+        stage: "started",
+        revealChecked: false,
+      },
+    });
     for (const key of [
-      "pop.checkRound",
-      "pop.checkKey",
-      "pop.checkBet",
-      "pop.checkSecret",
-      "pop.checkChain",
-      "pop.checkTarget",
-      "pop.checkSigner",
-      "pop.checkReady",
-      "pop.checkTip",
-      "pop.notReady",
-      "pop.notOnChain",
-      "pop.notTerms",
-      "pop.notExpiry",
-      "pop.notOutcome",
+      "pop.seedCommitment",
+      "pop.seedStart",
+      "pop.seedSecret",
     ] as const) {
       expect(text).toContain(m[key]);
     }
-    expect(textOf({ kind: "dev", game: "config" })).toContain(
-      m["pop.checkTipDev"],
-    );
   });
 
-  it("gives every machine code a player label (W-48), never the code itself", () => {
-    const failures: readonly NonNullable<ChipPlan["failure"]>[] = [
-      "missing",
-      "pinned-mismatch",
-      "cross-field",
-      "recover-mismatch",
-      "ready-mismatch",
-      "reissued",
-      "tip-check",
-      "changed",
-      // W-72's delegation check (S5), labelled in W-48's catalogue (S6).
-      "delegation",
-    ];
-    const tips: readonly NonNullable<ChipPlan["tipFailure"]>[] = [
-      "unknown-source",
-      "too-few-answered",
-      "chain-id-unavailable",
-      "chain-id-mismatch",
-      "lagging",
-      "hash-unavailable",
-      "hash-mismatch",
-      "bind",
-    ];
-    for (const failure of failures) {
-      const [label] = failureText(m, {
-        kind: "not-verified",
-        game: "config",
-        failure,
-      });
-      expect(label).toBeTruthy();
-      expect(label).not.toBe(failure);
-      expect(label).not.toBe(m["fail.unknown"]);
-    }
-    for (const tipFailure of tips) {
-      const labels = failureText(m, {
-        kind: "not-verified",
-        game: "config",
-        failure: "tip-check",
-        tipFailure,
-      });
-      expect(labels).toHaveLength(2);
-      expect(labels[1]).toBeTruthy();
-      expect(labels[1]).not.toBe(tipFailure);
-    }
+  it("labels a failed round, with the check that refused it as data", () => {
+    const labels = failureText(m, {
+      kind: "not-verified",
+      seededFailure: { check: "reveal", reason: "secret" },
+    });
+    expect(labels).toEqual([m["fail.player-seed"], "reveal: secret"]);
+    expect(failureText(m, { kind: "not-verified" })).toEqual([
+      m["fail.unknown"],
+    ]);
   });
 
   it("never says Verified or Provably fair", () => {
@@ -137,13 +95,13 @@ describe("the chip's popover (T-30)", () => {
 });
 
 describe("the chip in the bar (T-30)", () => {
-  it("reads Checked before play in the bar, with a label naming its popover", () => {
+  it("reads Checked in the bar, with a label naming its popover", () => {
     const ui = mount();
     ui.app.accept(
       {
         kind: "snapshot",
         snapshot: snapshotVector("coinflip-won"),
-        check: HELD,
+        check: CHECKED,
       },
       "poll",
     );
@@ -158,41 +116,13 @@ describe("the chip in the bar (T-30)", () => {
     expect(chip?.getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("shows beside W-26a's badge, which stays: Checked (dev), never Checked before play", () => {
-    const ui = mount(localDocument(), undefined, LOCAL_ORIGIN);
-    ui.app.accept(
-      { kind: "snapshot", snapshot: snapshotVector("coinflip-idle") },
-      "poll",
-    );
-    expect(ui.host.querySelector(".se-chip")?.textContent).toBe(
-      m["receipt.fairness"],
-    );
-    ui.app.accept(
-      {
-        kind: "snapshot",
-        snapshot: snapshotVector("coinflip-won"),
-        check: HELD,
-      },
-      "poll",
-    );
-    expect(
-      ui.host.querySelector(".se-chip")?.getAttribute("aria-label"),
-    ).toContain(m["chip.dev"]);
-    expect(
-      ui.host.querySelector(".se-chip")?.getAttribute("aria-label"),
-    ).not.toContain(m["chip.checked"]);
-    expect(ui.host.querySelector(".se-notice--chain")?.textContent).toContain(
-      m["notice.chainNotIndependent"],
-    );
-  });
-
   it("opens its popover on a click, and Escape closes it and returns the focus", () => {
     const ui = mount();
     ui.app.accept(
       {
         kind: "snapshot",
         snapshot: snapshotVector("coinflip-won"),
-        check: HELD,
+        check: CHECKED,
       },
       "poll",
     );

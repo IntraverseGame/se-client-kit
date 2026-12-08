@@ -1,19 +1,18 @@
-// The abort signal passes through `verifyRound` and `checkBlock` to the chain
-// read (V-5, V-12): an aborted run has no report, so no check is reported
-// failed and no round is called unverified.
+// The abort signal reaches `verifyRound` (V-5): an aborted run has no report, so
+// no check is reported failed. The run has no request to end; it rejects when
+// the abort lands before or during the recompute.
 
 import { describe, expect, it, vi } from "vitest";
 
-import { fake } from "./chain-read-fake.ts";
 import type * as FairnessChecks from "./fairness-checks.ts";
 import {
   at,
   configFor,
   evidenceOf,
   ROUND_ID,
-  RPC_URLS,
   signatureVector,
   validSnapshot,
+  withBlockValue,
 } from "./fixtures/rounds.ts";
 import { verifyRound } from "./verify-round.ts";
 
@@ -37,52 +36,18 @@ vi.mock("./fairness-checks.ts", async importOriginal => {
 });
 
 const config = configFor(signatureVector("create-round-auth-accept").pinned);
-const evidence = () => evidenceOf(validSnapshot("coinflip-active-ready-hash"));
+const HASH = `0x${"cd".repeat(32)}`;
 
-const parked = () =>
-  fake(Object.fromEntries(RPC_URLS.map(url => [url, { park: true }])));
+const ended = () => {
+  const snapshot = validSnapshot("coinflip-active-ready-hash");
+  snapshot["status"] = "won";
+  at(snapshot, "proofs.randomnessProof")["roundSecret"] = HASH;
+  at(snapshot, "proofs.fairnessProof")["seed"] = HASH;
+  return evidenceOf(snapshot);
+};
 
 describe("verifyRound with an abort signal", () => {
-  it("ends the chain requests and rejects with an AbortError", async () => {
-    const f = parked();
-    const controller = new AbortController();
-    const run = verifyRound(
-      f.deps,
-      config,
-      await evidence(),
-      ROUND_ID,
-      controller.signal,
-    );
-    expect(f.requests.length).toBeGreaterThan(0);
-    expect(f.signals.every(s => s?.aborted === false)).toBe(true);
-    controller.abort();
-    await expect(run).rejects.toMatchObject({ name: "AbortError" });
-    expect(f.signals.every(s => s?.aborted === true)).toBe(true);
-  });
-
-  it("sends no chain request when the signal is already aborted", async () => {
-    const f = parked();
-    const controller = new AbortController();
-    controller.abort();
-    await expect(
-      verifyRound(
-        f.deps,
-        config,
-        await evidence(),
-        ROUND_ID,
-        controller.signal,
-      ),
-    ).rejects.toMatchObject({ name: "AbortError" });
-    expect(f.requests).toHaveLength(0);
-  });
-
   it("rejects when the abort lands during the recompute, with no report", async () => {
-    const hash = `0x${"cd".repeat(32)}`;
-    const snapshot = validSnapshot("coinflip-active-ready-hash");
-    snapshot["status"] = "won";
-    at(snapshot, "proofs.randomnessProof")["roundSecret"] = hash;
-    at(snapshot, "proofs.fairnessProof")["seed"] = hash;
-    const f = fake({});
     const controller = new AbortController();
     let reached = false;
     hook.onCommitments = () => {
@@ -92,9 +57,8 @@ describe("verifyRound with an abort signal", () => {
     try {
       await expect(
         verifyRound(
-          f.deps,
           config,
-          await evidenceOf(snapshot),
+          withBlockValue(await ended(), HASH),
           ROUND_ID,
           controller.signal,
         ),
@@ -103,5 +67,13 @@ describe("verifyRound with an abort signal", () => {
       hook.onCommitments = undefined;
     }
     expect(reached).toBe(true);
+  });
+
+  it("rejects for a signal that is already aborted", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    await expect(
+      verifyRound(config, await ended(), ROUND_ID, controller.signal),
+    ).rejects.toMatchObject({ name: "AbortError" });
   });
 });

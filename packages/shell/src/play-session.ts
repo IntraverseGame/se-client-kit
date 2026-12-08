@@ -19,23 +19,21 @@ import {
 } from "@intraverse/se-client-play-client";
 
 import {
-  REGISTRY_DOMAIN_NAME,
-  REGISTRY_DOMAIN_VERSION,
-} from "./create-round-auth.ts";
-import {
   disposeSecret,
   type PlayToken,
   revealSecret,
   sealSecret,
 } from "./redaction.ts";
-import type { RoundFlowOptions } from "./round-flow.ts";
+import {
+  REGISTRY_DOMAIN_NAME,
+  REGISTRY_DOMAIN_VERSION,
+} from "./round-types.ts";
 import type { SessionOpening } from "./session-opening.ts";
 import type {
   PlaySessionOptions,
   SessionOverOptions,
 } from "./session-options.ts";
 import { createPlaySession } from "./session-play.ts";
-import { sessionSignedStart, sessionTipCheck } from "./session-tip.ts";
 import { openKeyedSession } from "./signing-session.ts";
 import { createTokenKeeper } from "./token-keeper.ts";
 
@@ -158,15 +156,13 @@ export const openSessionOver = async (
     },
   });
 
-  const flow: RoundFlowOptions = {
-    session: signing,
-    transport,
-    authorization: keeper.authorization,
-    config: options.config,
-    tipCheck: sessionTipCheck(options),
-  };
   const handle = createPlaySession({
-    flow,
+    flow: {
+      session: signing,
+      transport,
+      authorization: keeper.authorization,
+      config: options.config,
+    },
     randomUuid: options.randomUuid,
     gameOrigin,
     gamePath,
@@ -187,8 +183,19 @@ export const openSessionOver = async (
       actionKey: signing.address,
       clock: options.clock,
     },
-    // The signed start's seed, slot read, and cost, in memory (W-77 to W-79).
-    signedStart: sessionSignedStart(options, sessionId),
+    // The player-seed rule set's parts: the evidence store, the seed's random
+    // source, and the cost lookup.
+    seeded: {
+      ...(options.evidence === undefined ? {} : { evidence: options.evidence }),
+      ...(options.seedRandom === undefined
+        ? {}
+        : { random: options.seedRandom }),
+      ...(options.modeCost === undefined ? {} : { modeCost: options.modeCost }),
+      ...(options.expectedGame === undefined
+        ? {}
+        : { expectedGame: options.expectedGame }),
+      clock: options.clock,
+    },
   });
   ending.notify = handle.notifyEnd;
   return Object.freeze({ kind: "open", session: handle.session });

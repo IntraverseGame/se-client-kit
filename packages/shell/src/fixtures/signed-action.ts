@@ -1,6 +1,5 @@
-// Test-only: the vendored `signed-action/` Snapshot vectors of the Coin Flip
-// cancel and the Cash or Crash cash-out (an independent signer's
-// `PlayerCancel` and `PlayerCashOut`), read through the
+// Test-only: the vendored `signed-action/` Snapshot vector of the Cash or Crash
+// cash-out (an independent signer's `PlayerCashOut`), read through the
 // `contracts` test-only entry and narrowed to what the shell's tests compare:
 // the message, its struct hash and digest, and the typedData. The test key is
 // not read: `signing`'s tests sign with it.
@@ -34,10 +33,6 @@ const signedActionVector = (name: string): SignedActionVector => {
     typedDataBase64: text(typedData, "base64", `${name}.typedData`),
   };
 };
-
-/** The `signed-action/coinflip-cancel` vector, read and checked. */
-export const coinflipCancelVector = (): SignedActionVector =>
-  signedActionVector("coinflip-cancel");
 
 /** The `signed-action/cashorcrash-cash-out` vector, read and checked. */
 export const cashOrCrashCashOutVector = (): SignedActionVector =>

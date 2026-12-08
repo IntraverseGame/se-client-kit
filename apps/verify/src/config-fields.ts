@@ -3,17 +3,10 @@
 // document, the same schema); the page cannot import the Wrapper or `shell`, so
 // they are spelled here, and `environment-config.test.ts` pins them.
 
-import type { RpcEndpoint } from "./chain-read.ts";
-
 export type Fields = Readonly<Record<string, unknown>>;
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/u;
 const ZERO_ADDRESS = /^0x0{40}$/u;
-// A source identifier or a provider name: a short printable token.
-export const NAME: RegExp = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/u;
-const HTTPS_URL = /^https:\/\/[^\s/?#@]+(?:\/[^\s?#]*)?$/u;
-const LOOPBACK_HTTP_URL =
-  /^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?(?:\/[^\s?#]*)?$/u;
 const LOOPBACK_HOSTS: ReadonlySet<string> = new Set([
   "localhost",
   "127.0.0.1",
@@ -44,84 +37,6 @@ export const isCount = (value: unknown, minimum: number): value is number =>
   typeof value === "number" && Number.isSafeInteger(value) && value >= minimum;
 
 /**
- * An RPC endpoint: `https:`, or, when `local` (the document's `environment` is
- * `local`), `http:` on a loopback host. `preview` and `production` accept
- * `https:` only, as the Wrapper's reader does.
- */
-export const readEndpoint = (
-  value: unknown,
-  local: boolean,
-): RpcEndpoint | undefined => {
-  if (!isRecord(value)) return undefined;
-  const provider = own(value, "provider");
-  const url = own(value, "url");
-  if (
-    typeof provider !== "string" ||
-    !NAME.test(provider) ||
-    typeof url !== "string" ||
-    !(HTTPS_URL.test(url) || (local && LOOPBACK_HTTP_URL.test(url)))
-  ) {
-    return undefined;
-  }
-  return Object.freeze({ provider, url });
-};
-
-/** An endpoint's origin (scheme, host, port), or its lowercase text if none. */
-const originOf = (url: string): string => {
-  try {
-    return new URL(url).origin;
-  } catch {
-    return url.toLowerCase();
-  }
-};
-
-/**
- * Two endpoints of one source share a provider when their names match (without
- * case), their URLs match (without case), or their URLs have the same origin: a
- * host serving two paths is one operator, whatever the names say.
- */
-export const shareProvider = (endpoints: readonly RpcEndpoint[]): boolean =>
-  new Set(endpoints.map(e => e.provider.toLowerCase())).size <
-    endpoints.length ||
-  new Set(endpoints.map(e => e.url.toLowerCase())).size < endpoints.length ||
-  new Set(endpoints.map(e => originOf(e.url))).size < endpoints.length;
-
-/** A reader of an integer of at least `minimum`. */
-export const readCount =
-  (minimum: number): ((value: unknown) => number | undefined) =>
-  value =>
-    isCount(value, minimum) ? value : undefined;
-
-/**
- * The per-source map `name` (`tipLagMargin`, `entropyChainId`,
- * `entropyChainKind`): one entry `read` accepts for each of `sources` and no
- * other entry; `refused` names each field that is missing or malformed.
- */
-export const readPerSource = <T>(
-  document: Fields,
-  name: string,
-  sources: readonly string[],
-  read: (entry: unknown) => T | undefined,
-): {
-  readonly values: ReadonlyMap<string, T>;
-  readonly refused: readonly string[];
-} => {
-  const value = own(document, name);
-  if (!isRecord(value)) return { values: new Map(), refused: [name] };
-  const values = new Map<string, T>();
-  const refused: string[] = [];
-  for (const source of sources) {
-    const entry = read(own(value, source));
-    if (entry === undefined) refused.push(`${name}.${source}`);
-    else values.set(source, entry);
-  }
-  for (const source of Object.keys(value)) {
-    if (!sources.includes(source)) refused.push(`${name}.${source}`);
-  }
-  return { values, refused };
-};
-
-/**
  * An absolute `https:` URL, or, when `local` (the document's `environment` is
  * `local`), `http:` on a loopback host, with no credentials, query, or
  * fragment, written as the URL parser serializes it. `preview` and `production`
@@ -144,6 +59,30 @@ export const readUrl = (value: unknown, local: boolean): URL | undefined => {
   const plain =
     url.username === "" && url.password === "" && !/[?#]/u.test(value);
   return secure && canonical && plain ? url : undefined;
+};
+
+/** The contract record's endpoint and the chain it serves (V-40). */
+export type RecordEndpoint = {
+  readonly url: string;
+  readonly chainId: number;
+};
+
+/**
+ * `recordEndpoint`: exactly a `url` (`readUrl`'s rule) and a `chainId`, an
+ * integer from 1 to 2^53 - 1.
+ */
+export const readRecordEndpoint = (
+  value: unknown,
+  local: boolean,
+): RecordEndpoint | undefined => {
+  if (!isRecord(value) || !hasExactly(value, ["url", "chainId"])) {
+    return undefined;
+  }
+  const url = own(value, "url");
+  const chainId = own(value, "chainId");
+  return readUrl(url, local) === undefined || !isCount(chainId, 1)
+    ? undefined
+    : Object.freeze({ url: url as string, chainId });
 };
 
 /** An API base: exactly as the parser writes it, its path ending `suffix`. */

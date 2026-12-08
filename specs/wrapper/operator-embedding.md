@@ -91,13 +91,16 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
 
 - **W-49b.** The operator channel is a protocol of its own, `se.operator/1`,
   separate from the game's `se.controller/1` (ADR-006). Every message is a JSON
-  object with `schema: "se.operator/1"` and a `type`:
+  object with a `schema` and a `type`; every version 1 message carries
+  `schema: "se.operator/1"`, and `roundFailed` carries `"se.operator/2"`
+  (ADR-016):
 
-  | Direction           | `type`    | Fields                     | Meaning                                                |
-  | ------------------- | --------- | -------------------------- | ------------------------------------------------------ |
-  | operator to Wrapper | `hello`   | `schema`, `type`           | the handshake: "I am the page that embeds you"         |
-  | Wrapper to operator | `welcome` | `schema`, `type`           | the gate is open; the operator stops repeating `hello` |
-  | Wrapper to operator | `resize`  | `schema`, `type`, `height` | the least height the Wrapper's content needs (W-49d)   |
+  | Direction           | `type`        | Fields                     | Meaning                                                                       |
+  | ------------------- | ------------- | -------------------------- | ----------------------------------------------------------------------------- |
+  | operator to Wrapper | `hello`       | `schema`, `type`           | the handshake: "I am the page that embeds you"                                |
+  | Wrapper to operator | `welcome`     | `schema`, `type`           | the gate is open; the operator stops repeating `hello`                        |
+  | Wrapper to operator | `resize`      | `schema`, `type`, `height` | the least height the Wrapper's content needs (W-49d)                          |
+  | Wrapper to operator | `roundFailed` | `schema`, `type`           | a round failed its check (W-88); sent as `se.operator/2` only, names no round |
 
   The operator page sends one kind of message, `hello`. Nothing it sends can
   start a round, sign, choose a URL, or change what the Wrapper shows beyond
@@ -129,14 +132,25 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
     or the signing window, and no game or signing-window message to the
     operator.
   - **No secret in any message, in either direction:** no action key, play
-    token, launch code, signature, proof, `CreateRoundAuth`, header, session id,
-    round id, or amount. No `se.operator/1` message carries money; a later
-    version that adds one carries a base-unit string, never a JS `number`
-    (W-34).
+    token, launch code, signature, proof, commitment, header, session id, round
+    id, or amount. No `se.operator/1` message carries money; a later version
+    that adds one carries a base-unit string, never a JS `number` (W-34).
 
   The operator channel is the shell's, beside the controller bridge, because it
   gates the session; the Wrapper app holds the dispatch, the `ResizeObserver`,
   and the lobby and deposit anchors.
+
+  **Amended 2026-12-08 (RFC-009,
+  [ADR-016](../../decisions/ADR-016-the-operator-protocol-se-operator-2.md),
+  which supersedes ADR-006).** `se.operator/1` stays frozen at `hello`,
+  `welcome`, and `resize`, and the Wrapper sends those messages unchanged, with
+  `schema: "se.operator/1"`. The channel gains `se.operator/2`: everything in
+  version 1, plus one Wrapper-to-operator message saying that a round failed its
+  check (the failed-round state, W-88). It is sent with
+  `schema: "se.operator/2"` only, once for each failed round, and **names no
+  round**: no round id, session id, token, key, seed, amount, or evidence, so
+  the rule above holds for it too. The Wrapper still parses the parent's
+  messages as version 1 only. Its provisional type name is in OQ-21.
 
 ## The handshake
 
@@ -264,7 +278,7 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
 - **W-49e.** The lobby and the deposit are **navigations, not messages**
   (ADR-006). The backend supplies them only as the operator's URLs in the
   Snapshot, `context.links.lobby` and `context.links.deposit` (each an `https:`
-  URL that `se.snapshot/1` validates), and has no message mechanism for them.
+  URL that `se.snapshot/2` validates), and has no message mechanism for them.
   The Wrapper MUST use those links and never a URL from a message, a URL
   parameter, or the game:
 
@@ -315,19 +329,16 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
   | session ended (the relaunch instruction of W-1a and W-2; `session-lapsed` is the same cover with W-40a's notice)                                                | yes, labelled as the way to relaunch    | no      |
   | open in another tab, round failed verification, out of sync, Snapshot rejected, a changed session (W-44, W-53)                                                  | yes, from the latest validated Snapshot | no      |
   | connection problem (W-43), "game not compatible" (W-38), the generic error (W-42) outside `idle`                                                                | no                                      | no      |
-  | "this browser cannot keep your session safe" (W-14), "could not verify the chain" (W-26a), and any other state, including one a later spec adds                 | no                                      | no      |
+  | "this browser cannot keep your session safe" (W-14), and any other state, including one a later spec adds                                                       | no                                      | no      |
 
   **The generic error** is the shell's `refused` answer (it did not act on the
   player's request, or the use case failed), shown as "Something went wrong"; a
-  typed error is a Play API problem with its `code`. **The "chain check not
-  independent" indicator** (W-26a) is a development notice shown for the whole
-  session, not a state: it hides no control, and the controls follow the other
-  rows (decided 2026-10-19). **A call in flight**: from the player's start or
-  cash-out until its answer is shown, neither control is offered, since leaving
-  would end the session before the answer (decided 2026-10-19); "check again", a
-  read only, hides nothing. **A run of autoplay** (W-61) counts as a call in
-  flight as a whole, between its rounds too: no lobby and no deposit until it
-  stops.
+  typed error is a Play API problem with its `code`. **A call in flight**: from
+  the player's start or cash-out until its answer is shown, neither control is
+  offered, since leaving would end the session before the answer (decided
+  2026-10-19); "check again", a read only, hides nothing. **A run of autoplay**
+  (W-61) counts as a call in flight as a whole, between its rounds too: no lobby
+  and no deposit until it stops.
 
   **Where they show** (RFC-005 section 8): in the bar's menu, each exactly when
   this table offers it, beside the session summary; in the session-ended state
@@ -352,16 +363,15 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
   game's frame back to the Wrapper's page after every move (W-46), which is not
   a return. It is never a poll: one read per return, none while a read of this
   kind is in flight, none while a start or cash-out call is in flight, and none
-  in a state that polls or has its own reads (`starting`, `active`, `resolving`,
-  the shell's cancel mid-way), while a typed error or a blocking state shows,
-  with a connection problem, offline, or in a final state. Like the read after a
-  cancel ended a round (W-33), it is applied only as a Snapshot or the session's
-  end; a failed read (no response, a typed error, a rejected answer) is dropped
-  with no error state. It reads only: it never sends or signs. Every read
-  carries a new `version` (W-32), so the new balance is shown, not dropped as an
-  equal one (W-29). T-21 covers it in component tests; no e2e row is added,
-  since the fake Play API answers a fixed Snapshot and cannot change a balance
-  between reads.
+  in a state that polls or has its own reads (`starting`, `active`,
+  `resolving`), while a typed error or a blocking state shows, with a connection
+  problem, offline, or in a final state. It is applied only as a Snapshot or the
+  session's end; a failed read (no response, a typed error, a rejected answer)
+  is dropped with no error state. It reads only: it never sends or signs. Every
+  read carries a new `version` (W-32), so the new balance is shown, not dropped
+  as an equal one (W-29). T-21 covers it in component tests; no e2e row is
+  added, since the fake Play API answers a fixed Snapshot and cannot change a
+  balance between reads.
 
 ## The embedding page's opener policy
 
@@ -544,8 +554,20 @@ frame.src = launchUrl;
 
 **Check what you receive.** Act on a message only when `event.source` is the
 iframe's `contentWindow` and `event.origin` is the SE origin. The Wrapper sends
-`welcome` and `resize` only; a game inside it can post to your page too, from
-another origin, and must be ignored.
+`welcome` and `resize` (both `se.operator/1`) and, when a round fails its check,
+one `roundFailed` (`se.operator/2`); a game inside it can post to your page too,
+from another origin, and must be ignored.
+
+**A round failed its check.** When the Wrapper's own check of a round fails (the
+failed-round state, W-88), it posts
+`{ "schema": "se.operator/2", "type": "roundFailed" }` to you once for that
+round, whether or not you said hello. It names no round, session, key, seed, or
+amount: you learn that a check failed, not which round, and the player can
+report it from the verify link the Wrapper shows. Handle it however you like
+(log it, alert support); ignoring it changes nothing. Ignore any message whose
+`schema` or `type` you do not know, so a later version never breaks your page:
+match `event.data?.type` as the example does, and do not reject a `schema` other
+than `se.operator/1`.
 
 **Size the iframe.** Give the iframe its box: the width you lay out and the
 height you want (16:9 is recommended; theater and fullscreen work too). `resize`

@@ -1,13 +1,14 @@
 // The fixed-type EIP-712 encoder. It knows only the field types the kit's
 // messages use (no nested structs, no arbitrary typed data): `string`,
-// `uint8[]`, `bytes32`, `bool`, `address`, and `uintN`. Every value is checked
-// against its type before it is encoded; nothing is truncated or coerced.
+// `uint8[]`, `bytes32`, `bytes` (up to 64 bytes), `bool`, `address`, and
+// `uintN`. Every value is checked against its type before it is encoded;
+// nothing is truncated or coerced.
 
 import { keccak_256 } from "@noble/hashes/sha3.js";
 import { concatBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 
 import { SigningError } from "./errors.ts";
-import { type Bytes32, decodeHex, encodeHex } from "./hex.ts";
+import { type Bytes32, decodeHex, decodeHexUpTo, encodeHex } from "./hex.ts";
 
 /**
  * A wide unsigned integer field (`uint64`, `uint128`, `uint256`): a `bigint` or
@@ -27,6 +28,7 @@ export type FieldType =
   | "string"
   | "uint8[]"
   | "bytes32"
+  | "bytes"
   | "bool"
   | "address"
   | UintType;
@@ -39,6 +41,8 @@ export type StructType = {
 };
 
 const WORD = 32;
+// The longest `bytes` field the kit encodes (the typed seed, 64 bytes).
+const MAX_BYTES_FIELD = 64;
 const DECIMAL = /^(?:0|[1-9][0-9]*)$/u;
 // With the `u` flag a well-formed surrogate pair is one code point, so this
 // matches only a lone surrogate, which UTF-8 cannot encode faithfully.
@@ -71,6 +75,16 @@ const toBigInt = (value: unknown, bits: number): bigint => {
     return BigInt(value);
   }
   throw invalid();
+};
+
+/**
+ * A `uintN` value as a `bigint`: a canonical decimal string or a `bigint` in
+ * range, else `invalid-input`.
+ */
+export const uintValue = (value: unknown, bits: number): bigint => {
+  const n = toBigInt(value, bits);
+  if (n < 0n || n >= 1n << BigInt(bits)) throw invalid();
+  return n;
 };
 
 const uintWord = (value: unknown, bits: number): Uint8Array => {
@@ -109,6 +123,9 @@ const encodeField = (type: FieldType, value: unknown): Uint8Array => {
       return uint8ArrayHash(value);
     case "bytes32":
       return decodeHex(value, WORD);
+    case "bytes":
+      // The dynamic `bytes`: its word is the hash of the content.
+      return keccak_256(decodeHexUpTo(value, MAX_BYTES_FIELD));
     case "bool":
       if (typeof value !== "boolean") throw invalid();
       return uintWord(value ? 1n : 0n, 8);
@@ -151,7 +168,11 @@ export const hashAbiEncoded = (
   struct: StructType,
   values: Readonly<Record<string, unknown>>,
 ): Bytes32 => {
-  if (struct.fields.some(f => f.type === "string" || f.type === "uint8[]")) {
+  if (
+    struct.fields.some(
+      f => f.type === "string" || f.type === "uint8[]" || f.type === "bytes",
+    )
+  ) {
     throw invalid();
   }
   return encodeHex(keccak_256(concatBytes(...encodeData(struct, values))));

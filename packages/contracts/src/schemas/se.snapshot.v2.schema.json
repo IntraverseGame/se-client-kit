@@ -1,0 +1,1946 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:superengine:schema:se.snapshot:2",
+  "title": "Snapshot",
+  "description": "se.snapshot/2: the one document every game client renders for a round of the player-seed rule set: the engine's signed commitment, the start state and its receipts, and no chain. Closed objects everywhere: a field that is not listed here can never be served (an allow-list).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "presentation",
+    "model",
+    "context",
+    "status",
+    "bet",
+    "config"
+  ],
+  "properties": {
+    "schema": {
+      "const": "se.snapshot/2"
+    },
+    "version": {
+      "description": "Per-session, monotonically increasing Snapshot counter. Not the schema version.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "presentation": {
+      "description": "Client contract the game renders: steps (StepConfig) or playback (BookConfig). One per session: a session plays one game version, so presentation, config.kind and config.model never change across its Snapshots; a client may treat a change as a verification failure.",
+      "enum": [
+        "steps",
+        "playback"
+      ]
+    },
+    "model": {
+      "description": "Game model behind the round. Informational; the client branches on presentation.",
+      "enum": [
+        "config",
+        "book"
+      ]
+    },
+    "context": {
+      "$ref": "#/$defs/SessionContext"
+    },
+    "status": {
+      "$ref": "#/$defs/RoundStatus"
+    },
+    "closeReason": {
+      "description": "Why a terminal round closed, when it did not close by play. Shown next to status, never a status of its own.",
+      "enum": [
+        "expired"
+      ]
+    },
+    "roundId": {
+      "$ref": "#/$defs/RoundId"
+    },
+    "bet": {
+      "$ref": "#/$defs/BetContext"
+    },
+    "step": {
+      "description": "Progress through the round: 0 .. steps.length (steps presentation only).",
+      "type": "integer",
+      "minimum": 0
+    },
+    "currentMultiplier": {
+      "$ref": "#/$defs/Multiplier"
+    },
+    "bankedAmount": {
+      "$ref": "#/$defs/Amount"
+    },
+    "payout": {
+      "description": "What the finished round credits the player, in base units: on won and lost only; 0 when nothing is credited. Computed by the server; never derived from a multiplier.",
+      "$ref": "#/$defs/Amount"
+    },
+    "cashOutValue": {
+      "description": "What cashing out now credits the player, in base units: on an active steps round after its first step only. It is a quote, not money held: a losing pick takes it away. Computed by the server; never derived from a multiplier. Optional in /1 (added 2026-10-30).",
+      "$ref": "#/$defs/Amount"
+    },
+    "config": {
+      "$ref": "#/$defs/GameConfig"
+    },
+    "start": {
+      "description": "The start state of the round: waiting for the player's signed start, accepted, or refused. Present exactly when proofs is.",
+      "$ref": "#/$defs/StartState"
+    },
+    "proofs": {
+      "$ref": "#/$defs/FairnessContext",
+      "description": "The fairness context: the engine's commitment from the moment it is signed, with the opening record's fields."
+    }
+  },
+  "allOf": [
+    {
+      "$comment": "presentation selects the config shape. playback is book-model only: a config round has no table to play back.",
+      "if": {
+        "properties": {
+          "presentation": {
+            "const": "steps"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "config": {
+            "properties": {
+              "kind": {
+                "const": "steps"
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "model": {
+            "const": "book"
+          },
+          "config": {
+            "properties": {
+              "kind": {
+                "const": "book"
+              }
+            }
+          }
+        },
+        "not": {
+          "required": [
+            "step"
+          ]
+        }
+      }
+    },
+    {
+      "$comment": "playback status flow: a book round has no move and no player cancel, and its draw is recorded together with its won or lost status, so a client sees idle, starting (no proofs, then randomnessProof once bound), then won or lost. It is never active, resolving or canceled; a round voided or refused before its draw shows idle.",
+      "if": {
+        "properties": {
+          "presentation": {
+            "const": "playback"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "status": {
+            "not": {
+              "enum": [
+                "active",
+                "resolving",
+                "canceled"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "$comment": "idle: no round in front of the player, so no round-scoped fields. proofs is rejected at its own location only, so a proof served on idle (a round creation authorization included) is named where it sits, and once.",
+      "if": {
+        "properties": {
+          "status": {
+            "const": "idle"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "roundId"
+              ]
+            },
+            {
+              "required": [
+                "step"
+              ]
+            },
+            {
+              "required": [
+                "currentMultiplier"
+              ]
+            },
+            {
+              "required": [
+                "bankedAmount"
+              ]
+            },
+            {
+              "required": [
+                "start"
+              ]
+            }
+          ]
+        },
+        "properties": {
+          "proofs": {
+            "not": {}
+          },
+          "start": {
+            "not": {}
+          }
+        }
+      },
+      "else": {
+        "required": [
+          "roundId"
+        ]
+      }
+    },
+    {
+      "$comment": "starting: no play has happened yet. Proofs fill in by preparation phase (Created: none; Bound, Funded: randomnessProof), so they are optional here and required from active on.",
+      "if": {
+        "properties": {
+          "status": {
+            "const": "starting"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "step"
+              ]
+            },
+            {
+              "required": [
+                "currentMultiplier"
+              ]
+            },
+            {
+              "required": [
+                "bankedAmount"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "if": {
+          "properties": {
+            "status": {
+              "enum": [
+                "active",
+                "resolving",
+                "won",
+                "lost",
+                "canceled"
+              ]
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "proofs"
+          ]
+        }
+      }
+    },
+    {
+      "$comment": "Blindness: before a round is terminal no reveal, no draw, no close fields.",
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "idle",
+              "starting",
+              "active",
+              "resolving"
+            ]
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "closeReason"
+          ]
+        },
+        "properties": {
+          "config": {
+            "not": {
+              "required": [
+                "draw"
+              ]
+            }
+          },
+          "proofs": {
+            "properties": {
+              "fairnessProof": {
+                "not": {
+                  "required": [
+                    "seed"
+                  ]
+                }
+              },
+              "randomnessProof": {
+                "not": {
+                  "required": [
+                    "roundSecret"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$comment": "Blindness: before the first action no step carries a pick or a loser.",
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "idle",
+              "starting"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "config": {
+            "properties": {
+              "steps": {
+                "items": {
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "selectedIndex"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "losingIndex"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$comment": "Blindness: mid-round a loser is shown only for a step the player has played.",
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "active",
+              "resolving"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "config": {
+            "properties": {
+              "steps": {
+                "items": {
+                  "dependentRequired": {
+                    "losingIndex": [
+                      "selectedIndex"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$comment": "Book rounds carry no fairness proof (no hidden configuration, no seed hash): their result is the draw.",
+      "if": {
+        "properties": {
+          "model": {
+            "const": "book"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "proofs": {
+            "not": {
+              "required": [
+                "fairnessProof"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "$comment": "A key delegation is a config round's only: a book start with one is refused.",
+      "if": {
+        "properties": {
+          "model": {
+            "const": "book"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "proofs": {
+            "properties": {
+              "keyDelegation": {
+                "not": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$comment": "steps presentation: progress and the multiplier are shown from active on.",
+      "if": {
+        "properties": {
+          "presentation": {
+            "const": "steps"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "resolving",
+              "won",
+              "lost"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "step",
+          "currentMultiplier"
+        ]
+      }
+    },
+    {
+      "$comment": "won and lost: the round secret is revealed when the round ends, so a finished round always carries it.",
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "won",
+              "lost"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "proofs": {
+            "properties": {
+              "randomnessProof": {
+                "required": [
+                  "roundSecret"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$comment": "won and lost, config model: the seed is revealed with the secret.",
+      "if": {
+        "properties": {
+          "model": {
+            "const": "config"
+          },
+          "status": {
+            "enum": [
+              "won",
+              "lost"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "proofs": {
+            "properties": {
+              "fairnessProof": {
+                "required": [
+                  "seed"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$comment": "A book draw is shown only on won and lost, never on canceled.",
+      "if": {
+        "properties": {
+          "status": {
+            "const": "canceled"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "config": {
+            "not": {
+              "required": [
+                "draw"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "$comment": "payout is what a finished round credits, so it is shown on won and lost only. A canceled round's bet is returned, not paid, so it carries none.",
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "idle",
+              "starting",
+              "active",
+              "resolving",
+              "canceled"
+            ]
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "payout"
+          ]
+        }
+      }
+    },
+    {
+      "$comment": "cashOutValue is what a cash-out pays right now, so it is shown on an active steps round only: a finished round shows payout, a resolving one may be closing, and a playback round has no cash-out.",
+      "if": {
+        "properties": {
+          "status": {
+            "const": "active"
+          },
+          "presentation": {
+            "const": "steps"
+          }
+        }
+      },
+      "else": {
+        "not": {
+          "required": [
+            "cashOutValue"
+          ]
+        }
+      }
+    },
+    {
+      "$comment": "cashOutValue needs a survived step: before the first pick no cash-out is possible.",
+      "if": {
+        "properties": {
+          "step": {
+            "const": 0
+          }
+        },
+        "required": [
+          "step"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "cashOutValue"
+          ]
+        }
+      }
+    },
+    {
+      "$comment": "proofs and start come together: the commitment is signed once, and from then on the start state is shown with it.",
+      "if": {
+        "required": [
+          "proofs"
+        ]
+      },
+      "then": {
+        "required": [
+          "start"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "start"
+        ]
+      },
+      "then": {
+        "required": [
+          "proofs"
+        ]
+      }
+    },
+    {
+      "$comment": "Once the round is in play or ended the engine has the commitment, so a round that is not idle or starting carries it. A starting round has none until the reserve is confirmed.",
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "active",
+              "resolving",
+              "won",
+              "lost",
+              "canceled"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "proofs",
+          "start"
+        ]
+      }
+    },
+    {
+      "$comment": "A round in play, or finished by play, has an accepted start. A canceled round may show a refused one (a late start).",
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "active",
+              "resolving",
+              "won",
+              "lost"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "start": {
+            "properties": {
+              "state": {
+                "const": "accepted"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$comment": "A config round in play or ended has derived its board, so it carries the fairness proof (the seed hash).",
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "active",
+              "resolving",
+              "won",
+              "lost"
+            ]
+          },
+          "model": {
+            "const": "config"
+          }
+        },
+        "required": [
+          "status",
+          "model"
+        ]
+      },
+      "then": {
+        "properties": {
+          "proofs": {
+            "required": [
+              "fairnessProof"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "$comment": "No board is derived before the start is accepted, and a book round has none.",
+      "if": {
+        "anyOf": [
+          {
+            "required": [
+              "start"
+            ],
+            "properties": {
+              "start": {
+                "properties": {
+                  "state": {
+                    "enum": [
+                      "waiting",
+                      "refused"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "properties": {
+              "model": {
+                "const": "book"
+              }
+            },
+            "required": [
+              "model"
+            ]
+          }
+        ]
+      },
+      "then": {
+        "properties": {
+          "proofs": {
+            "not": {
+              "required": [
+                "fairnessProof"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "RoundStatus": {
+      "description": "Round lifecycle phase. New values only behind a client capability flag. A playback (book) round shows idle, starting (no proofs, then randomnessProof once bound), then won or lost; never active, resolving or canceled.",
+      "enum": [
+        "idle",
+        "starting",
+        "active",
+        "resolving",
+        "won",
+        "lost",
+        "canceled"
+      ]
+    },
+    "RoundId": {
+      "description": "UUIDv7, canonical lowercase text form.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "RoundIdBytes32": {
+      "description": "The roundId in its on-chain bytes32 form: the 16 UUIDv7 bytes left-aligned, zero-padded.",
+      "type": "string",
+      "pattern": "^0x[0-9a-f]{12}7[0-9a-f]{3}[89ab][0-9a-f]{15}0{32}$"
+    },
+    "Hash32": {
+      "description": "32 bytes, 0x-prefixed lowercase hex.",
+      "type": "string",
+      "pattern": "^0x[0-9a-f]{64}$"
+    },
+    "HttpsUrl": {
+      "type": "string",
+      "pattern": "^https://[^\\s]+$",
+      "maxLength": 2048
+    },
+    "BaseUnits": {
+      "description": "Non-negative integer in the token's smallest unit, base-10, no sign, no leading zeros, at most 2^256-1. The pattern is the exact range: any value of up to 77 digits, or a 78-digit value not above 2^256-1 (115792089237316195423570985008687907853269984665640564039457584007913129639935).",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,76}|10[0-9]{76}|11[0-4][0-9]{75}|115[0-6][0-9]{74}|1157[0-8][0-9]{73}|11579[0-1][0-9]{72}|1157920[0-7][0-9]{70}|11579208[0-8][0-9]{69}|115792089[0-1][0-9]{68}|1157920892[0-2][0-9]{67}|11579208923[0-6][0-9]{66}|115792089237[0-2][0-9]{65}|11579208923730[0-9]{64}|11579208923731[0-5][0-9]{63}|1157920892373160[0-9]{62}|1157920892373161[0-8][0-9]{61}|11579208923731619[0-4][0-9]{60}|115792089237316195[0-3][0-9]{59}|1157920892373161954[0-1][0-9]{58}|11579208923731619542[0-2][0-9]{57}|115792089237316195423[0-4][0-9]{56}|1157920892373161954235[0-6][0-9]{55}|115792089237316195423570[0-8][0-9]{53}|1157920892373161954235709[0-7][0-9]{52}|11579208923731619542357098[0-4][0-9]{51}|11579208923731619542357098500[0-7][0-9]{48}|115792089237316195423570985008[0-5][0-9]{47}|1157920892373161954235709850086[0-7][0-9]{46}|11579208923731619542357098500868[0-6][0-9]{45}|115792089237316195423570985008687[0-8][0-9]{44}|11579208923731619542357098500868790[0-6][0-9]{42}|115792089237316195423570985008687907[0-7][0-9]{41}|1157920892373161954235709850086879078[0-4][0-9]{40}|11579208923731619542357098500868790785[0-2][0-9]{39}|115792089237316195423570985008687907853[0-1][0-9]{38}|1157920892373161954235709850086879078532[0-5][0-9]{37}|11579208923731619542357098500868790785326[0-8][0-9]{36}|115792089237316195423570985008687907853269[0-8][0-9]{35}|1157920892373161954235709850086879078532699[0-7][0-9]{34}|11579208923731619542357098500868790785326998[0-3][0-9]{33}|115792089237316195423570985008687907853269984[0-5][0-9]{32}|1157920892373161954235709850086879078532699846[0-5][0-9]{31}|11579208923731619542357098500868790785326998466[0-4][0-9]{30}|115792089237316195423570985008687907853269984665[0-5][0-9]{29}|1157920892373161954235709850086879078532699846656[0-3][0-9]{28}|115792089237316195423570985008687907853269984665640[0-4][0-9]{26}|1157920892373161954235709850086879078532699846656405[0-5][0-9]{25}|11579208923731619542357098500868790785326998466564056[0-3][0-9]{24}|1157920892373161954235709850086879078532699846656405640[0-2][0-9]{22}|11579208923731619542357098500868790785326998466564056403[0-8][0-9]{21}|115792089237316195423570985008687907853269984665640564039[0-3][0-9]{20}|1157920892373161954235709850086879078532699846656405640394[0-4][0-9]{19}|11579208923731619542357098500868790785326998466564056403945[0-6][0-9]{18}|115792089237316195423570985008687907853269984665640564039457[0-4][0-9]{17}|1157920892373161954235709850086879078532699846656405640394575[0-7][0-9]{16}|11579208923731619542357098500868790785326998466564056403945758[0-3][0-9]{15}|11579208923731619542357098500868790785326998466564056403945758400[0-6][0-9]{12}|115792089237316195423570985008687907853269984665640564039457584007[0-8][0-9]{11}|11579208923731619542357098500868790785326998466564056403945758400790[0-9]{10}|11579208923731619542357098500868790785326998466564056403945758400791[0-2][0-9]{9}|1157920892373161954235709850086879078532699846656405640394575840079130[0-9]{8}|1157920892373161954235709850086879078532699846656405640394575840079131[0-1][0-9]{7}|11579208923731619542357098500868790785326998466564056403945758400791312[0-8][0-9]{6}|115792089237316195423570985008687907853269984665640564039457584007913129[0-5][0-9]{5}|1157920892373161954235709850086879078532699846656405640394575840079131296[0-2][0-9]{4}|11579208923731619542357098500868790785326998466564056403945758400791312963[0-8][0-9]{3}|115792089237316195423570985008687907853269984665640564039457584007913129639[0-8][0-9]{2}|1157920892373161954235709850086879078532699846656405640394575840079131296399[0-2][0-9]|11579208923731619542357098500868790785326998466564056403945758400791312963993[0-4]|115792089237316195423570985008687907853269984665640564039457584007913129639935)$",
+      "maxLength": 78
+    },
+    "Unit": {
+      "description": "Currency code from the engine's currency registry, e.g. EUR, ETH, USDT-TRON.",
+      "type": "string",
+      "pattern": "^[A-Z0-9]{2,10}(-[A-Z0-9]{2,10})?$"
+    },
+    "Multiplier": {
+      "description": "Payout multiplier for display. Never used for money math; amounts come as Amount.",
+      "type": "number",
+      "minimum": 0
+    },
+    "Amount": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "decimals",
+        "unit",
+        "normalized",
+        "formatted"
+      ],
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/BaseUnits"
+        },
+        "decimals": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 77
+        },
+        "unit": {
+          "$ref": "#/$defs/Unit"
+        },
+        "normalized": {
+          "description": "Display-only number. Never used for money math.",
+          "type": "number"
+        },
+        "formatted": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      }
+    },
+    "AmountRequest": {
+      "description": "An amount sent by the client. Only the money-bearing fields; normalized and formatted are response-only and rejected. decimals is optional and, when present, must equal the registry scale of unit (checked by the server, not by this schema).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unit"
+      ],
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/BaseUnits"
+        },
+        "decimals": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 77
+        },
+        "unit": {
+          "$ref": "#/$defs/Unit"
+        }
+      }
+    },
+    "SessionContext": {
+      "description": "Launch context. No player ID, no operator token.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sessionId",
+        "language",
+        "device",
+        "theme"
+      ],
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "pattern": "^ses_[0-9A-Za-z]{1,64}$"
+        },
+        "language": {
+          "description": "Lowercase ISO 639 code.",
+          "type": "string",
+          "pattern": "^[a-z]{2,3}$"
+        },
+        "country": {
+          "description": "ISO 3166-1 alpha-2.",
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+        "device": {
+          "enum": [
+            "desktop",
+            "mobile"
+          ]
+        },
+        "links": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "lobby": {
+              "$ref": "#/$defs/HttpsUrl"
+            },
+            "deposit": {
+              "$ref": "#/$defs/HttpsUrl"
+            }
+          }
+        },
+        "theme": {
+          "$ref": "#/$defs/Theme"
+        },
+        "view": {
+          "description": "Personalization filled per the game's developer-defined schema. Opaque to the engine contract, except that no key may name a player identifier or an operator token (the same rule as SessionContext).",
+          "type": "object",
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "playerId"
+                ]
+              },
+              {
+                "required": [
+                  "player_id"
+                ]
+              },
+              {
+                "required": [
+                  "userId"
+                ]
+              },
+              {
+                "required": [
+                  "user_id"
+                ]
+              },
+              {
+                "required": [
+                  "operatorPlayerId"
+                ]
+              },
+              {
+                "required": [
+                  "operator_player_id"
+                ]
+              },
+              {
+                "required": [
+                  "operatorToken"
+                ]
+              },
+              {
+                "required": [
+                  "operator_token"
+                ]
+              },
+              {
+                "required": [
+                  "token"
+                ]
+              },
+              {
+                "required": [
+                  "accessToken"
+                ]
+              },
+              {
+                "required": [
+                  "access_token"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    "Theme": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "appearance": {
+          "enum": [
+            "dark",
+            "light"
+          ]
+        },
+        "colorPalette": {
+          "type": "object"
+        },
+        "tileStyles": {
+          "type": "object"
+        }
+      }
+    },
+    "BetContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "balance",
+        "minBet",
+        "maxBet",
+        "suggestedBets",
+        "defaultBet"
+      ],
+      "properties": {
+        "balance": {
+          "$ref": "#/$defs/Amount"
+        },
+        "minBet": {
+          "$ref": "#/$defs/Amount"
+        },
+        "maxBet": {
+          "$ref": "#/$defs/Amount"
+        },
+        "suggestedBets": {
+          "description": "The bets the player is offered, in ascending order of value: the minimum bet's multiples 1, 2, 5, 10, 20, 50 and 100 that are at most maxBet. Empty when maxBet is below minBet (no bet of the game fits). Each carries the server's formatted text; a client offers these and never builds an amount of its own.",
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/$defs/Amount"
+          }
+        },
+        "defaultBet": {
+          "$ref": "#/$defs/Amount"
+        }
+      }
+    },
+    "GameConfig": {
+      "description": "PUBLIC round configuration. Never contains unresolved outcomes.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/StepConfig"
+        },
+        {
+          "$ref": "#/$defs/BookConfig"
+        }
+      ]
+    },
+    "StepConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "steps"
+      ],
+      "properties": {
+        "kind": {
+          "const": "steps"
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 256,
+          "items": {
+            "$ref": "#/$defs/Step"
+          }
+        }
+      }
+    },
+    "Step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "optionCount",
+        "multiplier"
+      ],
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "optionCount": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "multiplier": {
+          "$ref": "#/$defs/Multiplier"
+        },
+        "selectedIndex": {
+          "description": "The player's pick, once they acted.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "losingIndex": {
+          "description": "The losing option. Present only after this step (or the whole round) resolved.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "BookConfig": {
+      "description": "playback presentation of a book game: its Stake package and mode, the mode's exact RTP, and, on won and lost only, the draw with the drawn book's events. A book round is idle, starting, then won or lost; never active, resolving or canceled. kind and model are fixed for the session.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "packageHash",
+        "model"
+      ],
+      "properties": {
+        "kind": {
+          "const": "book"
+        },
+        "packageHash": {
+          "$ref": "#/$defs/Hash32"
+        },
+        "model": {
+          "description": "Stake mode name from the package's index.json.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "rtp": {
+          "$ref": "#/$defs/BookRtp"
+        },
+        "draw": {
+          "$ref": "#/$defs/BookDraw"
+        }
+      }
+    },
+    "BookRtp": {
+      "description": "The mode's exact return to player per unit wagered, computed from its table by the certifier (the signed verdict covers the package's RTP bound, not this value): shown before the first bet. Optional in /1 (added 2026-10-26); the server sends it on every book game whose version stores it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fraction",
+        "decimal"
+      ],
+      "properties": {
+        "fraction": {
+          "description": "The exact RTP, a reduced fraction of 1: \"n\" or \"n/d\" (\"24/25\"). The value to verify against.",
+          "type": "string",
+          "maxLength": 201,
+          "pattern": "^(0|[1-9][0-9]{0,99})(/[1-9][0-9]{0,99})?$"
+        },
+        "decimal": {
+          "description": "Display only: the fraction rounded down to 4 decimal places (\"0.9600\"). Never compute with it.",
+          "type": "string",
+          "pattern": "^(0\\.[0-9]{4}|1\\.0000)$"
+        }
+      }
+    },
+    "BookDraw": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "payoutMultiplier",
+        "events"
+      ],
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "payoutMultiplier": {
+          "$ref": "#/$defs/Multiplier"
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BookEvent"
+          }
+        }
+      }
+    },
+    "BookEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "type"
+      ],
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "data": {
+          "description": "Shape defined by the math package."
+        }
+      }
+    },
+    "FairnessContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commitment",
+        "openingRecord",
+        "randomnessProof"
+      ],
+      "properties": {
+        "commitment": {
+          "$ref": "#/$defs/RoundCommitment"
+        },
+        "openingRecord": {
+          "$ref": "#/$defs/OpeningRecord"
+        },
+        "fairnessProof": {
+          "$ref": "#/$defs/FairnessProof"
+        },
+        "randomnessProof": {
+          "$ref": "#/$defs/RandomnessProof"
+        },
+        "keyDelegation": {
+          "$ref": "#/$defs/KeyDelegation"
+        }
+      }
+    },
+    "FairnessProof": {
+      "description": "Config rounds only, once the start is accepted. seedHash is SHA-256 of the round seed, which is never served before the round ends.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "seedHash"
+      ],
+      "properties": {
+        "seedHash": {
+          "$ref": "#/$defs/Hash32"
+        },
+        "seed": {
+          "description": "Revealed only after the round ends.",
+          "$ref": "#/$defs/Hash32"
+        },
+        "zkProof": {
+          "$ref": "#/$defs/ZKProofRef"
+        }
+      }
+    },
+    "RandomnessProof": {
+      "description": "The reveal of the round's secret. There is no chain: source is the constant player-seed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "roundSecretHash"
+      ],
+      "properties": {
+        "source": {
+          "const": "player-seed"
+        },
+        "roundSecretHash": {
+          "description": "SHA-256 of the round secret; equals the commitment's secretHash.",
+          "$ref": "#/$defs/Hash32"
+        },
+        "roundSecret": {
+          "description": "The round secret, revealed only after the round ends: the client checks its hash and recomputes the result.",
+          "$ref": "#/$defs/Hash32"
+        },
+        "zkProof": {
+          "$ref": "#/$defs/ZKProofRef"
+        }
+      }
+    },
+    "KeyDelegation": {
+      "description": "Config rounds started with a key delegation only: the player's wallet's EIP-712 KeyDelegation(string notice,address actionKey,bytes32 sessionId,uint64 expiry) for the round's action key, under the domain {name: SuperEngine KeyDelegation, version: 1}, which names no chain. Absent on a round without one: never null and never empty. Recover the signer from notice, actionKey, sessionId and expiry and compare it with wallet; actionKey is the one the commitment names.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "wallet",
+        "actionKey",
+        "sessionId",
+        "expiry",
+        "noticeId",
+        "noticeHash",
+        "notice",
+        "signature",
+        "domain",
+        "acceptedAt"
+      ],
+      "properties": {
+        "wallet": {
+          "description": "The address that signed the delegation.",
+          "$ref": "#/$defs/Address"
+        },
+        "actionKey": {
+          "description": "The round's action key.",
+          "$ref": "#/$defs/Address"
+        },
+        "sessionId": {
+          "description": "The session's bytes32 form: its 16 UUIDv7 bytes left-aligned, zero-padded.",
+          "$ref": "#/$defs/Hash32"
+        },
+        "expiry": {
+          "description": "The signed expiry, Unix seconds.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "noticeId": {
+          "description": "The id of the signed notice in the published notice list.",
+          "type": "string",
+          "pattern": "^[a-z0-9-]{1,64}$"
+        },
+        "noticeHash": {
+          "description": "keccak256 of the notice's text: what the struct hashes for notice.",
+          "$ref": "#/$defs/Hash32"
+        },
+        "notice": {
+          "description": "The signed consent text, from the published notice list.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "signature": {
+          "$ref": "#/$defs/Signature65"
+        },
+        "domain": {
+          "$ref": "#/$defs/KeyDelegationDomain"
+        },
+        "acceptedAt": {
+          "description": "When the engine accepted the delegation with the start, Unix seconds; expiry is after it. The engine's statement.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "KeyDelegationDomain": {
+      "description": "The key delegation's EIP-712 domain, EIP712Domain(string name,string version): no chainId and no verifyingContract.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "const": "SuperEngine KeyDelegation"
+        },
+        "version": {
+          "const": "1"
+        }
+      }
+    },
+    "NewRound": {
+      "description": "A config game's opening record, field by field, in abi.encode order: 11 static words (352 bytes) whose keccak256 is created. randomnessTarget is the commitment's playerSeedHash.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "roundId",
+        "playerRef",
+        "currency",
+        "betAmount",
+        "gameId",
+        "gameVersion",
+        "circuitVersion",
+        "roundSecretHash",
+        "randomnessTarget",
+        "actionKey",
+        "payoutTermsHash"
+      ],
+      "properties": {
+        "kind": {
+          "const": "newRound"
+        },
+        "roundId": {
+          "description": "The bytes32 form of the Snapshot's roundId.",
+          "$ref": "#/$defs/RoundIdBytes32"
+        },
+        "playerRef": {
+          "description": "The player's own pseudonym, the same in every round of that player. Not the player ID, and not reversible.",
+          "$ref": "#/$defs/Hash32"
+        },
+        "currency": {
+          "description": "The bet's currency code; as bytes32 it is ASCII, left-aligned, zero-padded.",
+          "$ref": "#/$defs/Unit"
+        },
+        "betAmount": {
+          "description": "The bet in base units (uint128).",
+          "$ref": "#/$defs/Uint128"
+        },
+        "gameId": {
+          "description": "uint32.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "gameVersion": {
+          "description": "uint32.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "circuitVersion": {
+          "description": "uint32.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "roundSecretHash": {
+          "description": "Equals randomnessProof.roundSecretHash.",
+          "$ref": "#/$defs/Hash32"
+        },
+        "randomnessTarget": {
+          "description": "The player seed hash: equals the commitment's playerSeedHash.",
+          "$ref": "#/$defs/Hash32"
+        },
+        "actionKey": {
+          "description": "The address the client signs the round's actions with.",
+          "$ref": "#/$defs/Address"
+        },
+        "payoutTermsHash": {
+          "description": "keccak256(abi.encode(PayoutTerms)) of the game's certified terms.",
+          "$ref": "#/$defs/Hash32"
+        }
+      }
+    },
+    "RegistryDomain": {
+      "description": "The EIP-712 domain of the round's registry, fixed when the round is bound.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version",
+        "chainId",
+        "verifyingContract"
+      ],
+      "properties": {
+        "name": {
+          "const": "SuperEngine"
+        },
+        "version": {
+          "const": "1"
+        },
+        "chainId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "verifyingContract": {
+          "description": "The registry contract address.",
+          "$ref": "#/$defs/Address"
+        }
+      }
+    },
+    "Address": {
+      "description": "EVM address, 20 bytes, 0x-prefixed lowercase hex (no checksum casing; compare as bytes).",
+      "type": "string",
+      "pattern": "^0x[0-9a-f]{40}$"
+    },
+    "Signature65": {
+      "description": "secp256k1 signature r || s || v, 65 bytes, 0x-prefixed lowercase hex, v is 27 (1b) or 28 (1c). A low s is checked by the verifier, not by this pattern.",
+      "type": "string",
+      "pattern": "^0x[0-9a-f]{128}(1b|1c)$"
+    },
+    "Uint128": {
+      "description": "Non-negative integer, base-10, no sign, no leading zeros, at most 2^128-1 (340282366920938463463374607431768211455). The pattern is the exact range.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,37}|[1-2][0-9]{38}|3[0-3][0-9]{37}|340[0-1][0-9]{35}|3402[0-7][0-9]{34}|34028[0-1][0-9]{33}|340282[0-2][0-9]{32}|3402823[0-5][0-9]{31}|34028236[0-5][0-9]{30}|340282366[0-8][0-9]{29}|3402823669[0-1][0-9]{28}|340282366920[0-8][0-9]{26}|3402823669209[0-2][0-9]{25}|34028236692093[0-7][0-9]{24}|340282366920938[0-3][0-9]{23}|3402823669209384[0-5][0-9]{22}|34028236692093846[0-2][0-9]{21}|340282366920938463[0-3][0-9]{20}|3402823669209384634[0-5][0-9]{19}|34028236692093846346[0-2][0-9]{18}|340282366920938463463[0-2][0-9]{17}|3402823669209384634633[0-6][0-9]{16}|34028236692093846346337[0-3][0-9]{15}|340282366920938463463374[0-5][0-9]{14}|34028236692093846346337460[0-6][0-9]{12}|340282366920938463463374607[0-3][0-9]{11}|3402823669209384634633746074[0-2][0-9]{10}|340282366920938463463374607430[0-9]{9}|340282366920938463463374607431[0-6][0-9]{8}|3402823669209384634633746074317[0-5][0-9]{7}|34028236692093846346337460743176[0-7][0-9]{6}|340282366920938463463374607431768[0-1][0-9]{5}|34028236692093846346337460743176820[0-9]{4}|340282366920938463463374607431768210[0-9]{3}|340282366920938463463374607431768211[0-3][0-9]{2}|3402823669209384634633746074317682114[0-4][0-9]|34028236692093846346337460743176821145[0-4]|340282366920938463463374607431768211455)$",
+      "maxLength": 39
+    },
+    "ZKProofRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "pending",
+            "processing",
+            "verified",
+            "failed"
+          ]
+        },
+        "proofRef": {
+          "$ref": "#/$defs/Hash32"
+        },
+        "verifiedBy": {
+          "enum": [
+            "superengine",
+            "zkverify",
+            "onchain"
+          ]
+        },
+        "txHash": {
+          "$ref": "#/$defs/Hash32"
+        },
+        "proofLink": {
+          "$ref": "#/$defs/HttpsUrl"
+        }
+      },
+      "if": {
+        "properties": {
+          "status": {
+            "const": "verified"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "verifiedBy",
+          "proofRef"
+        ]
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "verifiedBy"
+              ]
+            },
+            {
+              "required": [
+                "txHash"
+              ]
+            },
+            {
+              "required": [
+                "proofLink"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "ErrorCode": {
+      "enum": [
+        "INSUFFICIENT_FUNDS",
+        "LIMIT_EXCEEDED",
+        "PLAYER_RESTRICTED",
+        "FUNDING_UNCONFIRMED",
+        "ENTROPY_UNAVAILABLE",
+        "PREPARATION_TIMEOUT",
+        "SIGNED_START_FAILED",
+        "SECOND_START",
+        "LANE_LIMIT",
+        "PREVIOUS_ROUND_SETTLING",
+        "RECORDS_BEHIND",
+        "ROUND_VOIDED",
+        "ROUND_ACTIVE",
+        "SESSION_EXPIRED",
+        "SESSION_REVOKED",
+        "KEY_DELEGATION_INVALID",
+        "KEY_DELEGATION_EXPIRED",
+        "KEY_DELEGATION_NOTICE_UNKNOWN",
+        "STALE_ACTION",
+        "INVALID_ARGUMENT",
+        "NOT_FOUND",
+        "CONFLICT",
+        "FAILED_PRECONDITION",
+        "UNAUTHENTICATED",
+        "PERMISSION_DENIED",
+        "UNAVAILABLE",
+        "UNIMPLEMENTED",
+        "INTERNAL",
+        "UNKNOWN"
+      ]
+    },
+    "PlayProblem": {
+      "description": "Play API error: RFC 9457 problem+json plus a typed code and retryable flag.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "title",
+        "status",
+        "code",
+        "retryable"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "integer",
+          "minimum": 400,
+          "maximum": 599
+        },
+        "detail": {
+          "type": "string"
+        },
+        "instance": {
+          "type": "string"
+        },
+        "requestId": {
+          "type": "string"
+        },
+        "code": {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "snapshot": {
+          "description": "ROUND_ACTIVE only: the open round, so the client can resume it.",
+          "$ref": "#"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "code": {
+                "enum": [
+                  "FUNDING_UNCONFIRMED",
+                  "ENTROPY_UNAVAILABLE",
+                  "PREPARATION_TIMEOUT",
+                  "LANE_LIMIT",
+                  "PREVIOUS_ROUND_SETTLING",
+                  "RECORDS_BEHIND",
+                  "ROUND_VOIDED",
+                  "UNAVAILABLE"
+                ]
+              }
+            }
+          },
+          "then": {
+            "$comment": "UNAVAILABLE is retryable by default but may be false: a call that is never repeated (sessions:redeem) sends false. Every other code of the list stays pinned to true.",
+            "if": {
+              "properties": {
+                "code": {
+                  "const": "UNAVAILABLE"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "retryable": {
+                  "const": true
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "retryable": {
+                "const": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "code": {
+                "const": "ROUND_ACTIVE"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "snapshot"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "snapshot"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "RoundCommitment": {
+      "description": "The engine's signed EIP-712 RoundCommitment, made after the operator confirmed the reserve and before the player reveals anything. domain and signer are the round's own values; a client trusts them only when they equal the values pinned in its own configuration. Recompute the digest from the fields under domain and recover the signer from signature.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "round",
+        "recordHash",
+        "secretHash",
+        "playerSeedHash",
+        "actionKey",
+        "currency",
+        "stake",
+        "gameId",
+        "gameVersion",
+        "termsHash",
+        "startDeadline",
+        "domain",
+        "signer",
+        "digest",
+        "signature"
+      ],
+      "properties": {
+        "round": {
+          "description": "The bytes32 form of the Snapshot's roundId.",
+          "$ref": "#/$defs/RoundIdBytes32"
+        },
+        "recordHash": {
+          "description": "The created hash of the opening record: keccak256(abi.encode(NewRound)) for a config game, keccak256(abi.encode(NewDrawRound)) for a book game.",
+          "$ref": "#/$defs/Hash32"
+        },
+        "secretHash": {
+          "description": "SHA-256 of the round secret.",
+          "$ref": "#/$defs/Hash32"
+        },
+        "playerSeedHash": {
+          "description": "The player seed hash the bet carried.",
+          "$ref": "#/$defs/Hash32"
+        },
+        "actionKey": {
+          "description": "The key that must sign the start.",
+          "$ref": "#/$defs/Address"
+        },
+        "currency": {
+          "description": "The bet's currency code; as bytes32 it is ASCII, left-aligned, zero-padded.",
+          "$ref": "#/$defs/Unit"
+        },
+        "stake": {
+          "description": "The stake in base units (uint128).",
+          "$ref": "#/$defs/Uint128"
+        },
+        "gameId": {
+          "description": "uint32.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "gameVersion": {
+          "description": "uint32.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "termsHash": {
+          "description": "A config game's payoutTermsHash, or a book game's package hash.",
+          "$ref": "#/$defs/Hash32"
+        },
+        "startDeadline": {
+          "description": "The last second, Unix time, at which the engine accepts the start.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "domain": {
+          "$ref": "#/$defs/RegistryDomain"
+        },
+        "signer": {
+          "description": "The address that signed.",
+          "$ref": "#/$defs/Address"
+        },
+        "digest": {
+          "description": "The commitment's EIP-712 digest, which the start names.",
+          "$ref": "#/$defs/Hash32"
+        },
+        "signature": {
+          "$ref": "#/$defs/Signature65"
+        }
+      }
+    },
+    "OpeningRecord": {
+      "description": "The fields of the round's opening record, in abi.encode order, from the moment the commitment is signed: the client recomputes keccak256(abi.encode(record)) and checks it against commitment.recordHash. A config game's record is NewRound, a book game's is NewDrawRound.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/NewRound"
+        },
+        {
+          "$ref": "#/$defs/NewDrawRound"
+        }
+      ]
+    },
+    "NewDrawRound": {
+      "description": "A book game's opening record, field by field, in abi.encode order: 16 static words (512 bytes) whose keccak256 is created.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "roundId",
+        "playerRef",
+        "currency",
+        "betAmount",
+        "gameId",
+        "gameVersion",
+        "circuitVersion",
+        "roundSecretHash",
+        "randomnessTarget",
+        "package"
+      ],
+      "properties": {
+        "kind": {
+          "const": "newDrawRound"
+        },
+        "roundId": {
+          "$ref": "#/$defs/RoundIdBytes32"
+        },
+        "playerRef": {
+          "description": "The player's own pseudonym, the same in every round of that player. Not the player ID, and not reversible.",
+          "$ref": "#/$defs/Hash32"
+        },
+        "currency": {
+          "$ref": "#/$defs/Unit"
+        },
+        "betAmount": {
+          "description": "The bet in base units (uint128).",
+          "$ref": "#/$defs/Uint128"
+        },
+        "gameId": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "gameVersion": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "circuitVersion": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "roundSecretHash": {
+          "description": "Equals randomnessProof.roundSecretHash.",
+          "$ref": "#/$defs/Hash32"
+        },
+        "randomnessTarget": {
+          "$ref": "#/$defs/DrawRandomnessTarget"
+        },
+        "package": {
+          "$ref": "#/$defs/DrawPackage"
+        }
+      }
+    },
+    "DrawRandomnessTarget": {
+      "description": "The draw registry's randomness target: no chain reads anything, so chainId and blockNumber are 0 and source is player-seed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "chainId",
+        "blockNumber"
+      ],
+      "properties": {
+        "source": {
+          "const": "player-seed"
+        },
+        "chainId": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 0
+        },
+        "blockNumber": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 0
+        }
+      }
+    },
+    "DrawPackage": {
+      "description": "The package a book round draws from, as the draw registry's Package struct.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "packageHash",
+        "merkleRoot",
+        "entryCount",
+        "totalWeight",
+        "drawAlgorithmVersion"
+      ],
+      "properties": {
+        "packageHash": {
+          "$ref": "#/$defs/Hash32"
+        },
+        "merkleRoot": {
+          "$ref": "#/$defs/Hash32"
+        },
+        "entryCount": {
+          "description": "uint256, base-10.",
+          "$ref": "#/$defs/BaseUnits"
+        },
+        "totalWeight": {
+          "description": "uint256, base-10.",
+          "$ref": "#/$defs/BaseUnits"
+        },
+        "drawAlgorithmVersion": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "StartState": {
+      "description": "Where the player's start stands: waiting (no start received yet), accepted (the engine accepted a start and signed result 1), or refused (only receipts of result 2 to 5 exist and no start stands). deadline is the commitment's startDeadline as an RFC 3339 UTC timestamp. receipts lists every start the engine received for the round in the order received; it is empty while waiting.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "deadline",
+        "receipts"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "waiting",
+            "accepted",
+            "refused"
+          ]
+        },
+        "deadline": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z$"
+        },
+        "receipts": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/StartReceipt"
+          }
+        }
+      }
+    },
+    "StartReceipt": {
+      "description": "The engine's signed EIP-712 StartReceipt of one start, under the commitment's domain: start is that start's digest; standing the digest of the start that stands (the same as start when result is 1, all zeros when none); result 1 accepted, 2 late, 3 seed mismatch, 4 second start, 5 not open; receivedAt Unix seconds on the engine's clock when the request reached it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "standing",
+        "result",
+        "receivedAt",
+        "signature"
+      ],
+      "properties": {
+        "start": {
+          "$ref": "#/$defs/Hash32"
+        },
+        "standing": {
+          "$ref": "#/$defs/Hash32"
+        },
+        "result": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "receivedAt": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "signature": {
+          "$ref": "#/$defs/Signature65"
+        }
+      }
+    },
+    "StartAnswer": {
+      "description": "The answer of the sessionless start: the signed receipt and the round's public result so far. No balance, no session and no secret. seedHash is a config game's, once the start was accepted; draw and payout are a book game's, once drawn.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "receipt"
+      ],
+      "properties": {
+        "receipt": {
+          "$ref": "#/$defs/StartReceipt"
+        },
+        "seedHash": {
+          "$ref": "#/$defs/Hash32"
+        },
+        "draw": {
+          "$ref": "#/$defs/BookDraw"
+        },
+        "payout": {
+          "$ref": "#/$defs/Amount"
+        }
+      }
+    }
+  }
+}

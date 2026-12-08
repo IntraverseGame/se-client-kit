@@ -8,7 +8,7 @@
 // The matching round is that vector's round as `canceled`, without reveals,
 // closed by the vendored `signed-action/coinflip-cancel` vector's own signed
 // cancel (its one action, over the round's `T_0`): checks 1 to 4 and 6 are
-// recomputed and match (the fake RPC endpoints give block N's hash), checks 5
+// recomputed and match, checks 5
 // and 7 are "not checked" (V-12, V-13), and check 10 matches (V-23), so the
 // round reaches V-6. A `won` or
 // `lost` round that matches cannot be built from the vendored vectors: its

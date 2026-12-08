@@ -6,18 +6,18 @@
 
 import type { Page } from "@playwright/test";
 
+import { expect, test } from "./harness/player-seed-play.ts";
+import {
+  actionCheck,
+  seededDocument,
+  toPlay,
+} from "./harness/player-seed-ui.ts";
 import {
   advanceUntil,
   callTails,
-  expect,
   gameFrame,
   shows,
-  snapshotAnswer,
-  test,
-  toReady,
 } from "./harness/round-play.ts";
-import { pickCheck } from "./harness/round-vector.ts";
-import { validVector } from "./harness/vectors.ts";
 import { servedFor, statusHeading, TEXT } from "./harness/wrapper-page.ts";
 
 /** Records every status heading the Wrapper shows from now on. */
@@ -40,26 +40,27 @@ const recordedHeadings = (page: Page): Promise<readonly string[]> =>
     () => (globalThis as { seenHeadings?: string[] }).seenHeadings ?? [],
   );
 
-const activeVersion = Number(
-  validVector("coinflip-active-ready-hash", "Snapshot").input["version"],
-);
-
 test.describe("T-20: a Snapshot dropped for a lower version", () => {
   test("is read again where no poll runs, and the read taken reaches the game", async ({
     page,
     fakePlayApi,
+    engine,
+    round,
   }) => {
-    await toReady(page, fakePlayApi);
+    await toPlay(page, fakePlayApi);
     await expect(statusHeading(page)).toHaveText(TEXT.active);
     await recordHeadings(page);
     const readsBefore = servedFor(fakePlayApi, "getSnapshot").length;
+    const active = engine.version();
     fakePlayApi.answer("continueRound", {
-      kind: "snapshot-version",
-      vector: "coinflip-resolving",
-      version: activeVersion - 1,
-      expect: pickCheck,
+      kind: "snapshot-document",
+      document: seededDocument(round, "resolving", active - 1),
+      expect: actionCheck(round),
     });
-    fakePlayApi.answer("getSnapshot", snapshotAnswer("coinflip-lost"));
+    fakePlayApi.answer("getSnapshot", {
+      kind: "snapshot-document",
+      document: seededDocument(round, "lost", active + 1),
+    });
     await callTails(page);
     await advanceUntil(page, shows(statusHeading(page), TEXT.lost));
     // One re-read, after the move's dropped answer.

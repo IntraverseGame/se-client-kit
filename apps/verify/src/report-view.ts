@@ -2,6 +2,7 @@
 // the two values each compared, and what it shows but does not check. Links
 // from the API are text, never followed.
 
+import { CHECK_TITLES } from "./check-result.ts";
 import { checksList } from "./check-view.ts";
 import type { Child } from "./dom.ts";
 import { MESSAGES as M } from "./messages.ts";
@@ -33,6 +34,9 @@ export const reportView = (p: Parts, report: RoundReport): View => {
     asReported = false,
   ): readonly Child[] => [
     summary(p, report, established, asReported),
+    ...(report.link === "unreadable"
+      ? [paragraph(p, [M["evidence.unreadable"]])]
+      : []),
     ...checksList(p, report.checks),
     ...notCheckedSection(p, report.evidence, report.checks),
   ];
@@ -44,6 +48,18 @@ export const reportView = (p: Parts, report: RoundReport): View => {
         icon: "matches",
         lead: [
           paragraph(p, [M[`${key}.text`]]),
+          ...(verdict.unrun === undefined || verdict.unrun.length === 0
+            ? []
+            : [
+                paragraph(p, [
+                  M["matchesPartial.text"],
+                  " ",
+                  verdict.unrun
+                    .map(id => `${String(id)}. ${CHECK_TITLES[id]}`)
+                    .join("; "),
+                  ".",
+                ]),
+              ]),
           // A config round only: a book round has no signed actions (V-18).
           ...(report.evidence.book === undefined
             ? [
@@ -64,17 +80,6 @@ export const reportView = (p: Parts, report: RoundReport): View => {
           paragraph(p, [M["mismatch.text"]]),
           failedNames(p, report, verdict.failed),
         ],
-        body: receipt(false),
-      };
-    case "chain-unverified":
-      return {
-        heading: M["chainUnverified.heading"],
-        icon: "unverified",
-        alert: [
-          paragraph(p, [M["chainUnverified.text"]]),
-          failedNames(p, report, [6]),
-        ],
-        lead: [retryButton(p, "action.checkAgain")],
         body: receipt(false),
       };
     default:
@@ -114,6 +119,27 @@ export const reportView = (p: Parts, report: RoundReport): View => {
             icon: "info",
             lead: [paragraph(p, [M["actionsNotChecked.text"]])],
             body: receipt(false, true),
+          };
+        case "player-seed-result":
+          // V-38: nothing to check again, the same evidence gives the same answer.
+          return {
+            heading: M["playerSeedResult.heading"],
+            icon: "info",
+            lead: [paragraph(p, [M["playerSeedResult.text"]])],
+            body: receipt(false, true),
+          };
+        case "unknown-rule-set":
+          return {
+            heading: M["unknownRuleSet.heading"],
+            icon: "info",
+            lead: [
+              paragraph(p, [
+                M["unknownRuleSet.text"],
+                " ",
+                report.evidence.startRule ?? "",
+              ]),
+            ],
+            body: receipt(false),
           };
         case "unknown-kernel":
           return {

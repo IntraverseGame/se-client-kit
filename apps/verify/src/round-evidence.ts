@@ -1,10 +1,10 @@
-// The round's public evidence as the page works on it (V-6 to V-13): the
-// typed value `verify-api.ts` returns once a verify API body validates
+// The round's public evidence as the page works on it (V-6 to V-13): the typed
+// value `verify-api.ts` returns once a verify API body validates
 // (`RoundVerification` of the vendored verify API document). Nothing here
-// parses. The names are the page's own, kept from its checks; `verify-api.ts`
-// maps the document's fields to them. Amounts are `bigint` (base units), never
-// a `number`.
+// parses; the names are the page's own, and `verify-api.ts` maps the
+// document's fields to them. Amounts are `bigint` (base units), never a number.
 
+import type { SeedRoundFields } from "./round-evidence-seed.ts";
 import type {
   CloseAuthorizationEvidence,
   ReceivedStartEvidence,
@@ -278,7 +278,7 @@ export type RoundEvidence = {
   readonly signedStart?: SignedStartEvidence | undefined;
   readonly receivedStarts?: readonly ReceivedStartEvidence[] | undefined;
   readonly startRefusal?: string | undefined;
-};
+} & SeedRoundFields;
 
 /**
  * A one-step, two-option config round with one loser, the shape whose status

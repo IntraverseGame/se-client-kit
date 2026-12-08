@@ -33,7 +33,6 @@ const READY: RoundCheck = {
   verdict: "ready",
   outOfSync: false,
   cashOutOffered: false,
-  cancel: "none",
 };
 
 const read = (snapshot: SnapshotInput, check = READY): SnapshotRead => ({
@@ -106,29 +105,6 @@ describe("focus on a book round's result (W-46, W-55)", () => {
     ui.app.accept(read(STARTING), "poll");
     ui.app.accept(read(WON), "poll");
     expect(focusedHeading()).toBeUndefined();
-  });
-});
-
-describe("a changed round that is over (W-52, W-54)", () => {
-  it("shows the result with the failure beside it", () => {
-    const ui = mount();
-    ui.app.accept(
-      read(WON, { ...READY, verdict: "verification-failed" }),
-      "poll",
-    );
-    expect(allText(ui.host)).toContain(m["status.settled"]);
-    expect(allText(ui.host)).toContain("This round failed verification.");
-    expect(allText(ui.host)).toContain("€1.94");
-    // The cover takes the game's place (W-55, W-57).
-    expect(
-      ui.host.querySelector<HTMLElement>(".se-overlay")?.dataset["form"],
-    ).toBe("cover");
-  });
-
-  it("a round that did not change shows no such line", () => {
-    const ui = mount();
-    ui.app.accept(read(WON), "poll");
-    expect(allText(ui.host)).not.toContain(m["detail.unverified"]);
   });
 });
 

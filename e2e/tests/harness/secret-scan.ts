@@ -27,6 +27,11 @@
 // private file system read that fails with `UnknownError` in a frame where the
 // write probe failed too (`isExcusedOpfs`, decided 2026-10-18).
 //
+// Storage is held to a rule beside the secrets (storage-rule.ts): the tab's
+// `sessionStorage` may hold the evidence store's named keys (W-85), each value
+// the closed list, and nothing else; any other key, any `localStorage` entry,
+// and any cookie is a finding.
+//
 // Not covered: request and response bodies (the Play API carries the token in
 // a header and secrets in bodies by design), a base64 form of a secret that is
 // not aligned with the start of a larger base64 string, workers, and history
@@ -50,7 +55,9 @@ import {
   type Secret,
   type SecretSource,
 } from "./secret-needles.ts";
-import { inPage, type OpfsWrite } from "./secret-scan-page.ts";
+import { isExcusedOpfs, type Recorded } from "./secret-scan-opfs.ts";
+import { inPage } from "./secret-scan-page.ts";
+import { storageViolation } from "./storage-rule.ts";
 
 export type ScanChannel =
   | "console"
@@ -99,28 +106,6 @@ export type SecretScan = {
   /** Fails, naming every finding, unless the scan finds nothing. */
   readonly expectClean: () => Promise<void>;
 };
-
-type Recorded = {
-  readonly channel: ScanChannel;
-  readonly where: string;
-  readonly text: string;
-  /** For an unreadable origin private file system: the write probe. */
-  readonly opfsWrite?: OpfsWrite;
-};
-
-/**
- * WebKit's OPFS excuse: WebKit, the OPFS channel, `UnknownError`, and a write
- * probe in the same frame that failed too. Anything else stays a finding.
- */
-export const isExcusedOpfs = (
-  browserName: string | undefined,
-  entry: Readonly<Recorded>,
-): boolean =>
-  browserName === "webkit" &&
-  entry.channel === "unreadable" &&
-  entry.where === "origin-private-file-system" &&
-  entry.text === "UnknownError" &&
-  entry.opfsWrite === "failed";
 
 const errorName = (error: unknown): string =>
   error instanceof Error ? error.name : typeof error;
@@ -270,6 +255,15 @@ export const startSecretScan = (
             detail: detail(),
           });
         }
+      }
+      // What may be in storage at all (storage-rule.ts), beside what it holds.
+      const violation = storageViolation(entry.channel, entry.text);
+      if (violation !== undefined) {
+        out.push({
+          channel: entry.channel,
+          secret: violation,
+          detail: detail(),
+        });
       }
     }
     return out;

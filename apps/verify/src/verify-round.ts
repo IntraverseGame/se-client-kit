@@ -1,10 +1,11 @@
 // The checks of V-12 over a round's fetched evidence, and the verdict the page
 // shows (V-6 to V-8). Checks 1 to 4 live in `auth-checks.ts`, checks 5 and 7 in
-// `fairness-run.ts` (keyed on the kernel version, V-12a), and check 6 reads
-// the entropy chain by a quorum (`chain-read.ts`, D-1). A book round has
-// checks of its own (`book-checks.ts`, V-19); a round started with a key
-// delegation has check 9 (`key-delegation-check.ts`, V-22). The page
-// recomputes: no value from the API stands as a result.
+// `fairness-run.ts` (keyed on the kernel version, V-12a), and check 6 takes the
+// block value stored with the round, which the page did not check against the
+// chain (`block-check.ts`). A book round has checks of its own
+// (`book-checks.ts`, V-19); a round started with a key delegation has check 9
+// (`key-delegation-check.ts`, V-22). The page recomputes: no value from the API
+// stands as a result.
 
 import {
   checkEntropyTarget,
@@ -12,9 +13,9 @@ import {
   checkRoundId,
   checkSignature,
 } from "./auth-checks.ts";
-import { checkBlock } from "./block-check.ts";
+import { checkStoredBlock } from "./block-check.ts";
 import { verifyBookRound } from "./book-checks.ts";
-import { type ChainReadDeps, throwIfAborted } from "./chain-read.ts";
+import { throwIfAborted } from "./chain-read.ts";
 import {
   type CheckResult,
   notChecked,
@@ -25,6 +26,7 @@ import { recomputeFairness } from "./fairness-run.ts";
 import { laterChecks } from "./later-checks.ts";
 import { isOneStepTwoOptions, type RoundEvidence } from "./round-evidence.ts";
 import {
+  blockUnrun,
   ENDED,
   failureVerdict,
   isKnownKernel,
@@ -73,7 +75,7 @@ export const verdictOf = (
   return recomputed === true ||
     (isOneStepTwoOptions(evidence) &&
       (evidence.status === "canceled" || !unrun))
-    ? { kind: "matches" }
+    ? { kind: "matches", ...blockUnrun(checks) }
     : { kind: "not-recomputable", reason: "payout-not-recomputed" };
 };
 
@@ -82,11 +84,10 @@ export const verdictOf = (
  * Checks 1 to 4 and 6 do not depend on the kernel version; 5 and 7 run for a
  * config round of a kernel version the page implements that has ended, of any
  * shape, and are otherwise shown as not checked, with the reason. When `signal`
- * aborts, the chain requests in flight end and the run rejects with an
- * `AbortError`: an aborted run has no report, not a failed check.
+ * aborts, the run rejects with an `AbortError`: an aborted run has no report,
+ * not a failed check.
  */
 export const verifyRound = async (
-  deps: ChainReadDeps,
   config: VerifyConfig,
   evidence: RoundEvidence,
   asked: string,
@@ -94,17 +95,13 @@ export const verifyRound = async (
 ): Promise<RoundReport> => {
   // V-18: a body that carries `book` is a book round, with checks of its own.
   if (evidence.book !== undefined) {
-    return verifyBookRound(
-      deps,
-      config,
-      evidence,
-      evidence.book,
-      asked,
-      signal,
-    );
+    return verifyBookRound(config, evidence, evidence.book, asked, signal);
   }
   const signature = checkSignature(evidence, config);
-  const block = await checkBlock(deps, config, evidence, signal);
+  const block = checkStoredBlock(
+    evidence.createRoundAuth?.entropyChainId,
+    evidence.randomnessProof,
+  );
   const runnable =
     isKnownKernel(evidence.kernelVersion) && ENDED.has(evidence.status);
   const [commitments, outcome] = runnable
@@ -117,7 +114,7 @@ export const verifyRound = async (
   throwIfAborted(signal);
   const all = [
     checkRoundId(evidence, asked),
-    checkEntropyTarget(evidence, config),
+    checkEntropyTarget(evidence),
     signature.result,
     checkReadyEvidence(evidence, signature.created),
     commitments,

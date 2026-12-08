@@ -1,4 +1,4 @@
-import { snapshotSchema } from "@intraverse/se-client-contracts";
+import { snapshotSchemaV2 } from "@intraverse/se-client-contracts";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -25,7 +25,7 @@ describe("the keyword profile", () => {
     [{ type: "boolean" }, false, "type", 0],
     [{ type: "null" }, null, "type", 0],
     [{ type: ["string", "null"] }, null, "type", 1],
-    [{ const: "se.snapshot/1" }, "se.snapshot/1", "const", "se.snapshot/2"],
+    [{ const: "se.snapshot/2" }, "se.snapshot/2", "const", "se.snapshot/1"],
     [{ const: { a: [1] } }, { a: [1] }, "const", { a: [1], b: 2 }],
     [{ enum: ["a", "b"] }, "b", "enum", "c"],
     [{ minimum: 0 }, 0, "minimum", -1],
@@ -282,7 +282,7 @@ const keywordsIn = (schema: unknown): string[] => {
 
 describe("the vendored schema", () => {
   it("uses only keywords of the profile", () => {
-    const used = new Set(keywordsIn(snapshotSchema));
+    const used = new Set(keywordsIn(snapshotSchemaV2));
     expect(
       [...used].filter(keyword => !SUPPORTED_KEYWORDS.has(keyword)),
     ).toEqual([]);
@@ -290,7 +290,7 @@ describe("the vendored schema", () => {
   });
 
   it("is a draft 2020-12 schema", () => {
-    expect(snapshotSchema["$schema"]).toBe(
+    expect(snapshotSchemaV2["$schema"]).toBe(
       "https://json-schema.org/draft/2020-12/schema",
     );
   });

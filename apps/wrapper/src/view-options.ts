@@ -23,9 +23,9 @@ export type Intents = {
   /** Cashes out the round, on the player's request only (W-24). */
   readonly cashOut?: () => void;
   /**
-   * "Check again" (W-33, W-35): one read of a round whose cancel is
-   * `check-later`, or whose move or cash-out is not confirmed (W-16), which may
-   * settle it. It only reads: nothing is sent or signed.
+   * "Check again" (W-33, W-35): one read of a round whose move or cash-out is
+   * not confirmed (W-16), which may settle it. It only reads: nothing is sent
+   * or signed.
    */
   readonly checkAgain?: () => void;
   readonly retry?: () => void;
@@ -35,16 +35,26 @@ export type Intents = {
   readonly autoplay?: (count: number, bet: ShownAmount) => void;
   /** The player's stop of the run (W-61). */
   readonly stopAutoplay?: () => void;
-  /** The player's seed for the next signed start (W-77), in the menu. */
+  /** The player's seed for the next signed start (W-83), in the menu. */
   readonly seed?: SeedView;
 };
 
-/** The player's client seed as the menu shows and sets it (W-77). */
+/** The player's typed seed as the menu shows and sets it (W-83). */
 export type SeedView = {
-  /** The seed the next signed start will bind, or none (one is generated). */
+  /** The text the next bet will mix in, or none (random bytes alone). */
   readonly pending: () => string | undefined;
-  /** The shell's `setClientSeed`: `false`, nothing changed, for a bad value. */
-  readonly set: (seed: `0x${string}` | undefined) => boolean;
+  /** The shell's `setPlayerSeed`: `false`, nothing changed, for a bad text. */
+  readonly set: (text: string | undefined) => boolean;
+};
+
+/**
+ * The evidence of the page's rounds (W-98): the round ids kept in this tab's
+ * store, oldest first, and a round's evidence fragment, as the verify link and
+ * the download carry it. Evidence is public data and never a key or a token.
+ */
+export type EvidenceView = {
+  readonly rounds: () => readonly string[];
+  readonly fragment: (roundId: string) => string | undefined;
 };
 
 /** Autoplay as the bar shows it (W-61): the configured counts, and the run. */
@@ -150,6 +160,8 @@ export type ViewOptions = {
   readonly delegation?: DelegationView;
   /** The free-bet switch, while the player has a usable grant (W-74). */
   readonly freeBet?: FreeBetView;
+  /** The tab's kept evidence, for the verify link and the download (W-98). */
+  readonly evidence?: EvidenceView;
 };
 
 /**

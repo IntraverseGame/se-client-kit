@@ -122,12 +122,6 @@ export const ALERT_STATES: readonly Case[] = [
     [],
   ],
   [
-    "chain-unverified",
-    { kind: "report", report: report({ kind: "chain-unverified" }) },
-    M["chainUnverified.heading"],
-    [M["action.checkAgain"]],
-  ],
-  [
     "api-error",
     { kind: "api-error", roundId: ROUND_ID },
     M["apiError.heading"],

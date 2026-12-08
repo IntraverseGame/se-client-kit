@@ -198,19 +198,6 @@ body {
   outline-offset: -0.125rem;
 }
 
-/* W-26a's notice: a small icon in the bar's top corner, its words its tooltip
-   and its accessible text; it takes no row of the bar. */
-.se-notices {
-  position: absolute;
-  top: 0.1875rem;
-  right: 0.3125rem;
-  z-index: 1;
-}
-
-.se-notices:empty {
-  display: none;
-}
-
 .se-menu-slot {
   grid-area: menu;
 }
@@ -1144,16 +1131,7 @@ h2.se-heading {
   background: var(--se-error-bg);
 }
 
-.se-notice {
-  display: flex;
-  margin: 0;
-  color: var(--se-problem);
-  font-size: 0.875rem;
-  cursor: help;
-}
-
 /* A flex box ignores `hidden` unless told: a hidden notice or row is gone. */
-.se-notice[hidden],
 .se-actions[hidden],
 .se-overlay[hidden],
 .se-game[hidden] {
@@ -1263,7 +1241,12 @@ h2.se-heading {
    one row at 320 CSS pixels whatever the system face (RFC-005, W-59). */
 @media (width < 26rem) {
   .se-status-slot {
-    column-gap: 0.5rem;
+    column-gap: 0.375rem;
+  }
+
+  .se-status {
+    column-gap: 0.375rem;
+    font-size: 0.875rem;
   }
 
   .se-chip {
@@ -1384,7 +1367,7 @@ h2.se-heading {
   font-variant-numeric: tabular-nums;
 }
 
-/* The menu's "My seed" (W-77): its field, hint, state line, and controls. */
+/* The menu's "My seed" (W-83): its field, hint, state line, and controls. */
 .se-seed {
   display: grid;
   gap: 0.375rem;

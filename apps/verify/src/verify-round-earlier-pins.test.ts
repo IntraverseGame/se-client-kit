@@ -7,15 +7,14 @@ import { describe, expect, it } from "vitest";
 import type { VerifyConfig } from "./environment-config.ts";
 import {
   at,
-  chainDeps,
   configFor,
   configWithEarlier,
   evidenceOf,
   type Pinned,
   ROUND_ID,
-  RPC_URLS,
   signatureVector,
   validSnapshot,
+  withBlockValue,
 } from "./fixtures/rounds.ts";
 import type { RoundReport } from "./round-report.ts";
 import { verifyRound } from "./verify-round.ts";
@@ -41,13 +40,8 @@ const run = async (
   snapshot: unknown = canceled(),
 ): Promise<RoundReport> =>
   verifyRound(
-    chainDeps(
-      Object.fromEntries(
-        RPC_URLS.map(url => [url, { hash: `0x${"ab".repeat(32)}` }]),
-      ),
-    ),
     config,
-    await evidenceOf(snapshot),
+    withBlockValue(await evidenceOf(snapshot), `0x${"ab".repeat(32)}`),
     ROUND_ID,
   );
 
@@ -55,7 +49,7 @@ describe("the verdict under earlierPins", () => {
   it("is the same under an earlier pair as under the current one", async () => {
     const earlier = await run(configWithEarlier(OTHER, [SIGNED]));
     const current = await run(configFor(SIGNED));
-    expect(earlier.verdict).toEqual({ kind: "matches" });
+    expect(earlier.verdict).toEqual({ kind: "matches", unrun: [6] });
     expect(earlier.verdict).toEqual(current.verdict);
   });
 

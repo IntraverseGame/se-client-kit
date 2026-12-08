@@ -151,7 +151,7 @@ const REFUSED: Readonly<Partial<Record<string, string>>> = {
 const COST = /^([1-9][0-9]*)(?:\/([1-9][0-9]*))?$/u;
 
 /** `bet / cost`, a whole number of base bets, in `bigint`. */
-const baseBetOf = (bet: bigint, cost: string): bigint => {
+export const baseBetOf = (bet: bigint, cost: string): bigint => {
   const match = COST.exec(cost);
   if (match === null) throw new KernelError("cost-invalid");
   const num = BigInt(match[1] as string);

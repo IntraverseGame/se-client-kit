@@ -39,7 +39,7 @@ describe("snapshotReadOf", () => {
 
 describe("snapshotReadOfError", () => {
   it("gives a typed problem only when its body validates", () => {
-    const body = vectorInput("valid", "problem-insufficient-funds");
+    const body = vectorInput("problem-insufficient-funds");
     expect(snapshotReadOfError(problemError(body))).toEqual({
       kind: "problem",
       problem: body,

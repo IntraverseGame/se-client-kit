@@ -2,12 +2,11 @@
 // `contracts` test-only entry), written as the verify API's `RoundVerification`
 // body (`verifyBody`: the vectors hold the signed values, and no vendored
 // vector is a verify API body) and parsed by the page's own verify API module
-// so the tests see exactly the evidence the page would, a configuration pinned
-// to a vector's values, and a fake JSON-RPC `fetch` for the chain read.
+// so the tests see exactly the evidence the page would, and a configuration
+// pinned to a vector's values.
 
 import { snapshotVectors } from "@intraverse/se-client-contracts/testing";
 
-import type { ChainReadDeps } from "../chain-read.ts";
 import type { VerifyConfig } from "../environment-config.ts";
 import type { RoundEvidence } from "../round-evidence.ts";
 import { createVerifyApi } from "../verify-api.ts";
@@ -67,11 +66,8 @@ export const at = (root: Json, path: string): Json =>
     .reduce<Json>((node, key) => record(node[key], `${path}: ${key}`), root);
 
 export const ROUND_ID = "01927c5e-8b3a-7f21-9c4d-5e6f7a8b9c0d";
-export const SOURCE = "ethereum:block";
-export const ENTROPY_CHAIN_ID = 1;
-export const RPC_URLS = ["https://rpc-a.example/", "https://rpc-b.example/"];
 
-/** A configuration pinned to `pinned`, with two endpoints for the source. */
+/** A configuration pinned to `pinned`. */
 export const configFor = (
   pinned: Pinned,
   overrides: Partial<VerifyConfig> = {},
@@ -83,14 +79,6 @@ export const configFor = (
     verifyingContract: pinned.verifyingContract,
   },
   earlierPins: [],
-  minRpcQuorum: 2,
-  sources: {
-    [SOURCE]: {
-      kind: "evm",
-      chainId: ENTROPY_CHAIN_ID,
-      endpoints: RPC_URLS.map((url, i) => ({ provider: `p${String(i)}`, url })),
-    },
-  },
   verifyBaseUrl: "https://wrapper.example/verify",
   verifyApiBaseUrl: "https://wrapper.example/verify/v1",
   ...overrides,
@@ -151,34 +139,19 @@ export const evidenceOfBody = async (body: unknown): Promise<RoundEvidence> => {
 export const evidenceOf = (snapshot: unknown): Promise<RoundEvidence> =>
   evidenceOfBody(verifyBody(asRecord(snapshot)));
 
-/** What one fake endpoint answers: a block hash, or nothing. */
-export type EndpointReply = {
-  readonly chainId?: number;
-  readonly hash?: string | undefined;
-};
-
 /**
- * A fake JSON-RPC `fetch` keyed by URL: `eth_chainId` and
- * `eth_getBlockByNumber` for the block the request asks for.
+ * `evidence` with the block value stored with the round (check 6 takes it as
+ * given).
  */
-export const chainDeps = (
-  replies: Readonly<Record<string, EndpointReply>>,
-): ChainReadDeps => ({
-  fetch: ((input: string | URL | Request, init?: RequestInit) => {
-    const reply = replies[String(input)] ?? {};
-    const body = record(JSON.parse(String(init?.body)), "rpc");
-    const params = body["params"] as unknown[];
-    const result =
-      body["method"] === "eth_chainId"
-        ? `0x${(reply.chainId ?? ENTROPY_CHAIN_ID).toString(16)}`
-        : reply.hash === undefined
-          ? null
-          : { hash: reply.hash, number: params[0] };
-    return Promise.resolve(
-      new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result }), {
-        status: 200,
-      }),
-    );
-  }) as typeof fetch,
-  clock: idleClock,
-});
+export const withBlockValue = (
+  evidence: RoundEvidence,
+  blockValue: string,
+): RoundEvidence => {
+  if (evidence.randomnessProof === undefined) {
+    throw new TypeError("the round carries no randomness proof");
+  }
+  return {
+    ...evidence,
+    randomnessProof: { ...evidence.randomnessProof, blockValue },
+  };
+};

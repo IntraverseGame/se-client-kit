@@ -8,12 +8,16 @@ import type { ListedStatus } from "./fixtures/fake-play-server.ts";
 import { CASES, PROBLEMS } from "./fixtures/operation-cases.ts";
 import { PLAY_ROUTES, type PlayOperationId } from "./play-api.ts";
 
+// `submitPlayerStart` is sessionless and repeated without a limit: it has its own
+// tests (operations-submit-player-start.test.ts).
+type TabledId = Exclude<PlayOperationId, "submitPlayerStart">;
+
 type TableStatuses = {
-  [Id in PlayOperationId]: (typeof PROBLEMS)[Id][number][0];
+  [Id in TabledId]: (typeof PROBLEMS)[Id][number][0];
 };
 
 type DocumentStatuses = {
-  [Id in PlayOperationId]: Exclude<ListedStatus<Id>, 200>;
+  [Id in TabledId]: Exclude<ListedStatus<Id>, 200>;
 };
 
 describe("the operations' error cases", () => {
@@ -23,8 +27,12 @@ describe("the operations' error cases", () => {
 
   it("cover every operation of the document, with its own problems", () => {
     expect(CASES.map(c => c.id).toSorted()).toEqual(
-      Object.keys(PLAY_ROUTES).toSorted(),
+      Object.keys(PLAY_ROUTES)
+        .filter(id => id !== "submitPlayerStart")
+        .toSorted(),
     );
-    expect(CASES.map(c => c.problems)).toEqual(CASES.map(c => PROBLEMS[c.id]));
+    expect(CASES.map(c => c.problems)).toEqual(
+      CASES.map(c => PROBLEMS[c.id as TabledId]),
+    );
   });
 });

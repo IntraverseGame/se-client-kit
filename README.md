@@ -30,7 +30,7 @@ names are on npm so far; do not install them.
 | ---------------- | ------- | --------------------------------------------------------------------------- |
 | `contracts`      | package | data only: the vendored backend contracts, generated types, lock file       |
 | `signing`        | package | EIP-712 and secp256k1 signing and recovery for a fixed set of types         |
-| `snapshot`       | package | validator and render helpers for the Snapshot (`se.snapshot/1`)             |
+| `snapshot`       | package | validator and render helpers for the Snapshot (`se.snapshot/2`)             |
 | `play-client`    | package | typed client for the Play API (`/play/v1`), types from `contracts`          |
 | `shell`          | package | the headless part of the Wrapper: sessions, key custody, transcript, checks |
 | `wrapper`        | app     | the UI, built into a release bundle                                         |

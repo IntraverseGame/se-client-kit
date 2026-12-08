@@ -3,9 +3,9 @@
 Part of the [Client kit spec](../client-kit.md), section
 [Contract](../client-kit.md#contract).
 
-- **Validators.** `validateSnapshot`, `validatePlayProblem`, and
+- **Validators.** `validateSnapshotV2`, `validatePlayProblem`, and
   `validateAmountRequest` take an `unknown` value and evaluate it against the
-  vendored `se.snapshot/1` schema (`#`, `#/$defs/PlayProblem`,
+  vendored `se.snapshot/2` schema (`#`, `#/$defs/PlayProblem`,
   `#/$defs/AmountRequest`). Each returns `{ ok: true, value }`, with the input
   itself as the typed value (no copy), or `{ ok: false, issues }`, with every
   failed keyword in evaluation order. They never throw: an exception on a value
@@ -48,27 +48,30 @@ Part of the [Client kit spec](../client-kit.md), section
   what the schema allows: absent optional fields and the members of the objects
   the schema leaves open (decided by human review, 2026-10-16).
 - **Narrowing.** The generated contract types are flat. The validator checks the
-  schema's conditional rules, so an accepted Snapshot is typed `ValidSnapshot`,
-  a union discriminated by `status` that carries what each status guarantees:
-  `idle` has no round field (no `proofs`); `starting` has `roundId` and no play
-  fields, and `proofs` only once bound (a bound config round's `proofs` carry
-  `randomnessProof` and `createRoundAuth`; an unbound one has none, so `proofs`
-  stays optional there); `active` and `resolving` have `proofs` and no
-  `closeReason`, and `active` alone may carry `cashOutValue` (an optional
-  `Amount`, what a cash-out credits now; `cashOutValue?: never` on every other
-  status, as the schema allows it on an `active` steps round after its first
-  step only, two rules the narrowing by `status` does not express); `won` and
-  `lost` have `proofs.randomnessProof.roundSecret`; `canceled` has `proofs`.
-  `isStepsPresentation` (a `StepConfig`) and `isPlaybackPresentation` (a book
-  round with a `BookConfig`) narrow by `presentation`. An accepted Play API
-  error is `ValidPlayProblem`, discriminated by `code`: `ROUND_ACTIVE` carries a
-  `ValidSnapshot` and `retryable: false`; of the six retryable codes, five have
-  `retryable: true` and `UNAVAILABLE` either value (retryable by default, but
-  `false` on a call that is never repeated, the launch-code redeem); every other
-  code has `retryable: false` and no `snapshot`. The `createRoundAuth` of a
-  config round is typed optional, as the generated types are: the schema
-  requires it from the bind on for `model: "config"`, which the narrowing by
-  `status` does not express.
+  schema's conditional rules, so an accepted Snapshot is typed
+  `ValidSnapshotV2`, a union discriminated by `status` that carries what each
+  status guarantees: `idle` has no round field (no `proofs`, no `start`);
+  `starting` has `roundId` and no play fields, and the engine's signed
+  commitment (`proofs`) with the start state only once the operator confirmed
+  the reserve; `active` and `resolving` have the commitment and an accepted
+  start and no `closeReason`, and `active` alone may carry `cashOutValue` (an
+  optional `Amount`, what a cash-out credits now; `cashOutValue?: never` on
+  every other status, as the schema allows it on an `active` steps round after
+  its first step only, two rules the narrowing by `status` does not express);
+  `won` and `lost` have the commitment, an accepted start, and
+  `proofs.randomnessProof.roundSecret`; `canceled` has the commitment and may
+  show a refused start (a late one). `isStepsPresentation` (a `StepConfig`) and
+  `isPlaybackPresentation` (a book round with a `BookConfig`) narrow by
+  `presentation`; `hasCommitment`, `commitmentOf`, `seedHashOf`,
+  `openingRecordOf`, `acceptedReceipt`, `isAcceptedStart`, `isNewRound`, and
+  `isNewDrawRound` read the commitment, the record, and the start state. A
+  version 2 document has no chain fields and no `createRoundAuth`. An accepted
+  Play API error is `ValidPlayProblemV2`, discriminated by `code`:
+  `ROUND_ACTIVE` carries a `ValidSnapshotV2` and `retryable: false`; of the six
+  retryable codes, five have `retryable: true` and `UNAVAILABLE` either value
+  (retryable by default, but `false` on a call that is never repeated, the
+  launch-code redeem); every other code has `retryable: false` and no
+  `snapshot`.
 - **A book round's `BookConfig`** (issue #146). The validator enforces it
   through the schema alone, with no rule of its own (above): `kind` `book`, a
   `packageHash`, a `model` of 1 to 64 characters, and nothing else but `rtp` and
@@ -77,15 +80,14 @@ Part of the [Client kit spec](../client-kit.md), section
   never a number); `draw` (`index`, `payoutMultiplier`, `events` of `index`,
   `type` of 1 to 64 characters, and an open `data`) only on `won` and `lost`,
   never on `canceled`; the Snapshot of a book round has no `step`, no
-  `proofs.fairnessProof`, and no `proofs.createRoundAuth`; and its `status` is
-  never `active`, `resolving`, or `canceled` (W-54). That the fraction is
-  reduced, at most 1, and agrees with `decimal` is not checked: the schema does
-  not say it, and the kit computes nothing from either (the Wrapper shows
-  `decimal` only, W-56). Decided by the human, 2026-10-28: no check on
-  `rtp.fraction` beyond the schema. `PlaybackPresentation` (what
-  `isPlaybackPresentation` narrows to) types `config` as `BookConfig` and
-  `model` as `book`; the narrowing by `status` says the rest (no `draw` before
-  `won` and `lost` is the schema's, not typed).
+  `proofs.fairnessProof`; and its `status` is never `active`, `resolving`, or
+  `canceled` (W-54). That the fraction is reduced, at most 1, and agrees with
+  `decimal` is not checked: the schema does not say it, and the kit computes
+  nothing from either (the Wrapper shows `decimal` only, W-56). Decided by the
+  human, 2026-10-28: no check on `rtp.fraction` beyond the schema.
+  `PlaybackPresentation` (what `isPlaybackPresentation` narrows to) types
+  `config` as `BookConfig` and `model` as `book`; the narrowing by `status` says
+  the rest (no `draw` before `won` and `lost` is the schema's, not typed).
 - **Money.** `parseBaseUnits` is the package's one reader of `Amount.value`: a
   base-10 string without sign or leading zero, at most 2^256 - 1, read as a
   `bigint` (`undefined` otherwise). `compareAmounts` compares two amounts of the
@@ -115,9 +117,9 @@ Part of the [Client kit spec](../client-kit.md), section
   are returned to the caller.
 - **Tests.** The vector runner (T-5) replays every `valid/` and `invalid/`
   vector through the validator its `definition` names, and accepts every
-  `signature/` vector as a Snapshot (their verdicts are the shell's W-26
-  checks'); seeded property tests (a small mulberry32 generator in the package's
-  test helpers, no new dependency) check that the validators never throw, never
+  `signature/` vector as a Snapshot (their verdicts are the verify page's);
+  seeded property tests (a small mulberry32 generator in the package's test
+  helpers, no new dependency) check that the validators never throw, never
   modify the input, are deterministic, and never reach the fail-closed paths on
   arbitrary JSON or on mutations of the vectors; T-6a's `snapshot` half covers
   amounts above 2^53 and at 2^256 - 1. The book vectors
@@ -131,3 +133,22 @@ Part of the [Client kit spec](../client-kit.md), section
   `book-status.test.ts`).
 - **Not yet.** The render helpers named in [Packages](./packages.md) follow with
   the Wrapper's rendering work.
+
+## One schema (RFC-009, ADR-015)
+
+- **The validator is version 2 only.** It builds one evaluator for the vendored
+  `se.snapshot/2` schema; there is no dispatch on the document's `schema`
+  member, and a document of another version, `se.snapshot/1` included, is
+  refused ([the signed start](../wrapper/the-signed-start.md), W-82). The
+  vendored version 1 schema stays in `contracts` only for the definitions the
+  two schemas share; the kit's validator never evaluates it. A Snapshot is still
+  untrusted until validated.
+- **Version 2's types and helpers** (public names: `CommittedRound`, a round
+  carrying the commitment and the start state; `contracts` exports the generated
+  commitment type as `SnapshotRoundCommitment`, and `signing`'s is
+  `RoundCommitment`): the commitment, the start state, the receipt, the config
+  round's `seedHash`, and the record fields the verify page needs; narrowing
+  helpers for each.
+- **Bounds and generators**: the string and array bounds, and the fuzz or
+  arbitrary generators, cover version 2.
+- **Tests**: every vendored version 2 vector passes or fails as labelled (T-5).

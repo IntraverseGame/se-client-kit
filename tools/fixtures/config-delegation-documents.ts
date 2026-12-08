@@ -8,7 +8,6 @@ import {
   configDocument,
   LOCAL_ORIGIN,
   OWN_ORIGIN,
-  SOURCE,
 } from "./config-documents.ts";
 
 /** A signing page on a registrable domain of its own. */
@@ -30,12 +29,6 @@ const localDocument = (
     playApiBaseUrl: `${LOCAL_ORIGIN}/play/v1`,
     verifyBaseUrl: `${LOCAL_ORIGIN}/verify`,
     verifyApiBaseUrl: `${LOCAL_ORIGIN}/verify/v1`,
-    rpcEndpoints: {
-      [SOURCE]: [
-        { provider: "p1", url: "https://rpc1.example/eth" },
-        { provider: "p2", url: "https://rpc2.example/eth" },
-      ],
-    },
     ...overrides,
   });
 

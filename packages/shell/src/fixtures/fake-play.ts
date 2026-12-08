@@ -28,10 +28,16 @@ export type FakePlay = {
   readonly all: () => readonly PlayRequest[];
 };
 
+/** Whether a concrete path is the route's, `{name}` standing for one segment. */
+const matches = (template: string, path: string): boolean =>
+  new RegExp(`^${template.replaceAll(/\{[^}]+\}/gu, "[^/]+")}$`, "u").test(
+    path,
+  );
+
 const idOf = (request: PlayRequest): PlayOperationId => {
   const entry = Object.entries(PLAY_ROUTES).find(
     ([, route]) =>
-      route.path === request.path && route.method === request.method,
+      matches(route.path, request.path) && route.method === request.method,
   );
   if (entry === undefined) throw new Error(`fake play: ${request.path}`);
   return entry[0] as PlayOperationId;

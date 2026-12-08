@@ -34,7 +34,6 @@ export type Builder = ReturnType<typeof elementBuilder>;
 export type IconName =
   | "matches"
   | "mismatch"
-  | "unverified"
   | "not-checked"
   | "not-applicable"
   | "error"
@@ -45,7 +44,6 @@ export type IconName =
 const GLYPHS: Readonly<Record<IconName, string>> = {
   matches: "✓",
   mismatch: "✕",
-  unverified: "!",
   "not-checked": "–",
   "not-applicable": "–",
   error: "!",

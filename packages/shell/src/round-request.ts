@@ -12,7 +12,7 @@ import {
   type Transport,
 } from "@intraverse/se-client-play-client";
 import type { PlayerMessage } from "@intraverse/se-client-signing";
-import type { ValidSnapshot } from "@intraverse/se-client-snapshot";
+import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
 import { boundedSnapshot } from "./bounded-validation.ts";
 import { ShellError } from "./errors.ts";
@@ -32,20 +32,10 @@ export type Route = (
   options: { readonly authorization: Authorization },
 ) => Promise<PlayResult<unknown>>;
 
-/** A validated Snapshot of a round (any status but `idle`). */
-export type RoundSnapshot = Exclude<ValidSnapshot, { readonly status: "idle" }>;
-
 /** A validated Snapshot, or `snapshot-rejected` (W-28). */
-export const snapshotOf = (body: unknown): ValidSnapshot => {
+export const snapshotOf = (body: unknown): ValidSnapshotV2 => {
   const snapshot = boundedSnapshot(body);
   if (snapshot === undefined) throw new ShellError("snapshot-rejected");
-  return snapshot;
-};
-
-/** A validated Snapshot of a round, or `snapshot-rejected`. */
-export const roundSnapshotOf = (body: unknown): RoundSnapshot => {
-  const snapshot = snapshotOf(body);
-  if (snapshot.status === "idle") throw new ShellError("snapshot-rejected");
   return snapshot;
 };
 
@@ -67,18 +57,17 @@ export const asksResync = (error: unknown): boolean =>
   error instanceof ProblemError && RESYNC.has(error.problem.code);
 
 /**
- * The outcome of a signed action's call (a move, a cash-out, or the cancel) is
- * unknown, so its one resend may follow (W-16, W-25): no response, or a 503 the
- * server did not mark `retryable: false` (a problem that says `retryable:
- * true`, or a 503 with no problem body, which carries no `retryable` at all). A
- * 503 marked `retryable: false` is not an unknown outcome (no resend), as W-42
- * reads `retryable`; the cancel still reads after it (W-25; decided in human
- * review, 2026-10-18). The Play API document (in its synced version) says a
- * move or a cash-out may already have been taken after a lost response,
- * `UNAVAILABLE`, or `INTERNAL`, and that resending the same request is safe;
- * the kit stays more conservative and resends neither after a 503 marked
- * `retryable: false` nor after a 500 `INTERNAL`: the reads decide (human
- * review, 2026-10-19).
+ * The outcome of a signed action's call (a move or a cash-out) is unknown, so
+ * its one resend may follow (W-16): no response, or a 503 the server did not
+ * mark `retryable: false` (a problem that says `retryable: true`, or a 503 with
+ * no problem body, which carries no `retryable` at all). A 503 marked
+ * `retryable: false` is not an unknown outcome (no resend), as W-42 reads
+ * `retryable` (decided in human review, 2026-10-18). The Play API document (in
+ * its synced version) says a move or a cash-out may already have been taken
+ * after a lost response, `UNAVAILABLE`, or `INTERNAL`, and that resending the
+ * same request is safe; the kit stays more conservative and resends neither
+ * after a 503 marked `retryable: false` nor after a 500 `INTERNAL`: the reads
+ * decide (human review, 2026-10-19).
  */
 export const isUnknownOutcome = (error: unknown): boolean =>
   error instanceof NetworkError ||
@@ -86,19 +75,6 @@ export const isUnknownOutcome = (error: unknown): boolean =>
     error.problem.status === 503 &&
     error.problem.retryable) ||
   (error instanceof ProtocolError && error.status === 503);
-
-/**
- * For the cancel, a problem that is never proof of a refusal, whatever its
- * `retryable`, so the reads decide: a 503 (`UNAVAILABLE`; human review,
- * 2026-10-18) or a 500 `INTERNAL` (human review, 2026-10-19). The Play API
- * document (in its synced version) says that after a lost response,
- * `UNAVAILABLE`, or `INTERNAL` the cancel may already have been taken. A 500
- * with another code is not.
- */
-export const mayBeStored = (error: unknown): boolean =>
-  error instanceof ProblemError &&
-  (error.problem.status === 503 ||
-    (error.problem.status === 500 && error.problem.code === "INTERNAL"));
 
 /**
  * For the start, a failure after which the round may exist, so the same key and
@@ -120,10 +96,6 @@ export const startMayBeStored = (error: unknown): boolean =>
   (error instanceof ProblemError &&
     ((error.problem.status === 503 && error.problem.code === "UNAVAILABLE") ||
       (error.problem.status === 500 && error.problem.code === "INTERNAL")));
-
-/** A problem that refuses the call for good (not retryable). */
-export const isRefusal = (error: unknown): boolean =>
-  error instanceof ProblemError && !error.problem.retryable;
 
 /** Whether two player messages are the same, field by field. */
 const sameMessage = (a: PlayerMessage, b: PlayerMessage): boolean =>

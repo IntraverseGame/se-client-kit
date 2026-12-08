@@ -18,7 +18,6 @@ import {
   evidenceOf,
   highS,
   ROUND_ID,
-  SOURCE,
   signatureVector,
   validSnapshot,
 } from "./fixtures/rounds.ts";
@@ -64,55 +63,35 @@ describe("check 1: the round id", () => {
 });
 
 describe("check 2: the entropy target", () => {
-  const { input, pinned } = signatureVector(ACCEPT);
-  const config = configFor(pinned);
+  const { input } = signatureVector(ACCEPT);
 
-  it("matches the vector's randomnessTarget under the pinned chain id", async () => {
-    const result = checkEntropyTarget(await evidenceOf(input), config);
+  it("matches the vector's randomnessTarget under the chain id the signed authorization carries", async () => {
+    const result = checkEntropyTarget(await evidenceOf(input));
     expect(result).toMatchObject({ id: 2, status: "matches" });
     expect(result.details).toEqual([
       { label: "block number", value: "21000123" },
     ]);
   });
 
-  it("fails for a source the configuration does not list", async () => {
-    const result = checkEntropyTarget(
-      await evidenceOf(input),
-      configFor(pinned, { sources: {} }),
-    );
-    expect(result.status).toBe("mismatch");
-    expect(failing(result)).toEqual([
-      "entropyChainId",
-      "newRound.randomnessTarget",
-    ]);
-    expect(result.note).toMatch(/does not list/u);
-  });
-
-  it("fails when the configuration pins another chain id for the source", async () => {
-    const result = checkEntropyTarget(
-      await evidenceOf(input),
-      configFor(pinned, {
-        sources: { [SOURCE]: { kind: "evm", chainId: 5, endpoints: [] } },
-      }),
-    );
-    expect(failing(result)).toEqual([
-      "entropyChainId",
-      "newRound.randomnessTarget",
-    ]);
+  it("fails when the signed chain id is not the one the target was made for", async () => {
+    const { input: moved } = signatureVector(ACCEPT);
+    at(moved, "proofs.createRoundAuth")["entropyChainId"] = 5;
+    const result = checkEntropyTarget(await evidenceOf(moved));
+    expect(failing(result)).toEqual(["newRound.randomnessTarget"]);
   });
 
   it("fails for a tampered randomnessTarget", async () => {
     const { input: tampered } = signatureVector(ACCEPT);
     at(tampered, "proofs.createRoundAuth.newRound")["randomnessTarget"] =
       OTHER_HASH;
-    const result = checkEntropyTarget(await evidenceOf(tampered), config);
+    const result = checkEntropyTarget(await evidenceOf(tampered));
     expect(failing(result)).toEqual(["newRound.randomnessTarget"]);
   });
 
   it("fails for another block number", async () => {
     const { input: moved } = signatureVector(ACCEPT);
     at(moved, "proofs.randomnessProof")["blockNumber"] = 21_000_124;
-    const result = checkEntropyTarget(await evidenceOf(moved), config);
+    const result = checkEntropyTarget(await evidenceOf(moved));
     expect(failing(result)).toEqual(["newRound.randomnessTarget"]);
   });
 });

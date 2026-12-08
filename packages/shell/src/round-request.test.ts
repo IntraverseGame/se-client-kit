@@ -5,12 +5,28 @@
 import type { TranscriptRequest } from "@intraverse/se-client-signing";
 import { describe, expect, it, vi } from "vitest";
 
-import { recordingEncoder } from "./fixtures/flow-stand-ins.ts";
 import { openTestSession, openWorkedRound } from "./fixtures/session.ts";
 import { ROUND_ID } from "./fixtures/vectors.ts";
 import { firstMove } from "./fixtures/worked-round.ts";
 import type { RoundSigner } from "./pending-action.ts";
 import { signedBody } from "./round-request.ts";
+import {
+  canonicalTypedData,
+  type EncodableAction,
+  type TypedDataEncoder,
+} from "./typed-data.ts";
+
+/** The canonical encoder, recording what it was given. */
+const recordingEncoder = (): TypedDataEncoder & {
+  readonly calls: () => readonly EncodableAction[];
+} => {
+  const calls: EncodableAction[] = [];
+  const encode = (action: EncodableAction): Uint8Array => {
+    calls.push(action);
+    return canonicalTypedData(action);
+  };
+  return Object.assign(encode, { calls: () => calls });
+};
 
 type Message = Parameters<typeof signedBody>[3];
 

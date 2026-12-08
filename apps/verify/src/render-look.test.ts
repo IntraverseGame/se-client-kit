@@ -83,7 +83,6 @@ const MARKS: Readonly<Record<string, Mark>> = {
   "config-error (invalid)": ERROR,
   "config-error (network or unreadable)": ERROR,
   mismatch: ["bad", "✕", "icon.mismatch"],
-  "chain-unverified": ["bad", "!", "icon.unverified"],
   "api-error": ERROR,
   unreachable: ERROR,
 };
@@ -258,7 +257,7 @@ describe("the fingerprint (V-29)", () => {
   it("is the same for the same id whatever the verdict", () => {
     const matching = bars(shownReport({ kind: "matches" }).host);
     expect(matching).toHaveLength(16);
-    expect(bars(shownReport({ kind: "chain-unverified" }).host)).toEqual(
+    expect(bars(shownReport({ kind: "mismatch", failed: [5] }).host)).toEqual(
       matching,
     );
   });

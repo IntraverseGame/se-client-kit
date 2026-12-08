@@ -2,6 +2,10 @@
 // files of a "repository" by path, no git and no disk.
 
 import type { GroupSource, SourceReader } from "../contracts-lock.ts";
+import {
+  SEEDED_FILES,
+  SEEDED_SOURCES,
+} from "./contracts-memory-source-seeded.ts";
 
 export const COMMIT_A = "a".repeat(40);
 export const COMMIT_B = "b".repeat(40);
@@ -157,30 +161,6 @@ export const SOURCES: Readonly<Record<string, GroupSource>> = {
     ref: "main",
     path: "b/steps-loss.json",
   },
-  "entropy-vectors-solana-produced-slot": {
-    name: "backend",
-    repo: "r",
-    ref: "main",
-    path: "e/produced-slot.json",
-  },
-  "entropy-vectors-solana-skipped-slot": {
-    name: "backend",
-    repo: "r",
-    ref: "main",
-    path: "e/skipped-slot.json",
-  },
-  "entropy-vectors-solana-skipped-slots-long-term-storage": {
-    name: "backend",
-    repo: "r",
-    ref: "main",
-    path: "e/skipped-slots-long-term-storage.json",
-  },
-  "entropy-vectors-solana-skipped-slot-ledger-gap": {
-    name: "backend",
-    repo: "r",
-    ref: "main",
-    path: "e/skipped-slot-ledger-gap.json",
-  },
   "key-delegation-notices": {
     name: "backend",
     repo: "r",
@@ -205,6 +185,7 @@ export const SOURCES: Readonly<Record<string, GroupSource>> = {
     ref: "main",
     path: "t/start-receipts.json",
   },
+  ...SEEDED_SOURCES,
 };
 
 /** One entry of a notices list. */
@@ -266,14 +247,11 @@ export const memorySource = (): MemorySource => {
     ["b/steps-expired.json", '{"b":25}\n'],
     ["b/steps-full-depth-win.json", '{"b":26}\n'],
     ["b/steps-loss.json", '{"b":27}\n'],
-    ["e/produced-slot.json", '{"e":18}\n'],
-    ["e/skipped-slot.json", '{"e":19}\n'],
-    ["e/skipped-slots-long-term-storage.json", '{"e":20}\n'],
-    ["e/skipped-slot-ledger-gap.json", '{"e":21}\n'],
     ["d/notices.json", noticesFile(notice("a"))],
     ["d/vectors.json", '{"d":17}\n'],
     ["t/vectors.json", '{"t":28}\n'],
     ["t/start-receipts.json", '{"t":29}\n'],
+    ...SEEDED_FILES,
   ]);
   const source: MemorySource = {
     files,

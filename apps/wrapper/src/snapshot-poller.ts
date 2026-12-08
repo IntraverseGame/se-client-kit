@@ -1,18 +1,16 @@
 // W-35: while the round is polled (`pollModeOf`: `starting` or `resolving`
-// today, never a round that is over by the shell's `isRoundOver`, and while the
-// shell's cancel is `settling`, whatever the status), the Snapshot is read
+// today, never a round that is over by the shell's `isRoundOver`), the
+// Snapshot is read
 // again with bounded backoff until the status changes; after a longer wait the
 // reads go on at the slow rate with a "taking longer than expected" notice.
-// While the cancel is `check-later`, or an `active` round's move or cash-out is
-// not confirmed (W-16), the fast poll stops (or never starts) and one
+// While an `active` round's move or cash-out is not confirmed (W-16), the
+// fast poll stops (or never starts) and one
 // background read runs every 30 s, with no notice. W-43: a read that gets no
 // response is repeated at the slow rate (in the background, at its own rate).
-// Polling stops when the round is not polled (a terminal status, or the cancel
-// `ended`, `not-taken`, or `sent`) or when the session ended. One read is in
+// Polling stops when the round is not polled (a terminal status) or when the session ended. One read is in
 // flight at a time; time comes from the injected timers only.
 
 import {
-  type CancelState,
   type PollMode,
   pollModeOf,
   type RoundProgress,
@@ -28,15 +26,15 @@ export type PollConfig = {
   readonly slowDelayMs: number;
   /** After this long in one status, the "taking longer" notice shows. */
   readonly slowNoticeAfterMs: number;
-  /** The wait between two background reads while the cancel is `check-later`. */
+  /** The wait between two background reads of a move or cash-out not confirmed. */
   readonly checkLaterDelayMs: number;
 };
 
 /**
- * W-35's defaults: 500 ms rising to 2 s, and a background read every 30 s in
- * `check-later` (Wrapper configuration). PROVISIONAL: `slowNoticeAfterMs`; W-35
- * says "after a longer wait" without a number, so 15 s (W-43's request timeout)
- * holds until the spec gives one.
+ * W-35's defaults: 500 ms rising to 2 s, and a background read every 30 s of a
+ * move not confirmed (Wrapper configuration). PROVISIONAL: `slowNoticeAfterMs`;
+ * W-35 says "after a longer wait" without a number, so 15 s (W-43's request
+ * timeout) holds until the spec gives one.
  */
 export const DEFAULT_POLL_CONFIG: PollConfig = Object.freeze({
   initialDelayMs: 500,
@@ -47,15 +45,13 @@ export const DEFAULT_POLL_CONFIG: PollConfig = Object.freeze({
 
 export type SnapshotPoller = {
   /**
-   * Follows the last accepted Snapshot, the shell's cancel state of its round,
-   * and whether its move or cash-out is not confirmed (W-16): polls while it is
-   * polled (`pollModeOf`), restarts the backoff when the status or the mode
-   * changes, and stops in any other (or when `undefined`: the session ended or
-   * a state blocks).
+   * Follows the last accepted Snapshot, and whether its move or cash-out is not
+   * confirmed (W-16): polls while it is polled (`pollModeOf`), restarts the
+   * backoff when the status or the mode changes, and stops in any other (or
+   * when `undefined`: the session ended or a state blocks).
    */
   readonly follow: (
     round: RoundProgress | undefined,
-    cancel?: CancelState,
     unconfirmed?: boolean,
   ) => void;
   /** Reads now instead of at the next tick (the connection came back). */
@@ -129,7 +125,7 @@ export const createSnapshotPoller = (
       return;
     }
     if (phase.mode === "background") {
-      // `check-later`: no backoff and no notice, one read per interval.
+      // A move or cash-out not confirmed (W-16): no backoff and no notice, one read per interval.
       schedule(config.checkLaterDelayMs);
       return;
     }
@@ -162,15 +158,9 @@ export const createSnapshotPoller = (
   };
 
   return Object.freeze({
-    follow: (
-      round: RoundProgress | undefined,
-      cancel?: CancelState,
-      unconfirmed = false,
-    ): void => {
+    follow: (round: RoundProgress | undefined, unconfirmed = false): void => {
       const mode =
-        round === undefined
-          ? undefined
-          : pollModeOf(round, cancel, unconfirmed);
+        round === undefined ? undefined : pollModeOf(round, unconfirmed);
       if (round === undefined || mode === undefined) {
         stop();
         return;

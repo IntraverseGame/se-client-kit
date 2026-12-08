@@ -759,6 +759,13 @@ The options laid out when this ADR was proposed, and not chosen:
   updated. What stays open is the hosting maintainers' (the
   `TODO(hosting, #133)` marker in decision 3) and the settings of #154.
 
+Amendment note (2026-12-08,
+[ADR-015](./ADR-015-the-player-seeded-start-in-the-kit.md)): the rule that the
+configuration tool refuses what the deploy would refuse stands. The production
+quorum and cluster rules go with the step that deletes the kit's chain reads;
+until then nothing is removed from a configuration document or a secret, and a
+new field is optional.
+
 ## References
 
 - [ADR-001](./ADR-001-toolchain-and-signing.md),

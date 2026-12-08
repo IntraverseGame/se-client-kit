@@ -82,7 +82,7 @@ const rowAndPanel = (p: Parts, result: CheckResult): readonly Child[] => {
     toggle.setAttribute("aria-expanded", String(open));
     chevron.textContent = open ? "▴" : "▾";
   };
-  show(result.status === "mismatch" || result.status === "unverified");
+  show(result.status === "mismatch");
   toggle.addEventListener("click", () => {
     show(panel.hidden === true);
   });
@@ -93,12 +93,20 @@ const check = (p: Parts, result: CheckResult): HTMLElement => {
   const [heading, panel] = rowAndPanel(p, result);
   return p.el("li", { class: `vp-check vp-check--${result.status}` }, [
     heading,
-    result.degraded === true &&
-      p.el("p", { class: "vp-degraded" }, [
-        badge(p, "unverified", M["check.degraded"]),
-      ]),
     result.note !== undefined &&
       p.el("p", { class: "vp-note" }, [visibleText(result.note)]),
+    result.explorerUrl !== undefined &&
+      p.el("p", { class: "vp-note" }, [
+        p.el(
+          "a",
+          {
+            href: result.explorerUrl,
+            rel: "noopener noreferrer",
+            target: "_blank",
+          },
+          [M["block.explorer"]],
+        ),
+      ]),
     ...uncheckedItems(p, result.unchecked ?? []),
     panel,
     ...(result.caveats ?? []).map(caveat =>

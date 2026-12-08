@@ -14,7 +14,7 @@ rule 4).
 
 A **book round** is a round of a book game: its Snapshot has
 `presentation: "playback"`, `model: "book"`, and a `BookConfig` as `config`
-(`se.snapshot/1`). The player places a bet; the round draws one row (a "book")
+(`se.snapshot/2`). The player places a bet; the round draws one row (a "book")
 of the game's math package, and the Snapshot of the ended round carries that
 draw: its `index`, its display `payoutMultiplier`, and its `events`, which the
 game plays back. The player makes no move during the round.
@@ -31,63 +31,35 @@ game plays back. The player makes no move during the round.
     issue's
     <!-- TODO(#156): book rounds on the verify page; the vendored verify API document carries a book round's `book` and `recomputed.draw` since the contract's source, which the page does not read yet. -->.
 
-- **W-51. Start, and nothing signed but a signed start.** A book round starts as
-  any round does (W-22): the Play API's `start` verb with a fresh
+- **W-51. Start, and nothing signed but the player-seed start.** A book round
+  starts as any round does (W-22): the Play API's `start` verb with a fresh
   `idempotencyKey`, the bet as an `AmountRequest` copied from the Snapshot's own
-  `Amount` fields, and the action key's address in `actionKey`, which the Play
-  API document requires on every start. W-22's single resend applies unchanged.
-  The key is generated and held as for any round (W-9 to W-13), and the start is
-  serialized behind the signer lock (W-14). Nothing is ever signed for a book
-  round but, on a signed-start book round only (its `starting` Snapshot carries
-  `start`; RFC-008), its one `PlayerStart`
-  ([The signed start](./the-signed-start.md), W-75 to W-81): no `PlayerAction`,
-  no `PlayerCashOut`, and no `PlayerCancel`. The transcript (W-15 to W-19) is
-  not used, and the shell refuses a pick, a cash-out, or a cancel of a book
-  round with no request sent: a pick and a cash-out are answered `not_legal`
-  (decided by the human, 2026-10-28), and a book round has no cancel path at
-  all.
-
+  `Amount` fields, the action key's address in `actionKey`, and the hash of the
+  player's seed (W-83). The key is generated and held as for any round (W-9 to
+  W-13), and the start is serialized behind the signer lock (W-14). Nothing is
+  ever signed for a book round but its one `PlayerSeedStart`, sent on the route
+  that needs no session (W-86): no `PlayerAction`, no `PlayerCashOut`, and no
+  `PlayerCancel`. The transcript (W-15 to W-19) is not used, and the shell
+  refuses a pick or a cash-out of a book round with no request sent: a pick and
+  a cash-out are answered `not_legal` (decided by the human, 2026-10-28). The
+  result comes in the start's answer (W-86).
 - **W-52. What the shell checks on a book round.** A book Snapshot never carries
   `proofs.createRoundAuth` or `proofs.fairnessProof`; the schema rejects one
-  that does (`invalid/create-round-auth-on-book-starting`,
-  `invalid/allowlist-fairness-proof-on-book`, W-28). A `starting` Snapshot of a
-  book round may carry no `proofs` at first, and then `randomnessProof`; `won`
-  and `lost` carry `randomnessProof` with `roundSecret` (the schema requires
-  it). So:
-  - W-26's checks 1 to 5, the tip check (W-26a, W-26b), and the re-issue rule do
-    not apply to a book round, and no `T_0` exists. A signed-start book round
-    reads its slot through W-26a's and W-26b's endpoints and quorum only (W-78),
-    and its own checks (W-76, W-79) follow these Snapshot checks. The shell no
-    longer refuses a book round as `missing`; this replaces the decision of
-    2026-10-17 (W-26), which held only while the first release shipped config
-    games only.
-  - **Consistency of one round** (the kit's own rule). Once a Snapshot of the
-    round carries `proofs.randomnessProof`, every later Snapshot of the same
-    `roundId` MUST carry the same `source`, `blockNumber`, and
-    `roundSecretHash`, and the same `config.packageHash`; a later Snapshot of
-    the round with no `randomnessProof` is a change too (clarified with the
-    implementation, #146). A change of `config.model` (or of the presentation)
-    is W-53's, which wins: it ends the session, not only the round. A Snapshot
-    that differs is a **changed round**: the shell keeps the first values and
-    the second in the round's evidence (W-27), and the Wrapper shows "this round
-    failed verification" in place of the round until it is over, as for a failed
-    W-26 check. A changed round that is over (in practice the change is seen on
-    the `won` or `lost` read) shows its result with the line "This round failed
-    verification." beside it, shown like W-33's closed-before-cancel line, and
-    the game frame stays hidden (W-55) (decided by the human, 2026-10-28).
-    Nothing is signed either way, so nothing is canceled.
-  - The shell does not recompute anything from `roundSecret`: it does not check
-    it against `roundSecretHash`, and derives no seed or draw from it (decided
-    by the human, 2026-10-28). That is the verify page's, for a book round a
-    later issue (W-50).
-  - The round's evidence (W-27) for a book round is its Snapshots'
-    `randomnessProof` and the start's request (`idempotencyKey`, bet, action
-    key's address); it holds no signed action. For a signed-start book round it
-    also holds the signed start (the `PlayerStart`, its signature, and the
-    client seed and slot it binds), the verified `StartIssued`, and the verified
-    `StartReceived` receipt when one came (W-76, W-79, W-80), and still no other
-    signed action.
-
+  that does (W-28). So:
+  - The shell's checks of a book round are those of the player-seed rule set,
+    W-84 to W-88: the engine's commitment, whose terms hash must equal the
+    package hash the shell verified, the receipt, and the reveal check of `H(s)`
+    (W-87). No `T_0` exists for a book round. The shell does not recompute the
+    draw or the payout from `roundSecret`: that is the verify page's, for a book
+    round a later issue (W-50).
+  - **Consistency of one round: withdrawn** with the `block` rule set (RFC-009
+    step 4). The rule that a later Snapshot of the round must carry the same
+    `randomnessProof` `source`, `blockNumber`, and `roundSecretHash`, and the
+    same `config.packageHash`, and the "changed round" state it led to (the
+    round shown as "this round failed verification", and its line beside the
+    result), are gone; the shell keeps no such evidence. A change of
+    `config.model` or of the presentation is still W-53's. The id is not reused.
+  - The round's evidence (W-27) is the closed list of W-85.
 - **W-53. One presentation per session** (the kit's own rule). The session's
   `presentation`, `model`, `config.kind`, and `config.model` are those of its
   first validated Snapshot. The backend has stated that `presentation`,
@@ -105,12 +77,7 @@ game plays back. The player makes no move during the round.
     poll, no re-read, no "check again"), signs nothing, starts nothing, and
     forwards nothing to the game, which is hidden;
   - the shell keeps the first values and the differing ones (the four fields
-    above, and nothing else of the Snapshot) with the evidence (W-27), as W-52
-    does for a changed round.
-
-  W-53 is checked before W-52, so a Snapshot that changes both the round and the
-  session is a changed session. A round never moves between the rules of W-26
-  and those of W-52.
+    above, and nothing else of the Snapshot) with the evidence (W-27).
 
 - **W-54. What the Wrapper shows.** A book round shows exactly four statuses:
   `idle`, `starting`, `won`, and `lost`. The draw closes the round from
@@ -122,7 +89,7 @@ game plays back. The player makes no move during the round.
   | `status`      | The Wrapper shows on a book round                                                                                                                                                                                                                                                                                                                                                                                       | Input                                    |
   | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
   | `idle`        | as W-31, and the RTP line (W-56)                                                                                                                                                                                                                                                                                                                                                                                        | start enabled                            |
-  | `starting`    | "preparing the round"; there is no W-26 verdict to wait for                                                                                                                                                                                                                                                                                                                                                             | none                                     |
+  | `starting`    | "preparing the round"; the verdict is W-84's                                                                                                                                                                                                                                                                                                                                                                            | none                                     |
   | `won`, `lost` | as W-31: the result, the payout as `formatted` (only when `payout.value` is above 0), the round id and the verify link (W-39), and the next bet with the RTP line; the game plays the draw back beside it (W-55), or, when the `playback` copy fails closed, the frame is hidden and "The game can't show this round." shows in its place ([the controller boundary](./the-game-iframe-and-the-controller-boundary.md)) | the next bet, from this Snapshot's `bet` |
 
   A book Snapshot whose `status` is `active`, `resolving`, or `canceled` fails
@@ -137,20 +104,16 @@ game plays back. The player makes no move during the round.
 
   The payout is the Snapshot's `payout`, shown as its `formatted`. The Wrapper
   MUST NOT compute or show an amount from `config.draw.payoutMultiplier`, the
-  bet, or the RTP (W-34): the multiplier is the game's display only. A changed
-  round (W-52) shows "this round failed verification" in place of the round
-  until it is over, and then its result with the line "This round failed
-  verification." beside it. W-35 polls a book round while it is `starting`, as
-  any round.
+  bet, or the RTP (W-34): the multiplier is the game's display only. W-35 polls
+  a book round while it is `starting`, as any round.
 
 - **W-55. The game frame on a book round.** A book round's frame is shown as on
   any round ([W-57](./the-single-screen.md); RFC-004, decided 2026-10-30), inert
   outside a playable round, which a book round never is (W-58): the game plays
   the draw back in `won` and `lost` with no input, beside the Wrapper's result,
-  and stays in place through the next round's start (W-40). A changed round
-  (W-52) and a `playback` copy that fails closed show the stage's cover in its
-  place: for a copy that failed, "The game can't show this round." until a
-  Snapshot whose copy succeeds
+  and stays in place through the next round's start (W-40). A `playback` copy
+  that fails closed shows the stage's cover in its place: for a copy that
+  failed, "The game can't show this round." until a Snapshot whose copy succeeds
   ([the controller boundary](./the-game-iframe-and-the-controller-boundary.md)).
   The notice is a label like any other: it follows W-48's language rule. Focus
   follows W-46, with its exception for a book round: the Wrapper's result

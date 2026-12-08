@@ -1,0 +1,209 @@
+{
+  "set": "kernel/public/v1/round-seed",
+  "kernelVersion": 1,
+  "spec": "SuperEngine fairness kernel, kernelVersion 1: Player-seeded round seed",
+  "description": "p = fresh, or SHA-256(\"RFC024/player-seed-mix/v1\" || len || typed || fresh) with len one byte and typed 1 to 64 bytes taken as typed; playerSeedHash = SHA-256(\"RFC024/player-seed-hash/v1\" || p); secretHash = SHA-256(secret); roundSeed = SHA-256(\"RFC024/round-seed/v1\" || roundId || secret || p); seedHash = SHA-256(roundSeed). Tags are ASCII. Checks, in order: roundId, secret and fresh are 32 bytes (else round-id-length, secret-length, fresh-length); typed is at most 64 bytes (else typed-length)",
+  "vectors": [
+    {
+      "vector": "kernel/public/v1/round-seed/typed-empty",
+      "description": "No typed seed: the player seed is fresh itself",
+      "input": {
+        "roundId": "0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+        "secret": "0303030303030303030303030303030303030303030303030303030303030303",
+        "fresh": "5959595959595959595959595959595959595959595959595959595959595959",
+        "typed": ""
+      },
+      "expected": {
+        "playerSeed": "5959595959595959595959595959595959595959595959595959595959595959",
+        "playerSeedHash": "ee4e343700b5fac8236f23d8c35969ee89e5934cc6b424701cba90634b9eed3d",
+        "secretHash": "648aa5c579fb30f38af744d97d6ec840c7a91277a499a0d780f3e7314eca090b",
+        "roundSeed": "51858ed83d30c1db88967dcbcfc9c04fab2c1640adf7d45563eebff597e606d1",
+        "seedHash": "145de5c08223405d5d41d3ea4e09dca51f4c6d068ba847f7ef96bbc5aa7e3181"
+      }
+    },
+    {
+      "vector": "kernel/public/v1/round-seed/typed-one-byte",
+      "description": "A typed seed of one byte (\"a\"): the length byte is 0x01",
+      "input": {
+        "roundId": "0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+        "secret": "0303030303030303030303030303030303030303030303030303030303030303",
+        "fresh": "5959595959595959595959595959595959595959595959595959595959595959",
+        "typed": "61"
+      },
+      "expected": {
+        "playerSeed": "a0e4f5efdd7ce85811fde73f36e5a35a61b46b8177768c471d7c3bcb2b8e7d18",
+        "playerSeedHash": "35e464247c80cfcb1f8d842def65483d6c9a59fcfbc78b14343ff2e03a5ba128",
+        "secretHash": "648aa5c579fb30f38af744d97d6ec840c7a91277a499a0d780f3e7314eca090b",
+        "roundSeed": "ae0e5d85b6e4db77dd7a86d5312f827e644710a389c090672254f8b2804f7ba3",
+        "seedHash": "f9190ed37dfb25b2e29be9ac80c4f1ff18772513ca1adca85422433b82d21ae1"
+      }
+    },
+    {
+      "vector": "kernel/public/v1/round-seed/typed-64-bytes",
+      "description": "A typed seed of 64 bytes, the largest",
+      "input": {
+        "roundId": "0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+        "secret": "0303030303030303030303030303030303030303030303030303030303030303",
+        "fresh": "5959595959595959595959595959595959595959595959595959595959595959",
+        "typed": "5246432d30323420747970656420736565643a2036342062797465732065786163746c792c206e6f206d6f726520616e64206e6f206c65737321212121212121"
+      },
+      "expected": {
+        "playerSeed": "f31240fe19b18daf397c33018be00281570f8e5b4e6310e15287dbb4f693c50f",
+        "playerSeedHash": "8ed93120a78ce94ef57bb8ab0e22aab43d301f89e22ada327e836bb6cc7912c1",
+        "secretHash": "648aa5c579fb30f38af744d97d6ec840c7a91277a499a0d780f3e7314eca090b",
+        "roundSeed": "01e2d4d8e80c9fa68ec6f252bc632c4516b82f4e2b37b824ac84fef63af7446d",
+        "seedHash": "71f026539b761e79120746c864f8cd4662ded29fa3abc9a9bb3bcd2633fff7b9"
+      }
+    },
+    {
+      "vector": "kernel/public/v1/round-seed/typed-composed",
+      "description": "A typed seed with a composed letter (U+00E9 in UTF-8)",
+      "input": {
+        "roundId": "0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+        "secret": "0303030303030303030303030303030303030303030303030303030303030303",
+        "fresh": "5959595959595959595959595959595959595959595959595959595959595959",
+        "typed": "636166c3a9"
+      },
+      "expected": {
+        "playerSeed": "9bcd2dbe7c0d98bc95962fb4210e0c166f944669afd78204fc5ecce6436f75c9",
+        "playerSeedHash": "67c57221590ee12521c9946baddc527732cc86128b6d45183dce7865e93854d7",
+        "secretHash": "648aa5c579fb30f38af744d97d6ec840c7a91277a499a0d780f3e7314eca090b",
+        "roundSeed": "e59a0ca770125fa3b7d561f5e36b61afedc1953357b57a6a94178c01f4bc19c5",
+        "seedHash": "b74b4c614977aabb43c0d513977578f79b6002bc55412eecabbefb1fd669e998"
+      }
+    },
+    {
+      "vector": "kernel/public/v1/round-seed/typed-decomposed",
+      "description": "The same letter decomposed (U+0065 U+0301): a different player seed, so no normalization",
+      "input": {
+        "roundId": "0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+        "secret": "0303030303030303030303030303030303030303030303030303030303030303",
+        "fresh": "5959595959595959595959595959595959595959595959595959595959595959",
+        "typed": "63616665cc81"
+      },
+      "expected": {
+        "playerSeed": "e95c24eee08f26b4deec407a92c3d4a29748152cef8e4f86942561f0f74bb1fc",
+        "playerSeedHash": "d4901426d816b889dacef4c10150779e3e6bd9a44dd233e96c075a87c89bb274",
+        "secretHash": "648aa5c579fb30f38af744d97d6ec840c7a91277a499a0d780f3e7314eca090b",
+        "roundSeed": "4aea14cb1d29f25155c17c11bb01e180b381f058722450b498ed9e0ab2abd849",
+        "seedHash": "71202e55f39fe31745eb0e5698f54317814afc69c154fd401ccdef4e909db967"
+      }
+    },
+    {
+      "vector": "kernel/public/v1/round-seed/round-changed",
+      "description": "typed-empty with another round id: the round seed changes, the player seed does not",
+      "input": {
+        "roundId": "0192f0c4a1b27c3d8e9f00112233aabc00000000000000000000000000000000",
+        "secret": "0303030303030303030303030303030303030303030303030303030303030303",
+        "fresh": "5959595959595959595959595959595959595959595959595959595959595959",
+        "typed": ""
+      },
+      "expected": {
+        "playerSeed": "5959595959595959595959595959595959595959595959595959595959595959",
+        "playerSeedHash": "ee4e343700b5fac8236f23d8c35969ee89e5934cc6b424701cba90634b9eed3d",
+        "secretHash": "648aa5c579fb30f38af744d97d6ec840c7a91277a499a0d780f3e7314eca090b",
+        "roundSeed": "51bccf24b0dc5036389732c25f583b59c60255a050061a32592179a76606fe4d",
+        "seedHash": "bc4acf2f013d339f3ceaa3db2ae22db4137d083c22c8f7540198b7b018acc5ed"
+      }
+    },
+    {
+      "vector": "kernel/public/v1/round-seed/secret-equals-player-seed",
+      "description": "Tag separation: the secret equals the player seed, yet secretHash and playerSeedHash differ",
+      "input": {
+        "roundId": "0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+        "secret": "5959595959595959595959595959595959595959595959595959595959595959",
+        "fresh": "5959595959595959595959595959595959595959595959595959595959595959",
+        "typed": ""
+      },
+      "expected": {
+        "playerSeed": "5959595959595959595959595959595959595959595959595959595959595959",
+        "playerSeedHash": "ee4e343700b5fac8236f23d8c35969ee89e5934cc6b424701cba90634b9eed3d",
+        "secretHash": "43ec25f92c928546880243be852a8ef2a75cd5f111c3b3b4a9937474ebc0d390",
+        "roundSeed": "a522878f9093e65d99d0e2f50bee9c55941ed66b999b84f839a5a8140537d590",
+        "seedHash": "43f61e37fa36bd3870953e27633f71cf06ecc6c8cc7a9ff89040f9126a448247"
+      }
+    },
+    {
+      "vector": "kernel/public/v1/round-seed/zeros",
+      "description": "All-zero round id, secret and fresh, no typed seed",
+      "input": {
+        "roundId": "0000000000000000000000000000000000000000000000000000000000000000",
+        "secret": "0000000000000000000000000000000000000000000000000000000000000000",
+        "fresh": "0000000000000000000000000000000000000000000000000000000000000000",
+        "typed": ""
+      },
+      "expected": {
+        "playerSeed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "playerSeedHash": "fce61dc04876ecfb9992da5f794ff31c5570e9d96988f5f0ea55a440d8a581be",
+        "secretHash": "66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925",
+        "roundSeed": "264aa93191b9416ff00b96a18b0354cabb1df7602a61250fc07a484fe386f704",
+        "seedHash": "5587627d4f0e98453b4645f8a60859af39a6dcf1d6eca76c77b1fe103893f855"
+      }
+    },
+    {
+      "vector": "kernel/public/v1/round-seed/error-typed-65-bytes",
+      "description": "A typed seed of 65 bytes is refused",
+      "input": {
+        "roundId": "0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+        "secret": "0303030303030303030303030303030303030303030303030303030303030303",
+        "fresh": "5959595959595959595959595959595959595959595959595959595959595959",
+        "typed": "5246432d30323420747970656420736565643a2036342062797465732065786163746c792c206e6f206d6f726520616e64206e6f206c6573732121212121212121"
+      },
+      "expected": {
+        "error": "typed-length"
+      }
+    },
+    {
+      "vector": "kernel/public/v1/round-seed/error-round-id-short",
+      "description": "A 31-byte round id",
+      "input": {
+        "roundId": "0192f0c4a1b27c3d8e9f00112233aabb000000000000000000000000000000",
+        "secret": "0303030303030303030303030303030303030303030303030303030303030303",
+        "fresh": "5959595959595959595959595959595959595959595959595959595959595959",
+        "typed": ""
+      },
+      "expected": {
+        "error": "round-id-length"
+      }
+    },
+    {
+      "vector": "kernel/public/v1/round-seed/error-secret-long",
+      "description": "A 33-byte secret",
+      "input": {
+        "roundId": "0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+        "secret": "030303030303030303030303030303030303030303030303030303030303030303",
+        "fresh": "5959595959595959595959595959595959595959595959595959595959595959",
+        "typed": ""
+      },
+      "expected": {
+        "error": "secret-length"
+      }
+    },
+    {
+      "vector": "kernel/public/v1/round-seed/error-fresh-short",
+      "description": "A 31-byte fresh",
+      "input": {
+        "roundId": "0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+        "secret": "0303030303030303030303030303030303030303030303030303030303030303",
+        "fresh": "59595959595959595959595959595959595959595959595959595959595959",
+        "typed": ""
+      },
+      "expected": {
+        "error": "fresh-length"
+      }
+    },
+    {
+      "vector": "kernel/public/v1/round-seed/error-fresh-and-typed",
+      "description": "Both fresh and typed wrong: fresh is checked first",
+      "input": {
+        "roundId": "0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+        "secret": "0303030303030303030303030303030303030303030303030303030303030303",
+        "fresh": "59595959595959595959595959595959595959595959595959595959595959",
+        "typed": "5246432d30323420747970656420736565643a2036342062797465732065786163746c792c206e6f206d6f726520616e64206e6f206c6573732121212121212121"
+      },
+      "expected": {
+        "error": "fresh-length"
+      }
+    }
+  ]
+}

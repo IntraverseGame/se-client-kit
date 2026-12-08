@@ -5,12 +5,9 @@
 
 import { createHash } from "node:crypto";
 
-import {
-  type ErrorCode,
-  type PlayProblem,
-  snapshotSchema,
-} from "@intraverse/se-client-contracts";
+import type { ErrorCode, PlayProblem } from "@intraverse/se-client-contracts";
 
+import { allowedVersion } from "./fake-play-version.ts";
 import {
   PLAY_OPERATIONS,
   PLAY_ROUTES,
@@ -120,6 +117,13 @@ type AnswerKind<Id extends PlayOperationId> =
     }
   /** A `PlayProblem` the harness wrote, with its own (listed) status. */
   | { readonly kind: "problem-document"; readonly body: ProblemBody }
+  | (Id extends "submitPlayerStart"
+      ? {
+          /** 200 with the sessionless start's answer: the signed receipt. */
+          readonly kind: "start-answer";
+          readonly body: PlaySuccessBody<"submitPlayerStart">;
+        }
+      : never)
   /** The answer `body` calls for, checked as a queued one before it is played. */
   | {
       readonly kind: "computed";
@@ -137,7 +141,13 @@ export const opaque = (prefix: string, seed: string, label: string): string =>
 export const hex32 = (seed: string, label: string): string =>
   createHash("sha256").update(`${seed}:${label}`).digest("hex").slice(0, 32);
 
-export type ProblemBody = Omit<PlayProblem, "snapshot">;
+export type ProblemBody = Omit<PlayProblem, "snapshot"> & {
+  /**
+   * The round the problem names, as a `se.snapshot/2` document the harness
+   * built.
+   */
+  readonly snapshot?: Readonly<Record<string, unknown>>;
+};
 
 export const ownProblem = (code: ErrorCode, status: number): ProblemBody => ({
   type: "about:blank",
@@ -148,12 +158,21 @@ export const ownProblem = (code: ErrorCode, status: number): ProblemBody => ({
   requestId: `req_fake_${code.toLowerCase()}`,
 });
 
+/** Whether `path` is the document's `template`, its `{name}` one segment. */
+const matchesPath = (template: string, path: string): boolean =>
+  template === path ||
+  new RegExp(`^${template.replaceAll(/\{[^/}]+\}/gu, "[^/]+")}$`, "u").test(
+    path,
+  );
+
 export const routeOf = (
   path: string,
   method: string,
 ): PlayOperationId | undefined =>
   PLAY_OPERATIONS.find(
-    id => PLAY_ROUTES[id].path === path && PLAY_ROUTES[id].method === method,
+    id =>
+      matchesPath(PLAY_ROUTES[id].path, path) &&
+      PLAY_ROUTES[id].method === method,
   );
 
 const NOT_JSON: unique symbol = Symbol("not JSON");
@@ -182,44 +201,6 @@ export const issueIndex = (
   const index = token === undefined ? -1 : issued.indexOf(token);
   return index === -1 ? undefined : index;
 };
-
-const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-/** The only keywords a `version` definition may have for an override. */
-const VERSION_KEYWORDS: ReadonlySet<string> = new Set([
-  "description",
-  "type",
-  "minimum",
-]);
-
-/**
- * Whether `version` is a value `schema` allows for a Snapshot's `version`: an
- * `integer` at or above its `minimum`. Fails closed: a `version` definition of
- * another shape, or with any keyword but `description`, `type`, and `minimum`
- * (one this check does not apply), allows no override.
- */
-export const allowedVersionIn = (
-  schema: Readonly<Record<string, unknown>>,
-  version: number,
-): boolean => {
-  const properties = schema["properties"];
-  const definition = isRecord(properties) ? properties["version"] : undefined;
-  if (!isRecord(definition) || definition["type"] !== "integer") return false;
-  if (Object.keys(definition).some(key => !VERSION_KEYWORDS.has(key))) {
-    return false;
-  }
-  const minimum = definition["minimum"];
-  return (
-    typeof minimum === "number" &&
-    Number.isSafeInteger(version) &&
-    version >= minimum
-  );
-};
-
-/** `allowedVersionIn` the vendored `se.snapshot/1` schema. */
-export const allowedVersion = (version: number): boolean =>
-  allowedVersionIn(snapshotSchema, version);
 
 /** The body of a Snapshot answer: the vector, or it at another `version`. */
 export const snapshotBody = (
