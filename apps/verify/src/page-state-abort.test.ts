@@ -228,6 +228,8 @@ const parkedPage = () => {
       configUrl: CONFIG_URL,
       location: {
         pathname: () => ROUND_PATH,
+        hash: () => "",
+        clearHash: () => {},
         push: () => {},
         assign: () => {},
       },

@@ -11,10 +11,10 @@
 
 import { unitsOf } from "./bet-options.ts";
 import type { Builder, Child } from "./dom.ts";
+import type { EarlierRound } from "./earlier-round-input.ts";
 import type { Messages } from "./messages.ts";
 import { resultWords, shownPayout } from "./round-amounts.ts";
 import { roundIdAndVerify } from "./round-id-view.ts";
-import type { EarlierRound } from "./round-input.ts";
 import type { ViewOptions } from "./view-options.ts";
 
 /**

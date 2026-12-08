@@ -20,7 +20,9 @@ import {
   readApiBase,
   readEndpoint,
   readOrigins,
+  readRecordEndpoint,
   readOwnApiBase,
+  type RecordEndpoint,
   readUrl,
   shareProvider,
 } from "./config-fields.ts";
@@ -48,6 +50,8 @@ export type VerifyConfig = PinPair & {
   readonly verifyBaseUrl: string;
   /** The verify API base on the page's own origin, ending `/verify/v1`. */
   readonly verifyApiBaseUrl: string;
+  /** The contract record's endpoint and its chain (V-40); absent when unset. */
+  readonly recordEndpoint?: RecordEndpoint;
 };
 
 export type ConfigIssueCode =
@@ -73,6 +77,7 @@ export type ConfigIssueCode =
   | "invalid-operator-origins"
   | "overlapping-origins"
   | "invalid-autoplay"
+  | "invalid-record-endpoint"
   | DelegationConfigIssueCode;
 
 export type ConfigIssue = {
@@ -95,6 +100,7 @@ export const CONFIG_FIELDS: readonly string[] = Object.freeze([
   "registryDomain",
   "drawRegistryDomain",
   "earlierPins",
+  "recordEndpoint",
   "rpcEndpoints",
   "entropyChainKind",
   "entropyChainId",
@@ -242,6 +248,12 @@ export const validateEnvironmentConfig = (
   ) {
     issues.push({ code: "invalid-autoplay", field: "autoplay" });
   }
+  const recordEndpoint = Object.hasOwn(fields, "recordEndpoint")
+    ? readRecordEndpoint(own(fields, "recordEndpoint"), local)
+    : undefined;
+  if (Object.hasOwn(fields, "recordEndpoint") && recordEndpoint === undefined) {
+    issues.push({ code: "invalid-record-endpoint", field: "recordEndpoint" });
+  }
   issues.push(
     ...readDelegationConfig(fields, {
       ownOrigin,
@@ -274,6 +286,7 @@ export const validateEnvironmentConfig = (
       sources: pinned.sources,
       verifyBaseUrl,
       verifyApiBaseUrl,
+      ...(recordEndpoint === undefined ? {} : { recordEndpoint }),
     }),
   });
 };

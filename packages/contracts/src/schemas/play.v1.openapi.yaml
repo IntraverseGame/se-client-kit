@@ -4,8 +4,10 @@ info:
   version: 1.0.0
   description: |
     The Wrapper's API, served under `/play/v1`. Design-first: this document
-    is the contract. A breaking change creates `/play/v2`; `/play/v1` never
-    takes one.
+    is the contract. A breaking change creates `/play/v2`; `/play/v1` takes none
+    but one: a round started under the player-seed rule set is served as
+    `se.snapshot/2`, so a Snapshot response is `se.snapshot/1` or
+    `se.snapshot/2`, told apart by `schema`.
 
     **Authentication.** The Wrapper exchanges the launch code from the launch
     URL for a play token (`sessions:redeem`, the only unauthenticated route),
@@ -146,7 +148,7 @@ paths:
           description: The round's Snapshot.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Snapshot" }
+              schema: { $ref: "#/components/schemas/AnySnapshot" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -154,6 +156,78 @@ paths:
         "422": { $ref: "#/components/responses/Unprocessable" }
         "500": { $ref: "#/components/responses/InternalError" }
         "503": { $ref: "#/components/responses/Unavailable" }
+  /play/v1/rounds/{roundId}/start:
+    post:
+      operationId: submitPlayerStart
+      summary: Send a round's signed start
+      description: |
+        Sends the player's one signed start of a round started under the player
+        seed rule set, after the client has checked the round's commitment. No
+        session and no token: the start proves itself, because its signature
+        must recover to the action key the commitment names, and a valid start
+        is valid whoever delivers it. An unknown round, a body that does not
+        decode, a signature that does not verify, and a `commitment` that is
+        not the round's are one and the same `404 NOT_FOUND`, so the route
+        shows nothing about which rounds exist.
+
+        A start the engine accepts, and a start it refuses for a reason a
+        signature can settle (late, seed mismatch, second start, not open),
+        answer `200` with the engine's signed receipt; the receipt's `result`
+        says which. Send exactly one start, and on a retry the same bytes. An
+        identical resend answers the stored receipt. `429` and `503` carry
+        `Retry-After`, are retryable, and are not a received start: send the
+        same bytes again inside the start deadline. The answer never carries a
+        balance; read the Snapshot with the token for the round.
+      tags: [rounds]
+      security: []
+      parameters:
+        - name: roundId
+          in: path
+          required: true
+          description: The round's id.
+          schema: { $ref: "#/components/schemas/RoundId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlayerSeedStartRequest" }
+      responses:
+        "200":
+          description: The engine's signed receipt and the round's public result so far.
+          headers:
+            Cache-Control:
+              description: Always `no-store`.
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StartAnswer" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: |
+            `CONFLICT`: the round already holds the most distinct signed starts
+            it stores. The start is counted and not stored, and gets no receipt.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/PlayProblem" }
+        "429":
+          description: Too many starts from this address (`UNAVAILABLE`, retryable). `Retry-After` says when to send the same bytes again.
+          headers:
+            Retry-After:
+              description: Seconds to wait.
+              schema: { type: integer }
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/PlayProblem" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503":
+          description: The service is busy or a dependency is unavailable (`UNAVAILABLE`, retryable). `Retry-After` says when to send the same bytes again.
+          headers:
+            Retry-After:
+              description: Seconds to wait.
+              schema: { type: integer }
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/PlayProblem" }
   /play/v1/rounds:submitStart:
     post:
       operationId: submitStart
@@ -184,7 +258,7 @@ paths:
           description: The round's Snapshot.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Snapshot" }
+              schema: { $ref: "#/components/schemas/AnySnapshot" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -219,7 +293,7 @@ paths:
           description: The round's Snapshot.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Snapshot" }
+              schema: { $ref: "#/components/schemas/AnySnapshot" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -246,7 +320,7 @@ paths:
           description: The round's Snapshot.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Snapshot" }
+              schema: { $ref: "#/components/schemas/AnySnapshot" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -306,7 +380,7 @@ paths:
           description: The round's Snapshot.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Snapshot" }
+              schema: { $ref: "#/components/schemas/AnySnapshot" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -386,7 +460,7 @@ paths:
           description: The session's Snapshot.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Snapshot" }
+              schema: { $ref: "#/components/schemas/AnySnapshot" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/Unprocessable" }
@@ -529,6 +603,16 @@ components:
           $ref: "#/components/schemas/GrantId"
         keyDelegation:
           $ref: "#/components/schemas/KeyDelegationRequest"
+        playerSeedHash:
+          type: string
+          description: |
+            The player seed hash made by the client before the bet, `0x` + 64
+            hex digits. Required when the game starts rounds under the player
+            seed rule set; ignored otherwise. A body without it, with `null`,
+            or with another form is `INVALID_ARGUMENT` before anything is
+            reserved. It is part of the request: the same key with another
+            `playerSeedHash` is `CONFLICT`.
+          pattern: "^0x[0-9a-fA-F]{64}$"
     KeyDelegationRequest:
       description: |
         The player's wallet's EIP-712 signature of
@@ -662,8 +746,39 @@ components:
           type: string
           description: The 65-byte signature `r || s || v` over the action's EIP-712 digest, `0x` + 130 hex digits.
           pattern: "^0x[0-9a-fA-F]{130}$"
+    AnySnapshot:
+      description: |
+        The round's Snapshot: `se.snapshot/1` for a round started under the
+        block rule set, `se.snapshot/2` for a round started under the player
+        seed rule set. A document that shows no round follows the rule set a
+        new round starts under. Read `schema` first and validate against that
+        version.
+      oneOf:
+        - $ref: "#/components/schemas/Snapshot"
+        - $ref: "#/components/schemas/SnapshotV2"
+    PlayerSeedStartRequest:
+      type: object
+      additionalProperties: false
+      required: [commitment, fresh, typed, signature]
+      properties:
+        commitment:
+          type: string
+          description: The digest of the commitment this start answers, `0x` + 64 hex digits (the commitment's `digest`).
+          pattern: "^0x[0-9a-fA-F]{64}$"
+        fresh:
+          type: string
+          description: The 32 random bytes of the player seed, `0x` + 64 hex digits.
+          pattern: "^0x[0-9a-fA-F]{64}$"
+        typed:
+          type: string
+          description: The bytes the player typed, as typed, 0 to 64 bytes as `0x` and up to 128 hex digits. `0x` when none.
+          pattern: "^0x([0-9a-fA-F]{2}){0,64}$"
+        signature:
+          type: string
+          description: The 65-byte signature `r || s || v` of the action key over the start's EIP-712 digest, `0x` + 130 hex digits.
+          pattern: "^0x[0-9a-fA-F]{130}$"
     # BEGIN snapshotgen
-    # Generated from the Snapshot JSON Schema (se.snapshot/1). Do not edit between these markers.
+    # Generated from the Snapshot JSON Schemas (se.snapshot/1 and se.snapshot/2). Do not edit between these markers.
     Snapshot:
       description: "se.snapshot/1: the one document every game client renders. Closed objects everywhere: a field that is not listed here can never be served (an allow-list)."
       type: object
@@ -1224,7 +1339,7 @@ components:
           $ref: "#/components/schemas/HttpsUrl"
     ErrorCode:
       type: string
-      x-extensible-enum: [INSUFFICIENT_FUNDS, LIMIT_EXCEEDED, PLAYER_RESTRICTED, FUNDING_UNCONFIRMED, ENTROPY_UNAVAILABLE, PREPARATION_TIMEOUT, SIGNED_START_FAILED, SECOND_START, LANE_LIMIT, ROUND_VOIDED, ROUND_ACTIVE, SESSION_EXPIRED, SESSION_REVOKED, KEY_DELEGATION_INVALID, KEY_DELEGATION_EXPIRED, KEY_DELEGATION_NOTICE_UNKNOWN, STALE_ACTION, INVALID_ARGUMENT, NOT_FOUND, CONFLICT, FAILED_PRECONDITION, UNAUTHENTICATED, PERMISSION_DENIED, UNAVAILABLE, UNIMPLEMENTED, INTERNAL, UNKNOWN]
+      x-extensible-enum: [INSUFFICIENT_FUNDS, LIMIT_EXCEEDED, PLAYER_RESTRICTED, FUNDING_UNCONFIRMED, ENTROPY_UNAVAILABLE, PREPARATION_TIMEOUT, SIGNED_START_FAILED, SECOND_START, LANE_LIMIT, PREVIOUS_ROUND_SETTLING, RECORDS_BEHIND, ROUND_VOIDED, ROUND_ACTIVE, SESSION_EXPIRED, SESSION_REVOKED, KEY_DELEGATION_INVALID, KEY_DELEGATION_EXPIRED, KEY_DELEGATION_NOTICE_UNKNOWN, STALE_ACTION, INVALID_ARGUMENT, NOT_FOUND, CONFLICT, FAILED_PRECONDITION, UNAUTHENTICATED, PERMISSION_DENIED, UNAVAILABLE, UNIMPLEMENTED, INTERNAL, UNKNOWN]
     PlayProblem:
       description: "Play API error: RFC 9457 problem+json plus a typed code and retryable flag."
       type: object
@@ -1255,6 +1370,375 @@ components:
           $ref: "#/components/schemas/Snapshot"
         startReceipt:
           $ref: "#/components/schemas/StartReceipt"
+    SnapshotV2:
+      description: "se.snapshot/2: the one document every game client renders for a round of the player-seed rule set: the engine's signed commitment, the start state and its receipts, and no chain. Closed objects everywhere: a field that is not listed here can never be served (an allow-list)."
+      type: object
+      required: [schema, version, presentation, model, context, status, bet, config]
+      additionalProperties: false
+      properties:
+        schema:
+          type: string
+          enum: [se.snapshot/2]
+        version:
+          description: "Per-session, monotonically increasing Snapshot counter. Not the schema version."
+          type: integer
+          minimum: 0
+        presentation:
+          description: "Client contract the game renders: steps (StepConfig) or playback (BookConfig). One per session: a session plays one game version, so presentation, config.kind and config.model never change across its Snapshots; a client may treat a change as a verification failure."
+          type: string
+          x-extensible-enum: [steps, playback]
+        model:
+          description: "Game model behind the round. Informational; the client branches on presentation."
+          type: string
+          x-extensible-enum: [config, book]
+        context:
+          $ref: "#/components/schemas/SessionContext"
+        status:
+          $ref: "#/components/schemas/RoundStatus"
+        closeReason:
+          description: "Why a terminal round closed, when it did not close by play. Shown next to status, never a status of its own."
+          type: string
+          x-extensible-enum: [expired]
+        roundId:
+          $ref: "#/components/schemas/RoundId"
+        bet:
+          $ref: "#/components/schemas/BetContext"
+        step:
+          description: "Progress through the round: 0 .. steps.length (steps presentation only)."
+          type: integer
+          minimum: 0
+        currentMultiplier:
+          $ref: "#/components/schemas/Multiplier"
+        bankedAmount:
+          $ref: "#/components/schemas/Amount"
+        payout:
+          $ref: "#/components/schemas/Amount"
+        cashOutValue:
+          $ref: "#/components/schemas/Amount"
+        config:
+          $ref: "#/components/schemas/GameConfig"
+        start:
+          $ref: "#/components/schemas/StartState"
+        proofs:
+          $ref: "#/components/schemas/FairnessContextV2"
+    FairnessContextV2:
+      type: object
+      required: [commitment, openingRecord, randomnessProof]
+      additionalProperties: false
+      properties:
+        commitment:
+          $ref: "#/components/schemas/RoundCommitment"
+        openingRecord:
+          $ref: "#/components/schemas/OpeningRecord"
+        fairnessProof:
+          $ref: "#/components/schemas/FairnessProofV2"
+        randomnessProof:
+          $ref: "#/components/schemas/RandomnessProofV2"
+        keyDelegation:
+          $ref: "#/components/schemas/KeyDelegationV2"
+    FairnessProofV2:
+      description: "Config rounds only, once the start is accepted. seedHash is SHA-256 of the round seed, which is never served before the round ends."
+      type: object
+      required: [seedHash]
+      additionalProperties: false
+      properties:
+        seedHash:
+          $ref: "#/components/schemas/Hash32"
+        seed:
+          $ref: "#/components/schemas/Hash32"
+        zkProof:
+          $ref: "#/components/schemas/ZKProofRef"
+    RandomnessProofV2:
+      description: "The reveal of the round's secret. There is no chain: source is the constant player-seed."
+      type: object
+      required: [source, roundSecretHash]
+      additionalProperties: false
+      properties:
+        source:
+          type: string
+          enum: [player-seed]
+        roundSecretHash:
+          $ref: "#/components/schemas/Hash32"
+        roundSecret:
+          $ref: "#/components/schemas/Hash32"
+        zkProof:
+          $ref: "#/components/schemas/ZKProofRef"
+    KeyDelegationV2:
+      description: "Config rounds started with a key delegation only: the player's wallet's EIP-712 KeyDelegation(string notice,address actionKey,bytes32 sessionId,uint64 expiry) for the round's action key, under the domain {name: SuperEngine KeyDelegation, version: 1}, which names no chain. Absent on a round without one: never null and never empty. Recover the signer from notice, actionKey, sessionId and expiry and compare it with wallet; actionKey is the one the commitment names."
+      type: object
+      required: [wallet, actionKey, sessionId, expiry, noticeId, noticeHash, notice, signature, domain, acceptedAt]
+      additionalProperties: false
+      properties:
+        wallet:
+          $ref: "#/components/schemas/Address"
+        actionKey:
+          $ref: "#/components/schemas/Address"
+        sessionId:
+          $ref: "#/components/schemas/Hash32"
+        expiry:
+          description: "The signed expiry, Unix seconds."
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        noticeId:
+          description: "The id of the signed notice in the published notice list."
+          type: string
+          pattern: "^[a-z0-9-]{1,64}$"
+        noticeHash:
+          $ref: "#/components/schemas/Hash32"
+        notice:
+          description: "The signed consent text, from the published notice list."
+          type: string
+          minLength: 1
+          maxLength: 512
+        signature:
+          $ref: "#/components/schemas/Signature65"
+        domain:
+          $ref: "#/components/schemas/KeyDelegationDomain"
+        acceptedAt:
+          description: "When the engine accepted the delegation with the start, Unix seconds; expiry is after it. The engine's statement."
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+    NewRoundV2:
+      description: "A config game's opening record, field by field, in abi.encode order: 11 static words (352 bytes) whose keccak256 is created. randomnessTarget is the commitment's playerSeedHash."
+      type: object
+      required: [kind, roundId, playerRef, currency, betAmount, gameId, gameVersion, circuitVersion, roundSecretHash, randomnessTarget, actionKey, payoutTermsHash]
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum: [newRound]
+        roundId:
+          $ref: "#/components/schemas/RoundIdBytes32"
+        playerRef:
+          $ref: "#/components/schemas/Hash32"
+        currency:
+          $ref: "#/components/schemas/Unit"
+        betAmount:
+          $ref: "#/components/schemas/Uint128"
+        gameId:
+          description: "uint32."
+          type: integer
+          minimum: 0
+          maximum: 4294967295
+        gameVersion:
+          description: "uint32."
+          type: integer
+          minimum: 0
+          maximum: 4294967295
+        circuitVersion:
+          description: "uint32."
+          type: integer
+          minimum: 0
+          maximum: 4294967295
+        roundSecretHash:
+          $ref: "#/components/schemas/Hash32"
+        randomnessTarget:
+          $ref: "#/components/schemas/Hash32"
+        actionKey:
+          $ref: "#/components/schemas/Address"
+        payoutTermsHash:
+          $ref: "#/components/schemas/Hash32"
+    PlayProblemV2:
+      description: "Play API error: RFC 9457 problem+json plus a typed code and retryable flag."
+      type: object
+      required: [type, title, status, code, retryable]
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          minLength: 1
+        title:
+          type: string
+          minLength: 1
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+        instance:
+          type: string
+        requestId:
+          type: string
+        code:
+          $ref: "#/components/schemas/ErrorCode"
+        retryable:
+          type: boolean
+        snapshot:
+          $ref: "#/components/schemas/SnapshotV2"
+    RoundCommitment:
+      description: "The engine's signed EIP-712 RoundCommitment, made after the operator confirmed the reserve and before the player reveals anything. domain and signer are the round's own values; a client trusts them only when they equal the values pinned in its own configuration. Recompute the digest from the fields under domain and recover the signer from signature."
+      type: object
+      required: [round, recordHash, secretHash, playerSeedHash, actionKey, currency, stake, gameId, gameVersion, termsHash, startDeadline, domain, signer, digest, signature]
+      additionalProperties: false
+      properties:
+        round:
+          $ref: "#/components/schemas/RoundIdBytes32"
+        recordHash:
+          $ref: "#/components/schemas/Hash32"
+        secretHash:
+          $ref: "#/components/schemas/Hash32"
+        playerSeedHash:
+          $ref: "#/components/schemas/Hash32"
+        actionKey:
+          $ref: "#/components/schemas/Address"
+        currency:
+          $ref: "#/components/schemas/Unit"
+        stake:
+          $ref: "#/components/schemas/Uint128"
+        gameId:
+          description: "uint32."
+          type: integer
+          minimum: 0
+          maximum: 4294967295
+        gameVersion:
+          description: "uint32."
+          type: integer
+          minimum: 0
+          maximum: 4294967295
+        termsHash:
+          $ref: "#/components/schemas/Hash32"
+        startDeadline:
+          description: "The last second, Unix time, at which the engine accepts the start."
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        domain:
+          $ref: "#/components/schemas/RegistryDomain"
+        signer:
+          $ref: "#/components/schemas/Address"
+        digest:
+          $ref: "#/components/schemas/Hash32"
+        signature:
+          $ref: "#/components/schemas/Signature65"
+    OpeningRecord:
+      description: "The fields of the round's opening record, in abi.encode order, from the moment the commitment is signed: the client recomputes keccak256(abi.encode(record)) and checks it against commitment.recordHash. A config game's record is NewRound, a book game's is NewDrawRound."
+      oneOf:
+        - $ref: "#/components/schemas/NewRoundV2"
+        - $ref: "#/components/schemas/NewDrawRound"
+    NewDrawRound:
+      description: "A book game's opening record, field by field, in abi.encode order: 16 static words (512 bytes) whose keccak256 is created."
+      type: object
+      required: [kind, roundId, playerRef, currency, betAmount, gameId, gameVersion, circuitVersion, roundSecretHash, randomnessTarget, package]
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum: [newDrawRound]
+        roundId:
+          $ref: "#/components/schemas/RoundIdBytes32"
+        playerRef:
+          $ref: "#/components/schemas/Hash32"
+        currency:
+          $ref: "#/components/schemas/Unit"
+        betAmount:
+          $ref: "#/components/schemas/Uint128"
+        gameId:
+          type: integer
+          minimum: 0
+          maximum: 4294967295
+        gameVersion:
+          type: integer
+          minimum: 0
+          maximum: 4294967295
+        circuitVersion:
+          type: integer
+          minimum: 0
+          maximum: 4294967295
+        roundSecretHash:
+          $ref: "#/components/schemas/Hash32"
+        randomnessTarget:
+          $ref: "#/components/schemas/DrawRandomnessTarget"
+        package:
+          $ref: "#/components/schemas/DrawPackage"
+    DrawRandomnessTarget:
+      description: "The draw registry's randomness target: no chain reads anything, so chainId and blockNumber are 0 and source is player-seed."
+      type: object
+      required: [source, chainId, blockNumber]
+      additionalProperties: false
+      properties:
+        source:
+          type: string
+          enum: [player-seed]
+        chainId:
+          type: integer
+          minimum: 0
+          maximum: 0
+        blockNumber:
+          type: integer
+          minimum: 0
+          maximum: 0
+    DrawPackage:
+      description: "The package a book round draws from, as the draw registry's Package struct."
+      type: object
+      required: [packageHash, merkleRoot, entryCount, totalWeight, drawAlgorithmVersion]
+      additionalProperties: false
+      properties:
+        packageHash:
+          $ref: "#/components/schemas/Hash32"
+        merkleRoot:
+          $ref: "#/components/schemas/Hash32"
+        entryCount:
+          $ref: "#/components/schemas/BaseUnits"
+        totalWeight:
+          $ref: "#/components/schemas/BaseUnits"
+        drawAlgorithmVersion:
+          type: integer
+          minimum: 0
+          maximum: 4294967295
+    StartState:
+      description: "Where the player's start stands: waiting (no start received yet), accepted (the engine accepted a start and signed result 1), or refused (only receipts of result 2 to 5 exist and no start stands). deadline is the commitment's startDeadline as an RFC 3339 UTC timestamp. receipts lists every start the engine received for the round in the order received; it is empty while waiting."
+      type: object
+      required: [state, deadline, receipts]
+      additionalProperties: false
+      properties:
+        state:
+          type: string
+          x-extensible-enum: [waiting, accepted, refused]
+        deadline:
+          type: string
+          pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z$"
+        receipts:
+          type: array
+          maxItems: 64
+          items:
+            $ref: "#/components/schemas/StartReceiptV2"
+    StartReceiptV2:
+      description: "The engine's signed EIP-712 StartReceipt of one start, under the commitment's domain: start is that start's digest; standing the digest of the start that stands (the same as start when result is 1, all zeros when none); result 1 accepted, 2 late, 3 seed mismatch, 4 second start, 5 not open; receivedAt Unix seconds on the engine's clock when the request reached it."
+      type: object
+      required: [start, standing, result, receivedAt, signature]
+      additionalProperties: false
+      properties:
+        start:
+          $ref: "#/components/schemas/Hash32"
+        standing:
+          $ref: "#/components/schemas/Hash32"
+        result:
+          type: integer
+          minimum: 1
+          maximum: 5
+        receivedAt:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        signature:
+          $ref: "#/components/schemas/Signature65"
+    StartAnswer:
+      description: "The answer of the sessionless start: the signed receipt and the round's public result so far. No balance, no session and no secret. seedHash is a config game's, once the start was accepted; draw and payout are a book game's, once drawn."
+      type: object
+      required: [receipt]
+      additionalProperties: false
+      properties:
+        receipt:
+          $ref: "#/components/schemas/StartReceiptV2"
+        seedHash:
+          $ref: "#/components/schemas/Hash32"
+        draw:
+          $ref: "#/components/schemas/BookDraw"
+        payout:
+          $ref: "#/components/schemas/Amount"
     # END snapshotgen
   responses:
     BadRequest:
@@ -1283,7 +1767,9 @@ components:
       description: |
         A dependency is unavailable (`UNAVAILABLE`), or the round was voided
         before it could start (`FUNDING_UNCONFIRMED`, `ENTROPY_UNAVAILABLE`,
-        `PREPARATION_TIMEOUT`, `ROUND_VOIDED`). Retryable.
+        `PREPARATION_TIMEOUT`, `ROUND_VOIDED`), or a bet was refused before
+        anything moved (`PREVIOUS_ROUND_SETTLING`, `RECORDS_BEHIND`).
+        Retryable.
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/PlayProblem" }
@@ -1295,10 +1781,15 @@ components:
         left: another action at an accepted sequence number, or a wrong
         `sequence` or `previous`; resync from the Snapshot). `rounds:cancel`
         never answers `STALE_ACTION`: a stale cancel is `INVALID_ARGUMENT`
-        (400).
+        (400). Under the player seed rule set the `snapshot` of
+        `ROUND_ACTIVE` is `se.snapshot/2`.
       content:
         application/problem+json:
-          schema: { $ref: "#/components/schemas/PlayProblem" }
+          schema:
+            oneOf:
+              - $ref: "#/components/schemas/PlayProblem"
+              - $ref: "#/components/schemas/PlayProblemV2"
+
     Unprocessable:
       description: |
         The request cannot be served as it is: `LIMIT_EXCEEDED` or

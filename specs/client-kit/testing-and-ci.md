@@ -130,14 +130,20 @@ measured that day (161873 and 52650 bytes), and raised by the human on
 2026-11-13 for RFC-005 (the control bar, version 2) at about 25% over the sizes
 measured that day (231808 and 73299 bytes). Raised from 280 KiB to 296 KiB on
 2026-12-02 by the TPO: the signed start's details rows, seed setting and failure
-strings (RFC-008); output only, the gzip limit did not move:
+strings (RFC-008); output only, the gzip limit did not move. PLAN decision 5
+raised both, temporarily, to 352 KiB and 107 KiB (360448 and 109568 bytes: the
+whole KiB with at least 1 KiB over the 358931 and 108021 bytes measured) with
+the player-seeded start (RFC-009, PR-2): the shell's seeded flow, the evidence
+store, the evidence link, and the texts of the new states land before the chain
+reader is removed, and PR-5 lowers them again:
 
-- wrapper output: 303104 bytes. Every file of `apps/wrapper/dist/`,
+- wrapper output: 360448 bytes. Every file of `apps/wrapper/dist/`,
   uncompressed: what the release artifact holds.
-- wrapper page, gzip: 92160 bytes. `index.html` and every `.js` and `.css` file,
-  each compressed on its own with gzip at zlib's default level and summed: about
-  what a player's browser downloads. Another Node's zlib can differ by a few
-  bytes; the measurement CI makes, with the pinned Node, is the one that counts.
+- wrapper page, gzip: 109568 bytes. `index.html` and every `.js` and `.css`
+  file, each compressed on its own with gzip at zlib's default level and summed:
+  about what a player's browser downloads. Another Node's zlib can differ by a
+  few bytes; the measurement CI makes, with the pinned Node, is the one that
+  counts.
 
 **The verify page's budget** (V-16, D-3 of [the verify page](../verify-page.md))
 is held apart from the Wrapper's: the files under `verify/` do not count in the
@@ -153,11 +159,15 @@ on 2026-12-02 with the signed start (RFC-008): the page embeds the vendored
 Snapshot schema, which gained the signed-start definitions, and the page's
 signed-start checks (V-24) are still to come. The gzip limit scales with the
 first raise, 60 KiB to 63 KiB, rounded to a whole KiB, and did not move with the
-second. The budget is what keeps the page small enough to review and quick to
-load, so each raise is a decision recorded here and in `tools/size-budget.ts`:
+second. PLAN decision 5 raised both, temporarily, to 228 KiB and 73 KiB (233472
+and 74752 bytes: the whole KiB with at least 1 KiB over the 232403 and 73340
+bytes measured) with the player-seeded start (RFC-009, PR-2): the page's checks
+12 to 20 land before the chain reader is removed, and PR-5 lowers them again.
+The budget is what keeps the page small enough to review and quick to load, so
+each raise is a decision recorded here and in `tools/size-budget.ts`:
 
-- verify output: 204800 bytes. Every file under `verify/`, uncompressed.
-- verify page, gzip: 64512 bytes. `verify/index.html` and every `.js` and `.css`
+- verify output: 233472 bytes. Every file under `verify/`, uncompressed.
+- verify page, gzip: 74752 bytes. `verify/index.html` and every `.js` and `.css`
   file under `verify/`, each compressed on its own with gzip at zlib's default
   level and summed.
 
@@ -991,3 +1001,27 @@ backend repository.
   neither run was in the backend's CI job; where they ran, a headless Chromium
   started with these four alone, and the job has not run. A name is added only
   when a runner needs one (the runbook's Troubleshooting).
+
+## Amended 2026-12-08: the player-seed rule set's tests (RFC-009, ADR-015)
+
+- **The fake Play API** answers the new rule set from the vendored version 2
+  vectors: the harness cannot sign for the engine, so a round's commitment,
+  receipt, and reveal are the vectors' (T-67, T-68). The `block` specs keep
+  running.
+- **The storage scans are rewritten, never weakened** (T-13, T-56, T-64): they
+  allow W-85's named evidence keys in `sessionStorage` and still fail on any
+  other key, any other storage, and a launch code, play token, or action key in
+  any key, value, console message, or request. `t56-earlier-round.spec.ts`
+  asserts the evidence exception instead of "no storage".
+  `tools/shared-origin.ts` keeps forbidding storage on the verify page (V-36).
+- **The size budgets** (the Wrapper's and the verify page's) are measured after
+  the change and any rise recorded in `tools/size-budget.ts` and here together,
+  by the measured amount.
+- **New specs** (T-67 to T-69, VT-25): a config round and a book round under the
+  new rules, a bet with no answer, a start resent after a dropped answer, a late
+  refusal, a bad commitment, a wrong reveal, a reload mid-round, the session
+  ended with an unfinished book start, a new launch in the same tab, a full
+  store, `refuseOldRuleStarts` on and off, and the verify page with and without
+  evidence, with a missing record and a differing record.
+- Any change to the sync, generate, size-budget, or config-parity tools runs
+  `pnpm test:tools`.

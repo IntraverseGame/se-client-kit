@@ -146,6 +146,30 @@ export const readUrl = (value: unknown, local: boolean): URL | undefined => {
   return secure && canonical && plain ? url : undefined;
 };
 
+/** The contract record's endpoint and the chain it serves (V-40). */
+export type RecordEndpoint = {
+  readonly url: string;
+  readonly chainId: number;
+};
+
+/**
+ * `recordEndpoint`: exactly a `url` (`readUrl`'s rule) and a `chainId`, an
+ * integer from 1 to 2^53 - 1.
+ */
+export const readRecordEndpoint = (
+  value: unknown,
+  local: boolean,
+): RecordEndpoint | undefined => {
+  if (!isRecord(value) || !hasExactly(value, ["url", "chainId"])) {
+    return undefined;
+  }
+  const url = own(value, "url");
+  const chainId = own(value, "chainId");
+  return readUrl(url, local) === undefined || !isCount(chainId, 1)
+    ? undefined
+    : Object.freeze({ url: url as string, chainId });
+};
+
 /** An API base: exactly as the parser writes it, its path ending `suffix`. */
 export const readApiBase = (
   value: unknown,

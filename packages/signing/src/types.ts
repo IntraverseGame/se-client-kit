@@ -151,6 +151,47 @@ export const START_RECEIVED: StructType = {
   ],
 };
 
+// The player-seed rule set's three messages (RFC-009, ADR-015), pinned by the
+// `round-commitment/v1` vectors and the `player-start/v2` vectors and receipt
+// vectors. `typed` is the EIP-712 `bytes`: its word is `keccak256(typed)`.
+export const ROUND_COMMITMENT: StructType = {
+  name: "RoundCommitment",
+  fields: [
+    { name: "round", type: "bytes32" },
+    { name: "recordHash", type: "bytes32" },
+    { name: "secretHash", type: "bytes32" },
+    { name: "playerSeedHash", type: "bytes32" },
+    { name: "actionKey", type: "address" },
+    { name: "currency", type: "bytes32" },
+    { name: "stake", type: "uint128" },
+    { name: "gameId", type: "uint32" },
+    { name: "gameVersion", type: "uint32" },
+    { name: "termsHash", type: "bytes32" },
+    { name: "startDeadline", type: "uint64" },
+  ],
+};
+
+export const PLAYER_SEED_START: StructType = {
+  name: "PlayerSeedStart",
+  fields: [
+    { name: "round", type: "bytes32" },
+    { name: "commitment", type: "bytes32" },
+    { name: "fresh", type: "bytes32" },
+    { name: "typed", type: "bytes" },
+  ],
+};
+
+export const START_RECEIPT: StructType = {
+  name: "StartReceipt",
+  fields: [
+    { name: "round", type: "bytes32" },
+    { name: "start", type: "bytes32" },
+    { name: "standing", type: "bytes32" },
+    { name: "result", type: "uint8" },
+    { name: "receivedAt", type: "uint64" },
+  ],
+};
+
 // The `abi.encode` tuples the shell recomputes (W-26). They are not EIP-712
 // structs: each is hashed as `keccak256(abi.encode(...))`, with no type hash.
 // The field order and types are the Snapshot schema's (`NewRound`, "11 static

@@ -261,10 +261,10 @@ const wrapperDocument = (count: number): string => {
 const headersCheck = (count: number) => {
   const temp = scratch();
   mkdirSync(join(temp, "pages-config"));
-  writeFileSync(
-    join(temp, "pages-config", "wrapper-environment-config.json"),
-    wrapperDocument(count),
-  );
+  for (const site of ["wrapper", "verifier"]) {
+    const file = `${site}-environment-config.json`;
+    writeFileSync(join(temp, "pages-config", file), wrapperDocument(count));
+  }
   const env = { PATH: process.env["PATH"], LC_ALL: "C", RUNNER_TEMP: temp };
   const layout = runStep(LAYOUT, scratch(), { cwd: root, env });
   const headers = runStep(HEADERS, scratch(), {

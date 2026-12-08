@@ -24,7 +24,16 @@ export type Verdict =
    * only with check 10 matching, which authenticates its path, picks, or
    * cancel.
    */
-  | { readonly kind: "matches"; readonly unsigned?: "cancel" | undefined }
+  | {
+      readonly kind: "matches";
+      readonly unsigned?: "cancel" | undefined;
+      /**
+       * A `player-seed` round (V-38): the checks that were not run, which
+       * qualify the match, by their number (14 and 19 without the player's
+       * evidence, 20 without a record read).
+       */
+      readonly unrun?: readonly CheckId[] | undefined;
+    }
   /** At least one check failed; the page names each (V-7). */
   | { readonly kind: "mismatch"; readonly failed: readonly CheckId[] }
   /** Only check 6 failed: the chain could not be read well enough (V-7). */
@@ -50,6 +59,13 @@ export type Verdict =
         | "voided"
         | "refused"
         /**
+         * A `player-seed` round whose secret, accepted start, or commitment the
+         * data lacks: the result was not recomputed (V-38).
+         */
+        | "player-seed-result"
+        /** A `startRule` this page does not implement (V-37). */
+        | "unknown-rule-set"
+        /**
          * An ended book round: its payout and won or lost label were not
          * recomputed (V-20).
          */
@@ -61,6 +77,8 @@ export type RoundReport = {
   readonly evidence: RoundEvidence;
   readonly checks: readonly CheckResult[];
   readonly verdict: Verdict;
+  /** What the link's fragment held (V-36); `unreadable` is said on the page. */
+  readonly link?: "none" | "unreadable" | "evidence" | undefined;
 };
 
 /** Whether the page implements kernel version `version` (V-12a). */

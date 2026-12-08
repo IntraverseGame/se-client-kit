@@ -68,6 +68,8 @@ describe("the configuration jobs' signing page inputs", () => {
       // Folded by the formatter: the key, then its value.
       "PAGES_ACCEPT_PENDING_NOTICES:",
       "${{ secrets.PAGES_ACCEPT_PENDING_NOTICES }}",
+      "PAGES_REFUSE_OLD_RULE_STARTS:",
+      "${{ secrets.PAGES_REFUSE_OLD_RULE_STARTS }}",
       "PAGES_CONFIG_KEY: ${{ secrets.PAGES_CONFIG_KEY }}",
     ]);
     expect(env.join("\n")).not.toContain("CLOUDFLARE");

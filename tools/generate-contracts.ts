@@ -3,6 +3,7 @@
 // (specs/client-kit/the-contracts-package.md):
 //
 //   src/generated/snapshot.ts   the structural types of the Snapshot schema
+//   src/generated/snapshot-v2.ts  ... and of the schema `se.snapshot/2`
 //   src/generated/play.ts       the types of the Play API document (/play/v1)
 //   src/generated/verify.ts     ... and of the verify API document (/verify/v1)
 //   src/vectors/catalog.ts      every vendored vector, for the test-only entry
@@ -87,6 +88,8 @@ const noNetwork = (): never => {
 
 const SCHEMA = "src/schemas/se.snapshot.v1.schema.json";
 const SNAPSHOT_TYPES = "src/generated/snapshot.ts";
+const SCHEMA_V2 = "src/schemas/se.snapshot.v2.schema.json";
+const SNAPSHOT_V2_TYPES = "src/generated/snapshot-v2.ts";
 const PLAY_DOCUMENT = "src/schemas/play.v1.openapi.yaml";
 const PLAY_TYPES = "src/generated/play.ts";
 const VERIFY_DOCUMENT = "src/schemas/verify.v1.openapi.yaml";
@@ -131,12 +134,15 @@ export const withoutReferenceNotes = (source: string): string => {
   return stripped;
 };
 
-const snapshotTypes = async (packageDir: string): Promise<string> => {
+const snapshotTypes = async (
+  packageDir: string,
+  schemaPath: string,
+): Promise<string> => {
   const schema: unknown = JSON.parse(
-    readFileSync(join(packageDir, SCHEMA), "utf8"),
+    readFileSync(join(packageDir, schemaPath), "utf8"),
   );
   if (typeof schema !== "object" || schema === null)
-    throw new Error(`${SCHEMA} is not an object`);
+    throw new Error(`${schemaPath} is not an object`);
   const compile = await loadCompile();
   const body = await compile(schema, "Snapshot", {
     bannerComment: "",
@@ -145,7 +151,7 @@ const snapshotTypes = async (packageDir: string): Promise<string> => {
     strictIndexSignatures: true,
     unreachableDefinitions: true,
   });
-  return `${BANNER(SCHEMA)}${withoutReferenceNotes(toTypeAliases(body))}`;
+  return `${BANNER(schemaPath)}${withoutReferenceNotes(toTypeAliases(body))}`;
 };
 
 /**
@@ -173,7 +179,8 @@ export const generateContractsFiles = async (
   packageDir: string,
 ): Promise<Map<string, string>> =>
   new Map([
-    [SNAPSHOT_TYPES, await snapshotTypes(packageDir)],
+    [SNAPSHOT_TYPES, await snapshotTypes(packageDir, SCHEMA)],
+    [SNAPSHOT_V2_TYPES, await snapshotTypes(packageDir, SCHEMA_V2)],
     [PLAY_TYPES, await apiTypes(packageDir, PLAY_DOCUMENT)],
     [VERIFY_TYPES, await apiTypes(packageDir, VERIFY_DOCUMENT)],
     [CATALOG, catalogSource(packageDir)],

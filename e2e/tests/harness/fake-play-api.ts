@@ -171,9 +171,9 @@ export const createFakePlayApi = (options: FakePlayApiOptions): FakePlayApi => {
     const operationId = url.pathname.startsWith(prefix)
       ? routeOf(url.pathname.slice(prefix.length), method)
       : undefined;
-    const token = bearerOf(
-      (await request.headerValue("authorization")) ?? undefined,
-    );
+    const authorization =
+      (await request.headerValue("authorization")) ?? undefined;
+    const token = bearerOf(authorization);
     const body = decodeBody(request.postData());
     served.push({
       operationId,
@@ -181,6 +181,8 @@ export const createFakePlayApi = (options: FakePlayApiOptions): FakePlayApi => {
       url: `${url.origin}${url.pathname}`,
       query: Object.fromEntries(url.searchParams),
       authorized: token !== undefined && valid.has(token),
+      hasAuthorization: authorization !== undefined,
+      hasCookie: (await request.headerValue("cookie")) !== null,
       tokenIndex: issueIndex(issued, token),
       body,
     });
@@ -193,9 +195,11 @@ export const createFakePlayApi = (options: FakePlayApiOptions): FakePlayApi => {
       await problem(route, ownProblem("NOT_FOUND", 404));
       return;
     }
-    // Every operation but the redeem requires the play token (`security`).
+    // Every operation but the redeem and the sessionless start (`security: []`,
+    // the start proves itself) requires the play token.
     if (
       operationId !== "redeemLaunchCode" &&
+      operationId !== "submitPlayerStart" &&
       (token === undefined || !valid.has(token))
     ) {
       await own(

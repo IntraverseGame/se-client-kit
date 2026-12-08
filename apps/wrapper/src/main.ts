@@ -7,16 +7,19 @@
 
 import {
   type Clock,
+  createEvidenceStore,
   createLogger,
   discardLaunchCode,
   type LogRecord,
   openPlaySession,
+  resendKeptStartsAt,
   takeLaunchCode,
 } from "@intraverse/se-client-shell";
 
 import { visibilityReturns } from "./balance-refresh.ts";
 import { boot } from "./boot.ts";
 import { embeddingOf } from "./embedding.ts";
+import { evidenceStorageOf } from "./evidence-storage.ts";
 import {
   followBarLayout,
   observeHeight,
@@ -28,6 +31,13 @@ import { createStageLayout, type StageLayout } from "./stage-layout.ts";
 import { platformTimers } from "./timers.ts";
 
 const launchCode = takeLaunchCode(globalThis.location, globalThis.history);
+
+// The tab's evidence (W-85): in `sessionStorage`, or in memory when blocked.
+// The same store serves the session, the verify links, the session-ended page,
+// and a new launch.
+const evidence = createEvidenceStore(
+  evidenceStorageOf(() => globalThis.sessionStorage),
+);
 
 // The console shows `warn` and above, as redacted records (W-4, Observability).
 const sink = (record: LogRecord): void => {
@@ -140,6 +150,18 @@ if (host !== null) {
     discardLaunchCode: () => {
       discardLaunchCode(launchCode);
     },
+    evidence,
+    // A launch carries a launch code; a reload does not (W-89, W-90).
+    newLaunch: launchCode !== undefined,
+    now: wallClock.now,
+    resendKept: config =>
+      resendKeptStartsAt({
+        playApiBaseUrl: config.playApiBaseUrl,
+        fetch: (url, init) => globalThis.fetch(url, init as RequestInit),
+        clock: wallClock,
+        config: config.chain,
+        store: evidence,
+      }),
     openSession: config =>
       openPlaySession({
         launchCode,
@@ -166,6 +188,8 @@ if (host !== null) {
           ? {}
           : { signingPageOrigin: config.signingPageOrigin }),
         acceptPendingNotices: config.acceptPendingNotices === true,
+        evidence,
+        refuseOldRuleStarts: config.refuseOldRuleStarts === true,
       }),
     // The signing window (W-66): the platform `window.open`, called in the
     // consent dialog's click, and the menu's pointer and hover checks (W-64).

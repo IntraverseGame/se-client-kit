@@ -2,7 +2,10 @@
 
 - Status: accepted (option (a): an explicit `entropyChainKind`, cross-checked,
   and the genesis hashes in code; accepted by the human, the code owner, on
-  2026-11-20)
+  2026-11-20); to be superseded by
+  [ADR-015](./ADR-015-the-player-seeded-start-in-the-kit.md) (proposed) for
+  rounds started under the `player-seed` rule set. It stands for `block` rounds
+  until the step that deletes the chain reads (ADR-015, decision 7)
 - Date: 2026-11-20 (proposed 2026-11-18, recommended by RFC-007)
 - Relates to: [RFC-007](../rfcs/active/RFC-007-solana-entropy-in-the-browser.md)
   (Solana entropy in the browser), se-client-kit#235,

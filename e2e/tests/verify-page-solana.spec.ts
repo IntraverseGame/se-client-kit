@@ -1,3 +1,7 @@
+// RFC-009 amends VT-15: the rounds here are the `block` case (the old
+// rule set, answered by the vendored v1 vectors) and run as they did; the
+// `player-seed` cases are T-67 to T-69 (t67-*, t68-*, t69-*) and VT-25.
+//
 import type { Page } from "@playwright/test";
 
 import { auditAccessibility } from "./harness/accessibility.ts";

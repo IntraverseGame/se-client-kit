@@ -23,8 +23,8 @@ import type {
 } from "@intraverse/se-client-shell";
 
 import { watchBalance } from "./balance-refresh.ts";
-import type { Connectivity } from "./connectivity.ts";
 import type { EnvironmentConfig } from "./environment-config.ts";
+import { keptEvidence, type KeptEvidenceOptions } from "./kept-evidence.ts";
 import {
   type ConfigFetch,
   loadEnvironmentConfig,
@@ -40,8 +40,11 @@ import {
   wireSession,
 } from "./session-wiring.ts";
 import { DEFAULT_POLL_CONFIG } from "./snapshot-poller.ts";
-import type { Timers } from "./timers.ts";
-import { createWrapperApp, type WrapperApp } from "./wrapper-app.ts";
+import {
+  createWrapperApp,
+  type WrapperApp,
+  type WrapperAppOptions,
+} from "./wrapper-app.ts";
 
 /** The page's window: its `message` events and its own origin. */
 export type PageWindow = OperatorGateOptions["window"] & {
@@ -49,14 +52,14 @@ export type PageWindow = OperatorGateOptions["window"] & {
   readonly origin: string;
 };
 
-export type BootOptions = {
+export type BootOptions = KeptEvidenceOptions & {
   readonly doc: Document;
   readonly host: HTMLElement;
-  readonly timers: Timers;
+  readonly timers: WrapperAppOptions["timers"];
   readonly fetch: ConfigFetch;
   readonly configUrl: string;
   readonly logger: Logger;
-  readonly connectivity?: Connectivity;
+  readonly connectivity?: WrapperAppOptions["connectivity"];
   /** Calls back when the page is visible again (RFC-001 Q16). */
   readonly returns?: (onReturn: () => void) => () => void;
   readonly copyText?: (text: string) => Promise<void>;
@@ -119,6 +122,11 @@ export const boot = (options: BootOptions): Promise<BootResult> => {
       : { connectivity: options.connectivity }),
     ...(options.copyText === undefined ? {} : { copyText: options.copyText }),
   });
+  const kept = keptEvidence(options);
+  if (kept.view !== undefined) app.evidence(kept.view);
+  const shown = (): void => {
+    if (kept.view !== undefined) app.evidence(kept.view);
+  };
   // The page visible again: one balance read where no poll runs. Its
   // stop function is not kept: it lives as long as the page, since boot never
   // disposes the app. A state that polls, errs, or is final reads none.
@@ -155,6 +163,9 @@ export const boot = (options: BootOptions): Promise<BootResult> => {
       options.discardLaunchCode?.();
       return undefined;
     }
+    await kept.finishLast(config, () => {
+      app.block("finishing");
+    });
     let opening: SessionOpening;
     try {
       opening = await open(config);
@@ -163,6 +174,9 @@ export const boot = (options: BootOptions): Promise<BootResult> => {
       opening = { kind: "redeem-failed" };
     }
     const session = showOpening(app, opening);
+    if (session === undefined && opening.kind !== "other-tab") {
+      void kept.resend(config, shown);
+    }
     const { signingPageOrigin } = config;
     const delegation =
       options.delegation === undefined || signingPageOrigin === undefined
@@ -179,6 +193,10 @@ export const boot = (options: BootOptions): Promise<BootResult> => {
             ? {}
             : { layout: options.stageLayout() }),
           ...(delegation === undefined ? {} : { delegation }),
+          roundFailed: gate.roundFailed,
+          ended: () => {
+            void kept.resend(config, shown);
+          },
         },
         session,
       );

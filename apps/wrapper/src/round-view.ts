@@ -105,6 +105,24 @@ const resultDetail = (
     : undefined;
 };
 
+/**
+ * A player-seed round's own line (W-86): a late start's cancelled round, and,
+ * while a config start has no receipt, that a reload abandons the round.
+ */
+const seededDetail = (
+  m: Localized["messages"],
+  check: RoundCheck | undefined,
+): string | undefined => {
+  const seeded = check?.seeded;
+  if (seeded?.stage === "refused" && seeded.refusal === "late") {
+    return m["round.refusedLate"];
+  }
+  return seeded?.kind === "config" &&
+    (seeded.stage === "awaiting-commitment" || seeded.stage === "starting")
+    ? m["detail.reloadAbandons"]
+    : undefined;
+};
+
 /** The pieces of a round's own state, before the next bet joins them. */
 type Own = {
   readonly multiplier: Child[];
@@ -262,7 +280,7 @@ export const roundView = (
     snapshot.status === "idle" || roundEnded(snapshot, check?.cancel)
       ? nextBet(el, doc, m, snapshot, intents, bar)
       : undefined;
-  const shownDetail = detail ?? own.detail;
+  const shownDetail = detail ?? seededDetail(m, check) ?? own.detail;
   // The return to player and the `expired` line stay in the status line
   // (RFC-005): a result is one row, its round id on the receipt (W-59).
   return {

@@ -27,22 +27,29 @@ import {
   snapshotOf,
 } from "./round-request.ts";
 import type { RoundSigner } from "./round-signer.ts";
+import type { AnySnapshot } from "./session-snapshot.ts";
 import { encoderOf, type FlowTestHooks } from "./typed-data.ts";
 
-export type DeliveryOptions = {
+export type DeliveryOptions<S extends AnySnapshot = ValidSnapshot> = {
   readonly transport: Transport;
   /** The play token's `Authorization` value, read once per attempt. */
   readonly authorization: Authorization;
+  /**
+   * How an answer's body becomes the round's Snapshot: a `se.snapshot/1`
+   * document by default (`snapshotOf`), or the `player-seed` rule set's
+   * (seeded-round.ts).
+   */
+  readonly parse?: (body: unknown) => S;
 };
 
-export type DeliveryHost = {
+export type DeliveryHost<S extends AnySnapshot = ValidSnapshot> = {
   readonly roundId: string;
   /** Reads a validated Snapshot of the round. */
-  readonly observe: (snapshot: ValidSnapshot) => Promise<unknown>;
+  readonly observe: (snapshot: S) => Promise<unknown>;
   readonly signer: () => RoundSigner | undefined;
 };
 
-export type RoundDelivery = {
+export type RoundDelivery<S extends AnySnapshot = ValidSnapshot> = {
   /** Whether a call that carries a signed action is in flight. */
   readonly busy: () => boolean;
   /** Runs `call` with `busy` set. */
@@ -82,12 +89,12 @@ export type RoundDelivery = {
    * As `refresh`, keeping a call failure as `lastError` instead. Resolves with
    * the Snapshot this read validated, or `undefined` when the read failed.
    */
-  readonly resync: () => Promise<ValidSnapshot | undefined>;
+  readonly resync: () => Promise<S | undefined>;
   /**
    * Reads and validates the Snapshot without observing it, keeping a call
    * failure as `lastError`: `undefined` when the read failed.
    */
-  readonly fetch: () => Promise<ValidSnapshot | undefined>;
+  readonly fetch: () => Promise<S | undefined>;
   /** Observes an answer's body, validated. */
   readonly observeBody: (body: unknown) => Promise<void>;
 };
@@ -99,12 +106,15 @@ const routeOf = (action: PendingAction): Route =>
  * `hooks` is test-only (typed-data.ts): production passes none, and the typed
  * data is `signing`'s canonical encoding.
  */
-export const createRoundDelivery = (
-  options: DeliveryOptions,
-  host: DeliveryHost,
+export const createRoundDelivery = <S extends AnySnapshot = ValidSnapshot>(
+  options: DeliveryOptions<S>,
+  host: DeliveryHost<S>,
   hooks: FlowTestHooks = {},
-): RoundDelivery => {
+): RoundDelivery<S> => {
   const { transport, authorization } = options;
+  // Without `parse` the round is a `se.snapshot/1` one, so `S` is `ValidSnapshot`.
+  const snapshotFrom: (body: unknown) => S =
+    options.parse ?? (snapshotOf as (body: unknown) => S);
   const encode = encoderOf(hooks);
   const signed: PendingAction[] = [];
   let lastSent: Sent | undefined;
@@ -125,7 +135,7 @@ export const createRoundDelivery = (
   };
 
   const observeBody = async (body: unknown): Promise<void> => {
-    await host.observe(snapshotOf(body));
+    await host.observe(snapshotFrom(body));
   };
 
   const refresh = async (): Promise<void> => {
@@ -133,10 +143,10 @@ export const createRoundDelivery = (
     await observeBody(result.body);
   };
 
-  const fetch = async (): Promise<ValidSnapshot | undefined> => {
+  const fetch = async (): Promise<S | undefined> => {
     try {
       const result = await getSnapshot(transport, { authorization });
-      return snapshotOf(result.body);
+      return snapshotFrom(result.body);
     } catch (error) {
       // A later read decides (W-19, W-43).
       if (!isCallError(error)) throw error;
@@ -145,10 +155,10 @@ export const createRoundDelivery = (
     }
   };
 
-  const resync = async (): Promise<ValidSnapshot | undefined> => {
+  const resync = async (): Promise<S | undefined> => {
     try {
       const result = await getSnapshot(transport, { authorization });
-      const snapshot = snapshotOf(result.body);
+      const snapshot = snapshotFrom(result.body);
       await host.observe(snapshot);
       return snapshot;
     } catch (error) {

@@ -183,6 +183,10 @@ export const createBarView = (
       detail ?? null,
       isFinal(state) ? null : (state.endedRound ?? null),
       state.earlierRound ?? null,
+      // The fragments too: a receipt that arrives changes link and download.
+      options.evidence
+        ?.rounds()
+        .map(id => [id, options.evidence?.fragment(id)]) ?? null,
     ]);
     // A call in flight or a run of autoplay changes the stepper and the start
     // control only (busy), never the status line, whose heading keeps the

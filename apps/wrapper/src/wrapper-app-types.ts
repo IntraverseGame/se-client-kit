@@ -2,13 +2,15 @@
 // session wires in, and what the app gives the session's wiring and boot.
 
 import type { Connectivity } from "./connectivity.ts";
+import type { EarlierRound } from "./earlier-round-input.ts";
 import type { EnvironmentConfig } from "./environment-config.ts";
-import type { EarlierRound, SnapshotRead } from "./round-input.ts";
+import type { SnapshotRead } from "./round-input.ts";
 import type { PollConfig } from "./snapshot-poller.ts";
 import type { Timers } from "./timers.ts";
 import type {
   ChangeCause,
   DelegationView,
+  EvidenceView,
   Intents,
   ShownGrant,
   ViewOptions,
@@ -77,6 +79,8 @@ export type WrapperApp = {
   readonly gameCapable: (inset: boolean) => void;
   /** The wallet delegation as the UI shows it (W-62 to W-71). */
   readonly delegation: (view: DelegationView) => void;
+  /** The tab's kept evidence, for the verify links and the download (W-98). */
+  readonly evidence: (view: EvidenceView) => void;
   /** Clears the typed error the player set aside ("Continue without", W-71). */
   readonly dismissProblem: () => void;
   /** One quiet read of the session's Snapshot (RFC-001 Q16); see `readQuiet`. */

@@ -9,7 +9,7 @@ import { keyDrawSecrets, type RandomDraws } from "./random-stub.ts";
 import { contains, needlesOf } from "./secret-needles.ts";
 import type { Finding, ScanChannel, SecretScan } from "./secret-scan.ts";
 
-export type Leak = ScanChannel | "none";
+export type Leak = ScanChannel | "none" | "evidence-key" | "evidence-value";
 export type Leaked = "code" | "key" | "key-decimal" | "token";
 
 /** The label of the secret each kind of leak must be reported under. */

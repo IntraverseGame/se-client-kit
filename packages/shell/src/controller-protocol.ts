@@ -5,7 +5,7 @@
 // game until this list names it. The parser of what the game sends is in
 // `game-message.ts`.
 
-import type { ValidSnapshot } from "@intraverse/se-client-snapshot";
+import type { AnySnapshot } from "./session-snapshot.ts";
 
 /** The protocol's name and version, carried by every message. */
 export const CONTROLLER_SCHEMA = "se.controller/1";
@@ -234,7 +234,7 @@ const gameStep = (step: {
  * copy is `toPlaybackCopy`'s (playback-copy.ts).
  */
 export const toGameSnapshot = (
-  snapshot: ValidSnapshot,
+  snapshot: AnySnapshot,
 ): GameSnapshot | undefined => {
   if (snapshot.presentation !== "steps" || snapshot.config.kind !== "steps") {
     return undefined;

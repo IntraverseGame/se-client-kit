@@ -1511,3 +1511,57 @@ the Wrapper's side of `se.delegation/1`, and the delegation check; slice S5 of
   409 (and after the read that adopts the move or puts the round out of sync),
   after a re-issue, a result, and the session's end; never for the required
   cancel in flight; and carries no hex.
+
+## Amended 2026-12-08: the player-seed rule set (RFC-009, ADR-015)
+
+The shell runs two rule sets. This section is the package's side of
+[the signed start](../wrapper/the-signed-start.md) (W-82 to W-90, W-97, W-98);
+everything above is the `block` rule set's (old rounds only) and is not edited
+beyond the dispatch point. Names below are proposed and are kept in step with
+the code when it lands.
+
+- **Dispatch.** The shell dispatches on the version of the Snapshot the bet's
+  answer carries: `se.snapshot/1` runs the existing files unchanged
+  (`round-start.ts`, `book-start.ts`, the start checks, the tip check, the chain
+  configuration), `se.snapshot/2` runs the new flow (W-82). The new flow is one
+  set of new files for both game kinds, so the old files are deleted whole when
+  the kit's chain reads are (ADR-015, decision 7).
+- **The flow.** One module per step, in the order of W-83 to W-87: the seed made
+  before the bet and stored; the bet with `playerSeedHash`; the commitment check
+  (W-84), with `signing`'s verification and the pinned domain and signer of the
+  configuration; the bet-with-no-answer poll; the signed start and its resend
+  loop on the sessionless route (W-86), whose stop is the commitment's start
+  deadline; the receipt check; the config transcript root and the book result;
+  the reveal check (W-87). A failure at any step ends in one state, the
+  failed-round state (W-88), which the shell exposes as read-only data; the
+  Wrapper sends the operator message (ADR-016) and shows the link.
+- **The evidence store** (W-85) is a port the shell owns: it reads, writes, and
+  removes a round's evidence and lists the kept round ids, over a closed list of
+  fields (`fresh`, the typed text, the commitment, the signed start, the
+  receipt, the round id, the game kind, and `s` only after the engine revealed
+  it). The Wrapper injects a `sessionStorage` adapter and the shell falls back
+  to an in-memory one when storage is blocked. The port's types have no member
+  that could hold the action key or the play token, and its writes happen in the
+  order W-85 states. A full store makes the shell refuse the bet before anything
+  is sent.
+- **Options and public API.** The session takes the evidence store, the
+  `refuseOldRuleStarts` setting (W-97), and the injected clock and random source
+  it already takes; the typed seed is set before a bet (`setPlayerSeed`,
+  replacing `setClientSeed` for `player-seed` rounds, OQ-22) and never read
+  back. The round's state gains the rule set, the commitment's deadline, the
+  receipt's result, the failed-round reason, and the two seed parts after the
+  round (W-83); none holds a secret. The redacting logger (W-10) is the only way
+  to log near the key; the evidence is logged by no one.
+- **Key custody** is unchanged: one signature of the `PlayerSeedStart` per
+  round, `round-exists` for a second, the same lock (W-13, W-14). A config round
+  then signs its moves as before.
+- **A reload.** The shell restores nothing of a session. At boot the Wrapper may
+  ask it for the kept evidence (W-89) and to resend a kept book start (W-86,
+  W-89, W-90); the resend uses no session and no key.
+- **Chain configuration.** `validateChainConfig`, `RpcTransport`, and the tip
+  check stay for `block` rounds and are not extended; the configuration's
+  `registryDomain` and `drawRegistryDomain` also anchor the commitment, the
+  start, and the receipt (W-84).
+- **Tests** drive each step and each refusal from the vendored vectors; the
+  tests that forbid storage are rewritten to allow exactly W-85's named keys and
+  still fail on a token or a key, never weakened (T-64).

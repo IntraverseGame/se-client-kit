@@ -7,8 +7,8 @@ import type {
   Signature,
   TranscriptRequest,
 } from "@intraverse/se-client-signing";
-import type { ValidSnapshot } from "@intraverse/se-client-snapshot";
 
+import type { AnySnapshot } from "./session-snapshot.ts";
 import type { PendingKind, SnapshotReading } from "./snapshot-reading.ts";
 
 /** An action the shell signed and has not seen applied (W-15). */
@@ -107,7 +107,7 @@ export type RoundSigner = {
    * next sequence; one that does not puts the round out of sync for good. A
    * `resolving` Snapshot decides nothing (W-19).
    */
-  readonly observe: (snapshot: ValidSnapshot) => SnapshotReading;
+  readonly observe: (snapshot: AnySnapshot) => SnapshotReading;
   /**
    * The pending move or cash-out was answered 400 `INVALID_ARGUMENT` or 409
    * `STALE_ACTION`: hold all signing for the round, the resend included, until

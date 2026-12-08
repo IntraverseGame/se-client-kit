@@ -23,6 +23,10 @@ export {
   type Sealed,
 } from "./operations.ts";
 export { listGrants, type ListGrantsOptions } from "./operations-grants.ts";
+export {
+  submitPlayerStart,
+  type SubmitPlayerStartOptions,
+} from "./operations-submit-player-start.ts";
 export { submitStart } from "./operations-submit-start.ts";
 export type {
   AbortControllerLike,
@@ -46,6 +50,8 @@ export {
   type RefreshPlayTokenResponse,
   type RoundActionRequest,
   type StartRoundRequest,
+  type SubmitPlayerStartRequest,
+  type SubmitPlayerStartResponse,
   type SubmitStartRequest,
 } from "./play-api.ts";
 export type { PreviousRound, PreviousRoundStatus } from "./previous-round.ts";

@@ -1,0 +1,115 @@
+// W-86: sign the start once, store it, and send it until a verified receipt or
+// the commitment's start deadline.
+
+import type { Clock } from "@intraverse/se-client-play-client";
+import type { Hex, PlayerSeedStart } from "@intraverse/se-client-signing";
+
+import { ShellError } from "./errors.ts";
+import { beforeDeadline } from "./seeded-checks.ts";
+import { type SeededCore, failed, stored } from "./seeded-core.ts";
+import { deliverStart } from "./seeded-delivery.ts";
+import { expectedReceipt, takeReceipt } from "./seeded-take.ts";
+
+export type RunDeps = {
+  /** Reads the round (a failed read leaves the round as it is). */
+  readonly refresh: () => Promise<void>;
+  /** A start that could not be signed: nothing goes, the round stays unsigned. */
+  readonly stopped: (error: Error) => void;
+};
+
+export const runStart = async (c: SeededCore, deps: RunDeps): Promise<void> => {
+  const { options } = c;
+  const checked = c.commitment;
+  if (checked === undefined || failed(c) || c.stage !== "starting") return;
+  if (!beforeDeadline(checked.deadline, options.clock.now())) {
+    c.stage = "refused";
+    c.refusal = "late";
+    return;
+  }
+  const start: PlayerSeedStart = {
+    round: checked.message.round,
+    commitment: checked.digest,
+    fresh: options.seed.fresh,
+    typed: options.seed.typedHex,
+  };
+  let signed;
+  try {
+    signed = options.session.signSeedStart(checked.domain, start);
+  } catch (error) {
+    // The signer lock lost, the session ended, or a second start for the
+    // round: nothing is signed, and the round fails closed.
+    if (error instanceof ShellError) {
+      deps.stopped(error);
+      return;
+    }
+    throw error;
+  }
+  c.startHash = signed.startHash;
+  // Stored before it is first sent (W-85).
+  const kept = stored(c, {
+    start: { message: start, signature: signed.signature as Hex },
+  });
+  const expected = expectedReceipt(c);
+  if (!kept || expected === undefined) return;
+  const delivered = await deliverStart({
+    transport: options.transport,
+    clock: options.clock,
+    roundId: c.roundId,
+    body: {
+      commitment: start.commitment,
+      fresh: start.fresh,
+      typed: start.typed,
+      signature: signed.signature,
+    },
+    deadline: checked.deadline,
+    expected,
+    stop: () => options.ended() || failed(c) || c.receipt !== undefined,
+    onProblem: found => {
+      c.problem = found;
+    },
+  });
+  if (delivered.kind === "receipt") {
+    takeReceipt(c, delivered.receipt);
+    // Book: the Snapshot shows the result; config: it gives `seedHash`, and
+    // `T_0` follows (W-86).
+    await deps.refresh();
+  } else if (delivered.kind === "deadline" && c.receipt === undefined) {
+    // No receipt by the deadline: stop resending, read the round (W-86).
+    c.stage = "refused";
+    c.refusal = "late";
+    await deps.refresh();
+  }
+};
+
+/** The first wait for a commitment that is not in the bet's answer (W-84). */
+export const COMMITMENT_POLL_FIRST_MS = 500;
+export const COMMITMENT_POLL_MAX_MS = 2_000;
+/** How long `begin` waits for a commitment; a later one is still taken up. */
+export const COMMITMENT_WAIT_MS = 30_000;
+
+const sleep = (clock: Clock, ms: number): Promise<void> =>
+  new Promise(resolve => {
+    clock.setTimeout(resolve, ms);
+  });
+
+/** Polls the round until it shows its commitment, fails, or the wait is over. */
+export const waitForCommitment = async (
+  c: SeededCore,
+  refresh: () => Promise<void>,
+): Promise<void> => {
+  let wait = COMMITMENT_POLL_FIRST_MS;
+  let waited = 0;
+  while (
+    c.commitment === undefined &&
+    !failed(c) &&
+    !c.options.ended() &&
+    waited < COMMITMENT_WAIT_MS
+  ) {
+    // oxlint-disable-next-line no-await-in-loop -- the polls are in turn
+    await sleep(c.options.clock, wait);
+    waited += wait;
+    // oxlint-disable-next-line no-await-in-loop -- the polls are in turn
+    await refresh();
+    wait = Math.min(wait * 2, COMMITMENT_POLL_MAX_MS);
+  }
+};

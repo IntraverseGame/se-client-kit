@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import { bookSnapshot } from "./fixtures/book.ts";
 import { lost, ok } from "./fixtures/fake-play.ts";
-import { open, sessionOf } from "./fixtures/play-session.ts";
+import { open, sessionOf, settleMany } from "./fixtures/play-session.ts";
 import { ROUND_REQUEST } from "./fixtures/round-auth.ts";
 import { issued } from "./fixtures/session-round.ts";
 
@@ -35,14 +35,18 @@ describe("a free bet's start (W-22)", () => {
     });
   });
 
-  it("repeats the grant's id in the start's one resend (W-36)", async () => {
+  it("carries the grant's id in a bet whose answer is lost, which is polled, never sent again (W-36, W-84)", async () => {
     const opened = await open();
     const session = sessionOf(opened);
-    opened.play.answer("startRound", lost, ok(issued.snapshot));
-    await session.start(ROUND_REQUEST.bet, GRANT_ID);
-    const [first, second] = opened.play.sent("startRound");
-    expect(first?.body).toMatchObject({ grantId: GRANT_ID });
-    expect(second?.body).toEqual(first?.body);
+    opened.play.answer("startRound", lost);
+    opened.play.answer("getSnapshot", ok(bookSnapshot("idle")));
+    const pending = session.start(ROUND_REQUEST.bet, GRANT_ID);
+    await settleMany();
+    opened.clock.advance(500);
+    expect(await pending).toEqual({ kind: "network" });
+    const sent = opened.play.sent("startRound");
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.body).toMatchObject({ grantId: GRANT_ID });
   });
 
   it("records the grant of a book round beside its bet", async () => {

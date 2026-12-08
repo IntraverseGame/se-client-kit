@@ -91,13 +91,16 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
 
 - **W-49b.** The operator channel is a protocol of its own, `se.operator/1`,
   separate from the game's `se.controller/1` (ADR-006). Every message is a JSON
-  object with `schema: "se.operator/1"` and a `type`:
+  object with a `schema` and a `type`; every version 1 message carries
+  `schema: "se.operator/1"`, and `roundFailed` carries `"se.operator/2"`
+  (ADR-016):
 
-  | Direction           | `type`    | Fields                     | Meaning                                                |
-  | ------------------- | --------- | -------------------------- | ------------------------------------------------------ |
-  | operator to Wrapper | `hello`   | `schema`, `type`           | the handshake: "I am the page that embeds you"         |
-  | Wrapper to operator | `welcome` | `schema`, `type`           | the gate is open; the operator stops repeating `hello` |
-  | Wrapper to operator | `resize`  | `schema`, `type`, `height` | the least height the Wrapper's content needs (W-49d)   |
+  | Direction           | `type`        | Fields                     | Meaning                                                                       |
+  | ------------------- | ------------- | -------------------------- | ----------------------------------------------------------------------------- |
+  | operator to Wrapper | `hello`       | `schema`, `type`           | the handshake: "I am the page that embeds you"                                |
+  | Wrapper to operator | `welcome`     | `schema`, `type`           | the gate is open; the operator stops repeating `hello`                        |
+  | Wrapper to operator | `resize`      | `schema`, `type`, `height` | the least height the Wrapper's content needs (W-49d)                          |
+  | Wrapper to operator | `roundFailed` | `schema`, `type`           | a round failed its check (W-88); sent as `se.operator/2` only, names no round |
 
   The operator page sends one kind of message, `hello`. Nothing it sends can
   start a round, sign, choose a URL, or change what the Wrapper shows beyond
@@ -137,6 +140,18 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
   The operator channel is the shell's, beside the controller bridge, because it
   gates the session; the Wrapper app holds the dispatch, the `ResizeObserver`,
   and the lobby and deposit anchors.
+
+  **Amended 2026-12-08 (RFC-009,
+  [ADR-016](../../decisions/ADR-016-the-operator-protocol-se-operator-2.md),
+  which supersedes ADR-006).** `se.operator/1` stays frozen at `hello`,
+  `welcome`, and `resize`, and the Wrapper sends those messages unchanged, with
+  `schema: "se.operator/1"`. The channel gains `se.operator/2`: everything in
+  version 1, plus one Wrapper-to-operator message saying that a round failed its
+  check (the failed-round state, W-88). It is sent with
+  `schema: "se.operator/2"` only, once for each failed round, and **names no
+  round**: no round id, session id, token, key, seed, amount, or evidence, so
+  the rule above holds for it too. The Wrapper still parses the parent's
+  messages as version 1 only. Its provisional type name is in OQ-21.
 
 ## The handshake
 
@@ -544,8 +559,20 @@ frame.src = launchUrl;
 
 **Check what you receive.** Act on a message only when `event.source` is the
 iframe's `contentWindow` and `event.origin` is the SE origin. The Wrapper sends
-`welcome` and `resize` only; a game inside it can post to your page too, from
-another origin, and must be ignored.
+`welcome` and `resize` (both `se.operator/1`) and, when a round fails its check,
+one `roundFailed` (`se.operator/2`); a game inside it can post to your page too,
+from another origin, and must be ignored.
+
+**A round failed its check.** When the Wrapper's own check of a round fails (the
+failed-round state, W-88), it posts
+`{ "schema": "se.operator/2", "type": "roundFailed" }` to you once for that
+round, whether or not you said hello. It names no round, session, key, seed, or
+amount: you learn that a check failed, not which round, and the player can
+report it from the verify link the Wrapper shows. Handle it however you like
+(log it, alert support); ignoring it changes nothing. Ignore any message whose
+`schema` or `type` you do not know, so a later version never breaks your page:
+match `event.data?.type` as the example does, and do not reject a `schema` other
+than `se.operator/1`.
 
 **Size the iframe.** Give the iframe its box: the width you lay out and the
 height you want (16:9 is recommended; theater and fullscreen work too). `resize`

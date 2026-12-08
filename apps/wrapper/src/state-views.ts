@@ -78,8 +78,36 @@ export const blockingView = (
           }
         : EMPTY_BAR;
     }
-    case "out-of-sync": {
+    case "out-of-sync":
+    case "round-failed": {
       return { ...EMPTY_BAR, round: roundLine() };
+    }
+    // The player's own copy of each kept round: its id, link, and download
+    // (W-89, W-98).
+    case "session-ended":
+    case "session-lapsed": {
+      const kept = options.evidence?.rounds() ?? [];
+      return kept.length === 0
+        ? EMPTY_BAR
+        : {
+            ...EMPTY_BAR,
+            round: [
+              el("section", { class: "se-kept" }, [
+                el("h2", { class: "se-detail" }, [m["state.kept"]]),
+                el(
+                  "ul",
+                  {},
+                  kept.map(id =>
+                    el(
+                      "li",
+                      {},
+                      roundIdAndVerify(el, m, id, options, announce),
+                    ),
+                  ),
+                ),
+              ]),
+            ],
+          };
     }
     default: {
       return EMPTY_BAR;
@@ -122,6 +150,13 @@ const showsRefusal = (problem: ProblemInput): boolean =>
   problem.code === "SIGNED_START_FAILED" ||
   (problem.code === "PREPARATION_TIMEOUT" &&
     problem.detail === "START_TIMEOUT");
+
+/** The words of a bet's refusal (W-85, W-88, W-97). */
+const REFUSAL_LINES: Readonly<Record<string, MessageKey>> = {
+  "evidence-full": "error.evidenceFull",
+  "old-rule-refused": "error.oldRuleRefused",
+  "round-failed": "error.roundFailed",
+};
 
 /**
  * The error the bar's alert line shows, if any (W-41 to W-43, W-69, W-71): a
@@ -169,9 +204,9 @@ export const alertContent = (
   }
   if (state.refused === true) {
     return {
-      key: "refused",
+      key: `refused:${state.refusal ?? ""}`,
       heading: m["error.heading"],
-      lines: [m["error.generic"]],
+      lines: [m[REFUSAL_LINES[state.refusal ?? ""] ?? "error.generic"]],
       retry: false,
     };
   }

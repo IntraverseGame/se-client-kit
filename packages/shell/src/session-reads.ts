@@ -13,7 +13,6 @@ import {
   ProblemError,
   ProtocolError,
 } from "@intraverse/se-client-play-client";
-import type { ValidSnapshot } from "@intraverse/se-client-snapshot";
 
 import { type CancelState, holdsRound, isOfRound } from "./cancel-state.ts";
 import type { ControllerBridge } from "./controller-bridge.ts";
@@ -28,6 +27,7 @@ import {
   roundStateOf,
   type SessionRound,
 } from "./session-round.ts";
+import type { AnySnapshot } from "./session-snapshot.ts";
 import type { SessionRead } from "./session-types.ts";
 import {
   type SnapshotRead,
@@ -78,7 +78,7 @@ export type Before = {
   readonly error: Error | undefined;
   readonly cancel: CancelState;
   /** The round's stale read before the action: never this action's answer. */
-  readonly stale: ValidSnapshot | undefined;
+  readonly stale: AnySnapshot | undefined;
 };
 
 /** Before a round's first action: no failure, no cancel. */
@@ -104,7 +104,7 @@ const cancelDecided = (flow: SessionRound, before: Before): boolean => {
 };
 
 /** The validated Snapshot a read carries: its own, or a problem's embedded one. */
-const snapshotOfRead = (read: SnapshotRead): ValidSnapshot | undefined => {
+const snapshotOfRead = (read: SnapshotRead): AnySnapshot | undefined => {
   if (read.kind === "snapshot") return read.snapshot;
   return read.kind === "problem" ? read.problem.snapshot : undefined;
 };
@@ -126,7 +126,7 @@ export type SessionReads = {
    * and resolves with the Snapshot the UI is given, or `undefined` when it
    * changed the session (W-53) and was not read in.
    */
-  readonly see: (snapshot: ValidSnapshot) => Promise<ValidSnapshot | undefined>;
+  readonly see: (snapshot: AnySnapshot) => Promise<AnySnapshot | undefined>;
   /** An action's answer: its new failure, or the round's latest Snapshot. */
   readonly settle: (flow: SessionRound, before: Before) => SessionRead;
   /** The session's Snapshot read (`PlaySession.read`). */
@@ -137,13 +137,13 @@ export type SessionReads = {
    * The session's W-53 guard: whether a Snapshot may be read in. The first one
    * it refuses changes the session, for good.
    */
-  readonly admit: (snapshot: ValidSnapshot) => boolean;
+  readonly admit: (snapshot: AnySnapshot) => boolean;
   /** Whether a Snapshot changed the session (W-53). */
   readonly changed: () => boolean;
   /** The read-only state of the current round (`PlaySession.round`). */
   readonly round: () => RoundState | undefined;
   /** The game's copy at its mount, if W-38's hold gives it now. */
-  readonly atMount: () => ValidSnapshot | undefined;
+  readonly atMount: () => AnySnapshot | undefined;
   /** What a changed session kept: the four fields' first and changed values. */
   readonly change: () => SessionChange | undefined;
 };
@@ -152,17 +152,17 @@ export const createSessionReads = (host: SessionReadsHost): SessionReads => {
   const { reader, current, ended } = host;
   const guard = createPresentationGuard();
   const changed = (): boolean => guard.change() !== undefined;
-  const admit = (snapshot: ValidSnapshot): boolean => {
+  const admit = (snapshot: AnySnapshot): boolean => {
     if (guard.admit(snapshot)) return true;
     if (guard.change() !== undefined) host.onChange();
     return false;
   };
   // The latest validated Snapshot the round guard saw, of any round.
-  let shown: ValidSnapshot | undefined;
+  let shown: AnySnapshot | undefined;
 
   // Shows a Snapshot to the round guard, and to the game unless W-38's hold
   // keeps it (the hand-off that made the round `ready` is the release).
-  const show = (snapshot: ValidSnapshot): ValidSnapshot => {
+  const show = (snapshot: AnySnapshot): AnySnapshot => {
     shown = snapshot;
     const bridge = host.bridge();
     if (bridge !== undefined && givenToGame(snapshot, current())) {
@@ -181,8 +181,8 @@ export const createSessionReads = (host: SessionReadsHost): SessionReads => {
   // `version`: the answer to the W-16 resend the read caused), the UI and the
   // game are shown that one, never the read's older one.
   const see = async (
-    snapshot: ValidSnapshot,
-  ): Promise<ValidSnapshot | undefined> => {
+    snapshot: AnySnapshot,
+  ): Promise<AnySnapshot | undefined> => {
     // W-53 before the round's own rules (W-52, W-26).
     if (!admit(snapshot)) return undefined;
     const flow = current();
@@ -275,7 +275,7 @@ export const createSessionReads = (host: SessionReadsHost): SessionReads => {
     return !flow.over() && shown?.roundId === flow.roundId;
   };
 
-  const atMount = (): ValidSnapshot | undefined => {
+  const atMount = (): AnySnapshot | undefined => {
     const flow = current();
     const latest = flow?.latest() ?? reader.latest();
     return latest !== undefined && givenToGame(latest, flow)

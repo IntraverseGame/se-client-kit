@@ -8,6 +8,7 @@ import { type AutoplayRun, createAutoplayRun } from "../autoplay-run.ts";
 import type { AutoplayRequest, AutoplayStop } from "../autoplay-types.ts";
 import type { Bet } from "../round-start.ts";
 import type { RoundFailure } from "../session-round.ts";
+import type { AnySnapshot } from "../session-snapshot.ts";
 import type { SessionRead } from "../session-types.ts";
 import { bookInput, versioned } from "./book.ts";
 
@@ -50,7 +51,7 @@ export type Harness = {
   /** What the run handed to the UI. */
   readonly answers: SessionRead[];
   readonly timers: Timer[];
-  readonly state: { latest: ValidSnapshot };
+  readonly state: { latest: AnySnapshot };
   /** Answers the start in flight and lets the run see it. */
   readonly answer: (value: SessionRead) => Promise<void>;
   /** The start in flight rejects. */
@@ -75,7 +76,7 @@ export const harness = (latest: ValidSnapshot = book("idle", 1)): Harness => {
     | undefined;
   let failure: RoundFailure | undefined;
   let closed = false;
-  const state = { latest };
+  const state: { latest: AnySnapshot } = { latest };
   const run = createAutoplayRun({
     latest: () => state.latest,
     start: bet => {

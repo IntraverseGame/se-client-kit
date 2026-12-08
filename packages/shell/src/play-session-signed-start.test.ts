@@ -14,7 +14,7 @@ import { ok } from "./fixtures/fake-play.ts";
 import { createFakeSolanaRpc } from "./fixtures/fake-solana-rpc.ts";
 import { open, sessionOf, TOKEN } from "./fixtures/play-session.ts";
 import { printedForms, recordingRandom } from "./fixtures/seeded.ts";
-import { FIRST_SEED, receipted } from "./fixtures/signed-start-answers.ts";
+import { receipted, SECOND_SEED } from "./fixtures/signed-start-answers.ts";
 import {
   BET,
   signedStartConfig,
@@ -82,7 +82,7 @@ describe("a signed-start book round through the session (W-75 to W-81)", () => {
     const state = session.round();
     expect(state?.verdict).toBe("ready");
     expect(state?.signedStart).toMatchObject({
-      clientSeed: { seed: FIRST_SEED, source: "generated" },
+      clientSeed: { seed: SECOND_SEED, source: "generated" },
       slot: { slot: "1000", slotSource: 1, degraded: false },
     });
     expect(state?.signedStart?.receipt?.startHash).toBe(

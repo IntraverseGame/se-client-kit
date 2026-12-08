@@ -47,6 +47,13 @@ game plays back. The player makes no move during the round.
   (decided by the human, 2026-10-28), and a book round has no cancel path at
   all.
 
+  **Amended 2026-12-08 (RFC-009, ADR-015).** The text above is the `block` rule
+  set's (old rounds only). Under `player-seed` every book round's single signed
+  message is the `PlayerSeedStart` of W-86, sent on the route that needs no
+  session; nothing else is signed, and the rest of this bullet (no pick, no
+  cash-out, no cancel, no transcript) holds for it. The result comes in the
+  start's answer (W-86).
+
 - **W-52. What the shell checks on a book round.** A book Snapshot never carries
   `proofs.createRoundAuth` or `proofs.fairnessProof`; the schema rejects one
   that does (`invalid/create-round-auth-on-book-starting`,
@@ -87,6 +94,13 @@ game plays back. The player makes no move during the round.
     client seed and slot it binds), the verified `StartIssued`, and the verified
     `StartReceived` receipt when one came (W-76, W-79, W-80), and still no other
     signed action.
+
+  **Amended 2026-12-08 (RFC-009, ADR-015).** Under `player-seed` the Snapshot
+  carries the engine's commitment (W-84) instead of `start`, `StartIssued`, and
+  a slot; the shell reads no Solana and signs no slot. Its package-hash checks
+  stay, and a book round's terms hash in the commitment must equal the package
+  hash the shell verified. W-26's checks 1 to 5 and the tip check do not apply,
+  as before. The round's evidence (W-27) is the closed list of W-85.
 
 - **W-53. One presentation per session** (the kit's own rule). The session's
   `presentation`, `model`, `config.kind`, and `config.model` are those of its

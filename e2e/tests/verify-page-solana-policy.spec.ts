@@ -1,3 +1,7 @@
+// RFC-009 amends VT-15: the rounds here are the `block` case (the old
+// rule set, answered by the vendored v1 vectors) and run as they did; the
+// `player-seed` cases are T-67 to T-69 (t67-*, t68-*, t69-*) and VT-25.
+//
 import { recordViolations, sourcesOf } from "./harness/csp-violations.ts";
 import { SOLANA_RPC_ENDPOINTS } from "./harness/environment-config.ts";
 import { WRAPPER_ORIGIN } from "./harness/origins.ts";

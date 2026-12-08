@@ -91,9 +91,8 @@ export const createBarChrome = (
             ...(options.delegation === undefined
               ? {}
               : { delegation: options.delegation }),
-            // Only a book round has a signed start to take a seed (W-77).
-            ...(options.intents.seed === undefined ||
-            state.snapshot?.presentation !== "playback"
+            // Every game takes a typed seed for the next bet (W-83).
+            ...(options.intents.seed === undefined
               ? {}
               : { seed: options.intents.seed }),
           },

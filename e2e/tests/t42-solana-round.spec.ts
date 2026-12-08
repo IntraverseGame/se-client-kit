@@ -1,3 +1,7 @@
+// RFC-009 amends T-42: the rounds here are the `block` case (the old
+// rule set, answered by the vendored v1 vectors) and run as they did; the
+// `player-seed` cases are T-67 to T-69 (t67-*, t68-*, t69-*) and VT-25.
+//
 import { auditAccessibility } from "./harness/accessibility.ts";
 import type { SolanaBehavior } from "./harness/fake-solana-rpc.ts";
 import { documentAnswer, toReady } from "./harness/round-play.ts";

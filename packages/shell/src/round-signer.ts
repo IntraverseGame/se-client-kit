@@ -21,7 +21,6 @@ import {
   type TranscriptRequest,
   typedDataDigest,
 } from "@intraverse/se-client-signing";
-import type { ValidSnapshot } from "@intraverse/se-client-snapshot";
 
 import type { SettledInitial } from "./create-round-auth.ts";
 import { ShellError } from "./errors.ts";
@@ -31,6 +30,7 @@ import type {
   RoundSigner,
 } from "./pending-action.ts";
 import { redacting } from "./redaction.ts";
+import type { AnySnapshot } from "./session-snapshot.ts";
 import {
   closingAppliesPending,
   type PendingKind,
@@ -198,7 +198,7 @@ export const createRoundSigner = (options: RoundSignerOptions): RoundSigner => {
 
   const signCancel = (): PendingAction => exclusive(signCancelOnce);
 
-  const observe = (snapshot: ValidSnapshot): SnapshotReading => {
+  const observe = (snapshot: AnySnapshot): SnapshotReading => {
     if (phase === "closed" || phase === "out-of-sync") return phase;
     const position: RoundPosition = {
       roundId,

@@ -131,3 +131,23 @@ Part of the [Client kit spec](../client-kit.md), section
   `book-status.test.ts`).
 - **Not yet.** The render helpers named in [Packages](./packages.md) follow with
   the Wrapper's rendering work.
+
+## Amended 2026-12-08: `se.snapshot/2` (RFC-009, ADR-015)
+
+- **One evaluator per schema.** The validator is no longer v1-only: it builds
+  one evaluator for each vendored schema and dispatches on the document's
+  `schema` member (`se.snapshot/1` or `se.snapshot/2`). An unknown version is
+  refused, as today. The result is a typed value whose version the caller reads
+  ([the signed start](../wrapper/the-signed-start.md), W-82); a Snapshot is
+  still untrusted until validated.
+- **Version 2's types and helpers** (public names: `CommittedRound`, a round
+  carrying the commitment and the start state; `contracts` exports the generated
+  commitment type as `SnapshotRoundCommitment`, and `signing`'s is
+  `RoundCommitment`): the commitment, the start state, the receipt, the config
+  round's `seedHash`, and the record fields the verify page needs; narrowing
+  helpers for each. A version 2 document has no chain fields and no
+  `createRoundAuth`.
+- **Bounds and generators**: the string and array bounds, and the fuzz or
+  arbitrary generators, extend to version 2.
+- **Tests**: every vendored version 2 vector passes or fails as labelled, and
+  version 1's still do (T-5).

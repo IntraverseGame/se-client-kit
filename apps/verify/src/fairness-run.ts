@@ -14,7 +14,11 @@ import { checkCommitments, type EndedStatus } from "./fairness-checks.ts";
 import type { Hash32 } from "./hex.ts";
 import { isOneStepTwoOptions, type RoundEvidence } from "./round-evidence.ts";
 import { fromKernel } from "./round-report.ts";
-import { checkSeedAndOutcome, type PlayedStep } from "./seed-outcome-check.ts";
+import {
+  checkSeedAndOutcome,
+  type OutcomeInputs,
+  type PlayedStep,
+} from "./seed-outcome-check.ts";
 import { playedPathOf } from "./signed-path.ts";
 
 /** Checks 5 and 7 need the reveals; what a round carries decides how. */
@@ -55,6 +59,68 @@ const authorizedBetOf = (evidence: RoundEvidence) => {
 const MAX_PLAYED_STEPS = 1000;
 
 /**
+ * What check 7 derives and settles over, from the body: the played path (the
+ * signed one when check 10's items 5 to 7 matched, the API's replay otherwise),
+ * the status, and the shape's own payout rule. `undefined` when the path is
+ * longer than `MAX_PLAYED_STEPS`. Shared by both rule sets (V-12, V-38).
+ */
+export const outcomeInputsOf = (
+  evidence: RoundEvidence,
+  authorizedBet = authorizedBetOf(evidence),
+):
+  | Pick<OutcomeInputs, "status" | "steps" | "coinFlip" | "signedSteps">
+  | undefined => {
+  const status = evidence.status as EndedStatus;
+  // The replay's losers are compared either way. A node the terms lack gives a
+  // `k` the kernel refuses, never a guess.
+  const { terms } = evidence;
+  const signed = playedPathOf(evidence);
+  const steps: readonly PlayedStep[] =
+    signed === undefined
+      ? evidence.steps.map(played => ({
+          n: played.optionCount,
+          k: terms[played.node]?.losers ?? -1,
+          losers: played.losers,
+        }))
+      : signed.map((move, j) => ({
+          n: terms[move.node]?.options ?? -1,
+          k: terms[move.node]?.losers ?? -1,
+          losers: evidence.steps[j]?.losers,
+        }));
+  if (steps.length > MAX_PLAYED_STEPS) return undefined;
+  const amounts = {
+    bet: evidence.bet,
+    authorizedBet,
+    payoutTerms: evidence.payoutTerms,
+    payout: evidence.payout?.formatted,
+  };
+  const coinFlip = isOneStepTwoOptions(evidence);
+  return {
+    status,
+    steps,
+    coinFlip: coinFlip
+      ? {
+          ...amounts,
+          selectedIndex:
+            signed === undefined
+              ? evidence.steps[0]?.selectedIndex
+              : signed[0]?.option,
+        }
+      : undefined,
+    signedSteps:
+      signed === undefined || coinFlip
+        ? undefined
+        : {
+            ...amounts,
+            picks: signed,
+            last: evidence.actions.at(-1)?.kind,
+            terms,
+            expired: evidence.closeReason === "expired",
+          },
+  };
+};
+
+/**
  * Checks 5 and 7 of an ended config round of a known kernel version, of any
  * shape, with block N's agreed hash (`undefined` when check 6 has none). Check
  * 7 derives the path the signed actions play when check 10's items 5 to 7
@@ -93,62 +159,20 @@ export const recomputeFairness = async (
   if (agreed === undefined) {
     return [commitments, notChecked(7, "It needs block N's hash (check 6).")];
   }
-  // The replay's losers are compared either way. A node the terms lack gives a
-  // `k` the kernel refuses, never a guess.
-  const { terms } = evidence;
-  const signed = playedPathOf(evidence);
-  const steps: readonly PlayedStep[] =
-    signed === undefined
-      ? evidence.steps.map(played => ({
-          n: played.optionCount,
-          k: terms[played.node]?.losers ?? -1,
-          losers: played.losers,
-        }))
-      : signed.map((move, j) => ({
-          n: terms[move.node]?.options ?? -1,
-          k: terms[move.node]?.losers ?? -1,
-          losers: evidence.steps[j]?.losers,
-        }));
-  if (steps.length > MAX_PLAYED_STEPS) {
+  const inputs = outcomeInputsOf(evidence);
+  if (inputs === undefined) {
     return [
       commitments,
       notChecked(7, "The played path is too long for this page to derive."),
     ];
   }
-  const amounts = {
-    bet: evidence.bet,
-    authorizedBet: authorizedBetOf(evidence),
-    payoutTerms: evidence.payoutTerms,
-    payout: evidence.payout?.formatted,
-  };
-  const coinFlip = isOneStepTwoOptions(evidence);
   const outcome = fromKernel(
     7,
     await checkSeedAndOutcome(version, {
       blockValue: agreed,
       roundSecret,
       seed,
-      status,
-      steps,
-      coinFlip: coinFlip
-        ? {
-            ...amounts,
-            selectedIndex:
-              signed === undefined
-                ? evidence.steps[0]?.selectedIndex
-                : signed[0]?.option,
-          }
-        : undefined,
-      signedSteps:
-        signed === undefined || coinFlip
-          ? undefined
-          : {
-              ...amounts,
-              picks: signed,
-              last: evidence.actions.at(-1)?.kind,
-              terms,
-              expired: evidence.closeReason === "expired",
-            },
+      ...inputs,
     }),
   );
   return [commitments, outcome];

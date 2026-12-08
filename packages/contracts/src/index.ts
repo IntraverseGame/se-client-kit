@@ -70,5 +70,25 @@ export type {
   Unit,
   ZKProofRef,
 } from "./generated/snapshot.ts";
+// The types of the schema `se.snapshot/2` that are new or differ from version 1
+// (directly, or through a type they refer to), under a `V2` suffix when version
+// 1 has the same name. The definitions identical to version 1's (`Amount`,
+// `Hash32`, `Step`, ...) are not repeated: use the version 1 export.
+export type {
+  DrawPackage,
+  DrawRandomnessTarget,
+  FairnessContext as FairnessContextV2,
+  FairnessProof as FairnessProofV2,
+  NewDrawRound,
+  NewRound as NewRoundV2,
+  OpeningRecord,
+  PlayProblem as PlayProblemV2,
+  RandomnessProof as RandomnessProofV2,
+  RoundCommitment as SnapshotRoundCommitment,
+  Snapshot as SnapshotV2,
+  StartAnswer,
+  StartReceipt as StartReceiptV2,
+  StartState,
+} from "./generated/snapshot-v2.ts";
 export { keyDelegationNotices } from "./schemas/key-delegation-notices.ts";
-export { snapshotSchema } from "./schemas/snapshot.ts";
+export { snapshotSchema, snapshotSchemaV2 } from "./schemas/snapshot.ts";

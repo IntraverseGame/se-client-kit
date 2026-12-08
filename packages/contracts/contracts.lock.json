@@ -12,22 +12,29 @@
       "path": "src/schemas/play.v1.openapi.yaml",
       "source": "backend",
       "sourceName": "play/v1 OpenAPI document",
-      "sourceCommit": "95c28317bbcc84e2104694f9f6d8b74bdb2b98c4",
-      "sha256": "58e18bb636c9bb892cebc179cf463230941ce483cbc2367ecc96d569946216d2"
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "738e65002de95d484cdba28411a02dab62485b0abff832e8152e8ffd37613312"
     },
     {
       "path": "src/schemas/se.snapshot.v1.schema.json",
       "source": "backend",
       "sourceName": "se.snapshot/1 schema",
-      "sourceCommit": "e80b7ebb217be4d8e4a8352612e77c896e99af90",
-      "sha256": "ea826822cdcb4be33512b7f19df11e3eaa9bb663d7908d1e8f0b8ccb0b7be10e"
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "08437e2298fa8e12fd121b03e6922729a3c67adf599533a93ba2e1998a58bf7d"
+    },
+    {
+      "path": "src/schemas/se.snapshot.v2.schema.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 schema",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "0cb2e3474e7efd42b493f5753246f586a174b00500e41da03d937fbf41eb790a"
     },
     {
       "path": "src/schemas/verify.v1.openapi.yaml",
       "source": "backend",
       "sourceName": "verify/v1 OpenAPI document",
-      "sourceCommit": "d64adc05d634643a820e3950e2302723a6d9d09a",
-      "sha256": "bb4f510e181714492472453732c73bffdf4d24de99096eea4bed302845c8621b"
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "b501b4841de741dfc8cb422700b33a06cfb44ce0a6884b0a1beed63832c302af"
     },
     {
       "path": "src/vectors/entropy/v1/solana/produced-slot.json",
@@ -100,6 +107,13 @@
       "sha256": "17ef5bc7b8d94ae46dda64e03d64fdc8acc9f3ee5d428955cbbec539ae027615"
     },
     {
+      "path": "src/vectors/kernel/v1/round-seed.json",
+      "source": "backend",
+      "sourceName": "kernel/public/v1/round-seed",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "31922846f9170a712e9dacf5a96df28197a615aa76cb7e0877d4c2822f1abd39"
+    },
+    {
       "path": "src/vectors/kernel/v1/seed.json",
       "source": "backend",
       "sourceName": "kernel/public/v1/seed",
@@ -156,11 +170,270 @@
       "sha256": "4f7daa5a5e46dcca14ed63cce697fd53cb7d76bff43d76b22188def1ff2c213a"
     },
     {
+      "path": "src/vectors/player-start/v2/start-receipts.json",
+      "source": "backend",
+      "sourceName": "player-start/v2 receipt vectors",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "94d02eaa9e347a6915c8bbd294737ca6413b3dfc37e815673faff64cfbfa568e"
+    },
+    {
+      "path": "src/vectors/player-start/v2/vectors.json",
+      "source": "backend",
+      "sourceName": "player-start/v2 vectors",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "c76b0671c23c875a89efb9d071f20e6b2362c23ecb9a9bc7eee9bac39cb71d6b"
+    },
+    {
+      "path": "src/vectors/round-commitment/v1/vectors.json",
+      "source": "backend",
+      "sourceName": "round-commitment/v1 vectors",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "fbc78bbb8eb9a881ce2688898a4b3411e4b1a29e97b02eae56e18fcd84e3b52e"
+    },
+    {
       "path": "src/vectors/signing.json",
       "source": "se-contracts",
       "sourceName": "test/vectors/signing.json",
       "sourceCommit": "b9c15567527fd16beefc8ad9fbb2d20518bdcb9c",
       "sha256": "c3747cf55841b642ced15477a2b328f6ff391e7c07adebb65e4194fd7c7c3b38"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/invalid/allowlist-book-start.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/invalid/allowlist-book-start.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "081979bb8c5f15cd9c2f0999bcbf2977abd2252dd8fd6551ed457c797b665afc"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/invalid/allowlist-chain-field.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/invalid/allowlist-chain-field.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "08bca3a294aaa42be9ae0bb40e72027542653f8a7981f24b16e319222888cb45"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/invalid/allowlist-create-round-auth.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/invalid/allowlist-create-round-auth.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "ccc98391064f14c1a0de00b5cdca68d2e62d1e117ac39382ab6ac9b2ce1d5986"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/invalid/allowlist-fairness-proof-on-book.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/invalid/allowlist-fairness-proof-on-book.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "c75bfdf98356359540e1ff6f0c490efc5adfc9c4788dd96894f34162e4ebfa60"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/invalid/allowlist-start-receipt.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/invalid/allowlist-start-receipt.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "6db226f50c204e5935dfb817289e9fcbd35c45f7ee39090ed5f770a4ed087736"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/invalid/commitment-without-signature.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/invalid/commitment-without-signature.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "2d46e65ef1f48bc1b1cda012cb69900bf07469937e5272da88a5cc29f4e46162"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/invalid/fairness-proof-while-waiting.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/invalid/fairness-proof-while-waiting.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "f7d3e06d7c9fc8f858c8acd5a5fb85acc8e588d104389d9ff139a4e772096560"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/invalid/opening-record-unknown-kind.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/invalid/opening-record-unknown-kind.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "d72a498065f1be125d0a46bb9546b1d896d6422d2fc0a4fca63fb9fd3cff27fd"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/invalid/proofs-without-start.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/invalid/proofs-without-start.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "712fac988e2469af42fc35cf840de6da3d43cf2f79e5091849b46729ee731d50"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/invalid/receipt-result-six.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/invalid/receipt-result-six.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "94225f3d8b51c1702cb71f2ff04069261a1fe17da86c7ae400e80ef69b2772e8"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/invalid/receipt-result-zero.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/invalid/receipt-result-zero.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "6625daffd5fe3c1a7f92b000fc91b56969bf61f178c7756512f269f6b2194da7"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/invalid/schema-v1-value.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/invalid/schema-v1-value.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "1d03ebcb404b10c56cb3db521a20d215a7f134173aa01e4955adf59b4c4edbe4"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/invalid/secret-while-starting.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/invalid/secret-while-starting.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "ddf063e31e406133ddde3c5912eef304ba68d289977d47a660980fc2a1a85105"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/invalid/source-block.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/invalid/source-block.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "2bacd8011895c346a078f83bfc017d56c2a7f8b972ad56abdebdf2da6f842aca"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/invalid/start-state-unknown.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/invalid/start-state-unknown.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "20775d3d87f90d65b5f2a14fce0fd09107ad9a7def1ed88a504d5af798b23b4d"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/invalid/start-without-commitment.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/invalid/start-without-commitment.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "ba95585954d7acbffe62e719ef7939a1499903f4ce8fa600739064975448f8fc"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/valid/book-lifecycle-idle.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/valid/book-lifecycle-idle.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "19c01eb91b0c5f97570366818c7e4b4968560beaf0216a4f3f084e559216c6fe"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/valid/book-lifecycle-starting-no-commitment.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/valid/book-lifecycle-starting-no-commitment.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "4c2bbc076eb332871cfa857e28ad86e7098d770a2dbb0f3289b12679161b31e7"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/valid/book-lifecycle-starting-waiting.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/valid/book-lifecycle-starting-waiting.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "5060dc94021f633560ad8d7ef72f61bd40c76afaef5d985242569f588eb6c641"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/valid/book-lifecycle-won.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/valid/book-lifecycle-won.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "c2cb5736824ad966fd2d2d498b36679fb61e3c3a242aa195cb0ce0ce23465101"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/valid/config-lifecycle-active.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/valid/config-lifecycle-active.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "60aca012ff19354e9998d5c081f4c408ff9bc11c8220f9f1b166343d4b6467df"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/valid/config-lifecycle-idle.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/valid/config-lifecycle-idle.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "3bb2c59325512cde56c418e69687f48291d31dec27c1628535731a8e13c524be"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/valid/config-lifecycle-starting-accepted.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/valid/config-lifecycle-starting-accepted.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "0f004786e4c64180e76b7cba9ad9bd5b29cb3663dfa1ff5814992c63ae97becc"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/valid/config-lifecycle-starting-no-commitment.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/valid/config-lifecycle-starting-no-commitment.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "6263eacffc7764790dbb02089b371822b3483ba21846c601859f2e646dd3e90d"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/valid/config-lifecycle-starting-waiting.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/valid/config-lifecycle-starting-waiting.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "2abf3df7f0494490b4e69314f0fd403d34b5940d89c87e7d1c89a4ee66c4f93d"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/valid/config-lifecycle-won.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/valid/config-lifecycle-won.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "8189685cc2fa5ee9e5315f133b389cb81b7a32415560d31320e5085d35fa1de7"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/valid/edge-largest-stake.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/valid/edge-largest-stake.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "965e7d9e5fc4e08d027b6490ac5b2723ad0a87442855fef247f47540c481aaef"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/valid/edge-past-deadline-waiting.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/valid/edge-past-deadline-waiting.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "62180452de83b5767b454dd5193f3f79f13b558409e3b4a4c5de133457b56986"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/valid/edge-receipt-at-zero.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/valid/edge-receipt-at-zero.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "e79b998d4c2b58d06d1b37672163585f454fdde2a776d1bc8fa0de71afc7a759"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/valid/receipt-result-accepted.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/valid/receipt-result-accepted.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "8e527d5d72d97e4df6feb6eadf7506373bb87d6b3517ca94100874e77174a5f8"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/valid/receipt-result-late.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/valid/receipt-result-late.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "e933f1c1461db8705d64468b3262d823b444a91d28747e15d52b681ede890e08"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/valid/receipt-result-not-open.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/valid/receipt-result-not-open.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "4bdccb3f17dabdcac291d8b8e15a2fa90bccb06e32d6c2f296efe68074587d66"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/valid/receipt-result-second-start.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/valid/receipt-result-second-start.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "e5485efdcc14ad453cbee915d7f9e5b2236e864009f07cc328d0168d4a3ba941"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/valid/receipt-result-seed-mismatch.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/valid/receipt-result-seed-mismatch.json",
+      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
+      "sha256": "8fd5b58ee2f418a7c77026f50987e6e34de73ccfb58fe1d54b0053f9d79b316e"
     },
     {
       "path": "src/vectors/snapshot/invalid/allowlist-fairness-proof-on-book.json",

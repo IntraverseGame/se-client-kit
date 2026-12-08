@@ -1,7 +1,8 @@
 # RFC-008 — A signed start for book rounds
 
 - Status: active (accepted 2026-12-02 for the kit, se-client-kit#320, and folded
-  into the specs; questions 1 and 2 decided, 3 and 4 open; see
+  into the specs; questions 1 and 2 decided, 3 and 4 open; amended 2026-12-08 by
+  [RFC-009](./RFC-009-one-player-seeded-start-in-the-kit.md); see
   [Decisions](#decisions))
 - Author: amirosein-union
 - Created: 2026-11-26
@@ -361,6 +362,17 @@ unchanged.
   after the one resend of a 503, and its alert carries W-81's late-start line.
   The backend drops the detail of every 5xx problem today, so the line shows
   against it once it sends that detail.
+
+- **2026-12-08, amended by
+  [RFC-009](./RFC-009-one-player-seeded-start-in-the-kit.md)**: for rounds
+  started under the `player-seed` rule set, the book start is the one start of
+  every game. The client seed is a hash made before the bet, the slot is gone,
+  `StartIssued` and `StartReceived` are replaced by the engine's commitment and
+  receipt, and the start goes to a route that needs no session. Question 2
+  (memory only) is reversed for the evidence list of
+  [ADR-015](../../decisions/ADR-015-the-player-seeded-start-in-the-kit.md); the
+  session token and the action key stay in memory. What this RFC decided stays
+  for `block` book rounds.
 
 ## Unresolved questions
 

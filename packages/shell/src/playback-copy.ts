@@ -19,10 +19,7 @@
 //   value of another type, a proxy that throws), fails the whole copy: the
 //   Snapshot is not forwarded (fail closed).
 
-import {
-  isPlaybackPresentation,
-  type ValidSnapshot,
-} from "@intraverse/se-client-snapshot";
+import { isPlaybackPresentation } from "@intraverse/se-client-snapshot";
 
 import type {
   GameBookDraw,
@@ -31,6 +28,7 @@ import type {
   GameJsonValue,
   GamePlaybackSnapshot,
 } from "./controller-protocol.ts";
+import type { AnySnapshot } from "./session-snapshot.ts";
 
 /** The deepest nesting of an event's `data` (the `data` object is level 1). */
 export const MAX_DATA_DEPTH = 32;
@@ -152,7 +150,7 @@ const copyEvent = (
 
 const copyDraw = (
   draw: NonNullable<
-    Extract<ValidSnapshot["config"], { readonly kind: "book" }>["draw"]
+    Extract<AnySnapshot["config"], { readonly kind: "book" }>["draw"]
   >,
   budget: Budget,
 ): GameBookDraw =>
@@ -174,7 +172,7 @@ const FAILED: PlaybackCopy = Object.freeze({ ok: false });
  * The game's `playback` copy of a validated book Snapshot (W-38), or a failure
  * that closes it. Called only with a `playback` Snapshot.
  */
-export const toPlaybackCopy = (snapshot: ValidSnapshot): PlaybackCopy => {
+export const toPlaybackCopy = (snapshot: AnySnapshot): PlaybackCopy => {
   if (!isPlaybackPresentation(snapshot)) return FAILED;
   const { config } = snapshot;
   const budget: Budget = { used: 0 };

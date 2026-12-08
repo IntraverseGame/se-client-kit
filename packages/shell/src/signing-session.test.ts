@@ -88,6 +88,7 @@ describe("the action key (W-9, W-10)", () => {
       "end",
       "openRound",
       "round",
+      "signSeedStart",
       "signStart",
       "state",
     ]);

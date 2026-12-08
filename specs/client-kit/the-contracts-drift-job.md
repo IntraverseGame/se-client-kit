@@ -369,6 +369,14 @@ Acceptance criteria:
    log lists every finding.
 10. A run writes nothing to the lock (its SHA-256 is the same after the run).
 
+**Amended 2026-12-08 (RFC-009, ADR-015).** The job's list of compared files
+gains the player-seeded start's, as the backend's manifest names them (the
+Snapshot schema `se.snapshot/2` and its vectors, `round-commitment/v1`,
+`player-start/v2` and its receipt vectors, the kernel's `round-seed` file). The
+job turns red if an environment publishes the new names before the kit that
+vendors them has merged, and stays green the other way round, so the backend is
+told when the kit's change is ready to merge.
+
 ## References
 
 - [How the kit gets its contracts](./how-the-kit-gets-its-contracts.md) (rules 1

@@ -351,3 +351,19 @@ logic packages read it and never write to it.
   (or becomes a thin re-export of it). No logic package changes, because none
   holds a copy or an import path of its own.
 - **The lock file lives here.** A contract sync touches one package.
+
+## Amended 2026-12-08: the player-seeded start's files (RFC-009, ADR-015)
+
+The package vendors, beside what it holds, the Snapshot schema `se.snapshot/2`
+with its generated types and its `valid/` and `invalid/` vectors, the vectors
+`round-commitment/v1`, `player-start/v2` (its vectors and its receipt vectors),
+the kernel's `round-seed` file (the existing `kernel/v1` folder group picks it
+up); and re-vendors the Play API and verify API documents. Nothing existing
+changes except one additive edit the backend made to a released schema:
+`se.snapshot/1`'s `PlayProblem` `code` enum (and its retryable list) gained
+`PREVIOUS_ROUND_SETTLING` and `RECORDS_BEHIND`; no vector changed. A sync that
+asks for the flag that allows a vector change means something already published
+was edited, and stops. The catalog types, the lock tests, and the set lists in
+`AGENTS.md` follow. The retirement of a set (ADR-015, decision 6) is by one
+release that removes it from the lock, the catalog, and the package, never an
+in-place edit.

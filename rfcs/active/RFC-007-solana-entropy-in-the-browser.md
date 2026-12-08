@@ -1,7 +1,9 @@
 # RFC-007 — Solana entropy in the browser
 
 - Status: active (partly accepted 2026-11-20: ADR-013 accepted by the human, the
-  code owner; see [Decisions](#decisions))
+  code owner; withdrawn for rounds started under the new rules by
+  [RFC-009](./RFC-009-one-player-seeded-start-in-the-kit.md) on 2026-12-08, and
+  archived when the kit's chain reads are deleted; see [Decisions](#decisions))
 - Author: the documenter agent, for human review
 - Created: 2026-11-18
 - Relates to: se-client-kit#235; the backend's provider-selection issue; W-26,
@@ -1167,6 +1169,15 @@ comes back as a pull request through the same workflow):
   checks) holds for it as those items. P-5 holds for it only as far as it
   serves: with `minRpcQuorum` 2 the verify page reaches only as far back as the
   shallower of the two endpoints (section 6, P-5).
+
+- **2026-12-08, withdrawn for new rounds by
+  [RFC-009](./RFC-009-one-player-seeded-start-in-the-kit.md)**: a round started
+  under the `player-seed` rule set reads no chain in the browser, so the tip
+  check (W-26b), the slot read (W-78), and the verify page's block check (V-12,
+  check 6) do not apply to it. They stay, unchanged, for `block` rounds until
+  the step that deletes them
+  ([ADR-015](../../decisions/ADR-015-the-player-seeded-start-in-the-kit.md),
+  decision 7), when this RFC is archived.
 
 ## Unresolved questions
 

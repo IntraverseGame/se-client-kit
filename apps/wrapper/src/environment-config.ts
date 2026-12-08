@@ -63,6 +63,12 @@ export type EnvironmentConfig = {
   readonly signingPageOrigin?: string;
   /** Whether a `pending` notice may be offered (W-63); `false` when absent. */
   readonly acceptPendingNotices?: boolean;
+  /**
+   * W-97: a bet the engine answers under the `block` rule set is refused and
+   * left to the engine's start deadline; `false` when absent. The verify page's
+   * document does not take it.
+   */
+  readonly refuseOldRuleStarts?: boolean;
 };
 
 /** Why a document was refused: the shell's chain codes, and the Wrapper's. */
@@ -90,6 +96,8 @@ export type EnvironmentConfigIssueCode =
   | "overlapping-origins"
   /** `autoplay` is present and malformed (RFC-005). */
   | "invalid-autoplay"
+  /** `refuseOldRuleStarts` is present and not a boolean (W-97). */
+  | "invalid-refuse-old-rule-starts"
   /** One of the wallet delegation's two fields (W-62, W-63). */
   | DelegationConfigIssueCode;
 
@@ -122,6 +130,7 @@ export const ENVIRONMENT_CONFIG_FIELDS: readonly string[] = Object.freeze([
   "autoplay",
   "signingPageOrigin",
   "acceptPendingNotices",
+  "refuseOldRuleStarts",
 ]);
 
 /** The disjoint-origins rule's issues, given both lists as read. */
@@ -202,6 +211,16 @@ export const validateEnvironmentConfig = (
   if (autoplay === undefined) {
     issues.push({ code: "invalid-autoplay", field: "autoplay" });
   }
+  const refuse = fields["refuseOldRuleStarts"];
+  if (
+    Object.hasOwn(fields, "refuseOldRuleStarts") &&
+    typeof refuse !== "boolean"
+  ) {
+    issues.push({
+      code: "invalid-refuse-old-rule-starts",
+      field: "refuseOldRuleStarts",
+    });
+  }
   const { issues: delegationIssues, ...delegation } = readDelegationConfig(
     fields,
     {
@@ -241,6 +260,7 @@ export const validateEnvironmentConfig = (
       operatorOrigins,
       ...(autoplay === null || autoplay === undefined ? {} : { autoplay }),
       ...delegation,
+      ...(refuse === true ? { refuseOldRuleStarts: true } : {}),
     }),
   });
 };

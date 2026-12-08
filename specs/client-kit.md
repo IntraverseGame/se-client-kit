@@ -49,7 +49,8 @@ The kit is a repository of packages and apps. These are its ownership lines.
 - **The SuperEngine backend owns** (the source of truth, in private
   repositories):
   - the Play API contract (an OpenAPI document per surface) and its versioning;
-  - the Snapshot schema `se.snapshot/1` and its golden vectors;
+  - the Snapshot schemas `se.snapshot/1` (the `block` rule set, old rounds) and
+    `se.snapshot/2` (the `player-seed` rule set), and their golden vectors;
   - the signed-action spec and its vectors;
   - the Solana entropy reads `entropy/v1/solana`
     ([RFC-007](../rfcs/active/RFC-007-solana-entropy-in-the-browser.md);
@@ -61,6 +62,10 @@ The kit is a repository of packages and apps. These are its ownership lines.
     the engine's receipt vectors;
     [RFC-008](../rfcs/active/RFC-008-signed-start-for-book-rounds.md); vendored
     since its `signing` slice);
+  - the player-seeded start's vectors (RFC-009, ADR-015): `round-commitment/v1`,
+    `player-start/v2` (its vectors and the engine's receipt vectors), and the
+    kernel's `round-seed` file in `kernel/public/v1`; the retirement rule for
+    vendored sets is in ADR-015, decision 6;
   - every rule of what the backend accepts, and its error codes;
   - the preview stack the end-to-end tests run against, and the deploy of a
     released Wrapper to the SuperEngine origin.
@@ -783,11 +788,13 @@ request, workflow log, agent output, or release note:
   signing vectors, the public vector bundle of the SuperEngine fairness kernel,
   kernelVersion 1 (its sets `kernel/public/v1/*`), the Solana entropy reads
   `entropy/v1/solana`, the key-delegation contract `key-delegation/v1`, its
-  notices and their vectors, and the signed start's vectors `player-start/v1`)
-  are shared, and only as copies; no operator, wallet, or admin API document, no
-  internal module names or designs. That "wallet" names a backend API document;
-  `key-delegation/v1` is not one: it is the player-facing contract a player's
-  own browser wallet signs (RFC-006), and it may be copied;
+  notices and their vectors, the signed start's vectors `player-start/v1`, and
+  the player-seeded start's: the Snapshot schema `se.snapshot/2` and its
+  vectors, `round-commitment/v1`, and `player-start/v2`) are shared, and only as
+  copies; no operator, wallet, or admin API document, no internal module names
+  or designs. That "wallet" names a backend API document; `key-delegation/v1` is
+  not one: it is the player-facing contract a player's own browser wallet signs
+  (RFC-006), and it may be copied;
 - anything about an operator's credentials or contracts, or a player's data;
 - unreleased security findings (they go through `SECURITY.md`).
 
@@ -816,6 +823,21 @@ endpoints than `minRpcQuorum` (W-26b), and `acceptPendingNotices: true` with
 `environment: production` (W-63). The signing page has a configuration document
 of its own, with a schema of its own in `apps/signing-page`, built from the same
 inputs as the Wrapper's ([signing-page.md](./signing-page.md), SP-3, SP-15).
+
+**Amended 2026-12-08 (RFC-009, ADR-015).** The document gains two optional
+fields, so a document written before them stays valid: `refuseOldRuleStarts` in
+the Wrapper's ([wrapper.md](./wrapper.md#configuration), W-97), and the
+verifier's record endpoint and chain id (V-40,
+[the player-seed rule set](./verify-page/the-player-seed-rule-set.md)). Every
+field goes into each closed list at once: the Wrapper's validator, the
+verifier's, the Pages configuration tool's `CHAIN_PIN_FIELDS`, and the config
+parity test. The secrets of the Pages environments change only after the kit
+that accepts the fields has been deployed, as the runbook describes, and nothing
+is removed from a document or a secret before the step that deletes the kit's
+chain reads. The Wrapper's `connect-src` and the minimum-quorum guard above are
+unchanged until then; the verifier's `connect-src` gains the record endpoint's
+origin, from configuration, in the headers step (kept in step in all three
+workflow copies).
 
 ### Bootstrap
 
@@ -880,7 +902,8 @@ workflow's logs are public and hold no secret.
   Snapshot schema `se.snapshot/1` and its bundle; the signed-action spec; the
   signing vectors; the Solana entropy reads `entropy/v1/solana`; the
   key-delegation contract `key-delegation/v1`, its notices and their vectors;
-  the signed start's vectors `player-start/v1`.
+  the signed start's vectors `player-start/v1`; the player-seeded start's:
+  `se.snapshot/2`, `round-commitment/v1`, and `player-start/v2`.
 - [signing-page.md](./signing-page.md) (the wallet signing page),
   [RFC-006](../rfcs/archived/RFC-006-wallet-delegated-action-key.md),
   [ADR-012](../decisions/ADR-012-the-signing-page-on-its-own-origin.md).

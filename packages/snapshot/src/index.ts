@@ -35,8 +35,32 @@ export {
   type WonSnapshot,
 } from "./narrowing.ts";
 export {
+  type CommittedRound,
+  type ActiveSnapshotV2,
+  type CanceledSnapshotV2,
+  type IdleSnapshotV2,
+  type LostSnapshotV2,
+  type ResolvingSnapshotV2,
+  type RoundActiveProblemV2,
+  type StartingSnapshotV2,
+  type ValidPlayProblemV2,
+  type ValidSnapshotV2,
+  type WonSnapshotV2,
+  acceptedReceipt,
+  commitmentOf,
+  hasCommitment,
+  isAcceptedStart,
+  isNewDrawRound,
+  isNewRound,
+  openingRecordOf,
+  seedHashOf,
+} from "./narrowing-v2.ts";
+export {
   type ValidationResult,
   validateAmountRequest,
+  validateAnyPlayProblem,
+  validateAnySnapshot,
   validatePlayProblem,
   validateSnapshot,
+  validateSnapshotV2,
 } from "./validate.ts";

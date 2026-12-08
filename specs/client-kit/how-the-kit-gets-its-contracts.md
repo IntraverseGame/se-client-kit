@@ -903,3 +903,25 @@ Rules:
    Issue #4's drift requirement is met by the `contracts` job verifying the lock
    against the committed copies and by the `contracts-drift` job comparing the
    lock with what each environment serves.
+
+## Amended 2026-12-08: the player-seeded start's sets and retiring a set (RFC-009, ADR-015)
+
+- **New sets**, vendored by the rules above and named in the backend's manifest:
+  the Snapshot schema `se.snapshot/2` and its vectors, the vectors
+  `round-commitment/v1`, `player-start/v2 vectors` and
+  `player-start/v2 receipt vectors`, and the kernel's `round-seed` file in the
+  existing `kernel/public/v1` group. Their consumers: `signing` (the commitment,
+  start, and receipt vectors, T-62), `snapshot` (version 2's vectors), the shell
+  and the verify page (through the same files), and the e2e suite's fake Play
+  API, which answers from them (it cannot sign for the engine).
+- **The Play API and verify API documents** are re-vendored with the bet's new
+  field, the sessionless start route, and the new verify data (`startRule`, the
+  commitment, the start, and the receipt).
+- **Retiring a set** (ADR-015, decision 6): only in the step that deletes the
+  code that reads it, only after the backend has stopped publishing it (so the
+  `contracts-drift` job's manifests agree), in one release, never by editing a
+  file in place, and a retired name is never reused. Sets the verify page needs
+  for old rounds stay.
+- **Before the sync**: the sync reads committed files at a ref, so the backend's
+  contract files must be committed there; the lock names a commit on the
+  backend's main branch once its change has merged.

@@ -331,3 +331,26 @@ the problem mapping and the retry rules apply as for the Play API.
   the answer, each problem status the document lists, an error status without a
   problem body, a body that is not JSON, a failed fetch, and a repeat on a
   retryable problem.
+
+## Amended 2026-12-08: the bet and the sessionless start (RFC-009, ADR-015)
+
+- **The bet.** `startRound` sends `playerSeedHash` in the body
+  ([the signed start](../wrapper/the-signed-start.md), W-83); the answer may be
+  an `se.snapshot/2` document, which stays `unknown` until the `snapshot`
+  validator turns it into a typed value (the package's rule).
+- **The start** is a new operation, `POST /play/v1/rounds/{roundId}/start`
+  (`submitPlayerStart`), that the route table and the types follow from the
+  vendored document. It sends **no `Authorization` header and no cookie-bearing
+  credentials mode**: the start proves itself (W-86). The body is the signed
+  start; the answer is the receipt and the round's public result, never a
+  balance. The retry class repeats on a network error, a timeout, any `429` or
+  `503` (with or without a problem body), honouring `Retry-After` clamped to a
+  maximum and waiting at least 250 ms between sends, always with the same bytes;
+  it never gives up on its own inside the deadline, since the shell owns the
+  stop. Any other status is returned as the problem it is.
+- **Problem codes.** The two new codes are mapped to typed problems: "the last
+  round is still being paid" (a refused bet, no reserve sent) and "seed hash
+  required" (a bet without `playerSeedHash`).
+- **Tests** (a request test per operation): the start's request carries no
+  `Authorization` and no cookie-bearing credentials mode, the encoded path, the
+  retry class, the new problems, and a bet that carries the seed hash.

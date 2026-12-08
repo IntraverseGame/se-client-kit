@@ -22,7 +22,27 @@ export const PAYOUT_COMPARISON = "payout";
  * round's only, and 9 a delegated config round's only, and 10 a config round's
  * signed actions, and 11 a signed-start book round's signed start.
  */
-export type CheckId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
+export type CheckId =
+  | 1
+  | 2
+  | 3
+  | 4
+  | 5
+  | 6
+  | 7
+  | 8
+  | 9
+  | 10
+  | 11
+  | 12
+  | 13
+  | 14
+  | 15
+  | 16
+  | 17
+  | 18
+  | 19
+  | 20;
 
 export type CheckStatus =
   /** Every comparison matches. */
@@ -140,6 +160,15 @@ export const CHECK_TITLES: Readonly<Record<CheckId, string>> = {
   9: "Wallet link",
   10: "Signed actions",
   11: "Signed start",
+  12: "Commitment",
+  13: "Start",
+  14: "Seed parts",
+  15: "Receipt",
+  16: "Secret",
+  17: "Result",
+  18: "Refused round",
+  19: "Evidence",
+  20: "Record",
 };
 
 export const compare = (

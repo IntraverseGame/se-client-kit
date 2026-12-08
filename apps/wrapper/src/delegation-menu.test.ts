@@ -74,7 +74,13 @@ describe("the menu's wallet entry (T-46, W-64)", () => {
       fake.reads.push(snapshotRead("coinflip-idle"));
     });
     const panel = openMenu(ui.host);
-    expect(panel.querySelectorAll("button")).toHaveLength(0);
+    // The seed form's two controls are the menu's only buttons.
+    expect(
+      [...panel.querySelectorAll("button")].map(b => b.closest("form")),
+    ).toEqual([
+      panel.querySelector("form.se-seed"),
+      panel.querySelector("form.se-seed"),
+    ]);
     expect(document.querySelector("dialog")).toBeNull();
   });
 

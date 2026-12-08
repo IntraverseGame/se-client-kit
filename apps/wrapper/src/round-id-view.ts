@@ -12,7 +12,7 @@ import {
   shortRoundId,
 } from "./dom.ts";
 import type { Messages } from "./messages.ts";
-import { verifyUrlFor } from "./verify-link.ts";
+import { downloadEvidence, verifyUrlFor } from "./verify-link.ts";
 import type { ViewOptions } from "./view-options.ts";
 
 export { shortRoundId };
@@ -32,6 +32,17 @@ export const roundActions = (
   announce: (text: string) => void,
 ): HTMLElement => {
   const copy = options.intents.copyText;
+  const fragment = options.evidence?.fragment(roundId);
+  const save: HTMLButtonElement | undefined =
+    fragment === undefined
+      ? undefined
+      : quiet(
+          button(el, m["action.downloadEvidence"], "download-evidence", () => {
+            if (save !== undefined) {
+              downloadEvidence(save.ownerDocument, roundId, fragment);
+            }
+          }),
+        );
   return el("div", { class: "se-actions" }, [
     copy !== undefined &&
       quiet(
@@ -53,10 +64,11 @@ export const roundActions = (
       externalLink(
         el,
         m,
-        verifyUrlFor(options.verifyBaseUrl, roundId),
+        verifyUrlFor(options.verifyBaseUrl, roundId, fragment),
         "action.verify",
         "verify",
       ),
+    save,
   ]);
 };
 

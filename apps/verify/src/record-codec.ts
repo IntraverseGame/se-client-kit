@@ -1,0 +1,185 @@
+// The registry record of a round (V-39, D-11): the hand-written call data of
+// `getRound(bytes32)`, its answer decoded, and the hashes a record may hold for
+// a round, rebuilt from the page's evidence. Pure.
+
+import { configTranscriptRoot, keccak256 } from "@intraverse/se-client-signing";
+
+import { bytesFromHash, hashFromBytes } from "./hex.ts";
+import type { SeedFacts } from "./player-seed-facts.ts";
+import { resultHashOf } from "./start-signature-check.ts";
+
+/** `getRound(bytes32)`'s selector: both registries have it. */
+export const GET_ROUND_SELECTOR = "0xdd2be61d";
+
+const WORD = 32;
+
+/** The call data of `getRound(round)`. */
+export const getRoundCalldata = (round: string): string =>
+  `${GET_ROUND_SELECTOR}${round.slice(2)}`;
+
+/** The config registry's `Status` enum, in the contract's order. */
+export const CONFIG_STATUSES = [
+  "None",
+  "Preparing",
+  "Ready",
+  "Closed",
+  "Canceled",
+];
+/** The draw registry's `Status` enum. */
+export const DRAW_STATUSES = ["None", "Created", "Closed", "Canceled"];
+
+/** The parts of a registry record this page reads. */
+export type RegistryRecord = {
+  /** The status as the contract's enum number. */
+  readonly status: number;
+  /** The evidence hash: created, ready, closed, or canceled. */
+  readonly evidenceHash: string;
+  /** Config registry only: the action key the record names. */
+  readonly actionKey?: string;
+};
+
+const ZERO_WORD = `0x${"00".repeat(WORD)}`;
+
+/**
+ * `getRound`'s return data: a config registry's eight static words (status, two
+ * flags, actions, deadline, action key, evidence hash, transcript hash), a draw
+ * registry's three (status, deadline, evidence hash). A length, a status
+ * outside the enum, or a word above its field's width that no registry produces
+ * is no record (`undefined`).
+ */
+export const decodeRegistryRecord = (
+  data: string,
+  kind: "config" | "draw",
+): RegistryRecord | undefined => {
+  const bytes = bytesFromHash(data);
+  const words = kind === "config" ? 8 : 3;
+  if (bytes?.length !== words * WORD) return undefined;
+  const word = (i: number): `0x${string}` =>
+    hashFromBytes(bytes.slice(i * WORD, (i + 1) * WORD));
+  const small = (i: number, limit: bigint): bigint | undefined => {
+    const value = BigInt(word(i));
+    return value < limit ? value : undefined;
+  };
+  const statuses = kind === "config" ? CONFIG_STATUSES : DRAW_STATUSES;
+  const status = small(0, BigInt(statuses.length));
+  if (status === undefined) return undefined;
+  if (kind === "draw") {
+    const deadline = small(1, 1n << 40n);
+    const evidenceHash = word(2);
+    // No record has no deadline and no evidence.
+    return deadline === undefined ||
+      (status === 0n && (deadline !== 0n || evidenceHash !== ZERO_WORD))
+      ? undefined
+      : { status: Number(status), evidenceHash };
+  }
+  if (
+    small(1, 2n) === undefined ||
+    small(2, 2n) === undefined ||
+    small(3, 1n << 32n) === undefined ||
+    small(4, 1n << 40n) === undefined ||
+    !word(5).startsWith(`0x${"00".repeat(12)}`)
+  ) {
+    return undefined;
+  }
+  return {
+    status: Number(status),
+    evidenceHash: word(6),
+    actionKey: `0x${word(5).slice(26)}`,
+  };
+};
+
+const uintWord = (value: bigint): string =>
+  value.toString(16).padStart(64, "0");
+
+/** Keccak256 of the ABI encoding of static words, each given as hex. */
+const hashWords = (...words: readonly string[]): string =>
+  hashFromBytes(
+    keccak256(
+      bytesFromHash(`0x${words.map(w => w.slice(2)).join("")}`) as Uint8Array,
+    ),
+  );
+
+/**
+ * The evidence hashes the round's record may hold, from the evidence: what the
+ * opening record hashes to (`created`), `ready` (`keccak256(created, seedHash)`
+ * with the seed hash the page derived or the opening pair carries), and the
+ * closing hash, which config and draw registries build differently. `undefined`
+ * for a hash this page cannot build from the body.
+ */
+export const expectedHashes = (
+  f: SeedFacts,
+  created: string,
+  seedHash: string | undefined,
+): {
+  readonly created: string;
+  readonly ready?: string;
+  readonly closed?: string;
+  readonly canceled?: string;
+} => {
+  const { evidence } = f;
+  if (f.isBook) {
+    const { book, payout } = evidence;
+    const accepted = f.accepted;
+    const index = book?.drawn?.index;
+    const result =
+      book?.resultHash ??
+      (book === undefined ||
+      index === undefined ||
+      payout === undefined ||
+      payout.value >> 128n !== 0n ||
+      accepted === undefined ||
+      f.commitment === undefined
+        ? undefined
+        : resultHashOf(
+            f.commitment.round,
+            book.packageHash,
+            index,
+            payout.value,
+            accepted.start.digest,
+          ));
+    return {
+      created,
+      ...(index === undefined || payout === undefined || result === undefined
+        ? {}
+        : {
+            closed: hashWords(
+              created,
+              `0x${uintWord(index)}`,
+              `0x${uintWord(payout.value)}`,
+              result,
+            ),
+          }),
+    };
+  }
+  const ready =
+    seedHash === undefined
+      ? undefined
+      : configTranscriptRoot(
+          created as `0x${string}`,
+          seedHash as `0x${string}`,
+        );
+  const close = evidence.closeAuthorization;
+  return {
+    created,
+    ...(ready === undefined ? {} : { ready }),
+    ...(ready === undefined || close === undefined
+      ? {}
+      : {
+          closed: hashWords(
+            ready,
+            `0x${uintWord(close.payout.value)}`,
+            `0x${uintWord(close.expired ? 1n : 0n)}`,
+            close.lastActionHash,
+            close.resultHash,
+          ),
+        }),
+    // `cancelReadyRound`'s hash is T_1, the player's cancel (the only action, so
+    // the transcript's last hash); a record of any other cancel is not built.
+    ...(ready === undefined ||
+    evidence.transcriptHash === undefined ||
+    evidence.actions.length !== 1 ||
+    evidence.actions[0]?.kind !== "cancel"
+      ? {}
+      : { canceled: hashWords(ready, evidence.transcriptHash) }),
+  };
+};

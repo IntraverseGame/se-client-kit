@@ -93,6 +93,35 @@ describe("the chip's words (T-30, W-59)", () => {
     }
   });
 
+  it("reads How it's checked, not Checking, on a player-seed round refused or ended with no reveal", () => {
+    const seeded = {
+      ruleSet: "player-seed",
+      kind: "config",
+      revealChecked: false,
+    } as const;
+    const check = (more: object) =>
+      kindOf(
+        after([
+          [
+            "coinflip-canceled",
+            {
+              ...HELD,
+              verdict: "checking",
+              seeded: { ...seeded, ...more },
+            } as never,
+          ],
+        ]),
+      );
+    expect(check({ stage: "refused" })).toBe("how");
+    expect(
+      check({
+        stage: "started",
+        seed: { typed: "", fresh: `0x${"01".repeat(32)}` },
+      }),
+    ).toBe("how");
+    expect(check({ stage: "started" })).toBe("checking");
+  });
+
   it("reads How it's checked, not Checking, on a round that ended before its verdict", () => {
     const checking = { ...HELD, verdict: "checking" } as const;
     expect(kindOf(after([["coinflip-canceled", checking]]))).toBe("how");

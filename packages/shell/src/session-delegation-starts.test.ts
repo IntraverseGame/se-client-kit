@@ -12,6 +12,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { DelegationState } from "./delegation-types.ts";
+import { bookSnapshot } from "./fixtures/book.ts";
 import {
   ACCEPTED,
   answered,
@@ -26,7 +27,7 @@ import {
   result,
 } from "./fixtures/delegation.ts";
 import { lost, ok, problem } from "./fixtures/fake-play.ts";
-import type { Opened } from "./fixtures/play-session.ts";
+import { type Opened, settleMany } from "./fixtures/play-session.ts";
 import { issueRound } from "./fixtures/round-auth.ts";
 import { reread } from "./fixtures/round-edits.ts";
 import type { PlaySession } from "./session-types.ts";
@@ -67,13 +68,15 @@ describe("every start of a registered session carries it (W-70)", () => {
     expect(session.round()?.verdict).toBe("ready");
   });
 
-  it("repeats the same body in W-22's resend", async () => {
+  it("is sent once: a lost bet is polled, never repeated (W-84)", async () => {
     const opened = await registered();
-    opened.play.answer("startRound", lost, ok(DELEGATED_ROUND));
-    await opened.session.start(BET);
-    const [first, again] = opened.play.sent("startRound");
-    expect(again?.body).toEqual(first?.body);
-    expect(starts(opened)).toEqual([SENT, SENT]);
+    opened.play.answer("startRound", lost);
+    opened.play.answer("getSnapshot", ok(bookSnapshot("idle")));
+    const pending = opened.session.start(BET);
+    await settleMany();
+    opened.clock.advance(500);
+    await pending;
+    expect(starts(opened)).toEqual([SENT]);
   });
 
   it("an unregistered session's start has no keyDelegation field, never null", async () => {

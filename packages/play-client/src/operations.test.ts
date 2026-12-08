@@ -109,6 +109,7 @@ describe("the routes", () => {
       refreshPlayToken: { method: "POST", path: "/sessions:refresh" },
       startRound: { method: "POST", path: "/rounds:start" },
       submitStart: { method: "POST", path: "/rounds:submitStart" },
+      submitPlayerStart: { method: "POST", path: "/rounds/{roundId}/start" },
       continueRound: { method: "POST", path: "/rounds:continue" },
       cashOutRound: { method: "POST", path: "/rounds:cashOut" },
       cancelRound: { method: "POST", path: "/rounds:cancel" },

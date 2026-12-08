@@ -1,8 +1,8 @@
 # `@intraverse/se-client-snapshot`
 
-The validator for the SuperEngine Snapshot (`se.snapshot/1`), the typed Play API
-error, and the request-side amount, with types that narrow a validated Snapshot
-by `presentation` and `status`.
+The validator for the SuperEngine Snapshot (`se.snapshot/1` and
+`se.snapshot/2`), the typed Play API error, and the request-side amount, with
+types that narrow a validated Snapshot by `presentation` and `status`.
 
 **Status:** pre-release.
 
@@ -39,6 +39,13 @@ which returns it as `unknown`) or holding the player's key.
   - A validated Play API error (`ValidPlayProblem`) is discriminated by `code`:
     `ROUND_ACTIVE` carries the open round's validated Snapshot, and `retryable`
     is typed from the code.
+  - `validateSnapshotV2(input)` validates an `se.snapshot/2` Snapshot (the
+    player-seeded start's: a round's commitment and the start's receipt), and
+    `validateAnySnapshot` and `validateAnyPlayProblem` accept either version,
+    returning a `ValidSnapshotV2` (narrowed by `status` like the first) or a
+    `ValidPlayProblemV2`. The helpers `commitmentOf`, `hasCommitment`,
+    `seedHashOf`, `openingRecordOf`, `acceptedReceipt`, `isAcceptedStart`,
+    `isNewRound`, and `isNewDrawRound` read what a version-2 round carries.
   - `checkSnapshotBounds(snapshot)` and `checkPlayProblemBounds(problem)` take a
     validated value and refuse what the schema leaves unbounded: an integer
     beyond 2^53 - 1, an `optionCount` over 256, a URL with userinfo, event

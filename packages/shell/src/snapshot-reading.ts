@@ -19,7 +19,7 @@
 // - `step` above what the shell signed means an action it did not sign was
 //   applied: the shell cannot know `T` then, and stops (out of sync).
 
-import type { ValidSnapshot } from "@intraverse/se-client-snapshot";
+import type { AnySnapshot } from "./session-snapshot.ts";
 
 /** What the shell signed for a round and has not seen applied. */
 export type PendingKind = "action" | "cash-out" | "cancel";
@@ -83,7 +83,7 @@ export const isStale = (snapshot: Versioned, latest: Versioned): boolean =>
 
 export const readSnapshot = (
   position: RoundPosition,
-  snapshot: ValidSnapshot,
+  snapshot: AnySnapshot,
 ): SnapshotReading => {
   if (snapshot.status === "idle" || snapshot.roundId !== position.roundId) {
     return "other-round";
@@ -112,7 +112,7 @@ export const readSnapshot = (
  */
 export const closingAppliesPending = (
   position: RoundPosition,
-  snapshot: ValidSnapshot,
+  snapshot: AnySnapshot,
 ): boolean =>
   isRoundOver(snapshot) &&
   position.pending?.kind === "action" &&

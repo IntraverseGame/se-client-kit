@@ -20,8 +20,11 @@
     "release-signer.ts",
     "release-page-copy.ts",
     "pages-config.ts",
+    "pages-config-inputs.ts",
     "pages-earlier-pins.ts",
     "pages-config-rules.ts",
+    "pages-refuse-config.ts",
+    "pages-record-endpoint.ts",
     "pages-signer-config.ts",
     "pages-config-cli.ts"
   ]

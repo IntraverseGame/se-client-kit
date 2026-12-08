@@ -31,10 +31,17 @@ import {
 } from "./check-result.ts";
 import { MESSAGES as M } from "./messages.ts";
 import type { PinPair } from "./pin-pairs.ts";
-import type { RoundEvidence, SignedActionEvidence } from "./round-evidence.ts";
+import type {
+  NewRoundEvidence,
+  RoundEvidence,
+  SignedActionEvidence,
+} from "./round-evidence.ts";
 import {
   type CloseItem,
   closeItem,
+  refusedClose,
+  UNREAD,
+  uncheckedItems,
   ZERO_HASH,
 } from "./signed-close-authorization.ts";
 import { item8 } from "./signed-closing.ts";
@@ -53,41 +60,6 @@ type Comparison = CheckResult["comparisons"][number];
 /** The most action rows the page renders, whatever the body holds (V-23). */
 export const MAX_DISPLAYED_ACTIONS = 100;
 
-/**
- * The items the page did not check, as listed under the check (V-13); the
- * list's completeness is one unless the close authorization names its last
- * action, and the close authorization's own unchecked fields follow.
- */
-const uncheckedItems = (
-  reasons: readonly (string | undefined)[],
-  close?: CloseItem,
-): string[] => [
-  ...[
-    M["actions.item5"],
-    M["actions.item6"],
-    M["actions.item7"],
-    M["actions.item8"],
-    M["actions.item9"],
-  ].flatMap((item, i) => {
-    const reason = reasons[i];
-    return reason === undefined ? [] : [`${item}: ${reason}`];
-  }),
-  ...(close?.complete === true ? [] : [M["actions.completeness"]]),
-  ...(close?.unchecked ?? []),
-];
-
-const refusedClose = (close: CloseItem | undefined): string[] =>
-  close?.refusal === undefined
-    ? []
-    : [
-        `${M["actions.refusedNote"]} (the close authorization, ${close.refusal})`,
-      ];
-
-/** Every item the signed actions give is unread: no list, or one too long. */
-const UNREAD = uncheckedItems(
-  Array.from({ length: 5 }, () => M["actions.notRead"]),
-);
-
 const rowOf = (
   a: SignedActionEvidence,
   recomputed: Recomputed | undefined,
@@ -105,6 +77,12 @@ const rowOf = (
   recovered: recomputed?.recovered,
 });
 
+/** What a `player-seed` round gives check 10 in place of `createRoundAuth`. */
+export type SeededOpening = {
+  readonly newRound: NewRoundEvidence;
+  readonly seedHash: string | undefined;
+};
+
 /**
  * Check 10 of a config round. `pins` is the registry pair check 3 selected;
  * `created` is check 3's recomputed `created`; `losers` are the losers check 7
@@ -121,10 +99,15 @@ export const checkSignedActions = (
   ended: boolean,
   losers?: readonly (readonly number[])[],
   payout?: string,
+  opening?: SeededOpening,
 ): CheckResult => {
   if (!ended) return notChecked(10, M["actions.waits"]);
-  const newRound = evidence.createRoundAuth?.newRound;
-  const seedHash = evidence.fairnessProof?.seedHash;
+  // A `player-seed` round's `newRound` is its opening record and its seed hash
+  // the one the page derived (V-38); a `block` round's are the body's.
+  const newRound = opening?.newRound ?? evidence.createRoundAuth?.newRound;
+  const seedHash = opening
+    ? opening.seedHash
+    : evidence.fairnessProof?.seedHash;
   const missing = [
     ...(newRound === undefined ? ["newRound"] : []),
     ...(seedHash === undefined ? ["seedHash"] : []),

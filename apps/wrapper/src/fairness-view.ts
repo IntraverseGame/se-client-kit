@@ -18,7 +18,8 @@ import { glyph, type GlyphName } from "./icons.ts";
 import type { Messages } from "./messages.ts";
 import { type Popover, popover } from "./popover.ts";
 import { receiptFoot, shortRoundId } from "./round-id-view.ts";
-import { startDetails } from "./start-details.ts";
+import { failureData } from "./seeded-failure.ts";
+import { seedDetails, seededChecks, startDetails } from "./start-details.ts";
 import type { ViewOptions } from "./view-options.ts";
 
 type ChipWords = {
@@ -129,8 +130,10 @@ export const failureText = (m: Messages, plan: ChipPlan): readonly string[] => {
               ? "pop.failedChain"
               : (`fail.${plan.failure}` as const)
         ];
+  const data =
+    plan.seededFailure === undefined ? [] : [failureData(plan.seededFailure)];
   return plan.tipFailure === undefined
-    ? [failure]
+    ? [failure, ...data]
     : [failure, m[`tip.${plan.tipFailure}` as const]];
 };
 
@@ -167,6 +170,7 @@ export const chipContent = (
   const { el, m, options, announce } = context;
   const foot = [
     ...startDetails(el, m, plan.signedStart),
+    ...seedDetails(el, m, plan.seeded),
     plan.endedRoundId !== undefined &&
       receiptFoot(el, m, plan.endedRoundId, options, announce),
   ];
@@ -194,6 +198,13 @@ export const chipContent = (
     case "checked":
     case "dev": {
       const done = plan.kind !== "checking";
+      if (plan.seeded !== undefined) {
+        return [
+          title(done ? "pop.checked" : "pop.checking"),
+          seededChecks(el, m, plan.seeded),
+          ...foot,
+        ];
+      }
       return [
         title(done ? "pop.checked" : "pop.checking"),
         list(

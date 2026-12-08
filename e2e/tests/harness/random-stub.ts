@@ -8,16 +8,18 @@
 // What the stub does not reach: workers (an init script runs only in pages and
 // frames) and `crypto.randomUUID`, which the test plan leaves unstubbed.
 //
-// A test may script one draw (`ScriptedDraw`): the first draw of its length in
+// A test may script draws (`ScriptedDraw`): the first draw of its length in
 // each document of its origin is its bytes instead of the seeded ones. The
 // round tests give the Wrapper's key draw the signed-action vector's public
 // test key this way (round-play.ts), read at run time and never written to a
 // file. The scripted draw is reported like any other, so the secret scan
-// treats it as the action key it is. A scripted draw may name the draw of the
-// same length after it (`next`): the signed-start tests give the client seed
-// the `player-start/v1` vector's this way (signed-start-play.ts). This rests on
-// the order of the draws: the client seed is the next 32-byte draw after the
-// action key's (W-77), so a new 32-byte draw between them would take it.
+// treats it as the action key it is. A scripted draw may name the draws of the
+// same length after it (`next`, in order): they are public values the page
+// shows or stores by design (the player-seed rule set's `fresh`, W-83, and the
+// `block` client seed, W-77), so the scan does not count them secrets. This
+// rests on the order of the draws: the first is the action key's, then the
+// seed made before each bet (W-83), then a `block` round's client seed; a new
+// 32-byte draw between them would take the next one's bytes.
 
 import type { BrowserContext, Frame } from "@playwright/test";
 
@@ -44,8 +46,9 @@ export type RandomDraws = {
    */
   readonly settled: () => Promise<void>;
   /**
-   * Whether `draw` is the scripted `next` draw: a client seed (W-77), which is
-   * public and shown in the page, so it is no secret of the scan.
+   * Whether `draw` is one of the scripted `next` draws: a seed (W-77, W-83),
+   * which is public and shown or stored by design, so it is no secret of the
+   * scan.
    */
   readonly isPublic: (draw: Uint8Array) => boolean;
 };
@@ -54,8 +57,8 @@ export type RandomDraws = {
 export type ScriptedDraw = {
   readonly origin: string;
   readonly bytes: readonly number[];
-  /** The next draw of the same length, when scripted too. */
-  readonly next?: readonly number[];
+  /** The draws of the same length after it, scripted too, in order. */
+  readonly next?: readonly (readonly number[])[];
 };
 
 type StubArgs = {
@@ -81,10 +84,7 @@ const installStub = ({ seed, binding, count, scripted }: StubArgs): void => {
   // The scripted draws still to come in this document, in order.
   const queue =
     scripted !== null && globalThis.location.origin === scripted.origin
-      ? [
-          scripted.bytes,
-          ...(scripted.next === undefined ? [] : [scripted.next]),
-        ]
+      ? [scripted.bytes, ...(scripted.next ?? [])]
       : [];
   Object.defineProperty(globalThis, count, {
     value: (): readonly [number, number] => [documentId, drawn],
@@ -180,8 +180,9 @@ export const stubRandomValues = async (
       await Promise.all(frames.map(frame => settleFrame(frame)));
     },
     isPublic: draw =>
-      scripted?.next !== undefined &&
-      Buffer.from(draw).equals(Buffer.from(scripted.next)),
+      (scripted?.next ?? []).some(bytes =>
+        Buffer.from(draw).equals(Buffer.from(bytes)),
+      ),
   };
 };
 

@@ -73,13 +73,15 @@ try {
     `refreshPlayToken(transport, { authorization, seal, notAfterMs })`,
     `startRound(transport, body, options)`, `submitStart` (a book round's signed
     start, passed unread; a repeat sends the identical bytes, which answer the
-    round as it stands), `continueRound`, `cashOutRound`, `cancelRound` (never
-    repeated: after a lost response or a `503`, read the Snapshot before you
-    send the cancel again), and `getSnapshot(transport, options)`, and
-    `listGrants(transport, options)` (one page of the player's usable free-bet
-    grants, a read repeated as `getSnapshot` is; `options` may add the
-    document's `pageSize` and `pageToken`, the previous page's `nextPageToken`,
-    and the caller follows the token, as the shell does). Each resolves with
+    round as it stands), `submitPlayerStart` (a player-seeded round's signed
+    start, sent with no credential; retried by the `resend` class below),
+    `continueRound`, `cashOutRound`, `cancelRound` (never repeated: after a lost
+    response or a `503`, read the Snapshot before you send the cancel again),
+    and `getSnapshot(transport, options)`, and `listGrants(transport, options)`
+    (one page of the player's usable free-bet grants, a read repeated as
+    `getSnapshot` is; `options` may add the document's `pageSize` and
+    `pageToken`, the previous page's `nextPageToken`, and the caller follows the
+    token, as the shell does). Each resolves with
     `{ body, receivedAtMs, clockOffsetMs }`. The redeem and refresh answers are
     checked and typed; their new play token is handed to the `seal` you pass
     (`(token: string) => T`) and the answer holds only what it returns
@@ -108,6 +110,7 @@ try {
     against the document at compile time. The wire types are the document's
     generated types: `RedeemLaunchCodeRequest`, `RedeemLaunchCodeResponse`,
     `RefreshPlayTokenResponse`, `StartRoundRequest`, `SubmitStartRequest`,
+    `SubmitPlayerStartRequest`, `SubmitPlayerStartResponse`,
     `RoundActionRequest`, and the generic `PlayRequestBody` and
     `PlaySuccessBody` by `PlayOperationId`.
   - `createTransport` takes an `https:` base (plain `http:` only on a loopback
@@ -117,7 +120,11 @@ try {
     `redirect: "error"`. It times the request out (`DEFAULT_REQUEST_TIMEOUT_MS`,
     15 s), stops it when the request's `signal` aborts, and repeats it by its
     retry class: `never` (a launch-code redeem, a cancel), `refresh` (which must
-    name the old token's deadline as `notAfterMs`), or `idempotent`. Only a lost
+    name the old token's deadline as `notAfterMs`), `idempotent`, `start`, or
+    `resend` (the sessionless signed start: a lost response, a timeout, and any
+    `429` or `503` are repeated with the same bytes with no attempt limit, at
+    least `RESEND_MIN_DELAY_MS` apart and no sooner than the response's
+    `Retry-After`; the caller's signal or `notAfterMs` stops it). Only a lost
     response or a problem whose `retryable` is `true` is repeated, with the same
     bytes, a bounded number of times with backoff (`DEFAULT_RETRY_CONFIG`,
     provisional).

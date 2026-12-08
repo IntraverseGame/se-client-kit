@@ -1,4 +1,4 @@
-# The signed start of a book round
+# The signed start
 
 Part of the [Wrapper spec](../wrapper.md), section
 [Contract](../wrapper.md#contract).
@@ -26,6 +26,265 @@ signed start,
 built before the shell's support signs nothing for a book round (W-51): a
 signed-start round it is given stays `starting` until the backend voids it at
 its deadline.
+
+**Amended 2026-12-08 by
+[RFC-009](../../rfcs/active/RFC-009-one-player-seeded-start-in-the-kit.md) and
+[ADR-015](../../decisions/ADR-015-the-player-seeded-start-in-the-kit.md).** The
+kit handles two **rule sets**, `block` and `player-seed`. Every game kind (book
+and config) starts under `player-seed` with one flow, W-82 to W-90 below, and
+W-97 to W-99 are its settings, link, and rules. The text from "A **signed-start
+book round**" to the end of W-81 is the `block` rule set, kept as it was, **for
+old rounds only**; it is deleted with the kit's chain reads (ADR-015, decision
+7). The status paragraph above describes what was built under `block`.
+
+## The two rule sets
+
+- **W-82. Rule sets and the choice between them** (RFC-009, ADR-015). A round
+  runs under the rule set it started under and never changes it. The rule set is
+  read from the Snapshot the bet's answer carries: `se.snapshot/2` is
+  `player-seed`, `se.snapshot/1` is `block`, and the shell validates each with
+  its own schema, dispatching on the document's `schema` member (an unknown
+  version is refused, W-28). `player-seed` runs W-83 to W-90; `block` runs the
+  section
+  [The `block` rule set (old rounds only)](#the-block-rule-set-old-rounds-only)
+  and W-26 to W-26b unchanged. The bet always carries the seed hash of W-83, as
+  the engine decides the rule set; a `block` answer leaves the seed unused and
+  the shell drops it. `refuseOldRuleStarts` (W-97) decides whether a `block`
+  answer is accepted at all. A game kind does not choose a rule set: a config
+  game and a book game start the same way under `player-seed`.
+
+  How W-75 to W-81 read under `player-seed`:
+
+  | Id   | Under `player-seed`                                                                                                                                                                                         |
+  | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | W-75 | The trust anchor is unchanged in kind and now serves both game kinds: the commitment and the receipt are checked, and the start is signed, under the domain of the registry the round is recorded in (W-84) |
+  | W-76 | Replaced by the commitment (W-84); `StartIssued` is not used                                                                                                                                                |
+  | W-77 | Replaced by the seed made before the bet (W-83)                                                                                                                                                             |
+  | W-78 | No slot is read or signed; nothing is read from a chain                                                                                                                                                     |
+  | W-79 | Replaced by the signed start of W-86 (`PlayerSeedStart`)                                                                                                                                                    |
+  | W-80 | Replaced by W-86's sessionless route, receipt check, and resend rules                                                                                                                                       |
+  | W-81 | The outcome, refusal, and failure lines are W-86 to W-88's; the backend's refusal is still shown as data, never as a claim about fairness                                                                   |
+
+## The `player-seed` rule set
+
+- **W-83. The seed, made before the bet.** Before it sends a bet, the shell
+  takes `fresh`: 32 bytes from `crypto.getRandomValues` (the session's
+  `seedRandom` option, for tests). If the player has set a seed (a typed text of
+  1 to 64 UTF-8 bytes), the player's seed `p` is the mix of the typed bytes and
+  `fresh` under the backend's published tag and layout; with none, `p` is
+  `fresh`. The **seed hash** is the tagged hash of `p` (a different tag from
+  `H(s)`'s). The formulas, tags, and byte layouts are the backend's, vendored as
+  vectors (`kernel/public/v1`'s `round-seed` file and the `player-start/v2` set)
+  and implemented in `signing`
+  ([The cryptography](../client-kit/the-cryptography.md)); the shell imports
+  them and writes none. The shell stores `fresh` and the typed text in the
+  evidence store (W-85) **before the bet leaves**, and sends only the seed hash
+  in the bet (`playerSeedHash`, W-22). A typed seed applies to the next bet
+  only: that bet consumes it, and the next round gets fresh bytes unless the
+  player sets one again. The shell never reuses `fresh`. The round's details
+  show both parts of the seed after the round, "yours" and "generated" (W-59). A
+  bet with no answer is settled by W-84's recovery, never by a second bet with
+  the same seed.
+
+- **W-84. The commitment check.** The Snapshot of the bet's answer carries the
+  engine's signed **commitment** for the round, on every game. It names the
+  round, the record hash that opens the round, `H(s)`, the seed hash, the action
+  key, the currency, the stake, the game and its version, the terms hash, and
+  the **start deadline** (whole Unix seconds). Before the shell signs anything
+  for the round, it MUST verify, and the round does not proceed past the first
+  failure:
+  1. the signature is the configured `runtimeSigner`'s (W-21's canonical
+     signature rules) over the commitment's EIP-712 digest under the **registry
+     domain the round will be recorded in**: `registryDomain` for a config game,
+     `drawRegistryDomain` for a book game (W-75's rules; the domain is pinned in
+     the configuration, never taken from a Snapshot, never derived from another
+     field);
+  2. the round is the one the Snapshot names, and the stake, currency, game, and
+     game version are the ones the bet asked for (the stake is the bet's value
+     times the verified mode's cost, in exact `bigint` arithmetic, W-79's
+     `block` rule for the cost's source applies). **The game and its version**:
+     the kit has no independent source of the game's identity (the redeem gives
+     `gameOrigin` and `gamePath` only), so the shell compares them with an
+     expectation the embedder supplies when there is one; otherwise it pins the
+     session's first committed `{ gameId, gameVersion }` and refuses any later
+     commitment that differs (a session plays one game version; OQ-24). For a
+     book game the terms hash is the package hash the shell verified (W-52);
+  3. the key it names is **this session's action key**;
+  4. the seed hash it carries is the one the shell sent;
+  5. `H(s)` differs from the seed hash (the shell refuses a commitment in which
+     they are equal);
+  6. the start deadline is in the future by the shell's clock (the injected
+     clock, to the whole second), which leaves time to send the start.
+
+  For a book game the terms hash is checked against **every** later Snapshot of
+  the round too: a package hash that differs from the commitment's terms hash
+  fails the round as `terms` (W-52's "changed round", W-88).
+
+  A failed check puts the page in the failed-round state (W-88), signs nothing,
+  and stores no start. **The page never proceeds without a valid commitment.**
+  The shell stores the valid commitment in the evidence store (W-85) before it
+  signs the start. The record hash it carries is kept, never recomputed by the
+  shell; recomputing it from the record's fields is the verify page's check
+  (V-38). **A bet with no answer** (a timeout or a lost response): the shell
+  does not bet again. It polls the Snapshot (W-35), first after 0.5 s. If a
+  round appears whose commitment carries this bet's seed hash, it continues from
+  check 1; the seed is dropped from the store only when a poll reads `idle` (no
+  round was made) or the engine's refusal is one that stores nothing. An invalid
+  200 body is not an answer: it falls through to the poll.
+
+- **W-85. The evidence store** (the exception of ADR-015, decision 2). The shell
+  keeps a round's evidence behind a port it owns: the Wrapper injects an adapter
+  over the tab's `sessionStorage` and, when storage is blocked, the round still
+  runs with the evidence in memory; a full store, or a write storage refuses,
+  refuses the bet (below). The evidence is a closed list, per round: `fresh`,
+  the typed text, the commitment, the signed start, the receipt, the round id,
+  and `s` once the engine has revealed it (public from then on), with the game
+  kind (`book` or `config`) stored beside the commitment; the kind picks the
+  book starts to resend (W-89, W-90) and is not part of the verify link's
+  fragment (W-98). **The session token, the action key, the launch code, the
+  delegation, and any key material or token-derived value are never stored**; no
+  other storage (`localStorage`, IndexedDB, cookies, the Cache API) is ever
+  written. The store's keys are named, so a scan can allow exactly them: one key
+  per round, `se.evidence.v1.` followed by the round id, and one index key,
+  `se.evidence.index.v1`, listing round ids oldest first; each value is JSON
+  holding only the closed list. The order of writing is: the seed before the bet
+  (W-83), the commitment before the start is signed, the signed start before it
+  is first sent, then the receipt, then `s` as soon as it is revealed (before
+  W-87's check, so a failed round's link shows what the player saw). **Size
+  cap**: the store holds at most a fixed number of rounds and bytes (OQ-19),
+  each record counted as at least the size reserved for it. The open round and
+  any round with a start that has no receipt are never evicted; finished rounds
+  leave oldest first. If a write would pass the cap and nothing may be evicted,
+  or storage refuses the write, **the bet is refused** with a message (W-99's)
+  and no reserve is sent. A reload keeps the evidence and ends the session: the
+  action key is gone, so a config round in play is abandoned (the engine ends it
+  by its rules); the page says so before the first bet (W-99). Game code runs on
+  another origin and cannot read the store; the commitment is signed, so a
+  changed copy fails W-84. This replaces `block`'s "memory only" for the
+  evidence (W-79's reload storage paragraph).
+
+- **W-86. The start, the receipt, and the resend.** After W-84 passes, the shell
+  signs **one** `PlayerSeedStart` with the session's action key under the same
+  domain: it names the round, the commitment's digest, `fresh`, and the typed
+  bytes (the player-seed rule set's second message, vendored as
+  `player-start/v2`). The key custody refuses a second one for a round
+  (`round-exists`), and the shell never signs a replacement. It stores the
+  signed start (W-85) and then sends it, with the **same bytes every time**, to
+  `POST /play/v1/rounds/{roundId}/start` (`play-client`'s `submitPlayerStart`,
+  [the request layer](../client-kit/the-play-client-request-layer.md)): **no
+  `Authorization`, no cookie-bearing credentials mode**, so the request proves
+  itself and needs no session. The shell resends after a network error, a
+  timeout, any `429` or `503` (with or without a problem body), honouring
+  `Retry-After` clamped to a maximum and never waiting less than 250 ms between
+  sends, until it holds a receipt or the **start deadline** (the commitment's)
+  has passed; the stop is the shell's, not `play-client`'s. An answer that is
+  not a signed receipt (an unsigned `404` or `409`, any other problem) is no
+  receipt: the shell keeps resending until the deadline, and shows the problem
+  as data (W-81's rule). **The receipt check**: the shell verifies the engine's
+  signature under the same domain, and that the receipt names this round and
+  this start (its start digest is the one the shell signed). The receipt's
+  `result` is then: accepted (1): the round runs; late (2): the refused state,
+  with the verify link and the line "The start did not arrive in time; the round
+  is cancelled and your stake is returned." (the round rules, W-99); seed
+  mismatch (3), second start (4), or not open (5) with a `receivedAt` at or
+  before the start deadline: the failed-round state (W-88), since the engine's
+  own signed answer contradicts the start the shell sent; not open (5) after the
+  deadline: the refused state, as late. The shell stores the verified receipt
+  (W-85). **After the receipt**: for a book game the result is in the same
+  answer; the shell shows it, then reads the Snapshot through its session (the
+  answer carries no balance). For a config game the shell reads `seedHash` from
+  the Snapshot, computes the transcript root `T_0` from the commitment's record
+  hash and `seedHash` (W-15), and plays on with the existing signed-action chain
+  (W-20 to W-25). While a config start has no receipt, the page says that a
+  reload abandons the round. After the deadline with no receipt the shell stops
+  resending, reads the round, and shows "The start did not arrive in time"
+  (W-81's line); the engine returns the stake.
+
+- **W-87. The reveal check.** When the engine reveals `s`, the shell checks
+  `H(s)` against the commitment's `secretHash`; a mismatch is a failure. It then
+  recomputes the round seed from the round id, `s`, and `p`, for both game
+  kinds. For a config game it compares the round seed's hash (`hashRoundSeed`)
+  with the Snapshot's `seedHash`; a mismatch, or a missing `seedHash` once `s`
+  is revealed, is a failure. For a book game the outcome and payout
+  recomputation stays with the verify page, since the shell holds no package
+  table. An ended round with no `s` is **not** flagged by the shell, because the
+  Snapshot publishes no reveal interval; the verify page covers it. A failure
+  puts the page in the failed-round state (W-88); a matching check shows nothing
+  beyond W-59's details.
+
+- **W-88. The failed-round state.** A round that fails W-84's commitment check,
+  W-86's receipt check, or W-87's reveal check puts the page in a state that:
+  shows "This round failed its check" with what refused it as data (W-81's rule:
+  no claim about fairness); offers the round's **verify link**, with its
+  evidence (W-98), and the evidence download; takes **no further bet in this
+  page** until it is reloaded or relaunched; and sends **one message on the
+  operator channel** for the round, `se.operator/2`'s "a round failed its check"
+  ([ADR-016](../../decisions/ADR-016-the-operator-protocol-se-operator-2.md),
+  W-49b's amendment). The message names no round and carries no id, token, key,
+  seed, amount, or evidence. A round is reported at most once. The state uses
+  W-46's alert and W-45 to W-48's rules (focus, live region, contrast,
+  keyboard); its words are PROVISIONAL (OQ-20).
+
+- **W-89. The session-ended page.** After a reload, or when the operator revokes
+  the session or it expires (W-40a), the page says the session has ended and
+  shows, for each round in the evidence store, its **verify link** (W-98) and
+  the evidence download. Each link is the player's own copy, so the page may
+  show a round id here, unlike W-40a's notice, which named no round. The page
+  **resends a kept book start that has no receipt**, with the same bytes and
+  W-86's rules, until a receipt arrives or its start deadline passes, so the
+  round completes without a session. It does not resend a config start: the
+  round cannot be played without the action key, which is gone, and the engine
+  ends it by its rules. It signs nothing and starts no round.
+
+- **W-90. A new launch resends first.** A launch in a tab whose store holds
+  evidence first resends each kept book start that has no receipt and waits for
+  its receipt or its start deadline, showing "Finishing your last round" while
+  it waits; then it **deletes the finished evidence**: every record except a
+  book start that has no receipt and whose start deadline has not passed (a
+  resend that failed leaves it owed); only then does it redeem the launch code
+  and boot. The launch shows none of the earlier evidence, so the next person on
+  a shared device sees nothing of a finished round. A start that cannot be
+  delivered by its deadline is dropped with the rest.
+
+- **W-97. `refuseOldRuleStarts`.** An optional boolean of the environment
+  configuration (the Wrapper's and the Pages tool's documents, closed field
+  lists, `false` when absent). When true, a bet answered under `block` (an
+  `se.snapshot/1` round in `starting`) is refused: the shell signs nothing for
+  the round, shows the refused state ("This game is not available right now."
+  PROVISIONAL, OQ-20), and leaves the round to the engine's start deadline. When
+  false, a `block` answer runs the `block` rule set. The setting is the kit's
+  half of the rollout's second step, switched with the engine's rule per
+  environment; no environment turns it on in the change that adds it.
+
+- **W-98. The verify link's evidence, and the download.** The round's **verify
+  link** (W-39) carries the round's evidence in its **URL fragment**, which a
+  browser never sends to a server: the evidence of W-85's closed list (`fresh`,
+  the typed text, the commitment, the signed start, and the receipt, and `s`
+  once the engine has revealed it: it is public by then, and the fragment is not
+  storage), encoded as `se.evidence.v1.` and the base64url of ASCII JSON by one
+  module that both the shell and the verify page import, at most 16 KiB (V-36
+  defines the encoding and its reading rules). **The fragment can hold a seed
+  the player typed.** It is the player's own data, it **never leaves the
+  browser**, and the verify page **removes it from the address bar** once it has
+  read it (V-36). It never holds the session token, the action key, or the
+  launch code. The evidence download (W-27) is a file with the same content as
+  the fragment, written from the browser on the player's click and never sent
+  anywhere. The link and the file are shown for every ended round, and in W-88's
+  and W-89's states.
+
+- **W-99. The round rules, as the player reads them.** Before the first bet the
+  Wrapper shows, reachably (a control in the menu, W-57), in plain words: the
+  start deadline (the commitment's, five minutes), that a start that arrives
+  after it is refused and the round is cancelled and the stake returned; that a
+  reload abandons a round in play (the key is lost; the engine ends it by its
+  rules); and that the last round may still be being paid, in which case the bet
+  is refused with a message and nothing is reserved (the backend's problem for
+  "the last round is still being paid" and for a missing seed hash are mapped in
+  [the request layer](../client-kit/the-play-client-request-layer.md)). The kit
+  states the rule itself and names no backend document. The words are
+  PROVISIONAL (OQ-20).
+
+## The `block` rule set (old rounds only)
 
 A **signed-start book round** is a book round (W-50) whose `starting` Snapshot
 carries the top-level `start` member of `se.snapshot/1`: the engine has created
@@ -335,3 +594,12 @@ verify page's are VT-20 (unit) and VT-21 (browser). W-81's refusal line for
 the failure alert; a voided round is not kept (T-60, T-61). `SECOND_START` is
 not a void (the round is unchanged), and the kit never sends a second start, so
 its line has no browser case.
+
+**Amended 2026-12-08 (RFC-009).** The rows for the `player-seed` rule set are
+T-62 (`signing`'s seed and hashes, W-83), T-63 (the commitment check, W-84),
+T-64 (the evidence store, W-85), T-65 (the start, the receipt, and the resend,
+W-86), T-66 (the reveal check and the failed-round state, W-87, W-88), T-67 and
+T-68 (the browser runs, W-85 to W-90), and T-69 (`refuseOldRuleStarts` and the
+link's evidence, W-97, W-98), on the test plan's table. The verify page's are
+VT-23 (unit), VT-24 (the fragment), and VT-25 (browser). The rows above are the
+`block` rule set's and keep running for old rounds.

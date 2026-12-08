@@ -28,8 +28,25 @@ export type ResizeMessage = {
   readonly height: number;
 };
 
+export const OPERATOR_SCHEMA_V2 = "se.operator/2";
+export const ROUND_FAILED = "roundFailed";
+
+/** "A round failed its check" (W-88, ADR-016): no round, id, or evidence. */
+export type RoundFailedMessage = {
+  readonly schema: typeof OPERATOR_SCHEMA_V2;
+  readonly type: typeof ROUND_FAILED;
+};
+
 /** What the Wrapper posts to the operator page. */
-export type OperatorBoundMessage = WelcomeMessage | ResizeMessage;
+export type OperatorBoundMessage =
+  | WelcomeMessage
+  | ResizeMessage
+  | RoundFailedMessage;
+
+export const ROUND_FAILED_MESSAGE: RoundFailedMessage = Object.freeze({
+  schema: OPERATOR_SCHEMA_V2,
+  type: ROUND_FAILED,
+});
 
 /**
  * The largest `height` a `resize` carries; a larger one is sent as this

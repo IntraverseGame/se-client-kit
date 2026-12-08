@@ -76,7 +76,17 @@ This note records the patterns behind them.
   the `shell` package's unit tests may pass the signed-action vector's test key
   to their seeded random stub, read from `contracts`' test-only entry at run
   time (`e2e/tests/harness/vectors.ts`; `packages/shell/src/fixtures/delegation.ts`),
-  and never copy it into a file, a fixture, or a comment.
+  and never copy it into a file, a fixture, or a comment. The secp256k1 secret
+  key 1 (`START_ACTION_KEY`, public by construction, signer of the
+  `player-start/v2` vectors) may also appear in
+  `e2e/tests/harness/player-seed-play.ts`, since e2e cannot import `signing`.
+  The one exception is
+  the player-seeded start's **evidence** (ADR-015, W-85): seed parts, the
+  commitment, the signed start, the receipt, the round id, the game kind, and `s` only after the engine
+  revealed it, in the tab's
+  `sessionStorage` under `se.evidence.v1.*` and `se.evidence.index.v1` only,
+  behind the shell's port. The key and the token never enter it; scans name the
+  allowed keys exactly.
 - **Errors:** typed errors with a stable `code`; callers branch on `code`, never
   on message text. Do not leak internals or secrets in messages. Errors from the
   backend are mapped from its published error codes.

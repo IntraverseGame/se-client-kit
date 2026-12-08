@@ -36,7 +36,7 @@ const syncInto = (source: MemorySource): void => {
 };
 
 describe("the player-start/v1 vectors in the sync", () => {
-  it("records both files under the manifest's names", () => {
+  it("records every file under the manifest's names", () => {
     syncInto(memorySource());
     expect(
       readLock(packageDir)
@@ -48,6 +48,11 @@ describe("the player-start/v1 vectors in the sync", () => {
         "player-start/v1 receipt vectors",
       ],
       ["src/vectors/player-start/v1/vectors.json", "player-start/v1 vectors"],
+      [
+        "src/vectors/player-start/v2/start-receipts.json",
+        "player-start/v2 receipt vectors",
+      ],
+      ["src/vectors/player-start/v2/vectors.json", "player-start/v2 vectors"],
     ]);
     expect(verifyLock(packageDir)).toEqual([]);
   });

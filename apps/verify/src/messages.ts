@@ -3,6 +3,8 @@
 // language from (V-14). Every string is plain text; values from the network
 // are added beside it as text nodes, never interpolated into markup.
 
+import { PLAYER_SEED_MESSAGES } from "./messages-player-seed.ts";
+
 export const MESSAGES = {
   "page.title": "Verify a round",
 
@@ -34,12 +36,7 @@ export const MESSAGES = {
   "matches.actionsComplete":
     "The round's action key signed these actions, in order, and the engine's signed close statement names the last of them, so no later action was dropped. This page checked that none follows a losing pick, a last pick, or a cash-out and that a cancel is alone, but not any other closing rule or the close statement's result hash. The key is not shown to be the player's.",
 
-  // V-6a: a canceled book round's "matches", whose cancel no signed action
-  // authenticates.
-  "matchesCancel.heading":
-    "This round matches its evidence, but its cancellation is not authenticated",
-  "matchesCancel.text":
-    "Every check that applies to this round was recomputed in your browser and matches. The round was canceled, but this page found no cancel signed by the round's key, so it does not establish that the player canceled it.",
+  ...PLAYER_SEED_MESSAGES,
 
   "mismatch.heading": "This round does not match its evidence",
   "mismatch.text":

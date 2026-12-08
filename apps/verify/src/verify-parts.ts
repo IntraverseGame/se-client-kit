@@ -9,7 +9,7 @@ import type { VerifyApiComponents } from "@intraverse/se-client-contracts";
 
 import { amount } from "./verify-amount.ts";
 import { drawnRow } from "./verify-book.ts";
-import { newRound } from "./verify-new-round.ts";
+import { CREATE_ROUND_AUTH_FIELDS } from "./verify-new-round.ts";
 import {
   bool,
   CHECK_NAMES,
@@ -83,13 +83,6 @@ export const ENTROPY_FIELDS = {
   value: (v: unknown) => optional(v, x => text(x, PATTERN.hex32)),
 };
 export const entropy = nested(s => shape(s, ENTROPY_FIELDS));
-
-export const CREATE_ROUND_AUTH_FIELDS = {
-  newRound,
-  prepareWindow: (v: unknown) => int(v, 0),
-  expiryUnix: (v: unknown) => int(v, 0),
-  signature: (v: unknown) => text(v, PATTERN.signature),
-};
 
 export const COMMITMENT_FIELDS = {
   roundSecretHash: (v: unknown) => optional(v, x => text(x, PATTERN.hex32)),

@@ -24,6 +24,11 @@
 //   (V-3b in specs/verify-page.md). The Wrapper's validator refuses the field,
 //   so each document is validated without it, and each entry is validated under
 //   the same rule as the current pair.
+// - `recordEndpoint`: the verifier's only, and only when `PAGES_CHAIN_PINS` has
+//   the field (V-40; pages-record-endpoint.ts); its origin joins the
+//   verifier's CSP `connect-src` in the deploy's headers step.
+// - `refuseOldRuleStarts`: the Wrapper's only, and only when
+//   `PAGES_REFUSE_OLD_RULE_STARTS` is `true` (W-97).
 // - `signingPageOrigin` and `acceptPendingNotices`: the Wrapper's only, and
 //   only with `PAGES_SIGNER_ORIGIN`, which also builds a third document, the
 //   signing page's (pages-signer-config.ts; specs/signing-page.md, SP-15).
@@ -36,8 +41,18 @@
 // An issue names an input or a field and a code, never a value: the values are
 // hostnames kept out of the logs.
 
+import {
+  endpointOrigins,
+  isRecord,
+  readJson,
+  readList,
+  readSiteOrigin,
+  sameEntries,
+} from "./pages-config-inputs.ts";
 import { headersOriginIssues, productionIssues } from "./pages-config-rules.ts";
 import { earlierPinIssues } from "./pages-earlier-pins.ts";
+import { recordEndpointIssues } from "./pages-record-endpoint.ts";
+import { readRefuse, type RefuseInputs } from "./pages-refuse-config.ts";
 import {
   type SignerInputs,
   signerInputIssues,
@@ -49,25 +64,27 @@ import {
 } from "./src/environment-config.ts";
 
 /** The inputs, by the names of the environment's secrets and variables. */
-export type PagesConfigInputs = SignerInputs & {
-  /** Secret: the Wrapper site's origin. */
-  readonly PAGES_WRAPPER_ORIGIN?: string | undefined;
-  /** Secret: the verifier site's origin. */
-  readonly PAGES_VERIFIER_ORIGIN?: string | undefined;
-  /** Secret: JSON of the chain pins. */
-  readonly PAGES_CHAIN_PINS?: string | undefined;
-  /** Secret: JSON of `rpcEndpoints`. */
-  readonly PAGES_RPC_ENDPOINTS?: string | undefined;
-  /**
-   * Secret: whitespace-separated RPC origins, exactly the origins of
-   * `PAGES_RPC_ENDPOINTS`' URLs (a cross-check; the CSP takes the documents').
-   */
-  readonly PAGES_RPC_ORIGINS?: string | undefined;
-  /** Secret: whitespace-separated game origins. */
-  readonly PAGES_GAME_ORIGINS?: string | undefined;
-  /** Secret: whitespace-separated operator origins; may be empty. */
-  readonly PAGES_OPERATOR_ORIGINS?: string | undefined;
-};
+export type PagesConfigInputs = SignerInputs &
+  RefuseInputs & {
+    /** Secret: the Wrapper site's origin. */
+    readonly PAGES_WRAPPER_ORIGIN?: string | undefined;
+    /** Secret: the verifier site's origin. */
+    readonly PAGES_VERIFIER_ORIGIN?: string | undefined;
+    /** Secret: JSON of the chain pins. */
+    readonly PAGES_CHAIN_PINS?: string | undefined;
+    /** Secret: JSON of `rpcEndpoints`. */
+    readonly PAGES_RPC_ENDPOINTS?: string | undefined;
+    /**
+     * Secret: whitespace-separated RPC origins, exactly the origins of
+     * `PAGES_RPC_ENDPOINTS`' URLs (a cross-check; the CSP takes the
+     * documents').
+     */
+    readonly PAGES_RPC_ORIGINS?: string | undefined;
+    /** Secret: whitespace-separated game origins. */
+    readonly PAGES_GAME_ORIGINS?: string | undefined;
+    /** Secret: whitespace-separated operator origins; may be empty. */
+    readonly PAGES_OPERATOR_ORIGINS?: string | undefined;
+  };
 
 /** The fields `PAGES_CHAIN_PINS` holds, and no other. */
 export const CHAIN_PIN_FIELDS: readonly string[] = Object.freeze([
@@ -80,6 +97,7 @@ export const CHAIN_PIN_FIELDS: readonly string[] = Object.freeze([
   "entropyChainId",
   "minRpcQuorum",
   "tipLagMargin",
+  "recordEndpoint",
 ]);
 
 export type PagesConfigOptions = {
@@ -109,61 +127,11 @@ export type PagesConfigResult =
 
 type Document = Record<string, unknown>;
 
-const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-/** Exactly an `https` origin, as `URL.origin` writes it. */
-const readSiteOrigin = (value: string | undefined): string | undefined => {
-  if (value === undefined || value === "") return undefined;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" && url.origin === value
-      ? value
-      : undefined;
-  } catch {
-    return undefined;
-  }
-};
-
-const readJson = (value: string | undefined): unknown => {
-  if (value === undefined || value.trim() === "") return undefined;
-  try {
-    return JSON.parse(value) as unknown;
-  } catch {
-    return undefined;
-  }
-};
-
-const readList = (value: string | undefined): string[] =>
-  (value ?? "").split(/\s+/u).filter(entry => entry !== "");
-
-/** The origins of `rpcEndpoints`' URLs, or `undefined` when it is malformed. */
-const endpointOrigins = (rpcEndpoints: unknown): Set<string> | undefined => {
-  if (!isRecord(rpcEndpoints)) return undefined;
-  const origins = new Set<string>();
-  for (const list of Object.values(rpcEndpoints)) {
-    if (!Array.isArray(list)) return undefined;
-    for (const endpoint of list as readonly unknown[]) {
-      const url = isRecord(endpoint) ? endpoint["url"] : undefined;
-      if (typeof url !== "string" || !URL.canParse(url)) return undefined;
-      origins.add(new URL(url).origin);
-    }
-  }
-  return origins;
-};
-
-/** Whether two lists hold the same entries, in any order. */
-const sameEntries = (
-  left: ReadonlySet<string>,
-  right: readonly string[],
-): boolean =>
-  left.size === new Set(right).size && right.every(entry => left.has(entry));
-
 /** The document with its fields in the schema's order, `earlierPins` last. */
 const ordered = (document: Document): string =>
   `${JSON.stringify(
     Object.fromEntries(
-      [...ENVIRONMENT_CONFIG_FIELDS, "earlierPins"]
+      [...ENVIRONMENT_CONFIG_FIELDS, "earlierPins", "recordEndpoint"]
         .filter(field => field in document)
         .map(field => [field, document[field]]),
     ),
@@ -188,6 +156,8 @@ export const buildPagesConfigs = (
   if (wrapperOrigin !== undefined && wrapperOrigin === verifierOrigin) {
     issues.push("PAGES_VERIFIER_ORIGIN: the same as PAGES_WRAPPER_ORIGIN");
   }
+  const refuse = readRefuse(inputs.PAGES_REFUSE_OLD_RULE_STARTS);
+  issues.push(...refuse.issues);
   const pins = readJson(inputs.PAGES_CHAIN_PINS);
   if (isRecord(pins)) {
     for (const field of Object.keys(pins)) {
@@ -226,7 +196,7 @@ export const buildPagesConfigs = (
   ) {
     return { ok: false, issues };
   }
-  const { earlierPins, ...currentPins } = pins;
+  const { earlierPins, recordEndpoint, ...currentPins } = pins;
   const shared: Document = {
     ...currentPins,
     rpcEndpoints,
@@ -236,8 +206,9 @@ export const buildPagesConfigs = (
     verifyBaseUrl: `${verifierOrigin}/verify`,
   };
   issues.push(
+    ...recordEndpointIssues(recordEndpoint),
     ...(production ? productionIssues(shared) : []),
-    ...headersOriginIssues(shared),
+    ...headersOriginIssues({ ...shared, recordEndpoint }),
     ...earlierPinIssues(
       earlierPins,
       { ...shared, verifyApiBaseUrl: `${wrapperOrigin}/verify/v1` },
@@ -246,8 +217,12 @@ export const buildPagesConfigs = (
   );
   // An empty list is not written: the verifier's document stays what it was
   // before the field, and absent means empty to the page.
-  const verifierOnly: Document =
-    Array.isArray(earlierPins) && earlierPins.length > 0 ? { earlierPins } : {};
+  const verifierOnly: Document = {
+    ...(Array.isArray(earlierPins) && earlierPins.length > 0
+      ? { earlierPins }
+      : {}),
+    ...(recordEndpoint === undefined ? {} : { recordEndpoint }),
+  };
   const signer = signerPlan(inputs, {
     wrapperOrigin,
     verifierOrigin,
@@ -257,8 +232,9 @@ export const buildPagesConfigs = (
   // Each site's fields beyond the shared ones: validated with the document (the
   // Wrapper's delegation fields), or written after it (the verifier's
   // `earlierPins`, which the Wrapper's validator refuses).
+  const wrapperFields = { ...signer.wrapperFields, ...refuse.fields };
   const sites = [
-    ["wrapper", wrapperOrigin, signer.wrapperFields, {}],
+    ["wrapper", wrapperOrigin, wrapperFields, {}],
     ["verifier", verifierOrigin, {}, verifierOnly],
   ] as const;
   const documents = sites.map(([site, origin, checked, only]) => {

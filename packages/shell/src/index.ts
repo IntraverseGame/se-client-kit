@@ -114,9 +114,12 @@ export {
 export {
   MAX_RESIZE_HEIGHT,
   OPERATOR_SCHEMA,
+  OPERATOR_SCHEMA_V2,
   type OperatorBoundMessage,
   type OperatorHello,
   type ResizeMessage,
+  ROUND_FAILED,
+  type RoundFailedMessage,
   type WelcomeMessage,
 } from "./operator-protocol.ts";
 export type { BindMode, FailReason } from "./chain-decision.ts";
@@ -151,6 +154,40 @@ export type {
 } from "./start-checks.ts";
 export type { ClientSeed, ModeCost } from "./start-inputs.ts";
 export type { Bet } from "./round-start.ts";
+export {
+  createEvidenceStore,
+  createMemoryStorage,
+  EVIDENCE_INDEX_KEY,
+  EVIDENCE_KEY_PREFIX,
+  evidenceOf,
+  MAX_EVIDENCE_BYTES,
+  MAX_EVIDENCE_ROUNDS,
+  RESERVED_ROUND_BYTES,
+  type EvidenceId,
+  type EvidencePatch,
+  type EvidenceStorage,
+  type EvidenceStore,
+  type EvidenceStoreOptions,
+  type StoredEvidence,
+} from "./evidence-store.ts";
+export { evidenceFragmentOf } from "./evidence-fragment.ts";
+export {
+  type KeptStartsAtOptions,
+  type KeptStartsOptions,
+  resendKeptStarts,
+  resendKeptStartsAt,
+} from "./kept-starts.ts";
+export type { CommitmentFailure, GameKind } from "./seeded-checks.ts";
+export type { RevealFailure } from "./seeded-receipt.ts";
+export type { StartProblem } from "./seeded-delivery.ts";
+export type {
+  RoundFailedEvent,
+  SeededFailure,
+  SeededRefusal,
+  SeededStage,
+  SeededState,
+} from "./seeded-types.ts";
+export type { AnySnapshot } from "./session-snapshot.ts";
 export type {
   Clock,
   FetchLike,
@@ -180,5 +217,6 @@ export {
   type SnapshotReader,
   type SnapshotReaderOptions,
   type ValidPlayProblem,
+  type ValidPlayProblemV2,
   type ValidSnapshot,
 } from "./snapshot-read.ts";

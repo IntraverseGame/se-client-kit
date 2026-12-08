@@ -194,9 +194,21 @@ Enforced by lint import-direction rules (`.oxlintrc.json`, proven by
   embed the same public test key (anvil account 3, test-only, never funded) and
   cannot be edited; `keys.ts` also holds the secp256k1 secret keys 1 and 2, the
   signers of the `player-start/v1` vectors, public by construction (decided
-  2026-12-02). The e2e suite and the `shell` package's unit tests may pass the
-  signed-action vector's test key to their seeded random stub, read from
-  `contracts`' test-only entry at run time, and never copy it into a file.
+  2026-12-02); key 1 (`START_ACTION_KEY`, also the signer of the
+  `player-start/v2` vectors) may also appear in
+  `e2e/tests/harness/player-seed-play.ts`, because e2e cannot import `signing`
+  and the vectors name only its address. The e2e suite and the `shell` package's
+  unit tests may pass the signed-action vector's test key to their seeded random
+  stub, read from `contracts`' test-only entry at run time, and never copy it
+  into a file. The one exception to "nothing persists" is the **evidence** of a
+  player-seeded start
+  ([ADR-015](decisions/ADR-015-the-player-seeded-start-in-the-kit.md), W-85):
+  both seed parts, the engine's commitment, the player's signed start, the
+  engine's receipt, the round id, the game kind, and the round secret `s` only
+  after the engine revealed it, only in the tab's `sessionStorage` under the
+  keys `se.evidence.v1.*` and `se.evidence.index.v1`, behind the shell's port.
+  The action key, the play token, and anything derived from them never enter it;
+  `localStorage`, cookies, and IndexedDB stay forbidden.
 - **Money amounts are strings or `bigint`, never JS `number`**, at every
   boundary and in every type. Arithmetic on amounts uses `bigint` in base units.
   A decimal value (a rate, a fee) is never a ledger amount; converting one to
@@ -210,14 +222,17 @@ Enforced by lint import-direction rules (`.oxlintrc.json`, proven by
   SuperEngine fairness kernel, kernelVersion 1 (its sets `kernel/public/v1/*`),
   the Solana entropy reads `entropy/v1/solana` (its files
   `entropy/v1/solana/*`), the key-delegation contract `key-delegation/v1` (its
-  notices and their vectors), and the signed start's vectors `player-start/v1`
-  are copied into the `contracts` package, not imported from another repository.
-  Each copy is pinned in a lock file with its source commit and a content hash.
-  No git submodules.
+  notices and their vectors), the signed start's vectors `player-start/v1`, and
+  the player-seeded start's: the Snapshot schema `se.snapshot/2` and its
+  vectors, `round-commitment/v1`, and `player-start/v2` (its vectors and their
+  receipt vectors), are copied into the `contracts` package, not imported from
+  another repository. Each copy is pinned in a lock file with its source commit
+  and a content hash. No git submodules.
 - **Vectors are append-only.** A released version's vector files are never
   edited; a vendored vector file records the source commit it came from.
 - Never write to `localStorage`, cookies, or any persistent storage from the
-  Wrapper unless a spec says so (a key never persists past the session).
+  Wrapper unless a spec says so (a key never persists past the session; the
+  evidence store's named `sessionStorage` keys are the one case, ADR-015).
 - Never edit generated files; regenerate.
 
 **Tests and specs**
@@ -253,8 +268,10 @@ add, in any file, commit, issue, pull request, log, or agent output:
   the vendored `signed-action/` vectors of `packages/contracts`, which embed the
   same public test key and cannot be edited; the e2e suite and the `shell`
   package's unit tests may pass that test key to their seeded random stub, read
-  from `contracts`' test-only entry at run time, and never copy it into a file),
-  connection strings, npm or deploy credentials;
+  from `contracts`' test-only entry at run time, and never copy it into a file;
+  secp256k1 secret key 1 may also appear in
+  `e2e/tests/harness/player-seed-play.ts`), connection strings, npm or deploy
+  credentials;
 - internal hostnames or URLs, dashboard links, cloud account or resource
   identifiers;
 - unpublished backend internals: only the player-facing contracts (the Play API
@@ -263,8 +280,9 @@ add, in any file, commit, issue, pull request, log, or agent output:
   SuperEngine fairness kernel, kernelVersion 1, its sets `kernel/public/v1/*`,
   the Solana entropy reads `entropy/v1/solana`, its files `entropy/v1/solana/*`,
   the key-delegation contract `key-delegation/v1`, its notices and their
-  vectors, and the signed start's vectors `player-start/v1`) are shared, and
-  only as copies;
+  vectors, the signed start's vectors `player-start/v1`, and the player-seeded
+  start's: the Snapshot schema `se.snapshot/2` and its vectors,
+  `round-commitment/v1`, and `player-start/v2`) are shared, and only as copies;
 - personal data, or the names, emails, or handles of people unless they are
   already public as maintainers or authors;
 - attribution to an AI model or agent (a co-author trailer, a "Generated with"

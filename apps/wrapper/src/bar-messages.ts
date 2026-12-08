@@ -248,10 +248,11 @@ export const EN_BAR: BarMessages = {
   "start.answered": "The engine answered this start:",
   // The menu's "My seed" (W-77).
   "seed.label": "My seed",
-  "seed.hint": "Applies to your next book round only.",
+  "seed.hint":
+    "Up to sixty-four bytes of text. It is mixed with a random part made here, for your next bet only.",
   "seed.on": "Seed set.",
-  "seed.off": "No seed set: one is generated.",
-  "seed.invalid": "Enter 64 hex digits, with or without 0x.",
+  "seed.off": "No seed set: a random one is made.",
+  "seed.invalid": "Enter some text, up to sixty-four bytes.",
   "seed.set": "Set seed",
   "seed.clear": "Clear seed",
   "tip.unknown-source": "No endpoint is set up for the round's chain.",

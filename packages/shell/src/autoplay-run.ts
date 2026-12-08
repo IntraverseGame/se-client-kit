@@ -11,8 +11,6 @@
 // base units (W-34). The run lives in memory: nothing is stored, logged, or
 // sent but the starts, and a reload never resumes it.
 
-import type { ValidSnapshot } from "@intraverse/se-client-snapshot";
-
 import { covers, offeredAmount } from "./autoplay-bet.ts";
 import {
   AUTOPLAY_MAX_COUNT,
@@ -25,13 +23,14 @@ import {
 } from "./autoplay-types.ts";
 import type { Bet } from "./round-start.ts";
 import type { RoundFailure } from "./session-round.ts";
+import type { AnySnapshot } from "./session-snapshot.ts";
 import type { SessionRead } from "./session-types.ts";
 import { isRoundOver } from "./snapshot-reading.ts";
 
 /** The parts of the session the run uses. */
 export type AutoplayPorts = {
   /** The session's latest accepted Snapshot. */
-  readonly latest: () => ValidSnapshot | undefined;
+  readonly latest: () => AnySnapshot | undefined;
   /** The session's start use case (W-22). */
   readonly start: (bet: Bet) => Promise<SessionRead>;
   /** The current round's failure, if it failed (`changed`: W-52). */
@@ -160,17 +159,15 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
         // read that landed while it was in flight (the previous round's
         // result, say) never does (W-61).
         inFlight = false;
-        if (
-          answer.kind === "snapshot" &&
-          answer.snapshot.roundId !== undefined
-        ) {
-          awaited = answer.snapshot.roundId;
-        }
+        const round =
+          answer.kind === "snapshot" ? answer.snapshot.roundId : undefined;
+        if (round !== undefined) awaited = round;
         see(answer);
         // A start answered with no round to wait on would leave the run
         // waiting for ever: a void back to `idle` ends it, anything else is
-        // an error.
-        if (running() && awaited === undefined && answer.kind === "snapshot") {
+        // an error. A named round may already be over (a book round's result
+        // comes with its start), and `see` has armed the next start then.
+        if (running() && round === undefined && answer.kind === "snapshot") {
           stop(answer.snapshot.status === "idle" ? "round-ended" : "error");
         }
         ports.answer(answer);
@@ -201,7 +198,7 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
     timer = ports.setTimeout(next, request.minIntervalMs);
   };
 
-  const seeSnapshot = (snapshot: ValidSnapshot): void => {
+  const seeSnapshot = (snapshot: AnySnapshot): void => {
     // While a start is in flight, its own answer decides (above): a read that
     // lands meanwhile is of an earlier round, or of this one before the
     // answer, and arms nothing.

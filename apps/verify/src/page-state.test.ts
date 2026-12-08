@@ -116,6 +116,7 @@ describe("a round's URL (V-5 to V-11)", () => {
       EVIDENCE,
       ROUND_ID,
       expect.any(AbortSignal),
+      { kind: "none" },
     );
   });
 

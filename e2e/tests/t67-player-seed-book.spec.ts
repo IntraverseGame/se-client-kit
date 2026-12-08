@@ -1,0 +1,100 @@
+// T-67, a book round under `player-seed` (RFC-009, W-84 to W-87) in the release
+// bundle, against the fake Play API's engine (player-seed-engine.ts). No vector
+// holds a receipt for a start under the draw registry's domain, so a book round
+// is shown in two parts, each from vendored values (player-seed-round.ts):
+// - `book-on-config`: a book game's Snapshots (`playback`, a `NewDrawRound`
+//   record) over the config round's commitment and receipts, the draw
+//   registry's domain pinned to that round's, played to its result: the
+//   result is in the start's answer and the Snapshot (no move), the revealed
+//   `s` passes W-87 (and a wrong one fails it).
+// - `book`: the book commitment (the draw registry's own domain, 0x2222...)
+//   passes W-84, the start goes out (the same bytes at every resend, with no
+//   receipt to stop them) until the deadline, and the round is cancelled with
+//   W-86's words.
+
+import { auditAccessibility } from "./harness/accessibility.ts";
+import { expect, test } from "./harness/player-seed-play.ts";
+import { evidenceOf, startCalls } from "./harness/player-seed-ui.ts";
+import { advanceUntil, shows } from "./harness/round-play.ts";
+import {
+  launchAndStart,
+  servedFor,
+  statusHeading,
+  TEXT,
+} from "./harness/wrapper-page.ts";
+
+const FAILED = "This round failed its check";
+const LATE =
+  "The start did not arrive in time; the round is cancelled and your stake is returned.";
+
+test.describe("T-67: a book round, from its receipt to its result", () => {
+  test.use({ seedCaseName: "book-on-config" });
+
+  test("shows the result from the start's answer, with no move, and keeps `s`", async ({
+    page,
+    fakePlayApi,
+    engine,
+    round,
+    secretScan,
+  }) => {
+    await launchAndStart(page, fakePlayApi, secretScan);
+    await advanceUntil(page, shows(statusHeading(page), TEXT.won));
+    expect(startCalls(fakePlayApi)).toHaveLength(1);
+    expect(engine.starts()).toHaveLength(1);
+    expect(servedFor(fakePlayApi, "continueRound")).toHaveLength(0);
+    expect(await evidenceOf(page, round.roundId)).toMatchObject({
+      kind: "book",
+      secret: round.secret,
+      receipt: { message: { result: 1 } },
+    });
+    await auditAccessibility(page);
+    await secretScan.expectClean();
+  });
+
+  test("puts a wrong `s` in the failed state", async ({
+    page,
+    fakePlayApi,
+    engine,
+  }) => {
+    engine.revealAs("wrong-secret");
+    await launchAndStart(page, fakePlayApi);
+    await advanceUntil(
+      page,
+      async () => (await page.getByText(FAILED).count()) > 0,
+    );
+    await expect(page.getByRole("button", { name: TEXT.placeBet })).toHaveCount(
+      0,
+    );
+  });
+});
+
+test.describe("T-67: a book commitment under the draw registry's domain", () => {
+  test.use({ seedCaseName: "book" });
+
+  test("passes its check, is started, and the unanswered start is resent to the deadline", async ({
+    page,
+    fakePlayApi,
+    round,
+  }) => {
+    await launchAndStart(page, fakePlayApi);
+    await advanceUntil(page, shows(statusHeading(page), TEXT.starting));
+    await advanceUntil(
+      page,
+      async () => (await page.getByText(LATE).count()) > 0,
+    );
+    const calls = startCalls(fakePlayApi);
+    expect(calls.length).toBeGreaterThan(1);
+    expect(new Set(calls.map(call => JSON.stringify(call.body))).size).toBe(1);
+    expect(calls[0]?.body).toMatchObject({
+      commitment: round.commitmentDigest,
+      fresh: round.fresh,
+      typed: "0x",
+    });
+    expect(await evidenceOf(page, round.roundId)).toMatchObject({
+      kind: "book",
+    });
+    expect(await evidenceOf(page, round.roundId)).not.toHaveProperty("receipt");
+    // The start is the same bytes at the last resend as at the first.
+    expect(calls.at(-1)?.body).toEqual(calls[0]?.body);
+  });
+});

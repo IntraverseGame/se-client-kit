@@ -6,7 +6,7 @@ import { hashNewRound, keccak256 } from "@intraverse/se-client-signing";
 import { asciiBytes32 } from "./ascii-bytes32.ts";
 import { bytesFromHash, hashFromBytes } from "./hex.ts";
 import type { NewRoundEvidence } from "./round-evidence.ts";
-import { Bad, PATTERN, type Read, text } from "./verify-readers.ts";
+import { Bad, int, PATTERN, type Read, text } from "./verify-readers.ts";
 
 const WORD = 32;
 const NEW_ROUND_WORDS = 11;
@@ -59,4 +59,11 @@ export const newRound = (v: unknown): Read<NewRoundEvidence> => {
     payoutTermsHash: decoded.payoutTermsHash as `0x${string}`,
   });
   return encoded === hashFromBytes(keccak256(bytes)) ? decoded : Bad;
+};
+
+export const CREATE_ROUND_AUTH_FIELDS = {
+  newRound,
+  prepareWindow: (v: unknown) => int(v, 0),
+  expiryUnix: (v: unknown) => int(v, 0),
+  signature: (v: unknown) => text(v, PATTERN.signature),
 };

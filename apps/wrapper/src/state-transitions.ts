@@ -5,6 +5,7 @@
 // re-exports them with the rest of the state's transitions.
 
 import type { RoundCheck, SnapshotInput } from "./round-input.ts";
+import type { RoundVerdict } from "./round-verdict.ts";
 import type { EndedRound, WrapperState } from "./wrapper-state.ts";
 
 const withoutEndedRound = ({
@@ -15,6 +16,14 @@ const withoutEndedRound = ({
 /** The earlier page's round goes once a round of this page shows (W-40a). */
 export const withoutEarlierRound = ({
   earlierRound: _earlier,
+  ...rest
+}: WrapperState): WrapperState => rest;
+
+/** A Snapshot is the next answer: the last error and refusal go (W-42). */
+export const withoutAnswers = ({
+  problem: _problem,
+  refused: _refused,
+  refusal: _refusal,
   ...rest
 }: WrapperState): WrapperState => rest;
 
@@ -87,9 +96,7 @@ export const endRound = (
       };
 
 /** What the ended round keeps of the shell's checks (W-59). */
-export const verdictOf = (
-  check: RoundCheck,
-): NonNullable<EndedRound["verdict"]> => ({
+export const verdictOf = (check: RoundCheck): RoundVerdict => ({
   verdict: check.verdict,
   ...(check.failure === undefined ? {} : { failure: check.failure }),
   ...(check.tipFailure === undefined ? {} : { tipFailure: check.tipFailure }),
@@ -99,4 +106,8 @@ export const verdictOf = (
   ...(check.signedStart === undefined
     ? {}
     : { signedStart: check.signedStart }),
+  ...(check.seeded === undefined ? {} : { seeded: check.seeded }),
+  ...(check.seededFailure === undefined
+    ? {}
+    : { seededFailure: check.seededFailure }),
 });

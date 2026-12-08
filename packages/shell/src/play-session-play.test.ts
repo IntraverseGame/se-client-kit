@@ -2,14 +2,14 @@
 // with the key's address and the bet and no grant (a round paid from the
 // balance, W-31), which its round state gives back, and
 // shows it ready once checked, shows a `ROUND_ACTIVE` round it does not hold
-// (also as the answer to the start's one resend, W-22; the game is not given
-// it, W-38), sends no resend once the session ended (W-22), mounts the game
+// (the game is not given it, W-38), never sends a bet twice (W-84), mounts the game
 // with its pick use case, ends on a session-ending answer, and prints no
 // secret. Scripted Play API, manual clock, fake locks.
 
 import type { ValidSnapshot } from "@intraverse/se-client-snapshot";
 import { describe, expect, it } from "vitest";
 
+import { bookSnapshot } from "./fixtures/book.ts";
 import { createFakeGame, HELLO, mountOf } from "./fixtures/fake-game.ts";
 import { lost, ok, problem } from "./fixtures/fake-play.ts";
 import {
@@ -87,51 +87,36 @@ describe("the open session", () => {
     expect(session.round()).toBeUndefined();
   });
 
-  it("a ROUND_ACTIVE answer to the start's one resend shows the open round, which it does not hold (W-22)", async () => {
+  it("a bet with no answer is never sent twice: the Snapshot is polled after 0.5 s, and no round means no bet (W-84)", async () => {
     const opened = await open();
     const session = sessionOf(opened);
-    const game = createFakeGame({ gameOrigin: GAME, gameOrigins: [GAME] });
-    expect(session.mountGame(mountOf(game)).ok).toBe(true);
-    game.send(HELLO);
-    const body = vectorInput("valid", "problem-round-active") as {
-      readonly snapshot: { readonly roundId: string };
-    };
-    opened.play.answer("startRound", lost, problem409(body));
-    const read = await session.start(ROUND_REQUEST.bet);
-    expect(read).toMatchObject({
-      kind: "problem",
-      problem: { code: "ROUND_ACTIVE" },
-    });
-    const [start, resend] = opened.play.sent("startRound");
-    expect(resend?.body).toEqual(start?.body);
-    expect(opened.play.sent("startRound")).toHaveLength(2);
+    opened.play.answer("startRound", lost);
+    opened.play.answer("getSnapshot", ok(bookSnapshot("idle")));
+    const pending = session.start(ROUND_REQUEST.bet);
+    await settleMany();
+    expect(opened.play.sent("getSnapshot")).toHaveLength(0);
+    opened.clock.advance(499);
+    await settleMany();
+    expect(opened.play.sent("getSnapshot")).toHaveLength(0);
+    opened.clock.advance(1);
+    expect(await pending).toEqual({ kind: "network" });
+    expect(opened.play.sent("startRound")).toHaveLength(1);
     expect(session.round()).toBeUndefined();
-    // A round the shell does not hold has no verdict: its `active` Snapshot is
-    // held from the game (W-38).
-    expect(
-      game.posted.filter(
-        ({ message }) =>
-          (message as { readonly snapshot?: { readonly roundId?: string } })
-            .snapshot?.roundId === body.snapshot.roundId,
-      ),
-    ).toEqual([]);
   });
 
-  it("a session that ended before the start's one resend sends nothing more, and the start answers ended (W-22)", async () => {
+  it("a session that ended while a bet's answer is unknown sends nothing more, and the start answers ended (W-84)", async () => {
     const opened = await open();
     const session = sessionOf(opened);
-    opened.play.answer(
-      "startRound",
-      request => {
-        session.end();
-        return lost(request);
-      },
-      ok(issued.snapshot),
-    );
-    expect(await session.start(ROUND_REQUEST.bet)).toEqual({
-      kind: "session-ended",
+    opened.play.answer("startRound", request => {
+      session.end();
+      return lost(request);
     });
+    const pending = session.start(ROUND_REQUEST.bet);
+    await settleMany();
+    opened.clock.advance(500);
+    expect(await pending).toEqual({ kind: "session-ended" });
     expect(opened.play.sent("startRound")).toHaveLength(1);
+    expect(opened.play.sent("getSnapshot")).toHaveLength(0);
     expect(session.round()).toBeUndefined();
   });
 

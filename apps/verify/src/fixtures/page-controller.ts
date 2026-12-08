@@ -31,14 +31,23 @@ export type Setup = {
   /** Replaces the configuration fetch (e.g. one that fails first). */
   readonly fetch?: typeof fetch;
   readonly verifyThrows?: boolean;
+  /** The address bar's fragment (`#...`) at load (V-36). */
+  readonly hash?: string;
 };
 
 export const setup = (options: Setup = {}) => {
   let path = options.path ?? "/verify/";
+  let hash = options.hash ?? "";
+  let cleared = 0;
   const pushed: string[] = [];
   const assigned: string[] = [];
   const location: PageLocation = {
     pathname: () => path,
+    hash: () => hash,
+    clearHash: () => {
+      hash = "";
+      cleared += 1;
+    },
     push: url => {
       pushed.push(url);
       path = new URL(url).pathname;
@@ -71,7 +80,17 @@ export const setup = (options: Setup = {}) => {
     },
     view,
   );
-  return { page, view, readRound, verify, pushed, assigned, urls: net.urls };
+  return {
+    page,
+    view,
+    readRound,
+    verify,
+    pushed,
+    assigned,
+    urls: net.urls,
+    /** How often the fragment was removed from the address bar. */
+    cleared: () => cleared,
+  };
 };
 
 /**

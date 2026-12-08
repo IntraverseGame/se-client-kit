@@ -120,6 +120,31 @@ describe("the Pages headers step", () => {
     expect(result.verifier).not.toContain("{{");
   });
 
+  it("adds the verifier document's recordEndpoint origin to the verify page's connect-src only", () => {
+    const result = run(REAL, {
+      rpc: RPC_INPUT,
+      record: "https://record.example:8443/rpc?x=1",
+    });
+    expect(result.status).toBe(0);
+    const merged = `https://record.example:8443 ${RPC}`;
+    expect(result.verifier).toContain(`connect-src 'self' ${merged}`);
+    expect(result.wrapper).toContain(`connect-src 'self' ${RPC}`);
+  });
+
+  it("takes the record origin alone when there are no RPC endpoints, and refuses a non-https one", () => {
+    const alone = run(REAL, { rpc: [], record: "https://record.example/x" });
+    expect(alone.status).toBe(0);
+    expect(alone.verifier).toContain(
+      "connect-src 'self' https://record.example",
+    );
+    const bad = run(REAL, { rpc: [], record: "http://record.example/x" });
+    expect(bad.status).not.toBe(0);
+    expect(bad.output).toContain(
+      "rpcEndpoints and recordEndpoint holds an entry that is not an https origin.",
+    );
+    expect(bad.output).not.toContain("record.example");
+  });
+
   it("leaves connect-src 'self' alone, and makes an empty frame list 'none'", () => {
     const result = run({
       "/*": {

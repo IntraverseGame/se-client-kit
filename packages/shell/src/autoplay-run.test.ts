@@ -71,6 +71,17 @@ describe("autoplay's run (RFC-005, W-61)", () => {
     expect(h.timers).toEqual([]);
   });
 
+  it("arms the next start when the start's own answer is already the result", async () => {
+    // A seeded book round's result comes with its start (W-86).
+    const h = harness();
+    h.run.begin(REQUEST);
+    await h.answer(read(book("won", 3)));
+    expect(h.run.state()).toEqual({ kind: "running", count: 3, left: 2 });
+    expect(h.timers.map(timer => timer.ms)).toEqual([REQUEST.minIntervalMs]);
+    h.fire();
+    expect(h.starts).toHaveLength(2);
+  });
+
   it("answers a start that failed with the generic error", async () => {
     const h = harness();
     h.run.begin(REQUEST);
