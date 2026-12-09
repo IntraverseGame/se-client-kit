@@ -84,11 +84,16 @@ structure below.
   forwarding the Snapshot. The bridge's pick pre-check is an early filter, not
   the gate: the pick use case must re-check W-23 against the shell's own latest
   Snapshot and refuse a step already signed (W-15). The `hello`'s optional
-  `capabilities` is a closed list (today `inset`; an unknown one fails the
-  `hello`), and `layout` goes only to a game that declared `inset`, first
+  `capabilities` is a closed list (`inset` and `turbo`; an unknown one fails
+  the `hello`), and `layout` goes only to a game that declared `inset`, first
   right after its `hello` (after the `snapshot` due), then on a change
   (`controller-layout.ts`, RFC-005, ADR-014); the value is the Wrapper's own,
-  derived, never a game's. **Autoplay's run lives in the shell** (RFC-005 Q10,
+  derived, never a game's. `settings` (`{ turbo }`) goes only to a game that
+  declared `turbo`, after the `snapshot` and the `layout`, then on a change
+  (`controller-settings.ts`, RFC-010, ADR-017); the turbo setting lives in the
+  Wrapper's memory (`apps/wrapper/src/play-settings.ts`), is shown as the bar's
+  Turbo button only for such a game, and is a hint: never autoplay's interval
+  or a check. **Autoplay's run lives in the shell** (RFC-005 Q10,
   decided 2026-11-30; `autoplay-run.ts` over the session's own start use
   case, wired in `session-play.ts`, which taps every answer for it): the
   Wrapper only begins it, shows `onAutoplay`, and reports the stops the page
@@ -105,8 +110,9 @@ structure below.
   waits only on the round its start's own answer names and arms one timer
   per result; its answers reach the UI marked `autoplay` (`ChangeSource`),
   which the Wrapper shows with cause `poll`. The reference game declares
-  `inset` (`apps/reference-game/src/inset.ts`), with its plain-`hello`
-  fallback after 2 s. The protocol types are on
+  `inset` and `turbo` (`apps/reference-game/src/inset.ts`), with its
+  plain-`hello` fallback once after 2 s when a `layout` or a `settings` is
+  missing. The protocol types are on
   the main entry and, as types only, at the `controller` subpath
   (`src/controller.ts`: type re-exports, no value; `exports` has `types` only,
   and `check:build-output` proves the emitted module is empty). That subpath is

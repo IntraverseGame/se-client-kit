@@ -25,7 +25,7 @@ import {
 const active = SNAPSHOTS.active;
 
 describe("what the game sends", () => {
-  it("says hello with both presentations, all seven statuses, and inset", () => {
+  it("says hello with both presentations, all seven statuses, inset, and turbo", () => {
     const statuses = [
       "idle",
       "starting",
@@ -40,9 +40,9 @@ describe("what the game sends", () => {
       type: "hello",
       presentations: ["steps", "playback"],
       statuses,
-      capabilities: ["inset"],
+      capabilities: ["inset", "turbo"],
     });
-    // The fallback's plain `hello` (RFC-005): no capability.
+    // The fallback's plain `hello` (RFC-005, RFC-010): no capability.
     expect(helloMessage(false)).toEqual({
       schema: "se.controller/1",
       type: "hello",

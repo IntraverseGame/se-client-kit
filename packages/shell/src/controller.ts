@@ -22,6 +22,8 @@ export type {
   RejectMessage,
   RejectReason,
   RoundStatus,
+  SettingsMessage,
   SnapshotMessage,
   WrapperMessage,
 } from "./controller-protocol.ts";
+export type { PlaySettings } from "./play-settings.ts";

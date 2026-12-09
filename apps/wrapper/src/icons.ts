@@ -48,7 +48,8 @@ export type GlyphName =
   | "minus"
   | "plus"
   | "stop"
-  | "up";
+  | "up"
+  | "bolt";
 
 const GLYPHS: Readonly<Record<GlyphName, string>> = {
   shield: "M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z",
@@ -63,6 +64,7 @@ const GLYPHS: Readonly<Record<GlyphName, string>> = {
   up: "M12 19V5M6 11l6-6 6 6",
   warning: "M12 4l9 16H3zM12 10v4M12 17v.5",
   chevron: "M7 10l5 5 5-5",
+  bolt: "M13 3L5 14h6l-1 7 8-11h-6z",
 };
 
 /** A glyph hidden from assistive technology: the text beside it says it. */

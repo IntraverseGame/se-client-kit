@@ -21,6 +21,7 @@ import type {
   DelegationWindow,
 } from "./delegation-types.ts";
 import type { ShellErrorCode } from "./errors.ts";
+import type { PlaySettings } from "./play-settings.ts";
 import type { Bet } from "./round-types.ts";
 import type { RoundFailedEvent } from "./seeded-types.ts";
 import type { RoundState } from "./session-round.ts";
@@ -74,6 +75,12 @@ export type GameMount =
        * the bridge's rules (`ControllerBridge.layout`); nothing otherwise.
        */
       readonly layout: (insetBottom: number) => void;
+      /**
+       * The player's play settings changed (RFC-010): sent as `settings` to a
+       * game that declared `turbo`, through the bridge's rules
+       * (`ControllerBridge.settings`); nothing otherwise.
+       */
+      readonly settings: (settings: PlaySettings) => void;
     }
   | {
       readonly ok: false;

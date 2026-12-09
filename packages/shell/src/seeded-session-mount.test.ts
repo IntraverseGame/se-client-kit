@@ -29,6 +29,7 @@ describe("the game's mount", () => {
       gameOrigin: GAME,
       gamePath: "/coin-flip/",
       layout: expect.any(Function),
+      settings: expect.any(Function),
     });
   });
 

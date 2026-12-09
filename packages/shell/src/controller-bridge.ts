@@ -4,13 +4,19 @@
 // case. The bridge holds no key, no token, and no signing capability: it sends
 // the game only the allow-listed copy of a validated Snapshot (its `steps` copy,
 // or its `playback` copy, in a presentation the game declared), `reject`
-// messages, and, to a game that declared the `inset` capability, the `layout`
-// message (the band the Wrapper's bar covers, RFC-005), always with
-// `targetOrigin = D`, and hands an accepted pick to the use case. It touches no global: the window and the listener are injected.
+// messages, to a game that declared the `inset` capability, the `layout`
+// message (the band the Wrapper's bar covers, RFC-005), and, to a game that
+// declared the `turbo` capability, the `settings` message (the player's play
+// settings, RFC-010), always with `targetOrigin = D`, and hands an accepted pick to the use case. It touches no global: the window and the listener are injected.
 
 import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
 import { gameCopyOf, type HeldCopy, preCheck } from "./bridge-rules.ts";
+import type {
+  GameFrame,
+  GameMessageEvent,
+  ListenForMessages,
+} from "./controller-frame.ts";
 import { createLayoutSender } from "./controller-layout.ts";
 import { checkMount, type ControllerMountRefusal } from "./controller-mount.ts";
 import {
@@ -22,28 +28,10 @@ import {
   type RejectReason,
   type WrapperMessage,
 } from "./controller-protocol.ts";
+import { createSettingsSender } from "./controller-settings.ts";
 import { isCompatible, parseGameMessage } from "./game-message.ts";
+import type { PlaySettings } from "./play-settings.ts";
 import type { Environment } from "./session-config.ts";
-
-/** The game frame's window (`iframe.contentWindow`): only `postMessage`. */
-export type GameFrame = {
-  readonly postMessage: (message: unknown, targetOrigin: string) => void;
-};
-
-/** The parts of a `MessageEvent` the bridge reads. */
-export type GameMessageEvent = {
-  readonly source: unknown;
-  readonly origin: string;
-  readonly data: unknown;
-};
-
-/**
- * Subscribes to the page's `message` events (the platform's
- * `window.addEventListener("message", ...)`) and returns the unsubscribe.
- */
-export type ListenForMessages = (
-  handler: (event: GameMessageEvent) => void,
-) => () => void;
 
 /** What the pick use case answers: accepted, or a closed reject reason. */
 export type PickOutcome =
@@ -95,6 +83,8 @@ export type ControllerBridgeOptions = {
   readonly onCapabilities?: (capabilities: readonly GameCapability[]) => void;
   /** The bar's band over the frame, for the first `layout` (0 without it). */
   readonly insetBottom?: () => number;
+  /** The play settings, for the first `settings` (defaults without it). */
+  readonly playSettings?: () => PlaySettings;
 };
 
 /** Where the bridge is. */
@@ -127,6 +117,8 @@ export type ControllerBridge = {
    * (controller-layout.ts).
    */
   readonly layout: (insetBottom: number) => void;
+  /** New play settings: `settings` to a `turbo` game (RFC-010). */
+  readonly settings: (settings: PlaySettings) => void;
   /** Stops listening; nothing more is sent or accepted. */
   readonly close: () => void;
 };
@@ -156,6 +148,7 @@ export const createControllerBridge = (
     onCopy,
     onCapabilities,
     insetBottom,
+    playSettings,
   } = options;
   let state: ControllerBridgeState = "awaiting-hello";
   // The highest `version` given, whether or not its copy could be built.
@@ -225,6 +218,7 @@ export const createControllerBridge = (
   };
 
   const layout = createLayoutSender(post, () => state === "ready");
+  const settings = createSettingsSender(post, () => state === "ready");
 
   const onHello = (hello: HelloMessage): void => {
     if (state !== "awaiting-hello") return;
@@ -235,12 +229,14 @@ export const createControllerBridge = (
     state = "ready";
     declared = hello.presentations;
     // The `snapshot` due now goes first, then the `layout` that acknowledges
-    // the capability, whether or not a `snapshot` went (RFC-005).
+    // `inset`, whether or not a `snapshot` went (RFC-005), then the
+    // `settings` of a game that declared `turbo` (RFC-010).
     forward();
     if (state !== "ready") return;
     const capabilities = hello.capabilities ?? [];
     onCapabilities?.(capabilities);
     layout.acknowledge(capabilities, insetBottom);
+    settings.acknowledge(capabilities, playSettings);
   };
 
   const onAction = ({ id, args }: ActionMessage): void => {
@@ -289,6 +285,7 @@ export const createControllerBridge = (
     },
     state: (): ControllerBridgeState => state,
     layout: layout.send,
+    settings: settings.send,
     close: (): void => {
       if (state === "closed") return;
       state = "closed";

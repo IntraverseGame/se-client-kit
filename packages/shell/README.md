@@ -195,13 +195,17 @@ else showGenericError(); // rejected: not rendered
     or is not a serialized origin (`ControllerMountRefusal`). It accepts a
     message only from the frame's window and the game origin, parses it against
     the closed message set (`hello`, with an optional `capabilities` list from a
-    closed list, today `inset`; `action` with the `pick` verb), and ignores
-    anything else. It sends the game nothing before its `hello`, then the
-    allow-listed copy of each validated Snapshot (no proofs, session id, links,
-    or amounts), `reject` messages (`not_legal`, `not_active`, `busy`,
+    closed list, `inset` and `turbo`; `action` with the `pick` verb), and
+    ignores anything else. It sends the game nothing before its `hello`, then
+    the allow-listed copy of each validated Snapshot (no proofs, session id,
+    links, or amounts), `reject` messages (`not_legal`, `not_active`, `busy`,
     `invalid`), and, to a game that declared `inset`, `layout` with the band the
     Wrapper's bar covers (right after the `hello`, then on each change, via
-    `bridge.layout`; `onCapabilities` and `insetBottom` are its options), always
+    `bridge.layout`; `onCapabilities` and `insetBottom` are its options), and,
+    to a game that declared `turbo`, `settings` with the player's turbo setting
+    (`{ turbo }`, a boolean; right after the `hello` and any `layout`, then on
+    each change, via `bridge.settings`; `playSettings` is its option, and
+    `DEFAULT_PLAY_SETTINGS`, turbo off, is what it sends without one), always
     with the game origin as `targetOrigin`. A pick that passes its early
     pre-check goes to the pick use case you pass, which is the gate: it must
     re-check the pick against the shell's own latest Snapshot and refuse a step
@@ -307,14 +311,16 @@ else showGenericError(); // rejected: not rendered
       `unconfirmed` (a lost resend, settled only by a read) and `pending` (the
       move or cash-out signed and not yet seen applied, with no signature, key,
       or bytes in it).
-    - `mountGame({ frame, listen, onIncompatible, onCopy?, onCapabilities?, insetBottom? })`
+    - `mountGame({ frame, listen, onIncompatible, onCopy?, onCapabilities?, insetBottom?, playSettings? })`
       mounts the bridge with the session's own game origin, allow-list,
       environment, and pick use case. It answers
-      `{ ok: true, gameOrigin, gamePath, layout }` or `{ ok: false, refusal }`,
-      a `ControllerMountRefusal` or `session-ended`; `layout(insetBottom)` sends
-      a new band to a game that declared the `inset` capability. Frame
-      `gameOrigin` followed by `gamePath`, with the page's own origin as the
-      query parameter `parentOrigin`, built with the `URL` API.
+      `{ ok: true, gameOrigin, gamePath, layout, settings }` or
+      `{ ok: false, refusal }`, a `ControllerMountRefusal` or `session-ended`;
+      `layout(insetBottom)` sends a new band to a game that declared the `inset`
+      capability, and `settings(playSettings)` the turbo setting to a game that
+      declared `turbo`. Frame `gameOrigin` followed by `gamePath`, with the
+      page's own origin as the query parameter `parentOrigin`, built with the
+      `URL` API.
     - `isRoundOver` tells whether a Snapshot's round is over.
       `PlaySessionOptions`, `SessionParts`, `GameMount`, `GameMountOptions`, and
       `Bet` type the rest.

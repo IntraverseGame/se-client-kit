@@ -1,0 +1,80 @@
+// T-70's measures of the Wrapper's bar beside the Turbo button (RFC-010, W-57):
+// a hold on the game's page so the bar can be measured before the game's
+// `hello`, and the bar's, the start slot's, and a control's boxes.
+
+import type { Frame, Locator, Page } from "@playwright/test";
+
+import { GAME_ORIGIN } from "./origins.ts";
+import { expect } from "./player-seed-play.ts";
+
+/** Holds the game's page until the returned release: no `hello` before it. */
+export const holdGame = async (page: Page): Promise<() => void> => {
+  const releases: (() => void)[] = [];
+  const held = new Promise<void>(resolve => {
+    releases.push(resolve);
+  });
+  await page.route(`${GAME_ORIGIN}/**`, async route => {
+    await held;
+    await route.fallback();
+  });
+  return () => {
+    for (const release of releases) release();
+  };
+};
+
+/** The bar's height, in CSS pixels. */
+export const barHeight = (frame: Frame): Promise<number> =>
+  frame.locator(".se-bar").evaluate(bar => bar.getBoundingClientRect().height);
+
+/** Whether `control`'s content fits its box, both ways. */
+export const fits = (control: Locator): Promise<boolean> =>
+  control.evaluate(
+    element =>
+      element.scrollHeight <= element.clientHeight &&
+      element.scrollWidth <= element.clientWidth,
+  );
+
+/** The Turbo button, shown, with its box at least 44 by 44. */
+export const shownTurbo = async (frame: Frame): Promise<Locator> => {
+  const turbo = frame.getByRole("button", { name: "Turbo", exact: true });
+  await expect(turbo).toBeVisible();
+  const box = await turbo.boundingBox();
+  expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+  return turbo;
+};
+
+/** The start slot's width, in CSS pixels. */
+export const slotWidth = (frame: Frame): Promise<number> =>
+  frame
+    .locator(".se-start-slot")
+    .evaluate(slot => slot.getBoundingClientRect().width);
+
+/** The height of `control`'s text, all its lines, in CSS pixels. */
+export const labelHeight = (control: Locator): Promise<number> =>
+  control.evaluate(element => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return range.getBoundingClientRect().height;
+  });
+
+/**
+ * Whether nothing sticks out of the bar sideways: no overflow to scroll, and
+ * every button's right edge inside the bar's content box (half a pixel for
+ * rounding), not in its padding.
+ */
+export const insideBar = (frame: Frame): Promise<boolean> =>
+  frame.locator(".se-bar").evaluate(bar => {
+    const style = getComputedStyle(bar);
+    const edge =
+      bar.getBoundingClientRect().right -
+      Number(style.borderRightWidth.replace("px", "")) -
+      Number(style.paddingRight.replace("px", "")) +
+      0.5;
+    return (
+      bar.scrollWidth <= bar.clientWidth &&
+      [...bar.querySelectorAll("button")].every(
+        button => button.getBoundingClientRect().right <= edge,
+      )
+    );
+  });

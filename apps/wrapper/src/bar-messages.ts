@@ -1,8 +1,8 @@
 // The texts of the control bar, version 2 (RFC-005, W-48): the stepper, the
 // start control and autoplay, the round receipt and its popover, the menu and
-// the session summary. Per language, like messages.ts, whose catalogue they
-// join. The chip's words claim only what the shell checked (W-59): never
-// "Verified" or "Provably fair".
+// the session summary, and the turbo button. Per language, like messages.ts,
+// whose catalogue they join. The chip's words claim only what the shell
+// checked (W-59): never "Verified" or "Provably fair".
 
 export type BarMessageKey =
   | "bar.label"
@@ -75,7 +75,10 @@ export type BarMessageKey =
   | "seed.off"
   | "seed.invalid"
   | "seed.set"
-  | "seed.clear";
+  | "seed.clear"
+  | "turbo.label"
+  | "turbo.on"
+  | "turbo.hint";
 
 export type BarMessages = Readonly<Record<BarMessageKey, string>>;
 
@@ -160,6 +163,12 @@ export const EN_BAR: BarMessages = {
   "seed.invalid": "Enter some text, up to sixty-four bytes.",
   "seed.set": "Set seed",
   "seed.clear": "Clear seed",
+  // The bar's turbo button, for a game that declared `turbo` (RFC-010).
+  "turbo.label": "Turbo",
+  // Shown after the label from 66rem while turbo is on; never in its name.
+  "turbo.on": "on",
+  "turbo.hint":
+    "Asks the game to play its animations faster. Your bets, their checks, and autoplay's pace do not change.",
 };
 
 /** A text with its `{n}` replaced by `n`, as text. */

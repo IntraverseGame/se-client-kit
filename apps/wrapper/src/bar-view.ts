@@ -90,7 +90,11 @@ export const createBarView = (
       balance,
       betSlot,
       statusSlot,
-      el("div", { class: "se-start-slot" }, [controls, chrome.relaunch]),
+      el("div", { class: "se-start-slot" }, [
+        chrome.turbo,
+        controls,
+        chrome.relaunch,
+      ]),
     ],
   );
   spaceStarts(element);

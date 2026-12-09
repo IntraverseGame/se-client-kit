@@ -234,14 +234,16 @@ requirements each rule serves are in brackets.
     Snapshot through `onChange`, and the session's own `gameOrigins` and
     `ownOrigin` (the options, `GameMountOptions`, are only the frame, its
     message listener, the incompatible-game notice, the copy notice, and the
-    `inset` capability's two hooks, `onCapabilities` and `insetBottom`; a list
-    or an origin a caller adds is overridden). `gameOrigin()` is D, unchecked
-    (the bridge checks it at mount); an accepted `mountGame` also returns
-    `gamePath`, the redeem answer's page path on D (`/` when the answer has
-    none; W-37), and `layout(insetBottom)`, which sends a new band to a game
-    that declared `inset` through the bridge's rules (RFC-005; nothing on a
-    changed session's closed bridge); `mountGame` refuses `session-ended` once
-    the session ended;
+    `inset` capability's two hooks, `onCapabilities` and `insetBottom`, and the
+    `turbo` capability's `playSettings`; a list or an origin a caller adds is
+    overridden). `gameOrigin()` is D, unchecked (the bridge checks it at mount);
+    an accepted `mountGame` also returns `gamePath`, the redeem answer's page
+    path on D (`/` when the answer has none; W-37), and `layout(insetBottom)`,
+    which sends a new band to a game that declared `inset` through the bridge's
+    rules (RFC-005; nothing on a changed session's closed bridge), and
+    `settings(playSettings)`, which sends the turbo setting to a game that
+    declared `turbo` the same way (RFC-010); `mountGame` refuses `session-ended`
+    once the session ended;
   - `previousRound()` (W-40a, #247; OQ-12 to OQ-18; **the backend's accepted
     design, in the vendored Play API document since the sync of `submitStart`;
     not built**): the redeem answer's `previousRound` as play-client read it (a
@@ -414,8 +416,9 @@ requirements each rule serves are in brackets.
   page's `message` events and returns the unsubscribe, the pick use case, and
   `onIncompatible`, and optionally `onCopy`, `onCapabilities` (called once,
   right after the first valid compatible `hello`, with its capabilities, an
-  empty list when it declared none), and `insetBottom` (the first `layout`
-  value; RFC-005). It touches no global. It returns `{ ok: false, refusal }`
+  empty list when it declared none), `insetBottom` (the first `layout` value;
+  RFC-005), and `playSettings` (the first `settings` value, turbo off without
+  it; RFC-010). It touches no global. It returns `{ ok: false, refusal }`
   without listening when D or the Wrapper's origin is not a serialized origin as
   `event.origin` gives it (a malformed host, a port above 65535, or an explicit
   default port included; `invalid-origin`), D is the Wrapper's origin
@@ -439,19 +442,27 @@ requirements each rule serves are in brackets.
   acknowledged, only on a change, rounded up, a value not finite or below 0
   ignored; never before the `hello`, to an incompatible game, or once closed;
   the acknowledgement is sent right after the `hello` is accepted, after the
-  `snapshot` due then), and `close()` unsubscribes. The `hello`'s optional
-  `capabilities` is a non-empty list, with no repeats, from a closed list
-  (`inset` only); an unknown one fails the `hello`. A message counts only when
-  its `source` is the frame and its `origin` is D; the parser reads only own
-  data properties of a plain object, so no game code runs. The rules of the
-  message set, the allow-list, and the order of the pick checks are in
-  [W-38](../wrapper/the-game-iframe-and-the-controller-boundary.md). The game's
-  copy of a Snapshot is built field by field from the allow-list, never by
-  removing fields. It posts only with `targetOrigin = D` (a frame that throws on
-  `postMessage` is ignored). The pick use case takes the pick and resolves with
-  `{ accepted: true }` or `{ accepted: false, reason }`: it holds the round and
-  the signing, so the bridge never sees a signed action, a key, or a token; one
-  that throws or rejects answers `not_active`. The bridge's pre-check is an
+  `snapshot` due then), `settings(playSettings)` sends `settings` to a game
+  whose accepted `hello` declared `turbo` (`controller-settings.ts`: exactly
+  `turbo`, only once acknowledged, only on a change, a `turbo` that is not a
+  boolean ignored; the same never-cases as `layout`; the acknowledgement is sent
+  right after the `hello` is accepted, after the `snapshot` and the `layout` due
+  then; the types `PlaySettings` and `SettingsMessage`, in `play-settings.ts`
+  and `controller-protocol.ts`, and the runtime value `DEFAULT_PLAY_SETTINGS`,
+  the frozen `{ turbo: false }` sent when no `playSettings` is given, in
+  `play-settings.ts` and on the main entry only), and `close()` unsubscribes.
+  The `hello`'s optional `capabilities` is a non-empty list, with no repeats,
+  from a closed list (`inset` and `turbo`); an unknown one fails the `hello`. A
+  message counts only when its `source` is the frame and its `origin` is D; the
+  parser reads only own data properties of a plain object, so no game code runs.
+  The rules of the message set, the allow-list, and the order of the pick checks
+  are in [W-38](../wrapper/the-game-iframe-and-the-controller-boundary.md). The
+  game's copy of a Snapshot is built field by field from the allow-list, never
+  by removing fields. It posts only with `targetOrigin = D` (a frame that throws
+  on `postMessage` is ignored). The pick use case takes the pick and resolves
+  with `{ accepted: true }` or `{ accepted: false, reason }`: it holds the round
+  and the signing, so the bridge never sees a signed action, a key, or a token;
+  one that throws or rejects answers `not_active`. The bridge's pre-check is an
   early filter only (a second pick for the same step can pass it once the first
   settles, before the answering Snapshot arrives, and a test shows it); the use
   case is the gate and MUST re-check W-23 against the shell's own latest
@@ -917,27 +928,33 @@ requirements each rule serves are in brackets.
   `layout` acknowledged right after a capable `hello`, after the `snapshot` due,
   at 0 with no value, then sent only on a change, rounded up, and never before
   the `hello`, to a game without the capability, to an incompatible game, or
-  once closed. Autoplay (T-31's shell half, `autoplay-run.test.ts` over
-  `fixtures/autoplay.ts`, and the session's tests on the scripted Play API and
-  the manual wall clock): the count and the interval; the bet copied from the
-  latest Snapshot's own `Amount`; one timer per result, armed only by the round
-  the start's own answer names (a read of the previous round during an in-flight
-  start arms none); a rejected start answered `use-case-failed`; the refusals;
-  every stop rule; the player's start refused `busy`; and the starts' answers
-  through `onChange` with the source `autoplay`; the run limits
-  (`autoplay-limits.test.ts`): the loss limit never overshot, its exact boundary
-  allowed, a win counted back into the net, the win limit on the net and not one
-  payout, one base unit below it going on, each run's net apart, a payout in
-  another currency stopping the run, a loss limit below the bet and a malformed
-  limit refused with nothing sent; the policy (`autoplay-policy.test.ts`,
-  `autoplay-policy-run.test.ts`): `autoplayPolicyOf` frozen from the book
-  Snapshot's `context.autoplay` and off with no Snapshot, on steps rounds, on
-  `se.snapshot/1`, without the field, and with descending, repeated, or
-  out-of-order counts; `autoplay()` refusing `policy`, nothing sent, with no
-  policy, a count not offered, a shorter interval, or a required loss limit
-  missing; a run stopping `policy` before its next start when a later Snapshot
-  no longer allows it, and going on while a changed policy still does. The
-  operator channel's accepted outcome is `{ ok: true }`
+  once closed. The `turbo` capability (T-70's shell half,
+  `controller-settings.test.ts`): `turbo` accepted alone or with `inset`, an
+  unknown, repeated, or miscased capability refused; `settings` with exactly its
+  one field right after a `turbo` `hello`, after the `snapshot` and the
+  `layout`, off with no value, then only on a change, a malformed value dropped,
+  and never before the `hello`, to a game without the capability, to an
+  incompatible game, or once closed. Autoplay (T-31's shell half,
+  `autoplay-run.test.ts` over `fixtures/autoplay.ts`, and the session's tests on
+  the scripted Play API and the manual wall clock): the count and the interval;
+  the bet copied from the latest Snapshot's own `Amount`; one timer per result,
+  armed only by the round the start's own answer names (a read of the previous
+  round during an in-flight start arms none); a rejected start answered
+  `use-case-failed`; the refusals; every stop rule; the player's start refused
+  `busy`; and the starts' answers through `onChange` with the source `autoplay`;
+  the run limits (`autoplay-limits.test.ts`): the loss limit never overshot, its
+  exact boundary allowed, a win counted back into the net, the win limit on the
+  net and not one payout, one base unit below it going on, each run's net apart,
+  a payout in another currency stopping the run, a loss limit below the bet and
+  a malformed limit refused with nothing sent; the policy
+  (`autoplay-policy.test.ts`, `autoplay-policy-run.test.ts`): `autoplayPolicyOf`
+  frozen from the book Snapshot's `context.autoplay` and off with no Snapshot,
+  on steps rounds, on `se.snapshot/1`, without the field, and with descending,
+  repeated, or out-of-order counts; `autoplay()` refusing `policy`, nothing
+  sent, with no policy, a count not offered, a shorter interval, or a required
+  loss limit missing; a run stopping `policy` before its next start when a later
+  Snapshot no longer allows it, and going on while a changed policy still does.
+  The operator channel's accepted outcome is `{ ok: true }`
   (`operator-channel.test.ts`). `RoundState.pending` (T-28's shell half) is
   absent before any action; `move` while the move's send is unanswered and
   absent once its answer shows it applied; `cash-out` while the cash-out is in

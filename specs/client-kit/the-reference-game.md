@@ -141,24 +141,33 @@ else.
   read through its own data properties only; a `snapshot` whose copy has exactly
   the W-38 allow-listed fields, each well formed; a `reject` with an `id` of 1
   to 64 characters from `[A-Za-z0-9_-]` and a `reason` from the closed list; and
-  a `layout` (RFC-005) with an `insetBottom` that is a whole number of at
-  least 0. Anything else is ignored.
+  a `layout` (RFC-005) with an `insetBottom` that is a whole number of at least
+  0; and a `settings` (RFC-010) with exactly a boolean `turbo`. Anything else is
+  ignored.
 - **The `inset` capability** (RFC-005, W-38; decided by the human, 2026-11-13:
-  the reference game shows how). Its `hello` declares `capabilities: ["inset"]`
-  (`inset.ts`, `protocol.ts`'s `helloMessage()`). On each `layout` it keeps its
-  whole interface above `insetBottom`: the page sets one custom property through
-  the CSSOM, `--rg-inset` (and `data-inset` on its root, for tests), which the
-  stylesheet reads as the body's bottom padding, so its content ends above the
-  band and only its background (the scenery) runs under the Wrapper's bar; no
-  style attribute or element is built, so the Content Security Policy holds.
-  When no `layout` arrives within `LAYOUT_TIMEOUT_MS` (2 s; an older Wrapper
-  ignores a `hello` with `capabilities`), it sends a plain `hello` once
-  (`helloMessage(false)`) and lays out as a game without the capability (a band
-  of 0); it never falls back on a missing `snapshot`. A `layout` that comes in
-  time stops the fallback's timer, and a closed game stops it too. The timers
-  are injected (`main.ts` gives the window's), so the tests fire them
+  the reference game shows how). Its `hello` declares
+  `capabilities: ["inset", "turbo"]` (`inset.ts`, `protocol.ts`'s
+  `helloMessage()`). On each `layout` it keeps its whole interface above
+  `insetBottom`: the page sets one custom property through the CSSOM,
+  `--rg-inset` (and `data-inset` on its root, for tests), which the stylesheet
+  reads as the body's bottom padding, so its content ends above the band and
+  only its background (the scenery) runs under the Wrapper's bar; no style
+  attribute or element is built, so the Content Security Policy holds. When a
+  `layout` or a `settings` has not arrived within `LAYOUT_TIMEOUT_MS` (2 s; an
+  older Wrapper ignores a `hello` with a capability it does not know), it sends
+  a plain `hello` once (`helloMessage(false)`) and plays as a game without the
+  capabilities: a band of 0 where no `layout` came, and turbo off where no
+  `settings` came; a `layout` or a `settings` that arrives later is still taken.
+  It never falls back on a missing `snapshot`. A `layout` and a `settings` that
+  both come in time stop the fallback's timer, and a closed game stops it too.
+  The timers are injected (`main.ts` gives the window's), so the tests fire them
   (`inset.test.ts`). A Snapshot with a lower `version` than the latest is
   ignored (W-29).
+- **The `turbo` capability** (RFC-010, W-38). On each `settings` the page sets
+  the length of its transitions through the CSSOM, `--rg-motion` (`turbo.ts`'s
+  `MOTION_MS`, `{ off: 150, on: 0 }`, through `motionMs`), and sets `data-turbo`
+  on its root. Under `prefers-reduced-motion` there is no transition either way.
+  Turbo changes no round and no pick.
 - **Coin Flip, and rows of tiles.** A round is Coin Flip when its config has
   exactly one step, index 0, with two options: option 0 is heads, option 1 is
   tails. What the player called is the step's `selectedIndex`; the coin landed
@@ -334,15 +343,16 @@ else.
   `steps-result-words.test.ts`: a cash-out at ×2.18 "You won", at ×1.00 "Bet
   returned", an expiry cash-out at ×0.97 "Part of your bet returned", and a loss
   at ×0 "You lost", with the reason line beside each), and the stylesheet's
-  rules and contrast; a build test runs the real Vite build with the guard,
-  checks its CSP, and proves the guard fails a runtime import of a kit or a
-  third-party package in a build (a `vite/` subpath that is not a helper
-  included), fails a kit package's file copied as an asset by
-  `new URL(..., import.meta.url)`, a CSS `url()`, or an HTML `<img src>` (and
-  one under 4 KiB, which the game does not inline, and one behind a symlink),
-  fails a worker that imports a kit package's file or a third-party package, all
-  with the game's own configuration, and lets the dev server resolve a
-  third-party one. The e2e suite serves the build at
+  rules and contrast, the `settings` parser and the motion per turbo value
+  (`turbo.test.ts`), and the capabilities' fallback (`inset.test.ts`); a build
+  test runs the real Vite build with the guard, checks its CSP, and proves the
+  guard fails a runtime import of a kit or a third-party package in a build (a
+  `vite/` subpath that is not a helper included), fails a kit package's file
+  copied as an asset by `new URL(..., import.meta.url)`, a CSS `url()`, or an
+  HTML `<img src>` (and one under 4 KiB, which the game does not inline, and one
+  behind a symlink), fails a worker that imports a kit package's file or a
+  third-party package, all with the game's own configuration, and lets the dev
+  server resolve a third-party one. The e2e suite serves the build at
   `https://game.e2e-games.test` and runs a smoke test of the game page in a
   stand-in host page ([The e2e harness](./testing-and-ci.md#the-e2e-harness)); a
   whole round through the Wrapper is T-10 and T-11 on the fake round (Coin

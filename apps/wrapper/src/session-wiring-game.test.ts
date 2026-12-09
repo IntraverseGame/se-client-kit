@@ -59,6 +59,7 @@ describe("the game iframe (W-37, W-38)", () => {
         gameOrigin: D,
         gamePath: "/",
         layout: () => {},
+        settings: () => {},
       }));
     });
     const frame = ui.host.querySelector("iframe");
@@ -82,6 +83,7 @@ describe("the game iframe (W-37, W-38)", () => {
         "onCapabilities",
         "onCopy",
         "onIncompatible",
+        "playSettings",
       ],
     ]);
   });
@@ -93,6 +95,7 @@ describe("the game iframe (W-37, W-38)", () => {
         gameOrigin: D,
         gamePath: "/coin-flip/",
         layout: () => {},
+        settings: () => {},
       }));
     });
     expect(ui.host.querySelector("iframe")?.getAttribute("src")).toBe(
@@ -132,7 +135,13 @@ describe("the game iframe (W-37, W-38)", () => {
     const ui = await wired(fake => {
       fake.setMount(options => {
         options.onIncompatible();
-        return { ok: true, gameOrigin: D, gamePath: "/", layout: () => {} };
+        return {
+          ok: true,
+          gameOrigin: D,
+          gamePath: "/",
+          layout: () => {},
+          settings: () => {},
+        };
       });
     });
     expect(alertText(ui.host)).toContain(m["error.gameIncompatible"]);
