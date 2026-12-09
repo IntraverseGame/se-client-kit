@@ -144,6 +144,7 @@ lobby?: HttpsUrl
 deposit?: HttpsUrl
 }
 theme: Theme
+autoplay?: AutoplayPolicy
 /**
  * Personalization filled per the game's developer-defined schema. Opaque to the engine contract, except that no key may name a player identifier or an operator token (the same rule as SessionContext).
  */
@@ -159,6 +160,18 @@ colorPalette?: {
 tileStyles?: {
 
 }
+}
+/**
+ * The operator's autoplay rule for this session, present only when the operator turned autoplay on; absent is off. counts are the round counts the player may pick, each one once and in strictly ascending order (a server promise this schema cannot state: a client treats counts that are not strictly ascending as autoplay off). minIntervalMs is the least time between two autoplay rounds, in milliseconds. requireLossLimit is true when the player must set a loss limit before autoplay starts. No member is an amount of money.
+ */
+export type AutoplayPolicy = {
+/**
+ * @minItems 1
+ * @maxItems 8
+ */
+counts: [number]|[number, number]|[number, number, number]|[number, number, number, number]|[number, number, number, number, number]|[number, number, number, number, number, number]|[number, number, number, number, number, number, number]|[number, number, number, number, number, number, number, number]
+minIntervalMs: number
+requireLossLimit: boolean
 }
 export type BetContext = {
 balance: Amount

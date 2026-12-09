@@ -199,53 +199,26 @@ describe("issues", () => {
   });
 });
 
-describe("the Wrapper's autoplay, validated and not used (V-3, W-61)", () => {
-  const rule = { counts: [10], minIntervalMs: 2500 };
+describe("the Wrapper's deprecated autoplay field (V-3, W-61)", () => {
+  const released = { counts: [10, 25], minIntervalMs: 2500 };
 
-  it("accepts a rule per listed operator, and a required loss limit", () => {
-    const config = accepted(
-      environmentDocument({
-        autoplay: {
-          ...rule,
-          requireLossLimit: true,
-          operators: {
-            "https://operator.example": { ...rule, requireLossLimit: false },
-          },
-        },
-      }),
-    );
+  it("accepts the released shape, and does not keep it", () => {
+    const config = accepted(environmentDocument({ autoplay: released }));
     expect(config).not.toHaveProperty("autoplay");
-    expect(
-      issues(
-        environmentDocument({
-          autoplay: {
-            ...rule,
-            operators: { "https://operator.example": false },
-          },
-        }),
-      ),
-    ).toEqual([]);
   });
 
   it.each<[string, Record<string, unknown>]>([
-    ["an unlisted operator", { "https://other.example": false }],
-    ["a key not in serialized form", { "https://OPERATOR.example": false }],
-    ["an operator set to true", { "https://operator.example": true }],
     [
-      "an operator's rule out of bounds",
-      { "https://operator.example": { counts: [10], minIntervalMs: -1 } },
+      "an operators map (never released)",
+      { ...released, operators: { "https://operator.example": false } },
     ],
-  ])("refuses %s, naming the field only", (_, operators) => {
-    expect(
-      issues(environmentDocument({ autoplay: { ...rule, operators } })),
-    ).toEqual([{ code: "invalid-autoplay", field: "autoplay" }]);
-  });
-
-  it("refuses a requireLossLimit that is not a boolean", () => {
-    expect(
-      codes(
-        environmentDocument({ autoplay: { ...rule, requireLossLimit: 1 } }),
-      ),
-    ).toEqual(["invalid-autoplay"]);
+    [
+      "requireLossLimit (the Snapshot's policy now)",
+      { ...released, requireLossLimit: true },
+    ],
+  ])("refuses %s as a malformed field, naming the field only", (_, value) => {
+    expect(issues(environmentDocument({ autoplay: value }))).toEqual([
+      { code: "invalid-autoplay", field: "autoplay" },
+    ]);
   });
 });

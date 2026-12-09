@@ -249,12 +249,7 @@ export const boot = (options: BootOptions): Promise<BootResult> => {
             finish({ kind: "refused", app });
             return;
           }
-          if (gated !== undefined) {
-            app.allowLinks(gated.links);
-            // The session's operator, now known, picks its autoplay rule
-            // before the session opens and any control is offered (W-61).
-            app.operatorKnown(gated.operatorOrigin);
-          }
+          if (gated !== undefined) app.allowLinks(gated.links);
           const session = await openSession(result.config, gate.messages);
           finish({
             kind: "configured",

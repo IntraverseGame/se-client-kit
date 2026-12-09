@@ -25,7 +25,7 @@ describe("source and origin (T-9a, 1)", () => {
     const op = createFakeOperator();
     const outcome = op.check();
     op.send(HELLO);
-    expect(await outcome).toEqual({ ok: true, operatorOrigin: OPERATOR });
+    expect(await outcome).toEqual({ ok: true });
     expect(op.channel.state()).toBe("open");
     expect(op.posted).toEqual([WELCOME_POST]);
   });
@@ -71,7 +71,7 @@ describe("the first valid hello counts (T-9a, 3)", () => {
     const op = createFakeOperator();
     const outcome = op.check(undefined, [OPERATOR, SECOND]);
     op.send(HELLO, { origin: SECOND });
-    expect(await outcome).toEqual({ ok: true, operatorOrigin: SECOND });
+    expect(await outcome).toEqual({ ok: true });
     op.send(HELLO, { origin: SECOND });
     op.send(HELLO);
     op.send(HELLO, { origin: SECOND, source: {} });
@@ -84,14 +84,11 @@ describe("the first valid hello counts (T-9a, 3)", () => {
     op.send(HELLO);
     op.send(HELLO);
     op.send(HELLO);
-    expect(await outcome).toEqual({ ok: true, operatorOrigin: OPERATOR });
+    expect(await outcome).toEqual({ ok: true });
     expect(op.channel.state()).toBe("open");
     expect(op.posted).toEqual([WELCOME_POST, WELCOME_POST, WELCOME_POST]);
     // A second check answers the first outcome and starts no timer.
-    expect(await op.check(undefined, [])).toEqual({
-      ok: true,
-      operatorOrigin: OPERATOR,
-    });
+    expect(await op.check(undefined, [])).toEqual({ ok: true });
     expect(op.clock.dueTimes()).toEqual([]);
   });
 
@@ -118,7 +115,7 @@ describe("the first valid hello counts (T-9a, 3)", () => {
       clock: op.clock,
     });
     channel.receive({ source: parent, origin: OPERATOR, data: HELLO });
-    expect(await outcome).toEqual({ ok: true, operatorOrigin: OPERATOR });
+    expect(await outcome).toEqual({ ok: true });
   });
 });
 
@@ -136,10 +133,7 @@ describe("record, then check (T-9a, 5)", () => {
     op.send(HELLO);
     // A configuration read far longer than any repeat window.
     op.clock.advance(60_000);
-    expect(await op.check([OPERATOR])).toEqual({
-      ok: true,
-      operatorOrigin: OPERATOR,
-    });
+    expect(await op.check([OPERATOR])).toEqual({ ok: true });
     expect(op.posted).toEqual([WELCOME_POST]);
     expect(op.clock.dueTimes()).toEqual([]);
   });
@@ -172,17 +166,14 @@ describe("record, then check (T-9a, 5)", () => {
     op.send({ ...HELLO, extra: 1 }, { origin: OTHER });
     op.send(HELLO);
     op.send(HELLO, { origin: OTHER });
-    expect(await op.check()).toEqual({ ok: true, operatorOrigin: OPERATOR });
+    expect(await op.check()).toEqual({ ok: true });
   });
 });
 
 describe("a proven parent origin (T-9a, 4; ADR-011)", () => {
   it("opens to the one listed ancestor with no hello, posts welcome once, and starts no timer", async () => {
     const op = createFakeOperator();
-    expect(await op.check([OPERATOR])).toEqual({
-      ok: true,
-      operatorOrigin: OPERATOR,
-    });
+    expect(await op.check([OPERATOR])).toEqual({ ok: true });
     expect(op.channel.state()).toBe("open");
     expect(op.posted).toEqual([WELCOME_POST]);
     expect(op.clock.dueTimes()).toEqual([]);

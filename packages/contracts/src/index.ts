@@ -75,6 +75,7 @@ export type {
 // 1 has the same name. The definitions identical to version 1's (`Amount`,
 // `Hash32`, `Step`, ...) are not repeated: use the version 1 export.
 export type {
+  AutoplayPolicy,
   DrawPackage,
   DrawRandomnessTarget,
   FairnessContext as FairnessContextV2,

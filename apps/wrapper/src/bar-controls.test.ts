@@ -10,7 +10,6 @@
 import { describe, expect, it } from "vitest";
 
 import { mount, type Mounted, VECTOR_OPERATOR } from "./fixtures/app.ts";
-import { environmentDocument } from "./fixtures/environment.ts";
 import { HELD, readOf } from "./fixtures/screen.ts";
 import { snapshotVector } from "./fixtures/vectors.ts";
 import { messagesFor } from "./messages.ts";
@@ -25,9 +24,7 @@ type Bar = Mounted & {
 };
 
 const barAfter = (name: string, check?: RoundCheck): Bar => {
-  const ui = mount(
-    environmentDocument({ autoplay: { counts: [10], minIntervalMs: 0 } }),
-  );
+  const ui = mount();
   const started: ShownAmount[] = [];
   let cashOuts = 0;
   ui.app.connect({

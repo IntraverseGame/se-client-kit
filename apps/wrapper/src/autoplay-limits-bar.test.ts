@@ -1,43 +1,28 @@
-// T-31's Wrapper half for the run limits and the operator's rule (W-61): the
-// autoplay popover's "Stop if down by" and "Stop if up by" fields, labelled,
-// read in display units and sent in base units, refused unrounded with a note
-// and the focus on the field to fix; the loss limit required where the rule
-// says so; the limit that stopped a run shown and announced; and the rule of
-// the session's operator, wholesale, or none for an operator set to `false`.
-// The stops themselves are the shell's (packages/shell/src/autoplay-limits.test.ts).
+// T-31's Wrapper half for the run limits (W-61): the autoplay popover's "Stop
+// if down by" and "Stop if up by" fields, labelled, read in display units and
+// sent in base units, refused unrounded with a note and the focus on the field
+// to fix; the loss limit required where the Snapshot's policy
+// (`context.autoplay`) says so; and the limit that stopped a run shown and
+// announced. The policy itself: autoplay-policy-bar.test.ts. The stops are the
+// shell's (packages/shell/src/autoplay-limits.test.ts).
 
+import type { AutoplayPolicy } from "@intraverse/se-client-shell";
 import { describe, expect, it } from "vitest";
 
 import { autoplayContent } from "./autoplay-popover.ts";
 import { createBetModel } from "./bet-stepper.ts";
 import { elementBuilder } from "./dom.ts";
 import { liveText } from "./fixtures/app.ts";
-import { environmentDocument } from "./fixtures/environment.ts";
-import { snapshotRead } from "./fixtures/fake-session.ts";
+import { AUTOPLAY_POLICY, bookRead } from "./fixtures/autoplay-reads.ts";
 import { type Wired, wired } from "./fixtures/wired.ts";
 import { messagesFor } from "./messages.ts";
 
 const m = messagesFor("en").messages;
-const OPERATOR = "https://operator.example";
-const OTHER = "https://lobby.operator.example";
-const TOP = { counts: [10, 25], minIntervalMs: 2500 };
 
-const atBook = (
-  autoplay: Readonly<Record<string, unknown>> = TOP,
-  operator?: string,
-): Promise<Wired> =>
-  wired(
-    fake => {
-      fake.reads.push(snapshotRead("book-lifecycle-idle"));
-    },
-    {
-      document: environmentDocument({
-        operatorOrigins: [OPERATOR, OTHER],
-        autoplay,
-      }),
-      ...(operator === undefined ? {} : { operator }),
-    },
-  );
+const atBook = (policy: AutoplayPolicy = AUTOPLAY_POLICY): Promise<Wired> =>
+  wired(fake => {
+    fake.reads.push(bookRead("book-lifecycle-idle", policy));
+  });
 
 const segment = (ui: Wired): HTMLButtonElement | null =>
   ui.host.querySelector<HTMLButtonElement>(".se-autoplay");
@@ -162,8 +147,8 @@ describe("the run limits in the autoplay popover (W-61)", () => {
   });
 });
 
-describe("a required loss limit (W-61)", () => {
-  const REQUIRED = { ...TOP, requireLossLimit: true };
+describe("a loss limit the Snapshot's policy requires (W-61)", () => {
+  const REQUIRED = { ...AUTOPLAY_POLICY, requireLossLimit: true };
 
   it("begins no run without a loss limit", async () => {
     const ui = await atBook(REQUIRED);
@@ -218,51 +203,6 @@ describe("the limit that stopped a run (W-61)", () => {
     ui.fake.runState({ kind: "running", count: 10, left: 7 });
     ui.fake.runState({ kind: "stopped", reason: "player", started: 3 });
     expect(liveText(ui.host)).toBe(m["autoplay.stopped"]);
-  });
-});
-
-/** Opens the popover: the counts it offers. */
-const offered = (ui: Wired): string[] => {
-  segment(ui)?.click();
-  return counts(ui).map(count => count.textContent ?? "");
-};
-
-describe("the session operator's rule (W-61)", () => {
-  const PER_OPERATOR = {
-    ...TOP,
-    operators: {
-      [OPERATOR]: { counts: [5], minIntervalMs: 4000, requireLossLimit: true },
-      [OTHER]: false,
-    },
-  };
-
-  it("offers a listed operator's own rule, wholesale", async () => {
-    const ui = await atBook(PER_OPERATOR, OPERATOR);
-    expect(offered(ui)).toEqual(["5"]);
-    expect(loss(ui).getAttribute("aria-required")).toBe("true");
-    type(loss(ui), "3");
-    counts(ui)[0]?.click();
-    expect(ui.fake.autoplays).toEqual([
-      expect.objectContaining({ count: 5, minIntervalMs: 4000 }),
-    ]);
-  });
-
-  it("offers no autoplay to an operator set to false", async () => {
-    expect(segment(await atBook(PER_OPERATOR, OTHER))).toBeNull();
-  });
-
-  it("offers the top-level rule on a page with no operator", async () => {
-    const ui = await atBook(PER_OPERATOR);
-    expect(offered(ui)).toEqual(["10", "25"]);
-    expect(loss(ui).hasAttribute("aria-required")).toBe(false);
-  });
-
-  it("offers the top-level rule to an unlisted operator", async () => {
-    const ui = await atBook(
-      { ...TOP, operators: { [OTHER]: false } },
-      OPERATOR,
-    );
-    expect(offered(ui)).toEqual(["10", "25"]);
   });
 });
 

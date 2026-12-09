@@ -1,7 +1,8 @@
 // The Wrapper app's types (wrapper-app.ts): its options, the intents the
 // session wires in, and what the app gives the session's wiring and boot.
 
-import type { AutoplayRule } from "./autoplay-config.ts";
+import type { AutoplayPolicy } from "@intraverse/se-client-shell";
+
 import type { Connectivity } from "./connectivity.ts";
 import type { EarlierRound } from "./earlier-round-input.ts";
 import type { EnvironmentConfig } from "./environment-config.ts";
@@ -43,11 +44,6 @@ export type WrapperApp = {
   readonly configure: (config: EnvironmentConfig) => void;
   /** Offers the lobby and deposit controls, once the gate opened (W-49e). */
   readonly allowLinks: (rules: NonNullable<ViewOptions["links"]>) => void;
-  /**
-   * The operator origin the gate established, or none (a standalone page): it
-   * picks the autoplay rule (W-61). No autoplay is offered before it.
-   */
-  readonly operatorKnown: (origin: string | undefined) => void;
   /** A start or cash-out call is in flight: no lobby or deposit (W-49f). */
   readonly callInFlight: (inFlight: boolean) => void;
   /** Connects the session's Snapshot read and the round flows' intents. */
@@ -87,12 +83,12 @@ export type WrapperApp = {
     limitStop?: AutoplayLimitStop,
   ) => void;
   /**
-   * The session's autoplay rule's interval and loss-limit gate, for a count the
-   * rule offers only (W-61).
+   * The autoplay policy's interval and loss-limit gate, for a count the latest
+   * Snapshot's policy offers only (W-61).
    */
   readonly autoplayRule: (
     count: number,
-  ) => Pick<AutoplayRule, "minIntervalMs" | "requireLossLimit"> | undefined;
+  ) => Pick<AutoplayPolicy, "minIntervalMs" | "requireLossLimit"> | undefined;
   /** The game's accepted `hello` declared `inset`, or not (RFC-005). */
   readonly gameCapable: (inset: boolean) => void;
   /** The wallet delegation as the UI shows it (W-62 to W-71). */

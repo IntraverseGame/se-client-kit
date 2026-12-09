@@ -12,6 +12,11 @@ A payout in another currency than the bet stops the run with `error`. A
 malformed limit is refused `invalid-request`, and a loss limit below the bet
 the new `AutoplayRefusal` `loss-limit`, with nothing sent.
 
-The operator channel's accepted `HandshakeOutcome` names the fixed operator
-origin: `{ ok: true, operatorOrigin }`, the proven parent's or the accepted
-`hello`'s, as the browser serialized it.
+Autoplay's policy comes only from the latest validated Snapshot's
+`context.autoplay` (`se.snapshot/2`, book rounds, counts strictly ascending),
+read by the new `autoplayPolicyOf` (with the `AutoplayPolicy` and
+`AutoplayPolicySource` types). A run the policy does not allow (none, a count
+it does not offer, a shorter interval, or no loss limit where it requires one)
+is refused with the new `AutoplayRefusal` `policy`; a later Snapshot whose
+policy no longer allows the run stops it at once with the new `AutoplayStop`
+`policy`, the round in flight finishing.

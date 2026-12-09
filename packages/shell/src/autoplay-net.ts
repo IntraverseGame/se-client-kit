@@ -60,6 +60,8 @@ export type RunNet = {
    * A start at `amount` went: its bet counts against the net. A bet that does
    * not parse is never counted (`stopBefore` stopped the run before it).
    */
+  /** The net profit reached the win limit: no amount of the bet is needed. */
+  readonly winReached: () => boolean;
   readonly staked: (amount: Amount) => void;
   /**
    * The round's result: its payout counts for the net. `false` when the payout
@@ -88,6 +90,7 @@ export const createRunNet = (): RunNet => {
         ? "loss-limit"
         : undefined;
     },
+    winReached: (): boolean => limits.win !== undefined && net >= limits.win,
     staked: (amount: Amount): void => {
       const need = baseUnits(amount);
       if (need === undefined) return;

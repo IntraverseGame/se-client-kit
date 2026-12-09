@@ -1,14 +1,16 @@
 // Test-only: autoplay's run (autoplay-run.ts) over fake ports: a manual
 // timer, starts the test answers, and the session's latest Snapshot the test
-// sets. Book Snapshots from fixtures/book.ts, validated.
+// sets. Book Snapshots from fixtures/book.ts, each with the operator's autoplay
+// policy (`context.autoplay`, W-61) that allows the test's runs, validated.
 
 import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
+import type { AutoplayPolicy } from "../autoplay-policy.ts";
 import { type AutoplayRun, createAutoplayRun } from "../autoplay-run.ts";
 import type { AutoplayRequest, AutoplayStop } from "../autoplay-types.ts";
 import type { Bet } from "../round-types.ts";
 import type { SessionRead } from "../session-types.ts";
-import { bookInput, versioned } from "./book.ts";
+import { type BookStatus, bookInput, versioned } from "./book.ts";
 
 export const BET: Bet = { value: "100", unit: "EUR", decimals: 2 };
 
@@ -18,18 +20,48 @@ export const REQUEST: AutoplayRequest = {
   minIntervalMs: 2500,
 };
 
+/** The policy the fixture's Snapshots state: it allows `REQUEST`'s runs. */
+export const POLICY: AutoplayPolicy = {
+  counts: [1, 2, 3, 5, 10],
+  minIntervalMs: 0,
+  requireLossLimit: false,
+};
+
+/**
+ * `input` (a Snapshot input) with `context.autoplay` set to `policy`, or
+ * removed when `policy` is `undefined`.
+ */
+export const withPolicy = (
+  input: Record<string, unknown>,
+  policy: AutoplayPolicy | undefined,
+): Record<string, unknown> => {
+  const context = { ...(input["context"] as Record<string, unknown>) };
+  if (policy === undefined) delete context["autoplay"];
+  else context["autoplay"] = { ...policy, counts: [...policy.counts] };
+  return { ...input, context };
+};
+
+/** A book Snapshot's input of `status`, with `policy` (the fixture's). */
+export const policyInput = (
+  status: BookStatus,
+  policy: AutoplayPolicy = POLICY,
+): Record<string, unknown> => withPolicy(bookInput(status), policy);
+
 export const read = (value: ValidSnapshotV2): SessionRead => ({
   kind: "snapshot",
   snapshot: value,
 });
 
-/** A book Snapshot of `status` at `version`, with `bet` changed by `edit`. */
+/**
+ * A book Snapshot of `status` at `version`, with the fixture's policy, and
+ * `bet` changed by `edit`.
+ */
 export const book = (
   status: "idle" | "starting" | "won" | "lost",
   version: number,
   edit: (bet: Record<string, unknown>) => void = () => {},
 ): ValidSnapshotV2 => {
-  const input = bookInput(status);
+  const input = policyInput(status);
   edit(input["bet"] as Record<string, unknown>);
   return versioned(input, version);
 };

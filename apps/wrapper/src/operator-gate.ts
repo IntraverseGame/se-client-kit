@@ -52,16 +52,8 @@ export type OperatorGateOptions = {
 export type GateRefusal = EmbeddingRefusal | HandshakeRefusal;
 
 export type GateOutcome =
-  /**
-   * Open: the lobby and deposit rules for the UI (W-49e), and the operator
-   * origin the gate established on a framed page (the proven parent's, or the
-   * accepted `hello`'s), which picks the operator's autoplay rule (W-61).
-   */
-  | {
-      readonly ok: true;
-      readonly links: LinkRules;
-      readonly operatorOrigin?: string;
-    }
+  /** Open: the lobby and deposit rules for the UI (W-49e). */
+  | { readonly ok: true; readonly links: LinkRules }
   | { readonly ok: false; readonly reason: GateRefusal };
 
 export type OperatorGate = {
@@ -133,7 +125,7 @@ export const createOperatorGate = (
     options.observeHeight?.(height => {
       channel.resize(height);
     });
-    return { ok: true, links, operatorOrigin: outcome.operatorOrigin };
+    return { ok: true, links };
   };
 
   const roundFailed = (): void => {

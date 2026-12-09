@@ -58,7 +58,13 @@ export type AutoplayStop =
   /** The next start could take the net loss past the player's loss limit. */
   | "loss-limit"
   /** The run's net profit reached the player's win limit. */
-  | "win-limit";
+  | "win-limit"
+  /**
+   * A later Snapshot's autoplay policy no longer allows the run: it was
+   * removed, or no longer offers the run's count, asks a longer interval, or
+   * requires a loss limit the run does not have (W-61).
+   */
+  | "policy";
 
 /** The stops the Wrapper reports: what only the page can see. */
 export type AutoplayOutsideStop = Extract<AutoplayStop, "player" | "hidden">;
@@ -74,6 +80,12 @@ export type AutoplayRefusal =
   | "loss-limit"
   /** The session's rounds are not book rounds (`playback`). */
   | "not-book"
+  /**
+   * The latest Snapshot's autoplay policy does not allow the run: it has none
+   * (autoplay off), or does not offer the count, asks a longer interval, or
+   * requires a loss limit the request does not have (W-61).
+   */
+  | "policy"
   /** A run is already going, or a round is open. */
   | "busy"
   /** The balance is below the bet. */

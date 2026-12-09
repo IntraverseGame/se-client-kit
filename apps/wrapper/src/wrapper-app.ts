@@ -201,7 +201,6 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
   return Object.freeze({
     configure: (config: EnvironmentConfig): void => {
       verifyBaseUrl = config.verifyBaseUrl;
-      extras.configure(config.autoplay);
       apply(
         {
           ...state,
@@ -212,10 +211,6 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
     },
     allowLinks: (rules): void => {
       links = rules;
-      view.update(state, "poll");
-    },
-    operatorKnown: (origin): void => {
-      extras.operatorKnown(origin);
       view.update(state, "poll");
     },
     callInFlight: (inFlight): void => {

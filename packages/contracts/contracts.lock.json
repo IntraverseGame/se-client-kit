@@ -26,8 +26,8 @@
       "path": "src/schemas/se.snapshot.v2.schema.json",
       "source": "backend",
       "sourceName": "se.snapshot/2 schema",
-      "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
-      "sha256": "0cb2e3474e7efd42b493f5753246f586a174b00500e41da03d937fbf41eb790a"
+      "sourceCommit": "35bd74388c5a9ea4d208a68fc3d47e540799cc04",
+      "sha256": "0937c632402ad24aa983575886b9d946b8ec4904b52e371010a2694b609c2c99"
     },
     {
       "path": "src/schemas/verify.v1.openapi.yaml",
@@ -205,6 +205,83 @@
       "sha256": "6db226f50c204e5935dfb817289e9fcbd35c45f7ee39090ed5f770a4ed087736"
     },
     {
+      "path": "src/vectors/snapshot-v2/invalid/autoplay-count-above-max.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/invalid/autoplay-count-above-max.json",
+      "sourceCommit": "35bd74388c5a9ea4d208a68fc3d47e540799cc04",
+      "sha256": "4cee103a41298b41a970e6d3ff87a123a1dea8c77dbeab1b7fa32aea4759ca56"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/invalid/autoplay-count-fraction.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/invalid/autoplay-count-fraction.json",
+      "sourceCommit": "35bd74388c5a9ea4d208a68fc3d47e540799cc04",
+      "sha256": "6aba83a65836415fbbe597cb9ec27b25298e6488fbf53720208bdfbb7643cae0"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/invalid/autoplay-count-string.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/invalid/autoplay-count-string.json",
+      "sourceCommit": "35bd74388c5a9ea4d208a68fc3d47e540799cc04",
+      "sha256": "9df0e037f6eba7580a8733ecb19c39b2e3625fcbb53fba70cabaf37cb41cb334"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/invalid/autoplay-count-zero.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/invalid/autoplay-count-zero.json",
+      "sourceCommit": "35bd74388c5a9ea4d208a68fc3d47e540799cc04",
+      "sha256": "db2e5fdfe58efb1d9d67d67b1a9504e9ed5dde3f4c786d320bdfc87893fe0448"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/invalid/autoplay-counts-empty.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/invalid/autoplay-counts-empty.json",
+      "sourceCommit": "35bd74388c5a9ea4d208a68fc3d47e540799cc04",
+      "sha256": "34707e7f7e2f622b9c64f88f95db591d77698b380ea4fcd609f0a1973ddee80c"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/invalid/autoplay-counts-nine.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/invalid/autoplay-counts-nine.json",
+      "sourceCommit": "35bd74388c5a9ea4d208a68fc3d47e540799cc04",
+      "sha256": "004fae49781f5522b307654ba0f4b68930502bad13b8962ee3ccf8f2697f9164"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/invalid/autoplay-interval-above-max.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/invalid/autoplay-interval-above-max.json",
+      "sourceCommit": "35bd74388c5a9ea4d208a68fc3d47e540799cc04",
+      "sha256": "ae7620f5d5f172eb165c21858282c7f4612338e7142d7b898134bcb16afd23a0"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/invalid/autoplay-interval-negative.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/invalid/autoplay-interval-negative.json",
+      "sourceCommit": "35bd74388c5a9ea4d208a68fc3d47e540799cc04",
+      "sha256": "e7dd5659aec6c225fdedf3e0fb09b93ebfa2032f68cb34e9e48723c2c263b593"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/invalid/autoplay-loss-limit-missing.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/invalid/autoplay-loss-limit-missing.json",
+      "sourceCommit": "35bd74388c5a9ea4d208a68fc3d47e540799cc04",
+      "sha256": "78c243de9b13092c981ee25b9b9c256eeb93ab96ef65928e3f4ff8075fde6785"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/invalid/autoplay-null.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/invalid/autoplay-null.json",
+      "sourceCommit": "35bd74388c5a9ea4d208a68fc3d47e540799cc04",
+      "sha256": "ef23d89e0231d8f18261484822de1d2bddbbfcca9b6adbc57e666d78949e4bce"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/invalid/autoplay-unknown-member.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/invalid/autoplay-unknown-member.json",
+      "sourceCommit": "35bd74388c5a9ea4d208a68fc3d47e540799cc04",
+      "sha256": "5ff44156fca72fe70135f1732b6ca082094ad877f09c1ce83ddb7cb4f853fe27"
+    },
+    {
       "path": "src/vectors/snapshot-v2/invalid/commitment-without-signature.json",
       "source": "backend",
       "sourceName": "se.snapshot/2 vectors/invalid/commitment-without-signature.json",
@@ -350,6 +427,34 @@
       "sourceName": "se.snapshot/2 vectors/valid/config-lifecycle-won.json",
       "sourceCommit": "ce12ab7fb04b5e59433e8dd96d53b7c711022077",
       "sha256": "8189685cc2fa5ee9e5315f133b389cb81b7a32415560d31320e5085d35fa1de7"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/valid/context-autoplay-book.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/valid/context-autoplay-book.json",
+      "sourceCommit": "35bd74388c5a9ea4d208a68fc3d47e540799cc04",
+      "sha256": "54fe5fa150a37b45d2b119208f52f2e51b140c6f4feec6067260bbb63944deaa"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/valid/context-autoplay-on.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/valid/context-autoplay-on.json",
+      "sourceCommit": "35bd74388c5a9ea4d208a68fc3d47e540799cc04",
+      "sha256": "342b86e169cb52b339a59a5d008f96e1cff301fea791575ed90c00783b6dfe25"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/valid/edge-autoplay-one-count.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/valid/edge-autoplay-one-count.json",
+      "sourceCommit": "35bd74388c5a9ea4d208a68fc3d47e540799cc04",
+      "sha256": "6a22c0d5e27d6aa877c18f95a340fdeb0824c6d1cbb28ec081c1eafee1f44c8a"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/valid/edge-autoplay-widest.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/valid/edge-autoplay-widest.json",
+      "sourceCommit": "35bd74388c5a9ea4d208a68fc3d47e540799cc04",
+      "sha256": "62748f0c1fd03ef898159f4866f74c4d9b3f301ece37a4b74e65ad927996b6e6"
     },
     {
       "path": "src/vectors/snapshot-v2/valid/edge-largest-stake.json",
