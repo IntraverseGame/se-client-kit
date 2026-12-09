@@ -5,9 +5,12 @@ name: Contracts drift
 # environment, sends no credential, and never rewrites the lock. Not part of
 # ci.yml or `pnpm check` (it reaches the network), and never on a pull request
 # or a push: a sync pull request is often ahead of the deployments.
+# It runs on weekdays in the middle of the morning, UTC: the staging backend is
+# scaled down outside its working hours, and a run then fails with a 530 from the
+# manifest ("could not check"), which says nothing about drift.
 on:
   schedule:
-    - cron: "23 6 * * *"
+    - cron: "23 9 * * 1-5"
   workflow_dispatch:
 
 permissions: {}

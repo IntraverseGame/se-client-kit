@@ -260,7 +260,9 @@ repository.
    production as an environment it could not check.
 3. Run the workflow once by hand (Actions, `contracts-drift`, Run workflow, on
    `main`) and read its summary: every backend entry in sync, or each finding
-   explained (below). From then on it runs once a day.
+   explained (below). From then on it runs every weekday at 09:23 UTC, inside
+   staging's working hours (a run while the staging backend is scaled down fails
+   with a 530 and says nothing about drift).
 
 The job holds `contents: read` only and no credential, and sends none. To turn
 it off, disable the workflow in the Actions tab; deleting a secret only skips
