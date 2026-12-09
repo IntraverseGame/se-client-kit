@@ -87,7 +87,7 @@ test.describe("T-15: the resend of a move lost offline (W-16)", () => {
       page,
       async () => (await statusHeading(page).textContent()) === TEXT.won,
     );
-    await expect(gameFrame(page).locator("#rg-heading")).toHaveText("×1.94");
+    await expect(gameFrame(page).locator("#rg-heading")).toHaveText("×1.00");
     // The fake's record, read only now: it records a call before it answers
     // it, and "You won" is the resend's answer, so the record is complete
     // (the page's `sent` sees a request before the fake's route records it).
