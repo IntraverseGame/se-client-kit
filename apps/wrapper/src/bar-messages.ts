@@ -66,6 +66,7 @@ export type BarMessageKey =
   | "seed.set"
   | "seed.clear"
   | "turbo.label"
+  | "turbo.on"
   | "turbo.hint";
 
 export type BarMessages = Readonly<Record<BarMessageKey, string>>;
@@ -138,6 +139,8 @@ export const EN_BAR: BarMessages = {
   "seed.clear": "Clear seed",
   // The bar's turbo button, for a game that declared `turbo` (RFC-010).
   "turbo.label": "Turbo",
+  // Shown after the label from 66rem while turbo is on; never in its name.
+  "turbo.on": "on",
   "turbo.hint":
     "Asks the game to play its animations faster. Your bets, their checks, and autoplay's pace do not change.",
 };

@@ -49,12 +49,19 @@ export const createBarChrome = (
   const relaunch = el("div", { class: "se-links se-relaunch" });
   // The Turbo button (RFC-010): its label is its accessible name.
   let turboView: ViewOptions["settings"];
-  // Under 40rem a square bolt, its label for assistive technology only.
+  // Under 66rem a square bolt, its label for assistive technology only; from
+  // 66rem the bolt and the label, and "on" when pressed. The "on" is hidden
+  // from assistive technology, so the name stays "Turbo" and `aria-pressed`
+  // carries the state.
   const turboLabel = el("span", { class: "se-turbo__label" });
+  const turboState = el("span", {
+    class: "se-turbo__state",
+    "aria-hidden": "true",
+  });
   const turbo = el(
     "button",
     { type: "button", class: "se-turbo", "data-focus-key": "turbo" },
-    [glyph(doc, "bolt"), turboLabel],
+    [glyph(doc, "bolt"), turboLabel, turboState],
   );
   turbo.addEventListener("click", () => {
     turboView?.setTurbo(!turboView.current().turbo);
@@ -103,6 +110,7 @@ export const createBarChrome = (
     );
     chip.show(chipOf(state), { el, doc, m, options, announce });
     turboLabel.textContent = m["turbo.label"];
+    turboState.textContent = m["turbo.on"];
     turbo.title = m["turbo.hint"];
     showTurbo(state, options);
   };

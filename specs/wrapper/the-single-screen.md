@@ -131,19 +131,33 @@ will carry the round id, Q8).
        with `aria-pressed`, described by `turbo.hint` (W-48). It is in the page
        only while the game's accepted `hello` declared the `turbo` capability
        and no blocking state shows (absent, not hidden), and is removed when the
-       game turns incompatible (the bridge sends nothing more). Under 40rem it
-       is a 2.75rem square (a bolt icon, `aria-hidden`; its name "Turbo" comes
-       from its visually hidden label) with a 0.375rem gap, taken from the start
-       control's width in the same row: no slot grows and the bar's height does
-       not change, and the start control's content must still fit without
-       overflow (T-70's 320 x 640 cases check this). From 40rem up it shows the
-       label "Turbo" at 5rem and the start slot widens by that amount, so the
-       start control keeps its width there. Pressed, it has a thicker border and
-       a filled bolt, not colour alone. Off at first on every page; each press
-       is sent to the game at once as `settings` and kept in memory only, never
-       stored, logged, or sent anywhere else (W-11, W-12); the button is updated
-       in place, so the focus stays on it. It changes no round, no check, and
-       not autoplay's interval (W-61);
+       game turns incompatible (the bridge sends nothing more). Off, it wears
+       the bar's neutral control colours (`--se-control` background, `--se-line`
+       border, `--se-muted` text, an outline bolt); pressed, the busy deep green
+       (`--se-busy` background, `--se-on-busy` text), a 0.125rem `--se-accent`
+       border, and a filled accent bolt, so its state does not rest on colour
+       alone. It never takes the start control's bright accent fill, so it is
+       distinct from Place bet. The bolt (`aria-hidden`) shows at every width.
+       Under 66rem it is a 2.75rem square bolt, its label "Turbo" clipped for
+       assistive technology so its name stays "Turbo", with a 0.375rem margin.
+       Under 40rem the square is taken from the start control's width in the
+       same row: no slot grows. From 40rem to 66rem the start slot widens by the
+       button's width plus its margin, 3.125rem while the button is the 2.75rem
+       square, so the start control keeps its width there. In both ranges the
+       bar's height does not change and the start control's content must still
+       fit without overflow (T-70's 320 x 640 cases check this); under 26rem,
+       beside the Turbo button, the start control's inline padding narrows to
+       0.75rem so a cash-out label with its amount keeps one line at 320 CSS
+       pixels. From 66rem, where the bar is one line, it is 7.25rem wide
+       (`--se-turbo-w`, set on the bar) with a 0.5rem margin, the bolt and the
+       label "Turbo", and the word "on" (`turbo.on`) after them while pressed;
+       the "on" is `aria-hidden`, so the name stays "Turbo" and `aria-pressed`
+       carries the state, and the start slot widens by the button's width plus
+       its margin, 7.75rem, so the start control keeps its width there. Off at
+       first on every page; each press is sent to the game at once as `settings`
+       and kept in memory only, never stored, logged, or sent anywhere else
+       (W-11, W-12); the button is updated in place, so the focus stays on it.
+       It changes no round, no check, and not autoplay's interval (W-61);
      - the **start control** (RFC-005 section 5): one primary button of one
        width in every state and label (11rem on a wide screen), its label
        centred, no icon at rest, and a spinner at its right edge, out of the

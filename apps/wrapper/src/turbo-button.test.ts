@@ -90,7 +90,9 @@ describe("the bar's Turbo button (T-70, RFC-010)", () => {
     ui.mounted().onCapabilities?.(["turbo"]);
     const turbo = turboButton(ui);
     expect(turbo.type).toBe("button");
-    expect(turbo.textContent).toBe(m["turbo.label"]);
+    expect(turbo.querySelector(".se-turbo__label")?.textContent).toBe(
+      m["turbo.label"],
+    );
     expect(turbo.getAttribute("aria-pressed")).toBe("false");
     expect(turbo.title).toBe(m["turbo.hint"]);
     expect(turbo.tabIndex).toBe(0);
@@ -182,10 +184,14 @@ describe("the bar's Turbo button (T-70, RFC-010)", () => {
   });
 });
 
-describe("the Turbo button under 40rem (T-70, RFC-010)", () => {
+describe("the Turbo button's look (T-70, RFC-010)", () => {
   const stylesheet = readFileSync(`${import.meta.dirname}/styles.css`, "utf8");
+  const rule = (selector: string, from = 0): string => {
+    const start = stylesheet.indexOf(`${selector} {`, from);
+    return stylesheet.slice(start, stylesheet.indexOf("}", start));
+  };
 
-  it("is a bolt hidden from assistive technology, its name the label Turbo", async () => {
+  it("is a bolt and the label Turbo, its name the label alone", async () => {
     const ui = await mountedGame();
     ui.mounted().onCapabilities?.(["turbo"]);
     const turbo = turboButton(ui);
@@ -195,23 +201,69 @@ describe("the Turbo button under 40rem (T-70, RFC-010)", () => {
     expect(turbo.querySelector(".se-turbo__label")?.textContent).toBe(
       m["turbo.label"],
     );
-    // Named by its text alone: no `aria-label`, and the bolt adds no text.
+    // The "on" word is hidden from assistive technology: no `aria-label`, and
+    // the only text outside an `aria-hidden` element is the label.
+    const state = turbo.querySelector(".se-turbo__state");
+    expect(state?.getAttribute("aria-hidden")).toBe("true");
+    expect(state?.textContent).toBe(m["turbo.on"]);
     expect(turbo.hasAttribute("aria-label")).toBe(false);
-    expect(turbo.textContent).toBe("Turbo");
+    // The text a name is computed from: the button without its hidden parts.
+    const nameText = (): string | null => {
+      const named = turbo.cloneNode(true) as HTMLElement;
+      for (const hidden of named.querySelectorAll('[aria-hidden="true"]')) {
+        hidden.remove();
+      }
+      return named.textContent;
+    };
+    expect(nameText()).toBe("Turbo");
+    turbo.click();
+    expect(turbo.getAttribute("aria-pressed")).toBe("true");
+    expect(nameText()).toBe("Turbo");
   });
 
-  it("is a 2.75rem square with its label clipped, and the label returns from 40rem", () => {
-    const rule = (selector: string, from = 0): string => {
-      const start = stylesheet.indexOf(`${selector} {`, from);
-      return stylesheet.slice(start, stylesheet.indexOf("}", start));
-    };
-    expect(rule(".se-turbo")).toMatch(/width: var\(--se-row\);/u);
+  it("uses the neutral control colours off and the busy green on, never the start's accent fill", () => {
+    expect(rule(".se-turbo")).toMatch(/background: var\(--se-control\);/u);
+    expect(rule(".se-turbo")).toMatch(
+      /border: 0\.0625rem solid var\(--se-line\);/u,
+    );
+    expect(rule(".se-turbo")).toMatch(/color: var\(--se-muted\);/u);
+    const on = rule('.se-turbo[aria-pressed="true"]');
+    expect(on).toMatch(/background: var\(--se-busy\);/u);
+    expect(on).toMatch(/color: var\(--se-on-busy\);/u);
+    expect(on).toMatch(/border: 0\.125rem solid var\(--se-accent\);/u);
+    expect(stylesheet).not.toMatch(
+      /\.se-turbo[^{]*\{[^}]*background: var\(--se-accent/u,
+    );
+  });
+
+  it("is a 2.75rem square bolt under 66rem, and shows its label and the bolt from 66rem", () => {
+    expect(stylesheet).toMatch(/--se-turbo-w: 2\.75rem;/u);
+    expect(rule(".se-turbo")).toMatch(/width: var\(--se-turbo-w\);/u);
     expect(rule(".se-turbo")).toMatch(/height: var\(--se-row\);/u);
-    expect(rule(".se-turbo__label")).toMatch(/clip-path: inset\(50%\);/u);
-    const wide = stylesheet.indexOf("@media (width >= 40rem) {\n  .se-turbo {");
+    expect(rule(".se-turbo__label,\n.se-turbo__state")).toMatch(
+      /clip-path: inset\(50%\);/u,
+    );
+    const wide = stylesheet.indexOf(
+      "@media (width >= 66rem) {\n  .se-bar {\n    --se-turbo-w: 7.25rem;",
+    );
     expect(wide).toBeGreaterThan(-1);
-    expect(rule("  .se-turbo", wide)).toMatch(/width: var\(--se-turbo-w\);/u);
     expect(rule("  .se-turbo__label", wide)).toMatch(/clip-path: none;/u);
-    expect(rule("  .se-turbo .se-glyph", wide)).toMatch(/display: none;/u);
+    expect(
+      rule('  .se-turbo[aria-pressed="true"] .se-turbo__state', wide),
+    ).toMatch(/clip-path: none;/u);
+    // The bolt is never hidden: no rule sets the glyph to `display: none`.
+    expect(stylesheet).not.toMatch(
+      /\.se-turbo \.se-glyph \{[^}]*display: none/u,
+    );
+  });
+
+  it("narrows the start control's padding beside it under 26rem", () => {
+    const narrow = stylesheet.indexOf(
+      "@media (width < 26rem) {\n  .se-start-slot:has(.se-turbo) .se-start {",
+    );
+    expect(narrow).toBeGreaterThan(-1);
+    expect(rule("  .se-start-slot:has(.se-turbo) .se-start", narrow)).toMatch(
+      /padding-inline: 0\.75rem;/u,
+    );
   });
 });
