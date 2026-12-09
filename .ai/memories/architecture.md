@@ -212,10 +212,11 @@ structure below.
   of its own and sits in the status slot (`.se-status-slot`: the status line,
   then the alert line, on one row after the heading; the alert is one line in
   a box of its own that scrolls inside itself, `markOverflow` on both). Since
-  RFC-005 the bar is one dark line from 66rem (two rows from 35rem, three
-  below), every slot of a fixed size, so the bar's height `B` changes only
-  with width or text size; it floats over the stage from 66rem
-  (`stage-layout.ts` sets `data-bar`, `float` or `dock`, and computes the
+  RFC-005 the bar is one dark line from 66rem (two rows from 40rem, three
+  below; MIN and MAX hide under 50rem, where an autoplay start slot stays
+  11rem, the segment included), every slot of a fixed size, so the bar's
+  height `B` changes only with width or text size; it floats over the stage
+  from 66rem, and from 40rem over an `inset` game (`stage-layout.ts` sets `data-bar`, `float` or `dock`, and computes the
   `inset` band and `H_min` per capability; never a measured value in a
   style);
   the round line shows the round id shortened (`roundIdField` in `dom.ts`: the

@@ -3,8 +3,9 @@
 // boxes a Cash or Crash round (player-seed-steps.ts) is played to its step-1
 // Snapshot with `cashOutValue`; the control reads
 // "Cash out" with the amount, the controls and the round line fit their rows,
-// and the document does not scroll. The rest of T-27 is
-// t27-filling-the-box.spec.ts.
+// the control and its label lie inside the start slot (in the two-row bar's
+// boxes 640, 720, and 760 wide too, where the slot is narrowest), and the
+// document does not scroll. The rest of T-27 is t27-filling-the-box.spec.ts.
 
 import type { Frame } from "@playwright/test";
 
@@ -23,11 +24,16 @@ const BOXES = [
   { width: 1280, height: 720 },
   { width: 1142, height: 620 },
   { width: 800, height: 600 },
+  { width: 760, height: 600 },
+  { width: 720, height: 600 },
+  { width: 640, height: 600 },
   { width: 400, height: 900 },
 ] as const;
 
 type Fit = {
   readonly fits: boolean;
+  /** The cash-out control and its label lie inside the start slot. */
+  readonly inSlot: boolean;
   readonly scrollsX: boolean;
   readonly scrollsY: boolean;
 };
@@ -46,6 +52,25 @@ const measure = (): Fit => {
       const slot = document.querySelector(selector);
       return slot !== null && slot.scrollHeight <= slot.clientHeight;
     }),
+    inSlot: (() => {
+      const slot = document.querySelector(".se-start-slot");
+      const control = slot?.querySelector(".se-start");
+      if (
+        slot === null ||
+        slot === undefined ||
+        control === null ||
+        control === undefined
+      )
+        return false;
+      const own = slot.getBoundingClientRect();
+      const box = control.getBoundingClientRect();
+      return (
+        box.left >= own.left - 0.5 &&
+        box.right <= own.right + 0.5 &&
+        control.scrollWidth <= control.clientWidth &&
+        control.scrollHeight <= control.clientHeight
+      );
+    })(),
     scrollsX: scrolls(50, 0),
     scrollsY: scrolls(0, 50),
   };
@@ -109,6 +134,7 @@ for (const box of BOXES) {
     );
     expect(await fitOf(frame)).toEqual({
       fits: true,
+      inSlot: true,
       scrollsX: false,
       scrollsY: false,
     });

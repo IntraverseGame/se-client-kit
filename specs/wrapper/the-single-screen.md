@@ -137,7 +137,14 @@ will carry the round id, Q8).
        assistive technology (`aria-hidden`), naming no game's own objects; the
        status line's detail says "Make your pick in the game." for it. Its right
        end is the **autoplay segment** (W-61) when autoplay is offered; the
-       control's slot then keeps the segment's width for the session.
+       control's slot then keeps the segment's width for the session, except
+       from 40rem to 50rem, where the slot stays 11rem and the segment takes its
+       width from the control. From 40rem the control's label has 0.5rem of
+       padding on each side, so it most often takes one line; a longer label
+       wraps inside the control, never leaving its slot. In that 11rem slot,
+       while the control is busy, its end keeps room for the spinner, so the
+       label wraps rather than run under it; the control's size does not change
+       (decided by the human, 2026-12-09).
 
      A slot with nothing to show stays empty, its space kept, so nothing moves.
      The bar never shows a disabled placeholder for a control the state does not
@@ -278,8 +285,11 @@ common one), so the stage's ratio follows it.
     radius of 0.75rem;
   - from 40rem to 66rem: **two rows**: the status slot on a row of its own
     (3.375rem; a result is one row), then the menu, the balance, the bet, and
-    the start control; under 45rem MIN and MAX are hidden, so the row fits 40rem
-    (640 CSS pixels: a 1280 by 720 screen at 200 % zoom) without scrolling;
+    the start control; under 50rem MIN and MAX are hidden, and where the start
+    control ends in the autoplay segment its slot stays 11rem, the segment
+    included (below), so the row fits 40rem (640 CSS pixels: a 1280 by 720
+    screen at 200 % zoom) without scrolling, the floating bar too, inset by its
+    gaps (decided by the human, 2026-12-09);
   - under 40rem: **three rows**: the status slot (two rows of 3.375rem), the
     balance and the bet, then the menu and a full-width start control; MIN and
     MAX are hidden. No control shrinks below 2.75rem by 2.75rem.

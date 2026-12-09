@@ -924,6 +924,9 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   it). Its fallback is `inset.test.ts` on fake timers; the browser rows are
   `t33-inset.spec.ts` (game frame via `wrapperFrame.childFrames()`),
   `t31-autoplay.spec.ts` (the config served over the round's with `autoplay`),
+  `t27-floating-bar-autoplay.spec.ts` (the same config, `book-on-config`, the
+  floating two-row bar at 640, 720, and 760 pixels; a layout probe cannot add
+  a `<style>` under the Wrapper's CSP, but CSSOM `insertRule` works),
   and `t27-status-slot-tab-stop.spec.ts` (a loss and a typed error at 320
   pixels, which surely overflows). T-27's layout helpers moved to
   `harness/box-layout.ts`. None of these e2e rows has run yet: they were
