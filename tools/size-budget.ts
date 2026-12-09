@@ -40,12 +40,14 @@ export const WRAPPER_PAGE_GZIP = "wrapper page, gzip";
  * the signed start's details rows, seed setting and failure strings (RFC-008),
  * which measured 288763 bytes that day; raised temporarily to 358340 and 108050
  * (PLAN decision 5, RFC-009, PR-2) and restored in PR-5, with the chain reads
- * gone, over the measured 279622 and 88553). A change is reviewed with the
- * spec's.
+ * gone, over the measured 279622 and 88553; the gzip limit raised from 92160 to
+ * 93184 (91 KiB, the ceiling OQ-C1 of the-consent-look names) on 2026-12-09 by
+ * the human, for the early unlock on the start answer, which measured 93164). A
+ * change is reviewed with the spec's.
  */
 export const WRAPPER_BUDGET: readonly Budget[] = [
   { name: WRAPPER_OUTPUT, limit: 303_104 },
-  { name: WRAPPER_PAGE_GZIP, limit: 92_160 },
+  { name: WRAPPER_PAGE_GZIP, limit: 93_184 },
 ];
 
 /** Every file under `verify/`, uncompressed. */

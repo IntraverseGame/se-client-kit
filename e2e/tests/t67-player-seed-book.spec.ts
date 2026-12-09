@@ -42,6 +42,14 @@ test.describe("T-67: a book round, from its receipt to its result", () => {
   }) => {
     await launchAndStart(page, fakePlayApi, secretScan);
     await advanceUntil(page, shows(statusHeading(page), TEXT.won));
+    // The result shows from the start's answer; `s` is kept once the read
+    // reveals it (W-86), and the verify link appears with that read (W-39).
+    await openReceipt(page);
+    await advanceUntil(
+      page,
+      async () =>
+        (await page.getByRole("link", { name: TEXT.verify }).count()) > 0,
+    );
     expect(startCalls(fakePlayApi)).toHaveLength(1);
     expect(engine.starts()).toHaveLength(1);
     expect(servedFor(fakePlayApi, "continueRound")).toHaveLength(0);

@@ -315,7 +315,7 @@ Several agents and people work in one clone at once. Rules:
 - **Size budget** (`tools/size-budget.ts`, pure, unit-tested): two Wrapper
   measurements, `wrapper output` (every file of `apps/wrapper/dist/`,
   uncompressed, limit 303104) and `wrapper page, gzip` (`index.html`, `.js`,
-  `.css`, each gzip at zlib's default level, summed, limit 92160), decided by
+  `.css`, each gzip at zlib's default level, summed, limit 93184, raised from 92160 on 2026-12-09), decided by
   the human on 2026-10-18, raised on 2026-11-13 for RFC-005, and the output
   raised to 296 KiB by the TPO on 2026-12-02 (RFC-008), and both raised
   temporarily on PLAN decision 5 with the player-seeded start (RFC-009, PR-2)
