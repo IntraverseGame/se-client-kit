@@ -13,6 +13,7 @@ import {
   createControllerBridge,
   type PickUseCase,
 } from "./controller-bridge.ts";
+import type { PlaySettings } from "./play-settings.ts";
 import type { Environment } from "./session-config.ts";
 import type { GameMount, GameMountOptions } from "./session-types.ts";
 
@@ -85,6 +86,9 @@ export const createGameMounting = (host: GameMountingHost): GameMounting => {
       // `layout` either (W-53).
       layout: (insetBottom: number): void => {
         own.layout(insetBottom);
+      },
+      settings: (settings: PlaySettings): void => {
+        own.settings(settings);
       },
     });
     if (host.changed()) {

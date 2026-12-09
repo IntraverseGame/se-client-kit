@@ -7,12 +7,15 @@
 // markup string and no inline style (dom.ts). The text (texts.ts) is English
 // only: this is a sample, and the Snapshot's `context.language` is not used.
 
+import type { PlaySettings } from "@intraverse/se-client-shell/controller";
+
 import { createBoard } from "./board.ts";
 import { createBookPage } from "./book.ts";
 import { SIDES, type Side } from "./coin-flip.ts";
 import { elementBuilder } from "./dom.ts";
 import type { GameView, ViewCause } from "./game.ts";
 import { REJECTED, textOf } from "./texts.ts";
+import { motionMs } from "./turbo.ts";
 
 export const HEADING_ID = "rg-heading";
 
@@ -37,6 +40,11 @@ export type GamePage = {
    * interface above it, and only its background runs under it.
    */
   readonly layout: (insetBottom: number) => void;
+  /**
+   * The player's turbo switch (RFC-010): the length of the page's transitions
+   * (`--rg-motion`, turbo.ts).
+   */
+  readonly settings: (settings: PlaySettings) => void;
 };
 
 /** Builds the page into `host` and returns how to update it. */
@@ -168,6 +176,11 @@ export const createPage = (doc: Document, host: HTMLElement): GamePage => {
     layout: (insetBottom: number): void => {
       root.style.setProperty("--rg-inset", `${String(insetBottom)}px`);
       root.dataset["inset"] = String(insetBottom);
+    },
+    // Through the CSSOM too, as above.
+    settings: (settings: PlaySettings): void => {
+      root.style.setProperty("--rg-motion", `${String(motionMs(settings))}ms`);
+      root.dataset["turbo"] = String(settings.turbo);
     },
   });
 };

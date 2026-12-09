@@ -1,7 +1,11 @@
 // The Wrapper app's types (wrapper-app.ts): its options, the intents the
 // session wires in, and what the app gives the session's wiring and boot.
 
-import type { AutoplayPolicy } from "@intraverse/se-client-shell";
+import type {
+  AutoplayPolicy,
+  GameCapability,
+  PlaySettings,
+} from "@intraverse/se-client-shell";
 
 import type { Connectivity } from "./connectivity.ts";
 import type { EarlierRound } from "./earlier-round-input.ts";
@@ -89,8 +93,15 @@ export type WrapperApp = {
   readonly autoplayRule: (
     count: number,
   ) => Pick<AutoplayPolicy, "minIntervalMs" | "requireLossLimit"> | undefined;
-  /** The game's accepted `hello` declared `inset`, or not (RFC-005). */
-  readonly gameCapable: (inset: boolean) => void;
+  /**
+   * The capabilities the game's accepted `hello` declared: `inset` gives it the
+   * whole stage (RFC-005), `turbo` the bar's turbo button (RFC-010).
+   */
+  readonly gameCapable: (capabilities: readonly GameCapability[]) => void;
+  /** The player's play settings now, for the game's first `settings`. */
+  readonly playSettings: () => PlaySettings;
+  /** Called with every change of the play settings (RFC-010). */
+  readonly onPlaySettings: (listener: (settings: PlaySettings) => void) => void;
   /** The wallet delegation as the UI shows it (W-62 to W-71). */
   readonly delegation: (view: DelegationView) => void;
   /** The tab's kept evidence, for the verify links and the download (W-98). */

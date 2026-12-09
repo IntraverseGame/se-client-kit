@@ -170,6 +170,7 @@ const capable = async (): Promise<
           gameOrigin: "https://game.example.net",
           gamePath: "/",
           layout: value => sent.push(value),
+          settings: () => {},
         };
       });
     },

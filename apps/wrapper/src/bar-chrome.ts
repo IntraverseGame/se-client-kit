@@ -1,14 +1,18 @@
-// The bar's furniture around the round (RFC-005): the menu (bar-menu.ts) with the lobby and
-// the deposit as W-49f offers them, and the session summary; the lobby as a
-// visible control in the session-ended state, where it is the only way out
-// (W-49f: "Relaunch from the lobby"); and the round receipt (W-59). A run of
-// autoplay counts as a call in flight for W-49f: no lobby and no deposit
-// until it stops.
+// The bar's furniture around the round (RFC-005): the menu (bar-menu.ts) with
+// the lobby and the deposit as W-49f offers them, and the session summary; the
+// lobby as a visible control in the session-ended state, where it is the only
+// way out (W-49f: "Relaunch from the lobby"); the round receipt (W-59); and the
+// Turbo button beside the start control, only for a game that declared the
+// `turbo` capability (RFC-010): a native toggle button (`aria-pressed`) built
+// once and updated in place, so it keeps the focus; for any other game it is
+// not in the page at all. A run of autoplay counts as a call in flight for
+// W-49f: no lobby and no deposit until it stops.
 
 import { createMenuView } from "./bar-menu.ts";
 import type { Builder, Sections } from "./dom.ts";
 import { createChipView } from "./fairness-view.ts";
 import { chipOf } from "./fairness.ts";
+import { glyph } from "./icons.ts";
 import type { Localized } from "./messages.ts";
 import { linkPlan, linkView } from "./operator-links.ts";
 import type { ViewOptions } from "./view-options.ts";
@@ -18,6 +22,8 @@ export type BarChrome = {
   readonly menu: HTMLElement;
   readonly chip: HTMLElement;
   readonly relaunch: HTMLElement;
+  /** Where the Turbo button goes: empty unless the game declared `turbo`. */
+  readonly turbo: HTMLElement;
   readonly show: (
     state: WrapperState,
     options: ViewOptions,
@@ -41,6 +47,35 @@ export const createBarChrome = (
   const chip = createChipView(el, doc);
   const menu = createMenuView(el, doc);
   const relaunch = el("div", { class: "se-links se-relaunch" });
+  // The Turbo button (RFC-010): its label is its accessible name.
+  let turboView: ViewOptions["settings"];
+  // Under 66rem a square bolt, its label for assistive technology only; from
+  // 66rem the bolt and the label, and "on" when pressed. The "on" is hidden
+  // from assistive technology, so the name stays "Turbo" and `aria-pressed`
+  // carries the state.
+  const turboLabel = el("span", { class: "se-turbo__label" });
+  const turboState = el("span", {
+    class: "se-turbo__state",
+    "aria-hidden": "true",
+  });
+  const turbo = el(
+    "button",
+    { type: "button", class: "se-turbo", "data-focus-key": "turbo" },
+    [glyph(doc, "bolt"), turboLabel, turboState],
+  );
+  turbo.addEventListener("click", () => {
+    turboView?.setTurbo(!turboView.current().turbo);
+  });
+  const turboSlot = el("div", { class: "se-turbo-slot" });
+  const showTurbo = (state: WrapperState, options: ViewOptions): void => {
+    turboView = state.blocking === undefined ? options.settings : undefined;
+    if (turboView === undefined) turbo.remove();
+    else if (!turbo.isConnected) turboSlot.append(turbo);
+    turbo.setAttribute(
+      "aria-pressed",
+      String(turboView?.current().turbo === true),
+    );
+  };
   const show = (
     state: WrapperState,
     options: ViewOptions,
@@ -74,11 +109,16 @@ export const createBarChrome = (
           },
     );
     chip.show(chipOf(state), { el, doc, m, options, announce });
+    turboLabel.textContent = m["turbo.label"];
+    turboState.textContent = m["turbo.on"];
+    turbo.title = m["turbo.hint"];
+    showTurbo(state, options);
   };
   return Object.freeze({
     menu: menu.element,
     chip: chip.element,
     relaunch,
+    turbo: turboSlot,
     show,
   });
 };

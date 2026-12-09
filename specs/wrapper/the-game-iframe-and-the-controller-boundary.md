@@ -103,18 +103,21 @@ Part of the [Wrapper spec](../wrapper.md), section
   Snapshots that passed W-28 (below) and that the hold (below) does not keep,
   and nothing else of the session but, to a game that declared the `inset`
   capability, one value the Wrapper derives: the band its bar covers (`layout`,
-  below; RFC-005).
+  below; RFC-005), and, to a game that declared the `turbo` capability, the
+  player's turbo setting (`settings`, below; RFC-010): one value the player
+  chose with the Wrapper's Turbo button.
 - **`se.controller/1`, the first-release minimum.** Messages are JSON objects
   with `schema: "se.controller/1"` and a `type`. Controller variations come in
   later increments.
 
   | Direction       | `type`     | Fields                                                 | Meaning                                                                                                                                           |
   | --------------- | ---------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | game to Wrapper | `hello`    | `presentations`, `statuses`, `capabilities` (optional) | The game's capabilities. The Wrapper sends no variant the game did not declare. `capabilities` (RFC-005): today `inset` only.                     |
+  | game to Wrapper | `hello`    | `presentations`, `statuses`, `capabilities` (optional) | The game's capabilities. The Wrapper sends no variant the game did not declare. `capabilities` (RFC-005, RFC-010): `inset` and `turbo`.           |
   | game to Wrapper | `action`   | `id`, `verb` (`pick`), `args` (`step`, `option`)       | A pick request. It is not an action: the Wrapper validates it (W-23) and builds the signed action.                                                |
   | Wrapper to game | `snapshot` | `snapshot`                                             | A Snapshot that passed W-28, sent on every accepted change the hold does not keep: its `steps` copy, or (#146) its `playback` copy.               |
   | Wrapper to game | `reject`   | `id`, `reason`                                         | An `action` request that was not accepted. `reason` is a closed list (`not_legal`, `not_active`, `busy`, `invalid`), never a server message.      |
   | Wrapper to game | `layout`   | `insetBottom`                                          | Only to a game whose accepted `hello` declared `inset` (RFC-005): the band the Wrapper's bar covers from the frame's bottom, in whole CSS pixels. |
+  | Wrapper to game | `settings` | `turbo`                                                | Only to a game whose accepted `hello` declared `turbo` (RFC-010): the player's Turbo toggle (a boolean).                                          |
 
   **The hold** (RFC-004, decided 2026-10-30; built in the shell:
   `game-hold.ts`'s `givenToGame`). The game is never sent an `active` Snapshot
@@ -209,9 +212,10 @@ Part of the [Wrapper spec](../wrapper.md), section
     non-empty array, with no repeats, of its seven `RoundStatus` values;
     `capabilities` (optional; RFC-005, decided 2026-11-30, ADR-014:
     `se.controller/1` with an optional field) is a non-empty array, with no
-    repeats, of capabilities from a closed list, today `inset` only. An unknown
-    capability fails the `hello` as any extra field does, so the list grows only
-    with the spec.
+    repeats, of capabilities from a closed list, `inset` and `turbo` (RFC-010,
+    ADR-017), in any order; a game writes them in the order `inset`, `turbo`. An
+    unknown capability fails the `hello` as any extra field does, so the list
+    grows only with the spec.
   - **The `inset` capability and `layout` (RFC-005 section 1).** A game that
     declares `inset` draws its scene under the Wrapper's bar and keeps its
     framing and every piece of its own interface above the band the bar covers.
@@ -233,17 +237,41 @@ Part of the [Wrapper spec](../wrapper.md), section
     (`insetBottom` of its options) and later ones through `layout(insetBottom)`,
     and tells the Wrapper the declared capabilities right after the `hello` is
     accepted (`onCapabilities`).
-  - **Compatibility runs one way.** A game without the capability on this
-    Wrapper gets no `layout` and the apron (W-57). A game that declares it on an
-    older Wrapper has its `hello` ignored (that Wrapper's closed schema), so it
-    gets no answer; Wrapper releases that accept the field ship before any game
-    sends it. A game falls back only when **no `layout`** arrives within its own
-    timeout (never on a missing `snapshot`, which this Wrapper may rightly
-    withhold): it then sends a plain `hello` (an ignored `hello` is not the
-    first one) and draws as a game without the capability. The reference game
-    shows how (decided by the human, 2026-11-13): it declares `inset`, keeps its
-    whole interface above the band, lets only its background run under it, and
-    falls back to a plain `hello` after its own timeout
+  - **The `turbo` capability and `settings` (RFC-010, ADR-017; it reverses
+    RFC-005 section 10, "Turbo: the controller protocol does not change").** A
+    game that declares `turbo` honours the player's turbo setting in its own
+    animations and screens. The Wrapper then offers a Turbo toggle button in the
+    control bar ([W-57](./the-single-screen.md)) and sends
+    `{ schema: "se.controller/1", type: "settings", turbo }` (exactly these
+    fields, `turbo` a boolean) **right after it accepts the `hello`**: after the
+    `snapshot` due then, if any, and after the `layout` when the game also
+    declared `inset`, so the order is `snapshot`, `layout`, `settings`. It sends
+    `settings` again only on a change, never twice with one value. The default,
+    sent until the player toggles it, is `false`. The setting is kept in the
+    Wrapper's memory only, for the page (W-11, W-12: nothing is stored), and is
+    sent only to D after a valid `hello` (never before it, never to a game
+    without the capability, never to an incompatible or closed bridge). It is a
+    hint the game honours: it never shortens autoplay's `minIntervalMs` (W-61),
+    skips or shortens a check of the shell, or releases the hold (above) sooner;
+    a game that plays a round faster still receives each Snapshot when the
+    Wrapper gives it. The bridge takes the first setting from the Wrapper (an
+    option) and later ones through a method of the bridge.
+  - **Compatibility runs one way.** A game without a capability on this Wrapper
+    gets no `layout` and the apron (W-57), and no `settings` and no Turbo button
+    in the bar. A game that declares a capability on an older Wrapper has its
+    `hello` ignored (that Wrapper's closed schema), so it gets no answer;
+    Wrapper releases that accept a capability ship before any game sends it. A
+    game falls back only when a message it expects (`layout` for `inset`,
+    `settings` for `turbo`) has **not arrived** within its own timeout (never on
+    a missing `snapshot`, which this Wrapper may rightly withhold): it then
+    sends a plain `hello`, once (an ignored `hello` is not the first one), and
+    plays as a game without the capabilities, with a band of 0 where no `layout`
+    came and turbo off where no `settings` came; a `layout` or `settings` that
+    arrives later is still taken. The reference game shows how (decided by the
+    human, 2026-11-13; `turbo` added with RFC-010): it declares `inset` and
+    `turbo`, keeps its whole interface above the band, lets only its background
+    run under it, honours turbo in its motion, and falls back to a plain `hello`
+    after its own timeout (2 s)
     ([the reference game](../client-kit/the-reference-game.md)).
   - `action`: `id` is a string of 1 to 64 characters from `[A-Za-z0-9_-]`;
     `verb` is `pick`, the only verb; `args` is exactly `step` and `option`, each

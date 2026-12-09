@@ -49,12 +49,14 @@ export {
   type ControllerBridgeResult,
   type ControllerBridgeState,
   type ControllerMountRefusal,
-  type GameFrame,
-  type GameMessageEvent,
-  type ListenForMessages,
   type PickOutcome,
   type PickUseCase,
 } from "./controller-bridge.ts";
+export type {
+  GameFrame,
+  GameMessageEvent,
+  ListenForMessages,
+} from "./controller-frame.ts";
 export {
   CONTROLLER_SCHEMA,
   ROUND_STATUSES,
@@ -75,9 +77,11 @@ export {
   type RejectMessage,
   type RejectReason,
   type RoundStatus,
+  type SettingsMessage,
   type SnapshotMessage,
   type WrapperMessage,
 } from "./controller-protocol.ts";
+export { DEFAULT_PLAY_SETTINGS, type PlaySettings } from "./play-settings.ts";
 export { ShellError, type ShellErrorCode } from "./errors.ts";
 export type { DelegationNotice } from "./delegation-notice.ts";
 export {

@@ -13,8 +13,10 @@ import type {
   ActionMessage,
   HelloMessage,
   LayoutMessage,
+  PlaySettings,
   RejectMessage,
   RejectReason,
+  SettingsMessage,
   SnapshotMessage,
   WrapperMessage,
 } from "@intraverse/se-client-shell/controller";
@@ -39,21 +41,27 @@ const REJECT_REASONS: readonly RejectReason[] = Object.freeze([
   "invalid",
 ]);
 
+/** The settings the game plays with until a `settings` arrives: turbo off. */
+export const DEFAULT_SETTINGS: PlaySettings = Object.freeze({ turbo: false });
+
 /** 1 to 64 characters from `[A-Za-z0-9_-]`, as the protocol says. */
 const ACTION_ID = /^[A-Za-z0-9_-]{1,64}$/u;
 
 /**
  * The game's `hello`: both presentations (the `steps` rounds and the book
- * slot's `playback`), all seven statuses, and the `inset` capability (RFC-005),
- * or, `inset` false, the plain `hello` of its fallback (inset.ts).
+ * slot's `playback`), all seven statuses, and the `inset` (RFC-005) and `turbo`
+ * (RFC-010) capabilities, or, `capable` false, the plain `hello` of its
+ * fallback (inset.ts).
  */
-export const helloMessage = (inset = true): HelloMessage =>
+export const helloMessage = (capable = true): HelloMessage =>
   Object.freeze({
     schema: SCHEMA,
     type: "hello",
     presentations: Object.freeze(["steps", "playback"] as const),
     statuses: STATUSES,
-    ...(inset ? { capabilities: Object.freeze(["inset"] as const) } : {}),
+    ...(capable
+      ? { capabilities: Object.freeze(["inset", "turbo"] as const) }
+      : {}),
   });
 
 /** A pick request for `option` of `step`, under the game's own `id`. */
@@ -102,9 +110,21 @@ const parseLayoutMessage = (fields: Fields): LayoutMessage | undefined => {
 };
 
 /**
+ * The `settings` message (RFC-010): the player's turbo switch. The Wrapper
+ * sends it only to a game that declared the `turbo` capability, as this game
+ * does (inset.ts).
+ */
+const parseSettingsMessage = (fields: Fields): SettingsMessage | undefined => {
+  if (!hasFields(fields, ["schema", "type", "turbo"])) return undefined;
+  const turbo = fields.get("turbo");
+  if (typeof turbo !== "boolean") return undefined;
+  return Object.freeze({ schema: SCHEMA, type: "settings", turbo });
+};
+
+/**
  * Parses a message from the Wrapper against `se.controller/1`: a `snapshot`, a
- * `reject`, or a `layout` with exactly its fields, each well formed, or
- * `undefined`.
+ * `reject`, a `layout`, or a `settings` with exactly its fields, each well
+ * formed, or `undefined`.
  */
 export const parseWrapperMessage = (
   data: unknown,
@@ -120,6 +140,9 @@ export const parseWrapperMessage = (
     }
     case "layout": {
       return parseLayoutMessage(fields);
+    }
+    case "settings": {
+      return parseSettingsMessage(fields);
     }
     default: {
       return undefined;

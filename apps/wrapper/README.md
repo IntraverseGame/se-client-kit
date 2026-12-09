@@ -44,8 +44,11 @@ once the round has ended, shows its shortened id and opens the full id, a copy
 control, and the verify link, and one start control. On a wide screen it floats
 over the bottom of the stage: a game that declares the `inset` capability in its
 `hello` draws its scene under the bar and is told the band the bar covers
-(`layout`); any other game keeps its frame above a neutral band. Autoplay of
-book rounds is offered only when the latest Snapshot states a policy
+(`layout`); any other game keeps its frame above a neutral band. A game that
+declares `turbo` gets a Turbo toggle button in the bar (a bolt, with the word
+"Turbo" from 66rem; neutral when off, deep green with a filled bolt when on;
+kept in memory only, and never changing a round, a check, or autoplay's pace).
+Autoplay of book rounds is offered only when the latest Snapshot states a policy
 (`context.autoplay`, `se.snapshot/2`; the operator's rule: the counts, the least
 interval, and whether a loss limit is required); the environment configuration's
 `autoplay` field is deprecated and ignored. The player may set "Stop if down by"
@@ -155,8 +158,9 @@ input and render every state it is sent. See the Wrapper specification for the
 protocol, and its operator guidance for how an operator page embeds the Wrapper:
 the Wrapper fills the box it is given, and `resize` is a minimum height. A game
 may declare the `inset` capability in its `hello` to draw under the bar; it
-falls back to a plain `hello` when no `layout` arrives within its own timeout,
-since a Wrapper that does not know the capability ignores such a `hello`.
+falls back to a plain `hello` when an expected `layout` or `settings` is missing
+within its own timeout, since a Wrapper that does not know the capability
+ignores such a `hello`.
 
 ## More
 
