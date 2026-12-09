@@ -16,6 +16,7 @@
 import type {
   GamePlaybackSnapshot,
   GameSnapshot,
+  PlaySettings,
   RejectReason,
 } from "@intraverse/se-client-shell/controller";
 
@@ -93,7 +94,9 @@ export type GameOptions = {
   readonly onView: (view: GameView, cause: ViewCause) => void;
   /** The band the Wrapper's bar covers, on each `layout` (RFC-005). */
   readonly onLayout?: (insetBottom: number) => void;
-  /** The `inset` fallback's timers (inset.ts); without them, no fallback. */
+  /** The play settings, on each `settings` (RFC-010). */
+  readonly onSettings?: (settings: PlaySettings) => void;
+  /** The capabilities' fallback timers (inset.ts); without them, none. */
   readonly timers?: GameTimers;
 };
 
@@ -229,7 +232,8 @@ export const createGame = (options: GameOptions): Game => {
     if (message === undefined) return;
     if (message.type === "snapshot") onSnapshot(message.snapshot);
     else if (message.type === "reject") onReject(message.id, message.reason);
-    else inset.layout(message.insetBottom);
+    else if (message.type === "layout") inset.layout(message.insetBottom);
+    else inset.settings(message);
   });
 
   // The capable `hello`, with its fallback to a plain one (inset.ts).
@@ -239,6 +243,7 @@ export const createGame = (options: GameOptions): Game => {
     },
     timers: options.timers,
     onLayout: insetBottom => options.onLayout?.(insetBottom),
+    onSettings: settings => options.onSettings?.(settings),
   });
   emit("update");
 

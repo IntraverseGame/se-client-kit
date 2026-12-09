@@ -12,7 +12,7 @@
 // (`session-ended`, `other-tab`, `unsupported-browser`) arrive through `block`.
 
 import { createAppExtras } from "./app-extras.ts";
-import type { EnvironmentConfig } from "./environment-config.ts";
+import { createPlaySettings } from "./play-settings.ts";
 import { createResultFocus, followed } from "./poll-follow.ts";
 import { createView } from "./render.ts";
 import type { SnapshotRead } from "./round-input.ts";
@@ -55,6 +55,10 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
   let links: ViewOptions["links"];
   let calling = false;
   let delegation: DelegationView | undefined;
+  // The turbo switch (RFC-010): memory only, off on every page.
+  const playSettings = createPlaySettings(() => {
+    view.update(state, "poll");
+  });
   const extras = createAppExtras(options.timers.now, () => {
     view.update(state, "poll");
   });
@@ -127,6 +131,7 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
 
   const viewOptions = (): ViewOptions => {
     const { checkAgain } = roundIntents;
+    const settings = playSettings.view();
     const intents: Intents = {
       ...roundIntents,
       ...(checkAgain === undefined
@@ -142,6 +147,7 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
       ...(calling ? { calling } : {}),
       ...extras.viewParts(),
       ...(delegation === undefined ? {} : { delegation }),
+      ...(settings === undefined ? {} : { settings }),
     };
   };
 
@@ -199,7 +205,7 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
   view.update(state, "poll");
 
   return Object.freeze({
-    configure: (config: EnvironmentConfig): void => {
+    configure: (config): void => {
       verifyBaseUrl = config.verifyBaseUrl;
       extras.configure(config.autoplay);
       apply(
@@ -247,6 +253,8 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
       apply(block(state, blocking), cause);
     },
     gameIncompatible: (): void => {
+      // An incompatible game is sent nothing more: no turbo button.
+      playSettings.capable(false);
       apply({ ...state, gameIncompatible: true }, "poll");
     },
     gameCopied: (copied: boolean): void => {
@@ -260,10 +268,16 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
       extras.setRun(next);
       view.update(state, "poll");
     },
-    gameCapable: (inset: boolean): void => {
+    gameCapable: (capabilities): void => {
+      playSettings.capable(capabilities.includes("turbo"));
       const { gameInset: _was, ...rest } = state;
-      apply(inset ? { ...state, gameInset: true } : rest, "poll");
+      apply(
+        capabilities.includes("inset") ? { ...state, gameInset: true } : rest,
+        "poll",
+      );
     },
+    playSettings: playSettings.current,
+    onPlaySettings: playSettings.onChange,
     delegation: (next): void => {
       delegation = next;
       view.update(state, "poll");

@@ -18,6 +18,7 @@ export const mountGame = (options: MountOptions): Game => {
     listen: options.listen,
     onView: page.show,
     onLayout: page.layout,
+    onSettings: page.settings,
     ...(options.timers === undefined ? {} : { timers: options.timers }),
   });
   page.onCall(game.pick);

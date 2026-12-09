@@ -142,12 +142,11 @@ const mountGame = (
     onCopy: copied => {
       app.gameCopied(copied);
     },
-    // A game that draws under the bar gets the whole stage (RFC-005), and
-    // the band the bar covers right after its `hello`.
-    onCapabilities: capabilities => {
-      app.gameCapable(capabilities.includes("inset"));
-    },
+    // `inset`: the whole stage and the band the bar covers, right after the
+    // `hello` (RFC-005); `turbo`: the bar's turbo button (RFC-010).
+    onCapabilities: app.gameCapable,
     insetBottom: () => options.layout?.measure() ?? 0,
+    playSettings: app.playSettings,
   });
   if (!mounted.ok) {
     frame.remove();
@@ -156,6 +155,7 @@ const mountGame = (
   options.layout?.onInset(insetBottom => {
     mounted.layout(insetBottom);
   });
+  app.onPlaySettings(mounted.settings);
   frame.src = gameUrlOf(
     mounted.gameOrigin,
     mounted.gamePath,

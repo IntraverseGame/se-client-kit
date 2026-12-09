@@ -8,10 +8,9 @@ import {
   type ControllerBridgeOptions,
   type ControllerBridgeResult,
   createControllerBridge,
-  type GameFrame,
-  type GameMessageEvent,
   type PickOutcome,
 } from "../controller-bridge.ts";
+import type { GameFrame, GameMessageEvent } from "../controller-frame.ts";
 import {
   CONTROLLER_SCHEMA,
   type HelloMessage,

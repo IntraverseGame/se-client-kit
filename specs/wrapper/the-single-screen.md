@@ -45,13 +45,14 @@ will carry the round id, Q8).
      of controls (RFC-005 section 1), each 2.75rem tall (44 CSS pixels at the
      default text size) with a radius of 0.5rem, so the row has one centre line,
      in this visual and tab order: the **menu**, the **balance**, the **bet**
-     (the stepper, W-31), the **status slot**, and the **start control**. Its
-     top edge is the **state edge** (W-60). The bar element itself takes the
-     focus on a click (`tabindex="-1"`, not a tab stop), and while the focus is
-     on the bar itself, never on one of its controls, a field, or the game
-     frame, Space presses the start control (Q5); never a cash-out. The start
-     control names the shortcut in its tooltip and `aria-keyshortcuts`, not in a
-     visible hint. Its slots:
+     (the stepper, W-31), the **status slot**, the **Turbo button** (only for a
+     `turbo` game), and the **start control**. Its top edge is the **state
+     edge** (W-60). The bar element itself takes the focus on a click
+     (`tabindex="-1"`, not a tab stop), and while the focus is on the bar
+     itself, never on one of its controls, a field, or the game frame, Space
+     presses the start control (Q5); never a cash-out. The start control names
+     the shortcut in its tooltip and `aria-keyshortcuts`, not in a visible hint.
+     Its slots:
      - the **menu**: a button whose popover holds "This session" (the time since
        the session opened, in whole minutes, and the rounds played, kept in
        memory only, never stored, logged, or sent; no amount, Q4), then the
@@ -125,6 +126,24 @@ will carry the round id, Q8).
        reads (visually hidden), are the full id. After a round ends, the round
        id, its copy control, and the verify link are the round receipt's (W-59,
        W-39);
+     - the **Turbo button** (RFC-010, W-38), in the start slot **before** the
+       start or autoplay control: a toggle button named "Turbo" (`turbo.label`)
+       with `aria-pressed`, described by `turbo.hint` (W-48). It is in the page
+       only while the game's accepted `hello` declared the `turbo` capability
+       and no blocking state shows (absent, not hidden), and is removed when the
+       game turns incompatible (the bridge sends nothing more). Under 40rem it
+       is a 2.75rem square (a bolt icon, `aria-hidden`; its name "Turbo" comes
+       from its visually hidden label) with a 0.375rem gap, taken from the start
+       control's width in the same row: no slot grows and the bar's height does
+       not change, and the start control's content must still fit without
+       overflow (T-70's 320 x 640 cases check this). From 40rem up it shows the
+       label "Turbo" at 5rem and the start slot widens by that amount, so the
+       start control keeps its width there. Pressed, it has a thicker border and
+       a filled bolt, not colour alone. Off at first on every page; each press
+       is sent to the game at once as `settings` and kept in memory only, never
+       stored, logged, or sent anywhere else (W-11, W-12); the button is updated
+       in place, so the focus stays on it. It changes no round, no check, and
+       not autoplay's interval (W-61);
      - the **start control** (RFC-005 section 5): one primary button of one
        width in every state and label (11rem on a wide screen), its label
        centred, no icon at rest, and a spinner at its right edge, out of the

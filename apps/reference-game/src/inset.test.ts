@@ -1,9 +1,11 @@
-// The game's side of the `inset` capability (RFC-005, W-38): it declares
-// `inset` in its `hello`; a `layout` sets the band its interface stays above
-// (the page's `--rg-inset`, read by the stylesheet's body padding); with no
-// `layout` within `LAYOUT_TIMEOUT_MS` it says a plain `hello` once and lays out
-// with a band of 0; a `layout` that came in time stops the fallback; a
-// stopped game sends nothing more. The timers are fakes the test fires.
+// The game's side of its capabilities (RFC-005, RFC-010, W-38): it declares
+// `inset` and `turbo` in its `hello`; a `layout` sets the band its interface
+// stays above (the page's `--rg-inset`, read by the stylesheet's body
+// padding); with no `layout` or no `settings` within `LAYOUT_TIMEOUT_MS` it
+// says a plain `hello` once, lays out with a band of 0 where no `layout` came,
+// and still takes a late one; a `layout` and a `settings` that came in time
+// stop the fallback; a stopped game sends nothing more. The timers are fakes
+// the test fires. The settings themselves are turbo.test.ts's.
 
 import { describe, expect, it } from "vitest";
 
@@ -35,6 +37,8 @@ const mounted = () => {
   document.body.replaceChildren(host);
   document.documentElement.style.removeProperty("--rg-inset");
   delete document.documentElement.dataset["inset"];
+  document.documentElement.style.removeProperty("--rg-motion");
+  delete document.documentElement.dataset["turbo"];
   const parent = fakeParent();
   const timers = fakeTimers();
   const game = mountGame({
@@ -52,6 +56,12 @@ const layout = (insetBottom: number): unknown => ({
   schema: SCHEMA,
   type: "layout",
   insetBottom,
+});
+
+const settings = (turbo: boolean): unknown => ({
+  schema: SCHEMA,
+  type: "settings",
+  turbo,
 });
 
 const inset = (): string | undefined =>
@@ -73,6 +83,9 @@ describe("the inset capability (RFC-005)", () => {
     expect(document.documentElement.style.getPropertyValue("--rg-inset")).toBe(
       "102px",
     );
+    // It still waits for its `settings`.
+    expect(timers.pending).toHaveLength(1);
+    parent.send(settings(false));
     expect(timers.pending).toEqual([]);
     parent.send(layout(0));
     expect(inset()).toBe("0");
@@ -89,11 +102,35 @@ describe("the inset capability (RFC-005)", () => {
     expect(inset()).toBe("0");
   });
 
-  it("never falls back on a missing snapshot once layout came", () => {
+  it("never falls back on a missing snapshot once layout and settings came", () => {
     const { parent, timers } = mounted();
+    parent.send(settings(true));
     parent.send(layout(88));
     expect(timers.pending).toEqual([]);
     expect(parent.posted).toHaveLength(1);
+  });
+
+  it("falls back once when settings do not come, keeping the band it was given", () => {
+    const { parent, timers } = mounted();
+    parent.send(layout(88));
+    timers.pending[0]?.callback();
+    expect(parent.posted.map(({ message }) => message)).toEqual([
+      helloMessage(),
+      helloMessage(false),
+    ]);
+    expect(inset()).toBe("88");
+    expect(document.documentElement.dataset["turbo"]).toBe("false");
+  });
+
+  it("still takes a layout and settings that come after the fallback", () => {
+    const { parent, timers } = mounted();
+    timers.pending[0]?.callback();
+    expect(inset()).toBe("0");
+    parent.send(layout(60));
+    parent.send(settings(true));
+    expect(inset()).toBe("60");
+    expect(document.documentElement.dataset["turbo"]).toBe("true");
+    expect(parent.posted).toHaveLength(2);
   });
 
   it("takes a layout only from its parent, and stops the timer when closed", () => {

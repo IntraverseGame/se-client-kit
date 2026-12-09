@@ -95,6 +95,7 @@ describe("the shell's checks of the round (W-31, W-44)", () => {
         gameOrigin: FAKE_GAME_ORIGIN,
         gamePath: "/",
         layout: () => {},
+        settings: () => {},
       }));
     });
     expect(statusHeading(ui.host)).toBe(m["status.active"]);

@@ -5,6 +5,7 @@
 import type {
   DelegationFailureReason,
   DelegationRefusalCode,
+  PlaySettings,
 } from "@intraverse/se-client-shell";
 
 import type { LinkRules } from "./operator-links.ts";
@@ -45,6 +46,16 @@ export type SeedView = {
   readonly pending: () => string | undefined;
   /** The shell's `setPlayerSeed`: `false`, nothing changed, for a bad text. */
   readonly set: (text: string | undefined) => boolean;
+};
+
+/**
+ * The player's turbo switch as the bar's button shows and sets it (RFC-010):
+ * only for a game whose accepted `hello` declared `turbo`. Kept in memory
+ * only.
+ */
+export type SettingsView = {
+  readonly current: () => PlaySettings;
+  readonly setTurbo: (on: boolean) => void;
 };
 
 /**
@@ -162,6 +173,8 @@ export type ViewOptions = {
   readonly freeBet?: FreeBetView;
   /** The tab's kept evidence, for the verify link and the download (W-98). */
   readonly evidence?: EvidenceView;
+  /** The bar's turbo button, for a game that declared `turbo`. */
+  readonly settings?: SettingsView;
 };
 
 /**

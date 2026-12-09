@@ -45,12 +45,14 @@ export const STATUSES: ReadonlySet<string> = new Set(ROUND_STATUSES);
  * A capability a game may declare in its `hello` (RFC-005, W-38): a closed list
  * that grows only with the spec. `inset`: the game draws its scene under the
  * Wrapper's bar and keeps its own interface above the band the `layout` message
- * names.
+ * names. `turbo` (RFC-010, ADR-017): the game honours the player's turbo
+ * switch, which the `settings` message carries.
  */
-export type GameCapability = "inset";
+export type GameCapability = "inset" | "turbo";
 
 export const CAPABILITIES: ReadonlySet<string> = new Set<GameCapability>([
   "inset",
+  "turbo",
 ]);
 
 /** Why an `action` request was not accepted: a closed list, never a message. */
@@ -203,11 +205,27 @@ export type LayoutMessage = {
   readonly insetBottom: number;
 };
 
+/**
+ * Wrapper to game, only to a game whose accepted `hello` declared `turbo`
+ * (RFC-010): the player's turbo switch. Sent right after that `hello` is
+ * accepted (after the `snapshot` and the `layout` due then, if any), and again
+ * whenever it changes (W-38).
+ */
+export type SettingsMessage = {
+  readonly schema: typeof CONTROLLER_SCHEMA;
+  readonly type: "settings";
+  readonly turbo: boolean;
+};
+
 /** A message the game may send. */
 export type GameMessage = HelloMessage | ActionMessage;
 
 /** A message the Wrapper sends to the game. */
-export type WrapperMessage = SnapshotMessage | RejectMessage | LayoutMessage;
+export type WrapperMessage =
+  | SnapshotMessage
+  | RejectMessage
+  | LayoutMessage
+  | SettingsMessage;
 
 const gameStep = (step: {
   readonly index: number;
