@@ -2,12 +2,13 @@
 
 - Status: proposed
 - Date: 2026-12-08 (decided as RFC-010 section C by the human on 2026-12-08,
-  simplified the same day to a single turbo toggle; accepted when a maintainer
-  accepts this ADR)
+  simplified the same day to a single turbo toggle; the button's look noted
+  2026-12-09; accepted when a maintainer accepts this ADR)
 - Relates to: [RFC-010](../rfcs/active/RFC-010-play-controls-part-2.md) (play
   controls, part 2); [ADR-014](./ADR-014-controller-capabilities-and-layout.md)
-  (which it extends); [RFC-005](../rfcs/archived/RFC-005-control-bar-v2.md)
-  section 10 (which it reverses on turbo);
+  (whose decisions 1 and 3 it extends);
+  [RFC-005](../rfcs/archived/RFC-005-control-bar-v2.md) section 10 (which it
+  reverses on turbo);
   [W-37 and W-38](../specs/wrapper/the-game-iframe-and-the-controller-boundary.md)
 
 ## Context
@@ -15,13 +16,14 @@
 RFC-005 left a game's playback speed to the game and said the controller
 protocol does not change. The human reversed that on 2026-12-08: the Wrapper
 offers a turbo toggle, in its control bar, to games that can honour it, so a
-player sets it once and in one place. A game must say it can honour it, and the
-Wrapper must tell the game the current value. W-38's schema is closed and
-versioned, and games and Wrappers deploy independently, so how to carry it is
-hard to reverse once games ship it. ADR-014 already created the mechanism: an
-optional `capabilities` array in `hello`, from a closed list. (A first draft of
-this ADR offered three speeds and a "skip screens" switch in the menu; the human
-simplified it to one toggle.)
+game does not have to draw its own and the control is in the same place in every
+game. The value is not kept (decision 3), so the player sets it again on each
+page. A game must say it can honour it, and the Wrapper must tell the game the
+current value. W-38's schema is closed and versioned, and games and Wrappers
+deploy independently, so how to carry it is hard to reverse once games ship it.
+ADR-014 already created the mechanism: an optional `capabilities` array in
+`hello`, from a closed list. (A first draft of this ADR offered three speeds and
+a "skip screens" switch in the menu; the human simplified it to one toggle.)
 
 ## Decision
 
@@ -37,6 +39,14 @@ simplified it to one toggle.)
    (`aria-pressed`, named "Turbo"), only when the game declared `turbo`, and
    hides it once the game is found incompatible. The default is off. The value
    lives in memory only (W-11, W-12); nothing is stored.
+
+   _Note, 2026-12-09 (approved by the human on #374): the button's look. Off, it
+   has the neutral control colours; pressed, the busy deep green with an accent
+   border and a filled accent bolt, never the start control's accent fill. The
+   bolt shows at every width: a 2.75rem square under 66rem; from 66rem, 7.25rem
+   wide with the label "Turbo" and, while pressed, an `aria-hidden` "on". The
+   protocol is unchanged._
+
 4. **Turbo is a rendering hint.** It never shortens autoplay's `minIntervalMs`
    (the operator's floor stands) and never changes any shell check, signature,
    or Play API call. The Wrapper cannot enforce that a game honours it.
@@ -65,17 +75,22 @@ simplified it to one toggle.)
 - `se.controller/2`: a second schema and a negotiation for one capability.
   Rejected, as in ADR-014.
 - Keeping speed a game's own control (RFC-005 section 10): not in the Wrapper's
-  bar, set again per game. Reversed.
+  bar, and each game draws its own. Reversed.
 - Three named speeds and a "skip win screens" switch in a menu group (the first
   design): more to build, test, and explain than the need; simplified to one
   toggle by the human.
 - Sending `settings` to every game: a game that did not ask would see an
   unexpected message; a closed-schema game could reject it. Rejected.
-- Persisting the toggle (storage or the operator's launch): conflicts with W-11
-  and W-12 and needs its own spec. Rejected for now.
+- Persisting the toggle (storage or the operator's launch): the only way a
+  player would set it once across games and reloads; conflicts with W-11 and
+  W-12 and needs its own spec. Rejected for now.
 
 ## Consequences / tradeoffs
 
+- A Wrapper page hosts one game and keeps the value in memory, so the toggle is
+  off at first on every page and the player sets it again after a reload or in
+  another game, as with a game's own control. The gain is one control in a
+  consistent place, not a remembered setting.
 - W-38's "nothing else of the session goes to the game" gains one more derived
   value the player chose, `turbo`; it is not a secret.
 - A game that declares `turbo` and ignores it is that game's bug; the Wrapper

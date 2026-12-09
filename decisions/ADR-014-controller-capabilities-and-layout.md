@@ -1,6 +1,8 @@
 # ADR-014 — Controller capabilities and `layout`, within `se.controller/1`
 
-- Status: accepted
+- Status: accepted (decisions 1 and 3 extended by
+  [ADR-017](./ADR-017-the-turbo-capability-and-settings-message.md), proposed:
+  the closed list gains `"turbo"`, and the fallback covers any expected message)
 - Date: 2026-11-30 (decided as RFC-005 Q6 by the human on 2026-11-30)
 - Relates to: [RFC-005](../rfcs/archived/RFC-005-control-bar-v2.md) (the control
   bar, version 2, section 1 and Q6),
