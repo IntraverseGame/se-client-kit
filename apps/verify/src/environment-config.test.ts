@@ -198,3 +198,27 @@ describe("issues", () => {
     expect(JSON.stringify(found)).not.toContain("pw-text");
   });
 });
+
+describe("the Wrapper's deprecated autoplay field (V-3, W-61)", () => {
+  const released = { counts: [10, 25], minIntervalMs: 2500 };
+
+  it("accepts the released shape, and does not keep it", () => {
+    const config = accepted(environmentDocument({ autoplay: released }));
+    expect(config).not.toHaveProperty("autoplay");
+  });
+
+  it.each<[string, Record<string, unknown>]>([
+    [
+      "an operators map (never released)",
+      { ...released, operators: { "https://operator.example": false } },
+    ],
+    [
+      "requireLossLimit (the Snapshot's policy now)",
+      { ...released, requireLossLimit: true },
+    ],
+  ])("refuses %s as a malformed field, naming the field only", (_, value) => {
+    expect(issues(environmentDocument({ autoplay: value }))).toEqual([
+      { code: "invalid-autoplay", field: "autoplay" },
+    ]);
+  });
+});

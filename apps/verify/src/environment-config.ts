@@ -151,6 +151,7 @@ export const validateEnvironmentConfig = (
     issues.push({ code: "invalid-operator-origins", field: "operatorOrigins" });
   }
   issues.push(...overlaps(ownOrigin, gameOrigins, operatorOrigins));
+  // Deprecated and ignored by the Wrapper (W-61), still validated alike (V-3).
   if (
     Object.hasOwn(fields, "autoplay") &&
     readAutoplayConfig(own(fields, "autoplay")) === undefined

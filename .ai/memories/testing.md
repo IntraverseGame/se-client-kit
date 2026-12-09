@@ -923,14 +923,18 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   game's `hello` (t27's below-the-minimum test and t9a's resize count allow
   it). Its fallback is `inset.test.ts` on fake timers; the browser rows are
   `t33-inset.spec.ts` (game frame via `wrapperFrame.childFrames()`),
-  `t31-autoplay.spec.ts` (the config served over the round's with `autoplay`),
-  `t27-floating-bar-autoplay.spec.ts` (the same config, `book-on-config`, the
+  `t31-autoplay.spec.ts` (the policy laid over the fake API's Snapshots by
+  `harness/autoplay-policy.ts` from the vendored `context-autoplay-book`
+  vector; a case with no policy but the deprecated `autoplay` in the config
+  offers none),
+  `t27-floating-bar-autoplay.spec.ts` (the policy as t31, `book-on-config`, the
   floating two-row bar at 640, 720, and 760 pixels; a layout probe cannot add
   a `<style>` under the Wrapper's CSP, but CSSOM `insertRule` works),
   and `t27-status-slot-tab-stop.spec.ts` (a loss and a typed error at 320
   pixels, which surely overflows). T-27's layout helpers moved to
-  `harness/box-layout.ts`. None of these e2e rows has run yet: they were
-  written on Windows, where the suite cannot run. **The round receipt**
+  `harness/box-layout.ts`. T-31 has run (in WSL: 4 of 4 passed, and the
+  chromium suite 610 passed); the others were written on Windows, where the
+  suite cannot run, and have not. **The round receipt**
   (W-59, decided 2026-11-13) holds the ended round's id, copy control, and
   verify link in a popover built only while open: component tests open it
   with `fixtures/app.ts`'s `openReceipt` (or read the id with

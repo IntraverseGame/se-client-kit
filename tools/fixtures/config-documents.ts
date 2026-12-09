@@ -193,7 +193,9 @@ const DOCUMENTS: readonly (readonly [string, unknown, string?])[] = [
     "an origin both operator and game",
     configDocument({ operatorOrigins: ["https://game.example"] }),
   ],
-  // RFC-005: the optional `autoplay` field, judged alike (V-3).
+  // RFC-005: the optional `autoplay` field, judged alike (V-3). It is
+  // deprecated and ignored (W-61: the Snapshot's `context.autoplay` is the
+  // policy), but still validated with its released shape.
   [
     "valid, autoplay turned on",
     configDocument({
@@ -225,6 +227,18 @@ const DOCUMENTS: readonly (readonly [string, unknown, string?])[] = [
       ["a negative interval", { counts: [10], minIntervalMs: -1 }],
       ["an interval over 600 000", { counts: [10], minIntervalMs: 600_001 }],
       ["a fractional interval", { counts: [10], minIntervalMs: 2.5 }],
+      [
+        "an operators map (never released)",
+        {
+          counts: [10],
+          minIntervalMs: 2500,
+          operators: { "https://operator.example": false },
+        },
+      ],
+      [
+        "requireLossLimit (the Snapshot's policy now)",
+        { counts: [10], minIntervalMs: 2500, requireLossLimit: true },
+      ],
       ["a null value", null],
     ] as const
   ).map(([name, autoplay]): readonly [string, unknown] => [

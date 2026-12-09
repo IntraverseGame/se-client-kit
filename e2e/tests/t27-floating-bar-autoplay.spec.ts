@@ -1,7 +1,7 @@
 // T-27 (W-57 "The bar by width", RFC-005 section 1): the two-row bar fits its
 // box with the autoplay segment too. Over the reference game, which declares
 // `inset`, the bar floats from 40rem, inset by its gap on each side; with
-// autoplay offered (a book round and the configuration's `autoplay` field) the
+// autoplay offered (a book round and the operator's policy in the Snapshots) the
 // start control's slot keeps the segment's width. In boxes 640, 720, and 760
 // CSS pixels wide the bar floats, nothing scrolls sideways, and every control
 // of the bar lies inside the bar's content box, at rest and while a run goes
@@ -10,6 +10,7 @@
 
 import type { Frame, Page } from "@playwright/test";
 
+import { statingPolicy } from "./harness/autoplay-policy.ts";
 import { layoutOf } from "./harness/box-layout.ts";
 import type { FakePlayApi } from "./harness/fake-play-types.ts";
 import { embedWrapper, serveListing } from "./harness/operator-page.ts";
@@ -71,11 +72,15 @@ const embedded = async (
 test.describe("T-27: the floating bar with autoplay", () => {
   test.use({ seedCaseName: "book-on-config" });
 
-  test.beforeEach(async ({ context, playApiBaseUrl, round }) => {
-    await serveListing(context, {
-      ...seededConfig(playApiBaseUrl, round),
-      autoplay: { counts: [2, 5], minIntervalMs: 2000 },
-    });
+  test.beforeEach(async ({ context, playApiBaseUrl, round, engine }) => {
+    await serveListing(context, seededConfig(playApiBaseUrl, round));
+    engine.shapeSnapshots(
+      statingPolicy({
+        counts: [2, 5],
+        minIntervalMs: 2000,
+        requireLossLimit: false,
+      }),
+    );
   });
 
   for (const width of WIDTHS) {

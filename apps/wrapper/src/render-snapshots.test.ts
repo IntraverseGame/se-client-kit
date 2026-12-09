@@ -26,6 +26,9 @@ const HEADING: Readonly<Record<RoundStatus, string>> = {
 
 /** The top-level fields the UI may read (its input type, round-input.ts). */
 const READABLE: ReadonlySet<string> = new Set([
+  // Only a `se.snapshot/2` Snapshot's `context.autoplay` turns autoplay on
+  // (W-61): the shell's `autoplayPolicyOf` reads the schema to know.
+  "schema",
   "version",
   "status",
   "closeReason",

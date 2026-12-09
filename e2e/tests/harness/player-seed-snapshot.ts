@@ -7,7 +7,7 @@ import { snapshotV2Input } from "./vectors.ts";
 
 // ---- The Snapshots: the vendored `snapshot-v2/valid/` documents, laid over.
 
-const DECIMALS = 6;
+export const DECIMALS = 6;
 const MAX_UINT128 = (2n ** 128n - 1n).toString();
 
 const grouped = (digits: string): string =>

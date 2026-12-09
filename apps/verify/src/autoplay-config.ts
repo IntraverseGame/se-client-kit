@@ -1,10 +1,17 @@
-// The environment configuration's optional `autoplay` field (RFC-005 section 6,
-// specs/wrapper.md, Configuration), validated by the page with the Wrapper's
-// rule (V-3; apps/wrapper/src/autoplay-config.ts, which the page cannot
-// import): a malformed one refuses the whole document (`invalid-autoplay`).
-// The page does not use the field.
+// DEPRECATED: the environment configuration's optional `autoplay` field
+// (RFC-005 section 6, specs/wrapper.md, Configuration), released in Wrapper
+// 0.1.2 and now ignored by the Wrapper (autoplay's policy comes only from the
+// Snapshot's `context.autoplay`, W-61). The page still validates it with the
+// Wrapper's rule (V-3; apps/wrapper/src/autoplay-config.ts, which the page
+// cannot import): a malformed one refuses the whole document
+// (`invalid-autoplay`). The page does not use the field.
 
-/** The validated `autoplay` field. */
+/**
+ * The validated `autoplay` field.
+ *
+ * @deprecated Ignored by the Wrapper: the Snapshot's `context.autoplay` is the
+ * policy (W-61).
+ */
 export type AutoplayConfig = {
   /** The counts the player may choose, ascending. */
   readonly counts: readonly number[];

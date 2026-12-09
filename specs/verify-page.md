@@ -247,10 +247,12 @@ Out of scope:
 - **V-3.** The page reads the same environment configuration document as the
   Wrapper, from the same origin, and validates it with the same schema before it
   reads anything else (the one field apart is `earlierPins`, V-3b). The
-  Wrapper's optional `autoplay` (RFC-005, W-61) is validated by the same rule,
-  so the two judge a document alike (`invalid-autoplay`), and the page does not
-  use it; so are the Wrapper's optional `signingPageOrigin` and
-  `acceptPendingNotices` (the wallet delegation, W-62 to W-63; its codes
+  Wrapper's optional `autoplay` (RFC-005, W-61; deprecated: the policy is the
+  Snapshot's) is validated by the same rule, in its released shape, exactly
+  `{ counts, minIntervalMs }` (a `requireLossLimit` or an `operators` inside it
+  is `invalid-autoplay`), so the two judge a document alike, and the page
+  neither uses nor keeps it; so are the Wrapper's optional `signingPageOrigin`
+  and `acceptPendingNotices` (the wallet delegation, W-62 to W-63; its codes
   `invalid-signing-page-origin`, `signing-page-same-site`,
   `overlapping-origins`, `invalid-accept-pending-notices`, and
   `pending-notices-in-production`, judged against the page's own origin as the

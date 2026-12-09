@@ -253,17 +253,29 @@ else showGenericError(); // rejected: not rendered
     wallet delegation's `delegation`, `delegationOffer`, `beginDelegation`,
     `receiveDelegation`, `dropDelegation`, and `onDelegation`, `onChange`,
     `onEnd`, `ended`, and `end`.
-    - `autoplay({ count, bet, minIntervalMs })` begins a run of book rounds:
-      `count` starts of the bet, each copied from the latest Snapshot's own
-      amount, the next only `minIntervalMs` after the previous result. It
-      answers `{ ok: true }` or `{ ok: false, refusal }` with nothing sent
-      (`AutoplayRefusal`). The run stops on its own on any error, a connection
+    - `autoplay({ count, bet, minIntervalMs, lossLimit?, winLimit? })` begins a
+      run of book rounds: `count` starts of the bet, each copied from the latest
+      Snapshot's own amount, the next only `minIntervalMs` after the previous
+      result. It answers `{ ok: true }` or `{ ok: false, refusal }` with nothing
+      sent (`AutoplayRefusal`), `policy` among the refusals: the latest
+      Snapshot's autoplay policy (`autoplayPolicyOf`, below) is none, does not
+      offer the count, asks a longer interval, or requires a loss limit the
+      request lacks. The run stops on its own on any error, a connection
       problem, a rejected Snapshot, a round that ended otherwise or changed, a
       balance below the bet, a bet no longer offered, the game's copy failing,
-      or the session's end or change (`AutoplayStop`); `stopAutoplay` takes the
-      player's stop and the page hidden. `autoplayState` and `onAutoplay` give
-      its state; its starts' answers reach `onChange`, and `start` is refused
-      `busy` while it runs. Nothing of it is stored or logged.
+      the session's end or change, the player's loss or win limit, or a later
+      Snapshot whose policy no longer allows it, `policy` (the round in flight
+      finishes; restoring the policy resumes nothing) (`AutoplayStop`);
+      `stopAutoplay` takes the player's stop and the page hidden.
+      `autoplayState` and `onAutoplay` give its state; its starts' answers reach
+      `onChange`, and `start` is refused `busy` while it runs. Nothing of it is
+      stored or logged.
+    - `autoplayPolicyOf(snapshot?)` answers the operator's policy (`counts`,
+      `minIntervalMs`, `requireLossLimit`; `AutoplayPolicy`, frozen) from a
+      validated `se.snapshot/2` Snapshot's `context.autoplay`, or `undefined`
+      (autoplay off) for no Snapshot, another schema, rounds that are not book
+      rounds, no field, or counts that are not strictly ascending. It is the
+      only source of the policy.
     - The wallet delegation (opt-in): `delegationOffer()` says whether a "Link a
       wallet" entry may be offered and with which notice (`DelegationOffer`,
       `DelegationNotice`); `beginDelegation(handle)` takes the handle
