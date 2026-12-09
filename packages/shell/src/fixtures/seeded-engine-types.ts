@@ -10,11 +10,14 @@ import type {
 } from "@intraverse/se-client-signing";
 import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
+import type { AutoplayPolicy } from "../autoplay-policy.ts";
 import type { Responder } from "./fake-play.ts";
 import type { Bet, Json, Kind } from "./seeded-engine-base.ts";
 
 export type EngineOptions = {
   readonly kind: Kind;
+  /** The autoplay policy every Snapshot states (W-61); none by default. */
+  readonly autoplay?: AutoplayPolicy;
   /** The round's id (the vector's by default); another for a second round. */
   readonly roundId?: string;
   /** The game and version the record and the commitment both name. */

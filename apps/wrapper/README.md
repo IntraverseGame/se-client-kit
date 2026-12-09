@@ -48,10 +48,17 @@ over the bottom of the stage: a game that declares the `inset` capability in its
 declares `turbo` gets a Turbo toggle button in the bar (a bolt, with the word
 "Turbo" from 66rem; neutral when off, deep green with a filled bolt when on;
 kept in memory only, and never changing a round, a check, or autoplay's pace).
-Autoplay of book rounds is offered only when the environment configuration's
-`autoplay` field turns it on; it stops on any error, a connection problem, a
-changed round, a balance below the bet, or when the page is hidden, and keeps
-nothing past the page. When the player has a usable free-bet grant, a "Free bet"
+Autoplay of book rounds is offered only when the latest Snapshot states a policy
+(`context.autoplay`, `se.snapshot/2`; the operator's rule: the counts, the least
+interval, and whether a loss limit is required); the environment configuration's
+`autoplay` field is deprecated and ignored. The player may set "Stop if down by"
+and "Stop if up by" limits on the run's net, the first required where the policy
+says so. It stops on those limits, on any error, a connection problem, a changed
+round, a balance below the bet, or when the page is hidden, and keeps nothing
+past the page. The limits are a control the player's own browser applies; the
+Play API does not change and the server does not enforce them. The policy's
+`requireLossLimit` makes the Wrapper ask for a limit; it is not a server-side
+compliance control. When the player has a usable free-bet grant, a "Free bet"
 switch sits beside the bet: on, the bet is the grant's stake (shown as "Free bet
 · n left"), and a select appears for two or more grants; autoplay stays paid
 from the balance, so the switch turns it off. Every page of the grants is read,

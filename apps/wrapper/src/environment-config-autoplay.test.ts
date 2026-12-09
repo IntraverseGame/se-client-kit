@@ -1,8 +1,10 @@
 // T-31's configuration half, the optional `autoplay` field (RFC-005 section 6,
-// specs/wrapper.md, Configuration): without it there is no autoplay (fail
-// closed); a well-formed one is kept, frozen; a malformed one refuses the
-// whole document as `invalid-autoplay`, naming the field only. The verify page
-// judges the same documents alike (tools/config-parity.test.ts, V-3).
+// specs/wrapper.md, Configuration), deprecated: autoplay's policy comes only
+// from the validated Snapshot's `context.autoplay` (W-61). The field is still
+// accepted with its released shape (Wrapper 0.1.2), so such a document still
+// loads, and ignored: it is not kept. A malformed one still refuses the whole
+// document as `invalid-autoplay`, naming the field only. The verify page judges
+// the same documents alike (tools/config-parity.test.ts, V-3).
 
 import { describe, expect, it } from "vitest";
 
@@ -20,33 +22,23 @@ const configOf = (
   return result.config;
 };
 
-const autoplayOf = (
-  config: EnvironmentConfig,
-): NonNullable<EnvironmentConfig["autoplay"]> => {
-  if (config.autoplay === undefined) throw new Error("no autoplay");
-  return config.autoplay;
-};
-
 const validate = (autoplay: unknown) =>
   validateEnvironmentConfig(environmentDocument({ autoplay }), SE_ORIGIN);
 
-describe("the autoplay field (T-31)", () => {
-  it("is absent from a document without it: no autoplay", () => {
+describe("the deprecated autoplay field (T-31, W-61)", () => {
+  it("is not kept from a document without it", () => {
     expect(
-      configOf(validateEnvironmentConfig(environmentDocument(), SE_ORIGIN))
-        .autoplay,
-    ).toBeUndefined();
+      configOf(validateEnvironmentConfig(environmentDocument(), SE_ORIGIN)),
+    ).not.toHaveProperty("autoplay");
   });
 
-  it("keeps a well-formed field, frozen", () => {
+  it("accepts the released shape, and ignores it", () => {
     const result = validate({ counts: [10, 25, 50, 100], minIntervalMs: 2500 });
-    expect(result).toMatchObject({
-      ok: true,
-      config: { autoplay: { counts: [10, 25, 50, 100], minIntervalMs: 2500 } },
-    });
-    const autoplay = autoplayOf(configOf(result));
-    expect(Object.isFrozen(autoplay)).toBe(true);
-    expect(Object.isFrozen(autoplay.counts)).toBe(true);
+    expect(result.ok).toBe(true);
+    expect(configOf(result)).not.toHaveProperty("autoplay");
+    expect(configOf(result)).toEqual(
+      configOf(validateEnvironmentConfig(environmentDocument(), SE_ORIGIN)),
+    );
   });
 
   it.each([
@@ -64,6 +56,18 @@ describe("the autoplay field (T-31)", () => {
     ["a repeated count", { counts: [10, 10], minIntervalMs: 2500 }],
     ["a negative interval", { counts: [10], minIntervalMs: -1 }],
     ["an interval over 600 000", { counts: [10], minIntervalMs: 600_001 }],
+    [
+      "an operators map (never released)",
+      {
+        counts: [10],
+        minIntervalMs: 2500,
+        operators: { "https://operator.example": false },
+      },
+    ],
+    [
+      "requireLossLimit (the Snapshot's policy now)",
+      { counts: [10], minIntervalMs: 2500, requireLossLimit: true },
+    ],
   ])("refuses the document for %s, naming the field only", (_, autoplay) => {
     expect(validate(autoplay)).toEqual({
       ok: false,

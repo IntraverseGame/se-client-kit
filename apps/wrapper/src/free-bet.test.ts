@@ -13,7 +13,7 @@ import type { FreeBetGrant, SessionRead } from "@intraverse/se-client-shell";
 import { describe, expect, it } from "vitest";
 
 import { alertText, liveText } from "./fixtures/app.ts";
-import { environmentDocument } from "./fixtures/environment.ts";
+import { bookRead } from "./fixtures/autoplay-reads.ts";
 import { type FakeSession, snapshotRead } from "./fixtures/fake-session.ts";
 import { type Wired, wired } from "./fixtures/wired.ts";
 import { messagesFor } from "./messages.ts";
@@ -166,13 +166,11 @@ describe("the free-bet switch (W-74)", () => {
   });
 
   it("turns the autoplay segment off while it is on (W-61)", async () => {
-    const ui = await at(
-      [[FIRST]],
-      "book-lifecycle-idle",
-      environmentDocument({
-        autoplay: { counts: [10], minIntervalMs: 1000 },
-      }),
-    );
+    // The Snapshot's policy turns autoplay on (W-61).
+    const ui = await wired((fake: FakeSession) => {
+      fake.reads.push(bookRead());
+      fake.grantAnswers.push([FIRST]);
+    });
     const segment = (): HTMLButtonElement | null =>
       ui.host.querySelector<HTMLButtonElement>(".se-autoplay");
     expect(segment()?.disabled).toBe(false);

@@ -924,3 +924,46 @@ Rules:
 - **Before the sync**: the sync reads committed files at a ref, so the backend's
   contract files must be committed there; the lock names a commit on the
   backend's main branch once its change has merged.
+
+## Amended 2026-12-09: the operator's autoplay policy in the Snapshot (W-61)
+
+- **What the sync brings**, vendored by the rules above: the `se.snapshot/2`
+  schema's `AutoplayPolicy`, an optional `context.autoplay` (`counts`,
+  `minIntervalMs`, `requireLossLimit`; the backend's operator autoplay policy
+  change, ADR-072, named only), and its vectors under
+  `packages/contracts/src/vectors/snapshot-v2/`: 4 valid
+  (`context-autoplay-book`, `context-autoplay-on`, `edge-autoplay-one-count`,
+  `edge-autoplay-widest`) and 11 invalid (`autoplay-count-above-max`,
+  `-count-fraction`, `-count-string`, `-count-zero`, `-counts-empty`,
+  `-counts-nine`, `-interval-above-max`, `-interval-negative`,
+  `-loss-limit-missing`, `-null`, `-unknown-member`). The schema's copy and each
+  new file are pinned in the lock at source commit
+  `35bd74388c5a9ea4d208a68fc3d47e540799cc04`, the backend's commit that last
+  touched that file, as the lock's convention is. Their consumers: `snapshot`
+  (version 2's vectors), the shell (`autoplayPolicyOf`), the Wrapper's component
+  tests, and the e2e suite's fake Play API, which lays the policy from
+  `context-autoplay-book` over its Snapshots.
+- **The Play API document is deliberately not synced**: the backend's newer one
+  carries an unrelated, description-only change, and auto play does not need it.
+  It stays at its pinned commit.
+- **Rule 5, the review of the new vectors** (checked on the 15 files by this
+  change's documenter, to be confirmed in human review): the only hosts are
+  `example.com` names (`luckybet.example.com` for the lobby and the deposit,
+  `assets.superengine.example.com` for the avatar); the other values are made up
+  (the session id, the display name `Kai`, `EUR`, the amounts, the language and
+  country codes, the counts and intervals). No credential, key, person, email,
+  path, or internal name appears; the descriptions name no backend component.
+- **Exception.** Decided by the maintainers on 2026-12-09: the kit ships before
+  the backend change merges, because the field is optional and auto play is off
+  without it. The pinned commit is on the backend's unmerged pull request for
+  the operator autoplay policy change (ADR-072), not on its main branch,
+  contrary to "Before the sync" above.
+  - **Why:** the field is optional and fail-closed. Without `context.autoplay`
+    auto play is off, so shipping the kit first is safe, and the backend's own
+    rollout keeps the field off behind its switch until the kit release is out.
+  - **The tracked re-sync:** after the backend's change merges, the kit re-syncs
+    from its main commit. If the merged files differ from the pinned ones, the
+    vectors already released stay as they are (append-only), and the difference
+    comes as new vectors or a new schema version.
+  - **A known consequence:** the `contracts-drift` job reports the new vectors
+    as missing on each environment until that environment serves them.

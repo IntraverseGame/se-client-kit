@@ -4,28 +4,27 @@
 // first; each press goes to the mounted game's `settings` at once and keeps
 // the focus; the first settings are turbo off; it hides when the game turns
 // incompatible; nothing is stored; and turbo never shortens autoplay's
-// configured interval.
+// policy interval.
 
 import { readFileSync } from "node:fs";
 
 import type {
   GameMountOptions,
   PlaySettings,
+  SessionRead,
 } from "@intraverse/se-client-shell";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { environmentDocument } from "./fixtures/environment.ts";
+import { AUTOPLAY_POLICY, bookRead } from "./fixtures/autoplay-reads.ts";
 import { snapshotRead } from "./fixtures/fake-session.ts";
 import { type Wired, wired } from "./fixtures/wired.ts";
 import { messagesFor } from "./messages.ts";
 
 const m = messagesFor("en").messages;
-const AUTOPLAY = { counts: [10, 25], minIntervalMs: 2500 };
 
 /** A wired UI whose game mounted, recording each `settings` sent to it. */
 const mountedGame = async (
-  name = "coinflip-idle",
-  document?: Readonly<Record<string, unknown>>,
+  read: SessionRead = snapshotRead("coinflip-idle"),
 ): Promise<
   Wired & {
     readonly sent: PlaySettings[];
@@ -34,22 +33,19 @@ const mountedGame = async (
 > => {
   const sent: PlaySettings[] = [];
   let options: GameMountOptions | undefined;
-  const ui = await wired(
-    fake => {
-      fake.reads.push(snapshotRead(name));
-      fake.setMount(given => {
-        options = given;
-        return {
-          ok: true,
-          gameOrigin: "https://game.example.net",
-          gamePath: "/",
-          layout: () => {},
-          settings: value => sent.push(value),
-        };
-      });
-    },
-    document === undefined ? {} : { document },
-  );
+  const ui = await wired(fake => {
+    fake.reads.push(read);
+    fake.setMount(given => {
+      options = given;
+      return {
+        ok: true,
+        gameOrigin: "https://game.example.net",
+        gamePath: "/",
+        layout: () => {},
+        settings: value => sent.push(value),
+      };
+    });
+  });
   return {
     ...ui,
     sent,
@@ -142,7 +138,7 @@ describe("the bar's Turbo button (T-70, RFC-010)", () => {
   });
 
   it("leaves while a blocking state shows, sends nothing, and comes back as it was", async () => {
-    const ui = await mountedGame("coinflip-active");
+    const ui = await mountedGame(snapshotRead("coinflip-active"));
     ui.mounted().onCapabilities?.(["turbo"]);
     turboButton(ui).click();
     expect(ui.sent).toEqual([{ turbo: true }]);
@@ -170,16 +166,13 @@ describe("the bar's Turbo button (T-70, RFC-010)", () => {
   });
 
   it("never shortens autoplay's configured interval", async () => {
-    const ui = await mountedGame(
-      "book-lifecycle-idle",
-      environmentDocument({ autoplay: AUTOPLAY }),
-    );
+    const ui = await mountedGame(bookRead());
     ui.mounted().onCapabilities?.(["turbo"]);
     turboButton(ui).click();
     ui.host.querySelector<HTMLButtonElement>(".se-autoplay")?.click();
     ui.host.querySelector<HTMLButtonElement>(".se-count")?.click();
     expect(ui.fake.autoplays.map(request => request.minIntervalMs)).toEqual([
-      AUTOPLAY.minIntervalMs,
+      AUTOPLAY_POLICY.minIntervalMs,
     ]);
   });
 });

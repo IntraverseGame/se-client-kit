@@ -97,7 +97,16 @@ structure below.
   decided 2026-11-30; `autoplay-run.ts` over the session's own start use
   case, wired in `session-play.ts`, which taps every answer for it): the
   Wrapper only begins it, shows `onAutoplay`, and reports the stops the page
-  sees (`player`, `hidden`); do not move a stop rule into the Wrapper. The run
+  sees (`player`, `hidden`); do not move a stop rule into the Wrapper. The
+  player's run limits stop it there too (`autoplay-net.ts`: the run's net as a
+  `bigint`, `loss-limit` and `win-limit`); the Wrapper only parses the typed
+  limits to base units (`autoplay-limits.ts`). **The policy is the Snapshot's**
+  (`autoplayPolicyOf`, `autoplay-policy.ts`, from `context.autoplay` of a
+  `se.snapshot/2` book Snapshot; ADR-072 of the backend, by name only): the shell
+  refuses a run (`policy`) and stops one (`policy`) when it does not allow it,
+  and the Wrapper reads the same function; the environment document's `autoplay`
+  is deprecated and ignored, and the gate keeps no operator origin for it. The
+  run
   waits only on the round its start's own answer names and arms one timer
   per result; its answers reach the UI marked `autoplay` (`ChangeSource`),
   which the Wrapper shows with cause `poll`. The reference game declares

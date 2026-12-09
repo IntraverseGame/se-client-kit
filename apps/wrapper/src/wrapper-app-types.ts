@@ -1,7 +1,11 @@
 // The Wrapper app's types (wrapper-app.ts): its options, the intents the
 // session wires in, and what the app gives the session's wiring and boot.
 
-import type { GameCapability, PlaySettings } from "@intraverse/se-client-shell";
+import type {
+  AutoplayPolicy,
+  GameCapability,
+  PlaySettings,
+} from "@intraverse/se-client-shell";
 
 import type { Connectivity } from "./connectivity.ts";
 import type { EarlierRound } from "./earlier-round-input.ts";
@@ -10,6 +14,7 @@ import type { SnapshotRead } from "./round-input.ts";
 import type { PollConfig } from "./snapshot-poller.ts";
 import type { Timers } from "./timers.ts";
 import type {
+  AutoplayLimitStop,
   ChangeCause,
   DelegationView,
   EvidenceView,
@@ -73,10 +78,21 @@ export type WrapperApp = {
   readonly state: () => WrapperState;
   /** A start or cash-out call, or a run of autoplay, is in flight (W-49f). */
   readonly calling: () => boolean;
-  /** The shell's run of autoplay: `left` starts to come, or none (W-61). */
-  readonly autoplayRun: (run: { readonly left: number } | undefined) => void;
-  /** The configured autoplay interval, for a configured count only (W-61). */
-  readonly autoplayInterval: (count: number) => number | undefined;
+  /**
+   * The shell's run of autoplay: `left` starts to come, or none, and the
+   * player's limit that stopped it, if one did (W-61).
+   */
+  readonly autoplayRun: (
+    run: { readonly left: number } | undefined,
+    limitStop?: AutoplayLimitStop,
+  ) => void;
+  /**
+   * The autoplay policy's interval and loss-limit gate, for a count the latest
+   * Snapshot's policy offers only (W-61).
+   */
+  readonly autoplayRule: (
+    count: number,
+  ) => Pick<AutoplayPolicy, "minIntervalMs" | "requireLossLimit"> | undefined;
   /**
    * The capabilities the game's accepted `hello` declared: `inset` gives it the
    * whole stage (RFC-005), `turbo` the bar's turbo button (RFC-010).

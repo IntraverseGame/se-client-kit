@@ -13,6 +13,7 @@
 import type { Frame, Page } from "@playwright/test";
 
 import { auditAccessibility } from "./harness/accessibility.ts";
+import { statingPolicy } from "./harness/autoplay-policy.ts";
 import { embedWrapper, serveListing } from "./harness/operator-page.ts";
 import { expect, seededConfig, test } from "./harness/player-seed-play.ts";
 import {
@@ -204,17 +205,18 @@ test.describe("a book round with autoplay", () => {
   test.use({ seedCaseName: "book-on-config" });
 
   test("in a 320 by 640 box, the Turbo square beside the start control at idle: the bar keeps its height and nothing overflows", async ({
-    context,
     page,
     fakePlayApi,
-    playApiBaseUrl,
-    round,
+    engine,
   }) => {
-    // The round's configuration, with autoplay turned on (a later route wins).
-    await serveListing(context, {
-      ...seededConfig(playApiBaseUrl, round),
-      autoplay: { counts: [2, 5], minIntervalMs: 2000 },
-    });
+    // The Snapshots state the operator's autoplay policy.
+    engine.shapeSnapshots(
+      statingPolicy({
+        counts: [2, 5],
+        minIntervalMs: 2000,
+        requireLossLimit: false,
+      }),
+    );
     const release = await holdGame(page);
     const frame = await embedWrapper(
       page,
@@ -236,16 +238,17 @@ test.describe("a book round with autoplay", () => {
 
   for (const width of [800, 1040]) {
     test(`in a ${String(width)} by 640 box, the Turbo square beside the autoplay segment at idle: the start slot keeps its width and the bar's controls stay inside it`, async ({
-      context,
       page,
       fakePlayApi,
-      playApiBaseUrl,
-      round,
+      engine,
     }) => {
-      await serveListing(context, {
-        ...seededConfig(playApiBaseUrl, round),
-        autoplay: { counts: [2, 5], minIntervalMs: 2000 },
-      });
+      engine.shapeSnapshots(
+        statingPolicy({
+          counts: [2, 5],
+          minIntervalMs: 2000,
+          requireLossLimit: false,
+        }),
+      );
       await fitsFrom40rem(
         page,
         fakePlayApi.launchUrl(WRAPPER_PAGE),

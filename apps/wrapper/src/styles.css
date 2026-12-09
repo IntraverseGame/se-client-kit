@@ -1208,6 +1208,42 @@ h2.se-heading {
   color: var(--se-muted);
 }
 
+/* The run limits (W-61): two fields, their hint, and the note. */
+.se-limits {
+  display: grid;
+  gap: 0.375rem;
+  margin-bottom: 0.75rem;
+}
+
+.se-limit {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.se-limit input {
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  border: 0.0625rem solid var(--se-line);
+  border-radius: var(--se-control-radius);
+  background: var(--se-control);
+  color: var(--se-fg);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.se-limit input[aria-invalid="true"] {
+  border-color: var(--se-problem);
+}
+
+.se-limits__hint,
+.se-limits__note {
+  margin: 0;
+}
+
+.se-limits__note:empty {
+  display: none;
+}
+
 .se-counts {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

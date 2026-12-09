@@ -24,6 +24,18 @@ export type BarMessageKey =
   | "autoplay.started"
   | "autoplay.stopped"
   | "autoplay.freeBet"
+  | "autoplay.lossLabel"
+  | "autoplay.winLabel"
+  | "autoplay.limitsUnit"
+  | "autoplay.limitsHint"
+  | "autoplay.limitsHintRequired"
+  | "autoplay.limitInvalid"
+  | "autoplay.limitPrecision"
+  | "autoplay.limitWhole"
+  | "autoplay.lossRequired"
+  | "autoplay.lossBelowBet"
+  | "autoplay.stoppedLoss"
+  | "autoplay.stoppedWin"
   | "freeBet.label"
   | "freeBet.status"
   | "freeBet.left"
@@ -92,6 +104,21 @@ export const EN_BAR: BarMessages = {
   "autoplay.stopped": "Autoplay stopped",
   "autoplay.freeBet":
     "Autoplay is paid from the balance, so it is off while a free bet is on.",
+  // The run limits (W-61): `{unit}` is the bet's currency, `{n}` its decimals.
+  "autoplay.lossLabel": "Stop if down by",
+  "autoplay.winLabel": "Stop if up by",
+  "autoplay.limitsUnit": "Amounts in {unit}.",
+  "autoplay.limitsHint":
+    "The limits count this run's wins less its bets. Leave a field empty for no limit.",
+  "autoplay.limitsHintRequired":
+    "The limits count this run's wins less its bets. A loss limit is required.",
+  "autoplay.limitInvalid": "Enter an amount above zero, such as 10 or 2.50.",
+  "autoplay.limitPrecision": "Use at most {n} decimal places.",
+  "autoplay.limitWhole": "Enter a whole amount, with no decimal places.",
+  "autoplay.lossRequired": "Set a loss limit to start autoplay.",
+  "autoplay.lossBelowBet": "The loss limit is below the bet.",
+  "autoplay.stoppedLoss": "Autoplay stopped: loss limit reached",
+  "autoplay.stoppedWin": "Autoplay stopped: win limit reached",
   "freeBet.label": "Free bet",
   "freeBet.status": "Free bet · {n} left",
   "freeBet.left": "{n} left",

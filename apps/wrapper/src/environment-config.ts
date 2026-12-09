@@ -16,7 +16,7 @@ import {
   validateSessionConfig,
 } from "@intraverse/se-client-shell";
 
-import { type AutoplayConfig, readAutoplayConfig } from "./autoplay-config.ts";
+import { readAutoplayConfig } from "./autoplay-config.ts";
 import {
   isRecord,
   own,
@@ -52,8 +52,6 @@ export type EnvironmentConfig = {
   readonly gameOrigins: readonly string[];
   /** The allow-list of operator page origins A (W-49); may be empty. */
   readonly operatorOrigins: readonly string[];
-  /** Autoplay of book rounds, when the deployment turns it on (RFC-005). */
-  readonly autoplay?: AutoplayConfig;
   /** The signing page's origin (W-62); without it nothing is delegated. */
   readonly signingPageOrigin?: string;
   /** Whether a `pending` notice may be offered (W-63); `false` when absent. */
@@ -83,7 +81,11 @@ export type EnvironmentConfigIssueCode =
    * entry of `gameOrigins`, or `gameOrigins` holds the SE origin.
    */
   | "overlapping-origins"
-  /** `autoplay` is present and malformed (RFC-005). */
+  /**
+   * `autoplay` is present and malformed (RFC-005). The field is deprecated and
+   * ignored (W-61: the Snapshot's `context.autoplay` is the policy), but still
+   * validated, so a document that loaded before still loads and no other does.
+   */
   | "invalid-autoplay"
   /** One of the wallet delegation's two fields (W-62, W-63). */
   | DelegationConfigIssueCode;
@@ -188,10 +190,11 @@ export const validateEnvironmentConfig = (
     issues.push({ code: "invalid-operator-origins", field: "operatorOrigins" });
   }
   issues.push(...overlaps(ownOrigin, gameOrigins, operatorOrigins));
-  const autoplay = Object.hasOwn(fields, "autoplay")
-    ? readAutoplayConfig(fields["autoplay"])
-    : null;
-  if (autoplay === undefined) {
+  // Deprecated and ignored (W-61): validated only, never kept.
+  if (
+    Object.hasOwn(fields, "autoplay") &&
+    readAutoplayConfig(fields["autoplay"]) === undefined
+  ) {
     issues.push({ code: "invalid-autoplay", field: "autoplay" });
   }
   const { issues: delegationIssues, ...delegation } = readDelegationConfig(
@@ -231,7 +234,6 @@ export const validateEnvironmentConfig = (
       verifyApiBaseUrl,
       gameOrigins,
       operatorOrigins,
-      ...(autoplay === null || autoplay === undefined ? {} : { autoplay }),
       ...delegation,
     }),
   });

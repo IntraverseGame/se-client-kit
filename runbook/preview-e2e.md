@@ -173,7 +173,9 @@ it there), one to `9ee2895f` or later also needs it to serve the Snapshot's
 `cashOutValue` (T-12), and one to `c2681365` or later also needs
 `entropyChainKind` in its environment configuration (every spec; see
 [Changes](#changes)). A pin earlier than `aa5da647` (kit PR #217) refuses a
-document that carries the optional `autoplay` (`unknown-field`).
+document that carries the optional `autoplay` (`unknown-field`). The field is
+now deprecated and ignored (autoplay's policy is the Snapshot's); it is still
+accepted in its released shape.
 
 What the job does at the pin: check out the SHA; install the pinned toolchain
 and `pnpm install --frozen-lockfile`; install Playwright's Chromium; start or

@@ -1,10 +1,17 @@
-// The environment configuration's optional `autoplay` field (RFC-005 section 6,
-// specs/wrapper.md, Configuration): it turns autoplay of book rounds on for the
-// deployment. Without it there is no autoplay (fail closed); a malformed one
-// refuses the whole document (`invalid-autoplay`). The verify page applies the
-// same rule to the same document (apps/verify/src/autoplay-config.ts, V-3).
+// DEPRECATED: the environment configuration's optional `autoplay` field
+// (RFC-005 section 6, specs/wrapper.md, Configuration), released in Wrapper
+// 0.1.2. It is still accepted, so a document that has it still loads, and
+// still validated with its released shape, so a malformed one refuses the
+// whole document (`invalid-autoplay`); but it is ignored: autoplay's policy
+// comes only from the validated Snapshot's `context.autoplay`, per operator
+// (W-61; the shell's autoplay-policy.ts). The verify page applies the same
+// rule to the same document (apps/verify/src/autoplay-config.ts, V-3).
 
-/** The validated `autoplay` field. */
+/**
+ * The validated `autoplay` field.
+ *
+ * @deprecated Ignored: the Snapshot's `context.autoplay` is the policy (W-61).
+ */
 export type AutoplayConfig = {
   /** The counts the player may choose, ascending. */
   readonly counts: readonly number[];

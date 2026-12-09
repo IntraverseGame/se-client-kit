@@ -7,6 +7,7 @@
 
 import { snapshotVectors } from "@intraverse/se-client-contracts/testing";
 import type {
+  AutoplayBegin,
   AutoplayRequest,
   AutoplayState,
   Bet,
@@ -84,6 +85,8 @@ export type FakeSession = {
   readonly stops: string[];
   /** Reports the shell's run state to the Wrapper. */
   readonly runState: (state: AutoplayState) => void;
+  /** What the next `autoplay` answers (`{ ok: true }` by default). */
+  readonly answerAutoplay: (begin: AutoplayBegin) => void;
   /** The scripted delegation use case (W-62 to W-71). */
   readonly delegation: FakeDelegation;
   /** Runs with each start's answer, before the start resolves. */
@@ -139,6 +142,7 @@ export const createFakeSession = (): FakeSession => {
   const stops: string[] = [];
   const runListeners = new Set<(state: AutoplayState) => void>();
   let run: AutoplayState = { kind: "idle" };
+  let autoplayBegin: AutoplayBegin = { ok: true };
   let playerSeed: string | undefined;
   const playerSeedCalls: (string | undefined)[] = [];
   const failedListeners = new Set<(event: RoundFailedEvent) => void>();
@@ -213,7 +217,7 @@ export const createFakeSession = (): FakeSession => {
     },
     autoplay: request => {
       autoplays.push(request);
-      return { ok: true };
+      return autoplayBegin;
     },
     stopAutoplay: reason => {
       stops.push(reason);
@@ -255,6 +259,9 @@ export const createFakeSession = (): FakeSession => {
     },
     autoplays,
     stops,
+    answerAutoplay: begin => {
+      autoplayBegin = begin;
+    },
     runState: state => {
       run = state;
       for (const listener of runListeners) listener(state);

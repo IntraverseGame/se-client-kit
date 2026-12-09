@@ -12,6 +12,7 @@ import type {
   SessionRead,
 } from "@intraverse/se-client-shell";
 
+import { autoplayIntent, followAutoplay } from "./autoplay-wiring.ts";
 import {
   type DelegationWiringOptions,
   wireDelegation,
@@ -22,7 +23,6 @@ import { messagesFor } from "./messages.ts";
 import type { ShownAmount, SnapshotRead } from "./round-input.ts";
 import { seedViewOf, uiReadOf } from "./session-read.ts";
 import type { StageLayout } from "./stage-layout.ts";
-import type { ChangeCause } from "./view-options.ts";
 import type { WrapperApp } from "./wrapper-app.ts";
 
 export type SessionWiringOptions = {
@@ -176,7 +176,7 @@ export const wireSession = (
   const { app } = options;
   const show = (
     read: SessionRead,
-    cause: ChangeCause,
+    cause: Parameters<WrapperApp["accept"]>[1],
     freeBet = false,
   ): void => {
     if (read.kind === "refused" && read.reason === "lock-not-held") {
@@ -235,19 +235,9 @@ export const wireSession = (
     // that stops the run.
     show(read, source === "autoplay" ? "poll" : "pick");
   });
-  // The run's state, shown by the bar (W-61); it counts as a call in flight
-  // for the lobby and the deposit (W-49f).
-  session.onAutoplay(state => {
-    app.autoplayRun(
-      state.kind === "running" ? { left: state.left } : undefined,
-    );
-  });
-  // A run never continues unattended: it stops when the page is hidden (Q3).
-  options.doc.addEventListener("visibilitychange", () => {
-    if (options.doc.visibilityState === "hidden") {
-      session.stopAutoplay("hidden");
-    }
-  });
+  // The run's state, shown by the bar, and its stop when the page is hidden
+  // (W-61, Q3).
+  followAutoplay(app, options.doc, session);
   // The wallet delegation (W-62 to W-71): its start guard notes a delegated
   // start's refusal.
   const { delegation: platform, messages } = options;
@@ -278,17 +268,7 @@ export const wireSession = (
         run(() => session.checkAgain());
       },
       // A run of autoplay of book rounds (W-61): the shell sends its starts.
-      autoplay: (count: number, bet: ShownAmount): void => {
-        // Only a count the configuration offers, at its interval.
-        const minIntervalMs = app.autoplayInterval(count);
-        if (minIntervalMs === undefined) return;
-        const begun = session.autoplay({
-          count,
-          bet: betOf(bet),
-          minIntervalMs,
-        });
-        if (!begun.ok) app.accept({ kind: "refused" }, "player");
-      },
+      autoplay: autoplayIntent(app, session, betOf),
       stopAutoplay: (): void => {
         session.stopAutoplay("player");
       },
