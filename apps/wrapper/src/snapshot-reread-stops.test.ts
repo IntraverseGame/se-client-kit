@@ -119,7 +119,7 @@ describe("where a dropped read comes from", () => {
     expect(await readsOver(ui, 500)).toBe(1);
     expect(ui.timers.pendingDelays()).toEqual([1_000]);
     expect(await readsOver(ui, 1_000)).toBe(1);
-    expect(statusHeading(ui.host)).toBe(m["status.lost"]);
+    expect(statusHeading(ui.host)).toBe(m["status.settled"]);
     expect(await readsOver(ui, 60_000)).toBe(0);
   });
 
@@ -136,6 +136,6 @@ describe("where a dropped read comes from", () => {
     await ui.settle();
     expect(ui.timers.pendingDelays()).toEqual([500]);
     expect(await readsOver(ui, 500)).toBe(1);
-    expect(statusHeading(ui.host)).toBe(m["status.lost"]);
+    expect(statusHeading(ui.host)).toBe(m["status.settled"]);
   });
 });

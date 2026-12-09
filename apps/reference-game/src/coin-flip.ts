@@ -29,6 +29,7 @@ export type CoinFlipRound = {
   readonly step: number | undefined;
   /** What a win pays, as a multiple of the bet (a display value, not money). */
   readonly multiplier: number;
+  readonly currentMultiplier: number | undefined;
   /** What the player called, once the Wrapper has it. */
   readonly call: Side | undefined;
   /** Where the coin landed, once it is revealed. */
@@ -69,6 +70,7 @@ export const coinFlipRound = (
     expired: snapshot.closeReason === "expired",
     step: snapshot.step,
     multiplier: step.multiplier,
+    currentMultiplier: snapshot.currentMultiplier,
     call,
     landed: landedOf(snapshot.status, step, call),
     open:

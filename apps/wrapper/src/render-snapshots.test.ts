@@ -24,6 +24,12 @@ const HEADING: Readonly<Record<RoundStatus, string>> = {
   canceled: m["status.canceled"],
 };
 
+/** Without a held stake only a payout of 0 is a loss (W-31). */
+const headingOf = (snapshot: SnapshotInput): string =>
+  snapshot.status === "lost" && snapshot.payout?.value !== "0"
+    ? m["status.settled"]
+    : HEADING[snapshot.status];
+
 /** The top-level fields the UI may read (its input type, round-input.ts). */
 const READABLE: ReadonlySet<string> = new Set([
   // Only a `se.snapshot/2` Snapshot's `context.autoplay` turns autoplay on
@@ -113,7 +119,7 @@ describe("every valid Snapshot vector (T-6, AC3)", () => {
   it.each(SNAPSHOT_VECTORS)("%s renders in its status's state", name => {
     const snapshot = snapshotVector(name);
     const ui = rendered(snapshot);
-    expect(statusHeading(ui.host)).toBe(HEADING[snapshot.status]);
+    expect(statusHeading(ui.host)).toBe(headingOf(snapshot));
     expect(allText(ui.host)).toContain(snapshot.bet.balance.formatted);
   });
 

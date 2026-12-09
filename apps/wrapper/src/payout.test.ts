@@ -1,7 +1,6 @@
 // The payout of a finished round (W-31, W-34): a `won` or `lost` round shows
-// the Snapshot's `payout.formatted`, labelled "Payout", only when
-// `payout.value` is above 0, compared as a `bigint`. An absent
-// `payout` shows nothing, and no error; no amount is ever computed from
+// the Snapshot's `payout.formatted`, labelled "Payout", including zero.
+// An absent `payout` shows no amount; no amount is ever computed from
 // `currentMultiplier` or anything else. Over the `valid/` vectors that carry a
 // payout, and one with none.
 
@@ -54,10 +53,7 @@ const payoutField = (host: HTMLElement): string | undefined =>
     )
     .map(amount => amount.lastChild?.textContent ?? "")[0];
 
-/**
- * The bar as it shows amounts: without the round receipt, whose label is the
- * shortened round id, not an amount (W-59).
- */
+/** The bar without the round receipt, which is not an amount (W-59). */
 const amountsOf = (host: HTMLElement): Element | null => {
   const bar = host.querySelector(".se-bar")?.cloneNode(true);
   if (!(bar instanceof Element)) return null;
@@ -74,22 +70,22 @@ describe("the payout of a finished round (W-31)", () => {
   ])("%s shows its payout as formatted", name => {
     const snapshot = snapshotVector(name);
     const ui = rendered(snapshot);
-    expect(payoutField(ui.host)).toBe(snapshot.payout?.formatted);
+    expect(payoutField(ui.host)).toBe(`+${snapshot.payout?.formatted}`);
     expect(alertText(ui.host)).toBe("");
   });
 
   it("shows a lost round's payout when it credits something", () => {
     const snapshot = snapshotVector("steps-lost-expired-payout");
     const ui = rendered(snapshot);
-    expect(payoutField(ui.host)).toBe(snapshot.payout?.formatted);
+    expect(payoutField(ui.host)).toBe(`+${snapshot.payout?.formatted}`);
     // With its time limit's line, as any expired round.
     expect(allText(ui.host)).toContain(m["detail.expired"]);
   });
 
-  it("shows no payout on a lost round that credits 0", () => {
-    const ui = rendered(snapshotVector("coinflip-lost-payout-zero"));
-    expect(payoutField(ui.host)).toBeUndefined();
-    expect(allText(ui.host)).not.toContain(m["label.payout"]);
+  it("distinguishes a reported zero from an absent payout", () => {
+    const snapshot = snapshotVector("coinflip-lost-payout-zero");
+    const ui = rendered(snapshot);
+    expect(payoutField(ui.host)).toBe(snapshot.payout?.formatted);
   });
 
   it.each(["coinflip-won", "coinflip-lost", "cashorcrash-won-cashout"])(
@@ -140,11 +136,11 @@ describe("shownPayout", () => {
     const zero = withFields(snapshotVector("coinflip-lost"), {
       payout: { ...payout, value: "0" },
     });
-    expect(shownPayout(zero)).toBeUndefined();
+    expect(shownPayout(zero)?.value).toBe("0");
     const zeroWon = withFields(snapshotVector("coinflip-won-payout"), {
       payout: { ...payout, value: "0" },
     });
-    expect(shownPayout(zeroWon)).toBeUndefined();
+    expect(shownPayout(zeroWon)?.value).toBe("0");
   });
 
   it.each([

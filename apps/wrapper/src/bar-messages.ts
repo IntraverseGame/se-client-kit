@@ -73,6 +73,7 @@ export type BarMessageKey =
   | "seed.hint"
   | "seed.on"
   | "seed.off"
+  | "seed.unsaved"
   | "seed.invalid"
   | "seed.set"
   | "seed.clear"
@@ -157,10 +158,12 @@ export const EN_BAR: BarMessages = {
   // The menu's "My seed" (W-83).
   "seed.label": "My seed",
   "seed.hint":
-    "Up to sixty-four bytes of text. It is mixed with a random part made here, for your next bet only.",
-  "seed.on": "Seed set.",
-  "seed.off": "No seed set: a random one is made.",
-  "seed.invalid": "Enter some text, up to sixty-four bytes.",
+    "Add up to 64 bytes of text. For your next bet only, this browser mixes your text with a random part.",
+  "seed.on": "Your text is set for the next bet.",
+  "seed.off": "No text set. A random seed will be used.",
+  "seed.unsaved": "Changes not saved.",
+  "seed.invalid":
+    "Enter 1 to 64 bytes of text. Some characters use more than one byte.",
   "seed.set": "Set seed",
   "seed.clear": "Clear seed",
   // The bar's turbo button, for a game that declared `turbo` (RFC-010).

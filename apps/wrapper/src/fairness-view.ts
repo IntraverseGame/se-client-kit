@@ -3,10 +3,9 @@
 // with a 44 px hit area and a chevron, whose popover lists what the shell
 // checked (fairness.ts decides which) and, once the round has ended, the full
 // round id, its copy control, and the verify link. Its visible label is short
-// ("Fairness", "Checking…", "Checked", "Not verified", and the
-// shortened round id once the round has ended); its accessible name says it
-// in full, with Q1's words ("Checked before play", ...). The popover opens in
-// the top layer (popover.ts), is not a dialog, and traps no focus; Escape
+// ("Fairness", "Checking…", "Checked", or "Not verified"); its accessible
+// name says it in full, with Q1's words ("Checked before play", ...). The
+// popover opens in the top layer (popover.ts), is not a dialog, and traps no focus; Escape
 // closes it and returns the focus to the chip. The chip's text change is not
 // announced (the status line is, W-46). Colour never carries its meaning
 // alone (W-47): its words do.
@@ -17,7 +16,7 @@ import type { ChipKind, ChipPlan } from "./fairness.ts";
 import { glyph, type GlyphName } from "./icons.ts";
 import type { Messages } from "./messages.ts";
 import { type Popover, popover } from "./popover.ts";
-import { receiptFoot, shortRoundId } from "./round-id-view.ts";
+import { receiptFoot } from "./round-id-view.ts";
 import { failureData } from "./seeded-failure.ts";
 import { seedDetails, seededChecks } from "./start-details.ts";
 import type { ViewOptions } from "./view-options.ts";
@@ -25,11 +24,9 @@ import type { ViewOptions } from "./view-options.ts";
 type ChipWords = {
   /** Q1's words: the accessible name's and the popover heading's. */
   readonly text: BarMessageKey;
-  /** The short visible label, before the round has ended. */
+  /** The short visible label. */
   readonly label: BarMessageKey;
   readonly glyph: GlyphName;
-  /** Whether the label stays beside the round id once the round has ended. */
-  readonly keeps: boolean;
 };
 
 const CHIP: Readonly<Record<ChipKind, ChipWords>> = {
@@ -37,35 +34,27 @@ const CHIP: Readonly<Record<ChipKind, ChipWords>> = {
     text: "chip.how",
     label: "receipt.fairness",
     glyph: "shield",
-    keeps: false,
   },
   checking: {
     text: "chip.checking",
     label: "receipt.checking",
     glyph: "shield",
-    keeps: false,
   },
   checked: {
     text: "chip.checked",
     label: "receipt.checked",
     glyph: "shield-ok",
-    keeps: false,
   },
   "not-verified": {
     text: "chip.notVerified",
     label: "chip.notVerified",
     glyph: "warning",
-    keeps: true,
   },
 };
 
-/** The chip's visible label: short words, and the round id once ended. */
-export const receiptLabel = (m: Messages, plan: ChipPlan): string => {
-  const words = CHIP[plan.kind];
-  if (plan.endedRoundId === undefined) return m[words.label];
-  const id = shortRoundId(plan.endedRoundId);
-  return words.keeps ? `${m[words.label]} ${id}` : id;
-};
+/** The chip's visible label: short words without the round id. */
+export const receiptLabel = (m: Messages, plan: ChipPlan): string =>
+  m[CHIP[plan.kind].label];
 
 /**
  * The chip's accessible name: the full meaning (Q1's words), led by the visible
@@ -191,7 +180,6 @@ export const createChipView = (el: Builder, doc: Document): ChipView => {
       const { m } = context;
       const chip = CHIP[plan.kind];
       button.dataset["kind"] = plan.kind;
-      button.dataset["ended"] = String(plan.endedRoundId !== undefined);
       button.setAttribute("aria-label", receiptName(m, plan));
       button.replaceChildren(
         glyph(doc, chip.glyph),

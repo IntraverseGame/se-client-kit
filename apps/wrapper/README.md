@@ -36,40 +36,42 @@ the screen also says that a round still in play ends by its rules and its result
 reaches the player's balance; it names no round (W-40a); a launch with no code
 or a rejected code does not say it.
 
-The control bar is one dark line: a menu (the lobby, the deposit, and this
-session's time and rounds), the balance, a bet stepper over the Snapshot's own
-options, the status (a result is one row: "You won €1.94") ending with a round
-receipt that says what the browser checked for the round (never "verified") and,
-once the round has ended, shows its shortened id and opens the full id, a copy
-control, and the verify link, and one start control. On a wide screen it floats
-over the bottom of the stage: a game that declares the `inset` capability in its
-`hello` draws its scene under the bar and is told the band the bar covers
-(`layout`); any other game keeps its frame above a neutral band. A game that
-declares `turbo` gets a Turbo toggle button in the bar (a bolt, with the word
-"Turbo" from 66rem; neutral when off, deep green with a filled bolt when on;
-kept in memory only, and never changing a round, a check, or autoplay's pace).
-Autoplay of book rounds is offered only when the latest Snapshot states a policy
-(`context.autoplay`, `se.snapshot/2`; the operator's rule: the counts, the least
-interval, and whether a loss limit is required); the environment configuration's
-`autoplay` field is deprecated and ignored. The player may set "Stop if down by"
-and "Stop if up by" limits on the run's net, the first required where the policy
-says so. It stops on those limits, on any error, a connection problem, a changed
-round, a balance below the bet, or when the page is hidden, and keeps nothing
-past the page. The limits are a control the player's own browser applies; the
-Play API does not change and the server does not enforce them. The policy's
-`requireLossLimit` makes the Wrapper ask for a limit; it is not a server-side
-compliance control. When the player has a usable free-bet grant, a "Free bet"
-switch sits beside the bet: on, the bet is the grant's stake (shown as "Free bet
-· n left"), and a select appears for two or more grants; autoplay stays paid
-from the balance, so the switch turns it off. Every page of the grants is read,
-up to 1000 grants, soonest to expire first. The grants are read when the session
-opens, after each round, and after a refused free-bet start, never polled.
-Linking a wallet to the session is offered only when the environment
-configuration names a signing page (`signingPageOrigin`) and the build holds a
-notice it may offer: the menu's "Link a wallet" opens a consent dialog that
-shows the exact text the wallet signs, then a window on the signing page, where
-the wallet is reached; the Wrapper itself holds no wallet code, and nothing
-about the link is stored.
+The control bar includes a menu, balance, bet stepper, status, round receipt,
+and start control. A finished round shows the served payout (including zero),
+led by "+" above 0, not a profit calculation or a visible win/loss label: green
+for a win, yellow for part of the bet returned, red for a loss. Its icon and
+accessible outcome complement the colour; reduced motion disables its brief
+animation. Without a payout it says “Round over”. Book RTP is a quiet muted
+line. The receipt button shows its check state without an id; its accessible
+name includes the full id after the round, and the receipt offers it for copying
+and verification. On a wide screen the bar floats over the bottom of the stage:
+a game that declares the `inset` capability in its `hello` draws its scene under
+the bar and is told the band the bar covers (`layout`); any other game keeps its
+frame above a neutral band. A game that declares `turbo` gets a Turbo toggle
+button in the bar (a bolt, with the word "Turbo" from 66rem; neutral when off,
+deep green with a filled bolt when on; kept in memory only, and never changing a
+round, a check, or autoplay's pace). Autoplay of book rounds is offered only
+when the latest Snapshot states a policy (`context.autoplay`, `se.snapshot/2`;
+the operator's rule: the counts, the least interval, and whether a loss limit is
+required); the environment configuration's `autoplay` field is deprecated and
+ignored. The player may set "Stop if down by" and "Stop if up by" limits on the
+run's net, the first required where the policy says so. It stops on those
+limits, on any error, a connection problem, a changed round, a balance below the
+bet, or when the page is hidden, and keeps nothing past the page. The limits are
+a control the player's own browser applies; the Play API does not change and the
+server does not enforce them. The policy's `requireLossLimit` makes the Wrapper
+ask for a limit; it is not a server-side compliance control. When the player has
+a usable free-bet grant, a "Free bet" switch sits beside the bet: on, the bet is
+the grant's stake (shown as "Free bet · n left"), and a select appears for two
+or more grants; autoplay stays paid from the balance, so the switch turns it
+off. Every page of the grants is read, up to 1000 grants, soonest to expire
+first. The grants are read when the session opens, after each round, and after a
+refused free-bet start, never polled. Linking a wallet to the session is offered
+only when the environment configuration names a signing page
+(`signingPageOrigin`) and the build holds a notice it may offer: the menu's
+"Link a wallet" opens a consent dialog that shows the exact text the wallet
+signs, then a window on the signing page, where the wallet is reached; the
+Wrapper itself holds no wallet code, and nothing about the link is stored.
 
 ## What it guarantees
 
@@ -103,7 +105,8 @@ stops when the system asks for reduced motion, and the layout reflows at 200 %
 zoom.
 
 A round under the player's seed (every game the engine starts under that rule)
-asks for an optional seed before the bet, shows the round only after the
+offers the optional seed editor in the menu before the bet, with readable help
+and validation errors and grouped actions. It shows the round only after the
 engine's commitment checks, signs one start, and keeps its evidence in the tab's
 `sessionStorage` (the named keys `se.evidence.v1.*` and `se.evidence.index.v1`
 only; never the key or the token) so a reload cannot lose a start. A round the

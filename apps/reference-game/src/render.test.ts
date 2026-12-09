@@ -46,12 +46,8 @@ describe("rendering per status", () => {
       "Flipping the coin",
       "The result is on its way. You called tails.",
     ],
-    [
-      "won",
-      "You won",
-      "The coin landed tails. You called tails. The win pays ×1.94.",
-    ],
-    ["lost", "You lost", "The coin landed tails. You called heads."],
+    ["won", "×1.94", "The coin landed tails. You called tails."],
+    ["lost", "×0.00", "The coin landed tails. You called heads."],
     [
       "canceled",
       "Round canceled",

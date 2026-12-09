@@ -199,9 +199,9 @@ describe("the round line under autoplay (W-40, W-61)", () => {
   it("replaces each round's id with the next one's, with no new act", () => {
     const ui = barAfter("book-lifecycle-won", HELD);
     const first = must(snapshotVector("book-lifecycle-won").roundId);
-    expect(ui.host.querySelector(".se-receipt")?.textContent).toContain(
-      first.slice(-8),
-    );
+    const receipt = must(ui.host.querySelector(".se-receipt"));
+    expect(receipt.getAttribute("aria-label")).toContain(first);
+    expect(receipt.textContent).not.toContain(first.slice(-8));
     ui.app.autoplayRun({ left: 3 });
     const next = {
       ...snapshotVector("coinflip-starting"),
@@ -212,5 +212,6 @@ describe("the round line under autoplay (W-40, W-61)", () => {
     };
     ui.app.accept({ kind: "snapshot", snapshot: next, check: HELD }, "poll");
     expect(ui.app.state().endedRound).toBeUndefined();
+    expect(receipt.getAttribute("aria-label")).not.toContain(first);
   });
 });

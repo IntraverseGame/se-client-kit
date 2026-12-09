@@ -187,7 +187,7 @@ describe("the single screen, a round's rows (T-25)", () => {
 
   it.each([
     ["coinflip-won", "status.settled"],
-    ["coinflip-lost", "status.lost"],
+    ["coinflip-lost", "status.settled"],
     ["coinflip-canceled", "status.canceled"],
   ] as const)(
     "%s: the frame inert (view only), the result, the round id, and Play again",

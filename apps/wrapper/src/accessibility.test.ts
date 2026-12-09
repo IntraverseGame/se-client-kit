@@ -168,7 +168,7 @@ describe("focus (W-46)", () => {
 describe("text and an icon beside colour (W-47)", () => {
   it.each([
     ["coinflip-won", "info", m["icon.info"], m["status.settled"]],
-    ["coinflip-lost", "loss", m["icon.loss"], m["status.lost"]],
+    ["coinflip-lost", "info", m["icon.info"], m["status.settled"]],
   ])(
     "%s has its icon with a text alternative and its text",
     (name, icon, label, text) => {

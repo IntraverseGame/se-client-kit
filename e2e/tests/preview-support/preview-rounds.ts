@@ -88,7 +88,7 @@ export const awaitSettled = async (page: Page): Promise<RoundOutcome> => {
  * the verify link is present; the verify API's answer for the round id is 200
  * with a `status` that agrees and a `payout` equal to the Snapshot's (as
  * `bigint`); and the payout line is shown, with the Snapshot's `formatted`,
- * exactly when the payout is above 0 (W-34). `endedBefore` is how many rounds
+ * exactly when the payout is present (W-34). `endedBefore` is how many rounds
  * had ended when this one began. Returns the settled round's id.
  */
 export const expectSettledRound = async (
@@ -122,11 +122,12 @@ export const expectSettledRound = async (
       verification: verification.payout,
     }),
   ).toBe(true);
-  const paid = (settled.payout?.value ?? 0n) > 0n;
   const line = page.locator(".se-status");
-  await (paid && settled.payout !== undefined
-    ? expect(line).toContainText(`${TEXT.payout} ${settled.payout.formatted}`)
-    : expect(line).not.toContainText(TEXT.payout));
+  await (settled.payout === undefined
+    ? expect(line).not.toContainText(TEXT.payout)
+    : expect(line).toContainText(
+        `${TEXT.payout} ${settled.payout.value > 0n ? "+" : ""}${settled.payout.formatted}`,
+      ));
   return { roundId };
 };
 

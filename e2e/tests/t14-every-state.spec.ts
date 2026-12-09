@@ -70,7 +70,7 @@ const focusStaysOnResult = async (page: Page): Promise<void> => {
   await expect(heading).toHaveText(TEXT.won);
   await expect(heading).toBeFocused();
   const gameHeading = gameFrame(page).locator("#rg-heading");
-  await expect(gameHeading).toHaveText("You won");
+  await expect(gameHeading).toHaveText("×1.94");
   await expect(gameHeading).not.toBeFocused();
   // Nothing in the game has the focus: it did not keep it, or pull it back.
   expect(await gameHeading.evaluate(() => document.hasFocus())).toBe(false);

@@ -7,7 +7,7 @@
 // `starting` (the commitment, no result), the start's receipt closes the round
 // to its ending in one step, with no status between. The reference game plays
 // the draw back from its `playback` copy; the Wrapper shows the result, the
-// payout as its `formatted` when it is above 0 (W-54), the round id, and the
+// payout as its `formatted` including zero (W-54), the round id, and the
 // verify link (W-39); nothing is ever sent to `rounds:continue`,
 // `rounds:cashOut`, or `rounds:cancel` (W-51); the result passes the
 // accessibility audit. A bet answered 401 `SESSION_REVOKED` (the operator's
@@ -65,8 +65,8 @@ const endingOf = (round: SeedCase, stage: "won" | "lost") => {
   return {
     stage,
     heading: stage === "won" ? TEXT.won : TEXT.lost,
-    payoutValue: String(payout["value"]),
-    payoutFormatted: String(payout["formatted"]),
+    // A payout above 0 is led by "+" (W-31).
+    payoutFormatted: `${BigInt(String(payout["value"])) > 0n ? "+" : ""}${String(payout["formatted"])}`,
     drawIndex: Number(draw["index"]),
     eventTypes: events.map((event: unknown) =>
       isRecord(event)
@@ -102,17 +102,14 @@ const headingsSeen = (page: Page): Promise<readonly string[]> =>
     () => (window as unknown as { seHeadings: string[] }).seHeadings,
   );
 
-/**
- * The status section shows the payout as its `formatted` for a payout above 0,
- * and no payout line otherwise (W-54).
- */
+/** The result shows the Snapshot's own `formatted`, including a zero payout. */
 const expectPayoutLine = async (
   status: Locator,
   ending: ReturnType<typeof endingOf>,
 ): Promise<void> => {
-  await (BigInt(ending.payoutValue) > 0n
-    ? expect(status).toContainText(`${TEXT.payout} ${ending.payoutFormatted}`)
-    : expect(status).not.toContainText(TEXT.payout));
+  await expect(status.locator(".se-amount")).toHaveText(
+    `${TEXT.payout} ${ending.payoutFormatted}`,
+  );
 };
 
 test.describe("T-24: a book round", () => {
@@ -145,7 +142,7 @@ test.describe("T-24: a book round", () => {
       expect(
         (await headingsSeen(page)).filter(shown => shown !== TEXT.starting),
       ).toEqual([TEXT.idle, ending.heading]);
-      // The result: the payout as its `formatted` only when it is above 0, the
+      // The result: the payout as its `formatted`, the
       // round id, the verify link, and the next bet with the RTP line (W-54,
       // W-39, W-56).
       await expectPayoutLine(page.locator(".se-status"), ending);

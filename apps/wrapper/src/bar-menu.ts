@@ -92,6 +92,9 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
     const input = el("input", {
       id: "se-seed",
       autocomplete: "off",
+      autocapitalize: "none",
+      autocorrect: "off",
+      enterkeyhint: "done",
       spellcheck: "false",
       "aria-describedby": "se-seed-hint se-seed-note",
       "data-focus-key": "seed",
@@ -104,20 +107,34 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
       note.textContent = m[seed === undefined ? "seed.off" : "seed.on"];
     };
     showSeed(view.pending());
+    input.addEventListener("input", () => {
+      input.removeAttribute("aria-invalid");
+      const state =
+        input.value === (seedNow ?? "")
+          ? m[seedNow === undefined ? "seed.off" : "seed.on"]
+          : m["seed.unsaved"];
+      if (note.textContent !== state) note.textContent = state;
+    });
     const form = el("form", { class: "se-seed" }, [
       el("label", { for: "se-seed" }, [m["seed.label"]]),
-      input,
       el("p", { id: "se-seed-hint" }, [m["seed.hint"]]),
+      input,
       note,
-      el(
-        "button",
-        { type: "submit", class: "se-button", "data-focus-key": "seed-set" },
-        [m["seed.set"]],
-      ),
-      button(el, m["seed.clear"], "seed-clear", () => {
-        view.set(undefined);
-        showSeed?.();
-      }),
+      el("div", { class: "se-seed__actions" }, [
+        el(
+          "button",
+          {
+            type: "submit",
+            class: "se-button se-button--primary",
+            "data-focus-key": "seed-set",
+          },
+          [m["seed.set"]],
+        ),
+        button(el, m["seed.clear"], "seed-clear", () => {
+          view.set(undefined);
+          showSeed?.();
+        }),
+      ]),
     ]);
     form.addEventListener("submit", event => {
       event.preventDefault();
@@ -129,6 +146,7 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
       }
       input.setAttribute("aria-invalid", "true");
       note.textContent = m["seed.invalid"];
+      input.focus();
     });
     return form;
   };

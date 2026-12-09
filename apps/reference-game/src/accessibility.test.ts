@@ -116,6 +116,19 @@ describe("accessibility", () => {
     );
   });
 
+  it.each([
+    [":root {", "light"],
+    [':root[data-theme="dark"] {', "dark"],
+    [':root:not([data-theme="light"]) {', "dark (system preference)"],
+  ])("keeps the result colours within WCAG AA in the %s block (%s)", block => {
+    const tokens = tokensOf(stylesheet, block);
+    const page = tokens.get("--rg-bg");
+    expect(contrast(tokens.get("--rg-gain"), page)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(tokens.get("--rg-alert"), page)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  });
+
   it("sizes in rem, with 44 px targets, visible focus, and reduced motion", () => {
     const lines = stylesheet.split("\n");
     const px = lines.filter(line => /\d+px/u.test(line));

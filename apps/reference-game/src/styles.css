@@ -16,6 +16,7 @@
   --rg-accent: #0b5cad;
   --rg-accent-fg: #ffffff;
   --rg-alert: #a1261b;
+  --rg-gain: #146836;
   --rg-alert-bg: #fdecea;
   --rg-focus: #0b5cad;
   --rg-disabled-bg: #e6e6e6;
@@ -32,6 +33,7 @@
     --rg-accent: #8cc4ff;
     --rg-accent-fg: #0a0a0a;
     --rg-alert: #ff9c90;
+    --rg-gain: #86dcaa;
     --rg-alert-bg: #2b1513;
     --rg-focus: #8cc4ff;
     --rg-disabled-bg: #2a2a2a;
@@ -48,6 +50,7 @@
   --rg-accent: #8cc4ff;
   --rg-accent-fg: #0a0a0a;
   --rg-alert: #ff9c90;
+  --rg-gain: #86dcaa;
   --rg-alert-bg: #2b1513;
   --rg-focus: #8cc4ff;
   --rg-disabled-bg: #2a2a2a;
@@ -91,6 +94,29 @@ body {
   margin: 0;
   font-size: 1.5rem;
   line-height: 1.25;
+}
+
+.rg-heading[data-result="gain"] {
+  color: var(--rg-gain);
+}
+
+.rg-heading[data-result="loss"] {
+  color: var(--rg-alert);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rg-heading[data-result] {
+    animation: rg-result-in var(--rg-motion, 150ms) ease-out;
+  }
+
+  @keyframes rg-result-in {
+    from {
+      transform: translateY(0.25rem);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
 }
 
 .rg-detail {

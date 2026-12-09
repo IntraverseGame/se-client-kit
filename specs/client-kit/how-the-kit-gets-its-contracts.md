@@ -219,8 +219,8 @@ Rules:
    multiplier it survived as `currentMultiplier`
    (`valid/steps-lost-expired-payout`); every other `lost` round has `payout` 0.
    The kit takes it as the schema gives it: the shell does not forward it to the
-   game (W-38), and the Wrapper shows it beside a `won` or a `lost` result when
-   it is above 0 (W-31 in
+   game (W-38), and the Wrapper shows it as a `won` or a `lost` result, a payout
+   of 0 included (W-31 in
    [Rendering from the Snapshot](../wrapper/rendering-from-the-snapshot.md)).
    The `snapshot` package's per-status types say `payout?: never` on every other
    status, as the schema does.
