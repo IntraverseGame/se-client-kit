@@ -1,0 +1,93 @@
+# ADR-017 — The `turbo` capability and the `settings` message, within `se.controller/1`
+
+- Status: proposed
+- Date: 2026-12-08 (decided as RFC-010 section C by the human on 2026-12-08,
+  simplified the same day to a single turbo toggle; accepted when a maintainer
+  accepts this ADR)
+- Relates to: [RFC-010](../rfcs/active/RFC-010-play-controls-part-2.md) (play
+  controls, part 2); [ADR-014](./ADR-014-controller-capabilities-and-layout.md)
+  (which it extends); [RFC-005](../rfcs/archived/RFC-005-control-bar-v2.md)
+  section 10 (which it reverses on turbo);
+  [W-37 and W-38](../specs/wrapper/the-game-iframe-and-the-controller-boundary.md)
+
+## Context
+
+RFC-005 left a game's playback speed to the game and said the controller
+protocol does not change. The human reversed that on 2026-12-08: the Wrapper
+offers a turbo toggle, in its control bar, to games that can honour it, so a
+player sets it once and in one place. A game must say it can honour it, and the
+Wrapper must tell the game the current value. W-38's schema is closed and
+versioned, and games and Wrappers deploy independently, so how to carry it is
+hard to reverse once games ship it. ADR-014 already created the mechanism: an
+optional `capabilities` array in `hello`, from a closed list. (A first draft of
+this ADR offered three speeds and a "skip screens" switch in the menu; the human
+simplified it to one toggle.)
+
+## Decision
+
+1. The addition stays on **`se.controller/1`**. ADR-014's closed capability list
+   grows by `"turbo"`: the list was `["inset"]` and becomes
+   `["inset", "turbo"]`.
+2. A game whose accepted `hello` declares `turbo` receives a new Wrapper
+   message: `{ schema: "se.controller/1", type: "settings", turbo: boolean }`
+   (exactly these fields). It is sent after the `hello` is accepted and again
+   only on a change (never twice with the same value), and never to a game that
+   did not declare `turbo`.
+3. The Wrapper shows one **Turbo** toggle button in its control bar
+   (`aria-pressed`, named "Turbo"), only when the game declared `turbo`, and
+   hides it once the game is found incompatible. The default is off. The value
+   lives in memory only (W-11, W-12); nothing is stored.
+4. **Turbo is a rendering hint.** It never shortens autoplay's `minIntervalMs`
+   (the operator's floor stands) and never changes any shell check, signature,
+   or Play API call. The Wrapper cannot enforce that a game honours it.
+5. **Compatibility runs one way**, as in ADR-014: an old game on a new Wrapper
+   works; a new game on an older Wrapper has its `hello` ignored, so Wrapper
+   releases that accept `turbo` ship before any game sends it.
+   - **Message order** after an accepted `hello`: the snapshot, then `layout`
+     (if `inset` was declared), then `settings` (if `turbo` was declared).
+     `settings` is always sent right after acceptance when `turbo` is declared.
+   - **Fallback**, extending ADR-014 decision 3: a game that declared
+     capabilities falls back to a plain `hello` once if any expected message
+     (`layout` for `inset`, `settings` for `turbo`) does not arrive within its
+     own timeout (2 s in the reference game). This closes the gap where a
+     turbo-only game on an older Wrapper would get no answer. After the fallback
+     the game defaults only what did not arrive: a received `layout` is kept
+     (the bar is still there), a missing one is 0, and missing settings mean
+     turbo off. It still accepts late messages.
+6. An unknown capability string is still refused (ADR-014 decision 2), and the
+   `settings` message is checked against the closed schema by the Wrapper before
+   sending; the value comes from the Wrapper's own toggle, never from a game.
+7. The reference game declares `turbo` and honours it as the example: turbo on,
+   its transitions last 0 ms; off, 150 ms.
+
+## Alternatives considered
+
+- `se.controller/2`: a second schema and a negotiation for one capability.
+  Rejected, as in ADR-014.
+- Keeping speed a game's own control (RFC-005 section 10): not in the Wrapper's
+  bar, set again per game. Reversed.
+- Three named speeds and a "skip win screens" switch in a menu group (the first
+  design): more to build, test, and explain than the need; simplified to one
+  toggle by the human.
+- Sending `settings` to every game: a game that did not ask would see an
+  unexpected message; a closed-schema game could reject it. Rejected.
+- Persisting the toggle (storage or the operator's launch): conflicts with W-11
+  and W-12 and needs its own spec. Rejected for now.
+
+## Consequences / tradeoffs
+
+- W-38's "nothing else of the session goes to the game" gains one more derived
+  value the player chose, `turbo`; it is not a secret.
+- A game that declares `turbo` and ignores it is that game's bug; the Wrapper
+  cannot detect it, and the operator's floor on autoplay is unaffected.
+- A new game on an older Wrapper waits for a `settings` that never comes, then
+  falls back: a delay, not a failure.
+- A later capability needs a spec change; a breaking change needs
+  `se.controller/2` and a superseding ADR.
+
+## References
+
+- [RFC-010](../rfcs/active/RFC-010-play-controls-part-2.md), section C
+- [ADR-014](./ADR-014-controller-capabilities-and-layout.md)
+- [W-38](../specs/wrapper/the-game-iframe-and-the-controller-boundary.md)
+- [the reference game](../specs/client-kit/the-reference-game.md)
