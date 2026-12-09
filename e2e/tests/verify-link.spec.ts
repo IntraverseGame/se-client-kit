@@ -93,7 +93,8 @@ test.describe("VT-6: the Wrapper's verify link", () => {
       await expect(
         verifyPage.getByRole("heading", {
           level: 3,
-          name: new RegExp(`Matches ${check}`, "u"),
+          // The heading reads "<id>. <title>: <status>", ending on the verdict.
+          name: new RegExp(`^${check.replace(".", "\\.")}: .*matches$`, "u"),
         }),
       ).toBeVisible();
     }
