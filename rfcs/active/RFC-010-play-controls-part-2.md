@@ -22,10 +22,13 @@
 
 This RFC adds three play controls to the Wrapper: an autoplay switch per
 operator (A), loss and win limits on an autoplay run (B), and a turbo toggle
-offered to games that declare it (C). It changes no signature of the shell and
-no Play API. It touches money loops (A and B), so each rule below is a check,
-not a hint, and it is the shell's: before a run starts the shell gates on the
-policy (the Snapshot's `context.autoplay`: counts and interval) and on
+offered to games that declare it (C). It changes no Play API. It adds to the
+shell's exported autoplay types (the `AutoplayRequest` limits, the `policy`,
+`loss-limit`, and `win-limit` values of `AutoplayStop`, the `policy` and
+`loss-limit` values of `AutoplayRefusal`; see Impact) and changes no existing
+signature. It touches money loops (A and B), so each rule below is a check, not
+a hint, and it is the shell's: before a run starts the shell gates on the policy
+(the Snapshot's `context.autoplay`: counts and interval) and on
 `requireLossLimit`, and it checks B's limits before every start. The Wrapper
 offers the controls and builds the request.
 
@@ -111,10 +114,13 @@ rule now comes from the backend, in the Snapshot.
   fractional digits than the currency has is refused (no rounding), as are zero,
   a negative, and a non-number.
 - The shell tracks `net = sum(payout) - sum(bet)` over the run's rounds as
-  `bigint` base units, read from the Snapshots' `Amount` values (W-34). Before
-  each next start it stops if `(-net + nextBet) > lossLimit` (so a run never
-  exceeds its loss limit: no overshoot), or if `net >= winLimit`. These join the
-  stop rules of W-61.
+  `bigint` base units, read from the Snapshots' `Amount` values (W-34). A round
+  that finished `won` or `lost` with no `payout` credits 0 (the display rule of
+  W-34), so its net is minus its bet; a `payout` that is not in the bet's
+  currency (`unit` and `decimals`) or is malformed fails closed: the run stops
+  with `error`, as no net can be read. Before each next start it stops if
+  `(-net + nextBet) > lossLimit` (so a run never exceeds its loss limit: no
+  overshoot), or if `net >= winLimit`. These join the stop rules of W-61.
 - A loss limit below the bet is refused before the run starts (the shell's
   `loss-limit` refusal); reaching the limit exactly is allowed.
 - The limits live in the run, in memory. Nothing is stored, logged, or sent.
@@ -204,6 +210,13 @@ Decided in
   message); the bar's Turbo button (W-57); the reference game's spec; the test
   rows: T-31 takes the autoplay policy and the limits (no new row), T-70 (the
   Turbo button, with #374) is new.
+- **Shell public types** (a changeset for `shell`; additive, no existing member
+  changes): `AutoplayRequest` gains the optional `lossLimit` and `winLimit`
+  (decimal strings of base units); `AutoplayStop` gains `loss-limit`,
+  `win-limit`, and `policy`; `AutoplayRefusal` gains `loss-limit` and `policy`;
+  the shell's entry exports `autoplayPolicyOf` and the types `AutoplayPolicy`
+  and `AutoplayPolicySource`. A consumer that switches exhaustively on the stop
+  or refusal reasons must handle the new ones.
 - **Code**: `contracts` (the vendored Snapshot schema with `context.autoplay`;
   the `snapshot` validator applies it with no code change), `shell`, the
   Wrapper's bar and autoplay panel, `verify`'s configuration check, the
@@ -214,7 +227,8 @@ Decided in
 - **Runbook**: #373 adds a note to `runbook/preview-e2e.md` that the environment
   document's `autoplay` field is deprecated. No operator runbook is added; the
   backend publishes the operator's policy.
-- **Changesets** for `shell` and anything else a published API touches.
+- **Changesets** for `shell` (the type additions above) and anything else a
+  published API touches.
 - **No new dependency; no Play API change; no operator protocol change.** The
   Snapshot (`se.snapshot/2`) gains an optional field, owned by the backend.
 

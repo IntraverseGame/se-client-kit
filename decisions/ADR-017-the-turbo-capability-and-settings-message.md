@@ -55,7 +55,6 @@ a "skip screens" switch in the menu; the human simplified it to one toggle.)
    releases that accept `turbo` ship before any game sends it.
    - **Message order** after an accepted `hello`: the snapshot, then `layout`
      (if `inset` was declared), then `settings` (if `turbo` was declared).
-     `settings` is always sent right after acceptance when `turbo` is declared.
    - **Fallback**, extending ADR-014 decision 3: a game that declared
      capabilities falls back to a plain `hello` once if any expected message
      (`layout` for `inset`, `settings` for `turbo`) does not arrive within its
