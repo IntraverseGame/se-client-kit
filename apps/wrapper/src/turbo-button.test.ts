@@ -257,13 +257,35 @@ describe("the Turbo button's look (T-70, RFC-010)", () => {
     );
   });
 
-  it("narrows the start control's padding beside it under 26rem", () => {
+  it("widens the start slot for it only from 66rem: under it, the square comes out of the start control", () => {
+    const widening = [
+      ...stylesheet.matchAll(/\.se-start-slot:has\(\.se-turbo\) \{/gu),
+    ].map(match => match.index);
+    expect(widening.length).toBeGreaterThan(0);
+    for (const at of widening) {
+      const block = stylesheet.lastIndexOf("@media", at);
+      expect(stylesheet.slice(block, at)).toMatch(
+        /^@media \(width >= 66rem\) \{/u,
+      );
+    }
+  });
+
+  it("narrows the start control's padding beside it under 66rem, and lets its label wrap", () => {
     const narrow = stylesheet.indexOf(
-      "@media (width < 26rem) {\n  .se-start-slot:has(.se-turbo) .se-start {",
+      "@media (width < 66rem) {\n  .se-start-slot:has(.se-turbo) .se-start {",
     );
     expect(narrow).toBeGreaterThan(-1);
-    expect(rule("  .se-start-slot:has(.se-turbo) .se-start", narrow)).toMatch(
-      /padding-inline: 0\.75rem;/u,
+    const beside = rule("  .se-start-slot:has(.se-turbo) .se-start", narrow);
+    expect(beside).toMatch(/padding-inline: 0\.75rem;/u);
+    expect(beside).toMatch(/flex-wrap: wrap;/u);
+    expect(beside).toMatch(/align-content: center;/u);
+    // From 40rem, where the control is narrowest, a smaller label.
+    const from40 = stylesheet.indexOf(
+      "@media (width >= 40rem) and (width < 66rem) {\n  .se-start-slot:has(.se-turbo) .se-start {",
     );
+    expect(from40).toBeGreaterThan(narrow);
+    const narrowest = rule("  .se-start-slot:has(.se-turbo) .se-start", from40);
+    expect(narrowest).toMatch(/padding-inline: 0\.5rem;/u);
+    expect(narrowest).toMatch(/font-size: 0\.875rem;/u);
   });
 });

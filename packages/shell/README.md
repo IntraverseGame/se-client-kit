@@ -204,7 +204,8 @@ else showGenericError(); // rejected: not rendered
     `bridge.layout`; `onCapabilities` and `insetBottom` are its options), and,
     to a game that declared `turbo`, `settings` with the player's turbo setting
     (`{ turbo }`, a boolean; right after the `hello` and any `layout`, then on
-    each change, via `bridge.settings`; `playSettings` is its option), always
+    each change, via `bridge.settings`; `playSettings` is its option, and
+    `DEFAULT_PLAY_SETTINGS`, turbo off, is what it sends without one), always
     with the game origin as `targetOrigin`. A pick that passes its early
     pre-check goes to the pick use case you pass, which is the gate: it must
     re-check the pick against the shell's own latest Snapshot and refuse a step

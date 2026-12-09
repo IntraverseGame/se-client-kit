@@ -1,12 +1,12 @@
-// The bar's furniture around the round (RFC-005): the menu (bar-menu.ts) with the lobby and
-// the deposit as W-49f offers them, and the session summary; the lobby as a
-// visible control in the session-ended state, where it is the only way out
-// (W-49f: "Relaunch from the lobby"); the round receipt (W-59); and the
+// The bar's furniture around the round (RFC-005): the menu (bar-menu.ts) with
+// the lobby and the deposit as W-49f offers them, and the session summary; the
+// lobby as a visible control in the session-ended state, where it is the only
+// way out (W-49f: "Relaunch from the lobby"); the round receipt (W-59); and the
 // Turbo button beside the start control, only for a game that declared the
 // `turbo` capability (RFC-010): a native toggle button (`aria-pressed`) built
 // once and updated in place, so it keeps the focus; for any other game it is
-// not in the page at all. A run of autoplay counts
-// as a call in flight for W-49f: no lobby and no deposit until it stops.
+// not in the page at all. A run of autoplay counts as a call in flight for
+// W-49f: no lobby and no deposit until it stops.
 
 import { createMenuView } from "./bar-menu.ts";
 import type { Builder, Sections } from "./dom.ts";

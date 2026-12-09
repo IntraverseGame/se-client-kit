@@ -1,9 +1,8 @@
 // The texts of the control bar, version 2 (RFC-005, W-48): the stepper, the
 // start control and autoplay, the round receipt and its popover, the menu and
 // the session summary, and the turbo button. Per language, like messages.ts,
-// whose catalogue they
-// join. The chip's words claim only what the shell checked (W-59): never
-// "Verified" or "Provably fair".
+// whose catalogue they join. The chip's words claim only what the shell
+// checked (W-59): never "Verified" or "Provably fair".
 
 export type BarMessageKey =
   | "bar.label"

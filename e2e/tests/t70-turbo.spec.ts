@@ -5,13 +5,15 @@
 // press of the button. In a 320 by 640 box the button is a 44 px square icon:
 // the bar keeps the height it had before the game's `hello`, and neither the
 // start control (a large cash-out amount, or a book round with autoplay) nor
-// the button overflows. Every browser project.
+// the button overflows. From 40rem, with autoplay or without, the square comes
+// out of the start control: the start slot keeps its width and the bar's
+// controls stay inside it; at 640 and 1040 a large cash-out amount wraps inside
+// the control, within its height at idle. Every browser project.
 
-import type { Frame, Locator, Page } from "@playwright/test";
+import type { Frame, Page } from "@playwright/test";
 
 import { auditAccessibility } from "./harness/accessibility.ts";
 import { embedWrapper, serveListing } from "./harness/operator-page.ts";
-import { GAME_ORIGIN } from "./harness/origins.ts";
 import { expect, seededConfig, test } from "./harness/player-seed-play.ts";
 import {
   FIRST_PICK,
@@ -20,6 +22,15 @@ import {
 } from "./harness/player-seed-steps.ts";
 import { actionCheck, seededDocument } from "./harness/player-seed-ui.ts";
 import { advanceUntil } from "./harness/round-play.ts";
+import {
+  barHeight,
+  fits,
+  holdGame,
+  insideBar,
+  labelHeight,
+  shownTurbo,
+  slotWidth,
+} from "./harness/turbo-bar.ts";
 import { TEXT, WRAPPER_PAGE } from "./harness/wrapper-page.ts";
 
 /** The narrowest operator box (W-57). */
@@ -38,41 +49,32 @@ const appliedOf = (): readonly string[] => [
   document.documentElement.style.getPropertyValue("--rg-motion"),
 ];
 
-/** Holds the game's page until the returned release: no `hello` before it. */
-const holdGame = async (page: Page): Promise<() => void> => {
-  const releases: (() => void)[] = [];
-  const held = new Promise<void>(resolve => {
-    releases.push(resolve);
+/**
+ * From 40rem, in a `width` by 640 box (W-57): the Turbo square comes out of the
+ * start control, so the start slot keeps its width from before the game's
+ * `hello`; the bar's content and every button in it stay inside the bar, and
+ * neither the start control nor the button overflows.
+ */
+const fitsFrom40rem = async (
+  page: Page,
+  launchUrl: string,
+  width: number,
+  autoplay: boolean,
+): Promise<void> => {
+  const release = await holdGame(page);
+  const frame = await embedWrapper(page, launchUrl, {
+    box: { width, height: 640 },
   });
-  await page.route(`${GAME_ORIGIN}/**`, async route => {
-    await held;
-    await route.fallback();
-  });
-  return () => {
-    for (const release of releases) release();
-  };
-};
-
-/** The bar's height, in CSS pixels. */
-const barHeight = (frame: Frame): Promise<number> =>
-  frame.locator(".se-bar").evaluate(bar => bar.getBoundingClientRect().height);
-
-/** Whether `control`'s content fits its box, both ways. */
-const fits = (control: Locator): Promise<boolean> =>
-  control.evaluate(
-    element =>
-      element.scrollHeight <= element.clientHeight &&
-      element.scrollWidth <= element.clientWidth,
-  );
-
-/** The Turbo button, shown, with its box at least 44 by 44. */
-const shownTurbo = async (frame: Frame): Promise<Locator> => {
-  const turbo = frame.getByRole("button", { name: "Turbo", exact: true });
-  await expect(turbo).toBeVisible();
-  const box = await turbo.boundingBox();
-  expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
-  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-  return turbo;
+  await expect(frame.locator(".se-status h1")).toHaveText(TEXT.idle);
+  const segment = frame.getByRole("button", { name: "Autoplay", exact: true });
+  await expect(segment).toHaveCount(autoplay ? 1 : 0);
+  const before = await slotWidth(frame);
+  release();
+  const turbo = await shownTurbo(frame);
+  expect(await slotWidth(frame)).toBe(before);
+  expect(await insideBar(frame)).toBe(true);
+  expect(await fits(frame.locator(".se-start"))).toBe(true);
+  expect(await fits(turbo)).toBe(true);
 };
 
 test.beforeEach(async ({ context, playApiBaseUrl, round, engine: _engine }) => {
@@ -85,12 +87,14 @@ test("the bar's Turbo button for a game that declared turbo, and the game takes 
 }) => {
   const frame = await embedWrapper(page, fakePlayApi.launchUrl(WRAPPER_PAGE));
   await expect(frame.locator(".se-status h1")).toHaveText(TEXT.idle);
+  // The button shows only after the game's `hello`, so the game's page has
+  // loaded before its frame is read; the idle status can come before it.
+  const turbo = frame.getByRole("button", { name: "Turbo", exact: true });
+  await expect(turbo).toBeVisible();
   const game = gameOf(frame);
   // The first `settings`, right after the `hello`: turbo off.
   await expect.poll(() => game.evaluate(appliedOf)).toEqual(["false", "150ms"]);
 
-  const turbo = frame.getByRole("button", { name: "Turbo", exact: true });
-  await expect(turbo).toBeVisible();
   await expect(turbo).toHaveAttribute("aria-pressed", "false");
   const box = await turbo.boundingBox();
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
@@ -106,60 +110,95 @@ test("the bar's Turbo button for a game that declared turbo, and the game takes 
   await expect.poll(() => game.evaluate(appliedOf)).toEqual(["false", "150ms"]);
 });
 
-test("in a 320 by 640 box, the Turbo square beside a large cash-out amount: the bar keeps its height and nothing overflows", async ({
-  page,
-  fakePlayApi,
-  engine,
-  round,
-}) => {
-  engine.shapeSnapshots(stepsShape(round, { picks: [] }));
-  const quote = stakeShare(round, 1455);
-  const release = await holdGame(page);
-  const frame = await embedWrapper(page, fakePlayApi.launchUrl(WRAPPER_PAGE), {
-    box: NARROW,
-  });
-  const heading = frame.locator(".se-status h1");
-  await expect(heading).toHaveText(TEXT.idle);
-  const before = await barHeight(frame);
-  release();
-  await shownTurbo(frame);
-  expect(await barHeight(frame)).toBe(before);
-
-  await frame.getByRole("button", { name: TEXT.placeBet }).click();
-  const game = frame.locator("iframe:not([inert])");
-  await advanceUntil(page, () => game.isVisible());
-  await expect(heading).toHaveText(TEXT.active);
-  fakePlayApi.answer("continueRound", {
-    kind: "snapshot-document",
-    expect: actionCheck(round),
-    document: seededDocument(
-      round,
-      "active",
-      engine.version() + 1,
-      document => {
-        stepsShape(round, { picks: [FIRST_PICK], quote: 1455 })(
-          document,
-          "active",
-        );
+// The cash-out's label wraps inside the narrower control from 40rem (W-57).
+// Autoplay runs book rounds only (W-61), so no cash-out shows beside it.
+for (const box of [
+  NARROW,
+  { width: 640, height: 640 },
+  { width: 1040, height: 640 },
+]) {
+  test(`in a ${String(box.width)} by 640 box, the Turbo square beside a large cash-out amount: the bar keeps its height and nothing overflows`, async ({
+    page,
+    fakePlayApi,
+    engine,
+    round,
+  }) => {
+    engine.shapeSnapshots(stepsShape(round, { picks: [] }));
+    const quote = stakeShare(round, 1455);
+    const release = await holdGame(page);
+    const frame = await embedWrapper(
+      page,
+      fakePlayApi.launchUrl(WRAPPER_PAGE),
+      {
+        box,
       },
-    ),
-  });
-  const tile = frame
-    .frameLocator("iframe")
-    .getByRole("group", { name: "Row 1" })
-    .getByRole("button", { name: "Tile 3" });
-  await expect(tile).toHaveAttribute("aria-disabled", "false");
-  await tile.click();
+    );
+    const heading = frame.locator(".se-status h1");
+    await expect(heading).toHaveText(TEXT.idle);
+    const before = await barHeight(frame);
+    release();
+    await shownTurbo(frame);
+    expect(await barHeight(frame)).toBe(before);
+    const placeBet = frame.getByRole("button", { name: TEXT.placeBet });
+    const startHeight = (await placeBet.boundingBox())?.height;
 
-  const cashOut = frame.getByRole("button", { name: TEXT.cashOut });
-  await expect(cashOut).toHaveText(
-    `${TEXT.cashOut} ${String(quote["formatted"])}`,
-  );
-  const turbo = await shownTurbo(frame);
-  expect(await barHeight(frame)).toBe(before);
-  expect(await fits(cashOut)).toBe(true);
-  expect(await fits(turbo)).toBe(true);
-});
+    await placeBet.click();
+    const game = frame.locator("iframe:not([inert])");
+    await advanceUntil(page, () => game.isVisible());
+    await expect(heading).toHaveText(TEXT.active);
+    fakePlayApi.answer("continueRound", {
+      kind: "snapshot-document",
+      expect: actionCheck(round),
+      document: seededDocument(
+        round,
+        "active",
+        engine.version() + 1,
+        document => {
+          stepsShape(round, { picks: [FIRST_PICK], quote: 1455 })(
+            document,
+            "active",
+          );
+        },
+      ),
+    });
+    const tile = frame
+      .frameLocator("iframe")
+      .getByRole("group", { name: "Row 1" })
+      .getByRole("button", { name: "Tile 3" });
+    await expect(tile).toHaveAttribute("aria-disabled", "false");
+    await tile.click();
+
+    const cashOut = frame.getByRole("button", { name: TEXT.cashOut });
+    await expect(cashOut).toHaveText(
+      `${TEXT.cashOut} ${String(quote["formatted"])}`,
+    );
+    const turbo = await shownTurbo(frame);
+    expect(await barHeight(frame)).toBe(before);
+    // Its label wraps within the start control's height at idle: it never
+    // grows the control, which only stretches to its row (the bar's height is
+    // unchanged).
+    expect(await labelHeight(cashOut)).toBeLessThanOrEqual(startHeight ?? 0);
+    expect(await fits(cashOut)).toBe(true);
+    expect(await fits(turbo)).toBe(true);
+    expect(await insideBar(frame)).toBe(true);
+  });
+}
+
+// 640 is a 1280 px screen at 200 % zoom, where the reference game's bar
+// floats; 1040 is just under 66rem, the last width of the two-row bar.
+for (const width of [640, 760, 1040]) {
+  test(`in a ${String(width)} by 640 box, the Turbo square beside the start control at idle: the start slot keeps its width and the bar's controls stay inside it`, async ({
+    page,
+    fakePlayApi,
+  }) => {
+    await fitsFrom40rem(
+      page,
+      fakePlayApi.launchUrl(WRAPPER_PAGE),
+      width,
+      false,
+    );
+  });
+}
 
 test.describe("a book round with autoplay", () => {
   test.use({ seedCaseName: "book-on-config" });
@@ -194,4 +233,25 @@ test.describe("a book round with autoplay", () => {
     expect(await fits(frame.locator(".se-start"))).toBe(true);
     expect(await fits(turbo)).toBe(true);
   });
+
+  for (const width of [800, 1040]) {
+    test(`in a ${String(width)} by 640 box, the Turbo square beside the autoplay segment at idle: the start slot keeps its width and the bar's controls stay inside it`, async ({
+      context,
+      page,
+      fakePlayApi,
+      playApiBaseUrl,
+      round,
+    }) => {
+      await serveListing(context, {
+        ...seededConfig(playApiBaseUrl, round),
+        autoplay: { counts: [2, 5], minIntervalMs: 2000 },
+      });
+      await fitsFrom40rem(
+        page,
+        fakePlayApi.launchUrl(WRAPPER_PAGE),
+        width,
+        true,
+      );
+    });
+  }
 });

@@ -411,19 +411,21 @@ requirements each rule serves are in brackets.
   boolean ignored; the same never-cases as `layout`; the acknowledgement is sent
   right after the `hello` is accepted, after the `snapshot` and the `layout` due
   then; the types `PlaySettings` and `SettingsMessage`, in `play-settings.ts`
-  and `controller-protocol.ts`), and `close()` unsubscribes. The `hello`'s
-  optional `capabilities` is a non-empty list, with no repeats, from a closed
-  list (`inset` and `turbo`); an unknown one fails the `hello`. A message counts
-  only when its `source` is the frame and its `origin` is D; the parser reads
-  only own data properties of a plain object, so no game code runs. The rules of
-  the message set, the allow-list, and the order of the pick checks are in
-  [W-38](../wrapper/the-game-iframe-and-the-controller-boundary.md). The game's
-  copy of a Snapshot is built field by field from the allow-list, never by
-  removing fields. It posts only with `targetOrigin = D` (a frame that throws on
-  `postMessage` is ignored). The pick use case takes the pick and resolves with
-  `{ accepted: true }` or `{ accepted: false, reason }`: it holds the round and
-  the signing, so the bridge never sees a signed action, a key, or a token; one
-  that throws or rejects answers `not_active`. The bridge's pre-check is an
+  and `controller-protocol.ts`, and the runtime value `DEFAULT_PLAY_SETTINGS`,
+  the frozen `{ turbo: false }` sent when no `playSettings` is given, in
+  `play-settings.ts` and on the main entry only), and `close()` unsubscribes.
+  The `hello`'s optional `capabilities` is a non-empty list, with no repeats,
+  from a closed list (`inset` and `turbo`); an unknown one fails the `hello`. A
+  message counts only when its `source` is the frame and its `origin` is D; the
+  parser reads only own data properties of a plain object, so no game code runs.
+  The rules of the message set, the allow-list, and the order of the pick checks
+  are in [W-38](../wrapper/the-game-iframe-and-the-controller-boundary.md). The
+  game's copy of a Snapshot is built field by field from the allow-list, never
+  by removing fields. It posts only with `targetOrigin = D` (a frame that throws
+  on `postMessage` is ignored). The pick use case takes the pick and resolves
+  with `{ accepted: true }` or `{ accepted: false, reason }`: it holds the round
+  and the signing, so the bridge never sees a signed action, a key, or a token;
+  one that throws or rejects answers `not_active`. The bridge's pre-check is an
   early filter only (a second pick for the same step can pass it once the first
   settles, before the answering Snapshot arrives, and a test shows it); the use
   case is the gate and MUST re-check W-23 against the shell's own latest

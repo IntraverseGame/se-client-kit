@@ -140,15 +140,20 @@ will carry the round id, Q8).
        distinct from Place bet. The bolt (`aria-hidden`) shows at every width.
        Under 66rem it is a 2.75rem square bolt, its label "Turbo" clipped for
        assistive technology so its name stays "Turbo", with a 0.375rem margin.
-       Under 40rem the square is taken from the start control's width in the
-       same row: no slot grows. From 40rem to 66rem the start slot widens by the
-       button's width plus its margin, 3.125rem while the button is the 2.75rem
-       square, so the start control keeps its width there. In both ranges the
-       bar's height does not change and the start control's content must still
-       fit without overflow (T-70's 320 x 640 cases check this); under 26rem,
-       beside the Turbo button, the start control's inline padding narrows to
-       0.75rem so a cash-out label with its amount keeps one line at 320 CSS
-       pixels. From 66rem, where the bar is one line, it is 7.25rem wide
+       Under 66rem the square and its margin are taken from the start control's
+       width in the same slot: no slot grows, since from 40rem the one line of
+       controls has no room for 3.125rem more (with autoplay at 40rem, or on a
+       floating bar). Under 66rem, beside the Turbo button, the start control's
+       label may wrap inside it (its lines centred, at a line height of 1.15).
+       Its inline padding is 0.75rem under 40rem, so a cash-out label with its
+       amount keeps one line at 320 CSS pixels, and 0.5rem from 40rem to 66rem,
+       where the control is narrowest (6.625rem) and its label is set at
+       0.875rem, so "Cash out" keeps one line and its amount takes a second,
+       never a third. The bar's height does not change, the label stays within
+       the control's height at idle, and the start control's content fits
+       without overflow (T-70's cash-out cases at 320, 640, and 1040 wide, its
+       book-round case with autoplay at 320, and its cases from 40rem check
+       this). From 66rem, where the bar is one line, it is 7.25rem wide
        (`--se-turbo-w`, set on the bar) with a 0.5rem margin, the bolt and the
        label "Turbo", and the word "on" (`turbo.on`) after them while pressed;
        the "on" is `aria-hidden`, so the name stays "Turbo" and `aria-pressed`

@@ -318,17 +318,9 @@ body {
     width: calc(var(--se-start-w) - 1.25rem + var(--se-autoplay-w));
   }
 
-  /* The Turbo button (RFC-010) widens the slot by its own width. */
-  .se-bar .se-start-slot:has(.se-turbo) {
-    width: calc(var(--se-start-w) - 1.25rem + var(--se-turbo-w) + 0.375rem);
-  }
-
-  .se-bar[data-autoplay] .se-start-slot:has(.se-turbo) {
-    width: calc(
-      var(--se-start-w) - 1.25rem + var(--se-autoplay-w) + var(--se-turbo-w) +
-        0.375rem
-    );
-  }
+  /* The Turbo button (RFC-010) does not widen the slot here: its square comes
+     out of the start control's width, as under 40rem, since the row has no
+     room for it at 40rem (with autoplay, or on a floating bar). */
 
   /* Over a game that draws under it (`inset`), the two-row bar may float on
      glass too; over any other game it docks under 66rem, since the apron is
@@ -807,11 +799,27 @@ h2.se-heading {
   fill: currentcolor;
 }
 
-/* Under 26rem, beside the Turbo button, the start control's padding narrows so
-   its label (a cash-out with its amount) keeps one line at 320 CSS pixels. */
-@media (width < 26rem) {
+/* Under 66rem, where the Turbo square comes out of the start control's width,
+   the start control's padding narrows beside it, and its label may wrap inside
+   it: a cash-out with its amount keeps one line at 320 CSS pixels, where the
+   control is widest. The control's height stays one row. */
+@media (width < 66rem) {
   .se-start-slot:has(.se-turbo) .se-start {
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 0 0.375rem;
     padding-inline: 0.75rem;
+    line-height: 1.15;
+  }
+}
+
+/* From 40rem to 66rem the control beside the button is at its narrowest
+   (6.625rem): its label is set at 0.875rem with 0.5rem of padding, so "Cash
+   out" keeps one line and its amount takes the second, never a third. */
+@media (width >= 40rem) and (width < 66rem) {
+  .se-start-slot:has(.se-turbo) .se-start {
+    padding-inline: 0.5rem;
+    font-size: 0.875rem;
   }
 }
 

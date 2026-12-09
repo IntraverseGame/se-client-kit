@@ -88,12 +88,12 @@ structure below.
   the `hello`), and `layout` goes only to a game that declared `inset`, first
   right after its `hello` (after the `snapshot` due), then on a change
   (`controller-layout.ts`, RFC-005, ADR-014); the value is the Wrapper's own,
-  derived, never a game's. `settings` (`{ turbo }`) goes only to
-  a game that declared `turbo`, after the `snapshot` and the `layout`, then on
-  a change (`controller-settings.ts`, RFC-010, ADR-017); the turbo setting
-  lives in the Wrapper's memory (`apps/wrapper/src/play-settings.ts`), shown as
-  the bar's Turbo button only for such a game, and are a hint: never autoplay's interval or
-  a check. **Autoplay's run lives in the shell** (RFC-005 Q10,
+  derived, never a game's. `settings` (`{ turbo }`) goes only to a game that
+  declared `turbo`, after the `snapshot` and the `layout`, then on a change
+  (`controller-settings.ts`, RFC-010, ADR-017); the turbo setting lives in the
+  Wrapper's memory (`apps/wrapper/src/play-settings.ts`), is shown as the bar's
+  Turbo button only for such a game, and is a hint: never autoplay's interval
+  or a check. **Autoplay's run lives in the shell** (RFC-005 Q10,
   decided 2026-11-30; `autoplay-run.ts` over the session's own start use
   case, wired in `session-play.ts`, which taps every answer for it): the
   Wrapper only begins it, shows `onAutoplay`, and reports the stops the page

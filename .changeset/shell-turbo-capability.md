@@ -9,6 +9,9 @@ turbo setting, `{ schema: "se.controller/1", type: "settings", turbo }` (a
 boolean), right after the `hello` (after the `snapshot` and the `layout` due
 then) and again only on a change. New types `PlaySettings` and
 `SettingsMessage` (also on the `./controller` entry); `WrapperMessage` gains the
-`settings` message. `ControllerBridgeOptions` gains `playSettings`,
+`settings` message. The main entry gains the runtime value
+`DEFAULT_PLAY_SETTINGS`, the frozen settings before the player changes any
+(`{ turbo: false }`; not on the `./controller` entry), which the bridge sends
+when `playSettings` is not given. `ControllerBridgeOptions` gains `playSettings`,
 `ControllerBridge` gains `settings(playSettings)`, and an accepted `mountGame`
 returns `settings`. A game without the capability is unaffected.
