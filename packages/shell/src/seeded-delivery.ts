@@ -25,13 +25,6 @@ import { type CheckedReceipt, checkReceipt } from "./seeded-receipt.ts";
 /** Never wait less than this between two sends of the start (W-86). */
 export const MIN_RESEND_MS = 250;
 
-/** The engine's answer to a start, as far as the shell reads it (W-86). */
-export type StartAnswerBody = {
-  readonly seedHash?: unknown;
-  readonly draw?: unknown;
-  readonly payout?: unknown;
-};
-
 /** A problem the engine answered the start with, kept as data (W-81's rule). */
 export type StartProblem = {
   readonly status: number;
@@ -42,7 +35,8 @@ export type Delivered =
   | {
       readonly kind: "receipt";
       readonly receipt: CheckedReceipt;
-      readonly answer: StartAnswerBody;
+      /** The answer's body, unvalidated: `validateStartResult` reads it. */
+      readonly answer: unknown;
     }
   /** The start deadline passed with no verified receipt. */
   | { readonly kind: "deadline" }
@@ -105,7 +99,7 @@ export const deliverStart = async (
         return Object.freeze({
           kind: "receipt",
           receipt,
-          answer: result.body as StartAnswerBody,
+          answer: result.body,
         });
       }
     } catch (error) {

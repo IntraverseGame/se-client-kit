@@ -102,10 +102,14 @@ game plays back. The player makes no move during the round.
   change of a vendored vector, rule 1's `--allow-vector-change`) and added
   `invalid/book-status-active`, `-resolving`, and `-canceled`.
 
-  The payout is the Snapshot's `payout`, shown as its `formatted`. The Wrapper
-  MUST NOT compute or show an amount from `config.draw.payoutMultiplier`, the
-  bet, or the RTP (W-34): the multiplier is the game's display only. W-35 polls
-  a book round while it is `starting`, as any round.
+  The result may come from the validated answer of the round's start instead of
+  the Snapshot (W-86); the game still plays the draw back from the Snapshot
+  (W-55), and the verify link (W-39) and the balance appear, when that read
+  lands. The payout is the Snapshot's `payout`, or the answer's, shown as its
+  `formatted`. The Wrapper MUST NOT compute or show an amount from
+  `config.draw.payoutMultiplier`, the bet, or the RTP (W-34): the multiplier is
+  the game's display only. W-35 polls a book round while it is `starting`, as
+  any round.
 
 - **W-55. The game frame on a book round.** A book round's frame is shown as on
   any round ([W-57](./the-single-screen.md); RFC-004, decided 2026-10-30), inert
@@ -118,11 +122,16 @@ game plays back. The player makes no move during the round.
   The notice is a label like any other: it follows W-48's language rule. Focus
   follows W-46, with its exception for a book round: the Wrapper's result
   heading takes it when the player's own start led to the result, also when the
-  result arrives by the poll after that start's `starting` answer (once, for
-  that round only; any other poll moves no focus); the game never takes it from
-  there. Decided by the human, 2026-10-28. A round of a run of autoplay (W-61)
-  is not the player's own start: the exception does not fire on it, and its
-  answers move no focus (RFC-005 section 6).
+  result arrives from the start's answer (W-86) or by the poll after that
+  start's `starting` answer (once, for that round only; any other poll moves no
+  focus); the game never takes it from there. Decided by the human, 2026-10-28.
+  A round of a run of autoplay (W-61) is not the player's own start: the
+  exception does not fire on it, and its answers move no focus (RFC-005 section
+  6). The shell's own read after a result from the start's answer (W-86, source
+  `read`) moves no focus; but when it lands, about 0.3 s after the result, the
+  status heading is redrawn and the focus it held can fall to the page's body,
+  as on any poll's redraw today. A rule that a redrawn heading keeps the focus
+  is a known follow-up, not part of this change.
 
 - **W-56. The RTP.** When a book Snapshot carries `config.rtp`, the Wrapper
   shows the mode's return to player in the round line beside the next bet

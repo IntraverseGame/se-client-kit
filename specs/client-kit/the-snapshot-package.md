@@ -11,6 +11,13 @@ Part of the [Client kit spec](../client-kit.md), section
   failed keyword in evaluation order. They never throw: an exception on a value
   that is not JSON (a throwing getter, a proxy) becomes one issue with the
   keyword `evaluation`.
+- **The start's result.** `validateStartResult(body)` takes the `unknown` body
+  of a book start's answer and validates only its `draw` (`BookDraw`) and
+  `payout` (`Amount`) members against the vendored schema's definitions, with
+  the same return shape; both must be present (the Play API document makes them
+  optional, "once drawn"), and an answer without either is not a result. The
+  shell uses it for W-86's early unlock; `play-client` still returns the body as
+  `unknown`.
 - **Issues.** An issue is `{ instancePath, schemaPath, keyword }`: a JSON
   Pointer into the document, a JSON Pointer to the failing keyword in the schema
   document (after `$ref` resolution, for example `/$defs/BaseUnits/pattern`),

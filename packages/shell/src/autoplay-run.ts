@@ -17,18 +17,16 @@
 
 import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
-import { covers, offeredAmount } from "./autoplay-bet.ts";
-import { createRunNet, readLimits, roomFor } from "./autoplay-net.ts";
+import { type Amount, covers, offeredAmount } from "./autoplay-bet.ts";
+import { createRunNet, readRequest, roomFor } from "./autoplay-net.ts";
 import { snapshotAllows } from "./autoplay-policy.ts";
 import { stopOfRead } from "./autoplay-stops.ts";
-import {
-  AUTOPLAY_MAX_COUNT,
-  AUTOPLAY_MAX_INTERVAL_MS,
-  type AutoplayBegin,
-  type AutoplayRefusal,
-  type AutoplayRequest,
-  type AutoplayState,
-  type AutoplayStop,
+import type {
+  AutoplayBegin,
+  AutoplayRefusal,
+  AutoplayRequest,
+  AutoplayState,
+  AutoplayStop,
 } from "./autoplay-types.ts";
 import type { Bet } from "./round-types.ts";
 import type { SessionRead } from "./session-types.ts";
@@ -38,6 +36,8 @@ import { isRoundOver } from "./snapshot-reading.ts";
 export type AutoplayPorts = {
   /** The session's latest accepted Snapshot. */
   readonly latest: () => ValidSnapshotV2 | undefined;
+  /** The payout a book start's answer gave the held round `roundId` (W-86). */
+  readonly early: (roundId: string | undefined) => Amount | undefined;
   /** The session's start use case (W-22). */
   readonly start: (bet: Bet) => Promise<SessionRead>;
   /** The session ended or changed. */
@@ -59,9 +59,6 @@ export type AutoplayRun = {
   readonly onState: (listener: (state: AutoplayState) => void) => () => void;
 };
 
-const isWhole = (value: number, low: number, high: number): boolean =>
-  Number.isSafeInteger(value) && value >= low && value <= high;
-
 const refuse = (refusal: AutoplayRefusal): AutoplayBegin =>
   Object.freeze({ ok: false, refusal });
 
@@ -75,8 +72,6 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
   let started = 0;
   // The round the run's last start opened, and whether its result came.
   let awaited: string | undefined;
-  // The last start's result was counted in the net: never counted twice.
-  let credited = false;
   let inFlight = false;
   let timer: unknown;
   // The run's net and the player's limits on it. Memory only; never logged.
@@ -133,7 +128,6 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
     }
     started += 1;
     net.staked(amount);
-    credited = false;
     inFlight = true;
     awaited = undefined;
     publish({
@@ -206,6 +200,13 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
     timer = ports.setTimeout(next, request.minIntervalMs);
   };
 
+  // A payout the run cannot read in its bet's currency fails closed.
+  const creditOf = (result: { readonly payout?: Amount }): boolean => {
+    const credited = net.credit(result);
+    if (!credited) stop("error");
+    return credited;
+  };
+
   const seeSnapshot = (snapshot: ValidSnapshotV2): void => {
     // While a start is in flight, its own answer decides (above): a read that
     // lands meanwhile is of an earlier round, or of this one before the
@@ -216,19 +217,14 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
       if (snapshot.status === "idle") stop("round-ended");
       return;
     }
+    // A result from the start's answer (W-86) counts as the read's would.
+    const early = ports.early(snapshot.roundId);
     if (snapshot.status === "won" || snapshot.status === "lost") {
-      // Each round's result is credited once, however often it is read; a
-      // payout the run cannot read in its bet's currency fails closed.
-      if (!credited) {
-        if (!net.credit(snapshot)) {
-          stop("error");
-          return;
-        }
-        credited = true;
-      }
-      resulted(snapshot);
+      if (creditOf(snapshot)) resulted(snapshot);
     } else if (isRoundOver(snapshot)) {
       stop("round-ended");
+    } else if (early !== undefined && creditOf({ payout: early })) {
+      resulted(snapshot);
     }
   };
 
@@ -249,13 +245,7 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
   };
 
   const begin = (wanted: AutoplayRequest): AutoplayBegin => {
-    if (
-      !isWhole(wanted.count, 1, AUTOPLAY_MAX_COUNT) ||
-      !isWhole(wanted.minIntervalMs, 0, AUTOPLAY_MAX_INTERVAL_MS)
-    ) {
-      return refuse("invalid-request");
-    }
-    const limits = readLimits(wanted);
+    const limits = readRequest(wanted);
     if (limits === undefined) return refuse("invalid-request");
     if (ports.closed()) return refuse("closed");
     if (running()) return refuse("busy");
@@ -267,7 +257,9 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
     }
     // Only what the latest Snapshot's autoplay policy allows (W-61).
     if (!snapshotAllows(latest, wanted)) return refuse("policy");
-    if (latest.status !== "idle" && !isRoundOver(latest)) {
+    const over =
+      isRoundOver(latest) || ports.early(latest.roundId) !== undefined;
+    if (latest.status !== "idle" && !over) {
       return refuse("busy");
     }
     const amount = offeredAmount(latest, wanted.bet);

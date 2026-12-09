@@ -16,7 +16,13 @@ import { roundIdBytes32 } from "./bytes32-text.ts";
 import { ShellError } from "./errors.ts";
 import type { SettledInitial } from "./round-types.ts";
 import { checkCommitment } from "./seeded-checks.ts";
-import { fail, failed, type SeededCore, stored } from "./seeded-core.ts";
+import {
+  checkAgreement,
+  fail,
+  failed,
+  type SeededCore,
+  stored,
+} from "./seeded-core.ts";
 import {
   type CheckedReceipt,
   checkReceipt,
@@ -41,6 +47,7 @@ export const createCore = (
     stage: "awaiting-commitment",
     revealChecked: false,
     newest: -1,
+    agreementChecked: false,
   };
 };
 
@@ -254,5 +261,6 @@ export const readIn = (c: SeededCore, snapshot: ValidSnapshotV2): boolean => {
   openTranscript(c);
   c.signer?.observe(snapshot);
   checkRevealed(c, snapshot);
+  checkAgreement(c, snapshot);
   return true;
 };

@@ -43,4 +43,6 @@ export type SeededRoundOptions = {
    * the others.
    */
   readonly onFailed: (event: RoundFailedEvent) => void;
+  /** The round's result came from its start's answer (W-86). */
+  readonly onResult?: () => void;
 };

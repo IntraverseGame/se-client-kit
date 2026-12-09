@@ -15,6 +15,7 @@ import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 import type { ControllerBridge } from "./controller-bridge.ts";
 import { ShellError } from "./errors.ts";
 import { givenToGame } from "./game-hold.ts";
+import { followResult, needsFollow } from "./session-follow.ts";
 import {
   createPresentationGuard,
   type SessionChange,
@@ -97,6 +98,12 @@ export type SessionReadsHost = {
   /** The game's bridge, once mounted. */
   readonly bridge: () => ControllerBridge | undefined;
   readonly ended: () => boolean;
+  /** The session's clock, for W-86's background read. */
+  readonly clock: {
+    readonly setTimeout: (callback: () => void, ms: number) => unknown;
+  };
+  /** Hands the background read's answer to the UI (W-86). */
+  readonly answer: (read: SessionRead) => void;
 };
 
 export type SessionReads = {
@@ -127,6 +134,19 @@ export type SessionReads = {
   readonly atMount: () => ValidSnapshotV2 | undefined;
   /** What a changed session kept: the four fields' first and changed values. */
   readonly change: () => SessionChange | undefined;
+  /**
+   * After a start: when its book round's result came from the start's answer
+   * (W-86), reads the Snapshot in the background until the round shows over
+   * (session-follow.ts). Nothing otherwise.
+   */
+  readonly follow: (flow: SessionRound) => void;
+  /**
+   * The shell's own `over()` of the round `roundId` when the session holds it
+   * (W-86: also true from a book start's answer).
+   */
+  readonly roundEarly: (
+    roundId: string | undefined,
+  ) => NonNullable<ReturnType<SessionRound["result"]>>["payout"] | undefined;
 };
 
 export const createSessionReads = (host: SessionReadsHost): SessionReads => {
@@ -138,6 +158,8 @@ export const createSessionReads = (host: SessionReadsHost): SessionReads => {
     if (guard.change() !== undefined) host.onChange();
     return false;
   };
+  // The rounds whose background read (W-86) has started.
+  const followed = new WeakSet<SessionRound>();
   // The latest validated Snapshot the round guard saw, of any round.
   let shown: ValidSnapshotV2 | undefined;
 
@@ -241,5 +263,27 @@ export const createSessionReads = (host: SessionReadsHost): SessionReads => {
     },
     atMount,
     change: guard.change,
+    roundEarly: (roundId: string | undefined) => {
+      const flow = current();
+      return flow?.roundId === roundId ? flow?.result()?.payout : undefined;
+    },
+    follow: (flow: SessionRound): void => {
+      // A round is followed once, whenever its result came (W-86).
+      if (followed.has(flow) || !needsFollow(flow)) return;
+      followed.add(flow);
+      void followResult(
+        {
+          read,
+          current,
+          closed: () => ended() || changed(),
+          sleep: ms =>
+            new Promise<void>(resolve => {
+              host.clock.setTimeout(resolve, ms);
+            }),
+          answer: host.answer,
+        },
+        flow,
+      );
+    },
   });
 };

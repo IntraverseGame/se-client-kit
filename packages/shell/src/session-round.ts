@@ -8,7 +8,9 @@ import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
 import type { PickUseCase, PickOutcome } from "./controller-bridge.ts";
 import type { RoundSigner } from "./round-signer.ts";
+import type { AnswerResult } from "./seeded-result.ts";
 import type { SeededFailure, SeededState } from "./seeded-types.ts";
+import { isRoundOver } from "./snapshot-reading.ts";
 
 /** What the UI may know of the current round (read-only). */
 export type RoundState = {
@@ -64,6 +66,24 @@ export type RoundState = {
    * only.
    */
   readonly seeded: SeededState;
+  /**
+   * The shell's own `over()` (W-35, W-86): the latest Snapshot shows the round
+   * over, or a book start's answer gave its result. The Wrapper decides whether
+   * the next bet may start from it, never from a status list.
+   */
+  readonly over: boolean;
+  /**
+   * A book round's result from its start's answer (W-86), while no Snapshot of
+   * the round shows it over: `won` when the payout is above 0, `lost` at 0 (the
+   * answer has no status), and the answer's payout, shown as its `formatted`.
+   * Not signed (only the receipt is); W-87's agreement check runs when the
+   * Snapshot read lands. It carries no balance: the balance shows as updating
+   * until that read (W-34). Absent otherwise.
+   */
+  readonly result?: {
+    readonly status: "won" | "lost";
+    readonly payout: AnswerResult["payout"];
+  };
 };
 
 /**
@@ -88,8 +108,13 @@ export type SessionRound = {
   readonly phase: () => ReturnType<RoundSigner["phase"]> | "unopened";
   /** The shell's latest validated Snapshot of the round. */
   readonly latest: () => ValidSnapshotV2;
-  /** Whether the round is over: the latest Snapshot shows it so. */
+  /**
+   * Whether the round is over: the latest Snapshot shows it so, or a book
+   * start's answer gave its result (W-86).
+   */
   readonly over: () => boolean;
+  /** A book round's result from its start's answer (W-86), if any. */
+  readonly result: () => AnswerResult | undefined;
   /** The last failure of a call the round made, for the error state (W-42). */
   readonly lastError: () => Error | undefined;
   /** The move or cash-out whose one W-16 resend was lost too (W-16). */
@@ -120,6 +145,9 @@ export const roundStateOf = (flow: SessionRound): RoundState => {
   const verdict = flow.verdict();
   const unconfirmed = flow.unconfirmed();
   const pending = flow.pending();
+  const result = flow.result();
+  // The answer's result stands only until a Snapshot shows the round over.
+  const early = result !== undefined && !isRoundOver(flow.latest());
   return Object.freeze({
     roundId: flow.roundId,
     bet: Object.freeze({ value: flow.bet.value, unit: flow.bet.unit }),
@@ -133,5 +161,14 @@ export const roundStateOf = (flow: SessionRound): RoundState => {
     ...(unconfirmed === undefined ? {} : { unconfirmed }),
     ...(pending === undefined ? {} : { pending }),
     seeded: flow.seeded(),
+    over: flow.over(),
+    ...(early
+      ? {
+          result: Object.freeze({
+            status: result.status,
+            payout: result.payout,
+          }),
+        }
+      : {}),
   });
 };

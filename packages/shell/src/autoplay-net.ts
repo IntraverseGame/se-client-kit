@@ -6,10 +6,13 @@
 // round's payout). The net lives in memory with the run: it is never stored,
 // logged, or sent.
 
-import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
-
 import { type Amount, baseUnits, payoutUnits } from "./autoplay-bet.ts";
-import type { AutoplayRequest, AutoplayStop } from "./autoplay-types.ts";
+import {
+  AUTOPLAY_MAX_COUNT,
+  AUTOPLAY_MAX_INTERVAL_MS,
+  type AutoplayRequest,
+  type AutoplayStop,
+} from "./autoplay-types.ts";
 
 /** The player's limits, read: absent, or base units above 0. */
 export type RunLimits = {
@@ -34,6 +37,20 @@ export const readLimits = (request: AutoplayRequest): RunLimits | undefined => {
     ...(win === undefined ? {} : { win }),
   };
 };
+
+const isWhole = (value: number, low: number, high: number): boolean =>
+  Number.isSafeInteger(value) && value >= low && value <= high;
+
+/**
+ * The request's limits when the whole request is valid (a count of 1 to 1000
+ * and an interval of 0 to 600 000 ms, whole, and its limits as `readLimits`
+ * reads them); else `undefined`.
+ */
+export const readRequest = (request: AutoplayRequest): RunLimits | undefined =>
+  isWhole(request.count, 1, AUTOPLAY_MAX_COUNT) &&
+  isWhole(request.minIntervalMs, 0, AUTOPLAY_MAX_INTERVAL_MS)
+    ? readLimits(request)
+    : undefined;
 
 /**
  * Whether the loss limit leaves room for even one round at `amount`; never for
@@ -64,21 +81,25 @@ export type RunNet = {
   readonly winReached: () => boolean;
   readonly staked: (amount: Amount) => void;
   /**
-   * The round's result: its payout counts for the net. `false` when the payout
-   * is not readable in the bet's currency (the run fails closed).
+   * The round's result: its payout counts for the net, once per start however
+   * often it is read. `false` when the payout is not readable in the bet's
+   * currency (the run fails closed).
    */
-  readonly credit: (result: ValidSnapshotV2) => boolean;
+  readonly credit: (result: { readonly payout?: Amount }) => boolean;
 };
 
 export const createRunNet = (): RunNet => {
   let net = 0n;
   let limits: RunLimits = {};
   let last: Amount | undefined;
+  // The last start's result was counted: never counted twice.
+  let counted = false;
   return Object.freeze({
     reset: (next: RunLimits): void => {
       net = 0n;
       limits = next;
       last = undefined;
+      counted = false;
     },
     stopBefore: (amount: Amount) => {
       const need = baseUnits(amount);
@@ -96,12 +117,15 @@ export const createRunNet = (): RunNet => {
       if (need === undefined) return;
       net -= need;
       last = amount;
+      counted = false;
     },
-    credit: (result: ValidSnapshotV2): boolean => {
+    credit: (result: { readonly payout?: Amount }): boolean => {
+      if (counted) return true;
       const credited =
         last === undefined ? undefined : payoutUnits(result, last);
       if (credited === undefined) return false;
       net += credited;
+      counted = true;
       return true;
     },
   });

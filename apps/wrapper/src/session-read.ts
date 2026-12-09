@@ -10,7 +10,12 @@ import type {
   SessionRead,
 } from "@intraverse/se-client-shell";
 
-import type { RoundCheck, SnapshotRead } from "./round-input.ts";
+import {
+  type RoundCheck,
+  roundIsOver,
+  type SnapshotInput,
+  type SnapshotRead,
+} from "./round-input.ts";
 import type { SeedView } from "./view-options.ts";
 
 /**
@@ -60,6 +65,28 @@ const checkOf = (round: RoundState): RoundCheck => ({
   ...(round.pending === undefined ? {} : { pending: round.pending }),
 });
 
+/**
+ * A book round whose result came from its start's answer (W-86): the shell's
+ * own `over()` holds while the Snapshot does not show the round over. The UI is
+ * shown the shell's result (its status and payout) in the Snapshot's place,
+ * with everything else the Snapshot's; the check marks it `early`, so the
+ * balance shows as updating and the round id waits for the read. The Wrapper
+ * decides nothing from a status here: the shell's `over()` and `result` do.
+ */
+const withResult = (
+  snapshot: SnapshotInput,
+  round: RoundState,
+): { readonly snapshot: SnapshotInput; readonly early: boolean } => {
+  const { result } = round;
+  if (!round.over || result === undefined || roundIsOver(snapshot)) {
+    return { snapshot, early: false };
+  }
+  return {
+    snapshot: { ...snapshot, status: result.status, payout: result.payout },
+    early: true,
+  };
+};
+
 /** A session's answer, as the UI's read port gives it. */
 export const uiReadOf = (
   session: PlaySession,
@@ -68,9 +95,17 @@ export const uiReadOf = (
   switch (read.kind) {
     case "snapshot": {
       const round = session.round();
-      return round !== undefined && round.roundId === read.snapshot.roundId
-        ? { kind: "snapshot", snapshot: read.snapshot, check: checkOf(round) }
-        : { kind: "snapshot", snapshot: read.snapshot };
+      if (round === undefined || round.roundId !== read.snapshot.roundId) {
+        return { kind: "snapshot", snapshot: read.snapshot };
+      }
+      const shown = withResult(read.snapshot, round);
+      return {
+        kind: "snapshot",
+        snapshot: shown.snapshot,
+        check: shown.early
+          ? { ...checkOf(round), early: true }
+          : checkOf(round),
+      };
     }
     case "refused": {
       if (read.reason === "session-ended") return { kind: "session-ended" };

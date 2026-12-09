@@ -191,14 +191,33 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   own signed answer contradicts the start the shell sent; not open (5) after the
   deadline: the refused state, as late. The shell stores the verified receipt
   (W-85). **After the receipt**: for a book game the result is in the same
-  answer; the shell shows it, then reads the Snapshot through its session (the
-  answer carries no balance). For a config game the shell reads `seedHash` from
-  the Snapshot, computes the transcript root `T_0` from the commitment's record
-  hash and `seedHash` (W-15), and plays on with the existing signed-action chain
-  (W-20 to W-24). While a config start has no receipt, the page says that a
-  reload abandons the round. After the deadline with no receipt the shell stops
-  resending, reads the round, and shows "The start did not arrive in time"
-  (W-81's line); the engine returns the stake.
+  answer. When the receipt is accepted (1) and the answer's `draw` and `payout`
+  pass the `snapshot` package's `validateStartResult` (both members present; an
+  answer without either waits for the read), the shell shows the result and the
+  payout as the answer's `formatted`, and the round is over for the Wrapper (the
+  answer carries no `status`: the result is `won` when `payout.value` is above 0
+  as a `BigInt` and `lost` at 0, and is worded by W-31's rules, with the stake
+  from the shell's own start and, for a free bet, from the credit alone, which
+  the shell tells by the `grantId` it sent): **the next bet unlocks then**,
+  without waiting for any read. Until the read lands: the balance shows as
+  updating (W-34), the next bet's limits are the `rounds:start` Snapshot's
+  `bet`, the game plays the draw back and the verify link appears when the read
+  lands (W-55, W-39: both need its reveal), and the shell, not the Wrapper, owns
+  the read (W-35's poll is not started for it). The shell reads the Snapshot
+  through its session in the background (the answer carries no balance and no
+  `roundSecret`) and repeats it with W-35's backoff until it holds a Snapshot of
+  the round whose `status` is `won` or `lost`; it stops on a typed error or when
+  the session ends, with no "taking longer than expected" notice. If it never
+  lands, W-87's checks do not run and the player is not told; the verify page
+  covers it, as for an ended round with no `s`. A next bet may already be in
+  flight when a check fails (W-88). If the receipt is not accepted or the result
+  does not validate, the round waits for the read as before. For a config game
+  the shell reads `seedHash` from the Snapshot, computes the transcript root
+  `T_0` from the commitment's record hash and `seedHash` (W-15), and plays on
+  with the existing signed-action chain (W-20 to W-24). While a config start has
+  no receipt, the page says that a reload abandons the round. After the deadline
+  with no receipt the shell stops resending, reads the round, and shows "The
+  start did not arrive in time" (W-81's line); the engine returns the stake.
 
 - **W-87. The reveal check.** When the engine reveals `s`, the shell checks
   `H(s)` against the commitment's `secretHash`; a mismatch is a failure. It then
@@ -210,14 +229,21 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   table. An ended round with no `s` is **not** flagged by the shell, because the
   Snapshot publishes no reveal interval; the verify page covers it. A failure
   puts the page in the failed-round state (W-88); a matching check shows nothing
-  beyond W-59's details.
+  beyond W-59's details. When a book round's result came from the start's answer
+  (W-86), the first read whose `status` is `won` or `lost` is also checked
+  against it: a `payout` (value or currency) or draw `index` that differs from
+  the answer is a failure (the status is not compared: the answer has none). A
+  read still at `starting` is not a mismatch; it is read again (W-86). A field
+  the read lacks is not compared (W-29: nothing is inferred from an absent
+  field), so an answer that gave `won` against a `lost` read with no `payout`
+  member is not flagged; the verify page covers it.
 
 - **W-88. The failed-round state.** A round that fails W-84's commitment check,
-  W-86's receipt check, or W-87's reveal check puts the page in a state that:
-  shows "This round failed its check" with what refused it as data (W-81's rule:
-  no claim about fairness); offers the round's **verify link**, with its
-  evidence (W-98), and the evidence download; takes **no further bet in this
-  page** until it is reloaded or relaunched; and sends **one message on the
+  W-86's receipt check, or W-87's reveal or agreement check puts the page in a
+  state that: shows "This round failed its check" with what refused it as data
+  (W-81's rule: no claim about fairness); offers the round's **verify link**,
+  with its evidence (W-98), and the evidence download; takes **no further bet in
+  this page** until it is reloaded or relaunched; and sends **one message on the
   operator channel** for the round, `se.operator/2`'s "a round failed its check"
   ([ADR-016](../../decisions/ADR-016-the-operator-protocol-se-operator-2.md),
   W-49b's amendment). The message names no round and carries no id, token, key,

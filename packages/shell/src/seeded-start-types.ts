@@ -41,4 +41,9 @@ export type PlayerSeedStartOptions = {
   readonly wire: RoundWire;
   /** The round the session holds, set before its first Snapshot is read. */
   readonly onFlow: (round: SessionRound) => void;
+  /**
+   * The round's result came from its start's answer (W-86), whenever that is:
+   * also after `begin` stopped waiting for a late commitment.
+   */
+  readonly onResult?: (round: SessionRound) => void;
 };

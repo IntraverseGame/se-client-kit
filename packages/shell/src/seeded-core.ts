@@ -11,6 +11,7 @@ import type { CheckedCommitment, GameKind } from "./seeded-checks.ts";
 import type { StartProblem } from "./seeded-delivery.ts";
 import type { SeededRoundOptions } from "./seeded-options.ts";
 import type { CheckedReceipt } from "./seeded-receipt.ts";
+import { type AnswerResult, disagreementOf } from "./seeded-result.ts";
 import type {
   SeededFailure,
   SeededRefusal,
@@ -40,6 +41,14 @@ export type SeededCore = {
   >[0]["initial"];
   /** The newest version of the round's Snapshots read so far (W-16). */
   newest: number;
+  /**
+   * A book round's result from its start's answer (W-86): set once the receipt
+   * accepted the start and the answer's `draw` and `payout` passed
+   * `validateStartResult`. The round is over for the Wrapper from then on.
+   */
+  result?: AnswerResult;
+  /** `true` once a `won` or `lost` Snapshot was checked against `result`. */
+  agreementChecked: boolean;
 };
 
 export const failed = (c: SeededCore): boolean => c.failure !== undefined;
@@ -63,8 +72,19 @@ export const stored = (
   return false;
 };
 
-/** `true` once the round is over (W-87's reveal is in the Snapshot). */
-export const over = (c: SeededCore): boolean => isRoundOver(c.latest);
+/**
+ * `true` once the round's latest Snapshot shows it over (W-87's reveal is in
+ * it): `isRoundOver`, a check of a Snapshot alone.
+ */
+export const snapshotOver = (c: SeededCore): boolean => isRoundOver(c.latest);
+
+/**
+ * The shell's own `over()` (W-35, W-86): the latest Snapshot shows the round
+ * over, or a book start's answer gave its result. The next bet does not wait
+ * for the Snapshot read.
+ */
+export const over = (c: SeededCore): boolean =>
+  snapshotOver(c) || c.result !== undefined;
 
 export const verdictOf = (c: SeededCore): FlowVerdict => {
   if (c.failure !== undefined) {
@@ -95,7 +115,9 @@ export const seededOf = (c: SeededCore): SeededState =>
     ...(c.refusal === undefined ? {} : { refusal: c.refusal }),
     ...(c.failure === undefined ? {} : { failure: c.failure }),
     ...(c.problem === undefined ? {} : { problem: c.problem }),
-    ...(over(c) || failed(c)
+    // The seed parts once a Snapshot shows the round over (W-83), so the
+    // receipt reads "Checking…" until that read lands (W-59, W-86).
+    ...(snapshotOver(c) || failed(c)
       ? {
           seed: Object.freeze({
             typed: c.options.seed.typed,
@@ -105,3 +127,24 @@ export const seededOf = (c: SeededCore): SeededState =>
       : {}),
     revealChecked: c.revealChecked,
   });
+
+// W-87: a book round whose result came from the start's answer (W-86) checks
+// the first Snapshot whose status is `won` or `lost` against it, once. A read
+// still at `starting` is not a mismatch: a later read decides.
+export const checkAgreement = (
+  c: SeededCore,
+  snapshot: ValidSnapshotV2,
+): void => {
+  const { result } = c;
+  if (
+    result === undefined ||
+    c.agreementChecked ||
+    failed(c) ||
+    (snapshot.status !== "won" && snapshot.status !== "lost")
+  ) {
+    return;
+  }
+  c.agreementChecked = true;
+  const reason = disagreementOf(result, snapshot);
+  if (reason !== undefined) fail(c, { check: "agreement", reason });
+};

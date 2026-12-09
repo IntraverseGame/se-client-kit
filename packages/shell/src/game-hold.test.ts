@@ -86,6 +86,8 @@ describe("the hold's rule, givenToGame (T-26)", () => {
       bridge: () => bridge,
       ended: () => false,
       onChange: () => {},
+      clock: { setTimeout: () => 0 },
+      answer: () => {},
     });
     await reads.see(active);
     expect(sent).toEqual([]);

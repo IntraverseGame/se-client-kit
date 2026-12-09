@@ -55,13 +55,17 @@ const roundOf = (
     const own = snapshot?.roundId === endedRound.roundId ? check : undefined;
     return {
       verdict: own ?? endedRound.verdict,
-      endedRoundId: endedRound.roundId,
+      // A result from the start's answer (W-86): the round id and the verify
+      // link wait for the Snapshot read (W-39).
+      ...(own?.early === true ? {} : { endedRoundId: endedRound.roundId }),
     };
   }
   if (snapshot?.roundId === undefined) return undefined;
   return {
     verdict: check,
-    ...(roundIsOver(snapshot) ? { endedRoundId: snapshot.roundId } : {}),
+    ...(roundIsOver(snapshot) && check?.early !== true
+      ? { endedRoundId: snapshot.roundId }
+      : {}),
   };
 };
 

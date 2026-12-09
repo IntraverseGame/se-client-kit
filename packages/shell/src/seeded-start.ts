@@ -96,6 +96,9 @@ export const startPlayerSeedRound = async (
       ...(options.admit === undefined ? {} : { admit: options.admit }),
       ended: options.ended,
       onFailed: seeded.onFailed,
+      onResult: () => {
+        options.onResult?.(round);
+      },
     },
     snapshot,
   );

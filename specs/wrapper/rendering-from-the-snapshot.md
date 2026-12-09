@@ -7,41 +7,47 @@ Part of the [Wrapper spec](../wrapper.md), section
   `snapshot` package's validation against `se.snapshot/2` (the schema's keyword
   profile, with the golden vectors). A response that fails validation MUST NOT
   be rendered or forwarded to the game: the Wrapper shows the generic error
-  state and logs the schema path of the first failure, never the document.
-- **W-29.** The Snapshot is the only source of round state. The Wrapper MUST NOT
-  infer hidden state from an absent field, and MUST ignore a Snapshot whose
-  `version` is lower than the last one it accepted for the session (a stale
-  response). A Snapshot whose presentation, model, `config.kind`, or
-  `config.model` differs from the session's first is W-53's changed session
-  ([Book playback](./book-playback.md)), final until a reload. It is a tolerant
-  reader only within what the schema allows: an optional field the schema lists
-  may be absent, and a field the schema leaves open (`context.view`,
-  `theme.colorPalette`, `theme.tileStyles`, a book event's `data`) may hold
-  members the Wrapper does not read, which it ignores. A field, `status`, or
-  value the schema does not allow fails validation (W-28): every object of
-  `se.snapshot/2` is closed (the allow-list), so a new field or status reaches
-  the Wrapper only with a kit that has synced the new schema. The Wrapper also
-  ignores a Snapshot whose `version` equals the last accepted one (it carries
-  nothing new). `version` is the per-session counter the Play API document and
-  the Snapshot schema describe: the first run of the e2e suite's preview mode
-  against a real stack (a win, a loss, and a cash-out) saw no `version` go down
-  among responses that did not overlap in time. A response can still arrive
-  after a newer one when two requests overlap; the Wrapper drops it as above: it
-  is neither an error nor newer state, and a later read shows the current state.
-  Where a poll runs, a drop delays a newer balance or status by one read; where
-  none runs (an action's answer to an `active` round, or the start's answer from
-  an ended round), the Wrapper reads the Snapshot again until a read is taken
-  (W-35's re-read after a drop), so the state it shows catches up. The shell
-  applies the same rule to the round it holds, config or book (decided by the
-  human, 2026-10-28, #146): a Snapshot of the round whose `version` is lower
-  than the round's latest is ignored before the round's tracking, its checks
-  (W-84 to W-88), and its transcript state see it, so a stale read never moves
-  the round back, fails it, or changes what is signed; an equal `version` is
-  read. The comparison is the shell's `isStale` (`snapshot-reading.ts`), in the
-  round (`seeded-round.ts`); W-16's resend keeps its own rule (only the newest
-  read of the round decides it). An action whose own answer was such a stale
-  read hands the UI that answer, which it drops and reads again as above; the
-  round itself never read it in.
+  state and logs the schema path of the first failure, never the document. One
+  exception, a book round's result (W-86): the shell may take it from the
+  validated answer of the round's start, which is not a Snapshot, before the
+  Snapshot read lands. The answer's `draw` and `payout` are not signed (only the
+  receipt is): until the read lands, the player sees an unsigned result that the
+  engine's TLS answer delivered and the next bet can start; W-87's agreement
+  check is what flags a contradiction.
+- **W-29.** The Snapshot is the only source of round state, but for that
+  exception. The Wrapper MUST NOT infer hidden state from an absent field, and
+  MUST ignore a Snapshot whose `version` is lower than the last one it accepted
+  for the session (a stale response). A Snapshot whose presentation, model,
+  `config.kind`, or `config.model` differs from the session's first is W-53's
+  changed session ([Book playback](./book-playback.md)), final until a reload.
+  It is a tolerant reader only within what the schema allows: an optional field
+  the schema lists may be absent, and a field the schema leaves open
+  (`context.view`, `theme.colorPalette`, `theme.tileStyles`, a book event's
+  `data`) may hold members the Wrapper does not read, which it ignores. A field,
+  `status`, or value the schema does not allow fails validation (W-28): every
+  object of `se.snapshot/2` is closed (the allow-list), so a new field or status
+  reaches the Wrapper only with a kit that has synced the new schema. The
+  Wrapper also ignores a Snapshot whose `version` equals the last accepted one
+  (it carries nothing new). `version` is the per-session counter the Play API
+  document and the Snapshot schema describe: the first run of the e2e suite's
+  preview mode against a real stack (a win, a loss, and a cash-out) saw no
+  `version` go down among responses that did not overlap in time. A response can
+  still arrive after a newer one when two requests overlap; the Wrapper drops it
+  as above: it is neither an error nor newer state, and a later read shows the
+  current state. Where a poll runs, a drop delays a newer balance or status by
+  one read; where none runs (an action's answer to an `active` round, or the
+  start's answer from an ended round), the Wrapper reads the Snapshot again
+  until a read is taken (W-35's re-read after a drop), so the state it shows
+  catches up. The shell applies the same rule to the round it holds, config or
+  book (decided by the human, 2026-10-28, #146): a Snapshot of the round whose
+  `version` is lower than the round's latest is ignored before the round's
+  tracking, its checks (W-84 to W-88), and its transcript state see it, so a
+  stale read never moves the round back, fails it, or changes what is signed; an
+  equal `version` is read. The comparison is the shell's `isStale`
+  (`snapshot-reading.ts`), in the round (`seeded-round.ts`); W-16's resend keeps
+  its own rule (only the newest read of the round decides it). An action whose
+  own answer was such a stale read hands the UI that answer, which it drops and
+  reads again as above; the round itself never read it in.
 - **W-30.** The Wrapper MUST declare its capabilities when the session starts:
   presentations `["steps"]` and every `RoundStatus` it handles (all seven: the
   six of R3 and `canceled`, which the engine's own cancel gives). Decided (issue
@@ -76,8 +82,8 @@ Part of the [Wrapper spec](../wrapper.md), section
   | `active`                                   | the game, ready, only after W-84 passed; the multiplier; cash-out when allowed, its control showing the Snapshot's `cashOutValue` as `formatted` when it carries one (below), else the multiplier                                  | game picks, cash-out                                                       |
   | `active`, a move or cash-out not confirmed | "your move hasn't been confirmed" (or "your cash-out hasn't been confirmed"), "if it never arrives, the round ends by its time limit", the round id, and "check again" in place of the round; the game stays shown, waiting (W-16) | "check again" (a read only); no pick, no cash-out                          |
   | `resolving`                                | the game with inputs disabled, "resolving"                                                                                                                                                                                         | none                                                                       |
-  | `won`                                      | the result, in its words (below), the payout as `formatted` when `payout.value` is above 0, the round id and verify link (W-39)                                                                                                    | the next bet: the bet stepper and start, from this Snapshot's `bet` (W-40) |
-  | `lost`                                     | the result, in its words (below), the payout as `formatted` when `payout.value` is above 0, the round id and verify link                                                                                                           | the next bet: the bet stepper and start, from this Snapshot's `bet` (W-40) |
+  | `won`                                      | the result, in its words (below), the payout as `formatted` when `payout.value` is above 0, the round id and verify link (W-39; see W-86)                                                                                          | the next bet: the bet stepper and start, from this Snapshot's `bet` (W-40) |
+  | `lost`                                     | the result, in its words (below), the payout as `formatted` when `payout.value` is above 0, the round id and verify link (see W-86)                                                                                                | the next bet: the bet stepper and start, from this Snapshot's `bet` (W-40) |
   | `canceled`                                 | "round canceled, your bet was returned", the round id and verify link, and with `closeReason: "expired"` the words "the time limit ended this round". `canceled` is final (W-33)                                                   | the next bet: the bet stepper and start, from this Snapshot's `bet` (W-40) |
   | typed error                                | per [error and degraded states](../wrapper.md#error-and-degraded-states)                                                                                                                                                           | per code                                                                   |
 
@@ -261,7 +267,13 @@ Part of the [Wrapper spec](../wrapper.md), section
   `BigInt` for any comparison (for example the bet against the balance), and
   MUST display `Amount.formatted`. It MUST NOT compute money from `normalized`
   or from a multiplier, and MUST NOT use a floating-point number for an amount.
+  After a book start's answer (W-86) the Wrapper derives no balance: the balance
+  line shows that it is updating (PROVISIONAL, OQ-20) until the Snapshot read
+  lands, and then its `bet.balance.formatted` (W-32). The Snapshot document does
+  not promise that a read taken at `starting` is net of the stake, and the round
+  and the balance are read separately.
 - **W-35.** While the status is `starting` or `resolving`, the Wrapper MUST poll
+  (but for a book round after W-86's early unlock, whose read the shell owns)
   the Snapshot read (no WebSocket in the first release) with bounded backoff
   (SHOULD: 500 ms rising to 2 s, Wrapper configuration) until the status
   changes, and MUST keep polling at the slow rate after a longer wait, with a
@@ -278,10 +290,12 @@ Part of the [Wrapper spec](../wrapper.md), section
   to the status rule only, so a typed error stops that read too, until the
   player asks to try again or to check again. Whether a round is over is decided
   in one place, the shell's `isRoundOver`, which the Wrapper's polling and
-  rendering read; the Wrapper keeps no status list of its own. From a Snapshot
-  alone, `canceled` is final, with or without a `closeReason`. A background
-  read, once every 30 s with no notice, also after a read with no response, runs
-  while an `active` round's move or cash-out is not confirmed (W-16,
+  rendering read; the Wrapper keeps no status list of its own. A book round's
+  start answer (W-86) is the one other source: the shell's own `over()` is true
+  from it, and the Wrapper reads that, never a status. From a Snapshot alone,
+  `canceled` is final, with or without a `closeReason`. A background read, once
+  every 30 s with no notice, also after a read with no response, runs while an
+  `active` round's move or cash-out is not confirmed (W-16,
   `RoundState.unconfirmed`), beside its "check again" (the session's
   `checkAgain`, which is then `read`); neither sends or signs anything, and it
   stops once a read clears the state, and, as every poll, on a typed error,

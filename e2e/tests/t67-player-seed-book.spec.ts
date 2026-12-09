@@ -6,7 +6,8 @@
 //   record) over the config round's commitment and receipts, the draw
 //   registry's domain pinned to that round's, played to its result: the
 //   result is in the start's answer and the Snapshot (no move), the revealed
-//   `s` passes W-87 (and a wrong one fails it).
+//   `s` passes W-87 (and a wrong one fails it); the next bet unlocks on the
+//   start's answer, before the Snapshot read answers (W-86).
 // - `book`: the book commitment (the draw registry's own domain, 0x2222...)
 //   passes W-84, the start goes out (the same bytes at every resend, with no
 //   receipt to stop them) until the deadline, and the round is cancelled with
@@ -17,7 +18,9 @@ import { expect, test } from "./harness/player-seed-play.ts";
 import { evidenceOf, startCalls } from "./harness/player-seed-ui.ts";
 import { advanceUntil, shows } from "./harness/round-play.ts";
 import {
+  launch,
   launchAndStart,
+  openReceipt,
   servedFor,
   statusHeading,
   TEXT,
@@ -49,6 +52,39 @@ test.describe("T-67: a book round, from its receipt to its result", () => {
     });
     await auditAccessibility(page);
     await secretScan.expectClean();
+  });
+
+  test("unlocks the next bet on the start's answer, before the Snapshot read answers", async ({
+    page,
+    fakePlayApi,
+    round,
+  }) => {
+    await launch(page, fakePlayApi);
+    await expect(statusHeading(page)).toHaveText(TEXT.idle);
+    // The shell's read after the start (W-86) gets no answer for now.
+    const readsBefore = servedFor(fakePlayApi, "getSnapshot").length;
+    fakePlayApi.answer("getSnapshot", { kind: "hang" });
+    await page.getByRole("button", { name: TEXT.placeBet }).click();
+    // The result, from the answer, and the next bet enabled, while the read
+    // is still unanswered: the page's clock has not moved.
+    await expect(statusHeading(page)).toHaveText(TEXT.won);
+    await expect(
+      page.getByRole("button", { name: TEXT.playAgain }),
+    ).toBeEnabled();
+    await expect(page.locator(".se-balance")).toContainText("Updating…");
+    expect(servedFor(fakePlayApi, "getSnapshot")).toHaveLength(readsBefore + 1);
+    // The round id and the verify link wait for the read (W-39).
+    await openReceipt(page);
+    await expect(page.getByText(round.roundId)).toHaveCount(0);
+    // The held read times out; the shell reads again, and it lands.
+    await advanceUntil(
+      page,
+      async () =>
+        (await page.getByRole("link", { name: TEXT.verify }).count()) > 0,
+    );
+    await expect(page.locator(".se-balance")).not.toContainText("Updating…");
+    await expect(statusHeading(page)).toHaveText(TEXT.won);
+    expect(startCalls(fakePlayApi)).toHaveLength(1);
   });
 
   test("puts a wrong `s` in the failed state", async ({

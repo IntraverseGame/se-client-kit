@@ -64,6 +64,11 @@ export const createPlaySession = (
     onChange: () => {
       mounting.close();
     },
+    // W-86's background read: marked as a read, it moves no focus.
+    clock: parts.clock,
+    answer: answer => {
+      for (const listener of changeListeners) listener(answer, "read");
+    },
   });
   const { see, settle, read, holdsOpenRound, admit, changed } = reads;
   // The newest of the round's own latest and the last read (W-29).
@@ -113,6 +118,8 @@ export const createPlaySession = (
         onFlow: started => {
           current = started;
         },
+        // A book result from the start's answer: read in the background (W-86).
+        onResult: reads.follow,
       });
       // The start's answer changed the session (W-53): it is not read in.
       if (flow === undefined) return ended() ? ENDED : CHANGED;
@@ -160,6 +167,7 @@ export const createPlaySession = (
   // through `onChange`.
   const autoplay = createAutoplayRun({
     latest,
+    early: reads.roundEarly,
     start: startNow,
     closed: () => closed() !== undefined,
     // Marked as the run's, so the UI moves no focus for it (W-61).

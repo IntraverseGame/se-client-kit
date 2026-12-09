@@ -38,6 +38,8 @@ const reads = (flow: SessionRound) =>
     bridge: () => NONE.value,
     ended: () => false,
     onChange: () => {},
+    clock: { setTimeout: () => 0 },
+    answer: () => {},
   });
 
 describe("an action's answer and a stale read (W-29)", () => {
