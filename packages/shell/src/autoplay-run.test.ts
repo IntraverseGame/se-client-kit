@@ -12,11 +12,11 @@ import {
   book,
   harness,
   playRound,
+  policyInput,
   read,
   REQUEST,
   stopped,
 } from "./fixtures/autoplay.ts";
-import { bookInput, bookSnapshot } from "./fixtures/book.ts";
 import { OTHER_ROUND_ID, snapshot, validated } from "./fixtures/vectors.ts";
 import type { SessionRead } from "./session-types.ts";
 
@@ -55,7 +55,11 @@ describe("autoplay's run (RFC-005, W-61)", () => {
     // lands: it names no round of the run and arms nothing.
     h.run.see(
       read(
-        validated({ ...bookInput("won"), roundId: OTHER_ROUND_ID, version: 2 }),
+        validated({
+          ...policyInput("won"),
+          roundId: OTHER_ROUND_ID,
+          version: 2,
+        }),
       ),
     );
     expect(h.timers).toEqual([]);
@@ -105,7 +109,7 @@ describe("autoplay's run (RFC-005, W-61)", () => {
       ok: false,
       refusal: "not-book",
     });
-    const open = harness(bookSnapshot("starting"));
+    const open = harness(validated(policyInput("starting")));
     expect(open.run.begin(REQUEST)).toEqual({ ok: false, refusal: "busy" });
     const h = harness();
     for (const bad of [0, -1, 1.5, 1001, Number.NaN]) {
@@ -259,7 +263,7 @@ describe("autoplay's run (RFC-005, W-61)", () => {
     h.run.begin(REQUEST);
     await h.answer(read(book("starting", 2)));
     h.run.see(
-      read(validated({ ...bookInput("won"), roundId: OTHER_ROUND_ID })),
+      read(validated({ ...policyInput("won"), roundId: OTHER_ROUND_ID })),
     );
     expect(h.run.state().kind).toBe("running");
     h.run.stop("player");

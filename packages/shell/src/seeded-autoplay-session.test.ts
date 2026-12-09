@@ -8,6 +8,8 @@
 
 import { describe, expect, it } from "vitest";
 
+import type { AutoplayPolicy } from "./autoplay-policy.ts";
+import { POLICY } from "./fixtures/autoplay.ts";
 import { createFakeGame, HELLO, mountOf } from "./fixtures/fake-game.ts";
 import { GAME, settleMany } from "./fixtures/play-session.ts";
 import { createEngine } from "./fixtures/seeded-engine.ts";
@@ -32,16 +34,39 @@ const pass = async ({ opened }: SeededSession, ms: number): Promise<void> => {
   await settleMany();
 };
 
-/** A book session at `idle` with the game mounted, and two rounds scripted. */
-const atIdle = async () => {
+const policyOption = (policy: AutoplayPolicy | null) =>
+  policy === null ? {} : { autoplay: policy };
+
+/**
+ * A book session at `idle` with the game mounted, and two rounds scripted. The
+ * `idle` Snapshot states `policy` (W-61), the rounds' Snapshots `later`
+ * (`null`: none).
+ */
+const atIdle = async (
+  policy: AutoplayPolicy | null = POLICY,
+  later: AutoplayPolicy | null = policy,
+) => {
   const ctx = await seededSession({ kind: "book" });
   const { opened, session } = ctx;
   const game = createFakeGame({ gameOrigin: GAME, gameOrigins: [GAME] });
   session.mountGame(mountOf(game));
   game.send({ ...HELLO, presentations: ["steps", "playback"] });
-  const first = createEngine({ kind: "book", roundId: FIRST_ROUND });
-  const second = createEngine({ kind: "book", roundId: SECOND_ROUND });
-  opened.play.answer("getSnapshot", first.idle);
+  const opening = createEngine({
+    kind: "book",
+    roundId: FIRST_ROUND,
+    ...policyOption(policy),
+  });
+  const first = createEngine({
+    kind: "book",
+    roundId: FIRST_ROUND,
+    ...policyOption(later),
+  });
+  const second = createEngine({
+    kind: "book",
+    roundId: SECOND_ROUND,
+    ...policyOption(later),
+  });
+  opened.play.answer("getSnapshot", opening.idle);
   await session.read();
   for (const engine of [first, second]) {
     opened.play.answer("startRound", engine.start);
@@ -129,5 +154,28 @@ describe("autoplay through the session (RFC-005, W-61)", () => {
     await pass(ctx, 10_000);
     expect(opened.play.sent("startRound")).toHaveLength(1);
     expect(session.autoplayState()).toMatchObject({ reason: "hidden" });
+  });
+
+  it("refuses a run when the Snapshot states no autoplay policy (W-61)", async () => {
+    const { opened, session } = await atIdle(null);
+    expect(session.autoplay(REQUEST)).toEqual({
+      ok: false,
+      refusal: "policy",
+    });
+    expect(opened.play.sent("startRound")).toHaveLength(0);
+  });
+
+  it("stops at once when a later Snapshot removes the policy (W-61)", async () => {
+    const ctx = await atIdle(POLICY, null);
+    const { opened, session } = ctx;
+    expect(session.autoplay(REQUEST)).toEqual({ ok: true });
+    await pass(ctx, 1000);
+    expect(session.autoplayState()).toMatchObject({
+      kind: "stopped",
+      reason: "policy",
+      started: 1,
+    });
+    await pass(ctx, 10_000);
+    expect(opened.play.sent("startRound")).toHaveLength(1);
   });
 });

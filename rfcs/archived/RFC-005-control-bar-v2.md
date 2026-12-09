@@ -262,7 +262,10 @@ reduced motion it does not move.
   `{ "counts": [10, 25, 50, 100], "minIntervalMs": 2500 }`. Without the field
   there is no autoplay segment (fail closed); a malformed value refuses the
   document like any other issue (`invalid-autoplay`). Whether the switch also
-  needs to be per operator is Q2.
+  needs to be per operator is Q2. _Superseded (2026-12-09, RFC-010's amendment):
+  the environment document's `autoplay` is deprecated and ignored; autoplay's
+  policy is the Snapshot's `context.autoplay`
+  ([W-61](../../specs/wrapper/the-single-screen.md))._
 - **The run.** The player chooses a count from `counts`. The bet is fixed for
   the run (the stepper is disabled), and each start copies its `AmountRequest`
   from the latest Snapshot's own `Amount` of that option, as every start does
@@ -433,7 +436,9 @@ responsible gaming need a source the Wrapper does not have today (Q4).
   ADR-011's proven path; and a switch for a money loop read from a message is
   weaker than one in the document the SE origin serves. _Recommendation_: per
   deployment first; an operator-keyed map in the document when a deployment
-  needs it, never the `hello`.
+  needs it, never the `hello`. _Superseded (2026-12-09, RFC-010's amendment):
+  neither a map nor the `hello`; the policy comes from the Snapshot's
+  `context.autoplay` (W-61)._
 - **Q3. Autoplay in a hidden tab.** Stop the run when the page is hidden, or
   only pause it? _Recommendation_: stop; a run never continues unattended.
 - **Q4. Amounts the server did not format, and the menu's links.** The mockup's

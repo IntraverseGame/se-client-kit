@@ -31,8 +31,18 @@ export type Intents = {
   readonly retry?: () => void;
   /** Copies a round id (the platform clipboard). */
   readonly copyText?: (text: string) => Promise<void>;
-  /** Begins a run of autoplay of `count` rounds at `bet` (W-61, the shell's). */
-  readonly autoplay?: (count: number, bet: ShownAmount) => void;
+  /**
+   * Begins a run of autoplay of `count` rounds at `bet` (W-61, the shell's),
+   * with the player's limits in base units. It answers `begun`;
+   * `loss-limit-required` (no loss limit where the rule requires one) or
+   * `loss-limit-below-bet` (the shell refused a loss limit below the bet), with
+   * nothing sent; or `refused`, any other refusal, shown as the generic error.
+   */
+  readonly autoplay?: (
+    count: number,
+    bet: ShownAmount,
+    limits: AutoplayLimits,
+  ) => AutoplayAnswer;
   /** The player's stop of the run (W-61). */
   readonly stopAutoplay?: () => void;
   /** The player's seed for the next signed start (W-83), in the menu. */
@@ -57,11 +67,48 @@ export type EvidenceView = {
   readonly fragment: (roundId: string) => string | undefined;
 };
 
-/** Autoplay as the bar shows it (W-61): the configured counts, and the run. */
+/** The player's run limits, in base units of the bet's currency (W-61). */
+export type AutoplayLimits = {
+  /** "Stop if down by". */
+  readonly lossLimit?: string;
+  /** "Stop if up by": on the run's net profit. */
+  readonly winLimit?: string;
+};
+
+/** What beginning a run answered the popover (W-61). */
+export type AutoplayAnswer =
+  | "begun"
+  /** No loss limit where the rule requires one: nothing was sent. */
+  | "loss-limit-required"
+  /** The loss limit is below the bet: nothing was sent. */
+  | "loss-limit-below-bet"
+  /** Refused otherwise: shown as the generic error. */
+  | "refused";
+
+/** Which of the player's limits stopped the last run (W-61). */
+export type AutoplayLimitStop = "loss-limit" | "win-limit";
+
+/** The limit fields' text, kept in memory while the session lasts. */
+export type AutoplayDraft = {
+  readonly loss: string;
+  readonly win: string;
+};
+
+/**
+ * Autoplay as the bar shows it (W-61): the rule's counts, whether it requires a
+ * loss limit, the run, and the limit that stopped the last run.
+ */
 export type AutoplayView = {
   readonly counts: readonly number[];
+  /** The run cannot begin without a loss limit. */
+  readonly requireLossLimit: boolean;
   /** A run goes: `left` starts are still to come. */
   readonly run?: { readonly left: number };
+  /** The player's limit stopped the last run; cleared by the next start. */
+  readonly limitStop?: AutoplayLimitStop;
+  /** The limit fields' text as the player left it, in memory only. */
+  readonly draft: () => AutoplayDraft;
+  readonly keepDraft: (draft: AutoplayDraft) => void;
 };
 
 /** The session summary of the menu (RFC-005 section 8), kept in memory. */

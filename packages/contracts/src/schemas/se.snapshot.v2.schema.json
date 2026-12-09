@@ -879,6 +879,9 @@
         "theme": {
           "$ref": "#/$defs/Theme"
         },
+        "autoplay": {
+          "$ref": "#/$defs/AutoplayPolicy"
+        },
         "view": {
           "description": "Personalization filled per the game's developer-defined schema. Opaque to the engine contract, except that no key may name a player identifier or an operator token (the same rule as SessionContext).",
           "type": "object",
@@ -959,6 +962,36 @@
         },
         "tileStyles": {
           "type": "object"
+        }
+      }
+    },
+    "AutoplayPolicy": {
+      "description": "The operator's autoplay rule for this session, present only when the operator turned autoplay on; absent is off. counts are the round counts the player may pick, each one once and in strictly ascending order (a server promise this schema cannot state: a client treats counts that are not strictly ascending as autoplay off). minIntervalMs is the least time between two autoplay rounds, in milliseconds. requireLossLimit is true when the player must set a loss limit before autoplay starts. No member is an amount of money.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "counts",
+        "minIntervalMs",
+        "requireLossLimit"
+      ],
+      "properties": {
+        "counts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          }
+        },
+        "minIntervalMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 600000
+        },
+        "requireLossLimit": {
+          "type": "boolean"
         }
       }
     },

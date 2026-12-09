@@ -1,6 +1,7 @@
 // What the bar reads off the state besides its slots: the status detail that
 // replaces a state's own (a pending move's waiting detail, W-16; the slow
-// notice, W-35; a run of autoplay, W-61), and the state edge (W-60), a 2 px
+// notice, W-35; a run of autoplay, and the player's limit that stopped the
+// last run, W-61), and the state edge (W-60), a 2 px
 // line that mirrors the status line: it sweeps while a round is starting,
 // checked, or resolving (or a start is in flight), flashes once on a win (a
 // payout above the stake, as the status line words it), and takes the problem
@@ -10,7 +11,7 @@
 import { withCount } from "./bar-messages.ts";
 import type { Messages } from "./messages.ts";
 import { resultOf } from "./round-amounts.ts";
-import type { ViewOptions } from "./view-options.ts";
+import type { AutoplayLimitStop, ViewOptions } from "./view-options.ts";
 import type { WrapperState } from "./wrapper-state.ts";
 
 /** The state edge's form (W-60). */
@@ -40,7 +41,8 @@ const pendingDetail = (
 
 /**
  * The detail that replaces the status line's own: the waiting detail, the slow
- * notice, or "Autoplay · n left" while a run goes (W-61).
+ * notice, "Autoplay · n left" while a run goes, or the player's limit that
+ * stopped the last run until the next start (W-61).
  */
 export const waitingDetail = (
   m: Messages,
@@ -48,12 +50,20 @@ export const waitingDetail = (
   options?: ViewOptions,
 ): string | undefined => {
   const run = options?.autoplay?.run;
+  const limit = options?.autoplay?.limitStop;
   return (
     pendingDetail(m, state) ??
     (state.slow ? m["notice.slow"] : undefined) ??
-    (run === undefined ? undefined : withCount(m["autoplay.status"], run.left))
+    (run === undefined
+      ? undefined
+      : withCount(m["autoplay.status"], run.left)) ??
+    (limit === undefined ? undefined : limitStopText(m, limit))
   );
 };
+
+/** The words of the player's limit that stopped a run (W-61). */
+export const limitStopText = (m: Messages, limit: AutoplayLimitStop): string =>
+  m[limit === "loss-limit" ? "autoplay.stoppedLoss" : "autoplay.stoppedWin"];
 
 /** The state edge for the state (W-60). */
 export const edgeOf = (state: WrapperState, options: ViewOptions): Edge => {

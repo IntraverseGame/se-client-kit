@@ -5,12 +5,14 @@
 // a result, for every game. Its tooltip and `aria-keyshortcuts` name the Space
 // shortcut, which works only while the focus is on the bar itself (Q5). Its
 // right end is the autoplay segment when the deployment turns autoplay on and
-// the session's rounds are book rounds (W-61): its popover offers the
-// configuration's counts; during a run it shows the count left and stops the
-// run. While the player owes the first pick of a steps round, the control's
+// the session's rounds are book rounds (W-61): its popover offers the player's
+// run limits ("Stop if down by", "Stop if up by"; the loss limit required where
+// the rule says so) and the rule's counts; during a run it shows the count left
+// and stops the run. While the player owes the first pick of a steps round, the control's
 // place holds "↑ Make your pick", which is not a control and is hidden from
 // assistive technology; the status line says the same.
 
+import { autoplayContent } from "./autoplay-popover.ts";
 import { withCount } from "./bar-messages.ts";
 import type { BetModel } from "./bet-stepper.ts";
 import type { Builder } from "./dom.ts";
@@ -32,13 +34,12 @@ export type StartArgs = {
 };
 
 const AUTOPLAY_REASON_ID = "se-autoplay-reason";
-
-/** The autoplay segment at rest: its popover offers the counts. */
+/** The autoplay segment at rest: its popover offers the limits and counts. */
 const autoplaySegment = (args: StartArgs): HTMLElement | undefined => {
   const { el, doc, m, model, intents, options } = args;
-  const counts = options.autoplay?.counts;
+  const view = options.autoplay;
   const begin = intents.autoplay;
-  if (!args.book || counts === undefined || begin === undefined) {
+  if (!args.book || view === undefined || begin === undefined) {
     return undefined;
   }
   const button = el(
@@ -70,31 +71,10 @@ const autoplaySegment = (args: StartArgs): HTMLElement | undefined => {
     className: "se-autoplay-anchor",
     button,
     align: "end",
-    content: () => [
-      el("h2", { class: "se-popover__title" }, [m["autoplay.heading"]]),
-      el(
-        "div",
-        { class: "se-counts" },
-        counts.map(count => {
-          const choice = el(
-            "button",
-            {
-              type: "button",
-              class: "se-count",
-              "aria-label": `${count} ${m["autoplay.count"]}`,
-            },
-            [String(count)],
-          );
-          choice.addEventListener("click", () => {
-            const bet = model.selected();
-            pop.close();
-            if (bet !== undefined) begin(count, bet);
-          });
-          return choice;
-        }),
-      ),
-      el("p", { class: "se-popover__hint" }, [m["autoplay.hint"]]),
-    ],
+    content: () =>
+      autoplayContent({ el, m, model, begin }, view, () => {
+        pop.close();
+      }),
   });
   return pop.element;
 };

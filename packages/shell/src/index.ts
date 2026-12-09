@@ -38,6 +38,11 @@ export {
   type AutoplayStop,
 } from "./autoplay-types.ts";
 export {
+  autoplayPolicyOf,
+  type AutoplayPolicy,
+  type AutoplayPolicySource,
+} from "./autoplay-policy.ts";
+export {
   createControllerBridge,
   type ControllerBridge,
   type ControllerBridgeOptions,

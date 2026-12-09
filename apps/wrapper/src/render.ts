@@ -19,6 +19,7 @@
 //     beside the colour;
 //   - every control and state has a text label in the session's language.
 
+import { limitStopText } from "./bar-state.ts";
 import { createBarView } from "./bar-view.ts";
 import { createSections, elementBuilder } from "./dom.ts";
 import { createIntoGame, type FocusInput, focusTarget } from "./focus-rules.ts";
@@ -122,7 +123,15 @@ export const createView = (
     const run = options.autoplay?.run !== undefined;
     if (run !== running) {
       running = run;
-      announce(m[run ? "autoplay.started" : "autoplay.stopped"]);
+      // A run the player's limit stopped says which limit (W-61).
+      const limit = options.autoplay?.limitStop;
+      announce(
+        run
+          ? m["autoplay.started"]
+          : limit === undefined
+            ? m["autoplay.stopped"]
+            : limitStopText(m, limit),
+      );
     } else if (run) {
       // Nothing more is announced while the run goes.
     } else if (state.slow) {

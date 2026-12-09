@@ -105,6 +105,14 @@ export const createEngine = (options: EngineOptions): Engine => {
     };
   };
 
+  /** `input` with the engine's autoplay policy, if it has one (W-61). */
+  const withAutoplay = (input: Json): Json => {
+    if (options.autoplay !== undefined) {
+      obj(input["context"])["autoplay"] = structuredClone(options.autoplay);
+    }
+    return input;
+  };
+
   const snapshot = (
     status: EngineStatus,
     extra: ReadOptions = {},
@@ -120,7 +128,7 @@ export const createEngine = (options: EngineOptions): Engine => {
                 kind === "config"
               ? TEMPLATES.config.active
               : names.accepted;
-    const input = template(name);
+    const input = withAutoplay(template(name));
     input["roundId"] = roundId;
     if (extra.version !== undefined) input["version"] = extra.version;
     if (kind === "config") {
@@ -241,7 +249,7 @@ export const createEngine = (options: EngineOptions): Engine => {
       return ok(snapshot(status, opts))(request);
     },
     snapshot,
-    idle: ok(validatedV2(template(names.idle))),
+    idle: ok(validatedV2(withAutoplay(template(names.idle)))),
     receipt: () => receipt,
     startDigest: () => digest,
     seedHash: () => seedHash,

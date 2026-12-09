@@ -78,6 +78,11 @@ export const isPolled = (
 ): boolean => pollModeOf(snapshot, unconfirmed) === "fast";
 
 export type SnapshotInput = {
+  /**
+   * The document's schema: only a `se.snapshot/2` one may turn autoplay on
+   * (W-61). Read by the shell's `autoplayPolicyOf` only.
+   */
+  readonly schema?: string;
   /** Per session, increasing; a lower one is a stale response (W-29). */
   readonly version: number;
   /** `playback` is a book round (W-50 to W-56); `steps` any other. */
@@ -93,6 +98,16 @@ export type SnapshotInput = {
     readonly links?: {
       readonly lobby?: string;
       readonly deposit?: string;
+    };
+    /**
+     * The operator's autoplay policy (W-61): the only source of autoplay, read
+     * by the shell's `autoplayPolicyOf` (absent, or counts not strictly
+     * ascending: autoplay off).
+     */
+    readonly autoplay?: {
+      readonly counts: readonly number[];
+      readonly minIntervalMs: number;
+      readonly requireLossLimit: boolean;
     };
   };
   readonly bet: {

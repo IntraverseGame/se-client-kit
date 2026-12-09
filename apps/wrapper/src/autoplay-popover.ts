@@ -1,0 +1,195 @@
+// The autoplay popover's content (W-61): the player's run limits, "Stop if
+// down by" and "Stop if up by", each a labelled field read in display units of
+// the bet's currency and sent in base units (autoplay-limits.ts), with the
+// loss limit required where the session's rule says so; then the rule's counts,
+// each of which begins a run. A field to fix is marked `aria-invalid`, takes
+// the focus, and the note (a status) says why; nothing is sent. The fields'
+// text is kept in memory for the session only.
+
+import { parseLimit } from "./autoplay-limits.ts";
+import { withCount } from "./bar-messages.ts";
+import type { BetModel } from "./bet-stepper.ts";
+import type { Builder } from "./dom.ts";
+import type { Messages } from "./messages.ts";
+import type { ShownAmount } from "./round-input.ts";
+import type { AutoplayLimits, AutoplayView, Intents } from "./view-options.ts";
+
+/** What the popover's content is built from. */
+export type PopoverArgs = {
+  readonly el: Builder;
+  readonly m: Messages;
+  readonly model: BetModel;
+  /** The session's begin of a run (W-61). */
+  readonly begin: NonNullable<Intents["autoplay"]>;
+};
+
+const LOSS_ID = "se-autoplay-loss";
+const WIN_ID = "se-autoplay-win";
+const LIMITS_HINT_ID = "se-autoplay-limits-hint";
+const LIMITS_NOTE_ID = "se-autoplay-limits-note";
+
+type LimitField = {
+  readonly element: HTMLElement;
+  readonly input: HTMLInputElement;
+  readonly label: string;
+};
+
+/** One limit field: its label, with the unit in the hint, and its input. */
+const limitField = (
+  args: PopoverArgs,
+  id: string,
+  label: string,
+  value: string,
+  required: boolean,
+): LimitField => {
+  const { el } = args;
+  const input = el("input", {
+    id,
+    type: "text",
+    inputmode: "decimal",
+    autocomplete: "off",
+    spellcheck: "false",
+    "aria-describedby": `${LIMITS_HINT_ID} ${LIMITS_NOTE_ID}`,
+    ...(required ? { "aria-required": "true" } : {}),
+  });
+  input.value = value;
+  const element = el("div", { class: "se-limit" }, [
+    el("label", { for: id }, [label]),
+    input,
+  ]);
+  return { element, input, label };
+};
+
+/**
+ * Reads the limit fields for `bet`'s currency: the limits in base units, or the
+ * field to fix and why, shown in the note (W-61). Nothing is rounded.
+ */
+const readLimits = (
+  m: Messages,
+  bet: ShownAmount,
+  loss: LimitField,
+  win: LimitField,
+  required: boolean,
+):
+  | { readonly ok: true; readonly limits: AutoplayLimits }
+  | {
+      readonly ok: false;
+      readonly field: LimitField;
+      readonly text: string;
+    } => {
+  const limits: { lossLimit?: string; winLimit?: string } = {};
+  for (const [field, key] of [
+    [loss, "lossLimit"],
+    [win, "winLimit"],
+  ] as const) {
+    const read = parseLimit(field.input.value, bet.decimals);
+    if (!read.ok) {
+      let text = m["autoplay.limitInvalid"];
+      if (read.reason === "precision") {
+        text =
+          bet.decimals === 0
+            ? m["autoplay.limitWhole"]
+            : withCount(m["autoplay.limitPrecision"], bet.decimals);
+      }
+      return { ok: false, field, text };
+    }
+    if (read.units !== undefined) limits[key] = read.units;
+  }
+  if (required && limits.lossLimit === undefined) {
+    return { ok: false, field: loss, text: m["autoplay.lossRequired"] };
+  }
+  return { ok: true, limits };
+};
+
+/** The popover's limit fields, its note, and the counts that begin a run. */
+export const autoplayContent = (
+  args: PopoverArgs,
+  view: AutoplayView,
+  close: () => void,
+): HTMLElement[] => {
+  const { el, m, model } = args;
+  const { begin } = args;
+  const required = view.requireLossLimit;
+  const kept = view.draft();
+  const loss = limitField(
+    args,
+    LOSS_ID,
+    m["autoplay.lossLabel"],
+    kept.loss,
+    required,
+  );
+  const win = limitField(args, WIN_ID, m["autoplay.winLabel"], kept.win, false);
+  const keep = (): void => {
+    view.keepDraft({ loss: loss.input.value, win: win.input.value });
+  };
+  const note = el("p", {
+    id: LIMITS_NOTE_ID,
+    class: "se-limits__note",
+    role: "status",
+  });
+  const flag = (field: LimitField | undefined, text: string): void => {
+    for (const each of [loss, win]) {
+      if (each === field) each.input.setAttribute("aria-invalid", "true");
+      else each.input.removeAttribute("aria-invalid");
+    }
+    note.textContent = field === undefined ? text : `${field.label}: ${text}`;
+    // The field to fix takes the focus (W-46).
+    field?.input.focus();
+  };
+  for (const field of [loss, win]) {
+    field.input.addEventListener("input", keep);
+  }
+  // The unit is named only when a bet is chosen: no "Amounts in ." clause.
+  const unit = model.selected()?.unit;
+  const rule = required
+    ? m["autoplay.limitsHintRequired"]
+    : m["autoplay.limitsHint"];
+  const hint =
+    unit === undefined || unit === ""
+      ? rule
+      : `${m["autoplay.limitsUnit"].replace("{unit}", unit)} ${rule}`;
+  return [
+    el("h2", { class: "se-popover__title" }, [m["autoplay.heading"]]),
+    el("div", { class: "se-limits" }, [
+      loss.element,
+      win.element,
+      el("p", { id: LIMITS_HINT_ID, class: "se-limits__hint" }, [hint]),
+      note,
+    ]),
+    el(
+      "div",
+      { class: "se-counts" },
+      view.counts.map(count => {
+        const choice = el(
+          "button",
+          {
+            type: "button",
+            class: "se-count",
+            "aria-label": `${count} ${m["autoplay.count"]}`,
+          },
+          [String(count)],
+        );
+        choice.addEventListener("click", () => {
+          const bet = model.selected();
+          if (bet === undefined) return;
+          const read = readLimits(m, bet, loss, win, required);
+          if (!read.ok) {
+            flag(read.field, read.text);
+            return;
+          }
+          keep();
+          const answer = begin(count, bet, read.limits);
+          if (answer === "loss-limit-required") {
+            flag(loss, m["autoplay.lossRequired"]);
+          } else if (answer === "loss-limit-below-bet") {
+            flag(loss, m["autoplay.lossBelowBet"]);
+          } else {
+            close();
+          }
+        });
+        return choice;
+      }),
+    ),
+    el("p", { class: "se-popover__hint" }, [m["autoplay.hint"]]),
+  ];
+};
