@@ -927,6 +927,9 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   `harness/autoplay-policy.ts` from the vendored `context-autoplay-book`
   vector; a case with no policy but the deprecated `autoplay` in the config
   offers none),
+  `t27-floating-bar-autoplay.spec.ts` (the policy as t31, `book-on-config`, the
+  floating two-row bar at 640, 720, and 760 pixels; a layout probe cannot add
+  a `<style>` under the Wrapper's CSP, but CSSOM `insertRule` works),
   and `t27-status-slot-tab-stop.spec.ts` (a loss and a typed error at 320
   pixels, which surely overflows). T-27's layout helpers moved to
   `harness/box-layout.ts`. T-31 has run (in WSL: 4 of 4 passed, and the

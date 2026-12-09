@@ -309,8 +309,9 @@ body {
   }
 
   /* A narrower start control here, with less padding, so its label most often
-     takes one line; a longer one wraps rather than leave its slot. */
-  .se-start {
+     takes one line; a longer one wraps rather than leave its slot. Scoped to
+     the bar so it outranks the base `.se-start` rule that follows. */
+  .se-bar .se-start {
     padding-inline: 0.5rem;
   }
 
@@ -327,6 +328,20 @@ body {
      sized for the one-line bar (RFC-005 section 1). */
   .se-main:has(.se-stage[data-frame="inset"]) > .se-bar {
     --se-floatable: 1;
+  }
+}
+
+/* From 40rem to 50rem the autoplay segment takes its width from the start
+   control, so the slot stays 11rem and the row fits the floating bar, inset
+   by its gaps. While busy, the control keeps room for its spinner at its end:
+   the label wraps rather than run under it. */
+@media (40rem <= width < 50rem) {
+  .se-bar[data-autoplay] .se-start-slot {
+    width: var(--se-start-w);
+  }
+
+  .se-bar[data-autoplay] .se-start[aria-busy="true"] {
+    padding-inline-end: 1.75rem;
   }
 }
 
@@ -1427,9 +1442,10 @@ h2.se-heading {
   }
 }
 
-/* Under 45rem the stepper's MIN and MAX hide, and its steps widen, so the
-   one line of controls fits 40rem (a 1280 px screen at 200 % zoom). */
-@media (width < 45rem) {
+/* Under 50rem the stepper's MIN and MAX hide, and its steps widen, so the
+   one line of controls fits 40rem (a 1280 px screen at 200 % zoom) and, with
+   the autoplay segment, the floating bar inset by its gaps. */
+@media (width < 50rem) {
   .se-quick-group {
     display: none;
   }
