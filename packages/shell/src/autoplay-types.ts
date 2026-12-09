@@ -12,6 +12,17 @@ export type AutoplayRequest = {
   readonly bet: Bet;
   /** The least time, in milliseconds, a result shows before the next start. */
   readonly minIntervalMs: number;
+  /**
+   * The player's loss limit, "Stop if down by": base units of the bet's
+   * currency, a decimal string above 0. No start goes that could take the run's
+   * net loss past it.
+   */
+  readonly lossLimit?: string;
+  /**
+   * The player's win limit, "Stop if up by": base units of the bet's currency,
+   * a decimal string above 0. The run stops once its net profit reaches it.
+   */
+  readonly winLimit?: string;
 };
 
 /** Why a run stopped (RFC-005 section 6). */
@@ -43,15 +54,24 @@ export type AutoplayStop =
   /** The signer lock was lost (W-14). */
   | "lock-lost"
   /** The page was hidden (RFC-005 Q3): a run never continues unattended. */
-  | "hidden";
+  | "hidden"
+  /** The next start could take the net loss past the player's loss limit. */
+  | "loss-limit"
+  /** The run's net profit reached the player's win limit. */
+  | "win-limit";
 
 /** The stops the Wrapper reports: what only the page can see. */
 export type AutoplayOutsideStop = Extract<AutoplayStop, "player" | "hidden">;
 
 /** Why a run did not begin: nothing was sent. */
 export type AutoplayRefusal =
-  /** The count or the interval is not a whole number in range. */
+  /**
+   * The count or the interval is not a whole number in range, or a limit is not
+   * base units above 0.
+   */
   | "invalid-request"
+  /** The loss limit is below the bet: no round of the run could start. */
+  | "loss-limit"
   /** The session's rounds are not book rounds (`playback`). */
   | "not-book"
   /** A run is already going, or a round is open. */

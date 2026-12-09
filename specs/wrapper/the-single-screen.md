@@ -234,7 +234,8 @@ Wrapper's current labels.
   lobby and deposit are the table's "lobby, deposit", W-49f) and the fairness
   chip (W-59, by its own table); the state edge follows W-60. During a run of
   autoplay (W-61) the start control is busy beside each row's result and the
-  status detail reads "Autoplay · n left".
+  status detail reads "Autoplay · n left"; after a run the player's limit
+  stopped, it names that limit until the next start.
 - "Frame hidden" in the three final states keeps the rule that nothing more is
   shown or forwarded to the game (W-53, and the session's end). The stage keeps
   its size.
@@ -535,7 +536,8 @@ second action is signed at the sequence.
 
 - **W-61.** Autoplay of book rounds (RFC-005 section 6, proposed in full and
   decided; its switch per deployment (Q2) and its run in the shell (Q10) decided
-  2026-11-30).
+  2026-11-30; its rule per operator and the player's run limits decided by the
+  human, 2026-12-08, RFC-010).
   - **Which rounds.** Book rounds only (W-50, W-51): an autoplay round is W-22's
     start with a fresh `idempotencyKey`, the same bet, the signer lock (W-14),
     and W-22's single resend, unchanged, and nothing more. It is never offered
@@ -544,11 +546,36 @@ second action is signed at the sequence.
     start (#280), and while W-74's free-bet switch is on the autoplay segment is
     off.
   - **Off unless configured.** The environment configuration's optional field
-    `autoplay` (`counts`, `minIntervalMs`;
+    `autoplay` (`counts`, `minIntervalMs`, `requireLossLimit?`, `operators?`;
     [Configuration](../wrapper.md#configuration)) turns it on for the
     deployment. Without it there is no autoplay segment (fail closed).
     `minIntervalMs` has no floor above 0 (decided by the human, 2026-11-13): the
-    deployment's configuration decides.
+    deployment's configuration decides. A rule per operator and the required
+    loss limit are in the next two bullets.
+  - **Per operator.** The field's optional `operators` gives an operator its own
+    rule (`counts`, `minIntervalMs`, `requireLossLimit`) or `false` (no autoplay
+    for it). The session's operator is the operator origin the gate established:
+    ADR-011's proven parent, or the origin of the accepted `se.operator` `hello`
+    (W-49c), matched against the keys by exact equality of the serialized origin
+    (not W-37's registrable-domain key). Its entry replaces the top-level rule
+    wholesale; an unlisted operator, or none (a standalone page), gets the
+    top-level rule. The rule is resolved when the gate opens, before the session
+    opens, so no segment is offered before it.
+  - **Run limits.** Beginning a run, the player may set "Stop if down by" (a
+    loss limit) and "Stop if up by" (a win limit on the run's net profit, not
+    one round's payout). Both are optional, unless the rule's `requireLossLimit`
+    is `true`: then no run begins without a loss limit (nothing is sent). Each
+    is a decimal in display units of the bet's currency, turned into base units
+    with the Snapshot `Amount`'s `decimals`; more fractional digits than the
+    currency has are refused (never rounded), and so are zero, a sign, and
+    anything that is not a plain decimal (`autoplay-limits.ts`). The shell keeps
+    the run's net and stops on them (`loss-limit`, `win-limit`; never an
+    overshoot of the loss limit), and refuses a loss limit below the bet. The
+    limits and their text live in memory for the session; nothing is stored or
+    logged. The limits are a control the player's own browser applies; the Play
+    API does not change and the server does not enforce them. `requireLossLimit`
+    makes the Wrapper ask for a limit; it is not a server-side compliance
+    control.
   - **The run lives in the shell** (`PlaySession.autoplay`; Q10, decided
     2026-11-30), so no money logic sits outside it: the Wrapper begins it with a
     count from `counts`, the chosen bet, and `minIntervalMs`, shows its state
@@ -579,23 +606,37 @@ second action is signed at the sequence.
     (W-55), since the player could no longer see the rounds being played; a
     changed session (W-53); the session's end or a token that cannot be
     refreshed (W-7); the signer lock lost (W-14); the page hidden (Q3, decided
-    2026-11-30: a run never continues unattended).
+    2026-11-30: a run never continues unattended); the player's loss limit (the
+    next start could take the net loss past it) or win limit (the net profit
+    reached it).
   - **On screen.** The segment at the start control's right end opens a popover
-    of the configured counts; during a run it shows the count left and a stop
-    square, and stops the run; the start control is busy; the status line's
-    detail reads "Autoplay · n left". The start and the stop of a run are
-    announced politely, and a single round of it is not (W-46). The run's
-    answers move no focus: the session marks each as the run's (`onChange`'s
-    source `autoplay`), also the one that stops the run, so W-55's focus
-    exception after a book result and W-46's player rules do not fire on them.
+    with the two limit fields (each a native, labelled text field with
+    `inputmode="decimal"`, described by a hint ("The limits count this run's
+    wins less its bets. Leave a field empty for no limit.", with
+    `requireLossLimit` " A loss limit is required." added, `aria-required` on
+    the field) and a separate "Amounts in {unit}.", left out when no bet is
+    chosen) and the rule's counts; a count begins the run. A field that cannot
+    be read, a missing required loss limit, or the shell's refusal of a loss
+    limit below the bet keeps the popover open, marks the field `aria-invalid`,
+    moves the focus to it, and says why in a status note ("Stop if down by: …");
+    the texts are W-48's. During a run the segment shows the count left and a
+    stop square, and stops the run; the start control is busy; the status line's
+    detail reads "Autoplay · n left". After a run the player's limit stopped,
+    the detail reads "Autoplay stopped: loss limit reached" (or "win limit")
+    until the next start. The start and the stop of a run are announced
+    politely, the stop with the limit that stopped it, and a single round of it
+    is not (W-46). The run's answers move no focus: the session marks each as
+    the run's (`onChange`'s source `autoplay`), also the one that stops the run,
+    so W-55's focus exception after a book result and W-46's player rules do not
+    fire on them.
   - **Operator links.** The whole run counts as a call in flight for W-49f: no
     lobby and no deposit until it stops.
   - **The round receipt.** Under autoplay the player's start of the run is the
     act for every round of it, so each round's receipt (its id, copy control,
     and link) replaces the last one's without a new act (W-40).
-  - **Nothing is stored.** The run and its count live in memory and are gone on
-    reload; a reload never resumes a run. Nothing is logged or sent but the
-    starts.
+  - **Nothing is stored.** The run, its count, its net, and the limits live in
+    memory and are gone on reload; a reload never resumes a run. Nothing is
+    logged or sent but the starts.
 
 ## Free bets
 

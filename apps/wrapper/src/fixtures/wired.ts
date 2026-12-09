@@ -51,9 +51,11 @@ export const wired = async (
     readonly messages?: MessageDispatch;
     /** The operator is told a round failed its check (W-88). */
     readonly roundFailed?: () => void;
+    /** The operator origin the gate established (none by default). */
+    readonly operator?: string;
   } = {},
 ): Promise<Wired> => {
-  const ui = options.document === undefined ? mount() : mount(options.document);
+  const ui = mount(options.document, undefined, undefined, options.operator);
   const fake = createFakeSession();
   prepare(fake);
   wireSession(

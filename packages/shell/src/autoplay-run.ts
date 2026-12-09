@@ -7,13 +7,15 @@
 // start copies its `AmountRequest` from the latest Snapshot's own `Amount` of
 // that option (W-22, W-31). The next start goes only after the previous
 // round's result was seen at least `minIntervalMs` before, and only while no
-// stop rule holds. Every comparison of amounts is a `bigint` comparison in
-// base units (W-34). The run lives in memory: nothing is stored, logged, or
-// sent but the starts, and a reload never resumes it.
+// stop rule holds, the player's optional loss and win limits on the run's net
+// included (autoplay-net.ts). Every comparison of amounts is a `bigint`
+// comparison in base units (W-34). The run lives in memory: nothing is stored,
+// logged, or sent but the starts, and a reload never resumes it.
 
 import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
 import { covers, offeredAmount } from "./autoplay-bet.ts";
+import { createRunNet, readLimits, roomFor } from "./autoplay-net.ts";
 import {
   AUTOPLAY_MAX_COUNT,
   AUTOPLAY_MAX_INTERVAL_MS,
@@ -97,6 +99,8 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
   let awaited: string | undefined;
   let inFlight = false;
   let timer: unknown;
+  // The run's net and the player's limits on it. Memory only; never logged.
+  const net = createRunNet();
 
   const publish = (next: AutoplayState): void => {
     state = Object.freeze(next);
@@ -133,11 +137,17 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
       stop("bet-not-offered");
       return;
     }
+    const limit = net.stopBefore(amount);
+    if (limit !== undefined) {
+      stop(limit);
+      return;
+    }
     if (!covers(latest, amount)) {
       stop("balance");
       return;
     }
     started += 1;
+    net.staked(amount);
     inFlight = true;
     awaited = undefined;
     publish({
@@ -207,6 +217,11 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
       return;
     }
     if (snapshot.status === "won" || snapshot.status === "lost") {
+      // A payout the run cannot read in its bet's currency: fail closed.
+      if (!net.credit(snapshot)) {
+        stop("error");
+        return;
+      }
       resulted();
     } else if (isRoundOver(snapshot)) {
       stop("round-ended");
@@ -230,6 +245,8 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
     ) {
       return refuse("invalid-request");
     }
+    const limits = readLimits(wanted);
+    if (limits === undefined) return refuse("invalid-request");
     if (ports.closed()) return refuse("closed");
     if (running()) return refuse("busy");
     // A stopped run's start still in flight: the session takes one at a time.
@@ -243,9 +260,12 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
     }
     const amount = offeredAmount(latest, wanted.bet);
     if (amount === undefined) return refuse("bet-not-offered");
+    // A loss limit below the bet: not even the first round could start.
+    if (!roomFor(limits, amount)) return refuse("loss-limit");
     if (!covers(latest, amount)) return refuse("balance");
     request = Object.freeze({ ...wanted });
     started = 0;
+    net.reset(limits);
     awaited = undefined;
     publish({ kind: "running", count: wanted.count, left: wanted.count });
     next();

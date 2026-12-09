@@ -42,12 +42,14 @@ export const STANDALONE: LinkRules = Object.freeze({
 /**
  * The UI, configured with `document` (a valid production one by default) as
  * validated for a Wrapper at `ownOrigin`, its gate open with `links`
- * (standalone, the vectors' operator listed).
+ * (standalone, the vectors' operator listed) and `operator` established (none
+ * by default, as on a standalone page).
  */
 export const mount = (
   document: Readonly<Record<string, unknown>> = environmentDocument(),
   links: LinkRules = STANDALONE,
   ownOrigin: string = SE_ORIGIN,
+  operator?: string,
 ): Mounted => {
   globalThis.document.body.replaceChildren();
   const host = globalThis.document.createElement("div");
@@ -91,6 +93,7 @@ export const mount = (
   }
   app.configure(result.config);
   app.allowLinks(links);
+  app.operatorKnown(operator);
   return {
     app: {
       ...app,

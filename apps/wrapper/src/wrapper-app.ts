@@ -214,6 +214,10 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
       links = rules;
       view.update(state, "poll");
     },
+    operatorKnown: (origin): void => {
+      extras.operatorKnown(origin);
+      view.update(state, "poll");
+    },
     callInFlight: (inFlight): void => {
       calling = inFlight;
       view.update(state, "poll");
@@ -229,6 +233,7 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
               ...others,
               start: (bet, grantId) => {
                 startedFrom = state.endedRound?.roundId;
+                extras.started();
                 focus.started();
                 view.started();
                 start(bet, grantId);
@@ -255,9 +260,9 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
     gameHost: (): HTMLElement => view.gameHost,
     state: (): WrapperState => state,
     calling: (): boolean => calling || extras.running(),
-    autoplayInterval: extras.interval,
-    autoplayRun: (next): void => {
-      extras.setRun(next);
+    autoplayRule: extras.rule,
+    autoplayRun: (next, limitStop): void => {
+      extras.setRun(next, limitStop);
       view.update(state, "poll");
     },
     gameCapable: (inset: boolean): void => {

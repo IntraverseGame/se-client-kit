@@ -189,7 +189,7 @@ export const validateEnvironmentConfig = (
   }
   issues.push(...overlaps(ownOrigin, gameOrigins, operatorOrigins));
   const autoplay = Object.hasOwn(fields, "autoplay")
-    ? readAutoplayConfig(fields["autoplay"])
+    ? readAutoplayConfig(fields["autoplay"], operatorOrigins)
     : null;
   if (autoplay === undefined) {
     issues.push({ code: "invalid-autoplay", field: "autoplay" });

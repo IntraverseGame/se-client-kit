@@ -248,24 +248,25 @@ Out of scope:
   Wrapper, from the same origin, and validates it with the same schema before it
   reads anything else (the one field apart is `earlierPins`, V-3b). The
   Wrapper's optional `autoplay` (RFC-005, W-61) is validated by the same rule,
-  so the two judge a document alike (`invalid-autoplay`), and the page does not
-  use it; so are the Wrapper's optional `signingPageOrigin` and
-  `acceptPendingNotices` (the wallet delegation, W-62 to W-63; its codes
-  `invalid-signing-page-origin`, `signing-page-same-site`,
-  `overlapping-origins`, `invalid-accept-pending-notices`, and
-  `pending-notices-in-production`, judged against the page's own origin as the
-  Wrapper judges them against its own), which the page validates and does not
-  use: the Wrapper's site serves the page with the Wrapper's document, which
-  carries them. An invalid document shows the configuration-error state and the
-  page makes no request. It uses `runtimeSigner`, `registryDomain`, and
-  `earlierPins` as the trust anchor (as W-26 does, `earlierPins` apart), and the
-  optional `drawRegistryDomain` (W-75), validated by the Wrapper's rule
-  (`invalid-domain` at `drawRegistryDomain`) and kept, as the anchor of a
-  signed-start book round's check 11 (V-24); and the verify API's base from a
-  field of its own, **`verifyApiBaseUrl`** (D-4): an absolute URL under
-  `playApiBaseUrl`'s rule (`https:`, or `http:` on a loopback host in a `local`
-  document only, no credentials, query, or fragment) whose path ends with
-  `/verify/v1`, with no trailing slash. The page will read
+  its `requireLossLimit` and its `operators` (each key an exact entry of
+  `operatorOrigins`) included, so the two judge a document alike
+  (`invalid-autoplay`), and the page does not use it; so are the Wrapper's
+  optional `signingPageOrigin` and `acceptPendingNotices` (the wallet
+  delegation, W-62 to W-63; its codes `invalid-signing-page-origin`,
+  `signing-page-same-site`, `overlapping-origins`,
+  `invalid-accept-pending-notices`, and `pending-notices-in-production`, judged
+  against the page's own origin as the Wrapper judges them against its own),
+  which the page validates and does not use: the Wrapper's site serves the page
+  with the Wrapper's document, which carries them. An invalid document shows the
+  configuration-error state and the page makes no request. It uses
+  `runtimeSigner`, `registryDomain`, and `earlierPins` as the trust anchor (as
+  W-26 does, `earlierPins` apart), and the optional `drawRegistryDomain` (W-75),
+  validated by the Wrapper's rule (`invalid-domain` at `drawRegistryDomain`) and
+  kept, as the anchor of a signed-start book round's check 11 (V-24); and the
+  verify API's base from a field of its own, **`verifyApiBaseUrl`** (D-4): an
+  absolute URL under `playApiBaseUrl`'s rule (`https:`, or `http:` on a loopback
+  host in a `local` document only, no credentials, query, or fragment) whose
+  path ends with `/verify/v1`, with no trailing slash. The page will read
   `<verifyApiBaseUrl>/rounds/{roundId}`. The field is required (D-4), never
   derived or defaulted, and its origin is the page's own (V-3a). The field is
   part of the one configuration schema: the Wrapper's validator accepts it and

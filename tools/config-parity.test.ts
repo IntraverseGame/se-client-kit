@@ -12,6 +12,7 @@ import { pathToFileURL } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
+import { AUTOPLAY_DOCUMENTS } from "./fixtures/config-autoplay-documents.ts";
 import { DELEGATION_DOCUMENTS } from "./fixtures/config-delegation-documents.ts";
 import {
   CONFIG_DOCUMENTS,
@@ -97,6 +98,7 @@ const issuesOf = (result: Result): string[] =>
 
 const DOCUMENTS = [
   ...CONFIG_DOCUMENTS,
+  ...AUTOPLAY_DOCUMENTS,
   ...DELEGATION_DOCUMENTS,
   ...DRAW_DOMAIN_DOCUMENTS,
 ];

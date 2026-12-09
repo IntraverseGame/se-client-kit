@@ -60,6 +60,27 @@ export const offeredAmount = (
     : undefined;
 };
 
+/** An amount's base units as a `bigint`, when they are well formed. */
+export const baseUnits = (amount: {
+  readonly value: string;
+}): bigint | undefined => unitsOf(amount);
+
+/**
+ * What a `won` or `lost` round credited, in base units of the run's `amount`:
+ * its `payout`, or 0 without one; `undefined` when the payout is not in the
+ * bet's currency or not well formed.
+ */
+export const payoutUnits = (
+  snapshot: ValidSnapshotV2,
+  amount: Amount,
+): bigint | undefined => {
+  const { payout } = snapshot;
+  if (payout === undefined) return 0n;
+  return payout.unit === amount.unit && payout.decimals === amount.decimals
+    ? unitsOf(payout)
+    : undefined;
+};
+
 /** Whether the latest balance covers `amount`, as `bigint`s (W-34). */
 export const covers = (snapshot: ValidSnapshotV2, amount: Amount): boolean => {
   const { balance } = snapshot.bet;

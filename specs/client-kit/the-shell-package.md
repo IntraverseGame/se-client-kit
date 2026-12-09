@@ -254,38 +254,54 @@ requirements each rule serves are in brackets.
     verify-page link from `roundId`, W-39, OQ-18). It is not part of
     `RoundState` and no round flow reads it;
   - **autoplay** (RFC-005, W-61; the run lives in the shell, decided
-    2026-11-30): `autoplay({ count, bet, minIntervalMs })` begins a run of book
-    rounds (`autoplay-run.ts`, its bet rules `autoplay-bet.ts`) and answers
-    `{ ok: true }` or `{ ok: false, refusal }` with nothing sent:
-    `invalid-request` (a count outside 1 to 1000 or an interval outside 0 to 600
-    000 ms, not whole), `not-book` (the latest Snapshot is not `playback`),
-    `busy` (a run goes or a round is open), `bet-not-offered`, `balance`, or
-    `closed`. Each start is the session's own start use case (W-22: a fresh
-    `idempotencyKey`, the signer lock, the single resend), its bet copied from
-    the latest Snapshot's own `Amount` of that option. The run waits on the
-    round the start's own answer names: a Snapshot read that lands while a start
-    is in flight (the previous round's result, say) names nothing and arms
-    nothing; each result arms one timer at most, and the next start is sent only
-    after that round's `won` or `lost` was seen and `minIntervalMs` passed on
-    the session's clock (no floor above 0: decided by the human, 2026-11-13). A
-    start whose use case rejects stops the run (`error`) and is answered
-    `refused` `use-case-failed`, the generic error. The run sees every answer
-    the session gives (`read`, `checkAgain`, `start`, `cashOut`, a pick's) and
-    stops before the next start on the stop rules of W-61 (`AutoplayStop`):
-    `player`, `count`, `balance` (a `bigint` comparison), `bet-not-offered`,
-    `error` (a typed error, a refusal, a failed start), `connection`,
-    `rejected`, `round-ended` (ended other than `won` or `lost`, or back to
-    `idle`), `incompatible` and `playback-failed` (the bridge's notices),
-    `session-changed`, `session-ended` (also the session's end), `lock-lost`,
-    and `hidden`. `stopAutoplay(reason)` takes the stops only the page sees
-    (`player`, `hidden`; the round in flight finishes); `autoplayState()` is
-    `idle`, `running` with the count and the starts `left`, or `stopped` with
-    the reason and the starts sent; `onAutoplay` reports each change. Its
-    starts' answers reach the UI through `onChange`, marked with the source
-    `autoplay` (`ChangeSource`; a pick's answer is `pick`), so the UI moves no
-    focus for them, also for the answer that stopped the run (W-61). While a run
-    goes `start` answers `refused` `busy`. The run lives in memory; nothing is
-    stored, logged, or sent but the starts;
+    2026-11-30):
+    `autoplay({ count, bet, minIntervalMs, lossLimit?, winLimit? })` begins a
+    run of book rounds (`autoplay-run.ts`, its bet rules `autoplay-bet.ts`, its
+    limits `autoplay-net.ts`) and answers `{ ok: true }` or
+    `{ ok: false, refusal }` with nothing sent: `invalid-request` (a count
+    outside 1 to 1000 or an interval outside 0 to 600 000 ms, not whole, or a
+    limit that is not a base-units decimal string above 0), `loss-limit` (the
+    loss limit is below the bet, so no round could start), `not-book` (the
+    latest Snapshot is not `playback`), `busy` (a run goes or a round is open),
+    `bet-not-offered`, `balance`, or `closed`. Each start is the session's own
+    start use case (W-22: a fresh `idempotencyKey`, the signer lock, the single
+    resend), its bet copied from the latest Snapshot's own `Amount` of that
+    option. The run waits on the round the start's own answer names: a Snapshot
+    read that lands while a start is in flight (the previous round's result,
+    say) names nothing and arms nothing; each result arms one timer at most, and
+    the next start is sent only after that round's `won` or `lost` was seen and
+    `minIntervalMs` passed on the session's clock (no floor above 0: decided by
+    the human, 2026-11-13). A start whose use case rejects stops the run
+    (`error`) and is answered `refused` `use-case-failed`, the generic error.
+    The run sees every answer the session gives (`read`, `checkAgain`, `start`,
+    `cashOut`, a pick's) and stops before the next start on the stop rules of
+    W-61 (`AutoplayStop`): `player`, `count`, `balance` (a `bigint` comparison),
+    `bet-not-offered`, `error` (a typed error, a refusal, a failed start),
+    `connection`, `rejected`, `round-ended` (ended other than `won` or `lost`,
+    or back to `idle`), `incompatible` and `playback-failed` (the bridge's
+    notices), `session-changed`, `session-ended` (also the session's end),
+    `lock-lost`, `hidden`, and the player's limits (W-61): the run keeps its
+    net, the sum of its rounds' payouts less the sum of their bets, as a
+    `bigint` in base units from the Snapshots' own `Amount`s (a result without a
+    `payout` credits 0; a payout in another currency stops the run, `error`),
+    and before each next start stops `win-limit` when the net is at or above
+    `winLimit` (the net profit, never one round's payout) and `loss-limit` when
+    `-net` plus the next bet would exceed `lossLimit` (never an overshoot;
+    reaching the limit exactly is allowed). The net and the limits live with the
+    run in memory and are never logged. A bet that does not parse never counts
+    as 0: the run stops (`error`) rather than go on. The limits are a control
+    the player's own browser applies; the Play API does not change and the
+    server does not enforce them. `requireLossLimit` makes the Wrapper ask for a
+    limit; it is not a server-side compliance control. `stopAutoplay(reason)`
+    takes the stops only the page sees (`player`, `hidden`; the round in flight
+    finishes); `autoplayState()` is `idle`, `running` with the count and the
+    starts `left`, or `stopped` with the reason and the starts sent;
+    `onAutoplay` reports each change. Its starts' answers reach the UI through
+    `onChange`, marked with the source `autoplay` (`ChangeSource`; a pick's
+    answer is `pick`), so the UI moves no focus for them, also for the answer
+    that stopped the run (W-61). While a run goes `start` answers `refused`
+    `busy`. The run lives in memory; nothing is stored, logged, or sent but the
+    starts;
   - **the wallet delegation** (W-62 to W-71, slice S5; below): `delegation()` is
     the read-only `DelegationState`; `delegationOffer()` answers whether the
     shell offers the menu item (W-64's first two conditions) and, when it does,
@@ -459,9 +475,11 @@ requirements each rule serves are in brackets.
   events whose `source` is the parent to its `receive`. Until `check` it records
   the first well-formed `hello` from the parent, with its origin, and answers
   nothing. `check({ operatorOrigins, ancestorOrigins, clock, timeoutMs? })`,
-  called once the configuration is validated, resolves with `{ ok: true }` or
-  `{ ok: false, reason }`: a recorded `hello` is checked at once (its origin on
-  `operatorOrigins` and equal to `ancestorOrigins[0]` where that list exists:
+  called once the configuration is validated, resolves with
+  `{ ok: true, operatorOrigin }` (the fixed operator origin, as the browser
+  serialized it; the Wrapper picks the operator's autoplay rule with it, W-61)
+  or `{ ok: false, reason }`: a recorded `hello` is checked at once (its origin
+  on `operatorOrigins` and equal to `ancestorOrigins[0]` where that list exists:
   accepted; any other: `operator-not-allowed`, final); otherwise, where
   `ancestorOrigins` holds exactly one entry on `operatorOrigins`, that entry
   proves the parent's origin and is accepted at once with no `hello` (ADR-011;
@@ -885,7 +903,13 @@ requirements each rule serves are in brackets.
   the start's own answer names (a read of the previous round during an in-flight
   start arms none); a rejected start answered `use-case-failed`; the refusals;
   every stop rule; the player's start refused `busy`; and the starts' answers
-  through `onChange` with the source `autoplay`. `RoundState.pending` (T-28's
+  through `onChange` with the source `autoplay`; the run limits
+  (`autoplay-limits.test.ts`): the loss limit never overshot, its exact boundary
+  allowed, a win counted back into the net, the win limit on the net and not one
+  payout, one base unit below it going on, each run's net apart, a payout in
+  another currency stopping the run, a loss limit below the bet and a malformed
+  limit refused with nothing sent. The operator channel's accepted outcome names
+  the fixed origin (`operator-channel.test.ts`). `RoundState.pending` (T-28's
   shell half) is absent before any action; `move` while the move's send is
   unanswered and absent once its answer shows it applied; `cash-out` while the
   cash-out is in flight; kept while a lost move waits for a read and beside

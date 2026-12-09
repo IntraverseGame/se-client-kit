@@ -64,7 +64,11 @@ export type HandshakeRefusal =
   | "handshake-timeout";
 
 export type HandshakeOutcome =
-  | { readonly ok: true }
+  /**
+   * Accepted: `operatorOrigin` is the fixed operator origin, the proven
+   * parent's or the accepted `hello`'s, as the browser serialized it.
+   */
+  | { readonly ok: true; readonly operatorOrigin: string }
   | { readonly ok: false; readonly reason: HandshakeRefusal };
 
 /** Where the channel is. */
@@ -150,7 +154,7 @@ export const createOperatorChannel = (options: {
     operatorOrigin = origin;
     stopTimer();
     post(WELCOME);
-    settle(Object.freeze({ ok: true }));
+    settle(Object.freeze({ ok: true, operatorOrigin: origin }));
   };
 
   const refuse = (reason: HandshakeRefusal): void => {
