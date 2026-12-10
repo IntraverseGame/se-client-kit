@@ -189,8 +189,10 @@ and no shell, protocol, or catalogue file. With a changeset; no limit of
 - The delegation's outcomes and alerts in the bar move with that work too.
 - **OQ-C1, the Wrapper's gzip budget** (decided by the human, 2026-12-04): build
   within 92160 bytes, and raise it to 93184 only if the real build measures
-  over. It measured within (W-96), so the limit is unchanged. Rejected: raising
-  it beforehand; dropping parts of the look to keep it whatever happens.
+  over. It measured within (W-96), so the limit was unchanged then; the early
+  unlock on the start answer measured 93164, and the human raised it to 93184 on
+  2026-12-09, then to 94208 on 2026-12-10 over a measured 93448. Rejected:
+  raising it beforehand; dropping parts of the look to keep it whatever happens.
 - **OQ-C2, the confirm's color** (decided by the human, 2026-12-04): paper, as
   designed (`#f5f7fa`, text `#101318`, hover `#e3e8ee`), 17.3:1. The dialog and
   the bar's mint start control differ until the control bar's work. Rejected:

@@ -15,8 +15,11 @@ import type { RoundVerdict } from "./round-verdict.ts";
 import {
   clearProblem,
   endRound,
+  type FailedRound,
+  failureOf,
   gameCopied,
   leaveEndedRound,
+  newlyEarly,
   withoutAnswers,
   withoutEarlierRound,
 } from "./state-transitions.ts";
@@ -55,6 +58,8 @@ export type EndedRound = {
    * its signed start stay too (W-83).
    */
   readonly verdict?: RoundVerdict;
+  /** Ended on its start's answer (W-86): its id waits for a read (W-39). */
+  readonly early?: true;
 };
 
 export type WrapperState = {
@@ -74,6 +79,8 @@ export type WrapperState = {
   /** The latest `playback` copy failed closed (W-38, W-55; stage-plan.ts). */
   readonly gameCopyFailed?: true;
   readonly endedRound?: EndedRound;
+  /** The round the failed-round state names when it is not the shown one. */
+  readonly failedRound?: FailedRound;
   /** An earlier page's round, shown at `idle` until a round of this one is. */
   readonly earlierRound?: EarlierRound;
   /** The typed error of the last call, shown beside the round (W-42). */
@@ -165,7 +172,8 @@ const withCheck = (
 
 /**
  * Accepts a validated Snapshot, or ignores it when its `version` is lower than
- * the last accepted one, or equal to it (W-29); the shell's checks of the
+ * the last accepted one, or equal to it (W-29), unless it newly carries the
+ * shell's early result of the shown round (W-86); the shell's checks of the
  * round, which may have decided since, are applied either way. A round that
  * ended is kept as `endedRound` and stays until the player starts another round
  * (W-40).
@@ -180,7 +188,8 @@ export const acceptSnapshot = (
   }
   if (
     state.snapshot !== undefined &&
-    snapshot.version <= state.snapshot.version
+    snapshot.version <= state.snapshot.version &&
+    !newlyEarly(state, snapshot, check)
   ) {
     const kept =
       check !== undefined && snapshot.roundId === state.snapshot.roundId
@@ -272,4 +281,17 @@ export const block = (
   blocking: BlockingState,
 ): WrapperState => (isFinal(state) ? state : { ...state, blocking });
 
-export { clearProblem, gameCopied, leaveEndedRound };
+/**
+ * A round that is not the shell's current one failed a check (W-88): the
+ * failed-round state, naming that round and its check, final like the others.
+ */
+export const failRound = (
+  state: WrapperState,
+  failed: FailedRound,
+): WrapperState =>
+  isFinal(state)
+    ? state
+    : { ...state, blocking: "round-failed", failedRound: failed };
+
+export type { FailedRound };
+export { clearProblem, failureOf, gameCopied, leaveEndedRound };

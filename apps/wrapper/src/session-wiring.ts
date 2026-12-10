@@ -225,15 +225,20 @@ export const wireSession = (
     app.block("session-lapsed");
     options.ended?.();
   });
-  // The operator hears once per failed round (W-88).
-  session.onRoundFailed(() => {
+  // The operator hears once per failed round (W-88). A round the shell no
+  // longer holds (a next bet made another round current, W-86) has no check in
+  // the reads the UI gets: the failed-round state names it from the event.
+  session.onRoundFailed(event => {
     options.roundFailed?.();
+    if (session.round()?.roundId !== event.roundId) {
+      app.roundFailed({ roundId: event.roundId, failure: event.failure });
+    }
   });
   session.onChange((read, source) => {
     // A pick is the player's own action, made in the frame (W-46); an answer
-    // of a run of autoplay is not, and moves no focus (W-61), also the one
-    // that stops the run.
-    show(read, source === "autoplay" ? "poll" : "pick");
+    // of a run of autoplay (W-61, also the one that stops it) or of the shell's
+    // own read after a book round's early result (W-86) moves no focus.
+    show(read, source === "pick" ? "pick" : "poll");
   });
   // The run's state, shown by the bar, and its stop when the page is hidden
   // (W-61, Q3).

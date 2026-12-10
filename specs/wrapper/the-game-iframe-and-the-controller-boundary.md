@@ -424,10 +424,12 @@ Part of the [Wrapper spec](../wrapper.md), section
     Nothing is sent to the game when a pick is accepted: the next Snapshot shows
     it.
 
-- **W-39.** After a round ends (`won`, `lost`, or `canceled`) the Wrapper MUST
-  offer the **round id** (the Snapshot's `roundId`, UUIDv7 text) with a control
-  to copy it, and a link to the verify page. Changed by the human, 2026-11-13
-  (RFC-005): the bar shows the shortened round id on the round receipt
+- **W-39.** After a round ends (`won`, `lost`, or `canceled`; for a book round
+  after W-86's early unlock, once a read of the round shows it over, also when
+  the shell already holds the next round) the Wrapper MUST offer the **round
+  id** (the Snapshot's `roundId`, UUIDv7 text) with a control to copy it, and a
+  link to the verify page. Changed by the human, 2026-11-13 (RFC-005): the bar
+  shows the shortened round id on the round receipt
   ([W-59](./the-single-screen.md#the-round-receipt)), and the full id, the copy
   control, and the verify link sit one click away in its popover, offered
   whenever they were before. The copy control copies the full id (a cover

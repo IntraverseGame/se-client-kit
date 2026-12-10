@@ -71,7 +71,7 @@ export const baseUnits = (amount: {
  * bet's currency or not well formed.
  */
 export const payoutUnits = (
-  snapshot: ValidSnapshotV2,
+  snapshot: { readonly payout?: Amount },
   amount: Amount,
 ): bigint | undefined => {
   const { payout } = snapshot;

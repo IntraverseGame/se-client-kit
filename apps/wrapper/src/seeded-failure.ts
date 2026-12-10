@@ -6,7 +6,8 @@ import type { SeededFailure } from "./round-input.ts";
 export const failureData = (failure: SeededFailure): string => {
   switch (failure.check) {
     case "commitment":
-    case "reveal": {
+    case "reveal":
+    case "agreement": {
       return `${failure.check}: ${failure.reason}`;
     }
     case "receipt": {

@@ -44,12 +44,14 @@ export const createSeededRound = (
   const { delivery, actions, refresh } = channel;
 
   const proceed = (): Promise<void> => {
-    proceeding ??= runStart(c, { refresh, stopped: delivery.fail }).catch(
-      (error: unknown) => {
-        if (!(error instanceof Error)) throw error;
-        delivery.fail(error);
-      },
-    );
+    proceeding ??= runStart(c, {
+      refresh,
+      stopped: delivery.fail,
+      resulted: () => options.onResult?.(),
+    }).catch((error: unknown) => {
+      if (!(error instanceof Error)) throw error;
+      delivery.fail(error);
+    });
     return proceeding;
   };
 
@@ -83,6 +85,7 @@ export const createSeededRound = (
     phase: () => c.signer?.phase() ?? "unopened",
     latest: (): ValidSnapshotV2 => c.latest,
     over: () => over(c),
+    result: () => c.result,
     lastError: delivery.lastError,
     unconfirmed: channel.unconfirmed,
     pending: () => pendingOf(c.signer),

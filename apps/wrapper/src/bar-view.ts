@@ -213,10 +213,18 @@ export const createBarView = (
       section(betSlot, controlsKey, () => shown.bet);
       section(controls, controlsKey, () => shown.controls);
       section(roundLine, key, () => shown.round);
+      // After a book round's early result the balance is updating until the
+      // Snapshot read lands (W-34, W-86): no balance is derived.
       section(balance, key, () => [
         showsRound &&
           snapshot !== undefined &&
-          field(el, m["label.balance"], snapshot.bet.balance.formatted),
+          field(
+            el,
+            m["label.balance"],
+            state.check?.early === true
+              ? m["label.balanceUpdating"]
+              : snapshot.bet.balance.formatted,
+          ),
       ]);
     }
     chrome.show(state, options, localized);

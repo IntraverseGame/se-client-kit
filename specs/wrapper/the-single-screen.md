@@ -533,7 +533,9 @@ second action is signed at the sequence.
     the round's seed checks have all passed, the reveal included; "Not verified"
     (a warning icon) after a failed check. Once the round has ended, the label
     is the shortened round id ("…7a8b9c0d") beside the same icon, and "Not
-    verified …7a8b9c0d" after a failure (a failure wins and stays).
+    verified …7a8b9c0d" after a failure (a failure wins and stays). After a book
+    round's early unlock (W-86) the label stays "Checking…" until the read lands
+    and the checks run, and stays so if it never does.
   - **Its accessible name** says it in full with Q1's words, the words of the
     table below and the popover's heading, led by the visible label when those
     words do not already start with it (WCAG 2.5.3: the name holds what a player
@@ -563,7 +565,7 @@ second action is signed at the sequence.
   | no round yet (`idle`), a round the shell does not hold                                          | "How it's checked"    | that each round is checked in the browser (the engine commits before the bet, the player's seed is in the start that was signed, and the revealed secret must match the commitment), and that the moves are signed with a key made in this tab, which never leaves it                                                                                                                                                                         |
   | a round in play, or an ended round whose reveal is not yet checked                              | "Checking"            | the checks of W-84 to W-87, each "passed" or "being checked": the engine's commitment is signed by the pinned signer and matches the bet, the player's seed is in the start that was signed, the engine's receipt is signed and names that start, the revealed secret matches the commitment, and the round seed and its hash match after the reveal; and the player's seed, both parts (W-83). The shell's verdict has no progress per check |
   | a round whose seed checks have all passed (`seeded.revealChecked`) and whose verdict is `ready` | "Checked before play" | the same list, each "passed"                                                                                                                                                                                                                                                                                                                                                                                                                  |
-  | any round whose verdict is `failed`: a commitment, receipt, or reveal check (W-88)              | "Not verified"        | "This round failed verification", and what refused it: a player label (W-48) for the shell's `RoundState.seededFailure` (the check and its reason); the cover and status of the failed-verification state stay as they are                                                                                                                                                                                                                    |
+  | any round whose verdict is `failed`: a commitment, receipt, reveal, or agreement check (W-88)   | "Not verified"        | "This round failed verification", and what refused it: a player label (W-48) for the shell's `RoundState.seededFailure` (the check and its reason); the cover and status of the failed-verification state stay as they are                                                                                                                                                                                                                    |
   - **A failure wins and stays.** A round whose verdict failed reads "Not
     verified" from then on: after it ends too, and on the `idle` read that
     follows. "Checked before play" on an ended round needs its seed checks all
@@ -665,19 +667,31 @@ second action is signed at the sequence.
     `bigint` comparison, W-34); the policy no longer allowing the run (`policy`:
     a later Snapshot removed it, no longer offers the run's count, asks a longer
     interval, or requires a loss limit the run lacks; the round in flight
-    finishes, and restoring the policy resumes nothing); the bet no longer
-    offered by the latest Snapshot (not one of its `suggestedBets` or
-    `defaultBet`, or outside `minBet` and `maxBet`); any typed or generic error
-    (W-42), a void or a refusal of a start included; a connection problem
-    (W-43); a Snapshot rejected (W-28); a round that ends other than `won` or
-    `lost`, or goes back to `idle`; a changed round (W-52), its own stop rule,
-    usually seen on the `won` or `lost` read itself; "game not compatible"
-    (W-38); a `playback` copy that fails closed (W-55), since the player could
-    no longer see the rounds being played; a changed session (W-53); the
-    session's end or a token that cannot be refreshed (W-7); the signer lock
-    lost (W-14); the page hidden (Q3, decided 2026-11-30: a run never continues
-    unattended); the player's loss limit (the next start could take the net loss
-    past it) or win limit (the net profit reached it).
+    finishes, and restoring the policy resumes nothing; it is the latest
+    accepted Snapshot's policy, so an earlier round's read that lands after a
+    newer Snapshot, W-86, decides nothing); the bet no longer offered by the
+    latest Snapshot (not one of its `suggestedBets` or `defaultBet`, or outside
+    `minBet` and `maxBet`); any typed or generic error (W-42), a void or a
+    refusal of a start included; a connection problem (W-43); a Snapshot
+    rejected (W-28); a round that ends other than `won` or `lost`, or goes back
+    to `idle`; a changed round (W-52), its own stop rule, usually seen on the
+    `won` or `lost` read itself; "game not compatible" (W-38); a `playback` copy
+    that fails closed (W-55), since the player could no longer see the rounds
+    being played; a changed session (W-53); the session's end or a token that
+    cannot be refreshed (W-7); the signer lock lost (W-14); the page hidden (Q3,
+    decided 2026-11-30: a run never continues unattended); the player's loss
+    limit (the next start could take the net loss past it) or win limit (the net
+    profit reached it). After a result from the start's answer (W-86) the next
+    start goes after the interval without the Snapshot read: the answer's payout
+    counts for the run's net (one in another currency stops the run, `error`; it
+    is unsigned and counted once, so if the Snapshot later contradicts it,
+    W-87's agreement check fails the round and stops the run, but the limits may
+    already have been judged on it), and its balance check (`covers`) reads the
+    `rounds:start` Snapshot's balance, which the backend does not promise is net
+    of the stake (the backend refuses a start the balance cannot pay, a stop
+    rule above); the run sees the shell's own read as it sees the session's
+    reads, so a round voided to `idle` during it stops the run (`round-ended`),
+    and a result that comes after a late commitment arms the next start at once.
   - **On screen.** The segment at the start control's right end opens a popover
     with the two limit fields (each a native, labelled text field with
     `inputmode="decimal"`, described by a hint ("The limits count this run's

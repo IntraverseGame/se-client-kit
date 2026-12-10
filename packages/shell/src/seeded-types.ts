@@ -7,6 +7,7 @@ import type { Bytes32, StartResult } from "@intraverse/se-client-signing";
 import type { CommitmentFailure, GameKind } from "./seeded-checks.ts";
 import type { StartProblem } from "./seeded-delivery.ts";
 import type { RevealFailure } from "./seeded-receipt.ts";
+import type { AgreementFailure } from "./seeded-result.ts";
 
 /** Which check put the page in the failed-round state (W-88), and why. */
 export type SeededFailure =
@@ -19,6 +20,12 @@ export type SeededFailure =
   | { readonly check: "receipt"; readonly result: StartResult }
   /** W-87: the revealed `s` or the round seed does not match. */
   | { readonly check: "reveal"; readonly reason: RevealFailure }
+  /**
+   * W-87: a book round's first `won` or `lost` Snapshot differs from the result
+   * the start's answer gave (W-86): its payout's value or currency, or its
+   * draw's `index`.
+   */
+  | { readonly check: "agreement"; readonly reason: AgreementFailure }
   /**
    * The evidence store refused a write the order of W-85 needs, so nothing more
    * is signed or sent. Not a check of the engine's: the operator channel is not

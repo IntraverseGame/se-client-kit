@@ -46,8 +46,10 @@ export {
   seedHashOf,
 } from "./narrowing-v2.ts";
 export {
+  type ValidStartResult,
   type ValidationResult,
   validateAmountRequest,
   validatePlayProblem,
   validateSnapshotV2,
+  validateStartResult,
 } from "./validate.ts";

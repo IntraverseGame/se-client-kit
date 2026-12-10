@@ -77,7 +77,14 @@ export type Engine = {
   /** A start's answer: the receipt with `result`, signed for the sent start. */
   readonly receive: (
     result?: StartResult,
-    options?: { readonly receivedAt?: number },
+    options?: {
+      readonly receivedAt?: number;
+      /**
+       * Members the answer carries beside the receipt (W-86's `draw`,
+       * `payout`).
+       */
+      readonly extra?: Readonly<Record<string, unknown>>;
+    },
   ) => Responder;
   /** The round's Snapshot read, at `status`. */
   readonly read: (status: EngineStatus, options?: ReadOptions) => Responder;

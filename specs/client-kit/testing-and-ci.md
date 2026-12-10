@@ -137,10 +137,13 @@ start (RFC-009, PR-2); PR-5 lowered them with the chain reads gone, to 303104
 
 - wrapper output: 303104 bytes. Every file of `apps/wrapper/dist/`,
   uncompressed: what the release artifact holds.
-- wrapper page, gzip: 92160 bytes. `index.html` and every `.js` and `.css` file,
-  each compressed on its own with gzip at zlib's default level and summed: about
-  what a player's browser downloads. Another Node's zlib can differ by a few
-  bytes; the measurement CI makes, with the pinned Node, is the one that counts.
+- wrapper page, gzip: 94208 bytes (92 KiB; raised from 92160 to 93184 on
+  2026-12-09 and to 94208 on 2026-12-10, both by the human, for the early unlock
+  on the start answer, which measured 93448). `index.html` and every `.js` and
+  `.css` file, each compressed on its own with gzip at zlib's default level and
+  summed: about what a player's browser downloads. Another Node's zlib can
+  differ by a few bytes; the measurement CI makes, with the pinned Node, is the
+  one that counts.
 
 **The verify page's budget** (V-16, D-3 of [the verify page](../verify-page.md))
 is held apart from the Wrapper's: the files under `verify/` do not count in the

@@ -6,15 +6,27 @@ import type { Hex, PlayerSeedStart } from "@intraverse/se-client-signing";
 
 import { ShellError } from "./errors.ts";
 import { beforeDeadline } from "./seeded-checks.ts";
-import { type SeededCore, failed, stored } from "./seeded-core.ts";
+import {
+  type SeededCore,
+  failed,
+  snapshotOver,
+  stored,
+} from "./seeded-core.ts";
 import { deliverStart } from "./seeded-delivery.ts";
+import { answerResultOf } from "./seeded-result.ts";
 import { expectedReceipt, takeReceipt } from "./seeded-take.ts";
+
+// Read through a call: `takeReceipt` moves the stage, which the narrowing above
+// does not see.
+const started = (c: SeededCore): boolean => c.stage === "started";
 
 export type RunDeps = {
   /** Reads the round (a failed read leaves the round as it is). */
   readonly refresh: () => Promise<void>;
   /** A start that could not be signed: nothing goes, the round stays unsigned. */
   readonly stopped: (error: Error) => void;
+  /** The result came from the start's answer (W-86). */
+  readonly resulted: () => void;
 };
 
 export const runStart = async (c: SeededCore, deps: RunDeps): Promise<void> => {
@@ -70,6 +82,22 @@ export const runStart = async (c: SeededCore, deps: RunDeps): Promise<void> => {
   });
   if (delivered.kind === "receipt") {
     takeReceipt(c, delivered.receipt);
+    // Book, the receipt accepted (1), and a valid `draw` and `payout`: the
+    // result is the answer's, and the round is over for the Wrapper now; the
+    // session reads the Snapshot in the background for W-87 (W-86).
+    const result =
+      c.kind === "book" &&
+      started(c) &&
+      c.receipt?.message.result === 1 &&
+      !failed(c) &&
+      !snapshotOver(c)
+        ? answerResultOf(delivered.answer)
+        : undefined;
+    if (result !== undefined) {
+      c.result = result;
+      deps.resulted();
+      return;
+    }
     // Book: the Snapshot shows the result; config: it gives `seedHash`, and
     // `T_0` follows (W-86).
     await deps.refresh();

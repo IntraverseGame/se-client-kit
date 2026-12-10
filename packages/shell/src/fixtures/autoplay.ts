@@ -5,6 +5,7 @@
 
 import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
+import type { Amount } from "../autoplay-bet.ts";
 import type { AutoplayPolicy } from "../autoplay-policy.ts";
 import { type AutoplayRun, createAutoplayRun } from "../autoplay-run.ts";
 import type { AutoplayRequest, AutoplayStop } from "../autoplay-types.ts";
@@ -82,6 +83,8 @@ export type Harness = {
   readonly answers: SessionRead[];
   readonly timers: Timer[];
   readonly state: { latest: ValidSnapshotV2 };
+  /** The rounds whose start's answer gave the result (W-86), and its payout. */
+  readonly early: Map<string, Amount>;
   /** Answers the start in flight and lets the run see it. */
   readonly answer: (value: SessionRead) => Promise<void>;
   /** The start in flight rejects. */
@@ -105,8 +108,10 @@ export const harness = (latest: ValidSnapshotV2 = book("idle", 1)): Harness => {
     | undefined;
   let closed = false;
   const state: { latest: ValidSnapshotV2 } = { latest };
+  const early = new Map<string, Amount>();
   const run = createAutoplayRun({
     latest: () => state.latest,
+    early: roundId => (roundId === undefined ? undefined : early.get(roundId)),
     start: bet => {
       starts.push(bet);
       return new Promise((resolve, reject) => {
@@ -161,6 +166,7 @@ export const harness = (latest: ValidSnapshotV2 = book("idle", 1)): Harness => {
     answers,
     timers,
     state,
+    early,
     answer,
     failStart,
     see,

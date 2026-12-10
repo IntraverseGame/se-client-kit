@@ -15,6 +15,7 @@ import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 import type { ControllerBridge } from "./controller-bridge.ts";
 import { ShellError } from "./errors.ts";
 import { givenToGame } from "./game-hold.ts";
+import { createFollower } from "./session-follow.ts";
 import {
   createPresentationGuard,
   type SessionChange,
@@ -97,6 +98,12 @@ export type SessionReadsHost = {
   /** The game's bridge, once mounted. */
   readonly bridge: () => ControllerBridge | undefined;
   readonly ended: () => boolean;
+  /** The session's clock, for W-86's background read. */
+  readonly clock: {
+    readonly setTimeout: (callback: () => void, ms: number) => unknown;
+  };
+  /** Hands the background read's answer to the UI (W-86). */
+  readonly answer: (read: SessionRead) => void;
 };
 
 export type SessionReads = {
@@ -127,6 +134,19 @@ export type SessionReads = {
   readonly atMount: () => ValidSnapshotV2 | undefined;
   /** What a changed session kept: the four fields' first and changed values. */
   readonly change: () => SessionChange | undefined;
+  /**
+   * After a start: when its book round's result came from the start's answer
+   * (W-86), reads the Snapshot in the background until the round shows over
+   * (session-follow.ts). Nothing otherwise.
+   */
+  readonly follow: (flow: SessionRound) => void;
+  /**
+   * The shell's own `over()` of the round `roundId` when the session holds it
+   * (W-86: also true from a book start's answer).
+   */
+  readonly roundEarly: (
+    roundId: string | undefined,
+  ) => NonNullable<ReturnType<SessionRound["result"]>>["payout"] | undefined;
 };
 
 export const createSessionReads = (host: SessionReadsHost): SessionReads => {
@@ -178,9 +198,45 @@ export const createSessionReads = (host: SessionReadsHost): SessionReads => {
     return show(snapshot);
   };
 
+  // The session's read; `of`, for W-86's background read of that round.
+  const readFor = async (of?: SessionRound): Promise<SessionRead> => {
+    if (ended()) return ENDED;
+    // A changed session reads nothing more (W-53).
+    if (changed()) return CHANGED;
+    const outcome = await reader.read();
+    const seen = snapshotOfRead(outcome);
+    if (seen === undefined) return ended() ? ENDED : outcome;
+    // A read of the followed round once a next bet made another round current:
+    // only that round's own checks see it (session-follow.ts). It is not shown
+    // to the open-round guard, which would then let a second start through
+    // while the current round is open, nor to the game.
+    if (of !== undefined && current() !== of && isOfRound(seen, of.roundId)) {
+      if (!admit(seen)) return CHANGED;
+      return ended() ? ENDED : outcome;
+    }
+    const given = await see(seen);
+    if (ended()) return ENDED;
+    if (given === undefined) return CHANGED;
+    return given === seen
+      ? outcome
+      : Object.freeze({ kind: "snapshot", snapshot: given });
+  };
+
+  const read = (): Promise<SessionRead> => readFor();
+
+  // W-86's background read of a round whose result came from its start.
+  const follower = createFollower({
+    read: readFor,
+    current,
+    closed: () => ended() || changed(),
+    clock: host.clock,
+    answer: host.answer,
+  });
+
   const settle = (flow: SessionRound, before: Before): SessionRead => {
     if (ended()) return ENDED;
     if (changed()) return CHANGED;
+    follower.answered(flow);
     const error = flow.lastError();
     if (error !== undefined && error !== before.error) {
       return readOfError(error);
@@ -193,21 +249,6 @@ export const createSessionReads = (host: SessionReadsHost): SessionReads => {
     const answer =
       stale !== undefined && stale !== before.stale ? stale : flow.latest();
     return Object.freeze({ kind: "snapshot", snapshot: show(answer) });
-  };
-
-  const read = async (): Promise<SessionRead> => {
-    if (ended()) return ENDED;
-    // A changed session reads nothing more (W-53).
-    if (changed()) return CHANGED;
-    const outcome = await reader.read();
-    const seen = snapshotOfRead(outcome);
-    if (seen === undefined) return ended() ? ENDED : outcome;
-    const given = await see(seen);
-    if (ended()) return ENDED;
-    if (given === undefined) return CHANGED;
-    return given === seen
-      ? outcome
-      : Object.freeze({ kind: "snapshot", snapshot: given });
   };
 
   // Open while it is not over (`ended` is) and the latest Snapshot the guard
@@ -241,5 +282,10 @@ export const createSessionReads = (host: SessionReadsHost): SessionReads => {
     },
     atMount,
     change: guard.change,
+    roundEarly: (roundId: string | undefined) => {
+      const flow = current();
+      return flow?.roundId === roundId ? flow?.result()?.payout : undefined;
+    },
+    follow: follower.follow,
   });
 };

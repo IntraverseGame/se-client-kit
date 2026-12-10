@@ -169,6 +169,7 @@ export {
 } from "./kept-starts.ts";
 export type { CommitmentFailure, GameKind } from "./seeded-checks.ts";
 export type { RevealFailure } from "./seeded-receipt.ts";
+export type { AgreementFailure } from "./seeded-result.ts";
 export type { StartProblem } from "./seeded-delivery.ts";
 export type {
   RoundFailedEvent,

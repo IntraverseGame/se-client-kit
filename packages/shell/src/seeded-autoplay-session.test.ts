@@ -11,8 +11,9 @@ import { describe, expect, it } from "vitest";
 import type { AutoplayPolicy } from "./autoplay-policy.ts";
 import { POLICY } from "./fixtures/autoplay.ts";
 import { createFakeGame, HELLO, mountOf } from "./fixtures/fake-game.ts";
+import { deferred } from "./fixtures/fake-play.ts";
 import { GAME, settleMany } from "./fixtures/play-session.ts";
-import { createEngine } from "./fixtures/seeded-engine.ts";
+import { bookAnswerResult, createEngine } from "./fixtures/seeded-engine.ts";
 import {
   BET,
   type SeededSession,
@@ -177,5 +178,75 @@ describe("autoplay through the session (RFC-005, W-61)", () => {
     });
     await pass(ctx, 10_000);
     expect(opened.play.sent("startRound")).toHaveLength(1);
+  });
+
+  it("goes on from each start's answer, before the Snapshot reads land (W-86)", async () => {
+    const ctx = await seededSession({ kind: "book" });
+    const { opened, session } = ctx;
+    const first = createEngine({
+      kind: "book",
+      roundId: FIRST_ROUND,
+      autoplay: POLICY,
+    });
+    const second = createEngine({
+      kind: "book",
+      roundId: SECOND_ROUND,
+      autoplay: POLICY,
+    });
+    opened.play.answer("getSnapshot", first.idle);
+    await session.read();
+    const reads = [deferred(), deferred()] as const;
+    for (const [engine, held] of [
+      [first, reads[0]],
+      [second, reads[1]],
+    ] as const) {
+      opened.play.answer("startRound", engine.start);
+      opened.play.answer(
+        "submitPlayerStart",
+        engine.receive(1, { extra: bookAnswerResult() }),
+      );
+      opened.play.answer("getSnapshot", held.responder);
+    }
+    expect(session.autoplay(REQUEST)).toEqual({ ok: true });
+    await pass(ctx, 3000);
+    // Both starts went, with neither round's read answered.
+    expect(opened.play.sent("startRound")).toHaveLength(2);
+    expect(session.autoplayState()).toMatchObject({
+      kind: "stopped",
+      reason: "count",
+      started: 2,
+    });
+    reads[0].release(first.read("won"));
+    reads[1].release(second.read("won"));
+    await pass(ctx, 100);
+    expect(ctx.failed).toEqual([]);
+  });
+
+  it("stops when a round fails its agreement check (W-87, W-88)", async () => {
+    const ctx = await seededSession({ kind: "book" });
+    const { opened, session } = ctx;
+    const first = createEngine({
+      kind: "book",
+      roundId: FIRST_ROUND,
+      autoplay: POLICY,
+    });
+    opened.play.answer("getSnapshot", first.idle);
+    await session.read();
+    const answer = bookAnswerResult();
+    const result = {
+      ...answer,
+      draw: { ...(answer["draw"] as Record<string, unknown>), index: 5 },
+    };
+    opened.play.answer("startRound", first.start);
+    opened.play.answer(
+      "submitPlayerStart",
+      first.receive(1, { extra: result }),
+    );
+    opened.play.answer("getSnapshot", first.read("won"));
+    expect(session.autoplay({ ...REQUEST, count: 3 })).toEqual({ ok: true });
+    await pass(ctx, 5000);
+    expect(ctx.failed).toHaveLength(1);
+    expect(opened.play.sent("startRound")).toHaveLength(1);
+    expect(session.autoplayState()).toMatchObject({ kind: "stopped" });
   });
 });
