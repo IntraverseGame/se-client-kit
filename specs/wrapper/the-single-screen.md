@@ -149,20 +149,23 @@ will carry the round id, Q8).
        amount keeps one line at 320 CSS pixels, and 0.5rem from 40rem to 66rem,
        where the control is narrowest (6.625rem) and its label is set at
        0.875rem, so "Cash out" keeps one line and its amount takes a second,
-       never a third. The bar's height does not change, the label stays within
-       the control's height at idle, and the start control's content fits
-       without overflow (T-70's cash-out cases at 320, 640, and 1040 wide, its
-       book-round case with autoplay at 320, and its cases from 40rem check
-       this). From 66rem, where the bar is one line, it is 7.25rem wide
-       (`--se-turbo-w`, set on the bar) with a 0.5rem margin, the bolt and the
-       label "Turbo", and the word "on" (`turbo.on`) after them while pressed;
-       the "on" is `aria-hidden`, so the name stays "Turbo" and `aria-pressed`
-       carries the state, and the start slot widens by the button's width plus
-       its margin, 7.75rem, so the start control keeps its width there. Off at
-       first on every page; each press is sent to the game at once as `settings`
-       and kept in memory only, never stored, logged, or sent anywhere else
-       (W-11, W-12); the button is updated in place, so the focus stays on it.
-       It changes no round, no check, and not autoplay's interval (W-61);
+       never a third. With the autoplay segment (a book round, never a
+       cash-out), the control is narrower still from 40rem to 50rem: 5.125rem,
+       its label at 0.75rem (the start control, below). The bar's height does
+       not change, the label stays within the control's height at idle, and the
+       start control's content fits without overflow (T-70's cash-out cases at
+       320, 640, and 1040 wide, its book-round case with autoplay at 320, and
+       its cases from 40rem check this). From 66rem, where the bar is one line,
+       it is 7.25rem wide (`--se-turbo-w`, set on the bar) with a 0.5rem margin,
+       the bolt and the label "Turbo", and the word "on" (`turbo.on`) after them
+       while pressed; the "on" is `aria-hidden`, so the name stays "Turbo" and
+       `aria-pressed` carries the state, and the start slot widens by the
+       button's width plus its margin, 7.75rem, so the start control keeps its
+       width there. Off at first on every page; each press is sent to the game
+       at once as `settings` and kept in memory only, never stored, logged, or
+       sent anywhere else (W-11, W-12); the button is updated in place, so the
+       focus stays on it. It changes no round, no check, and not autoplay's
+       interval (W-61);
      - the **start control** (RFC-005 section 5): one primary button of one
        width in every state and label (11rem on a wide screen), its label
        centred, no icon at rest, and a spinner at its right edge, out of the
@@ -182,7 +185,16 @@ will carry the round id, Q8).
        wraps inside the control, never leaving its slot. In that 11rem slot,
        while the control is busy, its end keeps room for the spinner, so the
        label wraps rather than run under it; the control's size does not change
-       (decided by the human, 2026-12-09).
+       (decided by the human, 2026-12-09): 1.5rem, the spinner 0.5rem from the
+       end. When the Turbo button shares that 11rem slot (its 3.125rem taken
+       from the control), the autoplay segment narrows to 2.75rem, the control
+       keeps 5.125rem, and its label is set at 0.75rem, so the label's longest
+       word fits at rest and clear of the spinner while busy, and the segment
+       stays inside the slot (decided by the human, 2026-12-10). There, during a
+       run, a count left of three digits (100 to 999) and the stop square do not
+       fit the 2.75rem segment, so the stop square is clipped at its end; the
+       segment still stops the run and its name still gives the count (accepted
+       by the human, 2026-12-10).
 
      A slot with nothing to show stays empty, its space kept, so nothing moves.
      The bar never shows a disabled placeholder for a control the state does not

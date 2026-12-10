@@ -1,0 +1,58 @@
+// T-27 and T-70, the stylesheet half (W-57, RFC-010): from 40rem to 50rem the
+// start slot stays 11rem with the autoplay segment; with the Turbo square in
+// that slot too, the segment narrows to the 2.75rem target and the start
+// control's label is set smaller, so the segment stays inside the slot at rest
+// and while a run goes, the busy label clear of its spinner. The browser rows
+// (T-27, T-70) check the layout.
+
+import { readFileSync } from "node:fs";
+
+import { describe, expect, it } from "vitest";
+
+const stylesheet = readFileSync(`${import.meta.dirname}/styles.css`, "utf8");
+const band = stylesheet.indexOf("@media (40rem <= width < 50rem) {");
+// The band's block alone, so each rule below is read from it.
+const block = stylesheet.slice(band, stylesheet.indexOf("\n}\n", band));
+
+/** `text` as a literal in a regular expression. */
+const literal = (text: string): string =>
+  text.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
+
+/**
+ * The declarations of the band's rule for `selector`, after
+ * `.se-bar[data-autoplay]`.
+ */
+const declarations = (selector: string): string => {
+  const pattern = new RegExp(
+    String.raw`${literal(".se-bar[data-autoplay]")}\s+${literal(selector)} \{([^}]*)\}`,
+    "u",
+  );
+  const found = pattern.exec(block);
+  expect(found).not.toBeNull();
+  return String(found?.[1]);
+};
+
+describe("the start slot with autoplay from 40rem to 50rem (W-57, RFC-010)", () => {
+  it("has the band in the stylesheet", () => {
+    expect(band).toBeGreaterThan(-1);
+  });
+
+  it("keeps 1.5rem for the spinner while busy, the spinner 0.5rem from the end", () => {
+    expect(declarations('.se-start[aria-busy="true"]')).toMatch(
+      /padding-inline-end: 1\.5rem;/u,
+    );
+    expect(declarations(".se-spinner")).toMatch(/right: 0\.5rem;/u);
+  });
+
+  it("narrows the autoplay segment to 2.75rem beside the Turbo button", () => {
+    expect(declarations(".se-start-slot:has(.se-turbo) .se-autoplay")).toMatch(
+      /width: 2\.75rem;/u,
+    );
+  });
+
+  it("sets the start control's label at 0.75rem beside the Turbo button", () => {
+    expect(declarations(".se-start-slot:has(.se-turbo) .se-start")).toMatch(
+      /font-size: 0\.75rem;/u,
+    );
+  });
+});
