@@ -84,7 +84,10 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   player sets one again. The shell never reuses `fresh`. The round's details
   show both parts of the seed after the round, "yours" and "generated" (W-59). A
   bet with no answer is settled by W-84's recovery, never by a second bet with
-  the same seed.
+  the same seed. The optional seed editor stays in the menu. Keep the byte-limit
+  guidance and validation error readable beside the field and group its actions
+  together. Distinguish the editable draft from the seed actually set for the
+  next bet; editing the field alone does not set it.
 
 - **W-84. The commitment check.** The Snapshot of the bet's answer carries the
   engine's signed **commitment** for the round, on every game. It names the

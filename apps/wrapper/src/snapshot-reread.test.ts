@@ -36,7 +36,7 @@ describe("re-reading a Snapshot dropped for a lower version (W-29, W-35)", () =>
     // The manual clock moves in 100 ms steps.
     expect(await readsOver(ui, 400)).toBe(0);
     expect(await readsOver(ui, 100)).toBe(1);
-    expect(statusHeading(ui.host)).toBe(m["status.lost"]);
+    expect(statusHeading(ui.host)).toBe(m["status.settled"]);
     // Cause `"poll"`: the focus does not move (W-46), and no notice shows.
     expect(globalThis.document.activeElement?.id).not.toBe(STATUS_HEADING_ID);
     expect(allText(ui.host)).not.toContain(m["notice.slow"]);
@@ -62,7 +62,7 @@ describe("re-reading a Snapshot dropped for a lower version (W-29, W-35)", () =>
     ui.fake.reads.length = 0;
     ui.fake.reads.push(at("coinflip-lost", active.version + 2));
     expect(await readsOver(ui, 30_000)).toBe(1);
-    expect(statusHeading(ui.host)).toBe(m["status.lost"]);
+    expect(statusHeading(ui.host)).toBe(m["status.settled"]);
     expect(await readsOver(ui, 60_000)).toBe(0);
   });
 
@@ -78,7 +78,7 @@ describe("re-reading a Snapshot dropped for a lower version (W-29, W-35)", () =>
     expect(await readsOver(ui, 500)).toBe(1);
     expect(await readsOver(ui, 1_900)).toBe(0);
     expect(await readsOver(ui, 100)).toBe(1);
-    expect(statusHeading(ui.host)).toBe(m["status.lost"]);
+    expect(statusHeading(ui.host)).toBe(m["status.settled"]);
   });
 
   it("starts no re-read for an equal version", async () => {

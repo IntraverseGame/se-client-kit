@@ -138,7 +138,7 @@ test.describe("the reference game", () => {
       type: "snapshot",
       snapshot: coinFlip(5, "won", { selectedIndex: 1, losingIndex: 0 }),
     });
-    await expect(heading).toHaveText("You won");
+    await expect(heading).toHaveText("Round over");
     await expect(heading).toBeFocused();
     expect(await auditAccessibility(page)).toEqual([]);
   });

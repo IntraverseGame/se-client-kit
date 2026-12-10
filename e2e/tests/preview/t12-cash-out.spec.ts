@@ -42,7 +42,7 @@ test.describe("T-12 (preview): a cash-out", () => {
     });
     await expectSettledRound(page, session, "won", endedBefore);
     await expect(page.locator(".se-status")).toContainText(
-      `${TEXT.payout} ${quoted}`,
+      `${TEXT.payout} +${quoted}`,
     );
     await expectNothingOffered(page);
     const callsAtClose = session.roundCalls();

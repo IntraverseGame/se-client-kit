@@ -69,17 +69,16 @@ describe("what the idle bar says of an earlier round (W-40a, OQ-13)", () => {
   );
 
   it.each([
-    ["won", {}, "Round over."],
-    ["lost", {}, "You lost."],
-    ["won", { payout: payout("0", "€0.00") }, "You lost."],
-    ["lost", { payout: payout("0", "€0.00") }, "You lost."],
-    ["won", { payout: payout("194", "€1.94") }, "Round over. Payout: €1.94"],
-    // The departure from W-31's text (OQ-13): never "You lost" beside money.
-    ["lost", { payout: payout("50", "€0.50") }, "Round over. Payout: €0.50"],
+    ["won", {}, ""],
+    ["lost", {}, ""],
+    ["won", { payout: payout("0", "€0.00") }, " Payout: €0.00"],
+    ["lost", { payout: payout("0", "€0.00") }, " Payout: €0.00"],
+    ["won", { payout: payout("194", "€1.94") }, " Payout: €1.94"],
+    ["lost", { payout: payout("50", "€0.50") }, " Payout: €0.50"],
   ] as const)("a %s round with %j reads '%s'", async (status, more, words) => {
     const ui = await launched(earlier(status, more));
     expect(noteOf(ui.host)).toBe(
-      `As of launch: a round of yours ended while you were away. ${words}`,
+      `As of launch: a round of yours ended while you were away.${words}`,
     );
     expect(allText(ui.host)).not.toContain(m["status.won"]);
   });
@@ -107,10 +106,10 @@ describe("what the idle bar says of an earlier round (W-40a, OQ-13)", () => {
   });
 
   it.each([
-    ["won", {}, "Round over."],
-    ["lost", {}, "You lost."],
-    ["won", { payout: payout("194", "€1.94") }, "Round over. Payout: €1.94"],
-    ["lost", { payout: payout("0", "€0.00") }, "You lost."],
+    ["won", {}, ""],
+    ["lost", {}, ""],
+    ["won", { payout: payout("194", "€1.94") }, " Payout: €1.94"],
+    ["lost", { payout: payout("0", "€0.00") }, " Payout: €0.00"],
   ] as const)(
     "a %s round with %j closed by the time limit adds its line after '%s'",
     async (status, more, words) => {
@@ -118,7 +117,7 @@ describe("what the idle bar says of an earlier round (W-40a, OQ-13)", () => {
         earlier(status, { ...more, closeReason: "expired" }),
       );
       expect(noteOf(ui.host)).toBe(
-        `As of launch: a round of yours ended while you were away. ${words} ${m["detail.expired"]}`,
+        `As of launch: a round of yours ended while you were away.${words} ${m["detail.expired"]}`,
       );
     },
   );

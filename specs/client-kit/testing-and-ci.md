@@ -133,7 +133,9 @@ measured that day (231808 and 73299 bytes). Raised from 280 KiB to 296 KiB on
 strings (RFC-008); output only, the gzip limit did not move. PLAN decision 5
 raised both, temporarily, to 358340 and 108050 bytes with the player-seeded
 start (RFC-009, PR-2); PR-5 lowered them with the chain reads gone, to 303104
-(296 KiB) and 92160 (90 KiB) over the measured 279622 and 88553 bytes:
+(296 KiB) and 92160 (90 KiB) over the measured 279622 and 88553 bytes. The human
+raised the gzip limit on 2026-12-09 to 93184 (91 KiB) for the coloured result
+and the seed editor, which measured 92444 bytes that day:
 
 - wrapper output: 303104 bytes. Every file of `apps/wrapper/dist/`,
   uncompressed: what the release artifact holds.
@@ -850,17 +852,18 @@ backend repository.
   the heading agrees with the Snapshot, the round id shown is the Snapshot's,
   the verify link is present, and the verify API answers 200 with a `status` and
   a `payout` that agree (as `bigint`); the payout line shows `payout.formatted`
-  when the payout is above 0 and is absent when it is 0 (W-34). T-12 launches
-  Cash or Crash `[3,3,4]`, picks the first tile of row 0 until a pick survives
-  (at most 40 rounds), cashes out with the Wrapper's control (W-24), and asserts
-  `won`, the payout line, the verify API's agreement, and that nothing is
-  offered after the close; the last-surviving-move half is not played against
-  the stack. T-12 depends on the stack certifying Cash or Crash `[3,3,4]`
-  (OQ-3). The accessibility audit runs on the result state. W-29 is not a row: a
-  helper records the `version` of every Snapshot response of a session and,
-  among responses that did not overlap another Snapshot response in time,
-  asserts it never decreases. The backend's first real run passed it, and W-29's
-  interim limit is removed; the run at the pin passed it again.
+  whenever the payout is present, a payout of 0 included, led by "+" when it is
+  above 0 (W-31, W-34; changed by the human, 2026-12-09). T-12 launches Cash or
+  Crash `[3,3,4]`, picks the first tile of row 0 until a pick survives (at most
+  40 rounds), cashes out with the Wrapper's control (W-24), and asserts `won`,
+  the payout line, the verify API's agreement, and that nothing is offered after
+  the close; the last-surviving-move half is not played against the stack. T-12
+  depends on the stack certifying Cash or Crash `[3,3,4]` (OQ-3). The
+  accessibility audit runs on the result state. W-29 is not a row: a helper
+  records the `version` of every Snapshot response of a session and, among
+  responses that did not overlap another Snapshot response in time, asserts it
+  never decreases. The backend's first real run passed it, and W-29's interim
+  limit is removed; the run at the pin passed it again.
 - **The secret scan stays on** in every preview test, over every channel it
   reads, with no weaker needle set. The launch code is registered before the
   navigation, the play token when the `sessions:redeem` response is read, and

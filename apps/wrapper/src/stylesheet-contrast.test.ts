@@ -84,6 +84,17 @@ describe("the bar's contrast (W-47, RFC-005)", () => {
     ).toBeGreaterThanOrEqual(4.5);
   });
 
+  it.each(["--se-win", "--se-loss", "--se-lost"])(
+    "keeps the result colour %s at 4.5:1 on the bar and the page",
+    colour => {
+      for (const surface of ["--se-bar", "--se-page"]) {
+        expect(contrast(token(colour), token(surface))).toBeGreaterThanOrEqual(
+          4.5,
+        );
+      }
+    },
+  );
+
   it("keeps the accent's pressed label at 4.5:1", () => {
     expect(
       contrast(token("--se-on-accent"), token("--se-accent-press")),
@@ -113,7 +124,13 @@ describe("the bar's contrast (W-47, RFC-005)", () => {
   ])(
     "keeps text and labels at 4.5:1 on the glass over a %s game",
     (_, backdrop) => {
-      for (const text of ["--se-fg", "--se-muted-glass"]) {
+      for (const text of [
+        "--se-fg",
+        "--se-muted-glass",
+        "--se-win",
+        "--se-loss",
+        "--se-lost",
+      ]) {
         expect(contrast(token(text), over(backdrop))).toBeGreaterThanOrEqual(
           4.5,
         );

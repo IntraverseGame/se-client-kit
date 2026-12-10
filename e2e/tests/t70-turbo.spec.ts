@@ -32,7 +32,7 @@ import {
   shownTurbo,
   slotWidth,
 } from "./harness/turbo-bar.ts";
-import { TEXT, WRAPPER_PAGE } from "./harness/wrapper-page.ts";
+import { launch, TEXT, WRAPPER_PAGE } from "./harness/wrapper-page.ts";
 
 /** The narrowest operator box (W-57). */
 const NARROW = { width: 320, height: 640 } as const;
@@ -86,7 +86,13 @@ test("the bar's Turbo button for a game that declared turbo, and the game takes 
   page,
   fakePlayApi,
 }) => {
-  const frame = await embedWrapper(page, fakePlayApi.launchUrl(WRAPPER_PAGE));
+  // The Wrapper's own page, not embedded: Firefox's page crashed when axe
+  // opened its blank page to finish an audit of the operator page, with the
+  // Wrapper and the game nested in it as cross-origin frames. The other
+  // audits load the Wrapper the same way; the embedded layout tests below
+  // keep the operator page.
+  await launch(page, fakePlayApi);
+  const frame = page.mainFrame();
   await expect(frame.locator(".se-status h1")).toHaveText(TEXT.idle);
   // The button shows only after the game's `hello`, so the game's page has
   // loaded before its frame is read; the idle status can come before it.

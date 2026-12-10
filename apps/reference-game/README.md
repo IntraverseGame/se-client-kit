@@ -59,6 +59,10 @@ How a game talks to the Wrapper through the controller protocol
   played) with an `action` message, holds the calls until a newer Snapshot or a
   `reject` answers, and explains each reject reason (`not_legal`, `not_active`,
   `busy`, `invalid`).
+- On a finished round it shows the known multiplier in place of result words.
+  The controller supplies no money: the monetary payout belongs to the Wrapper.
+- Its finished heading shows the reported display multiplier, including zero, or
+  “Round over” when none was supplied. It never calculates a monetary result.
 - It never goes back to an older Snapshot (a lower `version`).
 
 ## Accessibility

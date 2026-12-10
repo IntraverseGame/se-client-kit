@@ -1,6 +1,6 @@
 // T-30's browser row and T-34 (W-59, W-39, W-57; decided by the human,
-// 2026-11-13): a result is one row, "✓ You won €1.94" and the round receipt
-// at the end of the status line, its label the shortened round id. In boxes of
+// 2026-11-13): a result shows its payout and the round receipt at the end of
+// the status line, its label the check state rather than a round id. In boxes of
 // 320, 400, 900, and 1280 CSS pixels the result's status slot fits, with no
 // overflow, and the receipt sits on the heading's row. Its popover (in the
 // top layer) holds the full round id and the verify link with
@@ -70,7 +70,7 @@ for (const width of WIDTHS) {
       .click();
     await expect(heading(frame)).toHaveText(TEXT.won);
     const chip = frame.locator(".se-receipt");
-    await expect(chip).toHaveText(`…${round.roundId.slice(-8)}`);
+    await expect(chip).not.toContainText(round.roundId.slice(-8));
     await expect(chip).toHaveAccessibleName(new RegExp(round.roundId, "u"));
     const row = await frame.evaluate(rowOf);
     expect(row.fits).toBe(true);

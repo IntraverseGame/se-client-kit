@@ -30,10 +30,10 @@ export type Result =
  * `grantId`, #280): its `payout` is the credit, the winnings only, so it is
  * never compared with a stake, a win above 0, whatever the `status`. When
  * either amount is unknown (a round the shell does not hold, an absent
- * `payout`, a value that is not base units) or their units differ, a `lost`
- * round reads as a loss, and a `won` one as `settled`: without the stake a
- * payout below it (×0.5) cannot be told from a win, so no verdict is worded.
- * `undefined` on any other status.
+ * `payout`, a value that is not base units) or their units differ, the round is
+ * `settled` whatever its `status` (changed by the human, 2026-12-09): a payout
+ * below the stake cannot be told from a win or a loss, so no verdict is given.
+ * A known payout of 0 is still a loss. `undefined` on any other status.
  */
 export const resultOf = (
   snapshot: Pick<SnapshotInput, "status" | "payout">,
@@ -51,7 +51,7 @@ export const resultOf = (
     staked === undefined ||
     payout?.unit !== stake?.unit
   ) {
-    return status === "won" ? "settled" : status;
+    return "settled";
   }
   if (paid > staked) return "won";
   return paid === staked ? "bet-returned" : "part-returned";
@@ -84,12 +84,8 @@ export const resultWords = (
 };
 
 /**
- * The payout a result shows (W-31): a `won` or `lost` round's, only when it
- * credits something (`value` above 0, compared as a `bigint`, W-34), so a zero
- * payout never shows beside "You lost", whatever the status. None on any other
- * status, none when the Snapshot carries none, and none when `value` is not a
- * base-units string (the validator rules that out; the guard keeps a bad value
- * from throwing, as `bet-options.ts` does).
+ * The payout a result shows (W-31): the Snapshot's own amount, including zero.
+ * A missing or malformed payout is unknown, not zero.
  */
 export const shownPayout = (
   snapshot: Pick<SnapshotInput, "payout" | "status">,
@@ -97,8 +93,7 @@ export const shownPayout = (
   const { payout, status } = snapshot;
   if (payout === undefined) return undefined;
   if (status !== "won" && status !== "lost") return undefined;
-  const units = unitsOf(payout);
-  return units !== undefined && units > 0n ? payout : undefined;
+  return unitsOf(payout) === undefined ? undefined : payout;
 };
 
 /**

@@ -38,7 +38,7 @@ test.describe("T-10: a win", () => {
       round.currency,
     );
     await expect(page.locator(".se-status")).toContainText(
-      `${TEXT.payout} ${payout["formatted"]}`,
+      `${TEXT.payout} +${payout["formatted"]}`,
     );
     await openReceipt(page);
     await expect(page.getByText(round.roundId)).toBeVisible();

@@ -1,8 +1,7 @@
 // T-30, the round receipt (W-59, W-39, W-40; decided by the human,
 // 2026-11-13): one chip at the end of the status line whose visible label is
-// short words, or the shortened round id once the round has ended ("Not
-// verified" kept beside it), with a chevron; whose accessible name says it in
-// full with Q1's words; and whose popover holds the round id, its copy
+// short words without the round id, with a chevron; whose accessible name says
+// the full id with Q1's words; and whose popover holds the round id, its copy
 // control, and the verify link after an end only. The popover closes on
 // Escape (the focus back on the chip), on a click outside it, when the page
 // loses the focus (a click in the game's frame), and on a scroll.
@@ -19,7 +18,6 @@ import { messagesFor } from "./messages.ts";
 const m = messagesFor("en").messages;
 
 const ROUND_ID = String(snapshotVector("coinflip-won").roundId);
-const SHORT = `…${ROUND_ID.slice(-8)}`;
 
 /** A plan of `kind`, ended or not. */
 const plan = (kind: ChipPlan["kind"], ended: boolean): ChipPlan => ({
@@ -74,11 +72,15 @@ describe("the receipt's label (T-30)", () => {
     },
   );
 
-  it.each(["how", "checked"] as const)(
-    "reads the shortened round id once the round has ended: %s",
-    kind => {
-      expect(receiptLabel(m, plan(kind, true))).toBe(SHORT);
-      expect(receiptName(m, plan(kind, true)).startsWith(SHORT)).toBe(true);
+  it.each([
+    ["how", m["receipt.fairness"]],
+    ["checking", m["receipt.checking"]],
+    ["checked", m["receipt.checked"]],
+    ["not-verified", m["chip.notVerified"]],
+  ] as const)(
+    "keeps the label without the round id once the round has ended: %s",
+    (kind, words) => {
+      expect(receiptLabel(m, plan(kind, true))).toBe(words);
       expect(receiptName(m, plan(kind, true))).toContain(ROUND_ID);
       expect(receiptName(m, plan(kind, true))).toContain(
         m["receipt.openEnded"],
@@ -86,16 +88,10 @@ describe("the receipt's label (T-30)", () => {
     },
   );
 
-  it("keeps Not verified beside the shortened round id: a failure stays", () => {
-    expect(receiptLabel(m, plan("not-verified", true))).toBe(
-      `${m["chip.notVerified"]} ${SHORT}`,
-    );
-  });
-
   it("keeps a chevron in every state, and the label in the bar", () => {
     const ui = after("coinflip-won");
     expect(chipOf(ui.host).querySelector(".se-glyph--chevron")).not.toBeNull();
-    expect(chipOf(ui.host).textContent).toBe(SHORT);
+    expect(chipOf(ui.host).textContent).toBe(m["receipt.checking"]);
     const idle = after("coinflip-idle");
     expect(chipOf(idle.host).textContent).toBe(m["receipt.fairness"]);
     expect(

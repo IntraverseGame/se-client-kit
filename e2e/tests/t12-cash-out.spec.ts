@@ -105,7 +105,7 @@ test.describe("T-12: a cash-out and a last-row win", () => {
 
     await expect(statusHeading(page)).toHaveText(TEXT.won);
     await expect(page.locator(".se-status")).toContainText(
-      `${TEXT.payout} ${quote["formatted"]}`,
+      `${TEXT.payout} +${quote["formatted"]}`,
     );
     await openReceipt(page);
     await expect(page.getByText(round.roundId)).toBeVisible();
@@ -167,7 +167,7 @@ test.describe("T-12: a cash-out and a last-row win", () => {
     await expect(statusHeading(page)).toHaveText(TEXT.won);
     // The payout is the Snapshot's own, never one computed from a multiplier.
     await expect(page.locator(".se-status")).toContainText(
-      `${TEXT.payout} ${payout["formatted"]}`,
+      `${TEXT.payout} +${payout["formatted"]}`,
     );
     await openReceipt(page);
     await expect(page.getByText(round.roundId)).toBeVisible();

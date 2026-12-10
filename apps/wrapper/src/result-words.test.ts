@@ -89,11 +89,13 @@ describe("resultOf (W-31): the payout against the stake, as bigints", () => {
     ).toBe(result);
   });
 
-  it("a lost round keeps its status, a won one is settled, when the stake, the payout, or a comparable unit is missing", () => {
+  it("a round is settled, whatever its status, when the stake, the payout, or a comparable unit is missing", () => {
     const payout = eur("10", "€0.10");
     const stake = { value: "20", unit: "EUR" };
     expect(resultOf({ status: "won", payout })).toBe("settled");
-    expect(resultOf({ status: "lost", payout })).toBe("lost");
+    expect(resultOf({ status: "lost", payout })).toBe("settled");
+    expect(resultOf({ status: "lost" }, stake)).toBe("settled");
+    expect(resultOf({ status: "lost", payout: eur("0", "") })).toBe("lost");
     expect(resultOf({ status: "won" }, stake)).toBe("settled");
     expect(resultOf({ status: "won", payout }, { ...stake, unit: "USD" })).toBe(
       "settled",
@@ -122,12 +124,11 @@ describe("resultOf (W-31): the payout against the stake, as bigints", () => {
     expect(
       resultOf({ status: "won", payout: eur("45", "") }, undefined, true),
     ).toBe("won");
-    // Without a payout, or one that is not base units, the status words it
-    // (a `won` one without a verdict).
+    // Without a payout, or one that is not base units, no verdict.
     expect(resultOf({ status: "won" }, stake, true)).toBe("settled");
     expect(
       resultOf({ status: "lost", payout: eur("-1", "") }, stake, true),
-    ).toBe("lost");
+    ).toBe("settled");
   });
 
   it("has no result on any other status", () => {
@@ -145,12 +146,17 @@ describe("resultOf (W-31): the payout against the stake, as bigints", () => {
   });
 });
 
+/** The outcome the result's amount is coloured by (`data-result`). */
+const colour = (host: HTMLElement): string | undefined =>
+  host.querySelector<HTMLElement>(".se-status .se-amount")?.dataset["result"];
+
 describe("the result row (W-57, W-47, W-60)", () => {
   it("above the stake: You won, the win icon, the payout, and the edge's flash", () => {
     const ui = shown(book("won", eur("194", "€1.94")), staked("100"));
     expect(statusHeading(ui.host)).toBe(m["status.won"]);
     expect(iconLabel(ui.host)).toBe(m["icon.win"]);
-    expect(allText(ui.host)).toContain(`${m["label.payout"]} €1.94`);
+    expect(allText(ui.host)).toContain(`${m["label.payout"]} +€1.94`);
+    expect(colour(ui.host)).toBe("won");
     expect(edge(ui.host)).toBe("won");
   });
 
@@ -158,7 +164,8 @@ describe("the result row (W-57, W-47, W-60)", () => {
     const ui = shown(book("won", eur("20", "€0.20")), staked("20"));
     expect(statusHeading(ui.host)).toBe(m["status.betReturned"]);
     expect(iconLabel(ui.host)).toBe(m["icon.info"]);
-    expect(allText(ui.host)).toContain(`${m["label.payout"]} €0.20`);
+    expect(allText(ui.host)).toContain(`${m["label.payout"]} +€0.20`);
+    expect(colour(ui.host)).toBe("bet-returned");
     expect(allText(ui.host)).not.toContain(m["status.won"]);
     expect(edge(ui.host)).toBe("none");
   });
@@ -168,24 +175,25 @@ describe("the result row (W-57, W-47, W-60)", () => {
     const ui = shown(book("won", eur("10", "€0.10")), staked("20"));
     expect(statusHeading(ui.host)).toBe(m["status.partReturned"]);
     expect(iconLabel(ui.host)).toBe(m["icon.loss"]);
-    expect(allText(ui.host)).toContain(`${m["label.payout"]} €0.10`);
+    expect(allText(ui.host)).toContain(`${m["label.payout"]} +€0.10`);
+    expect(colour(ui.host)).toBe("part-returned");
     expect(allText(ui.host)).not.toContain(m["status.won"]);
     expect(edge(ui.host)).toBe("none");
   });
 
-  it("zero: You lost, the loss icon, no payout, no flash", () => {
+  it("zero: announces loss and displays the zero payout", () => {
     const ui = shown(book("lost", eur("0", "€0.00")), staked("20"));
     expect(statusHeading(ui.host)).toBe(m["status.lost"]);
+    expect(colour(ui.host)).toBe("lost");
     expect(iconLabel(ui.host)).toBe(m["icon.loss"]);
-    expect(allText(ui.host)).not.toContain(m["label.payout"]);
+    expect(allText(ui.host)).toContain(`${m["label.payout"]} €0.00`);
     expect(edge(ui.host)).toBe("none");
   });
 
-  it("zero on a `won` Snapshot: You lost, and no payout row either", () => {
+  it("zero on a `won` Snapshot: the paid amount and the loss outcome", () => {
     const ui = shown(book("won", eur("0", "€0.00")), staked("20"));
     expect(statusHeading(ui.host)).toBe(m["status.lost"]);
-    expect(allText(ui.host)).not.toContain(m["label.payout"]);
-    expect(allText(ui.host)).not.toContain("€0.00");
+    expect(allText(ui.host)).toContain(`${m["label.payout"]} €0.00`);
     expect(edge(ui.host)).toBe("none");
   });
 
@@ -195,7 +203,7 @@ describe("the result row (W-57, W-47, W-60)", () => {
     const ui = shown(book("won", eur("10", "€0.10")));
     expect(statusHeading(ui.host)).toBe(m["status.settled"]);
     expect(iconLabel(ui.host)).toBe(m["icon.info"]);
-    expect(allText(ui.host)).toContain(`${m["label.payout"]} €0.10`);
+    expect(allText(ui.host)).toContain(`${m["label.payout"]} +€0.10`);
     expect(allText(ui.host)).not.toContain(m["status.won"]);
     expect(edge(ui.host)).toBe("none");
   });
@@ -235,7 +243,7 @@ describe("a free bet's result row (W-31, W-47, W-60, #280)", () => {
     const ui = shown(book("won", eur("200", "€2.00")), free);
     expect(statusHeading(ui.host)).toBe(m["status.won"]);
     expect(iconLabel(ui.host)).toBe(m["icon.win"]);
-    expect(allText(ui.host)).toContain(`${m["label.payout"]} €2.00`);
+    expect(allText(ui.host)).toContain(`${m["label.payout"]} +€2.00`);
     expect(edge(ui.host)).toBe("won");
   });
 
@@ -243,7 +251,7 @@ describe("a free bet's result row (W-31, W-47, W-60, #280)", () => {
     const ui = shown(book("won", eur("45", "€0.45")), free);
     expect(statusHeading(ui.host)).toBe(m["status.won"]);
     expect(iconLabel(ui.host)).toBe(m["icon.win"]);
-    expect(allText(ui.host)).toContain(`${m["label.payout"]} €0.45`);
+    expect(allText(ui.host)).toContain(`${m["label.payout"]} +€0.45`);
     expect(allText(ui.host)).not.toContain(m["status.partReturned"]);
     expect(edge(ui.host)).toBe("won");
   });
@@ -255,11 +263,11 @@ describe("a free bet's result row (W-31, W-47, W-60, #280)", () => {
     expect(edge(ui.host)).toBe("won");
   });
 
-  it("a loss: You lost, the loss icon, no payout, no flash", () => {
+  it("a free-bet loss: the loss icon and zero credit", () => {
     const ui = shown(book("lost", eur("0", "€0.00")), free);
     expect(statusHeading(ui.host)).toBe(m["status.lost"]);
     expect(iconLabel(ui.host)).toBe(m["icon.loss"]);
-    expect(allText(ui.host)).not.toContain(m["label.payout"]);
+    expect(allText(ui.host)).toContain(`${m["label.payout"]} €0.00`);
     expect(edge(ui.host)).toBe("none");
   });
 

@@ -82,18 +82,10 @@ will carry the round id, Q8).
        (which, with the heading, never truncates; only the detail may), at most
        one line of detail, a book round's return to player (W-56), and the
        `expired` line (W-33); then, ending the status line, the **round
-       receipt** (W-59). **A result is one row** (decided by the human,
-       2026-11-13): the heading with its icon and the payout's `formatted` ("✓
-       You won €1.94", the "Payout" label read, not shown), then the receipt,
-       whose label is the shortened round id. The heading words the net outcome
-       ([W-31](./rendering-from-the-snapshot.md)'s result words, #246): "You
-       lost" when the payout is 0, whatever the stake; a free bet the shell
-       holds is worded from its credit alone, "You won" above 0 and "You lost"
-       at 0 (W-31, #280); for a round paid from the balance, otherwise "You won"
-       only when the payout is above the stake, "Bet returned" when it equals
-       it, and "Part of your bet returned" when it is below it; and "Round over"
-       (the information icon, no verdict) for a `won` round whose stake is not
-       known;
+       receipt** (W-59). The result heading shows W-31's payout with an outcome
+       icon, not a visible verdict (changed by the human, 2026-12-09, from the
+       one-row result words decided on 2026-11-13). The receipt button shows no
+       round id (changed by the human, 2026-12-09);
      - the **alert line**: the `role="alert"` region for an error that does not
        stop the round, one at a time, the first of: a refused delegated start
        (W-71), a typed error, the generic error, a failed wallet delegation
@@ -273,8 +265,8 @@ Wrapper's current labels.
 | `active`, a move or cash-out not confirmed (W-16)                                                               | frame shown, inert; the game waiting                                                                                                                                                  | status "Your move hasn't been confirmed" (or the cash-out's), detail "If it never arrives, the round ends by its time limit."; the round id; "Check again"                                                                                                                                        | "Check again"                                                                                         | the status heading, after the player's own action only                                                                | the status line                                      |
 | `resolving`                                                                                                     | frame shown, inert; the game shows its own `resolving` view                                                                                                                           | status "Resolving", detail "The result is being settled."                                                                                                                                                                                                                                         | none                                                                                                  | not moved                                                                                                             | the status line                                      |
 | Slow (W-35's "taking longer than expected")                                                                     | unchanged                                                                                                                                                                             | the status line's detail becomes "This is taking longer than expected."                                                                                                                                                                                                                           | unchanged                                                                                             | not moved                                                                                                             | the notice                                           |
-| `won`                                                                                                           | frame shown, inert (view only); the game shows the reveal (a book round plays the draw back, W-55)                                                                                    | status: the result in W-31's words with its icon; "Payout" and the `formatted` amount, the balance; the round id, its copy control, the verify link; the next bet: the stepper and **new** "Play again"; lobby, deposit                                                                           | stepper, "Play again", copy, verify link, lobby, deposit                                              | the status heading, after the player's own action (W-46, and its book exception)                                      | the status line                                      |
-| `lost`                                                                                                          | as `won`                                                                                                                                                                              | as `won`, the payout only when `payout.value` is above 0 (W-34)                                                                                                                                                                                                                                   | as `won`                                                                                              | as `won`                                                                                                              | the status line                                      |
+| `won`                                                                                                           | frame shown, inert (view only); the game shows the reveal (a book round plays the draw back, W-55)                                                                                    | status: W-31's payout heading with its icon; the balance and receipt; the next bet: the stepper and **new** "Play again"; lobby, deposit                                                                                                                                                          | stepper, "Play again", copy, verify link, lobby, deposit                                              | the status heading, after the player's own action (W-46, and its book exception)                                      | the status line                                      |
+| `lost`                                                                                                          | as `won`                                                                                                                                                                              | as `won`, including a zero payout (W-31)                                                                                                                                                                                                                                                          | as `won`                                                                                              | as `won`                                                                                                              | the status line                                      |
 | `canceled` (also with `closeReason: "expired"`)                                                                 | as `won`                                                                                                                                                                              | as `won`, "Round canceled" with its detail, and "The time limit ended this round." on `expired` (W-33)                                                                                                                                                                                            | as `won`                                                                                              | as `won`                                                                                                              | the status line                                      |
 | A book round's result whose `playback` copy failed closed (W-38, W-55)                                          | cover: "The game can't show this round."                                                                                                                                              | as `won` or `lost`                                                                                                                                                                                                                                                                                | as `won`                                                                                              | as `won`                                                                                                              | the status line                                      |
 | Connection problem (W-43)                                                                                       | as the round's state (at `active` and `ready` the frame stays interactive, W-58)                                                                                                      | as the round's state, and the alert line: "Connection problem", its detail, "Your device is offline." when it is; while a move or cash-out is pending, the status detail **new** "Waiting for your move to be confirmed."; no lobby or deposit                                                    | as the round's state; game picks go to the shell's gate ([below](#a-pick-during-an-error-or-offline)) | after a control of the bar: the alert's heading; after a poll or a pick in the frame: not moved (W-46)                | alert (plain text when a cover state owns the alert) |
@@ -392,15 +384,11 @@ common one), so the stage's ratio follows it.
   page scrolls as a whole with nothing hidden (W-47). `scrollbar-gutter: stable`
   keeps the scroll bar from changing the content's width, and so `B`. Nothing
   scrolls horizontally from 320 pixels up.
-- **A result is two rows.** With no error beside it, a result fills the status
-  slot as two rows of 2.75rem: the chip, the status heading, and the payout (or
-  the return to player, or the `expired` line); then the shortened round id, its
-  copy control, and the verify link, as quiet text controls that keep their
-  2.75rem height. From 40rem up the two rows share columns; under 40rem each row
-  lays out on its own, and the payout's and the round id's labels are read, not
-  shown (they stay the accessible text). At the default text size it fits from
-  320 CSS pixels up without scrolling; content that cannot fit (a long served
-  amount, a larger text size) scrolls as below, and nothing is clipped.
+- **A result on a narrow screen** (changed by the human, 2026-12-09, from the
+  two-row result). Keep the payout heading and receipt button available without
+  clipping, including at 320 CSS pixels. A long served amount or a larger text
+  size may scroll as below. The id and copy and verify controls remain in the
+  receipt.
 - **Overflow stays in the bar.** Text that does not fit its slot (a long error,
   a status detail and an error shown together, a result with an error beside it,
   a result that cannot fit) wraps and scrolls within that slot: the status slot,
@@ -531,18 +519,17 @@ second action is signed at the sequence.
     every state: "Fairness" (a shield) before any round; "Checking…" while the
     round's checks run (W-84 to W-87); "Checked" (a shield with a check) once
     the round's seed checks have all passed, the reveal included; "Not verified"
-    (a warning icon) after a failed check. Once the round has ended, the label
-    is the shortened round id ("…7a8b9c0d") beside the same icon, and "Not
-    verified …7a8b9c0d" after a failure (a failure wins and stays). After a book
-    round's early unlock (W-86) the label stays "Checking…" until the read lands
-    and the checks run, and stays so if it never does.
+    (a warning icon) after a failed check. The ended button does not display any
+    part of the id (changed by the human, 2026-12-09, from the shortened round
+    id); a failure stays visible. After a book round's early unlock (W-86) the
+    label stays "Checking…" until the read lands and the checks run, and stays
+    so if it never does.
   - **Its accessible name** says it in full with Q1's words, the words of the
     table below and the popover's heading, led by the visible label when those
     words do not already start with it (WCAG 2.5.3: the name holds what a player
-    sees): "…7a8b9c0d. Checked before play, round 01927c5e-…: show the checks,
-    copy the round ID, or verify" once the round has ended, and "Checked before
-    play: show what was checked" (or "Fairness. How it's checked: show what was
-    checked") before.
+    sees). After the round ends the name includes the full id and the actions to
+    show the checks, copy the round ID or verify. Before a round it may read
+    “Fairness. How it's checked: show what was checked”.
   - **Its popover** (in the top layer, so the status slot cannot clip it and the
     game cannot cover it) holds the content of the table below, and, once the
     round has ended, the full round id (monospace, selectable), the **Copy round

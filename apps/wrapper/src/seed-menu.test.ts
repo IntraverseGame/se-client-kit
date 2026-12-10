@@ -94,6 +94,23 @@ describe('the menu\'s "My seed" (T-60, W-83)', () => {
     expect(seed.note()).toBe(m["seed.on"]);
   });
 
+  it("keeps edits separate from the seed set for the bet", async () => {
+    const ui = await bookUi();
+    const seed = seedItem(openMenu(ui.host));
+    seed.apply(SEED);
+    seed.apply("");
+    seed.input.value = OTHER;
+    seed.input.dispatchEvent(new Event("input"));
+    expect(seed.input.hasAttribute("aria-invalid")).toBe(false);
+    expect(seed.note()).toBe(m["seed.unsaved"]);
+    ui.fake.change(snapshotRead(BOOK), "autoplay");
+    expect(seed.input.value).toBe(OTHER);
+    expect(ui.fake.playerSeed()).toBe(SEED);
+    seed.input.value = SEED;
+    seed.input.dispatchEvent(new Event("input"));
+    expect(seed.note()).toBe(m["seed.on"]);
+  });
+
   it.each([
     ["empty", ""],
     ["65 bytes", "a".repeat(65)],

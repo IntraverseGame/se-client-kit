@@ -68,7 +68,7 @@ test.describe("T-20: a Snapshot dropped for a lower version", () => {
     expect(servedFor(fakePlayApi, "getSnapshot").length).toBe(readsBefore + 1);
     // The game gets the read the Wrapper took, through the bridge (its frame
     // is hidden once the round is over, W-31).
-    await expect(gameFrame(page).locator("#rg-heading")).toHaveText("You lost");
+    await expect(gameFrame(page).locator("#rg-heading")).toHaveText("×1.00");
     // W-29: the dropped `resolving` was never shown.
     expect(await recordedHeadings(page)).not.toContainEqual(
       expect.stringContaining(TEXT.resolving),

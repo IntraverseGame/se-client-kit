@@ -5,22 +5,21 @@
 // place when the shell offers it, with the Snapshot's `cashOutValue` as
 // `formatted` beside it when the Snapshot carries one, else the multiplier
 // (round-amounts.ts says which), the pick prompt while the first pick is owed,
-// and, in the status line too, the payout as `formatted` after the heading and
-// `closeReason`'s line; the round id, its copy control, and the verify link are
+// and the result's payout in the status line. The round id and verify link are
 // the round receipt's (W-59, fairness-view.ts). The balance is the bar's own
 // slot. An `active` round is shown as ready only once the shell's
 // checks passed (W-84); until then it reads as being prepared, under the
 // stage's scrim. A move or cash-out not
 // confirmed (W-16) shows its own state in place of the `active` round. Money
 // is the Snapshot's `formatted`; a choice compares `value` as a `bigint`
-// (bet-options.ts). A `won` or `lost` round shows its `payout` as `formatted`
-// only when `payout.value` is above 0 (compared as a `bigint`); an
-// absent `payout` shows nothing. None is ever computed (W-31, W-34). A result's
-// heading and icon are its net outcome's (round-amounts.ts). A book round
+// (bet-options.ts). A result shows the Snapshot's formatted payout, including
+// zero, or a neutral fallback when absent. Its icon and accessible outcome
+// follow the net result (round-amounts.ts). A book round
 // (`playback`, W-54) shows its mode's return to player in the round line, from
 // `config.rtp.decimal` by string operations (W-56); never an amount from the
 // draw's `payoutMultiplier`, the bet, or the RTP.
 
+import { unitsOf } from "./bet-options.ts";
 import {
   type BarParts,
   type Builder,
@@ -31,7 +30,12 @@ import {
 } from "./dom.ts";
 import type { IconName } from "./icons.ts";
 import type { Localized, MessageKey } from "./messages.ts";
-import { formatMultiplier, resultWords, shownPayout } from "./round-amounts.ts";
+import {
+  formatMultiplier,
+  resultOf,
+  resultWords,
+  shownPayout,
+} from "./round-amounts.ts";
 import {
   type BarContext,
   cashOutButton,
@@ -72,13 +76,6 @@ export const statusLine = (
   title,
   detail !== undefined && el("p", { class: "se-detail" }, [detail]),
 ];
-
-/** The result's own line (W-33, W-54), when it has one. */
-const resultDetail = (
-  m: Localized["messages"],
-  snapshot: SnapshotInput,
-): string | undefined =>
-  snapshot.status === "canceled" ? m["detail.canceled"] : undefined;
 
 /**
  * A player-seed round's own line (W-86): a late start's cancelled round, and,
@@ -156,23 +153,8 @@ const ownOf = (
           }
         : own;
     }
-    case "won":
-    case "lost":
     case "canceled": {
-      const payout = shownPayout(snapshot);
-      if (payout !== undefined) {
-        // "✓ You won €1.94": the amount after the heading, its label read,
-        // not shown (decided by the human, 2026-11-13).
-        own.multiplier.push(
-          el("p", { class: "se-amount" }, [
-            el("span", { class: "se-visually-hidden" }, [
-              `${m["label.payout"]} `,
-            ]),
-            payout.formatted,
-          ]),
-        );
-      }
-      return { ...own, detail: resultDetail(m, snapshot) };
+      return { ...own, detail: m["detail.canceled"] };
     }
     default: {
       return own;
@@ -216,6 +198,7 @@ export const roundView = (
     );
   }
   const shownStatus = verifying ? "starting" : snapshot.status;
+  const result = resultOf(snapshot, check?.bet, check?.grantId !== undefined);
   const words = resultWords(snapshot, check?.bet, check?.grantId !== undefined);
   const iconName = words?.icon ?? STATUS_ICON[shownStatus];
   const title = heading(
@@ -227,6 +210,33 @@ export const roundView = (
     iconName,
     iconName === undefined ? "" : m[ICON_LABEL[iconName]],
   );
+  // A result is one coloured amount (W-31, W-47): "+€1.20" green above the
+  // stake, "+€0.70" yellow below it, "€0.00" red on a loss. Its heading stays
+  // for assistive technology only; the icon keeps colour from carrying it alone.
+  let resultAmount: HTMLElement | undefined;
+  if (result !== undefined) {
+    const payout = shownPayout(snapshot);
+    title.classList.add("se-result-heading");
+    title.dataset["result"] = result;
+    if (payout === undefined) {
+      resultAmount = el("span", { "aria-hidden": "true" }, [
+        m["status.settled"],
+      ]);
+    } else {
+      title.setAttribute("aria-describedby", "se-result-payout");
+      const plus = (unitsOf(payout) ?? 0n) > 0n ? "+" : "";
+      resultAmount = el(
+        "p",
+        { class: "se-amount", "data-result": result, id: "se-result-payout" },
+        [
+          el("span", { class: "se-visually-hidden" }, [
+            `${m["label.payout"]} `,
+          ]),
+          `${plus}${payout.formatted}`,
+        ],
+      );
+    }
+  }
   const own = ownOf(el, doc, localized, snapshot, intents, check, verifying);
   const round = [...own.round];
   if (snapshot.closeReason === "expired") {
@@ -247,6 +257,7 @@ export const roundView = (
   return {
     status: [
       title,
+      resultAmount,
       ...own.multiplier,
       shownDetail !== undefined &&
         el("p", { class: "se-detail" }, [shownDetail]),

@@ -26,6 +26,7 @@
   --se-problem: #f0b35b;
   --se-win: #57d9b3;
   --se-loss: #f0b35b;
+  --se-lost: #ff968e;
   --se-error: #f0b35b;
   --se-error-bg: #2b2418;
   --se-busy: #2e6a59;
@@ -276,13 +277,40 @@ body {
   display: none;
 }
 
-/* A result's amount, after its heading: one row with it. */
+/* A result is its amount, coloured by outcome. */
 .se-amount {
   margin: 0;
   color: var(--se-strong);
   font-variant-numeric: tabular-nums;
+  font-size: 1.125rem;
   font-weight: 600;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  animation: se-result-in 220ms ease-out;
+}
+
+@keyframes se-result-in {
+  from {
+    transform: translateY(0.2rem);
+  }
+}
+
+.se-status [data-result="won"] {
+  color: var(--se-win);
+}
+
+.se-status [data-result="part-returned"] {
+  color: var(--se-loss);
+}
+
+.se-status [data-result="lost"] {
+  color: var(--se-lost);
+}
+
+.se-rtp {
+  margin: 0;
+  color: var(--se-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
 }
 
 /* 40rem and up: the status slot over one line of controls. */
@@ -586,6 +614,11 @@ h2.se-heading {
 
 .se-icon--progress {
   animation: se-spin 1.2s linear infinite;
+}
+
+/* A result's icon takes its amount's outcome colour. */
+.se-status [data-result] .se-icon {
+  color: inherit;
 }
 
 @keyframes se-spin {
@@ -1099,8 +1132,7 @@ h2.se-heading {
 
 /*
  * The round receipt (W-59, W-39): a compact chip at the end of the status
- * line, a 44 px hit area around a small pill, with a chevron; its label is
- * short words, or the shortened round id once the round has ended.
+ * line, a 44 px hit area around the check state and a chevron.
  */
 .se-chip {
   position: relative;
@@ -1139,11 +1171,6 @@ h2.se-heading {
 
 .se-receipt__label {
   white-space: nowrap;
-}
-
-.se-chip[data-ended="true"] .se-receipt__label {
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.01em;
 }
 
 .se-glyph--chevron {
@@ -1341,6 +1368,16 @@ h2.se-heading {
   display: none;
 }
 
+.se-seed__actions .se-button {
+  flex: 1 1 auto;
+  min-height: 2.75rem;
+}
+
+.se-seed__actions .se-button--primary {
+  background: var(--se-accent);
+  color: var(--se-on-accent);
+}
+
 /* The controls' states, after every control's own rule. */
 .se-start:focus-visible,
 .se-autoplay:focus-visible {
@@ -1385,7 +1422,8 @@ h2.se-heading {
   outline: 0.125rem solid var(--se-accent);
 }
 
-.se-visually-hidden {
+.se-visually-hidden,
+.se-result-heading > span {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -1640,16 +1678,29 @@ h2.se-heading {
     monospace;
 }
 
-/* The menu's "My seed" (W-83): its field, hint, state line, and controls. */
+/* The menu's client seed editor (W-83). */
 .se-seed {
   display: grid;
-  gap: 0.375rem;
+  gap: 0.5rem;
+  min-width: 0;
   margin-top: 0.625rem;
   padding-top: 0.625rem;
   border-top: 0.0625rem solid var(--se-line);
 }
 
+.se-seed label {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.se-seed p {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
 .se-seed input {
+  width: 100%;
+  min-width: 0;
   min-height: 2.75rem;
   padding: 0 0.5rem;
   border: 0.0625rem solid var(--se-line);
@@ -1657,8 +1708,26 @@ h2.se-heading {
   background: var(--se-control);
   color: var(--se-fg);
   font:
-    0.8125rem ui-monospace,
+    1rem ui-monospace,
     monospace;
+}
+
+.se-seed input[aria-invalid="true"] {
+  border-color: var(--se-error);
+}
+
+.se-seed input[aria-invalid="true"] ~ [role="status"] {
+  color: var(--se-error);
+}
+
+.se-seed__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.se-seed__actions .se-button--primary:hover:not(:disabled) {
+  background: var(--se-accent-press);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1672,6 +1741,10 @@ h2.se-heading {
 
   /* The universal rule loses to a class: each animated class is named too. */
   .se-icon--progress {
+    animation: none;
+  }
+
+  .se-amount {
     animation: none;
   }
 

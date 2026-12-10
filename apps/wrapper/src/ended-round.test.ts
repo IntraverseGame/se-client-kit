@@ -4,9 +4,9 @@
 // them from that Snapshot's own `bet` (W-31: no separate "new round" step).
 // They stay while later Snapshots arrive and through a refused start, and go
 // once the round the player started from them shows. They are the round
-// receipt's (W-59; decided by the human, 2026-11-13): its chip shows the round
-// id shortened to "…" and its last eight characters, its accessible name the
-// full id, and its popover the full id, the copy control, and the verify link.
+// receipt's (W-59; decided by the human, 2026-11-13): its chip has a short
+// label, its accessible name the full id, and its popover the full id, the copy
+// control, and the verify link.
 
 import { describe, expect, it } from "vitest";
 
@@ -65,15 +65,15 @@ describe("the round id and the verify link (W-39, W-40)", () => {
     },
   );
 
-  it("shows the round id shortened on the receipt, names it in full, and copies it in full (W-57, W-59)", async () => {
+  it("shows a label without the id on the receipt, names it in full, and copies it in full (W-57, W-59)", async () => {
     const snapshot = snapshotVector("coinflip-won");
     const roundId = String(snapshot.roundId);
     expect(roundId.length).toBeGreaterThan(8);
     const ui = rendered(snapshot);
     const chip = ui.host.querySelector(".se-receipt") as Element;
     expect(chip).not.toBeNull();
-    // Shown: "…" and the last eight characters.
-    expect(chip.textContent).toBe(`…${roundId.slice(-8)}`);
+    expect(chip.textContent).toBe(m["receipt.fairness"]);
+    expect(chip.textContent).not.toContain(roundId.slice(-8));
     // Read by an assistive technology: the full id, in the accessible name.
     expect(chip.getAttribute("aria-label")).toContain(roundId);
     // Its popover: the full id, monospace and selectable.
@@ -99,10 +99,11 @@ describe("the round id and the verify link (W-39, W-40)", () => {
   );
 
   it("offers the next bet beside the result, from the ended round's Snapshot (W-31)", () => {
-    // No stake is held here: a won round words no verdict (#246).
+    // No stake is held here: a round without a payout of 0 words no verdict
+    // (#246; W-31, changed by the human, 2026-12-09).
     const headings = {
       "coinflip-won": m["status.settled"],
-      "coinflip-lost": m["status.lost"],
+      "coinflip-lost": m["status.settled"],
       "coinflip-canceled": m["status.canceled"],
     } as const;
     for (const [name, heading] of Object.entries(headings)) {

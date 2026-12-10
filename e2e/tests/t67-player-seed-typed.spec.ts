@@ -16,9 +16,10 @@ import { launch, statusHeading, TEXT } from "./harness/wrapper-page.ts";
 const SEED = {
   label: "My seed",
   set: "Set seed",
-  on: "Seed set.",
-  off: "No seed set: a random one is made.",
-  invalid: "Enter some text, up to sixty-four bytes.",
+  on: "Your text is set for the next bet.",
+  off: "No text set. A random seed will be used.",
+  invalid:
+    "Enter 1 to 64 bytes of text. Some characters use more than one byte.",
 } as const;
 
 for (const name of ["config-typed", "book-typed"] as const) {
@@ -45,6 +46,7 @@ for (const name of ["config-typed", "book-typed"] as const) {
       await page.getByRole("button", { name: SEED.set }).click();
       await expect(field).toHaveAttribute("aria-invalid", "true");
       await expect(page.getByText(SEED.invalid)).toBeVisible();
+      await expect(field).toBeFocused();
 
       await field.fill(round.typed);
       await field.press("Enter");

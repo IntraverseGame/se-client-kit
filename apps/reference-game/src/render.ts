@@ -19,6 +19,12 @@ import { motionMs } from "./turbo.ts";
 
 export const HEADING_ID = "rg-heading";
 
+const MULTIPLIER_LABEL = {
+  gain: "Multiplier above one",
+  loss: "Multiplier below one",
+  even: "Multiplier of one",
+} as const;
+
 const SIDE_LABEL: Readonly<Record<Side, string>> = Object.freeze({
   heads: "Heads",
   tails: "Tails",
@@ -106,6 +112,16 @@ export const createPage = (doc: Document, host: HTMLElement): GamePage => {
     const callFocused = active !== null && calls.contains(active);
     const text = textOf(view);
     heading.textContent = text.heading;
+    if (text.tone === undefined) {
+      delete heading.dataset["result"];
+      heading.removeAttribute("aria-label");
+    } else {
+      heading.dataset["result"] = text.tone;
+      heading.setAttribute(
+        "aria-label",
+        `${MULTIPLIER_LABEL[text.tone]}: ${text.heading}`,
+      );
+    }
     detail.textContent = text.detail;
     const round = view.kind === "round" ? view : undefined;
     const rows = view.kind === "steps" ? view : undefined;

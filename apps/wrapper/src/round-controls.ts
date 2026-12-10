@@ -5,7 +5,7 @@
 // Snapshot's `formatted`; never an amount the Wrapper computed (W-34).
 
 import { type BetModel, betStepper } from "./bet-stepper.ts";
-import { type BarParts, button, type Builder, field } from "./dom.ts";
+import { type BarParts, button, type Builder } from "./dom.ts";
 import { fixedBet, freeBetControl } from "./free-bet-control.ts";
 import type { Localized } from "./messages.ts";
 import { formatMultiplier, shownCashOutValue } from "./round-amounts.ts";
@@ -69,7 +69,10 @@ export const nextBet = (
           book: snapshot.presentation === "playback",
         }),
     ],
-    round: [percent !== undefined && field(el, m["label.rtp"], `${percent}%`)],
+    round: [
+      percent !== undefined &&
+        el("p", { class: "se-rtp" }, [`${m["label.rtp"]} ${percent}%`]),
+    ],
   };
 };
 

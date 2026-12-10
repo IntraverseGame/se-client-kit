@@ -55,8 +55,8 @@ describe("a book round, per status", () => {
   it.each<[keyof typeof BOOK, string, string]>([
     ["idle", "Ready to play", "Place a bet in the Wrapper to start a round."],
     ["starting", "Starting the round", "The round is being prepared."],
-    ["won", "You won", "Book 41 was drawn."],
-    ["lost", "You lost", "Book 7 was drawn."],
+    ["won", "×1.94", "Book 41 was drawn."],
+    ["lost", "×0.00", "Book 7 was drawn."],
   ])("shows %s in the live region, with the mode", (name, title, text) => {
     const { parent, host } = mount();
     parent.send(snapshotMessage(BOOK[name]));
@@ -101,8 +101,8 @@ describe("a book round, per status", () => {
   });
 
   it.each<["won" | "lost", string, string]>([
-    ["won", "You won", "The round ended with a win."],
-    ["lost", "You lost", "The round ended without a win."],
+    ["won", "Round over", ""],
+    ["lost", "Round over", ""],
   ])(
     "shows a %s copy without a draw with its status, and no draw or events",
     (name, title, text) => {
@@ -214,12 +214,12 @@ describe("between a steps round and a book round", () => {
     heads.click();
     expect(parent.posted).toHaveLength(2);
     parent.send(snapshotMessage({ ...BOOK.won, version: 4 }));
-    expect(heading(host)).toBe("You won");
+    expect(heading(host)).toBe("×1.94");
     expect(callsShown(host)).toBe(false);
     expect(document.activeElement?.id).toBe(HEADING_ID);
     parent.send(rejectMessage("pick-1", "busy"));
     expect(alertText(host)).toBe("");
-    expect(heading(host)).toBe("You won");
+    expect(heading(host)).toBe("×1.94");
   });
 
   it("moves focus to the heading when the board hides under a focused tile", () => {
@@ -246,7 +246,7 @@ describe("between a steps round and a book round", () => {
     parent.send(snapshotMessage(BOOK.won));
     parent.send(snapshotMessage(SNAPSHOTS.idle));
     parent.send(snapshotMessage(BOOK.idle));
-    expect(heading(host)).toBe("You won");
+    expect(heading(host)).toBe("×1.94");
     expect(eventItems(host)).toHaveLength(2);
   });
 
@@ -254,10 +254,8 @@ describe("between a steps round and a book round", () => {
     const { parent, host } = mount();
     parent.send(snapshotMessage(BOOK.won));
     parent.send(snapshotMessage(SNAPSHOTS.won));
-    expect(heading(host)).toBe("You won");
-    expect(detail(host)).toBe(
-      "The coin landed tails. You called tails. The win pays ×1.94.",
-    );
+    expect(heading(host)).toBe("×1.94");
+    expect(detail(host)).toBe("The coin landed tails. You called tails.");
     expect(shown(host, ".rg-book")).toBe(false);
     parent.send(snapshotMessage({ ...SNAPSHOTS.active, version: 6 }));
     expect(callsShown(host)).toBe(true);

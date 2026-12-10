@@ -46,13 +46,9 @@ describe("rendering per state", () => {
       "Row 2 of 3 pays ×2.18. Cash out in the Wrapper to keep what you have.",
     ],
     ["resolving", "Settling the round", "The result is on its way."],
-    ["lost", "You lost", "A tile ended the round."],
-    ["wonByCashOut", "You won", "The round ended. The round paid ×2.18."],
-    [
-      "wonExpired",
-      "You won",
-      "The time limit ended the round. The round paid ×1.46.",
-    ],
+    ["lost", "×0.00", "A tile ended the round."],
+    ["wonByCashOut", "×2.18", "The round ended."],
+    ["wonExpired", "×1.46", "The time limit ended the round."],
   ])("shows %s", (name, title, text) => {
     const { parent, host } = mount();
     parent.send(snapshotMessage(CASH_OR_CRASH[name]));
