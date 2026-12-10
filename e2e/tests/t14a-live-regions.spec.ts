@@ -85,14 +85,17 @@ seeded.describe(
           kind: "snapshot-document",
           document: seededDocument(round, "resolving", version + 1),
         });
-        fakePlayApi.answerEvery("getSnapshot", {
-          kind: "snapshot-document",
-          document: seededDocument(round, "lost", version + 2),
-        });
         await callTails(page);
         await advanceUntil(page, shows(statusHeading(page), TEXT.resolving));
         await page.evaluate(() => {
           (document.activeElement as HTMLElement | null)?.blur();
+        });
+        // The result is served only now: scripted before the move, a poll that
+        // the clock fires before the move's answer lands reads it first, and
+        // the later `resolving` is dropped for its lower version (W-29).
+        fakePlayApi.answerEvery("getSnapshot", {
+          kind: "snapshot-document",
+          document: seededDocument(round, "lost", version + 2),
         });
         await advanceUntil(page, shows(statusHeading(page), TEXT.lost));
         await expect(statusHeading(page)).not.toBeFocused();
