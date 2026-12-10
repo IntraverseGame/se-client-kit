@@ -333,15 +333,31 @@ body {
 
 /* From 40rem to 50rem the autoplay segment takes its width from the start
    control, so the slot stays 11rem and the row fits the floating bar, inset
-   by its gaps. While busy, the control keeps room for its spinner at its end:
-   the label wraps rather than run under it. */
+   by its gaps. While busy, the control keeps 1.5rem at its end for its
+   spinner, set 0.5rem from that end: the label wraps rather than run under
+   it. With the Turbo square and its margin (3.125rem) in the same slot, the
+   segment narrows to the 2.75rem target and the label is set at 0.75rem, so
+   the control (5.125rem) holds its longest word at rest and clear of the
+   spinner while busy, and the segment stays in the slot. */
 @media (40rem <= width < 50rem) {
   .se-bar[data-autoplay] .se-start-slot {
     width: var(--se-start-w);
   }
 
   .se-bar[data-autoplay] .se-start[aria-busy="true"] {
-    padding-inline-end: 1.75rem;
+    padding-inline-end: 1.5rem;
+  }
+
+  .se-bar[data-autoplay] .se-spinner {
+    right: 0.5rem;
+  }
+
+  .se-bar[data-autoplay] .se-start-slot:has(.se-turbo) .se-autoplay {
+    width: 2.75rem;
+  }
+
+  .se-bar[data-autoplay] .se-start-slot:has(.se-turbo) .se-start {
+    font-size: 0.75rem;
   }
 }
 
