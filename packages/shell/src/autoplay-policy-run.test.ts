@@ -136,4 +136,30 @@ describe("autoplay's policy, from the latest Snapshot (W-61)", () => {
     expect(h.timers).toEqual([]);
     expect(h.starts).toHaveLength(1);
   });
+
+  it("judges the policy by the latest Snapshot, not an earlier round's late read (W-86)", async () => {
+    const h = harness();
+    h.run.begin(REQUEST);
+    // The first round's result came from its start's answer: the next start
+    // goes after the interval, before the round's own read lands.
+    const first = book("starting", 3);
+    h.early.set(String(first.roundId), {
+      value: "200",
+      unit: "EUR",
+      decimals: 2,
+    });
+    await h.answer(read(first));
+    h.fire();
+    expect(h.starts).toHaveLength(2);
+    const next = validated({
+      ...withPolicy(bookInput("starting"), POLICY),
+      roundId: "01927c61-4d5e-7f6a-9b7c-8d9e0f1a2b3d",
+      version: 9,
+    });
+    await h.answer(read(next));
+    // The first round's read lands now, older than the next round's
+    // Snapshot, and states no policy: the latest one still allows the run.
+    h.run.see(read(stating("won", 8, null)));
+    expect(h.run.state()).toEqual({ kind: "running", count: 3, left: 1 });
+  });
 });

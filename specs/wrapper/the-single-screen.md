@@ -667,29 +667,31 @@ second action is signed at the sequence.
     `bigint` comparison, W-34); the policy no longer allowing the run (`policy`:
     a later Snapshot removed it, no longer offers the run's count, asks a longer
     interval, or requires a loss limit the run lacks; the round in flight
-    finishes, and restoring the policy resumes nothing); the bet no longer
-    offered by the latest Snapshot (not one of its `suggestedBets` or
-    `defaultBet`, or outside `minBet` and `maxBet`); any typed or generic error
-    (W-42), a void or a refusal of a start included; a connection problem
-    (W-43); a Snapshot rejected (W-28); a round that ends other than `won` or
-    `lost`, or goes back to `idle`; a changed round (W-52), its own stop rule,
-    usually seen on the `won` or `lost` read itself; "game not compatible"
-    (W-38); a `playback` copy that fails closed (W-55), since the player could
-    no longer see the rounds being played; a changed session (W-53); the
-    session's end or a token that cannot be refreshed (W-7); the signer lock
-    lost (W-14); the page hidden (Q3, decided 2026-11-30: a run never continues
-    unattended); the player's loss limit (the next start could take the net loss
-    past it) or win limit (the net profit reached it). After a result from the
-    start's answer (W-86) the next start goes after the interval without the
-    Snapshot read: the answer's payout counts for the run's net (one in another
-    currency stops the run, `error`; it is unsigned and counted once, so if the
-    Snapshot later contradicts it, W-87's agreement check fails the round and
-    stops the run, but the limits may already have been judged on it), and its
-    balance check (`covers`) reads the `rounds:start` Snapshot's balance, which
-    the backend does not promise is net of the stake (the backend refuses a
-    start the balance cannot pay, a stop rule above); the run does not see the
-    shell's own read, so a round voided to `idle` during it is not noticed until
-    the next start is refused.
+    finishes, and restoring the policy resumes nothing; it is the latest
+    accepted Snapshot's policy, so an earlier round's read that lands after a
+    newer Snapshot, W-86, decides nothing); the bet no longer offered by the
+    latest Snapshot (not one of its `suggestedBets` or `defaultBet`, or outside
+    `minBet` and `maxBet`); any typed or generic error (W-42), a void or a
+    refusal of a start included; a connection problem (W-43); a Snapshot
+    rejected (W-28); a round that ends other than `won` or `lost`, or goes back
+    to `idle`; a changed round (W-52), its own stop rule, usually seen on the
+    `won` or `lost` read itself; "game not compatible" (W-38); a `playback` copy
+    that fails closed (W-55), since the player could no longer see the rounds
+    being played; a changed session (W-53); the session's end or a token that
+    cannot be refreshed (W-7); the signer lock lost (W-14); the page hidden (Q3,
+    decided 2026-11-30: a run never continues unattended); the player's loss
+    limit (the next start could take the net loss past it) or win limit (the net
+    profit reached it). After a result from the start's answer (W-86) the next
+    start goes after the interval without the Snapshot read: the answer's payout
+    counts for the run's net (one in another currency stops the run, `error`; it
+    is unsigned and counted once, so if the Snapshot later contradicts it,
+    W-87's agreement check fails the round and stops the run, but the limits may
+    already have been judged on it), and its balance check (`covers`) reads the
+    `rounds:start` Snapshot's balance, which the backend does not promise is net
+    of the stake (the backend refuses a start the balance cannot pay, a stop
+    rule above); the run sees the shell's own read as it sees the session's
+    reads, so a round voided to `idle` during it stops the run (`round-ended`),
+    and a result that comes after a late commitment arms the next start at once.
   - **On screen.** The segment at the start control's right end opens a popover
     with the two limit fields (each a native, labelled text field with
     `inputmode="decimal"`, described by a hint ("The limits count this run's

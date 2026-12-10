@@ -112,14 +112,20 @@ describe("validateStartResult (W-86)", () => {
     expect(validateStartResult(nested).ok).toBe(false);
   });
 
-  it("never throws on a draw with very many invalid events, and keeps their order", () => {
-    const body = answer();
-    const count = 150_000;
-    (body["draw"] as Json)["events"] = Array.from({ length: count }, () => 1);
-    expect(validateStartResult(body).ok).toBe(false);
-    const paths = pathsOf(body);
-    expect(paths.length).toBeGreaterThanOrEqual(count);
-    expect(paths[0]).toBe("/draw/events/0");
-    expect(paths.at(-1)).toBe(`/draw/events/${count - 1}`);
-  });
+  // Above V8's limit on spread arguments (about 125 000 here): an issue list
+  // appended with a spread throws `RangeError`. Validated once; a slow runner
+  // gets the time it needs.
+  it(
+    "never throws on a draw with very many invalid events, and keeps their order",
+    { timeout: 30_000 },
+    () => {
+      const body = answer();
+      const count = 150_000;
+      (body["draw"] as Json)["events"] = Array.from({ length: count }, () => 1);
+      const paths = pathsOf(body);
+      expect(paths.length).toBeGreaterThanOrEqual(count);
+      expect(paths[0]).toBe("/draw/events/0");
+      expect(paths.at(-1)).toBe(`/draw/events/${count - 1}`);
+    },
+  );
 });

@@ -131,7 +131,7 @@ game plays back. The player makes no move during the round.
   `read`) moves no focus; but when it lands, about 0.3 s after the result, the
   status heading is redrawn and the focus it held can fall to the page's body,
   as on any poll's redraw today. A rule that a redrawn heading keeps the focus
-  is a known follow-up, not part of this change.
+  is a known follow-up, not part of this change (issue #378).
 
 - **W-56. The RTP.** When a book Snapshot carries `config.rtp`, the Wrapper
   shows the mode's return to player in the round line beside the next bet

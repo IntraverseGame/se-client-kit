@@ -236,8 +236,15 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
       return;
     }
     if (read.kind !== "snapshot") return;
-    // A policy that no longer allows the run stops it at once (W-61).
-    if (request !== undefined && !snapshotAllows(read.snapshot, request)) {
+    // A policy that no longer allows the run stops it at once (W-61): the
+    // latest accepted Snapshot's, never an older read's (an earlier round's
+    // read that lands after the next round's newer Snapshot, W-86).
+    const latest = ports.latest();
+    const policyOf =
+      latest !== undefined && latest.version > read.snapshot.version
+        ? latest
+        : read.snapshot;
+    if (request !== undefined && !snapshotAllows(policyOf, request)) {
       stop("policy");
       return;
     }
