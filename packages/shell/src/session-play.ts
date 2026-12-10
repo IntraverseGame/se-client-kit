@@ -64,9 +64,10 @@ export const createPlaySession = (
     onChange: () => {
       mounting.close();
     },
-    // W-86's background read: marked as a read, it moves no focus.
+    // W-86's background read: the run sees it; as a read, it moves no focus.
     clock: parts.clock,
     answer: answer => {
+      autoplay.see(answer);
       for (const listener of changeListeners) listener(answer, "read");
     },
   });

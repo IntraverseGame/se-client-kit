@@ -116,7 +116,10 @@ export const validateStartResult = (
       continue;
     }
     const result = validateAgainst(ref, value);
-    if (!result.ok) issues.push(...prefixed(member, result.issues));
+    if (result.ok) continue;
+    // One at a time: a spread of every issue can pass the engine's argument
+    // limit (a `draw` with very many invalid events) and throw.
+    for (const issue of prefixed(member, result.issues)) issues.push(issue);
   }
   const [first, ...rest] = issues;
   if (first !== undefined) return { ok: false, issues: [first, ...rest] };

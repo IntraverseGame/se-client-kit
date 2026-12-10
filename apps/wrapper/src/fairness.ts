@@ -53,11 +53,14 @@ const roundOf = (
   // it shows (W-40): no other Snapshot replaces it before that.
   if (endedRound !== undefined) {
     const own = snapshot?.roundId === endedRound.roundId ? check : undefined;
+    // A result from the start's answer (W-86): the round id and the verify
+    // link wait for a read of the round that shows it over (W-39), also once
+    // the shell holds the next round and the ended one has no check here.
+    const early =
+      own === undefined ? endedRound.early === true : own.early === true;
     return {
       verdict: own ?? endedRound.verdict,
-      // A result from the start's answer (W-86): the round id and the verify
-      // link wait for the Snapshot read (W-39).
-      ...(own?.early === true ? {} : { endedRoundId: endedRound.roundId }),
+      ...(early ? {} : { endedRoundId: endedRound.roundId }),
     };
   }
   if (snapshot?.roundId === undefined) return undefined;

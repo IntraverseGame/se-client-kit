@@ -5,10 +5,15 @@
 // `lost`), for W-87's reveal and agreement checks, for the game's playback
 // (W-55), the verify link (W-39), and the balance (W-34). It stops on a typed
 // error, a rejected read, the session's end or change, the round's failure,
-// or a read that shows another round (the session moved on). There is no
-// "taking longer" notice, and the Wrapper's poll is not started for it. A read
-// that fails, or that arrives late, changes nothing the player sees: only a
-// validated Snapshot reaches the UI, which drops a stale one (W-29).
+// a read that shows another round (the session moved on), or, before its next
+// read, once a next bet made another round the session's (a read already in
+// flight then is still checked, and only one that shows the round over reaches
+// the UI). There is no "taking longer" notice, and the Wrapper's poll is not
+// started for it. A read that fails, or that arrives late, changes nothing the
+// player sees: only a validated Snapshot reaches the UI, which drops a stale
+// one (W-29). A result that came after its start was answered (a commitment
+// that came after `begin` stopped waiting, W-84) is told to the UI at once, as
+// the round's latest Snapshot, not after the read.
 
 import type { SessionRound } from "./session-round.ts";
 import type { SessionRead } from "./session-types.ts";
@@ -20,7 +25,11 @@ export const FOLLOW_WAITS_MS: readonly number[] = Object.freeze([
 ]);
 
 export type FollowHost = {
-  /** The session's Snapshot read: validated, seen by the current round. */
+  /**
+   * The session's Snapshot read: validated, seen by the current round. A read
+   * of the followed round once another round is current is not shown to the
+   * session's open-round guard or the game (session-reads.ts).
+   */
   readonly read: () => Promise<SessionRead>;
   /** The round the session holds now. */
   readonly current: () => SessionRound | undefined;
@@ -59,7 +68,10 @@ export const followResult = async (
       // oxlint-disable-next-line no-await-in-loop -- the reads are in turn
       await host.sleep(waitOf(repeat));
     }
-    if (host.closed() || settled(flow)) return;
+    // A next bet made another round the session's: no further read is made
+    // for this one (the engine shows the next round), so reads never pile up.
+    // A read already in flight is still taken in, below.
+    if (host.closed() || settled(flow) || host.current() !== flow) return;
     // oxlint-disable-next-line no-await-in-loop -- the reads are in turn
     const outcome = await host.read();
     if (host.closed()) return;
@@ -69,13 +81,66 @@ export const followResult = async (
     const { snapshot } = outcome;
     const ofRound =
       snapshot.status !== "idle" && snapshot.roundId === flow.roundId;
-    // A next bet made another round current: the session's read did not show
-    // this one to the round, so it is shown here (its own guards apply).
     if (ofRound && host.current() !== flow) {
+      // A next bet made another round current: the session's read did not
+      // show this one to the round (nor to the session's open-round guard),
+      // so it is shown here (its own guards apply). Only a read that shows
+      // the round over reaches the UI: an earlier state of it would replace
+      // the result shown (W-86).
       // oxlint-disable-next-line no-await-in-loop -- the reads are in turn
       await flow.observe(snapshot);
+      if (isRoundOver(snapshot)) host.answer(outcome);
+      return;
     }
     host.answer(outcome);
     if (!ofRound) return;
   }
+};
+
+export type FollowerHost = Omit<FollowHost, "read" | "sleep"> & {
+  /** The session's read for the followed round (`FollowHost.read`). */
+  readonly read: (flow: SessionRound) => Promise<SessionRead>;
+  readonly clock: {
+    readonly setTimeout: (callback: () => void, ms: number) => unknown;
+  };
+};
+
+export type Follower = {
+  /** An action of the round was answered: its start, at the latest. */
+  readonly answered: (flow: SessionRound) => void;
+  /** Follows the round once, whenever its result came (W-86). */
+  readonly follow: (flow: SessionRound) => void;
+};
+
+export const createFollower = (host: FollowerHost): Follower => {
+  const followed = new WeakSet<SessionRound>();
+  const answered = new WeakSet<SessionRound>();
+  return Object.freeze({
+    answered: (flow: SessionRound): void => {
+      answered.add(flow);
+    },
+    follow: (flow: SessionRound): void => {
+      if (followed.has(flow) || !needsFollow(flow)) return;
+      followed.add(flow);
+      // No answer of the start carries this result: it is told now.
+      if (answered.has(flow) && host.current() === flow && !host.closed()) {
+        host.answer(
+          Object.freeze({ kind: "snapshot", snapshot: flow.latest() }),
+        );
+      }
+      void followResult(
+        {
+          read: () => host.read(flow),
+          current: host.current,
+          closed: host.closed,
+          sleep: ms =>
+            new Promise<void>(resolve => {
+              host.clock.setTimeout(resolve, ms);
+            }),
+          answer: host.answer,
+        },
+        flow,
+      );
+    },
+  });
 };

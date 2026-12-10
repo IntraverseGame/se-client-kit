@@ -111,4 +111,15 @@ describe("validateStartResult (W-86)", () => {
     expect(() => validateStartResult(nested)).not.toThrow();
     expect(validateStartResult(nested).ok).toBe(false);
   });
+
+  it("never throws on a draw with very many invalid events, and keeps their order", () => {
+    const body = answer();
+    const count = 150_000;
+    (body["draw"] as Json)["events"] = Array.from({ length: count }, () => 1);
+    expect(validateStartResult(body).ok).toBe(false);
+    const paths = pathsOf(body);
+    expect(paths.length).toBeGreaterThanOrEqual(count);
+    expect(paths[0]).toBe("/draw/events/0");
+    expect(paths.at(-1)).toBe(`/draw/events/${count - 1}`);
+  });
 });

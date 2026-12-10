@@ -80,7 +80,10 @@ test.describe("T-67: a book round, from its receipt to its result", () => {
       page.getByRole("button", { name: TEXT.playAgain }),
     ).toBeEnabled();
     await expect(page.locator(".se-balance")).toContainText("Updating…");
-    expect(servedFor(fakePlayApi, "getSnapshot")).toHaveLength(readsBefore + 1);
+    // The fake records the read once it reached it: wait for that, not the UI.
+    await expect
+      .poll(() => servedFor(fakePlayApi, "getSnapshot").length)
+      .toBe(readsBefore + 1);
     // The round id and the verify link wait for the read (W-39).
     await openReceipt(page);
     await expect(page.getByText(round.roundId)).toHaveCount(0);
@@ -93,6 +96,33 @@ test.describe("T-67: a book round, from its receipt to its result", () => {
     await expect(page.locator(".se-balance")).not.toContainText("Updating…");
     await expect(statusHeading(page)).toHaveText(TEXT.won);
     expect(startCalls(fakePlayApi)).toHaveLength(1);
+  });
+
+  test("sends the next bet while the Snapshot read is still unanswered", async ({
+    page,
+    fakePlayApi,
+  }) => {
+    await launch(page, fakePlayApi);
+    await expect(statusHeading(page)).toHaveText(TEXT.idle);
+    const readsBefore = servedFor(fakePlayApi, "getSnapshot").length;
+    const betsBefore = servedFor(fakePlayApi, "startRound").length;
+    fakePlayApi.answer("getSnapshot", { kind: "hang" });
+    await page.getByRole("button", { name: TEXT.placeBet }).click();
+    const again = page.getByRole("button", { name: TEXT.playAgain });
+    await expect(again).toBeEnabled();
+    await expect
+      .poll(() => servedFor(fakePlayApi, "getSnapshot").length)
+      .toBe(readsBefore + 1);
+    // The vendored engine holds one round only: the next bet is left
+    // unanswered, so the test sees it sent and nothing after.
+    fakePlayApi.answer("startRound", { kind: "hang" });
+    await again.click();
+    await expect
+      .poll(() => servedFor(fakePlayApi, "startRound").length)
+      .toBe(betsBefore + 2);
+    // The page's clock has not moved: the shell's read is still unanswered,
+    // and no other read was made.
+    expect(servedFor(fakePlayApi, "getSnapshot")).toHaveLength(readsBefore + 1);
   });
 
   test("puts a wrong `s` in the failed state", async ({

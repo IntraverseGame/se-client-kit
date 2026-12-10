@@ -22,7 +22,11 @@ import type {
   ShownGrant,
   ViewOptions,
 } from "./view-options.ts";
-import type { BlockingState, WrapperState } from "./wrapper-state.ts";
+import type {
+  BlockingState,
+  FailedRound,
+  WrapperState,
+} from "./wrapper-state.ts";
 
 export type WrapperAppOptions = {
   readonly doc: Document;
@@ -69,6 +73,11 @@ export type WrapperApp = {
   readonly earlierRound: (round: EarlierRound) => void;
   /** Shows a blocking state (W-44). */
   readonly block: (state: BlockingState, cause?: ChangeCause) => void;
+  /**
+   * A round of this page that is not the shell's current one failed a check
+   * (W-88): the failed-round state, naming that round and its check.
+   */
+  readonly roundFailed: (failed: FailedRound) => void;
   /** The game's `hello` did not declare what the Wrapper sends (W-38). */
   readonly gameIncompatible: () => void;
   /** Whether the latest game copy was built (W-38, W-55; `onCopy`). */

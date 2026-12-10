@@ -207,15 +207,22 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   through its session in the background (the answer carries no balance and no
   `roundSecret`) and repeats it with W-35's backoff until it holds a Snapshot of
   the round whose `status` is `won` or `lost`; it stops on a typed error or when
-  the session ends, with no "taking longer than expected" notice. If it never
-  lands, W-87's checks do not run and the player is not told; the verify page
-  covers it, as for an ended round with no `s`. A next bet may already be in
-  flight when a check fails (W-88). If the receipt is not accepted or the result
-  does not validate, the round waits for the read as before. For a config game
-  the shell reads `seedHash` from the Snapshot, computes the transcript root
-  `T_0` from the commitment's record hash and `seedHash` (W-15), and plays on
-  with the existing signed-action chain (W-20 to W-24). While a config start has
-  no receipt, the page says that a reload abandons the round. After the deadline
+  the session ends, with no "taking longer than expected" notice. Once a next
+  bet made another round the session's, it makes no further read of the round
+  (the engine shows the next one); a read already in flight is still checked, is
+  not taken as the session's latest (the next round stays open for
+  `round-exists`), and reaches the UI only if it shows the round over. A result
+  that comes after the start was answered (a commitment that came after the
+  start stopped waiting, W-84) is told to the UI, and to a run of autoplay, at
+  once, as a read of the round, not after the shell's read. If it never lands,
+  W-87's checks do not run and the player is not told; the verify page covers
+  it, as for an ended round with no `s`. A next bet may already be in flight
+  when a check fails (W-88). If the receipt is not accepted or the result does
+  not validate, the round waits for the read as before. For a config game the
+  shell reads `seedHash` from the Snapshot, computes the transcript root `T_0`
+  from the commitment's record hash and `seedHash` (W-15), and plays on with the
+  existing signed-action chain (W-20 to W-24). While a config start has no
+  receipt, the page says that a reload abandons the round. After the deadline
   with no receipt the shell stops resending, reads the round, and shows "The
   start did not arrive in time" (W-81's line); the engine returns the stake.
 
@@ -249,7 +256,11 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   W-49b's amendment). The message names no round and carries no id, token, key,
   seed, amount, or evidence. A round is reported at most once. The state uses
   W-46's alert and W-45 to W-48's rules (focus, live region, contrast,
-  keyboard); its words are PROVISIONAL (OQ-20).
+  keyboard); its words are PROVISIONAL (OQ-20). A round that fails once a next
+  bet made another round the shell's (W-86's read of an earlier round landing
+  late) is the round the state names, with its own check and verify link, not
+  the round shown: the Wrapper takes it from the shell's `onRoundFailed` event,
+  since the reads it gets carry checks of the current round only.
 
 - **W-89. The session-ended page.** After a reload, or when the operator revokes
   the session or it expires (W-40a), the page says the session has ended and

@@ -24,4 +24,14 @@ Branch docs/early-unlock-spec.
   `idle` is noticed only at the next start's refusal) are written into the
   specs (W-55, W-87, W-61). Follow-ups: a redrawn heading keeps the focus;
   autoplay sees the shell's own reads.
+- PR review round (2026-12-10), waiting for review: the
+  background read stops before its next read once another round is current;
+  an earlier round's read in flight no longer replaces the open-round guard's
+  Snapshot (`readFor`) and only a read showing it over reaches the UI; the
+  run of autoplay sees the shell's own reads; a late result is told at once
+  and the Wrapper shows it at the same `version`; an earlier round's failure
+  reaches the Wrapper through `onRoundFailed` (`failedRound`); an early ended
+  round keeps its id back once the next round is current; `validateStartResult`
+  appends issues without a spread; T-67 sends the next bet while the read is
+  held. The e2e suite was not run on Windows (its harness needs `ps -A`).
 - Delete this file once the branch merges.

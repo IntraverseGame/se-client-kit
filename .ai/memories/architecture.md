@@ -144,9 +144,18 @@ structure below.
   derived (the Wrapper shows "Updating…"). `seeded-result.ts` reads the answer
   and compares it with the first `won`/`lost` read (`checkAgreement` in
   `seeded-core.ts`: payout value, currency, draw index; never a status), and
-  the session's `follow` (`session-reads.ts`, loop in `session-follow.ts`)
-  reads the Snapshot in the background with W-35's backoff, handing each
-  validated read to `onChange` as source `read`. The Wrapper's UI port
+  the session's `follow` (`createFollower` and its loop in `session-follow.ts`,
+  wired in `session-reads.ts`) reads the Snapshot in the background with
+  W-35's backoff, handing each validated read to `onChange` as source `read`
+  and to the autoplay run. Once another round is current it reads no more; a
+  read in flight is checked by the earlier round only (`readFor`: not shown to
+  the open-round guard or the game) and reaches the UI only when it shows that
+  round over. A result after the start answered (late commitment) is told at
+  once as a `read` of the round's latest Snapshot; the Wrapper takes it at the
+  same `version` (`newlyEarly`, `state-transitions.ts`). An earlier round that
+  fails once the next is current reaches the Wrapper through `onRoundFailed`
+  (`failRound`, `WrapperState.failedRound`), and `EndedRound.early` keeps its
+  id back until a read shows it over. The Wrapper's UI port
   (`session-read.ts`) shows the shell's result in the Snapshot's place while
   the check is marked `early` (balance updating, round id and verify link
   held back). Known gap: when that read lands, the redrawn status heading can

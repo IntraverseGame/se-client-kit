@@ -3,7 +3,7 @@
 
 import type { IconName } from "./icons.ts";
 import type { MessageKey } from "./messages.ts";
-import type { WrapperState } from "./wrapper-state.ts";
+import { failureOf, type WrapperState } from "./wrapper-state.ts";
 
 export type Texts = {
   readonly heading: MessageKey;
@@ -109,7 +109,7 @@ export const BLOCKING_COVERS: Readonly<
 /** The failed-round state's words: the store's refusal is no failed check. */
 export const roundFailedOf = (state: WrapperState): Texts => {
   const base = BLOCKING_COVERS["round-failed"];
-  return state.check?.seededFailure?.check === "evidence"
+  return failureOf(state)?.check === "evidence"
     ? {
         ...base,
         heading: "state.evidenceFailed",

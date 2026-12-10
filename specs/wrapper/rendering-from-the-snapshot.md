@@ -28,26 +28,29 @@ Part of the [Wrapper spec](../wrapper.md), section
   object of `se.snapshot/2` is closed (the allow-list), so a new field or status
   reaches the Wrapper only with a kit that has synced the new schema. The
   Wrapper also ignores a Snapshot whose `version` equals the last accepted one
-  (it carries nothing new). `version` is the per-session counter the Play API
-  document and the Snapshot schema describe: the first run of the e2e suite's
-  preview mode against a real stack (a win, a loss, and a cash-out) saw no
-  `version` go down among responses that did not overlap in time. A response can
-  still arrive after a newer one when two requests overlap; the Wrapper drops it
-  as above: it is neither an error nor newer state, and a later read shows the
-  current state. Where a poll runs, a drop delays a newer balance or status by
-  one read; where none runs (an action's answer to an `active` round, or the
-  start's answer from an ended round), the Wrapper reads the Snapshot again
-  until a read is taken (W-35's re-read after a drop), so the state it shows
-  catches up. The shell applies the same rule to the round it holds, config or
-  book (decided by the human, 2026-10-28, #146): a Snapshot of the round whose
-  `version` is lower than the round's latest is ignored before the round's
-  tracking, its checks (W-84 to W-88), and its transcript state see it, so a
-  stale read never moves the round back, fails it, or changes what is signed; an
-  equal `version` is read. The comparison is the shell's `isStale`
-  (`snapshot-reading.ts`), in the round (`seeded-round.ts`); W-16's resend keeps
-  its own rule (only the newest read of the round decides it). An action whose
-  own answer was such a stale read hands the UI that answer, which it drops and
-  reads again as above; the round itself never read it in.
+  (it carries nothing new), but for the shell's result of the shown round from a
+  book start's answer (W-86) that came after the start was answered (a late
+  commitment, W-84): no newer Snapshot carries it, so the Wrapper shows it at
+  that `version`. `version` is the per-session counter the Play API document and
+  the Snapshot schema describe: the first run of the e2e suite's preview mode
+  against a real stack (a win, a loss, and a cash-out) saw no `version` go down
+  among responses that did not overlap in time. A response can still arrive
+  after a newer one when two requests overlap; the Wrapper drops it as above: it
+  is neither an error nor newer state, and a later read shows the current state.
+  Where a poll runs, a drop delays a newer balance or status by one read; where
+  none runs (an action's answer to an `active` round, or the start's answer from
+  an ended round), the Wrapper reads the Snapshot again until a read is taken
+  (W-35's re-read after a drop), so the state it shows catches up. The shell
+  applies the same rule to the round it holds, config or book (decided by the
+  human, 2026-10-28, #146): a Snapshot of the round whose `version` is lower
+  than the round's latest is ignored before the round's tracking, its checks
+  (W-84 to W-88), and its transcript state see it, so a stale read never moves
+  the round back, fails it, or changes what is signed; an equal `version` is
+  read. The comparison is the shell's `isStale` (`snapshot-reading.ts`), in the
+  round (`seeded-round.ts`); W-16's resend keeps its own rule (only the newest
+  read of the round decides it). An action whose own answer was such a stale
+  read hands the UI that answer, which it drops and reads again as above; the
+  round itself never read it in.
 - **W-30.** The Wrapper MUST declare its capabilities when the session starts:
   presentations `["steps"]` and every `RoundStatus` it handles (all seven: the
   six of R3 and `canceled`, which the engine's own cancel gives). Decided (issue

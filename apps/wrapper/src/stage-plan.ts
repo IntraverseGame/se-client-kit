@@ -12,7 +12,7 @@ import type { IconName } from "./icons.ts";
 import type { Messages } from "./messages.ts";
 import { failureData } from "./seeded-failure.ts";
 import { BLOCKING_COVERS, roundFailedOf, type Texts } from "./stage-covers.ts";
-import { isFinal, type WrapperState } from "./wrapper-state.ts";
+import { failureOf, isFinal, type WrapperState } from "./wrapper-state.ts";
 
 /** The stage's cover (W-57): its heading, detail, and how it is announced. */
 export type Cover = {
@@ -127,7 +127,7 @@ const overlayOf = (m: Messages, state: WrapperState): Overlay => {
     return coverOf(m, "game-incompatible", INCOMPATIBLE);
   }
   if (blocking === "round-failed") {
-    const failure = check?.seededFailure;
+    const failure = failureOf(state);
     return coverOf(
       m,
       blocking,

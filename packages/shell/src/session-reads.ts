@@ -15,7 +15,7 @@ import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 import type { ControllerBridge } from "./controller-bridge.ts";
 import { ShellError } from "./errors.ts";
 import { givenToGame } from "./game-hold.ts";
-import { followResult, needsFollow } from "./session-follow.ts";
+import { createFollower } from "./session-follow.ts";
 import {
   createPresentationGuard,
   type SessionChange,
@@ -158,8 +158,6 @@ export const createSessionReads = (host: SessionReadsHost): SessionReads => {
     if (guard.change() !== undefined) host.onChange();
     return false;
   };
-  // The rounds whose background read (W-86) has started.
-  const followed = new WeakSet<SessionRound>();
   // The latest validated Snapshot the round guard saw, of any round.
   let shown: ValidSnapshotV2 | undefined;
 
@@ -200,9 +198,45 @@ export const createSessionReads = (host: SessionReadsHost): SessionReads => {
     return show(snapshot);
   };
 
+  // The session's read; `of`, for W-86's background read of that round.
+  const readFor = async (of?: SessionRound): Promise<SessionRead> => {
+    if (ended()) return ENDED;
+    // A changed session reads nothing more (W-53).
+    if (changed()) return CHANGED;
+    const outcome = await reader.read();
+    const seen = snapshotOfRead(outcome);
+    if (seen === undefined) return ended() ? ENDED : outcome;
+    // A read of the followed round once a next bet made another round current:
+    // only that round's own checks see it (session-follow.ts). It is not shown
+    // to the open-round guard, which would then let a second start through
+    // while the current round is open, nor to the game.
+    if (of !== undefined && current() !== of && isOfRound(seen, of.roundId)) {
+      if (!admit(seen)) return CHANGED;
+      return ended() ? ENDED : outcome;
+    }
+    const given = await see(seen);
+    if (ended()) return ENDED;
+    if (given === undefined) return CHANGED;
+    return given === seen
+      ? outcome
+      : Object.freeze({ kind: "snapshot", snapshot: given });
+  };
+
+  const read = (): Promise<SessionRead> => readFor();
+
+  // W-86's background read of a round whose result came from its start.
+  const follower = createFollower({
+    read: readFor,
+    current,
+    closed: () => ended() || changed(),
+    clock: host.clock,
+    answer: host.answer,
+  });
+
   const settle = (flow: SessionRound, before: Before): SessionRead => {
     if (ended()) return ENDED;
     if (changed()) return CHANGED;
+    follower.answered(flow);
     const error = flow.lastError();
     if (error !== undefined && error !== before.error) {
       return readOfError(error);
@@ -215,21 +249,6 @@ export const createSessionReads = (host: SessionReadsHost): SessionReads => {
     const answer =
       stale !== undefined && stale !== before.stale ? stale : flow.latest();
     return Object.freeze({ kind: "snapshot", snapshot: show(answer) });
-  };
-
-  const read = async (): Promise<SessionRead> => {
-    if (ended()) return ENDED;
-    // A changed session reads nothing more (W-53).
-    if (changed()) return CHANGED;
-    const outcome = await reader.read();
-    const seen = snapshotOfRead(outcome);
-    if (seen === undefined) return ended() ? ENDED : outcome;
-    const given = await see(seen);
-    if (ended()) return ENDED;
-    if (given === undefined) return CHANGED;
-    return given === seen
-      ? outcome
-      : Object.freeze({ kind: "snapshot", snapshot: given });
   };
 
   // Open while it is not over (`ended` is) and the latest Snapshot the guard
@@ -267,23 +286,6 @@ export const createSessionReads = (host: SessionReadsHost): SessionReads => {
       const flow = current();
       return flow?.roundId === roundId ? flow?.result()?.payout : undefined;
     },
-    follow: (flow: SessionRound): void => {
-      // A round is followed once, whenever its result came (W-86).
-      if (followed.has(flow) || !needsFollow(flow)) return;
-      followed.add(flow);
-      void followResult(
-        {
-          read,
-          current,
-          closed: () => ended() || changed(),
-          sleep: ms =>
-            new Promise<void>(resolve => {
-              host.clock.setTimeout(resolve, ms);
-            }),
-          answer: host.answer,
-        },
-        flow,
-      );
-    },
+    follow: follower.follow,
   });
 };

@@ -38,7 +38,8 @@ export const blockingView = (
   options: ViewOptions,
   announce: (text: string) => void,
 ): BarParts => {
-  const roundId = state.snapshot?.roundId;
+  // A failed round that is not the shown one is the one named (W-88).
+  const roundId = state.failedRound?.roundId ?? state.snapshot?.roundId;
   const roundLine = (): Child[] =>
     roundId === undefined
       ? []

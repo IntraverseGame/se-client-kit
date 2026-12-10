@@ -5,7 +5,7 @@
 import type { StartResult } from "@intraverse/se-client-signing";
 
 import type { ChangeSource, SessionRead } from "../session-types.ts";
-import type { Responder } from "./fake-play.ts";
+import { deferred, type Responder } from "./fake-play.ts";
 import { settleMany } from "./play-session.ts";
 import type { Engine } from "./seeded-engine-types.ts";
 import { bookAnswerResult } from "./seeded-engine.ts";
@@ -91,5 +91,29 @@ export const lateCommitment = (
       state.late = true;
     },
     shown: () => state.shown,
+  };
+};
+
+/**
+ * The reads of a round whose commitment shows late (`lateCommitment`), the
+ * first one after the read that showed the commitment held for good: the
+ * shell's own read after the result (W-86) gets no answer.
+ */
+export const heldAfterCommitment = (
+  late: ReturnType<typeof lateCommitment>,
+): {
+  readonly responder: Responder;
+  /** Whether the held read was made. */
+  readonly held: () => boolean;
+} => {
+  const gate = deferred();
+  const state = { held: false };
+  return {
+    responder: request => {
+      if (late.shown() === 0 || state.held) return late.responder(request);
+      state.held = true;
+      return gate.responder(request);
+    },
+    held: () => state.held,
   };
 };

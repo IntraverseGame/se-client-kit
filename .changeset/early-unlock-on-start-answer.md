@@ -18,4 +18,9 @@ itself in the background, with W-35's backoff, until the round shows `won` or
 a payout value, payout currency, or draw index that differs from the answer
 fails the round (`SeededFailure` `agreement`, W-88). If the answer lacks either
 member, does not validate, or the receipt did not accept the start, the round
-waits for the read as before. Autoplay goes on from the shell's own `over()`.
+waits for the read as before. Autoplay goes on from the shell's own `over()`,
+and sees the shell's own reads. A result that comes after a late commitment
+is told to the UI at once. Once the next bet made another round current, the
+earlier round's read is not repeated, a read in flight no longer lets a second
+start through, and a failed agreement check still shows the failed-round state
+for that round.

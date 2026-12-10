@@ -359,7 +359,13 @@ requirements each rule serves are in brackets.
   a check of a Snapshot alone; `over()` is the shell's own. The shell owns that
   read: it repeats it with W-35's backoff until a `won` or `lost` Snapshot of
   the round, for W-87's checks, and stops on a typed error or the end of the
-  session; the Wrapper's poll is not started for it.
+  session; the Wrapper's poll is not started for it. Its answers reach the UI
+  through `onChange` with the source `read`, and a run of autoplay sees them as
+  it sees the session's reads. Once another round is the session's it makes no
+  further read; a read already in flight is checked by the round alone (not
+  shown to the open-round guard or the game) and reaches the UI only when it
+  shows the round over. A result after the start was answered (a late
+  commitment) is told at once as a `read` of the round's latest Snapshot.
 - **The Snapshot reader (W-28, W-42, W-43).** `createSnapshotReader` takes the
   Play API transport and the play token's `Authorization` (and, optionally, a
   `stop` predicate the grants read asks before each page: `true` ends it with no

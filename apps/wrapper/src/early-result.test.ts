@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 import {
   allText,
   buttonNamed,
+  coverHeading,
   receiptRoundId,
   statusHeading,
 } from "./fixtures/app.ts";
@@ -23,6 +24,7 @@ const m = messagesFor("en").messages;
 const STARTING = validSnapshot("book-lifecycle-starting-funded");
 const WON = validSnapshot("book-lifecycle-won");
 const ROUND_ID = STARTING.roundId ?? "";
+const NEXT_ROUND_ID = "01927c61-4d5e-7f6a-9b7c-8d9e0f1a2b3d";
 const PAYOUT = {
   value: "200",
   decimals: 2,
@@ -127,5 +129,70 @@ describe("a book round's result from its start's answer (W-86)", () => {
     // status heading is redrawn, as on any poll, so the focus it held falls
     // to the body (an open question of this fix).
     expect(document.activeElement).toBe(document.body);
+  });
+
+  it("shows a result that came after the start was answered, at the read's version (W-84, W-86)", async () => {
+    const ui = await wired(fake => {
+      fake.reads.push(snapshotRead("book-lifecycle-idle"));
+      fake.answerStart(snapshotRead("book-lifecycle-starting-funded"));
+    });
+    ui.fake.setRound(
+      round({
+        roundId: ROUND_ID,
+        bet: { value: "100", unit: "EUR" },
+        seeded: bookSeeded(false),
+      }),
+    );
+    buttonNamed(ui.host, m["action.placeBet"])?.click();
+    await ui.settle();
+    expect(statusHeading(ui.host)).toBe(m["status.starting"]);
+    // The commitment came late: the shell's result comes with no newer
+    // Snapshot, at the version the page already shows.
+    ui.fake.setRound(early());
+    ui.fake.change(snapshotRead("book-lifecycle-starting-funded"), "read");
+    await ui.settle();
+    expect(statusHeading(ui.host)).toBe(m["status.won"]);
+    expect(buttonNamed(ui.host, m["action.playAgain"])?.disabled).toBe(false);
+    expect(balanceText(ui.host)).toContain(m["label.balanceUpdating"]);
+    expect(receiptRoundId(ui.host)).toBeUndefined();
+  });
+
+  it("keeps the round id back once the shell holds the next round, until a read shows the round over (W-39)", async () => {
+    const ui = await startedEarly();
+    ui.fake.setRound(round({ roundId: NEXT_ROUND_ID }));
+    // A read of the ended round that does not show it over, with no check:
+    // the shell holds the next round.
+    ui.fake.change(
+      {
+        kind: "snapshot",
+        snapshot: { ...STARTING, version: STARTING.version + 1 },
+      },
+      "read",
+    );
+    await ui.settle();
+    expect(receiptRoundId(ui.host)).toBeUndefined();
+    ui.fake.change(snapshotRead("book-lifecycle-won"), "read");
+    await ui.settle();
+    expect(receiptRoundId(ui.host)).toBe(ROUND_ID);
+  });
+
+  it("shows the failed-round state of a round that failed once the next one started (W-87, W-88)", async () => {
+    const ui = await startedEarly();
+    ui.fake.setRound(round({ roundId: NEXT_ROUND_ID }));
+    ui.fake.roundFailed({
+      roundId: ROUND_ID,
+      failure: { check: "agreement", reason: "draw-index" },
+    });
+    await ui.settle();
+    expect(coverHeading(ui.host)).toBe(m["state.roundFailed"]);
+    expect(allText(ui.host)).toContain(
+      `${m["state.failedBy"]} agreement: draw-index`,
+    );
+    // The verify link is the failed round's, not the next one's.
+    const link = ui.host.querySelector<HTMLAnchorElement>(
+      "a[data-focus-key=verify]",
+    );
+    expect(link?.getAttribute("href")).toContain(ROUND_ID);
+    expect(ui.app.state().failedRound?.roundId).toBe(ROUND_ID);
   });
 });
