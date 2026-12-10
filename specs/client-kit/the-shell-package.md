@@ -213,8 +213,11 @@ requirements each rule serves are in brackets.
     when `failed`, `seededFailure`: which check refused it, as data a UI labels,
     W-88, RFC-005), `seeded` (the round's `SeededState`: its stage, the
     commitment's deadline, the receipt's result, the engine's last answer to the
-    start as data, and, once the round is over, both parts of the player's seed,
-    W-83; public values only), whether it is out of sync, whether a cash-out is
+    start as data, and, once a Snapshot shows the round over, both parts of the
+    player's seed, W-83; public values only), `over` (the round's `over()`), and
+    `result` while a book round's result came from its start's answer and no
+    Snapshot shows it over (`won` or `lost` from the payout, and the answer's
+    payout; no balance; W-86), whether it is out of sync, whether a cash-out is
     offered (`cashOutOffered`: the round's gate and legality, with nothing
     signed), and, only while it holds, `unconfirmed` (`move` or `cash-out`): the
     round's `unconfirmed()`, the move or cash-out not confirmed (W-16, below);
@@ -276,26 +279,27 @@ requirements each rule serves are in brackets.
     option. The run waits on the round the start's own answer names: a Snapshot
     read that lands while a start is in flight (the previous round's result,
     say) names nothing and arms nothing; each result arms one timer at most, and
-    the next start is sent only after that round's `won` or `lost` was seen and
-    `minIntervalMs` passed on the session's clock (no floor above 0: decided by
-    the human, 2026-11-13). A start whose use case rejects stops the run
-    (`error`) and is answered `refused` `use-case-failed`, the generic error.
-    The run sees every answer the session gives (`read`, `checkAgain`, `start`,
-    `cashOut`, a pick's) and stops before the next start on the stop rules of
-    W-61 (`AutoplayStop`): `player`, `count`, `balance` (a `bigint` comparison),
-    `bet-not-offered`, `error` (a typed error, a refusal, a failed start),
-    `connection`, `rejected`, `round-ended` (ended other than `won` or `lost`,
-    or back to `idle`), `incompatible` and `playback-failed` (the bridge's
-    notices), `session-changed`, `session-ended` (also the session's end),
-    `lock-lost`, `hidden`, `policy` (a later Snapshot's policy no longer allows
-    the running run: removed, the count no longer offered, a longer interval, or
-    a loss limit required that the run lacks; the round in flight finishes, and
-    restoring the policy resumes nothing), and the player's limits (W-61): the
-    run keeps its net, the sum of its rounds' payouts less the sum of their
-    bets, as a `bigint` in base units from the Snapshots' own `Amount`s (a
-    result without a `payout` credits 0; a payout in another currency stops the
-    run, `error`), and before each next start stops `win-limit` when the net is
-    at or above `winLimit` (the net profit, never one round's payout) and
+    the next start is sent only after that round's `won` or `lost` was seen (or
+    a book start's answer gave the result, W-86: the answer's payout is the one
+    credited) and `minIntervalMs` passed on the session's clock (no floor above
+    0: decided by the human, 2026-11-13). A start whose use case rejects stops
+    the run (`error`) and is answered `refused` `use-case-failed`, the generic
+    error. The run sees every answer the session gives (`read`, `checkAgain`,
+    `start`, `cashOut`, a pick's) and stops before the next start on the stop
+    rules of W-61 (`AutoplayStop`): `player`, `count`, `balance` (a `bigint`
+    comparison), `bet-not-offered`, `error` (a typed error, a refusal, a failed
+    start), `connection`, `rejected`, `round-ended` (ended other than `won` or
+    `lost`, or back to `idle`), `incompatible` and `playback-failed` (the
+    bridge's notices), `session-changed`, `session-ended` (also the session's
+    end), `lock-lost`, `hidden`, `policy` (a later Snapshot's policy no longer
+    allows the running run: removed, the count no longer offered, a longer
+    interval, or a loss limit required that the run lacks; the round in flight
+    finishes, and restoring the policy resumes nothing), and the player's limits
+    (W-61): the run keeps its net, the sum of its rounds' payouts less the sum
+    of their bets, as a `bigint` in base units from the Snapshots' own `Amount`s
+    (a result without a `payout` credits 0; a payout in another currency stops
+    the run, `error`), and before each next start stops `win-limit` when the net
+    is at or above `winLimit` (the net profit, never one round's payout) and
     `loss-limit` when `-net` plus the next bet would exceed `lossLimit` (never
     an overshoot; reaching the limit exactly is allowed). The net and the limits
     live with the run in memory and are never logged. A bet that does not parse
@@ -321,7 +325,8 @@ requirements each rule serves are in brackets.
     `running` with the count and the starts `left`, or `stopped` with the reason
     and the starts sent; `onAutoplay` reports each change. Its starts' answers
     reach the UI through `onChange`, marked with the source `autoplay`
-    (`ChangeSource`; a pick's answer is `pick`), so the UI moves no focus for
+    (`ChangeSource`; a pick's answer is `pick`, and the shell's own read after a
+    book round's early result is `read`, W-86), so the UI moves no focus for
     them, also for the answer that stopped the run (W-61). While a run goes
     `start` answers `refused` `busy`. The run lives in memory; nothing is
     stored, logged, or sent but the starts;
@@ -349,7 +354,18 @@ requirements each rule serves are in brackets.
   [how the kit gets its contracts](./how-the-kit-gets-its-contracts.md), rule
   4). The transcript state's `closed` reading and the Wrapper's polling and
   rendering read it. The round's `over()` is `isRoundOver` of its latest
-  Snapshot.
+  Snapshot, or true once a book start's answer passed `validateStartResult`
+  (W-86): the next bet does not wait for the Snapshot read. `isRoundOver` stays
+  a check of a Snapshot alone; `over()` is the shell's own. The shell owns that
+  read: it repeats it with W-35's backoff until a `won` or `lost` Snapshot of
+  the round, for W-87's checks, and stops on a typed error or the end of the
+  session; the Wrapper's poll is not started for it. Its answers reach the UI
+  through `onChange` with the source `read`, and a run of autoplay sees them as
+  it sees the session's reads. Once another round is the session's it makes no
+  further read; a read already in flight is checked by the round alone (not
+  shown to the open-round guard or the game) and reaches the UI only when it
+  shows the round over. A result after the start was answered (a late
+  commitment) is told at once as a `read` of the round's latest Snapshot.
 - **The Snapshot reader (W-28, W-42, W-43).** `createSnapshotReader` takes the
   Play API transport and the play token's `Authorization` (and, optionally, a
   `stop` predicate the grants read asks before each page: `true` ends it with no

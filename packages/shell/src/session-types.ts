@@ -47,10 +47,12 @@ export type SessionRead =
 
 /**
  * Where an answer outside a call of the UI came from: the game's pick (the
- * player's own act, made in the frame), or a start of a run of autoplay (W-61),
- * which is not the player's act and moves no focus.
+ * player's own act, made in the frame), a start of a run of autoplay (W-61),
+ * which is not the player's act and moves no focus, or the shell's own Snapshot
+ * read after a book round's result came from its start's answer (`read`, W-86),
+ * which moves no focus either.
  */
-export type ChangeSource = "pick" | "autoplay";
+export type ChangeSource = "pick" | "autoplay" | "read";
 
 /**
  * The game frame's mount: the frame, its messages, and the incompatible-game
@@ -105,12 +107,13 @@ export type PlaySession = {
   readonly setPlayerSeed: (text: string | undefined) => boolean;
   /**
    * Each time a round of this page enters the failed-round state (W-88): its
-   * commitment, receipt, or reveal check failed. The Wrapper tells the operator
-   * channel (`OperatorChannel.roundFailed`) and shows the round's verify link;
-   * the event names the check as data and carries no secret. The page then
-   * takes no further bet (`start` is refused `round-failed`). A round is
-   * reported once. A store refusing a write (`evidence`) is no failed check and
-   * is not reported here; it still stops further bets.
+   * commitment, receipt, reveal, or agreement (W-87) check failed. The Wrapper
+   * tells the operator channel (`OperatorChannel.roundFailed`) and shows the
+   * round's verify link; the event names the check as data and carries no
+   * secret. The page then takes no further bet (`start` is refused
+   * `round-failed`). A round is reported once. A store refusing a write
+   * (`evidence`) is no failed check and is not reported here; it still stops
+   * further bets.
    */
   readonly onRoundFailed: (
     listener: (event: RoundFailedEvent) => void,

@@ -1,6 +1,7 @@
 // The texts of the player-seed rule set (W-83 to W-90, W-98, W-99, OQ-20: PROVISIONAL):
 // the round rules, the refused and failed-round states, the refusals of a bet,
-// the session-ended page, and a new launch's wait. Per language, like
+// the balance line while it is updating (W-34, W-86), the session-ended page,
+// and a new launch's wait. Per language, like
 // messages.ts, whose catalogue they join. Plain words: no claim about fairness
 // (W-81's rule); what refused a round is shown beside them as data.
 
@@ -19,6 +20,7 @@ export type SeededMessageKey =
   | "state.kept"
   | "round.refusedLate"
   | "detail.reloadAbandons"
+  | "label.balanceUpdating"
   | "error.evidenceFull"
   | "error.oldRuleRefused"
   | "error.roundFailed"
@@ -59,6 +61,7 @@ export const EN_SEEDED: Readonly<Record<SeededMessageKey, string>> = {
   "round.refusedLate":
     "The start did not arrive in time; the round is cancelled and your stake is returned.",
   "detail.reloadAbandons": "Reloading now abandons this round.",
+  "label.balanceUpdating": "Updating…",
   "error.evidenceFull":
     "This browser has no room to keep the record of another round, so no bet was placed. Relaunch the game to clear it.",
   "error.oldRuleRefused": "This game is not available right now.",

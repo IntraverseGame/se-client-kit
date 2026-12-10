@@ -38,6 +38,7 @@ import {
   block,
   type BlockingState,
   clearProblem,
+  failRound,
   gameCopied,
   initialState,
   leaveEndedRound,
@@ -252,6 +253,7 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
     block: (blocking: BlockingState, cause: ChangeCause = "poll"): void => {
       apply(block(state, blocking), cause);
     },
+    roundFailed: (failed): void => apply(failRound(state, failed), "poll"),
     gameIncompatible: (): void => {
       // An incompatible game is sent nothing more: no turbo button.
       playSettings.capable(false);
@@ -286,9 +288,7 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
       extras.setEvidence(next);
       view.update(state, "poll");
     },
-    dismissProblem: (): void => {
-      apply(clearProblem(state), "poll");
-    },
+    dismissProblem: (): void => apply(clearProblem(state), "poll"),
     readQuiet,
     dispose: (): void => {
       poller.stop();

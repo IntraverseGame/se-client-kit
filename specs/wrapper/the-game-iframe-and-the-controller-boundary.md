@@ -406,17 +406,19 @@ Part of the [Wrapper spec](../wrapper.md), section
     Nothing is sent to the game when a pick is accepted: the next Snapshot shows
     it.
 
-- **W-39.** After a round ends (`won`, `lost`, or `canceled`) the Wrapper MUST
-  offer the **round id** (the Snapshot's `roundId`, UUIDv7 text) with a control
-  to copy it, and a link to the verify page. The receipt button shows the check
-  state, not the round id ([W-59](./the-single-screen.md#the-round-receipt);
-  changed by the human, 2026-12-09, from the shortened id of 2026-11-13). Its
-  accessible name includes the full id. The full id, the copy control, and the
-  verify link sit one click away in its popover, offered whenever they were
-  before. The copy control copies the full id (a cover state's round line shows
-  it shortened, with the full id as its title and its text for assistive
-  technology; [W-57](./the-single-screen.md#the-screen)), and the **link to the
-  verify page** is for that round. The verify page is the kit's
+- **W-39.** After a round ends (`won`, `lost`, or `canceled`; for a book round
+  after W-86's early unlock, once a read of the round shows it over, also when
+  the shell already holds the next round) the Wrapper MUST offer the **round
+  id** (the Snapshot's `roundId`, UUIDv7 text) with a control to copy it, and a
+  link to the verify page. The receipt button shows the check state, not the
+  round id ([W-59](./the-single-screen.md#the-round-receipt); changed by the
+  human, 2026-12-09, from the shortened id of 2026-11-13). Its accessible name
+  includes the full id. The full id, the copy control, and the verify link sit
+  one click away in its popover, offered whenever they were before. The copy
+  control copies the full id (a cover state's round line shows it shortened,
+  with the full id as its title and its text for assistive technology;
+  [W-57](./the-single-screen.md#the-screen)), and the **link to the verify
+  page** is for that round. The verify page is the kit's
   ([verify-page.md](../verify-page.md); decided by the backend's TPO,
   2026-10-18), and the link is `<verifyBaseUrl>/rounds/{roundId}`: the
   environment configuration's `verifyBaseUrl` with one trailing `/` removed if

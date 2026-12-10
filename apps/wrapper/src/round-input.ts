@@ -205,6 +205,14 @@ export type RoundCheck = {
    * bytes. Absent otherwise.
    */
   readonly pending?: "move" | "cash-out";
+  /**
+   * The round's result came from its start's answer (W-86), not from a
+   * Snapshot: the shell's own `over()` holds and no read of the round shows it
+   * over yet. The shown status and payout are the shell's result; the balance
+   * shows as updating (W-34), and the round id and verify link wait for the
+   * read (W-39). Absent otherwise.
+   */
+  readonly early?: true;
 };
 
 /** The outcome of one Snapshot read, as the session hands it to the UI. */

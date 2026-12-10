@@ -1,10 +1,17 @@
 // The UI state's smaller transitions: keeping a round that ended as the ended
 // round (W-40, with its last verdict for the round receipt, W-59), leaving it
 // once another round shows (W-40), clearing a typed error when the player tries again (W-42), and
-// whether the game's latest copy was built (W-38, W-55). wrapper-state.ts
-// re-exports them with the rest of the state's transitions.
+// whether the game's latest copy was built (W-38, W-55), a book round's result
+// from its start's answer at the shown version (W-86), and a failed round that
+// is not the shown one (W-88). wrapper-state.ts re-exports them with the rest
+// of the state's transitions.
 
-import type { RoundCheck, SnapshotInput } from "./round-input.ts";
+import {
+  type RoundCheck,
+  roundIsOver,
+  type SeededFailure,
+  type SnapshotInput,
+} from "./round-input.ts";
 import type { RoundVerdict } from "./round-verdict.ts";
 import type { EndedRound, WrapperState } from "./wrapper-state.ts";
 
@@ -89,6 +96,9 @@ export const endRound = (
           roundId: snapshot.roundId,
           status: snapshot.status as EndedRound["status"],
           ...(check === undefined ? {} : { verdict: verdictOf(check) }),
+          // Its result is the start's answer's (W-86): a read of it showing it
+          // over replaces this ended round with one that is not `early`.
+          ...(check?.early === true ? { early: true as const } : {}),
         },
       };
 
@@ -100,3 +110,36 @@ export const verdictOf = (check: RoundCheck): RoundVerdict => ({
     ? {}
     : { seededFailure: check.seededFailure }),
 });
+
+/**
+ * A round of this page that failed a check while another round was the shell's
+ * (W-88: a next bet may already be in flight): the failed-round state names it,
+ * not the round shown.
+ */
+export type FailedRound = {
+  readonly roundId: string;
+  readonly failure: SeededFailure;
+};
+
+/** The check that put the page in the failed-round state, if one did. */
+export const failureOf = (state: WrapperState): SeededFailure | undefined =>
+  state.failedRound?.failure ?? state.check?.seededFailure;
+
+/**
+ * Whether the shell's result from a book start's answer (W-86) newly came for
+ * the round shown at the same `version`: a result that came after the start was
+ * answered (a late commitment, W-84) is shown in place of that Snapshot's
+ * status and payout, with no newer Snapshot to carry it. W-29 drops older
+ * Snapshots, not the shell's result.
+ */
+export const newlyEarly = (
+  state: WrapperState,
+  snapshot: SnapshotInput,
+  check: RoundCheck | undefined,
+): boolean =>
+  check?.early === true &&
+  state.check?.early !== true &&
+  state.snapshot !== undefined &&
+  snapshot.version === state.snapshot.version &&
+  snapshot.roundId === state.snapshot.roundId &&
+  !roundIsOver(state.snapshot);

@@ -136,7 +136,32 @@ structure below.
   session-ending answer to any call ends the session through the transport
   wrapper in `play-session.ts`. Whether a round is over is decided only by
   `isRoundOver` (`snapshot-reading.ts`) from a Snapshot (`canceled` is final,
-  per b27afc5); the Wrapper keeps no status list. The
+  per b27afc5); the Wrapper keeps no status list. The one other source is a
+  book start's answer (W-86, bug fix 2026-12): when the receipt accepts the
+  start and `validateStartResult` (snapshot) passes its `draw` and `payout`,
+  the round's own `over()` is true and `RoundState.result` holds `won`/`lost`
+  (payout above 0 as `bigint`) with the answer's payout; no balance is ever
+  derived (the Wrapper shows "Updating…"; decided by the human 2026-12-09: the
+  backend does not promise `bet.balance` at `starting` is net of the stake). `seeded-result.ts` reads the answer
+  and compares it with the first `won`/`lost` read (`checkAgreement` in
+  `seeded-core.ts`: payout value, currency, draw index; never a status), and
+  the session's `follow` (`createFollower` and its loop in `session-follow.ts`,
+  wired in `session-reads.ts`) reads the Snapshot in the background with
+  W-35's backoff, handing each validated read to `onChange` as source `read`
+  and to the autoplay run. Once another round is current it reads no more; a
+  read in flight is checked by the earlier round only (`readFor`: not shown to
+  the open-round guard or the game) and reaches the UI only when it shows that
+  round over. A result after the start answered (late commitment) is told at
+  once as a `read` of the round's latest Snapshot; the Wrapper takes it at the
+  same `version` (`newlyEarly`, `state-transitions.ts`). An earlier round that
+  fails once the next is current reaches the Wrapper through `onRoundFailed`
+  (`failRound`, `WrapperState.failedRound`), and `EndedRound.early` keeps its
+  id back until a read shows it over. The Wrapper's UI port
+  (`session-read.ts`) shows the shell's result in the Snapshot's place while
+  the check is marked `early` (balance updating, round id and verify link
+  held back). Known gap: when that read lands, the redrawn status heading can
+  drop the focus to the body (as any poll's redraw does); a rule that a
+  redrawn heading keeps the focus is a follow-up (#378). The
   launch code is taken by `takeLaunchCode`, which the Wrapper's entry calls
   before any request. The environment configuration, never a Snapshot or a
   response, pins the backend signer and the registry domains

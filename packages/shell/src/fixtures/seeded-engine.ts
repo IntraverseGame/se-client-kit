@@ -44,6 +44,16 @@ import type {
 } from "./seeded-engine-types.ts";
 import { drawDomain, runtime } from "./signed-start.ts";
 
+/**
+ * A book start's result as the answer carries it (W-86): the `draw` and
+ * `payout` of the vendored `won` vector, which the engine's `won` read
+ * repeats.
+ */
+export const bookAnswerResult = (): Readonly<Record<string, unknown>> => {
+  const won = template(TEMPLATES.book.won);
+  return { draw: obj(won["config"])["draw"], payout: won["payout"] };
+};
+
 /** A scripted engine for one round of `options.kind`. */
 export const createEngine = (options: EngineOptions): Engine => {
   const { kind } = options;
@@ -240,6 +250,7 @@ export const createEngine = (options: EngineOptions): Engine => {
         return ok({
           receipt,
           ...(kind === "config" && result === 1 ? { seedHash } : {}),
+          ...opts.extra,
         })(request);
       },
     read: (status, opts) => request => {
