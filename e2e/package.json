@@ -79,7 +79,7 @@
     }
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.14.0",
+    "@axe-core/playwright": "4.14.1",
     "@intraverse/se-client-contracts": "workspace:*",
     "@playwright/test": "1.65.0"
   }
