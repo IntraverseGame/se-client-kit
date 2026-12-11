@@ -182,21 +182,21 @@ no "linked" or "failed" state: it closes (SP-10). Its other texts match the
 catalogue (`apps/signing-page/src/messages.ts`). `<noscript>` is not in the
 design.
 
-| Place                     | Design                                     | The page today                     | This section follows                |
-| ------------------------- | ------------------------------------------ | ---------------------------------- | ----------------------------------- |
-| Ground and accent         | `#0c0f13`, no accent                       | the Wrapper's `#101318`, mint rows | the design (SP-16)                  |
-| Header                    | "SuperEngine" and a second line            | none                               | the design (SP-17, OQ-S1)           |
-| Faces                     | `system-ui` first                          | the W-57 stack                     | the code and W-57 (SP-16)           |
-| Busy and error states     | spinners and glyph circles                 | the heading alone                  | the design (SP-18)                  |
-| Glyph text alternative    | every glyph has one                        | no glyph                           | hidden: the heading says it (SP-18) |
-| Pending mark              | a pill beside the "sign this text" line    | an uppercase line of its own       | the design (SP-19)                  |
-| The notice                | an inset `chip` panel; a keyboard tab stop | a boxed block, no tab stop         | the panel; no tab stop (SP-19)      |
-| Wallet rows               | raised rows with "›"                       | filled accent buttons              | the design (SP-19)                  |
-| The picked wallet         | ringed, with a spinner                     | like every other row               | the design (SP-20)                  |
-| Motion                    | 200 ms fade, spinners                      | none                               | the design (SP-21)                  |
-| Reduced motion            | spinners stop, no fade                     | nothing moves                      | the design (SP-21)                  |
-| A step strip and a footer | styled, never rendered                     | none                               | left out                            |
-| Links (terms, privacy)    | none for now                               | none                               | none                                |
+| Place                     | Design                                     | The page today                     | This section follows                                          |
+| ------------------------- | ------------------------------------------ | ---------------------------------- | ------------------------------------------------------------- |
+| Ground and accent         | `#0c0f13`, no accent                       | the Wrapper's `#101318`, mint rows | the design (SP-16)                                            |
+| Header                    | "SuperEngine" and a second line            | none                               | the design (SP-17, OQ-S1)                                     |
+| Faces                     | `system-ui` first                          | the W-57 stack                     | the code and W-57 (SP-16)                                     |
+| Busy and error states     | spinners and glyph circles                 | the heading alone                  | the design (SP-18)                                            |
+| Glyph text alternative    | every glyph has one                        | no glyph                           | hidden: the heading says it (SP-18)                           |
+| Pending mark              | a pill beside the "sign this text" line    | an uppercase line of its own       | the design (SP-19)                                            |
+| The notice                | an inset `chip` panel; a keyboard tab stop | a boxed block, no tab stop         | the panel; no tab stop (SP-19)                                |
+| Wallet rows               | raised rows with "›"                       | filled accent buttons              | the design (SP-19)                                            |
+| The picked wallet         | ringed, with a spinner                     | like every other row               | the design (SP-20)                                            |
+| Motion                    | 200 ms fade, spinners                      | none                               | the design (SP-21)                                            |
+| Reduced motion            | spinners stop, no fade                     | nothing moves                      | no fade; the spinners turn (decided by the human, 2026-12-11) |
+| A step strip and a footer | styled, never rendered                     | none                               | left out                                                      |
+| Links (terms, privacy)    | none for now                               | none                               | none                                                          |
 
 ## Test plan (T-90)
 
@@ -210,8 +210,8 @@ emulate reduced motion.
 - **Unit (the stylesheet, new):** SP-16's tokens and `color-scheme: dark`; the
   face stack and no `@font-face`; no `url(`, `data:`, `@import`,
   `backdrop-filter`, or `prefers-color-scheme`; sizes in `rem`; wallet rows at
-  least 3 rem; the focus ring; every animated selector named under reduced
-  motion.
+  least 3 rem; the focus ring; every animated selector but `.sp-spinner` named
+  under reduced motion.
 - **Component (jsdom):** the header in every state, outside the live region,
   with no link or control; each state's spinner or glyph, `aria-hidden`, leaving
   the heading's and the live region's text as T-47 asserts them; no `svg`,
@@ -222,7 +222,7 @@ emulate reduced motion.
 - **E2E (T-50 extended):** under the real headers, no policy violation; axe on
   every state with reduced motion emulated, so no audit reads a half-faded page;
   one run without it that sees the fade and the spinner, and one with it that
-  sees neither; no scroll at 480 by 720 and none sideways at 240 wide.
+  sees the spinner alone; no scroll at 480 by 720 and none sideways at 240 wide.
 - **Release:** the two size measurements, before and after.
 
 Older tests that also hold the look: `apps/signing-page/src/view.test.ts` (the

@@ -147,9 +147,10 @@ test.describe("an earlier page's round after a relaunch (W-40a)", () => {
   });
 
   // The line never scrolls inside the status slot (W-40a, decided by the
-  // human, 2026-12-11): a phone, and the one-line bar where the slot was too
-  // narrow for its words; its controls keep their full names.
-  for (const width of [320, 992, 1280]) {
+  // human, 2026-12-11): a phone, the band from 40rem to 62rem, and the
+  // one-line bar where the slot was too narrow for its words; its controls
+  // keep their full names.
+  for (const width of [320, 800, 992, 1280]) {
     test(`at ${String(width)} by 640 the round's id, copy control, and verify link stay inside the status slot`, async ({
       page,
       fakePlayApi,

@@ -35,6 +35,7 @@ export type MessageKey =
   | "label.multiplier"
   | "label.payout"
   | "label.rtp"
+  | "label.rtpShort"
   | "label.game"
   | "label.roundId"
   | "label.requestId"
@@ -134,6 +135,7 @@ const EN: Messages = {
   "label.multiplier": "Multiplier",
   "label.payout": "Payout",
   "label.rtp": "Return to player:",
+  "label.rtpShort": "RTP",
   "label.game": "Game",
   "label.roundId": "Round ID",
   "label.requestId": "Reference",

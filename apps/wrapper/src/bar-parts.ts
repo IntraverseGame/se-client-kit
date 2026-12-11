@@ -67,10 +67,21 @@ export const barParts = (
       ? snapshot.config.rtp?.decimal
       : undefined;
   const rtp = decimal === undefined ? undefined : rtpPercent(decimal);
+  // A compact round line shows the short words (W-40a); the full ones stay
+  // its text, for assistive technology.
   const rtpLine =
     rtp === undefined
       ? []
-      : [el("span", { class: "se-rtp" }, [`${m["label.rtp"]} ${rtp}%`])];
+      : [
+          el("span", { class: "se-rtp" }, [
+            el("span", { class: "se-rtp__text" }, [
+              `${m["label.rtp"]} ${rtp}%`,
+            ]),
+            el("span", { class: "se-rtp__short", "aria-hidden": "true" }, [
+              `${m["label.rtpShort"]} ${rtp}%`,
+            ]),
+          ]),
+        ];
   // The ended round's id, its copy control, and the verify link (W-39, W-40) are
   // the round receipt's (bar-chrome.ts); a state on the cover gives its own
   // round line.

@@ -1,8 +1,9 @@
 /*
  * The Wrapper's own UI (W-45 to W-48, RFC-005): WCAG 2.2 AA. One dark theme
  * (Q7). Text contrast is at least 4.5:1, sizes are in rem so the UI reflows at
- * 200 % zoom, every target is at least 44 by 44 CSS pixels (W-47 asks 24),
- * focus is always visible, and motion stops under prefers-reduced-motion. No
+ * 200 % zoom, every target is at least 44 by 44 CSS pixels but the compact
+ * round line's 2rem squares (W-47 asks 24), focus is always visible, and
+ * motion stops under prefers-reduced-motion but for a busy spinner. No
  * remote resource: the Content Security Policy allows same-origin styles
  * only, so the type is a named stack of faces the operating systems install
  * (Q9: Bahnschrift on Windows, DIN Alternate on macOS, then the system UI
@@ -128,7 +129,8 @@
  * The Wrapper fills its iframe's viewport (W-57 "The height"): the document is
  * exactly the viewport's height (`height: 100%`, never `vh`), the scroll bar's
  * gutter is kept so it never changes the width, and nothing scrolls sideways
- * from 20rem up.
+ * from a 20rem viewport up: the body's minimum leaves out the gutter a scroll
+ * bar that takes space keeps (`100vw` counts it, `100%` does not).
  */
 html {
   height: 100%;
@@ -137,7 +139,7 @@ html {
 
 body {
   height: 100%;
-  min-width: 20rem;
+  min-width: calc(20rem - (100vw - 100%));
   margin: 0;
   background: var(--se-page);
   color: var(--se-fg);
@@ -314,8 +316,10 @@ body {
   height: var(--ds-control-h);
   padding: var(--ds-space-0-5);
   overflow-y: auto;
-  /* The round line in it compacts by the slot's width (W-40a). */
-  container: se-status / inline-size;
+  /* The round line in it compacts by the slot's size (W-40a): its height is
+     always set from outside (above, or the one-line bar's row), never by its
+     content, so the slot can be a size container. */
+  container: se-status / size;
 }
 
 /* A book game with a return to player keeps one more small row under the
@@ -733,6 +737,15 @@ h2.se-heading {
   min-height: 0;
 }
 
+/* The cover's message, its heading over its lines: the alert region when the
+   cover is shown as the alert (W-57); the controls on the card follow it. */
+.se-cover__message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ds-space-2);
+}
+
 .se-cover .se-heading {
   font-size: var(--ds-text-2xl);
 }
@@ -817,16 +830,20 @@ h2.se-heading {
 /*
  * The round line in a status slot too narrow for its words (W-40a, decided by
  * the human, 2026-12-11): the copy control and the download show their glyph
- * alone and the verify link says "Verify"; every name stays whole. In the
- * one-line bar the id and its copy control take the first row, the verify
- * link and the download the second. Under 62rem, where the slot is one row
- * tall, they share one row, the id's label and then the verify link's words
- * giving way as the slot narrows. A book round's return to player (W-56) sits
- * beside the id while the line has its words, and on a row of its own below
- * the controls once it compacts; the compact controls are 2rem tall, so two
- * rows of them and that row fit the one-line bar.
+ * alone, the verify link says "Verify", and the return to player "RTP"; every
+ * name and text stays whole for assistive technology. The
+ * controls come in the order they show, the copy control first, so the tab
+ * order follows the line. In the one-line bar the id and its copy control
+ * take the first row, the verify link and the download the second. Under
+ * 62rem, where the slot is one row tall, they share one row, the id's label
+ * and then the verify link's words giving way as the slot narrows. A book
+ * round's return to player (W-56) sits beside the id while the line has its
+ * words, and on a row of its own below the controls once it compacts; the
+ * compact controls are 2rem tall, so two rows of them and that row fit the
+ * one-line bar.
  */
-.se-link__short {
+.se-link__short,
+.se-rtp__short {
   display: none;
 }
 
@@ -838,25 +855,15 @@ h2.se-heading {
   order: 2;
 }
 
-@container se-status (width < 31rem) {
+/* Compact where the words do not fit: a slot under 31rem, or one row tall
+   (under 62rem) at any width. */
+@container se-status (width < 31rem) or (height < 4rem) {
   .se-round {
     gap: var(--ds-space-0-5) var(--ds-space-1);
   }
 
   .se-round > .se-actions {
     display: contents;
-  }
-
-  .se-round .se-copy {
-    order: 1;
-  }
-
-  .se-round [data-focus-key="verify"] {
-    order: 3;
-  }
-
-  .se-round [data-focus-key="download-evidence"] {
-    order: 4;
   }
 
   .se-round > .se-rtp {
@@ -881,11 +888,13 @@ h2.se-heading {
     padding: 0;
   }
 
-  .se-round .se-link__short {
+  .se-round .se-link__short,
+  .se-round:has(> .se-actions) .se-rtp__short {
     display: inline;
   }
 
-  .se-round :is(.se-control__text, .se-link__text) {
+  .se-round :is(.se-control__text, .se-link__text),
+  .se-round:has(> .se-actions) .se-rtp__text {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -895,26 +904,14 @@ h2.se-heading {
   }
 }
 
-/* In the one-line bar two rows: the id and its copy control, then the verify
-   link and the download under them, the RTP last across both. */
+/* In the one-line bar two rows, in the line's order: the id and its copy
+   control, then the verify link and the download, the RTP last across both. */
 @media (width >= 62rem) {
   @container se-status (width < 31rem) {
     .se-round {
       display: grid;
       grid-template-columns: auto auto;
       justify-content: start;
-    }
-
-    .se-round .se-copy {
-      grid-area: 1 / 2;
-    }
-
-    .se-round [data-focus-key="verify"] {
-      grid-area: 2 / 1;
-    }
-
-    .se-round [data-focus-key="download-evidence"] {
-      grid-area: 2 / 2;
     }
 
     .se-round > .se-rtp {
@@ -952,8 +949,9 @@ h2.se-heading {
     }
   }
 
-  /* The narrowest box (W-57): the verify link is its shield alone, a square
-     like the copy control; its name still says it opens a new tab. */
+  /* The narrowest box (W-57): the verify link is its shield alone, and the
+     three controls are 1.75rem squares, so they fit beside the id in a wide
+     system face; the link's name still says it opens a new tab. */
   @container se-status (width < 13rem) {
     .se-round {
       column-gap: var(--ds-space-0-5);
@@ -968,6 +966,16 @@ h2.se-heading {
 
     .se-round [data-focus-key="verify"] > .se-glyph:last-child {
       display: none;
+    }
+
+    .se-round
+      :is(
+        .se-copy,
+        [data-focus-key="verify"],
+        [data-focus-key="download-evidence"]
+      ) {
+      min-width: 1.75rem;
+      min-height: 1.75rem;
     }
   }
 }
@@ -1646,10 +1654,6 @@ h2.se-heading {
   margin-top: var(--ds-space-3);
   padding-top: var(--ds-space-3);
   border-top: var(--ds-hairline) solid var(--se-line);
-}
-
-.se-popover__hint {
-  margin-top: var(--ds-space-3);
 }
 
 .se-checks {

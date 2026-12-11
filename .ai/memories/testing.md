@@ -501,7 +501,13 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   intents connected. `t27-filling-the-box.spec.ts` embeds the Wrapper in
   fixed operator boxes (`EmbedOptions.box`; the fake operator page uses
   `resize` as `min-height`) and tries scrolling rather than reading
-  `scrollWidth`, which counts the stable gutter in Chromium;
+  `scrollWidth`, which counts the stable gutter in Chromium; T-14b tries
+  scrolling the Wrapper's own page too. A top-level page in Chromium on Linux
+  reports `clientWidth` with its 15 px gutter while its content box leaves it
+  out, and macOS's overlay scroll bars keep no gutter, so an overflow by the
+  gutter shows in CI only: reproduce it with Debian's `chromium` in Docker,
+  driven through `playwright-core run-server` and
+  `exposeNetwork: "<loopback>"`;
   `t14a-inert-frame.spec.ts` sets `inert` on a playable game to check that it
   blocks a click and the Tab key into the frame's document.
   `fakePlayApi.redeemAgain()` allows one more redeem for the cloned tab of

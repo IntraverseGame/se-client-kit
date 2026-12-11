@@ -83,13 +83,19 @@ const copyControl = (
   return glyphAndWords(el, control, "copy", m["action.copyRoundId"]);
 };
 
-/** The copy control and the verify link of a round (W-39). */
+/**
+ * The verify link, the copy control, and the download of a round (W-39), in the
+ * order they show: the receipt's foot leads with the verify link, its main
+ * action; a round line with the copy control, beside the id (W-40a), so the tab
+ * order follows the line.
+ */
 export const roundActions = (
   el: Builder,
   m: Messages,
   roundId: string,
   options: ViewOptions,
   announce: (text: string) => void,
+  lead: "verify" | "copy",
 ): HTMLElement => {
   const copy = options.intents.copyText;
   const fragment = options.evidence?.fragment(roundId);
@@ -113,25 +119,32 @@ export const roundActions = (
             m["action.downloadEvidence"],
           ),
         );
-  return el("div", { class: "se-actions" }, [
+  const verify =
     options.verifyBaseUrl !== undefined &&
-      withGlyph(
-        externalLink(
-          el,
-          m,
-          verifyUrlFor(options.verifyBaseUrl, roundId, fragment),
-          "action.verify",
-          "verify",
-          "action.verifyShort",
-        ),
-        "shield-ok",
+    withGlyph(
+      externalLink(
+        el,
+        m,
+        verifyUrlFor(options.verifyBaseUrl, roundId, fragment),
+        "action.verify",
+        "verify",
+        "action.verifyShort",
       ),
-    copy !== undefined && copyControl(el, m, roundId, copy, announce),
-    save,
-  ]);
+      "shield-ok",
+    );
+  const copyButton =
+    copy !== undefined && copyControl(el, m, roundId, copy, announce);
+  return el(
+    "div",
+    { class: "se-actions" },
+    lead === "verify" ? [verify, copyButton, save] : [copyButton, verify, save],
+  );
 };
 
-/** The round id shortened, the verify link, and its copy control (W-39). */
+/**
+ * The round id shortened, its copy control, the verify link, and the download,
+ * in the order they show (W-39, W-40a).
+ */
 export const roundIdAndVerify = (
   el: Builder,
   m: Messages,
@@ -140,7 +153,7 @@ export const roundIdAndVerify = (
   announce: (text: string) => void,
 ): Child[] => [
   roundIdField(el, m["label.roundId"], roundId),
-  roundActions(el, m, roundId, options, announce),
+  roundActions(el, m, roundId, options, announce, "copy"),
 ];
 
 /**
@@ -160,5 +173,5 @@ export const receiptFoot = (
       el("span", { class: "se-field__label" }, [m["label.roundId"]]),
       el("code", { class: "se-receipt__id" }, [roundId]),
     ]),
-    roundActions(el, m, roundId, options, announce),
+    roundActions(el, m, roundId, options, announce, "verify"),
   ]);

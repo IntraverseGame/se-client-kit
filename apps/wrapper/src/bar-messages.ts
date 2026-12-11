@@ -26,6 +26,7 @@ export type BarMessageKey =
   | "autoplay.lossLabel"
   | "autoplay.winLabel"
   | "autoplay.noLimit"
+  | "autoplay.emptyNoLimit"
   | "autoplay.rounds"
   | "autoplay.limitsHint"
   | "autoplay.limitsHintRequired"
@@ -107,6 +108,7 @@ export const EN_BAR: BarMessages = {
   "autoplay.lossLabel": "Stop if down by",
   "autoplay.winLabel": "Stop if up by",
   "autoplay.noLimit": "No limit",
+  "autoplay.emptyNoLimit": "Leave it empty for no limit.",
   "autoplay.rounds": "Rounds",
   "autoplay.limitsHint": "The limits count this run's wins less its bets.",
   "autoplay.limitsHintRequired":

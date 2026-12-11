@@ -104,9 +104,9 @@ export const shownOf = (screen: Screen): Shown => {
   const alertIn =
     alerts.length === 0
       ? "none"
-      : alerts[0]?.classList.contains("se-overlay") === true
-        ? "cover"
-        : "bar";
+      : (alerts[0]?.closest(".se-overlay") ?? null) === null
+        ? "bar"
+        : "cover";
   const usable = [
     ...host.querySelectorAll<HTMLElement>(
       ".se-bar button, .se-bar a, .se-bar input",

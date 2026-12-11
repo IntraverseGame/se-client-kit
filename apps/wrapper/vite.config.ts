@@ -79,12 +79,12 @@ export default defineConfig(({ command, mode }) => {
     // No env files: the Wrapper reads no `import.meta.env`, and a `NODE_ENV`
     // from an `.env` file would make a development build (above).
     envDir: false,
-    // One chunk and no preload links: Vite's modulepreload polyfill would ship
-    // and never act.
+    // One chunk, loaded by its one script tag: no modulepreload link, so a
+    // split chunk fails the release output check, and no polyfill to ship.
     build: {
       target: "es2023",
       sourcemap: false,
-      modulePreload: { polyfill: false },
+      modulePreload: false,
     },
     test: { environment: "jsdom" },
   };

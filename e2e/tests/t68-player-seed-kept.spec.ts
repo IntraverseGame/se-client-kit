@@ -33,17 +33,14 @@ const FINISHING = "Finishing your last round";
 const FULL =
   "This browser has no room to keep the record of another round, so no bet was placed. Relaunch the game to clear it.";
 
-/**
- * At `width` by 640, whether neither the bar's status slot nor the page
- * scrolls.
- */
+/** At `width` by 640, whether neither the bar nor the page scrolls. */
 const fitsAt = async (page: Page, width: number): Promise<boolean> => {
   await page.setViewportSize({ width, height: 640 });
-  const slot = await fits(page.locator(".se-status-slot"));
+  const bar = await fits(page.locator(".se-bar"));
   const pageFits = await page.evaluate(
     () => document.documentElement.scrollHeight <= innerHeight,
   );
-  return slot && pageFits;
+  return bar && pageFits;
 };
 
 test.describe("T-68: an unfinished book start", () => {

@@ -3,7 +3,8 @@
 // the round is checked or an opaque cover (stage-plan.ts). The frame is
 // `inert` in every state but a playable round (W-58), and hidden only in the
 // final states. A cover shown "as the alert" holds the page's one
-// `role="alert"` region; the bar's alert line holds it otherwise.
+// `role="alert"` region in its message, the heading and its lines; the bar's
+// alert line holds it otherwise.
 
 import {
   ALERT_HEADING_ID,
@@ -14,7 +15,7 @@ import {
   type Sections,
 } from "./dom.ts";
 import type { Messages } from "./messages.ts";
-import type { Overlay, StagePlan } from "./stage-plan.ts";
+import type { Cover, Overlay, StagePlan } from "./stage-plan.ts";
 
 export type StageView = {
   readonly element: HTMLElement;
@@ -49,6 +50,11 @@ export const createStageView = (
   const gameHost = el("div", { class: "se-game" });
   const overlay = el("div", { class: "se-overlay" });
   overlay.hidden = true;
+  // The cover's message holds the alert region; the relaunch control and the
+  // kept rounds follow it on the card, outside it, so the alert holds no
+  // control and copying a kept round's id re-reads nothing (W-57, W-89).
+  const message = el("div", { class: "se-cover__message" });
+  const card = el("div", { class: "se-cover" }, [message, relaunch, kept]);
   const element = el("div", { class: "se-stage" }, [gameHost, overlay]);
 
   const frame = (): HTMLIFrameElement | null =>
@@ -59,51 +65,53 @@ export const createStageView = (
     return active instanceof HTMLIFrameElement && gameHost.contains(active);
   };
 
-  /** The overlay's content: the scrim's line, or the cover's heading. */
-  const overlayView = (shown: Overlay, m: Messages): Child[] => {
+  /** The overlay's content: the scrim's line, or the cover's card. */
+  const overlayView = (shown: Overlay): Child[] => {
     if (shown.form === "scrim") {
       return [el("p", { class: "se-overlay__text" }, [shown.text])];
     }
-    if (shown.form === "none") return [];
-    const { cover } = shown;
-    // One card: the heading over its lines, not text adrift on the stage.
-    return [
-      el("div", { class: "se-cover" }, [
-        heading(
-          el,
-          doc,
-          "h1",
-          cover.alert ? ALERT_HEADING_ID : COVER_HEADING_ID,
-          cover.heading,
-          cover.icon,
-          m[`icon.${cover.icon}` as const],
-        ),
-        ...cover.lines.map(line => el("p", { class: "se-detail" }, [line])),
-        relaunch,
-        kept,
-      ]),
-    ];
+    return shown.form === "none" ? [] : [card];
   };
 
+  /** The cover's message: its heading over its lines. */
+  const messageView = (cover: Cover, m: Messages): Child[] => [
+    heading(
+      el,
+      doc,
+      "h1",
+      cover.alert ? ALERT_HEADING_ID : COVER_HEADING_ID,
+      cover.heading,
+      cover.icon,
+      m[`icon.${cover.icon}` as const],
+    ),
+    ...cover.lines.map(line => el("p", { class: "se-detail" }, [line])),
+  ];
+
   const show = (plan: StagePlan, m: Messages, language: string): boolean => {
-    // The role first, then the content, so a cover shown as the alert is
-    // inserted into an alert region (W-57).
-    if (plan.overlay.form === "cover" && plan.overlay.cover.alert) {
-      overlay.setAttribute("role", "alert");
+    const shown = plan.overlay;
+    // The role first, then the card, then its words, so a cover shown as the
+    // alert is inserted into an alert region (W-57).
+    if (shown.form === "cover" && shown.cover.alert) {
+      message.setAttribute("role", "alert");
     } else {
-      overlay.removeAttribute("role");
+      message.removeAttribute("role");
     }
-    const changed = section(
+    const form = section(
       overlay,
-      JSON.stringify([language, plan.overlay]),
-      () => overlayView(plan.overlay, m),
+      JSON.stringify(shown.form === "scrim" ? [language, shown] : shown.form),
+      () => overlayView(shown),
     );
-    overlay.hidden = plan.overlay.form === "none";
-    overlay.dataset["form"] = plan.overlay.form;
+    const words =
+      shown.form === "cover" &&
+      section(message, JSON.stringify([language, shown.cover]), () =>
+        messageView(shown.cover, m),
+      );
+    overlay.hidden = shown.form === "none";
+    overlay.dataset["form"] = shown.form;
     gameHost.hidden = !plan.frameShown;
     // The frame takes input only in a playable round (W-58).
     frame()?.toggleAttribute("inert", plan.inert);
-    return changed;
+    return form || words;
   };
 
   return Object.freeze({

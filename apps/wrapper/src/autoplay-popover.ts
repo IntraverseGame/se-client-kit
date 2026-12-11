@@ -39,7 +39,8 @@ type LimitField = {
 /**
  * One limit field: its label, its input, and the bet's currency as a suffix
  * inside it, which also describes the input. An optional field reads "No limit"
- * while empty.
+ * while empty, and a visually hidden description says so: a placeholder is no
+ * description, and it goes once the player types.
  */
 const limitField = (
   args: PopoverArgs,
@@ -51,16 +52,20 @@ const limitField = (
 ): LimitField => {
   const { el, m } = args;
   const unitId = `${id}-unit`;
-  const described = unit === "" ? [] : [unitId];
+  const emptyId = `${id}-empty`;
+  const described = [
+    ...(unit === "" ? [] : [unitId]),
+    ...(required ? [] : [emptyId]),
+    LIMITS_HINT_ID,
+    LIMITS_NOTE_ID,
+  ];
   const input = el("input", {
     id,
     type: "text",
     inputmode: "decimal",
     autocomplete: "off",
     spellcheck: "false",
-    "aria-describedby": [...described, LIMITS_HINT_ID, LIMITS_NOTE_ID].join(
-      " ",
-    ),
+    "aria-describedby": described.join(" "),
     ...(required
       ? { "aria-required": "true" }
       : { placeholder: m["autoplay.noLimit"] }),
@@ -74,6 +79,13 @@ const limitField = (
         ? []
         : [el("span", { id: unitId, class: "se-limit__unit" }, [unit])]),
     ]),
+    ...(required
+      ? []
+      : [
+          el("span", { id: emptyId, class: "se-visually-hidden" }, [
+            m["autoplay.emptyNoLimit"],
+          ]),
+        ]),
   ]);
   return { element, input, label };
 };

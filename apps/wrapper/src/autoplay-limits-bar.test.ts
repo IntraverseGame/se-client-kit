@@ -64,12 +64,16 @@ describe("the run limits in the autoplay popover (W-61)", () => {
       expect(input.getAttribute("inputmode")).toBe("decimal");
       expect(input.hasAttribute("aria-required")).toBe(false);
       expect(input.placeholder).toBe(m["autoplay.noLimit"]);
-      // The currency is the suffix inside the field and describes it.
+      // The currency is the suffix inside the field and describes it; so does
+      // "No limit", which the placeholder alone would not say.
       expect(input.getAttribute("aria-describedby")).toBe(
-        `${input.id}-unit se-autoplay-limits-hint se-autoplay-limits-note`,
+        `${input.id}-unit ${input.id}-empty se-autoplay-limits-hint se-autoplay-limits-note`,
       );
       expect(ui.host.querySelector(`#${input.id}-unit`)?.textContent).toBe(
         "EUR",
+      );
+      expect(ui.host.querySelector(`#${input.id}-empty`)?.textContent).toBe(
+        m["autoplay.emptyNoLimit"],
       );
     }
     expect(ui.host.querySelector("#se-autoplay-limits-hint")?.textContent).toBe(
@@ -168,6 +172,7 @@ describe("a loss limit the Snapshot's policy requires (W-61)", () => {
     expect(win(ui).hasAttribute("aria-required")).toBe(false);
     // A required field never reads "No limit".
     expect(loss(ui).hasAttribute("placeholder")).toBe(false);
+    expect(ui.host.querySelector(`#${loss(ui).id}-empty`)).toBeNull();
     expect(win(ui).placeholder).toBe(m["autoplay.noLimit"]);
     expect(ui.host.querySelector("#se-autoplay-limits-hint")?.textContent).toBe(
       m["autoplay.limitsHintRequired"],
@@ -242,6 +247,8 @@ describe("the limits with no bet chosen (W-61)", () => {
     expect(limits?.querySelector(".se-limit__unit")).toBeNull();
     expect(
       limits?.querySelector("input")?.getAttribute("aria-describedby"),
-    ).toBe("se-autoplay-limits-hint se-autoplay-limits-note");
+    ).toBe(
+      "se-autoplay-loss-empty se-autoplay-limits-hint se-autoplay-limits-note",
+    );
   });
 });

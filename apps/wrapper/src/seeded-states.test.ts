@@ -199,6 +199,13 @@ describe("the session-ended page (W-89)", () => {
       bare.host.querySelectorAll(".se-cover .se-kept ul > li"),
     ).toHaveLength(2);
     expect(bare.host.querySelector(".se-bar .se-kept")).toBeNull();
+    // After the card's message, outside its alert region (W-57).
+    expect(
+      bare.host.querySelector(".se-kept")?.closest('[role="alert"]'),
+    ).toBeNull();
+    expect(
+      bare.host.querySelector('.se-cover [role="alert"] h1'),
+    ).not.toBeNull();
     expect(
       bare.host.querySelector(".se-bar .se-round")?.childElementCount,
     ).toBe(0);

@@ -81,8 +81,10 @@ const clippedInBar = (page: Page): Promise<readonly string[]> =>
       .map(element => element.textContent?.trim() ?? ""),
   );
 
-// Tried, not read from `scrollWidth`, which counts the gutter that
-// `scrollbar-gutter: stable` keeps where scroll bars take space.
+// Tried, not read from `scrollWidth - clientWidth`: under
+// `scrollbar-gutter: stable`, Chromium counts a gutter that takes space in the
+// root's `clientWidth` but not in its content box, so the difference is off by
+// the gutter.
 const scrollsSideways = (page: Page): Promise<boolean> =>
   page.evaluate(() => {
     globalThis.scrollTo(1, 0);
