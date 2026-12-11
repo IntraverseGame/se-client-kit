@@ -60,6 +60,11 @@ test.describe("the verify page's keyboard, focus, and zoom (VT-7)", () => {
       // Nothing moved the focus on its own.
       await expect(h1(page)).not.toBeFocused();
       const field = page.getByLabel("Round id");
+      // The first stop is the header's link to the kit's source (V-27).
+      await page.keyboard.press("Tab");
+      await expect(
+        page.getByRole("link", { name: /^open source/u }),
+      ).toBeFocused();
       await page.keyboard.press("Tab");
       await expect(field).toBeFocused();
       // The focus indicator is visible.
@@ -85,6 +90,8 @@ test.describe("the verify page's keyboard, focus, and zoom (VT-7)", () => {
       await verifyPage.open(page);
       await expect(h1(page)).toContainText("Verify a round");
       const field = page.getByLabel("Round id");
+      // Past the header's link to the kit's source (V-27).
+      await page.keyboard.press("Tab");
       await page.keyboard.press("Tab");
       await page.keyboard.type("not a round id");
       await page.keyboard.press("Enter");
@@ -117,6 +124,8 @@ test.describe("the verify page's keyboard, focus, and zoom (VT-7)", () => {
       // Nothing moved the focus on its own.
       await expect(h1(page)).not.toBeFocused();
       const retry = page.getByRole("button", { name: "Try again" });
+      // Past the header's link to the kit's source (V-27).
+      await page.keyboard.press("Tab");
       await page.keyboard.press("Tab");
       await expect(retry).toBeFocused();
       await page.keyboard.press("Enter");

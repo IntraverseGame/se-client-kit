@@ -33,7 +33,7 @@ test.describe("T-14a: live regions and visual rules", () => {
       vector: "problem-insufficient-funds",
     });
     await launchAndStart(page, fakePlayApi);
-    await expect(alertPanel(page)).toContainText(TEXT.error);
+    await expect(alertPanel(page)).toContainText("Balance too low");
     await expect(page.locator("#se-alert-heading")).toBeFocused();
   });
 

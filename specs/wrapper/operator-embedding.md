@@ -342,8 +342,8 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
 
   **Where they show** (RFC-005 section 8): in the bar's menu, each exactly when
   this table offers it, beside the session summary; in the session-ended state
-  the lobby, labelled as the way to relaunch, is a visible control in the bar,
-  in the start control's place, not an item of the menu.
+  the lobby, labelled as the way to relaunch, is a visible control on the
+  stage's cover, after its lines, not in the bar and not an item of the menu.
 
   During a round the controls are hidden because leaving ends the session and
   the round then runs to its expiry rule (OQ-1); the operator's own page may

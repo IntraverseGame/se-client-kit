@@ -41,7 +41,12 @@ test.describe("T-9a: a listed operator's round", () => {
     await serveListing(context, seededConfig(playApiBaseUrl, round));
     const launchUrl = fakePlayApi.launchUrl(WRAPPER_PAGE);
     secretScan.allowLaunchNavigation(launchUrl);
-    const frame = await embedWrapper(page, launchUrl);
+    // A box wide enough for the bar to float: only then does the game's frame
+    // (apron or inset) change `H_min`; a docked bar's `H_min` is its own height
+    // plus S, the same before and after the `hello` (W-49d, W-57).
+    const frame = await embedWrapper(page, launchUrl, {
+      box: { width: 1280, height: 720 },
+    });
     // The game declares `inset`; its `hello` changes `H_min` once (W-49d).
     await expect(frame.locator('.se-stage[data-frame="inset"]')).toHaveCount(1);
     await expect(heading(frame)).toHaveText(TEXT.idle);

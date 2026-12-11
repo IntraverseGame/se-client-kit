@@ -5,6 +5,7 @@
   "description": "Playwright suite and the fake Play API.",
   "type": "module",
   "scripts": {
+    "a11y": "wireit",
     "test": "wireit",
     "test:preview": "wireit",
     "typecheck": "wireit"
@@ -12,6 +13,25 @@
   "wireit": {
     "test": {
       "command": "tsx ../tools/check-kit-dist.ts test ../apps/wrapper/dist/index.html ../apps/reference-game/dist/index.html && playwright test --project=\"${SE_E2E_PROJECT:-chromium}\"",
+      "env": {
+        "SE_E2E_PROJECT": {
+          "external": true
+        },
+        "SE_E2E_BROWSER_CHANNEL": {
+          "external": true
+        },
+        "CI": {
+          "external": true
+        }
+      },
+      "dependencies": [
+        "../apps/wrapper:build",
+        "../apps/reference-game:build",
+        "../packages/contracts:build"
+      ]
+    },
+    "a11y": {
+      "command": "tsx ../tools/check-kit-dist.ts a11y ../apps/wrapper/dist/index.html ../apps/reference-game/dist/index.html && playwright test --project=\"${SE_E2E_PROJECT:-chromium}\" accessibility.spec.ts hud-accessibility.spec.ts t14-every-state.spec.ts verify-page-accessibility.spec.ts verify-page-keyboard.spec.ts t50-signing-page.spec.ts",
       "env": {
         "SE_E2E_PROJECT": {
           "external": true

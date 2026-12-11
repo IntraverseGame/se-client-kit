@@ -4,6 +4,9 @@
 //
 //   src/generated/snapshot.ts   the structural types of the Snapshot schema
 //   src/generated/snapshot-v2.ts  ... and of the schema `se.snapshot/2`
+//   src/generated/snapshot-validation.ts     the Snapshot schema without its
+//                                            annotations, for validation
+//   src/generated/snapshot-v2-validation.ts  ... and `se.snapshot/2`'s
 //   src/generated/play.ts       the types of the Play API document (/play/v1)
 //   src/generated/verify.ts     ... and of the verify API document (/verify/v1)
 //   src/vectors/catalog.ts      every vendored vector, for the test-only entry
@@ -16,6 +19,7 @@ import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { BANNER, catalogSource } from "./contracts-catalog.ts";
+import { validationSchema } from "./contracts-validation-schema.ts";
 import { operationRoutes } from "./play-routes.ts";
 
 // json-schema-to-typescript is loaded through a computed specifier on purpose.
@@ -90,6 +94,8 @@ const SCHEMA = "src/schemas/se.snapshot.v1.schema.json";
 const SNAPSHOT_TYPES = "src/generated/snapshot.ts";
 const SCHEMA_V2 = "src/schemas/se.snapshot.v2.schema.json";
 const SNAPSHOT_V2_TYPES = "src/generated/snapshot-v2.ts";
+const SNAPSHOT_VALIDATION = "src/generated/snapshot-validation.ts";
+const SNAPSHOT_V2_VALIDATION = "src/generated/snapshot-v2-validation.ts";
 const PLAY_DOCUMENT = "src/schemas/play.v1.openapi.yaml";
 const PLAY_TYPES = "src/generated/play.ts";
 const VERIFY_DOCUMENT = "src/schemas/verify.v1.openapi.yaml";
@@ -181,6 +187,14 @@ export const generateContractsFiles = async (
   new Map([
     [SNAPSHOT_TYPES, await snapshotTypes(packageDir, SCHEMA)],
     [SNAPSHOT_V2_TYPES, await snapshotTypes(packageDir, SCHEMA_V2)],
+    [
+      SNAPSHOT_VALIDATION,
+      validationSchema(packageDir, SCHEMA, "snapshotValidationSchema"),
+    ],
+    [
+      SNAPSHOT_V2_VALIDATION,
+      validationSchema(packageDir, SCHEMA_V2, "snapshotValidationSchemaV2"),
+    ],
     [PLAY_TYPES, await apiTypes(packageDir, PLAY_DOCUMENT)],
     [VERIFY_TYPES, await apiTypes(packageDir, VERIFY_DOCUMENT)],
     [CATALOG, catalogSource(packageDir)],

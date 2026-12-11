@@ -1,10 +1,11 @@
 // A check's row (V-30): what it did not establish is never in its panel.
 
 import { actionsPart } from "./actions-view.ts";
+import { PLAIN } from "./check-plain.ts";
 import type { CheckResult } from "./check-result.ts";
 import { delegationPart } from "./delegation-view.ts";
 import { visibleText } from "./display-text.ts";
-import { type Child, nodes } from "./dom.ts";
+import { chevron, type Child, nodes } from "./dom.ts";
 import type { Comparison } from "./fairness-checks.ts";
 import { MESSAGES as M } from "./messages.ts";
 import {
@@ -28,8 +29,7 @@ const comparison = (p: Parts, c: Comparison): HTMLElement => {
   if (!c.matches) evidence.classList.add("vp-differs");
   return p.el("div", { class: `vp-comparison vp-comparison--${status}` }, [
     p.el("p", { class: "vp-comparison__name" }, [
-      p.el("span", {}, [visibleText(c.name)]),
-      ": ",
+      p.el("span", {}, [visibleText(c.name), ": "]),
       badge(p, status),
     ]),
     p.el("dl", { class: "vp-rows" }, [
@@ -70,17 +70,18 @@ const rowAndPanel = (p: Parts, result: CheckResult): readonly Child[] => {
     return [p.el("h3", {}, [p.el("span", { class: "vp-check__row" }, cells)])];
   }
   const id = `vp-check-${String(result.id)}`;
-  const panel = p.el("div", { class: "vp-panel", id }, detail);
-  const chevron = p.el("span", { class: "vp-chevron", "aria-hidden": "true" });
+  const panel = p.el("div", { class: "vp-panel", id }, [
+    p.el("p", { class: "vp-plain" }, [PLAIN[result.id]]),
+    ...detail,
+  ]);
   const toggle = p.el(
     "button",
     { type: "button", class: "vp-check__row", "aria-controls": id },
-    [...cells, chevron],
+    [...cells, chevron(p.el)],
   );
   const show = (open: boolean): void => {
     panel.hidden = !open;
     toggle.setAttribute("aria-expanded", String(open));
-    chevron.textContent = open ? "▴" : "▾";
   };
   show(result.status === "mismatch");
   toggle.addEventListener("click", () => {

@@ -1,0 +1,145 @@
+/* The design system page's own layout (dev only); everything else is the
+   Wrapper's stylesheet and its tokens. */
+
+body.ds-page {
+  height: auto;
+  padding: var(--ds-space-8) var(--ds-space-6);
+  font-size: var(--ds-text-base);
+}
+
+.ds-header,
+#gallery {
+  max-width: 82rem;
+  margin: 0 auto;
+}
+
+.ds-header h1 {
+  margin: 0 0 var(--ds-space-2);
+  font-size: var(--ds-text-4xl);
+}
+
+.ds-header p,
+.ds-note {
+  margin: 0 0 var(--ds-space-4);
+  color: var(--se-muted);
+}
+
+.ds-header nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-4);
+}
+
+.ds-header a,
+.ds-frame a {
+  color: var(--se-accent);
+}
+
+.ds-section {
+  padding: var(--ds-space-8) 0;
+  border-top: var(--ds-hairline) solid var(--se-line);
+}
+
+.ds-section h2 {
+  margin: 0 0 var(--ds-space-1);
+  font-size: var(--ds-text-2xl);
+}
+
+.ds-grid,
+.ds-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ds-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--ds-space-4);
+}
+
+.ds-list {
+  display: grid;
+  gap: var(--ds-space-2);
+}
+
+.ds-specimen {
+  display: grid;
+  gap: var(--ds-space-1);
+}
+
+.ds-list .ds-specimen {
+  grid-template-columns: minmax(0, 1fr) 12rem 6rem;
+  align-items: center;
+}
+
+.ds-specimen code {
+  font-family: var(--ds-mono);
+  font-size: var(--ds-text-sm);
+}
+
+.ds-value {
+  color: var(--se-muted);
+  font-family: var(--ds-mono);
+  font-size: var(--ds-text-xs);
+}
+
+.ds-swatch {
+  height: 3rem;
+  border: var(--ds-hairline) solid var(--se-line);
+  border-radius: var(--ds-radius-md);
+}
+
+.ds-type {
+  line-height: 1.2;
+}
+
+.ds-bar {
+  display: block;
+  height: var(--ds-space-3);
+  background: var(--se-accent);
+}
+
+.ds-box {
+  display: block;
+  width: 5rem;
+  height: 3rem;
+  border: var(--ds-hairline) solid var(--se-muted);
+  background: var(--se-control);
+}
+
+.ds-widths {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-4);
+  margin: 0 0 var(--ds-space-6);
+  padding: var(--ds-space-3) var(--ds-space-4);
+  border: var(--ds-hairline) solid var(--se-line);
+  border-radius: var(--ds-radius-md);
+}
+
+.ds-frames {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-8) var(--ds-space-6);
+}
+
+.ds-frame {
+  margin: 0;
+}
+
+.ds-frame figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--ds-space-4);
+  margin-bottom: var(--ds-space-2);
+  font-weight: 600;
+}
+
+.ds-frame iframe {
+  display: block;
+  max-width: 100%;
+  border: var(--ds-hairline) solid var(--se-line);
+  border-radius: var(--ds-radius-lg);
+  background: var(--se-page);
+}

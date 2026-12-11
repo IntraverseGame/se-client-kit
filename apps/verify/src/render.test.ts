@@ -110,13 +110,34 @@ describe("values (V-14)", () => {
       c => c.textContent,
     );
     expect(codes).toContain(HASH);
-    const copy = ui.host.querySelector(".vp-checks button.vp-copy");
+    const copy = ui.host.querySelector<HTMLButtonElement>(
+      ".vp-checks button.vp-copy",
+    );
     expect(copy?.getAttribute("aria-label")).toMatch(/^Copy /u);
     copy?.dispatchEvent(new MouseEvent("click"));
     expect(ui.actions.copy).toHaveBeenCalledWith(HASH);
     await vi.waitFor(() => {
       expect(ui.polite()).toBe(M["action.copied"]);
     });
+    // The control's own label says it, its name led by that label.
+    expect(copy?.textContent).toBe(M["action.copiedLabel"]);
+    expect(copy?.dataset["copied"]).toBe("yes");
+    expect(copy?.getAttribute("aria-label")).toMatch(/^Copied: /u);
+  });
+
+  it("says on the copy control when the clipboard refused", async () => {
+    const ui = mount();
+    ui.show({ kind: "report", report: report({ kind: "matches" }) });
+    vi.mocked(ui.actions.copy).mockRejectedValueOnce(new Error("refused"));
+    const copy = ui.host.querySelector<HTMLButtonElement>(
+      ".vp-checks button.vp-copy",
+    );
+    copy?.dispatchEvent(new MouseEvent("click"));
+    await vi.waitFor(() => {
+      expect(copy?.textContent).toBe(M["action.notCopied"]);
+    });
+    expect(copy?.dataset["copied"]).toBe("no");
+    expect(ui.polite()).toBe(M["action.notCopiedNotice"]);
   });
 
   it("says offline distinctly when the browser reports it (V-11)", () => {

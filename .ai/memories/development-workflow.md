@@ -36,7 +36,10 @@ Several agents and people work in one clone at once. Rules:
 - Scripts: `pnpm hooks` (once per clone, shared by every worktree: sets
   `core.hooksPath` to `.githooks`), `pnpm install --frozen-lockfile`, `pnpm check` (format check, lint,
   typecheck, unit tests, dependency allow-list, contracts check, build,
-  build-output check, package files check), `pnpm test`,
+  build-output check, package files check, size budget, README check; not
+  `pnpm check:a11y`, the e2e accessibility specs in Chromium, which CI's
+  `a11y` job runs: the release's `publish` job runs `pnpm check` with no browser),
+  `pnpm test`,
   `pnpm test:e2e`, `pnpm test:e2e:preview` (the real-stack project, backend's job; never part of `pnpm check`), `pnpm lint` (oxlint and stylelint), `pnpm format` (writes; oxfmt is the only formatter, for code, Markdown, and
   YAML), `pnpm format:check`,
   `pnpm typecheck`, `pnpm build`, `pnpm changeset`, `pnpm release:dry-run`

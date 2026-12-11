@@ -3,7 +3,7 @@
 // opened and the rounds played, kept in memory only, no amount: Q4), then the
 // lobby and the deposit, each offered exactly when W-49f offers it. In the
 // session-ended state the lobby is the only way out, so there it is a visible
-// control in the bar (bar-view.ts), not an item of this menu. Then the wallet
+// control on the stage's cover (stage-view.ts), not an item of this menu. Then the wallet
 // delegation's item (W-64): "Link a wallet", which closes the menu and opens
 // the consent dialog (delegation-wiring.ts), "Signing window open", which
 // focuses that window, or the line "Wallet linked for this session", read when

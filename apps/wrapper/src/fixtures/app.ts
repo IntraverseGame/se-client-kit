@@ -20,6 +20,8 @@ export type Mounted = {
   /** How many reads the port served. */
   readonly reads: () => number;
   readonly copied: string[];
+  /** The clipboard refuses every write from now on. */
+  readonly refuseCopy: () => void;
   /** Connects the session's Snapshot read port, which answers from `answers`. */
   readonly connect: () => void;
   readonly setOnline: (online: boolean) => void;
@@ -57,6 +59,7 @@ export const mount = (
   const copied: string[] = [];
   let reads = 0;
   let online = true;
+  let copyRefused = false;
   const listeners = new Set<() => void>();
   const returners = new Set<() => void>();
   const app = createWrapperApp({
@@ -71,6 +74,7 @@ export const mount = (
       },
     },
     copyText: text => {
+      if (copyRefused) return Promise.reject(new Error("clipboard refused"));
       copied.push(text);
       return Promise.resolve();
     },
@@ -104,6 +108,9 @@ export const mount = (
     answers,
     reads: () => reads,
     copied,
+    refuseCopy: () => {
+      copyRefused = true;
+    },
     setOnline: value => {
       online = value;
       for (const listener of listeners) listener();

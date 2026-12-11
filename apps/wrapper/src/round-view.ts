@@ -39,6 +39,7 @@ import {
 import {
   type BarContext,
   cashOutButton,
+  lockedBet,
   nextBet,
   owesPick,
 } from "./round-controls.ts";
@@ -67,16 +68,6 @@ export const ICON_LABEL: Readonly<Record<IconName, MessageKey>> = {
   progress: "icon.progress",
 };
 
-/** The status line: the state's heading and at most one line of detail. */
-export const statusLine = (
-  el: Builder,
-  title: HTMLElement,
-  detail: string | undefined,
-): Child[] => [
-  title,
-  detail !== undefined && el("p", { class: "se-detail" }, [detail]),
-];
-
 /**
  * A player-seed round's own line (W-86): a late start's cancelled round, and,
  * while a config start has no receipt, that a reload abandons the round.
@@ -99,7 +90,6 @@ const seededDetail = (
 type Own = {
   readonly multiplier: Child[];
   readonly controls: Child[];
-  readonly round: Child[];
   readonly detail: string | undefined;
 };
 
@@ -116,18 +106,9 @@ const ownOf = (
   const own: Own = {
     multiplier: [],
     controls: [],
-    round: [],
     detail: undefined,
   };
   switch (verifying ? "verifying" : snapshot.status) {
-    case "starting":
-    case "resolving": {
-      return {
-        ...own,
-        detail:
-          m[`detail.${snapshot.status as "starting" | "resolving"}` as const],
-      };
-    }
     case "active": {
       if (snapshot.currentMultiplier !== undefined) {
         own.multiplier.push(
@@ -143,14 +124,10 @@ const ownOf = (
         own.controls.push(cashOutButton(el, localized, snapshot, cashOut));
         return own;
       }
-      // The first pick is owed: its words hold the control's place, and the
-      // status line says them too (RFC-005 section 5).
+      // The first pick is owed: its words hold the control's place (RFC-005
+      // section 5).
       return owesPick(snapshot, check)
-        ? {
-            ...own,
-            controls: [pickPrompt(el, doc, m)],
-            detail: m["start.pickDetail"],
-          }
+        ? { ...own, controls: [pickPrompt(el, doc, m)] }
         : own;
     }
     case "canceled": {
@@ -164,8 +141,9 @@ const ownOf = (
 
 /**
  * The round as its status gives it (W-31 to W-34), in the bar's slots (W-57).
- * `detail`, when given, replaces the status line's detail: the slow notice
- * (W-35) or the waiting detail of a pending move (W-16).
+ * `detail`, when given, replaces the note line's own: the slow notice (W-35), a
+ * pending move's waiting detail (W-16), the limit that stopped a run of
+ * autoplay (W-61), or an earlier page's round (W-40a).
  */
 export const roundView = (
   el: Builder,
@@ -210,6 +188,9 @@ export const roundView = (
     iconName,
     iconName === undefined ? "" : m[ICON_LABEL[iconName]],
   );
+  // At `idle` the start control says it: the heading is for assistive
+  // technology only, unless it holds the focus (W-57).
+  if (shownStatus === "idle") title.classList.add("se-heading--quiet");
   // A result is one coloured amount (W-31, W-47): "+€1.20" green above the
   // stake, "+€0.70" yellow below it, "€0.00" red on a loss. Its heading stays
   // for assistive technology only; the icon keeps colour from carrying it alone.
@@ -238,34 +219,25 @@ export const roundView = (
     }
   }
   const own = ownOf(el, doc, localized, snapshot, intents, check, verifying);
-  const round = [...own.round];
-  if (snapshot.closeReason === "expired") {
-    round.push(
-      el("p", { class: "se-detail se-detail--close" }, [m["detail.expired"]]),
-    );
-  }
   // A round that is over offers the next bet beside its result, from its own
   // Snapshot's `bet` (W-31, W-40): the read keeps showing the ended round until
-  // the next start.
-  const next =
-    snapshot.status === "idle" || roundIsOver(snapshot)
-      ? nextBet(el, doc, m, snapshot, intents, bar)
-      : undefined;
-  const shownDetail = detail ?? seededDetail(m, check) ?? own.detail;
-  // The return to player and the `expired` line stay in the status line
-  // (RFC-005): a result is one row, its round id on the receipt (W-59).
+  // the next start. A round in play keeps the next bet's place, locked (W-57).
+  const over = snapshot.status === "idle" || roundIsOver(snapshot);
+  const next = over
+    ? nextBet(el, doc, m, snapshot, intents, bar)
+    : lockedBet(el, doc, m, snapshot, check?.bet, bar);
+  // The detail and the `expired` line are the note line's, above the bar, in
+  // full (W-57): a result is one row, its round id on the receipt (W-59).
+  const note = [
+    detail ?? seededDetail(m, check) ?? own.detail,
+    snapshot.closeReason === "expired" ? m["detail.expired"] : undefined,
+  ].filter(line => line !== undefined);
   return {
-    status: [
-      title,
-      resultAmount,
-      ...own.multiplier,
-      shownDetail !== undefined &&
-        el("p", { class: "se-detail" }, [shownDetail]),
-      ...round,
-      ...(next?.round ?? []),
-    ],
-    bet: next?.bet ?? [],
-    controls: [...own.controls, ...(next?.controls ?? [])],
+    status: [title, resultAmount, ...own.multiplier],
+    note,
+    bet: next.bet,
+    // The cash-out control or the pick prompt takes the start control's place.
+    controls: own.controls.length > 0 ? own.controls : next.controls,
     round: [],
   };
 };

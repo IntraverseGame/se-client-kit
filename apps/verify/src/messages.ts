@@ -90,6 +90,10 @@ export const MESSAGES = {
   "action.tryAgain": "Try again",
   "action.copy": "Copy",
   "action.copied": "Copied.",
+  // The copy control's own label once it ran, said before what it copied.
+  "action.copiedLabel": "Copied",
+  "action.notCopied": "Not copied",
+  "action.notCopiedNotice": "Not copied. Select the value to copy it by hand.",
 
   "round.id": "Round id",
   "round.shape": "Round",
@@ -281,6 +285,7 @@ export const MESSAGES = {
   "notChecked.binding":
     "Commitment and block N fixed before block N existed (a book round has no signed authorization)",
   "icon.matches": "Matches",
+  "icon.qualified": "Matches, qualified",
   "icon.mismatch": "Does not match",
   "icon.notChecked": "Not checked",
   "icon.notApplicable": "Does not apply",

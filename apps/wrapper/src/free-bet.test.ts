@@ -114,7 +114,7 @@ describe("the free-bet switch (W-74)", () => {
   it("is a 2.75rem target like the bar's other controls", () => {
     const css = readFileSync(`${import.meta.dirname}/styles.css`, "utf8");
     expect(css).toMatch(
-      /\.se-freebet__switch,\s*\.se-freebet__select \{[^}]*min-height: 2\.75rem;/u,
+      /\.se-freebet__switch,\s*\.se-freebet__select \{[^}]*min-height: var\(--ds-control-h\);/u,
     );
   });
 

@@ -25,8 +25,10 @@
     "check:package-files": "wireit",
     "check:size-budget": "wireit",
     "check:readmes": "wireit",
+    "check:a11y": "wireit",
     "release:dry-run": "wireit",
-    "contracts:drift": "tsx tools/check-contracts-drift.ts"
+    "contracts:drift": "tsx tools/check-contracts-drift.ts",
+    "dev:design": "vite --config apps/wrapper/dev/vite.config.ts"
   },
   "wireit": {
     "check": {
@@ -186,6 +188,11 @@
     "test:e2e": {
       "dependencies": [
         "./e2e:test"
+      ]
+    },
+    "check:a11y": {
+      "dependencies": [
+        "./e2e:a11y"
       ]
     },
     "test:e2e:preview": {

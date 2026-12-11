@@ -91,13 +91,13 @@ test.describe("the verify page (VT-5)", () => {
     await page.getByRole("button", { name: "Verify", exact: true }).click();
     await expect(heading(page, TEXT.matches)).toBeVisible();
     expect(page.url()).toBe(verifyUrl(VERIFY_ROUND_ID));
-    await expect(checkHeading(page, CHECK[6])).toContainText("not checked");
+    await expect(checkHeading(page, CHECK[6])).toContainText("does not apply");
     expect(fakeVerifyApi.reads()).toEqual([
       { roundId: VERIFY_ROUND_ID, answered: "round" },
     ]);
   });
 
-  test("shows a round opened by its URL matched, with block N not checked against the chain", async ({
+  test("shows a canceled round with no reveal matched, with block N not applying to it", async ({
     page,
     fakeVerifyApi,
     verifyPage,
@@ -113,7 +113,7 @@ test.describe("the verify page (VT-5)", () => {
         expect(checkHeading(page, CHECK[id])).toContainText("matches"),
       ),
     );
-    await expect(checkHeading(page, CHECK[6])).toContainText("not checked");
+    await expect(checkHeading(page, CHECK[6])).toContainText("does not apply");
   });
 
   for (const check of [

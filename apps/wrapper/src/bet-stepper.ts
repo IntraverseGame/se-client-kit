@@ -157,8 +157,8 @@ const stepButton = (
 };
 
 /**
- * The stepper over `model`'s choice, disabled while `busy`. It updates itself
- * in place when the choice moves, so the focus stays on the control used.
+ * The stepper over `model`'s choice, disabled while `busy`, updated in place so
+ * the focus stays on the control used; `locked` shows a round's stake instead.
  */
 export const betStepper = (
   el: Builder,
@@ -166,6 +166,7 @@ export const betStepper = (
   m: Messages,
   model: BetModel,
   busy: boolean,
+  locked?: string,
 ): HTMLElement => {
   const value = el("span", { class: "se-stepper__value" });
   const rail = el("span", { class: "se-rail", "aria-hidden": "true" });
@@ -222,13 +223,16 @@ export const betStepper = (
 
   const render = (): void => {
     const choice = model.choice();
-    const at = choice.selected;
+    const at = locked === undefined ? choice.selected : undefined;
     const high = highestAffordable(choice);
     const disabled = busy || at === undefined || high === undefined;
     // With no option the balance covers, the lowest shows, disabled.
     const index = at ?? 0;
     const amount = choice.options[index]?.amount;
-    if (amount !== undefined && index !== shownIndex) {
+    const text = locked ?? amount?.formatted;
+    if (locked !== undefined) {
+      value.textContent = locked;
+    } else if (amount !== undefined && index !== shownIndex) {
       const roll =
         shownIndex === undefined
           ? undefined
@@ -245,11 +249,8 @@ export const betStepper = (
     field.setAttribute("aria-valuemin", "0");
     field.setAttribute("aria-valuemax", String(high ?? 0));
     field.setAttribute("aria-valuenow", String(index));
-    if (amount === undefined) {
-      field.removeAttribute("aria-valuetext");
-    } else {
-      field.setAttribute("aria-valuetext", amount.formatted);
-    }
+    if (text === undefined) field.removeAttribute("aria-valuetext");
+    else field.setAttribute("aria-valuetext", text);
     field.setAttribute("aria-disabled", String(disabled));
     minus.disabled = disabled || at === 0;
     plus.disabled = disabled || at === high;

@@ -99,7 +99,8 @@ contracts (test-only entry) ──▶ the tests of signing, snapshot, shell, wra
   takes vectors from `contracts`' test-only entry in its tests. No other package
   imports `contracts` directly except in tests, and the `verify` and
   `signing-page` apps, which take the runtime entry (the Snapshot schema's
-  patterns, and the key-delegation notices); only tests import the test-only
+  patterns, and the key-delegation notices); only tests (and the Wrapper's local
+  design system page, `apps/wrapper/dev/`, never built) import the test-only
   entry (the consumers are listed in
   [The `contracts` package](./the-contracts-package.md)). No package imports
   another sideways (`snapshot` and `play-client` never import each other), and a

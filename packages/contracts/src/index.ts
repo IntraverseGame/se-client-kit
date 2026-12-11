@@ -93,3 +93,5 @@ export type {
 } from "./generated/snapshot-v2.ts";
 export { keyDelegationNotices } from "./schemas/key-delegation-notices.ts";
 export { snapshotSchema, snapshotSchemaV2 } from "./schemas/snapshot.ts";
+export { snapshotValidationSchema } from "./generated/snapshot-validation.ts";
+export { snapshotValidationSchemaV2 } from "./generated/snapshot-v2-validation.ts";

@@ -92,6 +92,15 @@ equivalent; Node and pnpm are pinned in `.node-version` and `packageManager`.
 - `pnpm install --frozen-lockfile` · `pnpm check` (format check, lint,
   typecheck, unit tests, the dependency allow-list, the contracts check, then a
   build, the build-output check, and the Wrapper's size budget)
+- `pnpm check:a11y` (the e2e suite's accessibility specs in Chromium: axe,
+  keyboard, focus, target size, text spacing, and forced colours over the HUD,
+  the verify page, and the signing page; needs a Playwright browser, as
+  `pnpm test:e2e` does; CI's `a11y` job runs it, and it is not part of
+  `pnpm check`, which the release's `publish` job runs with no browser)
+- `pnpm dev:design` (the design system page, `apps/wrapper/dev/`, at
+  `http://localhost:5180/dev/`: the shared tokens and the HUD in every state,
+  mounted from the real UI modules with the contracts' vectors; serve-only, its
+  Vite config refuses a build, so it is never shipped)
 - `pnpm test` (unit and component) · `pnpm test:e2e` (Playwright, against the
   in-repo fake Play API) · `pnpm test:e2e:preview` (the `preview` project
   against a real stack, for the backend's job; needs the variables of
@@ -105,8 +114,9 @@ equivalent; Node and pnpm are pinned in `.node-version` and `packageManager`.
   size budget)
 - `pnpm check:deps` (every `package.json` dependency is on the ADR-001
   allow-list) · `pnpm check:readmes` (every package and app README follows the
-  public-README rules) · `pnpm check:contracts` (only tests import the
-  `contracts` test-only entry) · `pnpm changeset` (add release notes) ·
+  public-README rules) · `pnpm check:contracts` (only tests, and the design
+  system page, reach the `contracts` test-only entry, directly or through
+  relative imports) · `pnpm changeset` (add release notes) ·
   `pnpm release:dry-run` (the release dry run: changesets on a scratch copy, the
   five tarballs packed and checked, the Wrapper artifact built twice with one
   digest; publishes nothing; not part of `pnpm check`) ·
@@ -142,9 +152,13 @@ Enforced by lint import-direction rules (`.oxlintrc.json`, proven by
   consumers are the tests of `signing`, `snapshot`, and `shell`, the Wrapper's
   component tests, the verify page's and the signing page's unit tests, and the
   e2e suite: its fake Play API and its replay wallet; all development
-  dependencies), and no vector may reach a bundle or a published tarball. A new
-  package must pass the checks in
-  [`add-a-package`](./.ai/skills/add-a-package/SKILL.md).
+  dependencies; the one consumer that is not a test is the Wrapper's local
+  design system page, `apps/wrapper/dev/`, served by `pnpm dev:design`, whose
+  Vite config refuses a build, so it is never built or shipped; decided by the
+  human, 2026-12-11), and no vector may reach a bundle or a published tarball;
+  `pnpm check:contracts` also fails a non-test source file that reaches the
+  test-only entry through any chain of relative imports. A new package must pass
+  the checks in [`add-a-package`](./.ai/skills/add-a-package/SKILL.md).
 - **The signing page is the only code that talks to a wallet**, on its own
   origin, through its wallet port's allow-list; the Wrapper has no wallet code
   and never holds a wallet connection
@@ -178,6 +192,31 @@ Enforced by lint import-direction rules (`.oxlintrc.json`, proven by
   (ADR-001).
 - Standard platform APIs first (`fetch`, Web Crypto where it fits, Web Locks).
 - Never edit generated files (typed clients, generated types); regenerate.
+
+## Design work
+
+Any change to what a player sees (the Wrapper's HUD, the verify page, the
+signing page) is design work, and uses the two vendored design skills (decided
+by the human, 2026-12-11;
+[ADR-003](./decisions/ADR-003-agent-workflow-and-approvals.md), decision 8):
+
+- **New UI, or a surface reshaped:**
+  [`frontend-design`](./.ai/skills/frontend-design/SKILL.md) — ground the design
+  in the subject (a trustless real-money game: the player's money, the proof
+  that the round was fair), plan the tokens and the layout, review the plan
+  against the brief, then build.
+- **Polish or audit of an existing surface:**
+  [`unslop`](./.ai/skills/unslop/SKILL.md) — the audit and the direction go to
+  the human first; edit only after the answer.
+
+The kit's rules win where a skill differs: the specs (the shared tokens and
+palette of [the design tokens](./specs/client-kit/the-design-tokens.md), the
+bar's fixed composition of W-57), the Non-Negotiables (money never a JS
+`number`, no persistent storage), no web font, image, or script from another
+origin, no new dependency without an ADR, and `pnpm check:a11y` green. The
+skills' image generation, live-site snapshot, and story-video steps do not apply
+here. Judge the rendered result, not the code: `pnpm dev:design` shows every HUD
+state at 1280, 1024, 768, and 360 CSS pixels.
 
 ## Non-Negotiables
 
@@ -313,17 +352,18 @@ every non-trivial change:
 
 ## Knowledge maintenance
 
-| If you change...                            | Review...                                                                                                |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| a new feature / PRD                         | `CONTRIBUTING.md` flow, `specs/`, `rfcs/`, `decisions/`                                                  |
-| package structure or dependency direction   | `.ai/memories/architecture.md`, the packages' spec, lint import rules                                    |
-| a package's public API                      | its spec, its tests, changesets, `.ai/memories/architecture.md`                                          |
-| a contract copy (the `contracts` package)   | the lock file, vectors and tests that use it, the spec that names it                                     |
-| signing or key handling                     | the signing spec, vectors, `.ai/memories/conventions.md`, `SECURITY.md` if the reporting surface changes |
-| tests / test tooling                        | `.ai/memories/testing.md`, the testing section of the kit spec                                           |
-| build, CI, release, or supply-chain tooling | `runbook/`, `.github/`, `.ai/memories/development-workflow.md`, a new ADR if a dependency changes        |
-| telemetry or logging                        | its spec; confirm nothing secret can reach a log                                                         |
-| agent workflow or adapters                  | `AGENTS.md`, `CONTRIBUTING.md#using-the-role-agents`, `.ai/README.md`, ADR-003                           |
+| If you change...                                    | Review...                                                                                                |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| a new feature / PRD                                 | `CONTRIBUTING.md` flow, `specs/`, `rfcs/`, `decisions/`                                                  |
+| package structure or dependency direction           | `.ai/memories/architecture.md`, the packages' spec, lint import rules                                    |
+| a package's public API                              | its spec, its tests, changesets, `.ai/memories/architecture.md`                                          |
+| a contract copy (the `contracts` package)           | the lock file, vectors and tests that use it, the spec that names it                                     |
+| signing or key handling                             | the signing spec, vectors, `.ai/memories/conventions.md`, `SECURITY.md` if the reporting surface changes |
+| tests / test tooling                                | `.ai/memories/testing.md`, the testing section of the kit spec                                           |
+| build, CI, release, or supply-chain tooling         | `runbook/`, `.github/`, `.ai/memories/development-workflow.md`, a new ADR if a dependency changes        |
+| telemetry or logging                                | its spec; confirm nothing secret can reach a log                                                         |
+| agent workflow or adapters                          | `AGENTS.md`, `CONTRIBUTING.md#using-the-role-agents`, `.ai/README.md`, ADR-003                           |
+| what a player sees (HUD, verify page, signing page) | [Design work](#design-work), the design tokens spec, `pnpm dev:design`, `pnpm check:a11y`                |
 
 ## Precedence and secrets
 

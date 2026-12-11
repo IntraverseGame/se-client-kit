@@ -43,23 +43,21 @@ export const reportView = (p: Parts, report: RoundReport): View => {
   switch (verdict.kind) {
     case "matches": {
       const key = verdict.unsigned === "cancel" ? "matchesCancel" : "matches";
+      const unrun = (verdict.unrun ?? []).map(
+        id => `${CHECK_TITLES[id]} (check ${String(id)})`,
+      );
+      // V-6a, V-38: a qualified match says so in its heading and its mark.
+      const partial = key === "matches" && unrun.length > 0;
       return {
-        heading: M[`${key}.heading`],
-        icon: "matches",
+        heading: partial
+          ? `${M["matchesPartial.heading"]} ${unrun.join(", ")}`
+          : M[`${key}.heading`],
+        icon: key === "matches" && unrun.length === 0 ? "matches" : "qualified",
         lead: [
-          paragraph(p, [M[`${key}.text`]]),
-          ...(verdict.unrun === undefined || verdict.unrun.length === 0
-            ? []
-            : [
-                paragraph(p, [
-                  M["matchesPartial.text"],
-                  " ",
-                  verdict.unrun
-                    .map(id => `${String(id)}. ${CHECK_TITLES[id]}`)
-                    .join("; "),
-                  ".",
-                ]),
-              ]),
+          ...(partial ? [] : [paragraph(p, [M[`${key}.text`]])]),
+          ...(!partial && unrun.length > 0
+            ? [paragraph(p, [M["matchesPartial.text"], " ", unrun.join(", ")])]
+            : []),
           // A config round only: a book round has no signed actions (V-18).
           ...(report.evidence.book === undefined
             ? [

@@ -70,6 +70,7 @@ describe("the theme (SP-16)", () => {
       ),
     );
     expect(declared).toEqual(TOKENS);
+    expect(stylesheet).not.toContain("--sp-font");
   });
 
   it.each<[Token, Token]>([
@@ -86,7 +87,7 @@ describe("the theme (SP-16)", () => {
 
   it("keeps a wallet row's muted edge at 3:1 on the page and the row", () => {
     expect(declarationsFor(".sp-wallet")).toContain(
-      "border: 0.0625rem solid var(--sp-muted);",
+      "border: var(--ds-hairline) solid var(--sp-muted);",
     );
     for (const ground of ["--sp-page", "--sp-raised"] as const) {
       expect(contrast("--sp-muted", ground)).toBeGreaterThanOrEqual(3);
@@ -95,8 +96,9 @@ describe("the theme (SP-16)", () => {
 
   it("uses the Wrapper's installed faces and ships none", () => {
     expect(stylesheet).toContain(
-      '--sp-font: "Bahnschrift", "DIN Alternate", system-ui, sans-serif;',
+      '--ds-font: "Bahnschrift", "DIN Alternate", system-ui, sans-serif;',
     );
+    expect(declarationsFor("body")).toContain("font-family: var(--ds-font);");
     expect(stylesheet).not.toContain("@font-face");
   });
 
@@ -141,6 +143,13 @@ describe("the controls (SP-19)", () => {
 
   it("keeps the notice's whitespace and the chevron out of every name", () => {
     expect(declarationsFor(".sp-notice")).toContain("white-space: pre-wrap;");
+    // A quiet inset panel, never a side stripe (SP-19); fg on chip is held above.
+    expect(declarationsFor(".sp-notice")).toContain(
+      "background: var(--sp-chip);",
+    );
+    expect(declarationsFor(".sp-notice")).not.toMatch(
+      /border-(?:left|inline)/u,
+    );
     expect(declarationsFor(".sp-wallet::after")).toContain(
       'content: "\\203A" / "";',
     );

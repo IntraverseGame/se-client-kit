@@ -5,9 +5,9 @@
 // `context-autoplay-book` vector's), the only source of autoplay. The player
 // picks the policy's first count (10) from the start control's segment; the
 // run's first start goes at once; while it runs the segment shows the count
-// left and the status line "Autoplay · 9 left", and the menu offers no lobby
-// or deposit (W-49f). After the round's result the player stops the run: no
-// second start is sent, even once the interval has passed, and the menu's
+// left, named "Autoplay · 9 left" (no note repeats it), and the menu offers no
+// lobby or deposit (W-49f). After the round's result the player stops the run:
+// no second start is sent, even once the interval has passed, and the menu's
 // links come back. Under a loss limit of one bet ("Stop if down by"), a lost
 // round stops the run before the next start, which would overshoot it: the
 // status line names the loss limit and no second start is sent. Where the
@@ -71,10 +71,10 @@ test.describe("T-31: autoplay of book rounds", () => {
     await page.getByRole("button", { name: COUNT }).click();
     const stop = page.locator(".se-autoplay--running");
     await expect(stop).toHaveText(LEFT);
-    await expect(stop).toHaveAccessibleName(/Stop autoplay/u);
-    await expect(page.locator(".se-status")).toContainText(
-      `Autoplay · ${LEFT} left`,
+    await expect(stop).toHaveAccessibleName(
+      `Stop autoplay, Autoplay · ${LEFT} left`,
     );
+    await expect(page.locator(".se-note")).toBeHidden();
     // The run counts as a call in flight: no lobby, no deposit (W-49f).
     await expect(menuLinks).toHaveCount(0);
 
@@ -113,7 +113,7 @@ test.describe("T-31: autoplay of book rounds", () => {
     // Down one bet: a second start could lose a second one, past the limit.
     await page.clock.runFor(INTERVAL_MS * 2);
     await expect(page.locator(".se-autoplay--running")).toHaveCount(0);
-    await expect(page.locator(".se-status")).toContainText(
+    await expect(page.locator(".se-note")).toHaveText(
       "Autoplay stopped: loss limit reached",
     );
     expect(servedFor(fakePlayApi, "startRound")).toHaveLength(1);

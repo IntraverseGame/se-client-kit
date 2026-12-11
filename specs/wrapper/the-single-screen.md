@@ -45,14 +45,13 @@ will carry the round id, Q8).
      of controls (RFC-005 section 1), each 2.75rem tall (44 CSS pixels at the
      default text size) with a radius of 0.5rem, so the row has one centre line,
      in this visual and tab order: the **menu**, the **balance**, the **bet**
-     (the stepper, W-31), the **status slot**, the **Turbo button** (only for a
-     `turbo` game), and the **start control**. Its top edge is the **state
-     edge** (W-60). The bar element itself takes the focus on a click
-     (`tabindex="-1"`, not a tab stop), and while the focus is on the bar
-     itself, never on one of its controls, a field, or the game frame, Space
-     presses the start control (Q5); never a cash-out. The start control names
-     the shortcut in its tooltip and `aria-keyshortcuts`, not in a visible hint.
-     Its slots:
+     (the stepper, W-31), the **status slot**, the **round receipt** (W-59), the
+     **Turbo button** (only for a `turbo` game), and the **start control**. The
+     bar element itself takes the focus on a click (`tabindex="-1"`, not a tab
+     stop), and while the focus is on the bar itself, never on one of its
+     controls, a field, or the game frame, Space presses the start control (Q5);
+     never a cash-out. The start control names the shortcut in its tooltip and
+     `aria-keyshortcuts`, not in a visible hint. Its slots:
      - the **menu**: a button whose popover holds "This session" (the time since
        the session opened, in whole minutes, and the rounds played, kept in
        memory only, never stored, logged, or sent; no amount, Q4), then the
@@ -65,27 +64,52 @@ will carry the round id, Q8).
        wallet" closes the menu and opens W-65's consent dialog, a modal dialog,
        unlike the bar's popovers. In the session-ended state (including
        `session-lapsed`, the same cover with W-40a's notice) the lobby is the
-       only way out, so there it is a visible control in the start control's
-       place, not an item of the menu. Links to the game's rules and to
-       responsible gaming are not offered: they need a source the Wrapper does
-       not have (Q4). The menu shows in every state with a session (not while
-       loading, in the configuration-error state, or in a browser without Web
-       Locks);
+       only way out, so there it is a visible control on the stage's cover,
+       after its lines, not in the bar and not an item of the menu. Links to the
+       game's rules and to responsible gaming are not offered: they need a
+       source the Wrapper does not have (Q4). The menu shows in every state with
+       a session (not while loading, in the configuration-error state, or in a
+       browser without Web Locks);
      - the **balance**: the Snapshot's `bet.balance.formatted` under its label,
        while the bar shows the round; its slot keeps a minimum width, so a
        longer balance does not move the bet;
-     - the **bet**: W-31's stepper, beside the next bet only, and, beside the
-       stepper, W-74's **free-bet switch** while the player has a usable grant;
+     - the **bet**: W-31's stepper, beside the next bet, and, beside the
+       stepper, W-74's **free-bet switch** while the player has a usable grant.
+       While a round is in play (`starting`, `resolving`, and an `active` round
+       the shell holds) the stepper stays in its place, **locked** (its steps
+       disabled, the field `aria-disabled`), showing the round's stake: the
+       Snapshot's own `formatted` of the amount whose value and unit are the
+       shell's `RoundState.bet`, never one the Wrapper formatted (W-34), and "–"
+       when none of the Snapshot's amounts is it (decided by the human,
+       2026-12-11);
      - the **status slot**: the **status line**: the state's heading (a heading
-       element, focusable by script only, `tabindex="-1"`, announced politely),
-       the multiplier of an `active` round or a result's payout as `formatted`
-       (which, with the heading, never truncates; only the detail may), at most
-       one line of detail, a book round's return to player (W-56), and the
-       `expired` line (W-33); then, ending the status line, the **round
-       receipt** (W-59). The result heading shows W-31's payout with an outcome
-       icon, not a visible verdict (changed by the human, 2026-12-09, from the
-       one-row result words decided on 2026-11-13). The receipt button shows no
-       round id (changed by the human, 2026-12-09);
+       element, focusable by script only, `tabindex="-1"`, announced politely)
+       with, beside it, the multiplier of an `active` round as its value alone
+       ("×1.455"; its "Multiplier" label for assistive technology only, decided
+       by the human, 2026-12-11) or a result's payout as `formatted` (which
+       never truncates; a win's is the bar's one large figure, 1.625rem in bold,
+       rising in over 320 ms). Under 62rem the line is **one row, 2.75rem
+       tall**: the heading, wrapping to a second line when long, and its value
+       beside it, which never gives way (decided by the human, 2026-12-11: a
+       slim row, so the bar has one height in every state, and no text in the
+       bar is cut short); in a book game whose Snapshot carries `config.rtp` the
+       slot is 0.875rem taller, for the round line's small row under the status
+       row, in every state of that game (the bar's `data-rtp`, kept while no
+       Snapshot shows); a steps game and a book game without an RTP keep the
+       2.75rem slot (decided by the human, 2026-12-11: the slot grows only in a
+       book game that carries an RTP). A result's glyph is centred on its
+       amount's line (flex `align-items: center`), not set on a baseline, which
+       the glyph has none of. What the heading says more of is the note line's
+       (below). At `idle` the heading ("Place your bet") is for assistive
+       technology only, since the start control says it, and shows while it
+       holds the focus (decided by the human, 2026-12-11). The result heading
+       shows W-31's payout with an outcome icon, not a visible verdict (changed
+       by the human, 2026-12-09, from the one-row result words decided on
+       2026-11-13);
+     - the **round receipt** (W-59), in a slot of its own right after the status
+       slot, so it keeps one place whatever the status line says (decided by the
+       human, 2026-12-11). The receipt button shows no round id (changed by the
+       human, 2026-12-09);
      - the **alert line**: the `role="alert"` region for an error that does not
        stop the round, one at a time, the first of: a refused delegated start
        (W-71), a typed error, the generic error, a failed wallet delegation
@@ -93,71 +117,111 @@ will carry the round id, Q8).
        refused start's top rank decided by the human, 2026-11-21;
        [The wallet delegation](./the-wallet-delegation.md), W-69), except when a
        cover state owns the region ("One `role="alert"` region at a time",
-       below). **The alert overlays the status**: the alert line has no slot of
-       its own; it sits in the status line's slot, on the same row after the
-       status heading, in the place of the status detail. A state that shows a
-       status detail with an error (the waiting detail below, the slow notice,
-       the state's own detail) keeps it, between the heading and the alert. The
-       status line and the alert line together are the **status slot**; in the
-       bar the status heading is set smaller than the cover's (1rem, monospace,
-       upper case), so the heading and a line of text share the row. **The alert
-       line is one line**: its icon, its heading, and the first line of its
-       detail sit on one row inside the alert's box ("Something went wrong: The
-       game is unavailable right now."); the rest (further lines, the request
-       id, its control) scrolls inside that box, which stays wholly within the
-       row, so its border is never cut off. While the alert shows, the status
-       line takes at most half the slot and the alert the rest; where the row is
-       too narrow for the whole first line, it wraps inside the box and its end
-       scrolls with the rest;
-     - the **round line**, in the status slot after the alert line, only in a
-       state on the cover that gives it (out of sync; a move not confirmed): the
-       round id with its copy control and the verify link (W-39). There the
-       round id is **shown shortened**: "…" and its last eight characters
-       (`…7a8b9c0d`; a UUIDv7's first characters are its timestamp, the same for
-       rounds close in time); its title, and the text an assistive technology
-       reads (visually hidden), are the full id. After a round ends, the round
-       id, its copy control, and the verify link are the round receipt's (W-59,
-       W-39);
-     - the **Turbo button** (RFC-010, W-38), in the start slot **before** the
-       start or autoplay control: a toggle button named "Turbo" (`turbo.label`)
-       with `aria-pressed`, described by `turbo.hint` (W-48). It is in the page
-       only while the game's accepted `hello` declared the `turbo` capability
-       and no blocking state shows (absent, not hidden), and is removed when the
-       game turns incompatible (the bridge sends nothing more). Off, it wears
-       the bar's neutral control colours (`--se-control` background, `--se-line`
-       border, `--se-muted` text, an outline bolt); pressed, the busy deep green
-       (`--se-busy` background, `--se-on-busy` text), a 0.125rem `--se-accent`
-       border, and a filled accent bolt, so its state does not rest on colour
-       alone. It never takes the start control's bright accent fill, so it is
-       distinct from Place bet. The bolt (`aria-hidden`) shows at every width.
-       Under 66rem it is a 2.75rem square bolt, its label "Turbo" clipped for
-       assistive technology so its name stays "Turbo", with a 0.375rem margin.
-       Under 66rem the square and its margin are taken from the start control's
-       width in the same slot: no slot grows, since from 40rem the one line of
-       controls has no room for 3.125rem more (with autoplay at 40rem, or on a
-       floating bar). Under 66rem, beside the Turbo button, the start control's
-       label may wrap inside it (its lines centred, at a line height of 1.15).
-       Its inline padding is 0.75rem under 40rem, so a cash-out label with its
-       amount keeps one line at 320 CSS pixels, and 0.5rem from 40rem to 66rem,
-       where the control is narrowest (6.625rem) and its label is set at
-       0.875rem, so "Cash out" keeps one line and its amount takes a second,
+       below). **The alert sits above the bar** (decided by the human,
+       2026-12-11; it replaces "the alert overlays the status"): an error is the
+       one thing the player must read in full, so the alert line is not in the
+       status slot. It is the first of the **lines above the bar** (the alert
+       line, then the note line), the bar's first child, so it comes first in
+       the reading and tab order, as it is seen first. The lines are positioned
+       over the stage's bottom edge, 0.5rem above the bar, centred, each at most
+       32rem wide (and 0.625rem from the bar's sides), 0.5rem apart, so the
+       bar's height never changes (`B`, above); beside their boxes a click
+       reaches the game. The alert's box (the error colours, an even hairline
+       border, an even 0.75rem padding, a shadow, above the frame) is compact
+       (decided by the human, 2026-12-11): its icon and heading, every line of
+       its detail, and its request id in one column; its controls in a column at
+       its end, beside them, the first centred on the words, each wrapping as it
+       needs, except a link (the deposit of a balance too low, W-42), which
+       takes the whole row under the words (decided by the human, 2026-12-11);
+       only an error taller than 15rem scrolls inside the box (a tab stop while
+       it overflows, `markOverflow`). The status line keeps its slot whole while
+       the alert shows The game is not told about the lines: the `inset` band
+       (ADR-014) covers the bar alone, and the lines rise over the stage's
+       bottom edge, over a game that is live at `active` and `ready` too (W-58;
+       decided by the human, 2026-12-11: keep this placement). This holds
+       because the lines are transient and the alert never covers a control the
+       game needs: the alert and the note take clicks in their own boxes only
+       (beside them a click reaches the game), and the apron or the `inset` band
+       keeps the game's controls above the bar, so no game control sits under a
+       line (T-16, e2e: at `active` with an alert shown, no control of the
+       reference game meets the alert's or the note's box, and a point at each
+       control's centre reaches the game's frame);
+     - the **note line** (decided by the human, 2026-12-11: a detail the player
+       needs is shown in full, and one that repeats the bar is not shown), under
+       the alert line, nearest the bar: what the status heading says more of,
+       each line in full: a canceled round's "Your bet was returned.", the
+       `expired` line (W-33), a late start's refusal and the reload warning
+       (W-86), an earlier page's round (W-40a), a move not confirmed (W-16), the
+       waiting detail (below), the slow notice (W-35), and the limit that
+       stopped a run of autoplay (W-61). Its box has the popover's colours, an
+       even hairline border, a 0.5rem by 0.75rem padding, and a shadow; it holds
+       no control and takes no click. It describes the status heading
+       (`aria-describedby`) and is no live region of its own (W-46's
+       announcements are unchanged). Gone, as each repeated the bar: "The round
+       is being prepared and checked." (the heading, its spinner, and the chip
+       say it), "The result is being settled." (the heading reads "Settling the
+       result"), "Make your pick in the game." (the pick prompt says it), and
+       "Autoplay · n left" (the autoplay segment shows the count and names it);
+     - the **round line**, in the status slot under the status line: a book
+       round's return to player at `idle`, `won`, and `lost` (W-56), as small,
+       quiet secondary text "Return to player: <p>%" in the muted colour (4.5:1
+       on the bar), read in order after the status line and not part of it; and,
+       in a state on the cover that gives it (out of sync; a move not
+       confirmed), the round id with its copy control and the verify link
+       (W-39). There the round id is **shown shortened**: "…" and its last eight
+       characters (`…7a8b9c0d`; a UUIDv7's first characters are its timestamp,
+       the same for rounds close in time); its title, and the text an assistive
+       technology reads (visually hidden), are the full id. After a round ends,
+       the round id, its copy control, and the verify link are the round
+       receipt's (W-59, W-39);
+     - the **Turbo switch** (RFC-010, W-38), in the start slot **before** the
+       start or autoplay control: a native button with `role="switch"` named
+       "Turbo" (`turbo.label`) with `aria-checked`, described by `turbo.hint`
+       (W-48). It is in the page only while the game's accepted `hello` declared
+       the `turbo` capability and no blocking state shows (absent, not hidden),
+       and is removed when the game turns incompatible (the bridge sends nothing
+       more). It wears the free-bet switch's track and thumb
+       (`.se-switch-track`, `aria-hidden`) in the bar's neutral control colours
+       (`--se-control` background, `--se-line` border, `--se-muted` text, an
+       outline bolt); off, its track is ringed in `--se-muted`, so it keeps 3:1
+       against the control (WCAG 1.4.11); on, the thumb moves to the end of a
+       track filled in `--se-muted`, the border turns `--se-muted`, and the bolt
+       is filled, so its state does not rest on colour alone (decided by the
+       human, 2026-12-11: a switch, not a toggle button; on is a setting, not a
+       proof, so it is never mint). Under forced colours the track is outlined
+       in `CanvasText`, its thumb `CanvasText` off and `HighlightText` on a
+       `Highlight` track, so the state survives the system's palette (T-14b). It
+       never takes the start control's paper fill, so it is distinct from Place
+       bet. The bolt and the track (both `aria-hidden`) show at every width.
+       Where the row is tight, under 50rem and from 62rem to 70rem, it is a
+       2.75rem square, the bolt over the track, its label "Turbo" clipped for
+       assistive technology so its name stays "Turbo", with a 0.375rem margin;
+       from 50rem to 62rem and from 70rem it is 7.75rem wide (`--se-turbo-w`,
+       set on the bar) with the same margin: the bolt, the label "Turbo", and
+       the track at its end, in a row (decided by the human, 2026-12-11: the
+       word shows from 50rem; from 62rem to 70rem the one-line bar has no room
+       for it beside the status). Under 50rem the square and its margin are
+       taken from the start control's width in the same slot: no slot grows,
+       since from 40rem to 50rem the one line of controls has no room for
+       3.125rem more (with autoplay at 40rem, or on a floating bar). From 50rem
+       the start slot widens by the switch's width plus its margin, so the start
+       control keeps its width. Under 50rem, beside the Turbo switch, the start
+       control's label may wrap inside it (its lines centred, at a line height
+       of 1.15). Its inline padding is 0.75rem under 40rem, so a cash-out label
+       with its amount keeps one line at 320 CSS pixels, and 0.5rem from 40rem
+       to 50rem, where the control is narrowest (6.625rem) and its label is set
+       at 0.875rem, so "Cash out" keeps one line and its amount takes a second,
        never a third. With the autoplay segment (a book round, never a
        cash-out), the control is narrower still from 40rem to 50rem: 5.125rem,
        its label at 0.75rem (the start control, below). The bar's height does
        not change, the label stays within the control's height at idle, and the
        start control's content fits without overflow (T-70's cash-out cases at
        320, 640, and 1040 wide, its book-round case with autoplay at 320, and
-       its cases from 40rem check this). From 66rem, where the bar is one line,
-       it is 7.25rem wide (`--se-turbo-w`, set on the bar) with a 0.5rem margin,
-       the bolt and the label "Turbo", and the word "on" (`turbo.on`) after them
-       while pressed; the "on" is `aria-hidden`, so the name stays "Turbo" and
-       `aria-pressed` carries the state, and the start slot widens by the
-       button's width plus its margin, 7.75rem, so the start control keeps its
-       width there. Off at first on every page; each press is sent to the game
-       at once as `settings` and kept in memory only, never stored, logged, or
-       sent anywhere else (W-11, W-12); the button is updated in place, so the
-       focus stays on it. It changes no round, no check, and not autoplay's
-       interval (W-61);
+       its cases from 40rem check this). Off at first on every page; each press
+       is sent to the game at once as `settings` and kept in memory only, never
+       stored, logged, or sent anywhere else (W-11, W-12); the button is updated
+       in place, so the focus stays on it. It changes no round, no check, and
+       not autoplay's interval (W-61);
      - the **start control** (RFC-005 section 5): one primary button of one
        width in every state and label (11rem on a wide screen), its label
        centred, no icon at rest, and a spinner at its right edge, out of the
@@ -166,54 +230,75 @@ will carry the round id, Q8).
        cash-out control and "check again" take its place and width. While the
        player owes the first pick of a steps round (the round `active` and
        ready, held by the shell, no cash-out offered, nothing pending, W-24),
-       its place holds the text "↑ Make your pick": not a control, hidden from
-       assistive technology (`aria-hidden`), naming no game's own objects; the
-       status line's detail says "Make your pick in the game." for it. Its right
-       end is the **autoplay segment** (W-61) when autoplay is offered; the
-       control's slot then keeps the segment's width for the session, except
-       from 40rem to 50rem, where the slot stays 11rem and the segment takes its
-       width from the control. From 40rem the control's label has 0.5rem of
-       padding on each side, so it most often takes one line; a longer label
-       wraps inside the control, never leaving its slot. In that 11rem slot,
-       while the control is busy, its end keeps room for the spinner, so the
-       label wraps rather than run under it; the control's size does not change
-       (decided by the human, 2026-12-09): 1.5rem, the spinner 0.5rem from the
-       end. When the Turbo button shares that 11rem slot (its 3.125rem taken
-       from the control), the autoplay segment narrows to 2.75rem, the control
-       keeps 5.125rem, and its label is set at 0.75rem, so the label's longest
-       word fits at rest and clear of the spinner while busy, and the segment
-       stays inside the slot (decided by the human, 2026-12-10). There, during a
-       run, a count left of three digits (100 to 999) and the stop square do not
-       fit the 2.75rem segment, so the stop square is clipped at its end; the
-       segment still stops the run and its name still gives the count (accepted
-       by the human, 2026-12-10).
+       its place holds the text "↑ Make your pick" in a box of the control's
+       size (a hairline border, muted; from 40rem to 62rem on one line, without
+       the arrow): not a control, read by assistive technology as it is shown
+       (its arrow is decoration), naming no game's own objects (changed by the
+       human, 2026-12-11, from a prompt hidden from assistive technology whose
+       words the status line said). While a round is in play with nothing to
+       press, its place holds "Place bet", disabled and busy (its spinner), so
+       the slot never empties. Its right end is the **autoplay segment** (W-61)
+       when autoplay is offered; the control's slot then keeps the segment's
+       width for the session, except from 40rem to 50rem, where the slot stays
+       11rem and the segment takes its width from the control. From 40rem the
+       control's label has 0.5rem of padding on each side, so it most often
+       takes one line; a longer label wraps inside the control, never leaving
+       its slot. In that 11rem slot, while the control is busy, its end keeps
+       room for the spinner, so the label wraps rather than run under it; the
+       control's size does not change (decided by the human, 2026-12-09):
+       1.5rem, the spinner 0.5rem from the end. When the Turbo button shares
+       that 11rem slot (its 3.125rem taken from the control), the autoplay
+       segment narrows to 2.75rem, the control keeps 5.125rem, and its label is
+       set at 0.75rem, so the label's longest word fits at rest and clear of the
+       spinner while busy, and the segment stays inside the slot (decided by the
+       human, 2026-12-10). There, during a run, a count left of three digits
+       (100 to 999) and the stop square do not fit the 2.75rem segment, so the
+       stop square is clipped at its end; the segment still stops the run and
+       its name still gives the count (accepted by the human, 2026-12-10).
 
-     A slot with nothing to show stays empty, its space kept, so nothing moves.
-     The bar never shows a disabled placeholder for a control the state does not
-     offer, so no control reads as usable while it is not. A bound of a control
-     the state offers is not such a placeholder: the stepper's minus at the
-     lowest option and its plus at the highest it may reach are disabled (W-31).
+     **One composition in every state** (decided by the human, 2026-12-11; it
+     replaces "a slot with nothing to show stays empty" and "no disabled
+     placeholder"): every slot holds its control in its place whatever the
+     state, the bet stepper locked and the start control disabled and busy while
+     a round is in play, so nothing moves and nothing leaves a hole; a locked
+     control is dimmed and shows the round's real values, so none reads as
+     usable while it is not. A bound of a control the state offers is disabled
+     too: the stepper's minus at the lowest option and its plus at the highest
+     it may reach (W-31). A state on the cover has no round: the bar drops its
+     balance, its bet, and an empty status slot (and their dividers and rows),
+     keeping the menu and what the state offers on one row, the lobby's control
+     as wide as its words, on one line. A cover's heading and lines sit on one
+     card centred on the stage (the bar's colour, a hairline border, a 0.75rem
+     radius, at most 26rem wide).
 
      **The look** (RFC-005 section 1; Q7 and Q9, decided 2026-11-30): one dark
      theme (the light theme of `prefers-color-scheme` is gone): page `#101318`,
-     bar `#1C2128`, controls `#252C35`, text `#F5F7FA`, labels `#98A3B3`, one
-     accent `#57D9B3` (the start control and passed states), and `#F0B35B` for a
-     problem; no gradient, glow, or neon. The type is a named stack of installed
-     faces, no font file: Bahnschrift, then DIN Alternate, then the system UI
-     face, with amounts in the same face and tabular figures; the balance at
-     1.3125rem, the bet at 1.0625rem, the status at 0.9375rem, the start control
-     at 1rem, labels at 0.75rem. Every size is in `rem`. The bar's popovers (the
-     menu, the round receipt, the autoplay counts) are not dialogs and trap no
-     focus; Escape closes one and returns the focus to its button; a click
-     outside, the page losing the focus, and a resize close it; a scroll
-     re-places it beside its button; opening one leaves the focus on its button
-     (W-46). A floating bar's surface is translucent (`--se-glass`, 0.45 opaque)
-     over a backdrop dimmed to at most 0.4 of its brightness and blurred by at
-     least 1.25rem (1.5rem today); its labels take a lighter tone there
-     (`--se-muted-glass`) and its controls are translucent. Its text and labels
-     keep 4.5:1 over a dimmed white game and a dimmed black one, and the blur is
-     the anti-spoofing bound: a game drawing under it cannot make its own text
-     read as the bar's (RFC-005 section 9).
+     bar `#1C2128`, controls `#252C35`, text `#F5F7FA`, labels `#98A3B3`; paper
+     `#F5F7FA` for the action (the start control and a primary button, with
+     `#101318` text, `#D5DAE1` pressed, and `#2F3742` with paper text while
+     busy) and the focus ring; mint `#57D9B3` only for a checked proof (the
+     receipt) and a win, never a control (decided by the human, 2026-12-11:
+     spending and proving never share a colour); and `#F0B35B` for a problem; no
+     gradient, glow, or neon. The type is a named stack of installed faces, no
+     font file: Bahnschrift, then DIN Alternate, then the system UI face, with
+     amounts in the same face and tabular figures; the balance at 1.375rem, the
+     bet at 1.125rem, the status at 0.9375rem, a win's amount at 1.625rem, the
+     start control at 1rem, labels at 0.75rem, on the shared type scale, in two
+     weights (400 and 700), in sentence case, with no letter-spacing (decided by
+     the human, 2026-12-11). Every font size, space, and radius is a `--ds-*`
+     token of the shared scale
+     ([the design tokens](../client-kit/the-design-tokens.md)); every size is in
+     `rem`. The bar's popovers (the menu, the round receipt, the autoplay
+     counts) are not dialogs and trap no focus; Escape closes one and returns
+     the focus to its button; a click outside, the page losing the focus, and a
+     resize close it; a scroll re-places it beside its button; opening one
+     leaves the focus on its button (W-46). A floating bar's surface is
+     translucent (`--se-glass`, 0.45 opaque) over a backdrop dimmed to at most
+     0.4 of its brightness and blurred by at least 1.25rem (1.5rem today); its
+     labels take a lighter tone there (`--se-muted-glass`) and its controls are
+     translucent. Its text and labels keep 4.5:1 over a dimmed white game and a
+     dimmed black one, and the blur is the anti-spoofing bound: a game drawing
+     under it cannot make its own text read as the bar's (RFC-005 section 9).
 
   **The overlay** is a panel over the stage, at the stage's size, so it spans
   the whole frame, under a floating bar too (RFC-005), for a state in which the
@@ -255,36 +340,36 @@ Wrapper's current labels.
 | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
 | Loading, or framed before `welcome` (W-49c)                                                                     | no frame yet; cover: "Loading the game"                                                                                                                                               | empty                                                                                                                                                                                                                                                                                             | none                                                                                                  | not moved                                                                                                             | the heading                                          |
 | Configuration error; the browser has no Web Locks (W-14)                                                        | no frame; cover: the state's heading and detail                                                                                                                                       | empty (W-49f: no link)                                                                                                                                                                                                                                                                            | none                                                                                                  | not moved                                                                                                             | the heading                                          |
-| `idle`                                                                                                          | frame shown, inert (view only); the game shows its own idle view                                                                                                                      | status "Place your bet"; the balance; the stepper (W-31) and **new** "Place bet"; on a book round the RTP line (W-56); lobby and deposit (W-49f)                                                                                                                                                  | stepper, start, lobby, deposit                                                                        | not moved                                                                                                             | the status line                                      |
+| `idle`                                                                                                          | frame shown, inert (view only); the game shows its own idle view                                                                                                                      | status "Place your bet" (for assistive technology only); the balance; the stepper (W-31) and **new** "Place bet"; on a book round the RTP line in the round line (W-56); lobby and deposit (W-49f)                                                                                                | stepper, start, lobby, deposit                                                                        | not moved                                                                                                             | the status line                                      |
 | `idle` with a typed error or the generic error (a void, `INSUFFICIENT_FUNDS`, ...)                              | as `idle`                                                                                                                                                                             | as `idle`, and the alert line: for a start refused `SIGNED_START_FAILED` first W-81's refusal line (its code and detail as text), the code's message, the `requestId`, and its control ("Back to start" for the four voided-start codes, "Try again" when retryable, the deposit for funds, W-42) | as `idle`, and the alert's control                                                                    | the alert's heading, after the player's start                                                                         | alert                                                |
 | A start or cash-out call in flight                                                                              | unchanged; inert for a cash-out (W-58)                                                                                                                                                | unchanged; the pressed control is busy (`aria-disabled`) until the answer; no lobby or deposit (W-49f)                                                                                                                                                                                            | none                                                                                                  | stays on the pressed control; when the control goes, the status heading (W-46)                                        | nothing new                                          |
-| `starting` (config or book)                                                                                     | frame shown, inert; the game shows its own `starting` view                                                                                                                            | status "Preparing the round", detail "The round is being prepared and checked."                                                                                                                                                                                                                   | none                                                                                                  | not moved                                                                                                             | the status line                                      |
+| `starting` (config or book)                                                                                     | frame shown, inert; the game shows its own `starting` view                                                                                                                            | status "Preparing the round"                                                                                                                                                                                                                                                                      | none                                                                                                  | not moved                                                                                                             | the status line                                      |
 | `active`, verdict not yet `ready` (W-84 checking)                                                               | frame shown, inert, the game held at its last copy (W-38's hold); scrim with "The round is being checked before you play."                                                            | status "Preparing the round"                                                                                                                                                                                                                                                                      | none                                                                                                  | not moved                                                                                                             | the status line                                      |
 | `active`, verdict `ready`                                                                                       | frame shown, interactive (the only such row); no overlay                                                                                                                              | status "Your round is in play"; the multiplier; "Cash out" with `cashOutValue.formatted` when the Snapshot carries one, else with the multiplier, when the shell offers it (W-24); no lobby or deposit                                                                                            | game picks; cash-out when offered                                                                     | the iframe element, once, when the round the player started becomes ready (W-46); a pick keeps the focus in the frame | the status line                                      |
 | `active`, a round the shell does not hold (a `ROUND_ACTIVE` resume, W-42; a round left open by an earlier page) | frame shown, inert, the game held at its last copy (W-38's hold); cover: **new** "This round can't be played here" and **new** "Nothing is signed for it. It ends by its time limit." | empty; no lobby or deposit (W-49f)                                                                                                                                                                                                                                                                | none                                                                                                  | the cover's heading, after the player's start that led to it; otherwise not moved                                     | the cover's heading                                  |
-| `active`, a move or cash-out not confirmed (W-16)                                                               | frame shown, inert; the game waiting                                                                                                                                                  | status "Your move hasn't been confirmed" (or the cash-out's), detail "If it never arrives, the round ends by its time limit."; the round id; "Check again"                                                                                                                                        | "Check again"                                                                                         | the status heading, after the player's own action only                                                                | the status line                                      |
-| `resolving`                                                                                                     | frame shown, inert; the game shows its own `resolving` view                                                                                                                           | status "Resolving", detail "The result is being settled."                                                                                                                                                                                                                                         | none                                                                                                  | not moved                                                                                                             | the status line                                      |
-| Slow (W-35's "taking longer than expected")                                                                     | unchanged                                                                                                                                                                             | the status line's detail becomes "This is taking longer than expected."                                                                                                                                                                                                                           | unchanged                                                                                             | not moved                                                                                                             | the notice                                           |
+| `active`, a move or cash-out not confirmed (W-16)                                                               | frame shown, inert; the game waiting                                                                                                                                                  | status "Your move hasn't been confirmed" (or the cash-out's), and the note line "If it never arrives, the round ends by its time limit."; the round id; "Check again"                                                                                                                             | "Check again"                                                                                         | the status heading, after the player's own action only                                                                | the status line                                      |
+| `resolving`                                                                                                     | frame shown, inert; the game shows its own `resolving` view                                                                                                                           | status "Settling the result"                                                                                                                                                                                                                                                                      | none                                                                                                  | not moved                                                                                                             | the status line                                      |
+| Slow (W-35's "taking longer than expected")                                                                     | unchanged                                                                                                                                                                             | the note line reads "This is taking longer than expected."                                                                                                                                                                                                                                        | unchanged                                                                                             | not moved                                                                                                             | the notice                                           |
 | `won`                                                                                                           | frame shown, inert (view only); the game shows the reveal (a book round plays the draw back, W-55)                                                                                    | status: W-31's payout heading with its icon; the balance and receipt; the next bet: the stepper and **new** "Play again"; lobby, deposit                                                                                                                                                          | stepper, "Play again", copy, verify link, lobby, deposit                                              | the status heading, after the player's own action (W-46, and its book exception)                                      | the status line                                      |
 | `lost`                                                                                                          | as `won`                                                                                                                                                                              | as `won`, including a zero payout (W-31)                                                                                                                                                                                                                                                          | as `won`                                                                                              | as `won`                                                                                                              | the status line                                      |
-| `canceled` (also with `closeReason: "expired"`)                                                                 | as `won`                                                                                                                                                                              | as `won`, "Round canceled" with its detail, and "The time limit ended this round." on `expired` (W-33)                                                                                                                                                                                            | as `won`                                                                                              | as `won`                                                                                                              | the status line                                      |
+| `canceled` (also with `closeReason: "expired"`)                                                                 | as `won`                                                                                                                                                                              | as `won`, "Round canceled", and the note line "Your bet was returned." (and "The time limit ended this round." on `expired`, W-33)                                                                                                                                                                | as `won`                                                                                              | as `won`                                                                                                              | the status line                                      |
 | A book round's result whose `playback` copy failed closed (W-38, W-55)                                          | cover: "The game can't show this round."                                                                                                                                              | as `won` or `lost`                                                                                                                                                                                                                                                                                | as `won`                                                                                              | as `won`                                                                                                              | the status line                                      |
-| Connection problem (W-43)                                                                                       | as the round's state (at `active` and `ready` the frame stays interactive, W-58)                                                                                                      | as the round's state, and the alert line: "Connection problem", its detail, "Your device is offline." when it is; while a move or cash-out is pending, the status detail **new** "Waiting for your move to be confirmed."; no lobby or deposit                                                    | as the round's state; game picks go to the shell's gate ([below](#a-pick-during-an-error-or-offline)) | after a control of the bar: the alert's heading; after a poll or a pick in the frame: not moved (W-46)                | alert (plain text when a cover state owns the alert) |
-| A typed error or the generic error during a round                                                               | as the round's state (at `active` and `ready` the frame stays interactive, W-58)                                                                                                      | as the round's state, and the alert line with its control (W-42); while a move or cash-out is pending, the status detail "Waiting for your move to be confirmed."                                                                                                                                 | as the round's state, game picks through the shell's gate, and the alert's control                    | after the player's action in the bar: the alert's heading; after a pick in the frame: stays in the frame (W-46)       | alert (plain text when a cover state owns the alert) |
+| Connection problem (W-43)                                                                                       | as the round's state (at `active` and `ready` the frame stays interactive, W-58)                                                                                                      | as the round's state, and the alert line: "Connection problem", its detail, "Your device is offline." when it is; while a move or cash-out is pending, the note line **new** "Waiting for your move to be confirmed."; no lobby or deposit                                                        | as the round's state; game picks go to the shell's gate ([below](#a-pick-during-an-error-or-offline)) | after a control of the bar: the alert's heading; after a poll or a pick in the frame: not moved (W-46)                | alert (plain text when a cover state owns the alert) |
+| A typed error or the generic error during a round                                                               | as the round's state (at `active` and `ready` the frame stays interactive, W-58)                                                                                                      | as the round's state, and the alert line with its control (W-42); while a move or cash-out is pending, the note line "Waiting for your move to be confirmed."                                                                                                                                     | as the round's state, game picks through the shell's gate, and the alert's control                    | after the player's action in the bar: the alert's heading; after a pick in the frame: stays in the frame (W-46)       | alert (plain text when a cover state owns the alert) |
 | Round failed verification (W-88)                                                                                | frame inert; cover: "This round failed verification" and its detail, as the alert                                                                                                     | empty but the lobby (W-49f)                                                                                                                                                                                                                                                                       | lobby                                                                                                 | the cover's heading, after the player's action; the inert-frame rule (W-46)                                           | alert                                                |
 | Out of sync (W-19)                                                                                              | frame inert; cover: "This round is out of sync" and its detail, as the alert                                                                                                          | the round id and the verify link; the lobby                                                                                                                                                                                                                                                       | copy, verify link, lobby                                                                              | as above                                                                                                              | alert                                                |
 | Snapshot rejected (W-28)                                                                                        | frame inert; cover: "The game state could not be read" and its detail, as the alert                                                                                                   | the lobby (no retry, as today)                                                                                                                                                                                                                                                                    | lobby                                                                                                 | as above                                                                                                              | alert                                                |
 | "Game not compatible" (W-38)                                                                                    | frame inert; cover: "This game is not compatible with the player."                                                                                                                    | empty (W-49f: no link); no start control                                                                                                                                                                                                                                                          | none                                                                                                  | not moved (it follows the game's `hello`, not the player)                                                             | alert                                                |
-| Session ended (W-7, W-42)                                                                                       | frame hidden; cover: "Your session has ended" and its detail                                                                                                                          | the lobby, labelled "Relaunch from the lobby" (W-49f)                                                                                                                                                                                                                                             | lobby                                                                                                 | the cover's heading only when the player's own call ended it (W-46); otherwise not moved                              | alert                                                |
+| Session ended (W-7, W-42)                                                                                       | frame hidden; cover: "Your session has ended" and its detail, then the lobby control labelled "Relaunch from the lobby" (W-49f)                                                       | the menu only (the lobby is on the cover)                                                                                                                                                                                                                                                         | the cover's lobby control                                                                             | the cover's heading only when the player's own call ended it (W-46); otherwise not moved                              | alert                                                |
 | Open in another tab (W-14)                                                                                      | frame hidden; cover: "This session is open in another tab" and its detail                                                                                                             | the lobby                                                                                                                                                                                                                                                                                         | lobby                                                                                                 | not moved                                                                                                             | alert                                                |
 | A changed session (W-53)                                                                                        | frame hidden; cover: "This round failed verification", "The game changed during this session. Reload to continue."                                                                    | the lobby                                                                                                                                                                                                                                                                                         | lobby                                                                                                 | not moved                                                                                                             | alert                                                |
 
 - The bar's furniture is the same in every row with a session: the menu (whose
   lobby and deposit are the table's "lobby, deposit", W-49f) and the fairness
-  chip (W-59, by its own table); the state edge follows W-60. During a run of
-  autoplay (W-61) the start control is busy beside each row's result and the
-  status detail reads "Autoplay · n left"; after a run the player's limit
-  stopped, it names that limit until the next start.
+  chip (W-59, by its own table). During a run of autoplay (W-61) the start
+  control is busy beside each row's result and the status detail reads "Autoplay
+  · n left"; after a run the player's limit stopped, it names that limit until
+  the next start.
 - "Frame hidden" in the three final states keeps the rule that nothing more is
   shown or forwarded to the game (W-53, and the session's end). The stage keeps
   its size.
@@ -322,23 +407,35 @@ common one), so the stage's ratio follows it.
   height `B` depends only on the width and the player's text size or zoom.
 - **The bar by width** (CSS `rem`, so it follows the text size; RFC-005 section
   1):
-  - from 66rem (1056 CSS pixels at the default text size): **one line** of
-    controls, the menu, the balance, the bet, the status slot (which takes the
-    rest of the width), and the start control, 5.5rem tall (88 CSS pixels), a
-    radius of 0.75rem;
-  - from 40rem to 66rem: **two rows**: the status slot on a row of its own
-    (3.375rem; a result is one row), then the menu, the balance, the bet, and
-    the start control; under 50rem MIN and MAX are hidden, and where the start
-    control ends in the autoplay segment its slot stays 11rem, the segment
-    included (below), so the row fits 40rem (640 CSS pixels: a 1280 by 720
-    screen at 200 % zoom) without scrolling, the floating bar too, inset by its
-    gaps (decided by the human, 2026-12-09);
-  - under 40rem: **three rows**: the status slot (two rows of 3.375rem), the
-    balance and the bet, then the menu and a full-width start control; MIN and
-    MAX are hidden. No control shrinks below 2.75rem by 2.75rem.
+  - from 62rem (992 CSS pixels at the default text size, so a 1024-pixel box
+    gets it too; decided by the human, 2026-12-11): **one line** of controls,
+    the menu, the balance, the bet, the status slot (which takes the rest of the
+    width), the round receipt, and the start control, 5.5rem tall (88 CSS
+    pixels), a radius of 0.75rem; Min and Max show only from 80rem, and from
+    62rem to 70rem the Turbo switch is its square, so the status keeps room for
+    its words (about 170 CSS pixels at 62rem);
+  - from 40rem to 62rem: **two rows**: the status slot (2.75rem, one row, and
+    the round line's row under it) and the round receipt at its end, then the
+    menu, the balance, the bet, and the start control; Min and Max are hidden,
+    and where the start control ends in the autoplay segment its slot stays
+    11rem from 40rem to 50rem, the segment included (below), so the row fits
+    40rem (640 CSS pixels: a 1280 by 720 screen at 200 % zoom) without
+    scrolling, the floating bar too, inset by its gaps (decided by the human,
+    2026-12-09);
+  - under 40rem: **three rows**: the status slot (2.75rem, one row, and the
+    round line's row under it) with the round receipt at its end, in a column of
+    its own, so neither the receipt nor the stepper takes the other's width; the
+    balance and the bet; then the menu and a full-width start control; Min and
+    Max are hidden. No control shrinks below 2.75rem by 2.75rem.
+  - at every width the bet stepper is 3.5rem tall (`--se-stepper-h`), so its
+    "Bet" label, its value, and its rail each have room, and Min and Max are
+    buttons of the same height in the control colours (`--se-control`
+    background, `--se-line` border), the hover colour on hover; the other
+    controls of its row are centred beside it (decided by the human,
+    2026-12-11).
 
 - **The bar floats or docks** (RFC-005 section 1; decided: the bar never covers
-  anything the game needs to show, and the game extends behind it). From 66rem,
+  anything the game needs to show, and the game extends behind it). From 62rem,
   and from 40rem over a game whose `hello` declared `inset` (its two-row bar
   then floats too), the stylesheet lets the bar float: it sits over the bottom
   of the stage, inset by 0.875rem from its sides and bottom, on a translucent
@@ -356,7 +453,7 @@ common one), so the stage's ratio follows it.
     `insetBottom` is 0 and it is sent nothing.
 
   The bar **docks** under the stage, and the inset is 0, under 40rem, under
-  66rem over a game without `inset` (the apron is sized for the one-line bar),
+  62rem over a game without `inset` (the apron is sized for the one-line bar),
   and whenever floating would leave less than the stage's minimum `S` of the
   game in view, and never less than **200 CSS pixels** (`MIN_VISIBLE_GAME`, a
   new number of RFC-005), so a game's interface is never covered. The decision
@@ -389,13 +486,14 @@ common one), so the stage's ratio follows it.
   clipping, including at 320 CSS pixels. A long served amount or a larger text
   size may scroll as below. The id and copy and verify controls remain in the
   receipt.
-- **Overflow stays in the bar.** Text that does not fit its slot (a long error,
-  a status detail and an error shown together, a result with an error beside it,
-  a result that cannot fit) wraps and scrolls within that slot: the status slot,
-  and the alert line's one-row box in it, each become a scrollable region,
-  reachable by keyboard (`tabindex="0"` while it overflows), inside the bar's
-  height. A slot never grows and never spills onto the stage; a floating bar
-  overlaps only the inset a game asked for, or the apron.
+- **Overflow stays in the bar.** Text that does not fit its slot (a status
+  detail too long, a result that cannot fit) wraps and scrolls within that slot:
+  the status slot becomes a scrollable region, reachable by keyboard
+  (`tabindex="0"` while it overflows), inside the bar's height. A slot never
+  grows and never spills onto the stage; a floating bar overlaps only the inset
+  a game asked for, or the apron. The alert line is the one exception: it shows
+  over the stage's bottom edge, above the bar (above), and scrolls inside its
+  own box only past 15rem.
 - **Standalone** (not framed, W-49a), the viewport is the browser window and the
   same rules hold.
 - **No `vh` for the page's height.** In an iframe, `vh` and `dvh` resolve
@@ -482,14 +580,13 @@ second action is signed at the sequence.
 **The bar MUST NOT let a pick read as taken before a Snapshot shows it.**
 
 - When a connection problem, a typed error, or the generic error is shown while
-  a move or cash-out is pending, the status line's detail reads **new** "Waiting
-  for your move to be confirmed." (or "Waiting for your cash-out to be
-  confirmed."), with the alert line in the status slot, until a Snapshot shows
-  the action applied, the alert clears, or the unconfirmed state replaces it.
-  With no error shown it never appears, so normal play, where a move is pending
-  only between its send and its answer, never flashes it. The status heading
-  stays "Your round is in play", and the multiplier stays that of the last
-  Snapshot.
+  a move or cash-out is pending, the note line reads **new** "Waiting for your
+  move to be confirmed." (or "Waiting for your cash-out to be confirmed."),
+  under the alert line, until a Snapshot shows the action applied, the alert
+  clears, or the unconfirmed state replaces it. With no error shown it never
+  appears, so normal play, where a move is pending only between its send and its
+  answer, never flashes it. The status heading stays "Your round is in play",
+  and the multiplier stays that of the last Snapshot.
 - The cash-out control is not offered while an action is pending or a call is in
   flight (W-24, `cashOutOffered`).
 - **`RoundState.pending`** (`move` or `cash-out`) is the flag the session gives
@@ -510,7 +607,7 @@ second action is signed at the sequence.
 
 ## The round receipt
 
-- **W-59.** At the end of the status line, after the status heading, one **round
+- **W-59.** In a slot of its own right after the status slot, one **round
   receipt** (decided by the human, 2026-11-13: it replaces the fairness chip and
   the round line's round id, copy control, and verify link) shows what the shell
   has checked for the round the bar shows, in plain words, and opens a popover
@@ -532,14 +629,18 @@ second action is signed at the sequence.
     “Fairness. How it's checked: show what was checked”.
   - **Its popover** (in the top layer, so the status slot cannot clip it and the
     game cannot cover it) holds the content of the table below, and, once the
-    round has ended, the full round id (monospace, selectable), the **Copy round
-    ID** control, and the **Verify this round** link (W-39: a new browsing
-    context, `rel="noopener noreferrer"`, the verify URL as before). It is not a
-    dialog and traps no focus; Escape closes it and returns the focus to the
-    chip; a click outside it, the page losing the focus (a click in the game's
-    frame never reaches the page), and a resize close it; a scroll re-places it
-    beside its chip (bringing its link into view scrolls, and must not close
-    it).
+    round has ended, the full round id (monospace, selectable), then the
+    **Verify this round** link (W-39: a new browsing context,
+    `rel="noopener noreferrer"`, the verify URL as before), its main action, a
+    paper button, first, and the **Copy round ID** control, quiet, after it. A
+    popover takes at most the height above its button, less 1rem, and the
+    receipt's foot (the round id and its actions) stays in view at its bottom
+    edge while the checks scroll, so the verify link is never cut (decided by
+    the human, 2026-12-11). It is not a dialog and traps no focus; Escape closes
+    it and returns the focus to the chip; a click outside it, the page losing
+    the focus (a click in the game's frame never reaches the page), and a resize
+    close it; a scroll re-places it beside its chip (bringing its link into view
+    scrolls, and must not close it).
   - **W-40 holds for the receipt**: the ended round's receipt stays until the
     round the player started from it shows; another round's Snapshot before that
     does not replace it. It reads the shell's verdicts only and claims nothing
@@ -571,15 +672,9 @@ second action is signed at the sequence.
 
 ## The state edge
 
-- **W-60.** The bar's top edge is a 2 px line that mirrors the status line
-  (RFC-005 section 4): a short accent segment sweeps across it while a round is
-  starting, being checked, or resolving, or a start is in flight; the whole line
-  flashes the accent once when the result is a win (W-31's words: the payout
-  above the stake, or on a free bet above 0, never the bet or part of it
-  returned); it is the problem colour while a connection problem, a typed error,
-  the generic error, or a state on the cover shows. It is decoration
-  (`aria-hidden`): the status line carries the meaning in text (W-47). With
-  reduced motion it does not move (the sweep is a still line).
+- **W-60.** Withdrawn on 2026-12-11 by the human: the 2 px line along the bar's
+  top was decoration only. The status line, the start control's spinner, and the
+  alert line carry the state.
 
 ## Autoplay
 
@@ -691,14 +786,15 @@ second action is signed at the sequence.
     the bet keeps the popover open, marks the field `aria-invalid`, moves the
     focus to it, and says why in a status note ("Stop if down by: …"); the texts
     are W-48's. During a run the segment shows the count left and a stop square,
-    and stops the run; the start control is busy; the status line's detail reads
-    "Autoplay · n left". After a run the player's limit stopped, the detail
-    reads "Autoplay stopped: loss limit reached" (or "win limit") until the next
-    start. The start and the stop of a run are announced politely, the stop with
-    the limit that stopped it, and a single round of it is not (W-46). The run's
-    answers move no focus: the session marks each as the run's (`onChange`'s
-    source `autoplay`), also the one that stops the run, so W-55's focus
-    exception after a book result and W-46's player rules do not fire on them.
+    and stops the run, named "Stop autoplay, Autoplay · n left"; the start
+    control is busy, and no note repeats the count. After a run the player's
+    limit stopped, the note line reads "Autoplay stopped: loss limit reached"
+    (or "win limit") until the next start. The start and the stop of a run are
+    announced politely, the stop with the limit that stopped it, and a single
+    round of it is not (W-46). The run's answers move no focus: the session
+    marks each as the run's (`onChange`'s source `autoplay`), also the one that
+    stops the run, so W-55's focus exception after a book result and W-46's
+    player rules do not fire on them.
   - **Operator links.** The whole run counts as a call in flight for W-49f: no
     lobby and no deposit until it stops.
   - **The round receipt.** Under autoplay the player's start of the run is the

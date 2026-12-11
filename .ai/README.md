@@ -78,6 +78,14 @@ Load only what the task needs.
   review, follow up on, or answer a pull request on GitHub with `gh`.
 - [`ask-the-human`](./skills/ask-the-human/SKILL.md) — raise an open question or
   decision to the human with options and a recommendation.
+- [`frontend-design`](./skills/frontend-design/SKILL.md) — set a design
+  direction and build new or reshaped UI (third-party, Apache-2.0; see its
+  `NOTICE.md`).
+- [`unslop`](./skills/unslop/SKILL.md) — audit and polish an existing screen
+  that reads as generated (third-party, CC BY 4.0; see its `NOTICE.md`).
+
+Both design skills apply under the kit's rules:
+[AGENTS.md#design-work](../AGENTS.md#design-work).
 
 ### Agents (`agents/`)
 

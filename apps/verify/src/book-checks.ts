@@ -29,6 +29,8 @@ import {
   adding,
   type CheckResult,
   compare,
+  blockWithReveals,
+  noReveals,
   notApplicable,
   notChecked,
   settled,
@@ -86,8 +88,8 @@ const recomputeBook = async (
     roundSecret === undefined &&
     seed === undefined
   ) {
-    const note = "A canceled round is not guaranteed to carry its reveals.";
-    return [notChecked(5, note), { ...notChecked(7, note), title: SEED_TITLE }];
+    const [five, seven] = noReveals();
+    return [five, { ...seven, title: SEED_TITLE }];
   }
   const version = evidence.kernelVersion;
   // The seed's commitment applies only when the body carries a `seedHash`.
@@ -219,7 +221,7 @@ export const verifyBookRound = async (
     start === undefined
       ? commitments
       : adding(commitments, [secretHashItem(evidence, start)]),
-    block.result,
+    blockWithReveals(block.result, commitments, block.agreed),
     signedStart && start === undefined
       ? { ...noStart(7), title: SEED_TITLE }
       : ended

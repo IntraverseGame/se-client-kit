@@ -55,10 +55,15 @@ structure below.
   2026-11-21) and proven by `tools/import-direction.test.ts` (cases in
   `tools/fixtures/`), which runs the real config over scratch files; a new
   package updates both. `pnpm check:contracts` is a second,
-  independent check that only tests import the test-only entry.
+  independent check that only tests import the test-only entry, directly or
+  through relative imports (the Wrapper's local design system page,
+  `apps/wrapper/dev/`, never built, is the one exception).
 - **`contracts` is data only.** No validator, client, encoder, or helper in it.
-  Two entry points: runtime (schemas, generated types) and test-only (vectors).
-  Only tests import the test-only entry; the build fails if a vector reaches any
+  Two entry points: runtime (schemas, each Snapshot schema without its
+  annotations, generated types) and test-only (vectors). Bundles read the
+  annotation-free schemas (`snapshotValidationSchema*`), never the documents,
+  so no schema prose ships.
+  Only tests (and the never-built dev page) import the test-only entry; the build fails if a vector reaches any
   bundle; the published tarball excludes it. A function added to `contracts` is a
   defect. If the backend publishes a package, `contracts` is what it replaces.
 - **The shell is the only code that touches a credential** (action key, play
@@ -248,15 +253,22 @@ structure below.
   applies it, `bar-view.ts` holds the bar's slots, and `focus-rules.ts` W-46's
   rules. The page keeps exactly one `role="alert"`: the cover's when it is
   shown "as the alert", the bar's alert line otherwise (its error then plain
-  text, no alert heading id). The alert line overlays the status: it has no slot
-  of its own and sits in the status slot (`.se-status-slot`: the status line,
-  then the alert line, on one row after the heading; the alert is one line in
-  a box of its own that scrolls inside itself, `markOverflow` on both). Since
-  RFC-005 the bar is one dark line from 66rem (two rows from 40rem, three
-  below; MIN and MAX hide under 50rem, where an autoplay start slot stays
-  11rem, the segment included), every slot of a fixed size, so the bar's
-  height `B` changes only with width or text size; it floats over the stage
-  from 66rem, and from 40rem over an `inset` game (`stage-layout.ts` sets `data-bar`, `float` or `dock`, and computes the
+  text, no alert heading id). The lines above the bar (`.se-lines`, the bar's
+  first child: the alert line, then the note line) sit over the stage's bottom
+  edge so the bar never grows, their text in full (the alert a box that
+  scrolls only past 15rem; `markOverflow` on it and on the status slot). The
+  note line holds what the status heading says more of (`BarParts.note`, the
+  heading's `aria-describedby`); no text in the bar is cut short, and a detail
+  that only repeated the bar is gone.
+  RFC-005 the bar is one dark line from 62rem (two rows from 40rem, three
+  below, the status slot one 2.75rem row under 62rem; Min and Max show only
+  from 80rem, the Turbo switch's word from 50rem to 62rem and from 70rem; an
+  autoplay start slot stays 11rem from 40rem to 50rem, the segment included),
+  every slot of a fixed size, so the bar's height `B` changes only with width
+  or text size; paper (`--se-accent`, `#f5f7fa`) is the action colour and mint
+  (`--se-win`) means a checked proof or a win only; labels in sentence case,
+  two weights (400, 700); it floats over the stage
+  from 62rem, and from 40rem over an `inset` game (`stage-layout.ts` sets `data-bar`, `float` or `dock`, and computes the
   `inset` band and `H_min` per capability; never a measured value in a
   style);
   the round line shows the round id shortened (`roundIdField` in `dom.ts`: the
@@ -469,7 +481,7 @@ structure below.
 V-25 to V-35, `specs/verify-page/the-look.md`. The header, the footer, and the
 `<noscript>` card are static HTML in `index.html` (`#verify-root` stays empty);
 the script renders only into it. The view is plain DOM over `dom.ts` (text
-glyphs with `role="img"`, no SVG), `view-parts.ts` (badges, rows, Copy),
+glyphs with `role="img"`; the disclosure chevron is the one SVG), `view-parts.ts` (badges, rows, Copy),
 `summary-view.ts` (the summary and the round id's fingerprint), and
 `check-view.ts` (each check a heading row over a `hidden` panel, open from the
 start only for a mismatch). A check's reason stays outside the panel, and so
@@ -566,7 +578,10 @@ unchanged, verifiable for good) is the verify page's alone.
   headers file, and the integrity manifest, then verifies the output directory
   on disk against the manifest (`release-integrity.ts`, `release-headers.ts`).
   There is no `publicDir`, and no dynamic `import()` (its chunk would get no
-  SRI, so the build refuses it).
+  SRI, so the build refuses it). The one split is the `crypto` chunk (noble,
+  `signing`; `vite.config.ts`): every chunk the entry imports is named by a
+  module script of its own before the entry's (`release-chunks.ts`), never by
+  `modulepreload` (Safari 16 ignores it and would load the chunk unchecked).
 - The Wrapper bundle is built identically for every environment; values come
   from one configuration document. Do not add per-environment builds or a test
   build: the e2e tests the unmodified release bundle and stubs

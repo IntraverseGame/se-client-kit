@@ -204,6 +204,46 @@ jobs:
           }
       - run: pnpm run test:e2e
 
+  # The accessibility check (`pnpm check:a11y`): axe, keyboard, focus, target
+  # size, text spacing, and forced colours over the HUD, the verify page, and
+  # the signing page, in Chromium. The same specs also run inside e2e-fake on
+  # every project; this job names the result on its own.
+  a11y:
+    name: a11y
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      SE_E2E_PROJECT: chromium
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # The same bounded install as e2e-fake's, one retry.
+      - name: Install the browser (bounded, one retry)
+        run: |
+          set -euo pipefail
+          printf '%s\n' \
+            'Acquire::http::Timeout "30";' \
+            'Acquire::https::Timeout "30";' \
+            'Acquire::Retries "3";' \
+            'DPkg::Lock::Timeout "60";' |
+            sudo tee /etc/apt/apt.conf.d/99-ci-timeouts >/dev/null
+          install_browser() {
+            timeout --kill-after=15s 10m \
+              pnpm --filter @intraverse/se-client-e2e exec playwright install \
+              --with-deps "$SE_E2E_PROJECT"
+          }
+          install_browser || {
+            echo "::warning::browser install failed or timed out; retrying once"
+            sudo pkill -x apt-get || true
+            sudo dpkg --configure -a || true
+            install_browser
+          }
+      - run: pnpm run check:a11y
+
   audit:
     name: audit
     runs-on: ubuntu-latest
@@ -248,6 +288,7 @@ jobs:
       - build
       - release-dry-run
       - e2e-fake
+      - a11y
       - audit
       - dependency-review
     runs-on: ubuntu-latest

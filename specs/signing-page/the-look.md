@@ -34,7 +34,7 @@ heading, and, while a wallet is chosen, the notice and one row per wallet.
   | `raised`     | `#1c2128` | wallet rows, the waiting pill                    |
   | `chip`       | `#252c35` | a hovered wallet row, the neutral glyph's circle |
   | `line`       | `#2f3742` | the header's rule and hairlines                  |
-  | `fg`         | `#f5f7fa` | text, the notice's bar, the focus ring           |
+  | `fg`         | `#f5f7fa` | text, the focus ring                             |
   | `muted`      | `#98a3b3` | secondary text, the chevron, a wallet row's edge |
   | `amber`      | `#f5c77f` | the pending mark, the amber glyph                |
   | `amber-bg`   | `#2b2418` | behind the pending mark and the amber glyph      |
@@ -46,24 +46,26 @@ heading, and, while a wallet is chosen, the notice and one row per wallet.
   against both (OQ-S2).
 
   The face stays the Wrapper's installed stack (W-57), which the page uses
-  today: `"Bahnschrift", "DIN Alternate", system-ui, sans-serif`. Sizes are in
-  `rem` (CSS pixels below are at the 16 px root). Body 15/1.5; the heading (h1)
-  21/1.3, weight 650; the header's name 14/650 and its second line 13; a
-  wallet's name 16/600; the notice 14/1.55; the secondary lines 14; the pending
-  mark 12/650.
+  today: `"Bahnschrift", "DIN Alternate", system-ui, sans-serif`, as the shared
+  token `--ds-font`. Sizes, spacing, and radii are the shared scale's tokens
+  (`--ds-*`, [the design tokens](../client-kit/the-design-tokens.md)); CSS
+  pixels below are at the 16 px root. Body 15/1.5; the heading (h1) 22/1.3,
+  weight 650; the header's name 14/650 and its second line 13; a wallet's name
+  16/600; the notice 14/1.55; the secondary lines 14; the pending mark 12/650.
 
 ### The page shell (SP-17)
 
 - **SP-17.** In every state, `<noscript>` included, a `<header>` sits above the
-  `<main>`: padded 22 above, 24 at the sides, 12 below, with a 1 px `line` rule
-  under it. `main` is padded 16 above, 24 at the sides and below, with a 12 gap
-  between its blocks, and is centered, at most 40 rem wide, as today. The
-  header's rule spans the window and its words keep to `main`'s column. The
-  words are "SuperEngine" over "A SuperEngine page, separate from the game's
-  site" (OQ-S1), staging drafts as SP-10's are, written in `index.html` so they
-  stand without scripts. The header holds no logo, image, link, or control, no
-  value from a message or a wallet, and it sits outside the live region, so it
-  is never announced on a state change and never takes the focus.
+  `<main>`: padded 22 above (the one off-scale value), 24 at the sides, 12
+  below, with a 1 px `line` rule under it. `main` is padded 16 above, 24 at the
+  sides and below, with a 12 gap between its blocks, and is centered, at most 40
+  rem wide, as today. The header's rule spans the window and its words keep to
+  `main`'s column. The words are "SuperEngine" over "A SuperEngine page,
+  separate from the game's site" (OQ-S1), staging drafts as SP-10's are, written
+  in `index.html` so they stand without scripts. The header holds no logo,
+  image, link, or control, no value from a message or a wallet, and it sits
+  outside the live region, so it is never announced on a state change and never
+  takes the focus.
 
 ### The states (SP-18)
 
@@ -85,28 +87,31 @@ heading, and, while a wallet is chosen, the notice and one row per wallet.
   the whole meaning, so no new word is added. A spinner is CSS only, empty, and
   `aria-hidden`: a 20 px ring of 2 px (16 px in the pill and in a wallet row).
   Glyphs and spinners add no text to the heading or the live region. The pill
-  has a 10 radius on `raised` and stays inside the live region (SP-11).
+  has a 12 radius (`--ds-radius-lg`, a panel) on `raised` and stays inside the
+  live region (SP-11).
 
 ### The notice and the wallet rows (SP-19)
 
 - **SP-19.** The content of "choose a wallet", in SP-10's order:
   - "Your wallet will ask you to sign this text:" (`muted`), with, while the
     notice is `pending`, "Pending legal review" at the right of the same line as
-    a 24-high pill (`amber` on `amber-bg`), not uppercased; it wraps below when
-    narrow. No pill for an `approved` notice.
-  - The notice: a block with a 3 px `fg` bar at its left, no box and no fill.
-    Its text is the list's, as text: `white-space: pre-wrap`,
-    `overflow-wrap: anywhere`, and no `text-transform`, `hyphens: auto`, line
-    clamp, truncation, or scroll region of its own. The page scrolls as a whole,
-    so the block adds no tab stop.
+    a 24-high pill (a badge: `--ds-radius-pill`, `--ds-text-xs`; `amber` on
+    `amber-bg`), not uppercased; it wraps below when narrow. No pill for an
+    `approved` notice.
+  - The notice: a quiet inset panel: a `chip` fill, a 0.5 rem radius, 12 px
+    padding on every side, no border and no side stripe; its `fg` text on `chip`
+    keeps at least 4.5:1. Its text is the list's, as text:
+    `white-space: pre-wrap`, `overflow-wrap: anywhere`, and no `text-transform`,
+    `hyphens: auto`, line clamp, truncation, or scroll region of its own. The
+    page scrolls as a whole, so the block adds no tab stop.
   - The expiry line and the network-name line (`muted`, a 6 gap).
   - "Choose your wallet:" (bold, `fg`), the list's label as today.
   - One row per wallet: still a native button with the announced name as its
-    only text, at least 48 tall, 16 at the sides, a 10 radius, `raised`, a 1 px
-    `muted` edge, and a trailing "›" (20, `muted`). The "›" is decorative: it is
-    part of neither the button's text nor its accessible name. A long name
-    wraps. Hover: `chip`. Focus: a 3 px `fg` ring, 2 px offset, never removed;
-    the heading's focus ring is the same.
+    only text, at least 48 tall, 16 at the sides, an 8 radius (`--ds-radius-md`,
+    a button), `raised`, a 1 px `muted` edge, and a trailing "›" (20, `muted`).
+    The "›" is decorative: it is part of neither the button's text nor its
+    accessible name. A long name wraps. Hover: `chip`. Focus: a 3 px `fg` ring,
+    2 px offset, never removed; the heading's focus ring is the same.
 
 ### Waiting for the wallet (SP-20)
 
@@ -176,21 +181,21 @@ no "linked" or "failed" state: it closes (SP-10). Its other texts match the
 catalogue (`apps/signing-page/src/messages.ts`). `<noscript>` is not in the
 design.
 
-| Place                     | Design                                  | The page today                     | This section follows                |
-| ------------------------- | --------------------------------------- | ---------------------------------- | ----------------------------------- |
-| Ground and accent         | `#0c0f13`, no accent                    | the Wrapper's `#101318`, mint rows | the design (SP-16)                  |
-| Header                    | "SuperEngine" and a second line         | none                               | the design (SP-17, OQ-S1)           |
-| Faces                     | `system-ui` first                       | the W-57 stack                     | the code and W-57 (SP-16)           |
-| Busy and error states     | spinners and glyph circles              | the heading alone                  | the design (SP-18)                  |
-| Glyph text alternative    | every glyph has one                     | no glyph                           | hidden: the heading says it (SP-18) |
-| Pending mark              | a pill beside the "sign this text" line | an uppercase line of its own       | the design (SP-19)                  |
-| The notice                | a left bar, no box; a keyboard tab stop | a boxed block, no tab stop         | the bar; no tab stop (SP-19)        |
-| Wallet rows               | raised rows with "›"                    | filled accent buttons              | the design (SP-19)                  |
-| The picked wallet         | ringed, with a spinner                  | like every other row               | the design (SP-20)                  |
-| Motion                    | 200 ms fade, spinners                   | none                               | the design (SP-21)                  |
-| Reduced motion            | spinners stop, no fade                  | nothing moves                      | the design (SP-21)                  |
-| A step strip and a footer | styled, never rendered                  | none                               | left out                            |
-| Links (terms, privacy)    | none for now                            | none                               | none                                |
+| Place                     | Design                                     | The page today                     | This section follows                |
+| ------------------------- | ------------------------------------------ | ---------------------------------- | ----------------------------------- |
+| Ground and accent         | `#0c0f13`, no accent                       | the Wrapper's `#101318`, mint rows | the design (SP-16)                  |
+| Header                    | "SuperEngine" and a second line            | none                               | the design (SP-17, OQ-S1)           |
+| Faces                     | `system-ui` first                          | the W-57 stack                     | the code and W-57 (SP-16)           |
+| Busy and error states     | spinners and glyph circles                 | the heading alone                  | the design (SP-18)                  |
+| Glyph text alternative    | every glyph has one                        | no glyph                           | hidden: the heading says it (SP-18) |
+| Pending mark              | a pill beside the "sign this text" line    | an uppercase line of its own       | the design (SP-19)                  |
+| The notice                | an inset `chip` panel; a keyboard tab stop | a boxed block, no tab stop         | the panel; no tab stop (SP-19)      |
+| Wallet rows               | raised rows with "›"                       | filled accent buttons              | the design (SP-19)                  |
+| The picked wallet         | ringed, with a spinner                     | like every other row               | the design (SP-20)                  |
+| Motion                    | 200 ms fade, spinners                      | none                               | the design (SP-21)                  |
+| Reduced motion            | spinners stop, no fade                     | nothing moves                      | the design (SP-21)                  |
+| A step strip and a footer | styled, never rendered                     | none                               | left out                            |
+| Links (terms, privacy)    | none for now                               | none                               | none                                |
 
 ## Test plan (T-90)
 

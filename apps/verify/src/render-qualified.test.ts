@@ -29,13 +29,31 @@ describe("a qualified matches (V-6a)", () => {
     );
     expect(ui.heading()).toBe(M["matchesCancel.heading"]);
     expect(ui.heading()).toContain("cancellation is not authenticated");
+    expect(ui.host.querySelector(".vp-verdict--qualified")).not.toBeNull();
     expect(ui.text()).toContain(M["matchesCancel.text"]);
   });
 
-  it("keeps the plain wording for a matches nothing qualifies", () => {
+  it("names a check that was not run in the heading, and marks it with the warning", () => {
+    const ui = shown({ kind: "matches", unrun: [6] });
+    expect(ui.heading()).toBe(
+      "This round matches its evidence, but not every check ran: Block N (check 6)",
+    );
+    expect(ui.host.querySelector(".vp-verdict")?.className).toBe(
+      "vp-verdict vp-card vp-verdict--qualified",
+    );
+    expect(ui.host.querySelector(".vp-mark [role='img']")?.textContent).toBe(
+      "!",
+    );
+    expect(ui.text()).not.toContain(M["matches.text"]);
+  });
+
+  it("keeps the plain wording and the proof mark for a matches nothing qualifies", () => {
     const ui = shown({ kind: "matches" });
     expect(ui.heading()).toBe(M["matches.heading"]);
     expect(ui.text()).toContain(M["matches.text"]);
+    expect(ui.host.querySelector(".vp-verdict")?.className).toBe(
+      "vp-verdict vp-card vp-verdict--ok",
+    );
   });
 });
 

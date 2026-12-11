@@ -82,19 +82,18 @@ const noticeShown = (ui: ReturnType<typeof mount>): boolean =>
   coverHeading(ui.host) === m["notice.gameCantShow"];
 
 describe("the RTP (W-56)", () => {
-  it("is shown beside the bet selector at idle, as the label catalog gives it", () => {
-    const ui = shownUnheld(book("idle", 1));
-    expect(statusHeading(ui.host)).toBe(m["status.idle"]);
-    expect(allText(ui.host)).toContain("Return to player: 96.00%");
-    expect(
-      ui.host.querySelector('[role="spinbutton"]')?.getAttribute("aria-label"),
-    ).toBe(m["label.bet"]);
-  });
-
-  it("is shown beside the next bet after the result", () => {
-    const ui = shown(book("won", 3));
-    expect(allText(ui.host)).toContain("Return to player: 96.00%");
-  });
+  it.each(["idle", "won", "lost"] as const)(
+    "is small text in the bar's round line at %s, never in the menu",
+    status => {
+      const ui = shownUnheld(book(status, 3));
+      expect(
+        ui.host.querySelector(".se-bar .se-round .se-rtp")?.textContent,
+      ).toBe("Return to player: 96.00%");
+      expect(ui.host.querySelector(".se-menu")?.textContent).not.toContain(
+        "Return to player",
+      );
+    },
+  );
 
   it("shows nothing, and no error, when the Snapshot carries no rtp", () => {
     const { rtp: _rtp, ...config } = WON.config;

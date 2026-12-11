@@ -35,19 +35,31 @@ describe("the page shell (V-27, V-32)", () => {
     expect(page.querySelectorAll("main > #verify-root")).toHaveLength(1);
   });
 
-  it("says the wordmark and the footer's line word for word, with no link", () => {
+  it("says the wordmark and the footer's line word for word, its one link the kit's source", () => {
     const page = staticPage();
     const header = [...page.querySelectorAll("header > *")].map(child =>
       normalized(child),
     );
-    expect(header).toEqual(["SuperEngine verifier", "open source"]);
+    expect(header).toEqual([
+      "SuperEngine verifier",
+      "open source ↗ (opens in a new tab)",
+    ]);
     expect(page.querySelector("header strong")?.textContent).toBe(
       "SuperEngine",
     );
     expect(normalized(page.querySelector("footer"))).toBe(FOOTER);
-    expect(page.querySelectorAll("a, img, svg, style, [style]")).toHaveLength(
-      0,
+    // The one link: the public repository, in a new tab, with no opener and
+    // no referrer, so the page's address (the round id) never leaves with it.
+    const links = page.querySelectorAll("a");
+    expect(links).toHaveLength(1);
+    const source = page.querySelector("header > a");
+    expect(source?.getAttribute("href")).toBe(
+      "https://github.com/IntraverseGame/se-client-kit",
     );
+    expect(source?.getAttribute("target")).toBe("_blank");
+    expect(source?.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(source?.getAttribute("referrerpolicy")).toBe("no-referrer");
+    expect(page.querySelectorAll("img, svg, style, [style]")).toHaveLength(0);
   });
 
   it("shows an information card without JavaScript", () => {
@@ -133,13 +145,18 @@ describe("the verdict (V-28)", () => {
     },
   );
 
-  it.each(ALL_STATES)("%s: no SVG, image, or style", (_name, state) => {
-    const ui = mount();
-    ui.show(state);
-    expect(ui.host.querySelectorAll("svg, img, style, [style]")).toHaveLength(
-      0,
-    );
-  });
+  it.each(ALL_STATES)(
+    "%s: no image or style, and no SVG but the disclosure chevron",
+    (_name, state) => {
+      const ui = mount();
+      ui.show(state);
+      expect(ui.host.querySelectorAll("img, style, [style]")).toHaveLength(0);
+      const loose = [...ui.host.querySelectorAll("svg")].filter(
+        svg => svg.closest(".vp-chevron") === null,
+      );
+      expect(loose).toEqual([]);
+    },
+  );
 });
 
 const labels = (host: HTMLElement): (string | null)[] =>

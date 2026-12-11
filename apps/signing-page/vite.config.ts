@@ -61,6 +61,12 @@ export default defineConfig(({ command, mode }) => {
     },
     publicDir: false,
     envDir: false,
-    build: { target: "es2023", sourcemap: false },
+    // One chunk and no preload links: Vite's modulepreload polyfill would ship
+    // and never act.
+    build: {
+      target: "es2023",
+      sourcemap: false,
+      modulePreload: { polyfill: false },
+    },
   };
 });

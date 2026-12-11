@@ -59,9 +59,10 @@ describe("a player-seed round's report", () => {
         ],
       },
     );
-    expect(ui.heading()).toBe(M["matches.heading"]);
-    expect(ui.text()).toContain(M["matchesPartial.text"]);
-    expect(ui.text()).toContain("14. Seed parts; 19. Evidence; 20. Record");
+    expect(ui.heading()).toBe(
+      "This round matches its evidence, but not every check ran: Seed parts (check 14), Evidence (check 19), Record (check 20)",
+    );
+    expect(ui.text()).toContain("Seed parts (check 14), Evidence (check 19)");
     expect(ui.text()).toContain(
       "Record not checked: this page's configuration names no record endpoint.",
     );
@@ -69,7 +70,7 @@ describe("a player-seed round's report", () => {
 
   it("says nothing of qualification for a match with every check run", () => {
     const ui = shown({ kind: "matches" }, { checks: [row(12, "matches")] });
-    expect(ui.text()).not.toContain(M["matchesPartial.text"]);
+    expect(ui.text()).not.toContain(M["matchesPartial.heading"]);
   });
 
   it("says a result was not recomputed, with no retry", () => {

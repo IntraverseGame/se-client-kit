@@ -1,6 +1,5 @@
 // The round's controls in the bar (W-31, W-57, RFC-005 sections 2 and 5):
-// the next bet (the stepper and the start control, and a book round's return
-// to player for the round line, W-56), the cash-out control in the start
+// the next bet (the stepper and the start control), the cash-out control in the start
 // control's place, and whether the player owes the first pick. Money is the
 // Snapshot's `formatted`; never an amount the Wrapper computed (W-34).
 
@@ -10,8 +9,7 @@ import { fixedBet, freeBetControl } from "./free-bet-control.ts";
 import type { Localized } from "./messages.ts";
 import { formatMultiplier, shownCashOutValue } from "./round-amounts.ts";
 import type { RoundCheck, SnapshotInput } from "./round-input.ts";
-import { rtpPercent } from "./rtp.ts";
-import { startControl } from "./start-control.ts";
+import { lockedStart, startControl } from "./start-control.ts";
 import type { Intents, ViewOptions } from "./view-options.ts";
 
 /** What the round view needs of the bar: the bet's choice and the options. */
@@ -22,10 +20,7 @@ export type BarContext = {
 
 /**
  * The next bet (W-31): the stepper, preset to `defaultBet`, and the start
- * control ("Place bet" at `idle`, "Play again" beside a result, W-57); and a
- * book round's return to player for the round line when its Snapshot carries
- * `config.rtp` (W-56): "Return to player: 96.00%". None when it is absent, with
- * no error.
+ * control ("Place bet" at `idle`, "Play again" beside a result, W-57).
  */
 export const nextBet = (
   el: Builder,
@@ -37,12 +32,7 @@ export const nextBet = (
   label: "action.placeBet" | "action.playAgain" = snapshot.status === "idle"
     ? "action.placeBet"
     : "action.playAgain",
-): Pick<BarParts, "bet" | "controls" | "round"> => {
-  const decimal =
-    snapshot.presentation === "playback"
-      ? snapshot.config.rtp?.decimal
-      : undefined;
-  const percent = decimal === undefined ? undefined : rtpPercent(decimal);
+): Pick<BarParts, "bet" | "controls"> => {
   bar.model.sync(snapshot.bet);
   const busy =
     bar.options.calling === true || bar.options.autoplay?.run !== undefined;
@@ -69,10 +59,41 @@ export const nextBet = (
           book: snapshot.presentation === "playback",
         }),
     ],
-    round: [
-      percent !== undefined &&
-        el("p", { class: "se-rtp" }, [`${m["label.rtp"]} ${percent}%`]),
+  };
+};
+
+/**
+ * The next bet's place while a round is in play (W-57): the stepper locked on
+ * the round's stake and "Place bet" disabled and busy, so no slot empties. The
+ * stake is the Snapshot's own `formatted` of the amount the round staked, found
+ * by value, never one the Wrapper formatted (W-34); "–" when none of the
+ * Snapshot's amounts is it.
+ */
+export const lockedBet = (
+  el: Builder,
+  doc: Document,
+  m: Localized["messages"],
+  snapshot: SnapshotInput,
+  stake: RoundCheck["bet"],
+  bar: BarContext,
+): Pick<BarParts, "bet" | "controls"> => {
+  const { bet } = snapshot;
+  const shown = [
+    bet.defaultBet,
+    bet.minBet,
+    bet.maxBet,
+    ...bet.suggestedBets,
+  ].find(a => a.value === stake?.value && a.unit === stake.unit)?.formatted;
+  bar.model.sync(bet);
+  const free = bar.options.freeBet;
+  return {
+    bet: [
+      free?.on === true
+        ? fixedBet(el, m, free)
+        : betStepper(el, doc, m, bar.model, true, shown ?? "–"),
+      free !== undefined && freeBetControl(el, m, free, true),
     ],
+    controls: [lockedStart(el, m)],
   };
 };
 

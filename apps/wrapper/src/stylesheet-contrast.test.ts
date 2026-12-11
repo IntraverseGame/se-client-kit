@@ -76,11 +76,12 @@ describe("the bar's contrast (W-47, RFC-005)", () => {
     expect(
       contrast(token("--se-on-accent"), token("--se-accent")),
     ).toBeGreaterThanOrEqual(4.5);
+    // Busy, the control takes the line colour and the text colour.
+    expect(stylesheet).toMatch(
+      /\.se-start\[aria-busy="true"\] \{\s*background: var\(--se-line\);\s*color: var\(--se-fg\);/u,
+    );
     expect(
-      contrast(token("--se-on-accent"), token("--se-accent-deep")),
-    ).toBeGreaterThanOrEqual(4.5);
-    expect(
-      contrast(token("--se-on-busy"), token("--se-busy")),
+      contrast(token("--se-fg"), token("--se-line")),
     ).toBeGreaterThanOrEqual(4.5);
   });
 

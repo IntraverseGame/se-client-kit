@@ -34,9 +34,9 @@ export const fits = (control: Locator): Promise<boolean> =>
       element.scrollWidth <= element.clientWidth,
   );
 
-/** The Turbo button, shown, with its box at least 44 by 44. */
+/** The Turbo switch, shown, with its box at least 44 by 44. */
 export const shownTurbo = async (frame: Frame): Promise<Locator> => {
-  const turbo = frame.getByRole("button", { name: "Turbo", exact: true });
+  const turbo = frame.getByRole("switch", { name: "Turbo", exact: true });
   await expect(turbo).toBeVisible();
   const box = await turbo.boundingBox();
   expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
@@ -44,11 +44,15 @@ export const shownTurbo = async (frame: Frame): Promise<Locator> => {
   return turbo;
 };
 
-/** The start slot's width, in CSS pixels. */
-export const slotWidth = (frame: Frame): Promise<number> =>
+/**
+ * What keeps its width when the Turbo switch shows, in a box `width` CSS pixels
+ * wide (W-57): under 50rem the start slot (the square comes out of the start
+ * control); from 50rem the start control (the slot widens by the switch).
+ */
+export const keptWidth = (frame: Frame, width: number): Promise<number> =>
   frame
-    .locator(".se-start-slot")
-    .evaluate(slot => slot.getBoundingClientRect().width);
+    .locator(width < 800 ? ".se-start-slot" : ".se-start")
+    .evaluate(kept => kept.getBoundingClientRect().width);
 
 /** The height of `control`'s text, all its lines, in CSS pixels. */
 export const labelHeight = (control: Locator): Promise<number> =>

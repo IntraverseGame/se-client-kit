@@ -33,6 +33,7 @@ export type Builder = ReturnType<typeof elementBuilder>;
 
 export type IconName =
   | "matches"
+  | "qualified"
   | "mismatch"
   | "not-checked"
   | "not-applicable"
@@ -40,15 +41,29 @@ export type IconName =
   | "info"
   | "progress";
 
-// V-34: text characters only, no image or SVG; the spinner is CSS.
+// V-34: text characters only; the spinner is CSS. The one SVG is the chevron.
 const GLYPHS: Readonly<Record<IconName, string>> = {
   matches: "✓",
+  qualified: "!",
   mismatch: "✕",
   "not-checked": "–",
   "not-applicable": "–",
   error: "!",
   info: "i",
   progress: "",
+};
+
+/** The disclosure's chevron: an SVG drawn in the text colour (V-30). */
+export const chevron = (el: Builder): HTMLElement => {
+  const holder = el("span", { class: "vp-chevron", "aria-hidden": "true" });
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = holder.ownerDocument.createElementNS(ns, "svg");
+  const path = holder.ownerDocument.createElementNS(ns, "path");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  path.setAttribute("d", "m4 6 4 4 4-4");
+  svg.append(path);
+  holder.append(svg);
+  return holder;
 };
 
 /**

@@ -55,11 +55,10 @@ const panelOf = (item: Element): HTMLElement => {
 const stateOf = (item: Element) => ({
   expanded: toggleOf(item).getAttribute("aria-expanded"),
   hidden: panelOf(item).hasAttribute("hidden"),
-  chevron: toggleOf(item).querySelector('[aria-hidden="true"]')?.textContent,
 });
 
-const CLOSED = { expanded: "false", hidden: true, chevron: "▾" };
-const OPEN = { expanded: "true", hidden: false, chevron: "▴" };
+const CLOSED = { expanded: "false", hidden: true };
+const OPEN = { expanded: "true", hidden: false };
 
 describe("a check's disclosure (V-30)", () => {
   it("keeps a passing check closed and in the DOM, and opens a failing one", () => {
@@ -67,6 +66,18 @@ describe("a check's disclosure (V-30)", () => {
     expect(stateOf(row(1))).toEqual(CLOSED);
     expect(panelOf(row(1)).textContent).toContain(HASH);
     expect(stateOf(row(5))).toEqual(OPEN);
+  });
+
+  it("draws the chevron of an openable row as one hidden SVG", () => {
+    const { row } = shown();
+    const chevron = toggleOf(row(1)).querySelector(".vp-chevron");
+    expect(chevron?.getAttribute("aria-hidden")).toBe("true");
+    expect(chevron?.querySelectorAll("svg")).toHaveLength(1);
+  });
+
+  it("opens a panel with the check's plain sentence", () => {
+    const { row } = shown();
+    expect(panelOf(row(1)).firstElementChild?.className).toBe("vp-plain");
   });
 
   it("toggles on activation without moving the focus", () => {
@@ -85,7 +96,7 @@ describe("a check's disclosure (V-30)", () => {
   it("gives a check with no detail no button and no chevron", () => {
     const { row } = shown(bare(5, "not-checked", { note: "It waits." }));
     expect(row(5).querySelectorAll("button, [aria-expanded]")).toHaveLength(0);
-    expect(row(5).textContent).not.toMatch(/[▾▴]/u);
+    expect(row(5).querySelectorAll(".vp-chevron, svg")).toHaveLength(0);
     expect(headingOf(row(5))).toBe(
       `5. Commitment and reveal: ${M["check.notChecked"]}`,
     );

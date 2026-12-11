@@ -417,7 +417,13 @@ Part of the [Wrapper spec](../wrapper.md), section
   one click away in its popover, offered whenever they were before. The copy
   control copies the full id (a cover state's round line shows it shortened,
   with the full id as its title and its text for assistive technology;
-  [W-57](./the-single-screen.md#the-screen)), and the **link to the verify
+  [W-57](./the-single-screen.md#the-screen)) and then says what happened in its
+  own label, a glyph and words, never colour alone: "Round ID copied" (a check),
+  or "Round ID not copied" (a warning) when the clipboard refused, the full id
+  still shown to copy by hand; the polite region says it too, and the label
+  stays until the view is rebuilt (decided by the human, 2026-12-11). The
+  receipt's actions are rows, each led by its glyph, none underlined; the verify
+  link ends in an arrow that says it leaves the page. The **link to the verify
   page** is for that round. The verify page is the kit's
   ([verify-page.md](../verify-page.md); decided by the backend's TPO,
   2026-10-18), and the link is `<verifyBaseUrl>/rounds/{roundId}`: the

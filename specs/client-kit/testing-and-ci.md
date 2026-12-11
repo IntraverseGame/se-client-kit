@@ -120,6 +120,20 @@ address below the scissors line, and checks that the hook is executable (and,
 once tracked, tracked as `100755`) and that `hooks` is that exact plain script,
 with no `prepare` or install lifecycle script.
 
+**The accessibility check** (`pnpm check:a11y`, and the `a11y` job in CI, which
+`ci-ok` needs; not part of `pnpm check`, which the release's `publish` job runs
+with no browser installed) runs the e2e suite's accessibility specs in Chromium
+against the fake Play API (`e2e#a11y`): the audit harness's own test
+(`accessibility.spec.ts`), the HUD's (T-14b, `hud-accessibility.spec.ts`), the
+round's states and keyboard play (T-14, `t14-every-state.spec.ts`), the verify
+page's axe and keyboard rows (VT-7, `verify-page-accessibility.spec.ts` and
+`verify-page-keyboard.spec.ts`), and the signing page's
+(`t50-signing-page.spec.ts`). It needs a Playwright browser, as `pnpm test:e2e`
+does (`SE_E2E_BROWSER_CHANNEL` picks an installed one); it has no `files`, so it
+runs every time, like `e2e#test`. The same specs also run in `e2e-fake` on every
+project. Decided by the human on 2026-12-11, and kept out of `pnpm check` the
+same day after review, so `pnpm check` needs no browser.
+
 **The size budget** of the Wrapper's release output (`tools/size-budget.ts`,
 unit-tested) is checked by `pnpm check:size-budget` (part of `pnpm check`, and
 run by the `build` job), by the release dry run, which prints it in its summary
@@ -283,18 +297,18 @@ outputs restored from the cache.
   probes for files that do not exist yet (a `contracts` schema or vector, a
   Wrapper `public/` file, an env file), and it fails on a script that has a
   command and no `files` unless it is declared to run every time (`format`,
-  `check:readmes`, `e2e#test`). The audit runs inside `test:tools`, and it reads
-  every file of every workspace, so `test:tools` lists the workspace trees
-  (`packages/*/**`, `apps/*/**`, `e2e/**`, without `dist/`, `node_modules/`,
-  `.wireit/`, `coverage/`, `test-results/`, `playwright-report/`, and
-  `*.tsbuildinfo`): a new or edited workspace file re-runs the audit instead of
-  restoring a cached pass, and the audit holds `test:tools` to those trees too.
-  Its matcher approximates wireit's globs (`path.matchesGlob` with dotfiles on):
-  extglobs and bracket expressions are not interpreted as wireit does, and it
-  applies every `!` pattern to every include where wireit applies one only to
-  the includes before it (which can only cause a false alarm). A test file that
-  shipped code imports would be outside a `build`'s inputs; a lint rule keeps
-  tests out of the graph.
+  `check:readmes`, `e2e#test`, `e2e#a11y`). The audit runs inside `test:tools`,
+  and it reads every file of every workspace, so `test:tools` lists the
+  workspace trees (`packages/*/**`, `apps/*/**`, `e2e/**`, without `dist/`,
+  `node_modules/`, `.wireit/`, `coverage/`, `test-results/`,
+  `playwright-report/`, and `*.tsbuildinfo`): a new or edited workspace file
+  re-runs the audit instead of restoring a cached pass, and the audit holds
+  `test:tools` to those trees too. Its matcher approximates wireit's globs
+  (`path.matchesGlob` with dotfiles on): extglobs and bracket expressions are
+  not interpreted as wireit does, and it applies every `!` pattern to every
+  include where wireit applies one only to the includes before it (which can
+  only cause a false alarm). A test file that shipped code imports would be
+  outside a `build`'s inputs; a lint rule keeps tests out of the graph.
 
 **Test tooling notes.** The DOM for component tests is **jsdom**: it is the most
 complete DOM for the axe accessibility checks, and the pieces it lacks (Web
@@ -707,6 +721,12 @@ development-only, so it may import the test-only entry of `contracts`.
   `verifyPolicy` option of `verify-page.ts`: no `securitypolicyviolation`, the
   policy enforced, `integrity` on every script and stylesheet and enforced by
   the browser, no request outside the configured origins).
+- **The Wrapper page's scripts** (`wrapper-page-integrity.spec.ts`): every
+  script of the built page is a module script with `integrity`, the `crypto`
+  chunk's before the entry's, and a `crypto` chunk served with changed bytes
+  stops the page: the entry never runs (the launch code stays in the fragment,
+  `#app` stays empty, no Play API call), and the browser reports the integrity
+  failure.
 - **Locally**, `pnpm exec playwright install chromium` (in `e2e/`) installs the
   browser once; `pnpm test:e2e` runs the `chromium` project unless
   `SE_E2E_PROJECT` names another (`firefox`, `webkit`, after installing that

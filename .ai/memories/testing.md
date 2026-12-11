@@ -919,7 +919,7 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   `pnpm check:size-budget` fails with this change (over by about 27 KB raw,
   8 KB gzip): a decision for the human. The reference game declares `inset`
   (decided 2026-11-13), so every e2e Wrapper session gets `layout` and, from
-  66rem, a floating bar over the whole frame; `H_min` changes once after the
+  62rem, a floating bar over the whole frame; `H_min` changes once after the
   game's `hello` (t27's below-the-minimum test and t9a's resize count allow
   it). Its fallback is `inset.test.ts` on fake timers; the browser rows are
   `t33-inset.spec.ts` (game frame via `wrapperFrame.childFrames()`),
@@ -1041,7 +1041,9 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   environment) drives the release integrity plugin's `generateBundle` over a
   fake bundle (`src/fixtures/release-bundle.ts`) and runs the on-disk output
   check (`verifyOutput`: manifest, hashes, the type allow-list, SRI-loaded
-  scripts) on the files it would write; `src/read-tree.test.ts` runs
+  scripts) on the files it would write; `src/release-chunks.test.ts` covers
+  the module script each chunk the entry imports gets, before the entry's, and
+  its SRI through the output check; `src/read-tree.test.ts` runs
   `readTree` on a real temporary directory with symbolic links to a file and to
   a directory. Wrapper tests write their own files only under `tmpdir()` and
   remove them: `read-tree` (per test), `release-verify` (a fake verify build in

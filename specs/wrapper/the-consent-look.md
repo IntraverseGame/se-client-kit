@@ -28,8 +28,9 @@ switch, and keep today's look until then.
   one dark theme, on a **solid** surface with no translucency of its own and no
   backdrop blur. It is at most 32.5 rem wide with 1 rem free on each side, no
   taller than the viewport less 2 rem, and scrolls inside itself; padded 1.5
-  rem, with a 1 rem radius and a 0.75 rem gap between its blocks. Its colors are
-  its own, so no popover and no scrim of the overlay changes:
+  rem, with a 0.875 rem radius (`--ds-radius-xl`) and a 0.75 rem gap between its
+  blocks. Its colors are its own, so no popover and no scrim of the overlay
+  changes:
 
   | Role                  | Value                          |
   | --------------------- | ------------------------------ |
@@ -40,7 +41,7 @@ switch, and keep today's look until then.
   | text; secondary text  | `--se-fg`; `--se-muted`        |
   | the pending mark      | `#f5c77f` on `#2b2418`         |
   | the confirm; its text | `--se-fg` (paper); `--se-page` |
-  | the confirm, hovered  | `#e3e8ee`                      |
+  | the confirm, hovered  | `#d5dae1`                      |
   | "Not now"'s edge      | `--se-muted`                   |
 
   Every text pair reaches 4.5:1 (W-47): on the surface, `--se-fg` 13.8:1 and
@@ -68,7 +69,7 @@ switch, and keep today's look until then.
 
 ### The notice and its mark (W-93)
 
-- **W-93.** The notice's block: 14/1.55, a 0.625 rem radius, at most 12 rem tall
+- **W-93.** The notice's block: 14/1.55, a 0.5 rem radius, at most 12 rem tall
   as today, scrolling inside. Its text is the list's, as one text node, with
   `white-space: pre-wrap` and no `text-transform`, `hyphens: auto`, line clamp,
   or truncation. While `pending`, "Pending legal review" is a pill at the right
@@ -85,8 +86,8 @@ switch, and keep today's look until then.
   - **"Signing window open":** 15, no "›".
   - **"Wallet linked for this session":** still a line, not a control, now on
     two lines: the sentence (14, bold, `--se-fg`) over the shortened address
-    (13, monospace, `ui-monospace, monospace`, as the receipt's round id). Its
-    text stays what it is today.
+    (13, monospace, the shared `--ds-mono` stack, as the receipt's round id).
+    Its text stays what it is today.
 
 ### Motion (W-95)
 
@@ -132,22 +133,22 @@ are the code's, and its dialog texts match the catalogue
 failures, the player's own close, the refused start with and without "Sign
 again", any other refusal) all exist in the code and are not restyled here.
 
-| Place                   | Design                                   | The Wrapper today                   | This section follows               |
-| ----------------------- | ---------------------------------------- | ----------------------------------- | ---------------------------------- |
-| Dialog surface and size | `#222831`, 520 px, 24, radius 16         | the popover's color, 512 px, 20, 12 | the design (W-91)                  |
-| Backdrop                | `rgba(8,10,13,.72)`                      | the overlay's scrim                 | the design (W-91)                  |
-| Three facts             | bullets                                  | paragraphs                          | the look of bullets, same elements |
-| The facts' color        | muted                                    | the main text color                 | the code (W-92)                    |
-| The notice's size       | 13.5 px                                  | 14 px                               | the code (W-93)                    |
-| Pending mark            | a pill beside the label                  | an amber line of its own            | the design (W-93)                  |
-| The notice's tab stop   | always                                   | only while it scrolls               | W-65                               |
-| Primary control         | paper                                    | the accent                          | the design (W-92, OQ-C2)           |
-| Order of the controls   | "Not now", then the confirm              | the confirm, then "Not now"         | the design (W-92, OQ-C3)           |
-| Focus ring              | 3 px, `#f5f7fa`                          | 2 px accent                         | W-47                               |
-| Faces                   | `system-ui` first                        | the W-57 stack                      | W-57                               |
-| Menu                    | a 300 px popover of borderless rows      | the bar's popover                   | the entry only (W-94)              |
-| Menu motion             | fade and 4 px rise, 200 ms               | none                                | later, with the popover (W-95)     |
-| Outcomes and the bar    | mint "linked", amber rows, a two-row bar | the alert and status lines          | out of this section                |
+| Place                   | Design                                   | The Wrapper today                             | This section follows                   |
+| ----------------------- | ---------------------------------------- | --------------------------------------------- | -------------------------------------- |
+| Dialog surface and size | `#222831`, 520 px, 24, radius 16         | the popover's color, 512 px, 20, 12           | the design (W-91), radius on the scale |
+| Backdrop                | `rgba(8,10,13,.72)`                      | the overlay's scrim                           | the design (W-91)                      |
+| Three facts             | bullets                                  | paragraphs                                    | the look of bullets, same elements     |
+| The facts' color        | muted                                    | the main text color                           | the code (W-92)                        |
+| The notice's size       | 13.5 px                                  | 14 px                                         | the code (W-93)                        |
+| Pending mark            | a pill beside the label                  | an amber line of its own                      | the design (W-93)                      |
+| The notice's tab stop   | always                                   | only while it scrolls                         | W-65                                   |
+| Primary control         | paper                                    | the accent                                    | the design (W-92, OQ-C2)               |
+| Order of the controls   | "Not now", then the confirm              | the confirm, then "Not now"                   | the design (W-92, OQ-C3)               |
+| Focus ring              | 3 px, `#f5f7fa`                          | 2 px accent                                   | W-47                                   |
+| Faces                   | `system-ui` first                        | the W-57 stack                                | W-57                                   |
+| Menu                    | a 300 px popover of borderless rows      | a 320 px popover of sections, borderless rows | the design, adopted 2026-12-11 (W-94)  |
+| Menu motion             | fade and 4 px rise, 200 ms               | none                                          | later, with the popover (W-95)         |
+| Outcomes and the bar    | mint "linked", amber rows, a two-row bar | the alert and status lines                    | out of this section                    |
 
 ## Test plan (T-91)
 

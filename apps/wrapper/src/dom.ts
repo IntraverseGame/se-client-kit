@@ -3,7 +3,7 @@
 // string and no inline style, so every value from the network is text and the
 // Content Security Policy holds.
 
-import { icon, type IconName } from "./icons.ts";
+import { glyph, icon, type IconName } from "./icons.ts";
 import type { MessageKey, Messages } from "./messages.ts";
 
 /** A child of an element; `undefined` and `false` are left out. */
@@ -11,19 +11,23 @@ export type Child = Node | string | undefined | false;
 
 export const STATUS_HEADING_ID = "se-status-heading";
 export const ALERT_HEADING_ID = "se-alert-heading";
+/** The note line above the bar (W-57): what the status heading says more of. */
+export const NOTE_ID = "se-note";
 /** The stage's cover heading (W-57), the alert's when the cover owns it. */
 export const COVER_HEADING_ID = "se-cover-heading";
 
 /**
  * What the control bar's slots hold (W-57, RFC-005): the status line (its
- * heading, the multiplier, and at most one line of detail), the bet stepper,
- * the start slot's control (the start control, the cash-out, "check again", or
- * the pick prompt), and the round line (the payout and the round id with its
- * copy control and the verify link, after the status line). The alert line, the
- * balance, the chip, and the menu are bar-view.ts's own.
+ * heading, and the multiplier or a result's payout), the note line's words
+ * (each a line, shown in full above the bar), the bet stepper, the start slot's
+ * control (the start control, the cash-out, "check again", or the pick prompt),
+ * and the round line (the round id with its copy control and the verify link,
+ * after the status line). The alert line, the balance, the chip, and the menu
+ * are bar-view.ts's own.
  */
 export type BarParts = {
   readonly status: readonly Child[];
+  readonly note: readonly string[];
   readonly bet: readonly Child[];
   readonly controls: readonly Child[];
   readonly round: readonly Child[];
@@ -31,6 +35,7 @@ export type BarParts = {
 
 export const EMPTY_BAR: BarParts = Object.freeze({
   status: Object.freeze([]),
+  note: Object.freeze([]),
   bet: Object.freeze([]),
   controls: Object.freeze([]),
   round: Object.freeze([]),
@@ -59,15 +64,18 @@ export const elementBuilder = (doc: Document) => {
 
 export type Builder = ReturnType<typeof elementBuilder>;
 
-/** A link that opens in a new browsing context with no opener or referrer. */
+/**
+ * A link that opens in a new browsing context with no opener or referrer; an
+ * arrow at its end shows it leaves the page (its text says so too).
+ */
 export const externalLink = (
   el: Builder,
   m: Messages,
   href: string,
   key: MessageKey,
   focusKey: string,
-): HTMLAnchorElement =>
-  el(
+): HTMLAnchorElement => {
+  const link = el(
     "a",
     {
       class: "se-link",
@@ -82,6 +90,9 @@ export const externalLink = (
       el("span", { class: "se-visually-hidden" }, [m["notice.opensInNewTab"]]),
     ],
   );
+  link.append(glyph(link.ownerDocument, "external"));
+  return link;
+};
 
 export const heading = (
   el: Builder,

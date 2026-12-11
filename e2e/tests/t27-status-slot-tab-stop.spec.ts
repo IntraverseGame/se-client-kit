@@ -76,7 +76,7 @@ test("the status slot takes its tab stop while it overflows, and the bar's heigh
   });
   await frame.getByRole("button", { name: TEXT.playAgain }).click();
   await expect(frame.locator(".se-alert")).toContainText(
-    "Your balance is too low for this bet.",
+    "Add funds or lower your bet.",
   );
   expect(await slot.evaluate(overflows)).toBe(true);
   await expect(slot).toHaveAttribute("tabindex", "0");

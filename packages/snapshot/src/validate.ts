@@ -2,7 +2,7 @@ import {
   type Amount,
   type AmountRequest,
   type BookDraw,
-  snapshotSchemaV2,
+  snapshotValidationSchemaV2,
 } from "@intraverse/se-client-contracts";
 
 import {
@@ -24,14 +24,18 @@ export type ValidationResult<T> =
       readonly issues: readonly [ValidationIssue, ...ValidationIssue[]];
     };
 
-/** One evaluator, created on first use, so importing does no work. */
+/**
+ * One evaluator, created on first use, so importing does no work. It reads
+ * `se.snapshot/2` without its annotations, which judges every value as the
+ * vendored document does (`validation-schema.test.ts`).
+ */
 let evaluator: Evaluator | undefined;
 
 const validateAgainst = <T>(
   ref: string,
   input: unknown,
 ): ValidationResult<T> => {
-  evaluator ??= createEvaluator(snapshotSchemaV2);
+  evaluator ??= createEvaluator(snapshotValidationSchemaV2);
   const [first, ...rest] = evaluator(ref, input);
   if (first === undefined) {
     // The schema accepted the value, which is what the type states.

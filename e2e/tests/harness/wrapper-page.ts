@@ -16,7 +16,7 @@ export const TEXT = {
   idle: "Place your bet",
   starting: "Preparing the round",
   active: "Your round is in play",
-  resolving: "Resolving",
+  resolving: "Settling the result",
   /** The start control at `idle` (W-57). */
   placeBet: "Place bet",
   /** The start control beside a result: the next bet (W-57). */

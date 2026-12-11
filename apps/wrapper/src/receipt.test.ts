@@ -99,11 +99,12 @@ describe("the receipt's label (T-30)", () => {
     ).not.toBeNull();
   });
 
-  it("ends the status line, after the status heading", () => {
+  it("keeps a slot of its own, right after the status slot", () => {
     const ui = after("coinflip-won");
-    const anchor = chipOf(ui.host).closest(".se-chip-anchor");
+    const slot = chipOf(ui.host).closest(".se-chip-anchor")?.parentElement;
+    expect(slot?.classList.contains("se-proof-slot")).toBe(true);
     expect(
-      anchor?.previousElementSibling?.classList.contains("se-status"),
+      slot?.previousElementSibling?.classList.contains("se-status-slot"),
     ).toBe(true);
   });
 });

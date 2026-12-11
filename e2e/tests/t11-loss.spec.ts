@@ -77,7 +77,7 @@ test.describe("T-11: a loss", () => {
     );
     await page.getByRole("button", { name: TEXT.playAgain }).click();
     await expect(alertPanel(page)).toContainText(
-      "Your balance is too low for this bet.",
+      "Add funds or lower your bet.",
     );
     const starts = servedFor(fakePlayApi, "startRound");
     expect(starts).toHaveLength(2);

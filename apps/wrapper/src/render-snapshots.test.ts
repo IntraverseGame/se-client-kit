@@ -169,16 +169,40 @@ describe("status details (W-31 to W-33)", () => {
     expect(allText(ui.host)).toContain(m["label.multiplier"]);
   });
 
-  it("offers no input while starting or resolving", () => {
+  it("locks every input while starting or resolving, in its place (W-57)", () => {
     for (const name of ["coinflip-starting", "coinflip-resolving"]) {
       const ui = rendered(snapshotVector(name));
-      // The bar's furniture (the menu, the chip) stays; no round control does.
-      expect(
-        ui.host.querySelectorAll(
-          '.se-controls button, .se-bet-slot button, [role="spinbutton"], input',
-        ),
-      ).toHaveLength(0);
+      const buttons = ui.host.querySelectorAll<HTMLButtonElement>(
+        ".se-controls button, .se-bet-slot button",
+      );
+      const field = ui.host.querySelector('[role="spinbutton"]');
+      // The stepper and the start control keep their places, locked; with no
+      // stake from the shell, the stepper shows none rather than a guess.
+      expect(buttons.length).toBeGreaterThan(0);
+      expect([...buttons].every(b => b.disabled)).toBe(true);
+      expect(field?.getAttribute("aria-disabled")).toBe("true");
+      expect(field?.getAttribute("aria-valuetext")).toBe("–");
+      expect(ui.host.querySelector("input")).toBeNull();
     }
+  });
+
+  it("shows the round's stake in the locked stepper as the Snapshot formats it (W-34)", () => {
+    const snapshot = snapshotVector("coinflip-starting");
+    const stake = snapshot.bet.maxBet;
+    const ui = mount();
+    ui.app.accept(
+      {
+        kind: "snapshot",
+        snapshot,
+        check: { ...HELD, bet: { value: stake.value, unit: stake.unit } },
+      },
+      "poll",
+    );
+    const field = ui.host.querySelector('[role="spinbutton"]');
+    expect(field?.getAttribute("aria-valuetext")).toBe(stake.formatted);
+    expect(field?.querySelector(".se-stepper__value")?.textContent).toBe(
+      stake.formatted,
+    );
   });
 
   it("shows the bet stepper with the balance when idle, preset to defaultBet", () => {

@@ -43,7 +43,12 @@ const idleWith = (read: ProblemInput) => {
 describe("typed errors (W-42, T-16)", () => {
   it("INSUFFICIENT_FUNDS tells the player and offers the deposit link", () => {
     const ui = idleWith(problemVector("problem-insufficient-funds"));
+    expect(alertText(ui.host)).toContain(m["error.insufficientFunds"]);
     expect(alertText(ui.host)).toContain(m["error.INSUFFICIENT_FUNDS"]);
+    expect(alertText(ui.host)).not.toContain(m["error.heading"]);
+    expect(ui.host.querySelector(".se-alert a")?.textContent).toContain(
+      m["action.deposit"],
+    );
     const deposit = linkNamed(ui.host, m["action.deposit"]);
     expect(deposit?.getAttribute("href")).toBe(
       "https://luckybet.example.com/cashier",
@@ -71,6 +76,11 @@ describe("typed errors (W-42, T-16)", () => {
       const ui = idleWith(problem(code, false));
       expect(coverHeading(ui.host)).toBe(m["state.sessionEnded"]);
       expect(allText(ui.host)).toContain(m["state.sessionLapsedDetail"]);
+      // The control is on the cover card, not in the bar (W-57).
+      expect(
+        ui.host.querySelector(".se-cover .se-relaunch a")?.textContent,
+      ).toBe(m["action.relaunch"]);
+      expect(ui.host.querySelector(".se-bar .se-relaunch")).toBeNull();
       expect(
         linkNamed(ui.host, m["action.relaunch"])?.getAttribute("href"),
       ).toBe("https://luckybet.example.com/lobby");

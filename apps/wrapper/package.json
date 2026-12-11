@@ -58,6 +58,7 @@
       "files": [
         "index.html",
         "src/**",
+        "dev/**",
         "*.ts",
         "package.json",
         "tsconfig.json",

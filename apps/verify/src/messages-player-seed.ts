@@ -12,8 +12,9 @@ export const PLAYER_SEED_MESSAGES = {
   // V-38: a `player-seed` round's "matches", qualified by the checks that
   // could not be run from the player's side, and its other not-recomputable
   // states (V-37). Staging drafts, for the human's review.
-  "matchesPartial.text":
-    "Some checks of this round could not be run, so this match is qualified. Not run:",
+  "matchesPartial.heading":
+    "This round matches its evidence, but not every check ran:",
+  "matchesPartial.text": "Not run:",
   "playerSeedResult.heading": "This round's result was not recomputed",
   "playerSeedResult.text":
     "The checks below are what this page recomputed. The commitment, the secret, or the result (checks 12, 16, and 17) could not be run for this round, and each says why, so no result of this round is established.",

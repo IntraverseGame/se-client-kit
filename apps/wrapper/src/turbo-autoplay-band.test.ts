@@ -39,9 +39,9 @@ describe("the start slot with autoplay from 40rem to 50rem (W-57, RFC-010)", () 
 
   it("keeps 1.5rem for the spinner while busy, the spinner 0.5rem from the end", () => {
     expect(declarations('.se-start[aria-busy="true"]')).toMatch(
-      /padding-inline-end: 1\.5rem;/u,
+      /padding-inline-end: var\(--ds-space-6\);/u,
     );
-    expect(declarations(".se-spinner")).toMatch(/right: 0\.5rem;/u);
+    expect(declarations(".se-spinner")).toMatch(/right: var\(--ds-space-2\);/u);
   });
 
   it("narrows the autoplay segment to 2.75rem beside the Turbo button", () => {
@@ -52,7 +52,7 @@ describe("the start slot with autoplay from 40rem to 50rem (W-57, RFC-010)", () 
 
   it("sets the start control's label at 0.75rem beside the Turbo button", () => {
     expect(declarations(".se-start-slot:has(.se-turbo) .se-start")).toMatch(
-      /font-size: 0\.75rem;/u,
+      /font-size: var\(--ds-text-xs\);/u,
     );
   });
 });

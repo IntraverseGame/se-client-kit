@@ -26,9 +26,9 @@ import type { RoundCheck, SnapshotRead } from "./round-input.ts";
 const m = messagesFor("en").messages;
 const PENDING: RoundCheck = { ...HELD, pending: "move" };
 
-/** The text of the status line's detail, if any. */
+/** The text of the note line, if any. */
 const detailOf = (host: HTMLElement): string =>
-  host.querySelector(".se-status .se-detail")?.textContent ?? "";
+  host.querySelector(".se-note")?.textContent ?? "";
 
 const ERRORS: readonly (readonly [string, SnapshotRead])[] = [
   ["a connection problem", { kind: "network" }],

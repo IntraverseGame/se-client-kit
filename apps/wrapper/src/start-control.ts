@@ -153,14 +153,33 @@ export const startControl = (args: StartArgs): HTMLElement => {
 
 /**
  * What holds the start control's place while the player owes the first pick:
- * text, not a control, hidden from assistive technology (RFC-005 section 5).
+ * text, not a control, read as it is shown (RFC-005 section 5); its arrow is
+ * decoration.
  */
 export const pickPrompt = (
   el: Builder,
   doc: Document,
   m: Messages,
 ): HTMLElement =>
-  el("div", { class: "se-pick-prompt", "aria-hidden": "true" }, [
+  el("div", { class: "se-pick-prompt" }, [
     glyph(doc, "up"),
     m["start.pickPrompt"],
   ]);
+
+/**
+ * What holds the start control's place while a round is prepared or played with
+ * nothing to press (W-57): "Place bet", disabled and busy, so the bar keeps its
+ * composition in every state.
+ */
+export const lockedStart = (el: Builder, m: Messages): HTMLElement => {
+  const start = el(
+    "button",
+    { type: "button", class: "se-start", "aria-busy": "true" },
+    [
+      el("span", { class: "se-start__label" }, [m["action.placeBet"]]),
+      el("span", { class: "se-spinner", "aria-hidden": "true" }),
+    ],
+  );
+  start.disabled = true;
+  return el("div", { class: "se-start-group" }, [start]);
+};

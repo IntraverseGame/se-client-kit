@@ -49,6 +49,12 @@ const rtpLine = (decimal: string): string => {
 };
 
 /** What the test reads of the round's idle Snapshot and of one ending. */
+/** The RTP line is small text in the bar's round line (W-56), not the menu's. */
+const expectRtpInBar = async (page: Page, line: string): Promise<void> => {
+  await expect(page.locator(".se-bar .se-rtp")).toHaveText(line);
+  await expect(page.locator(".se-bar .se-rtp")).toBeVisible();
+};
+
 const rtpOf = (round: SeedCase): string => {
   const idle = snapshotAt(round, "idle", { version: 1 });
   const decimal = recordAt(recordAt(idle, "config"), "rtp")["decimal"];
@@ -127,11 +133,15 @@ test.describe("T-24: a book round", () => {
 
       await launch(page, fakePlayApi);
       await expect(statusHeading(page)).toHaveText(TEXT.idle);
-      await expect(page.getByText(rtpOf(round))).toBeVisible();
+      await expectRtpInBar(page, rtpOf(round));
       // The game frame shows at idle, inert (W-55, W-57, W-58).
       await expect(page.locator("iframe")).toBeVisible();
       await expect(page.locator("iframe")).toHaveAttribute("inert", "");
 
+      // A book game with an RTP keeps one bar height in every state (W-57).
+      const barHeight = async (): Promise<number> =>
+        (await page.locator(".se-bar").boundingBox())?.height ?? 0;
+      const idleBar = await barHeight();
       await recordHeadings(page);
       await page.getByRole("button", { name: TEXT.placeBet }).click();
       // The `starting` polls (W-35) run on the page's clock.
@@ -143,16 +153,32 @@ test.describe("T-24: a book round", () => {
         (await headingsSeen(page)).filter(shown => shown !== TEXT.starting),
       ).toEqual([TEXT.idle, ending.heading]);
       // The result: the payout as its `formatted`, the
-      // round id, the verify link, and the next bet with the RTP line (W-54,
-      // W-39, W-56).
+      // round id, the verify link, and the next bet, and the RTP line in the bar
+      // (W-54, W-39, W-56).
       await expectPayoutLine(page.locator(".se-status"), ending);
+      await expectRtpInBar(page, rtpOf(round));
+      expect(await barHeight()).toBe(idleBar);
+      // The result glyph is centred on its amount's line, not set on a
+      // baseline (a glyph has none): within 1.5 pixels of the digits' centre,
+      // once the amount's 320 ms rise-in has run.
+      const centreOf = async (selector: string): Promise<number> => {
+        const box = await page.locator(selector).boundingBox();
+        return (box?.y ?? 0) + (box?.height ?? 0) / 2;
+      };
+      await expect
+        .poll(async () =>
+          Math.abs(
+            (await centreOf(".se-status .se-icon")) -
+              (await centreOf(".se-status .se-amount")),
+          ),
+        )
+        .toBeLessThan(1.5);
       await openReceipt(page);
       await expect(page.getByText(round.roundId)).toBeVisible();
       await expect(page.getByRole("link", { name: TEXT.verify })).toBeVisible();
       await expect(
         page.getByRole("button", { name: TEXT.playAgain }),
       ).toBeVisible();
-      await expect(page.getByText(rtpOf(round))).toBeVisible();
 
       // The game plays the draw back from its `playback` copy (W-55).
       await expect(page.locator("iframe")).toBeVisible();
