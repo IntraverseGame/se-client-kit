@@ -46,12 +46,12 @@ export const shownTurbo = async (frame: Frame): Promise<Locator> => {
 
 /**
  * What keeps its width when the Turbo switch shows, in a box `width` CSS pixels
- * wide (W-57): under 50rem the start slot (the square comes out of the start
- * control); from 50rem the start control (the slot widens by the switch).
+ * wide (W-57): under 51rem the start slot (the square comes out of the start
+ * control); from 51rem the start control (the slot widens by the switch).
  */
 export const keptWidth = (frame: Frame, width: number): Promise<number> =>
   frame
-    .locator(width < 800 ? ".se-start-slot" : ".se-start")
+    .locator(width < 816 ? ".se-start-slot" : ".se-start")
     .evaluate(kept => kept.getBoundingClientRect().width);
 
 /** The height of `control`'s text, all its lines, in CSS pixels. */

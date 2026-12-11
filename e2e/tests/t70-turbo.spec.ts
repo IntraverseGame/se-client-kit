@@ -5,9 +5,9 @@
 // press of the button. In a 320 by 640 box the button is a 44 px square icon:
 // the bar keeps the height it had before the game's `hello`, and neither the
 // start control (a large cash-out amount, or a book round with autoplay) nor
-// the button overflows. From 40rem to 50rem, with autoplay or without, the
+// the button overflows. From 40rem to 51rem, with autoplay or without, the
 // square comes out of the start control, so the start slot keeps its width;
-// from 50rem the slot widens by the switch, so the start control keeps its
+// from 51rem the slot widens by the switch, so the start control keeps its
 // own; the bar's controls stay inside it; at 640 and 1040 a large cash-out
 // amount stays inside the control, within its height at idle. Every browser
 // project.
@@ -53,9 +53,9 @@ const appliedOf = (): readonly string[] => [
 ];
 
 /**
- * From 40rem, in a `width` by 640 box (W-57): under 50rem the Turbo square
+ * From 40rem, in a `width` by 640 box (W-57): under 51rem the Turbo square
  * comes out of the start control, so the start slot keeps its width from before
- * the game's `hello`; from 50rem the slot widens by the switch, so the start
+ * the game's `hello`; from 51rem the slot widens by the switch, so the start
  * control keeps its own. The bar's content and every button in it stay inside
  * the bar, and neither the start control nor the button overflows.
  */
@@ -246,8 +246,12 @@ test.describe("a book round with autoplay", () => {
     expect(await fits(turbo)).toBe(true);
   });
 
-  for (const width of [800, 1040]) {
-    test(`in a ${String(width)} by 640 box, the Turbo switch beside the autoplay segment at idle: the start control keeps its width and the bar's controls stay inside it`, async ({
+  // 800 is 50rem, still the square's: with a classic scroll bar's kept gutter
+  // (15 CSS px) the row has no room there for the switch beside the autoplay
+  // segment. 816 is 51rem, the first width of the switch's band, where the
+  // row is tightest with the gutter; 1040 is the one-line bar's square again.
+  for (const width of [800, 816, 1040]) {
+    test(`in a ${String(width)} by 640 box, the Turbo control beside the autoplay segment at idle: the start slot or the start control keeps its width and the bar's controls stay inside it`, async ({
       page,
       fakePlayApi,
       engine,

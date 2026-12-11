@@ -457,7 +457,7 @@ body {
   }
 }
 
-/* From 40rem to 50rem the autoplay segment takes its width from the start
+/* From 40rem to 51rem the autoplay segment takes its width from the start
    control, so the slot stays 11rem and the row fits the floating bar, inset
    by its gaps. While busy, the control keeps 1.5rem at its end for its
    spinner, set 0.5rem from that end: the label wraps rather than run under
@@ -465,7 +465,7 @@ body {
    segment narrows to the 2.75rem target and the label is set at 0.75rem, so
    the control (5.125rem) holds its longest word at rest and clear of the
    spinner while busy, and the segment stays in the slot. */
-@media (40rem <= width < 50rem) {
+@media (40rem <= width < 51rem) {
   .se-bar[data-autoplay] .se-start-slot {
     width: var(--se-start-w);
   }
@@ -904,7 +904,7 @@ h2.se-heading {
  * in the bar's neutral control colours, so the paper fill stays the start
  * control's. It wears the free-bet switch's track: on, the thumb moves to the
  * end of a filled track, the border lightens, and the bolt is filled, so its
- * state does not rest on colour alone. Where the row is tight (under 50rem,
+ * state does not rest on colour alone. Where the row is tight (under 51rem,
  * and from 62rem to 70rem) the bolt sits over the track in a 2.75rem square;
  * elsewhere the bolt, the label, and the track sit in a row. Its name stays
  * "Turbo"; `aria-checked` carries the state.
@@ -968,11 +968,11 @@ h2.se-heading {
   fill: currentcolor;
 }
 
-/* Under 50rem, where the Turbo square comes out of the start control's width,
+/* Under 51rem, where the Turbo square comes out of the start control's width,
    the start control's padding narrows beside it, and its label may wrap inside
    it: a cash-out with its amount keeps one line at 320 CSS pixels, where the
    control is widest. The control's height stays one row. */
-@media (width < 50rem) {
+@media (width < 51rem) {
   .se-start-slot:has(.se-turbo) .se-start {
     flex-wrap: wrap;
     align-content: center;
@@ -982,21 +982,23 @@ h2.se-heading {
   }
 }
 
-/* From 40rem to 50rem the control beside the button is at its narrowest
+/* From 40rem to 51rem the control beside the button is at its narrowest
    (6.625rem): its label is set at 0.875rem with 0.5rem of padding, so "Cash
    out" keeps one line and its amount takes the second, never a third. */
-@media (width >= 40rem) and (width < 50rem) {
+@media (width >= 40rem) and (width < 51rem) {
   .se-start-slot:has(.se-turbo) .se-start {
     padding-inline: var(--ds-space-2);
     font-size: var(--ds-text-md);
   }
 }
 
-/* Where the row has room (50rem to 62rem, and from 70rem): the bolt, the label
+/* Where the row has room (51rem to 62rem, and from 70rem): the bolt, the label
    "Turbo", and the track at the end, 7.75rem wide so the label never crowds
    the track. From 62rem to 70rem the one-line bar keeps the square, so the
-   status keeps room for its words (W-57). */
-@media (50rem <= width < 62rem), (width >= 70rem) {
+   status keeps room for its words (W-57). It starts at 51rem, not 50rem: the
+   viewport's width counts the scroll bar's kept gutter (15 CSS px for a classic
+   scroll bar), and at 50rem the row with autoplay is that much too wide. */
+@media (51rem <= width < 62rem), (width >= 70rem) {
   .se-bar {
     --se-turbo-w: 7.75rem;
   }
@@ -1025,9 +1027,9 @@ h2.se-heading {
   }
 }
 
-/* From 50rem to 62rem the start slot widens by the Turbo switch, as the
-   one-line bar's does; under 50rem the square comes out of it. */
-@media (50rem <= width < 62rem) {
+/* From 51rem to 62rem the start slot widens by the Turbo switch, as the
+   one-line bar's does; under 51rem the square comes out of it. */
+@media (51rem <= width < 62rem) {
   .se-bar .se-start-slot:has(.se-turbo) {
     width: calc(
       var(--se-start-w) - 1.25rem + var(--se-turbo-w) + var(--ds-space-1-5)

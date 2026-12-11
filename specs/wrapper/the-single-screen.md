@@ -193,35 +193,39 @@ will carry the round id, Q8).
        `Highlight` track, so the state survives the system's palette (T-14b). It
        never takes the start control's paper fill, so it is distinct from Place
        bet. The bolt and the track (both `aria-hidden`) show at every width.
-       Where the row is tight, under 50rem and from 62rem to 70rem, it is a
+       Where the row is tight, under 51rem and from 62rem to 70rem, it is a
        2.75rem square, the bolt over the track, its label "Turbo" clipped for
        assistive technology so its name stays "Turbo", with a 0.375rem margin;
-       from 50rem to 62rem and from 70rem it is 7.75rem wide (`--se-turbo-w`,
+       from 51rem to 62rem and from 70rem it is 7.75rem wide (`--se-turbo-w`,
        set on the bar) with the same margin: the bolt, the label "Turbo", and
        the track at its end, in a row (decided by the human, 2026-12-11: the
-       word shows from 50rem; from 62rem to 70rem the one-line bar has no room
-       for it beside the status). Under 50rem the square and its margin are
-       taken from the start control's width in the same slot: no slot grows,
-       since from 40rem to 50rem the one line of controls has no room for
-       3.125rem more (with autoplay at 40rem, or on a floating bar). From 50rem
-       the start slot widens by the switch's width plus its margin, so the start
-       control keeps its width. Under 50rem, beside the Turbo switch, the start
-       control's label may wrap inside it (its lines centred, at a line height
-       of 1.15). Its inline padding is 0.75rem under 40rem, so a cash-out label
-       with its amount keeps one line at 320 CSS pixels, and 0.5rem from 40rem
-       to 50rem, where the control is narrowest (6.625rem) and its label is set
-       at 0.875rem, so "Cash out" keeps one line and its amount takes a second,
-       never a third. With the autoplay segment (a book round, never a
-       cash-out), the control is narrower still from 40rem to 50rem: 5.125rem,
-       its label at 0.75rem (the start control, below). The bar's height does
-       not change, the label stays within the control's height at idle, and the
-       start control's content fits without overflow (T-70's cash-out cases at
-       320, 640, and 1040 wide, its book-round case with autoplay at 320, and
-       its cases from 40rem check this). Off at first on every page; each press
-       is sent to the game at once as `settings` and kept in memory only, never
-       stored, logged, or sent anywhere else (W-11, W-12); the button is updated
-       in place, so the focus stays on it. It changes no round, no check, and
-       not autoplay's interval (W-61);
+       word shows from 51rem, moved from 50rem to 51rem on 2026-12-11: the
+       scroll-bar gutter, since the viewport's width counts the kept gutter of a
+       classic scroll bar, 15 CSS pixels, and at 50rem the row with the autoplay
+       segment and the switch is that much too wide; from 62rem to 70rem the
+       one-line bar has no room for it beside the status). Under 51rem the
+       square and its margin are taken from the start control's width in the
+       same slot: no slot grows, since from 40rem to 51rem the one line of
+       controls has no room for 3.125rem more (with autoplay at 40rem, or on a
+       floating bar). From 51rem the start slot widens by the switch's width
+       plus its margin, so the start control keeps its width. Under 51rem,
+       beside the Turbo switch, the start control's label may wrap inside it
+       (its lines centred, at a line height of 1.15). Its inline padding is
+       0.75rem under 40rem, so a cash-out label with its amount keeps one line
+       at 320 CSS pixels, and 0.5rem from 40rem to 51rem, where the control is
+       narrowest (6.625rem) and its label is set at 0.875rem, so "Cash out"
+       keeps one line and its amount takes a second, never a third. With the
+       autoplay segment (a book round, never a cash-out), the control is
+       narrower still from 40rem to 51rem: 5.125rem, its label at 0.75rem (the
+       start control, below). The bar's height does not change, the label stays
+       within the control's height at idle, and the start control's content fits
+       without overflow (T-70's cash-out cases at 320, 640, and 1040 wide, its
+       book-round case with autoplay at 320, and its cases from 40rem, the book
+       round's at 800 and 816 wide, check this). Off at first on every page;
+       each press is sent to the game at once as `settings` and kept in memory
+       only, never stored, logged, or sent anywhere else (W-11, W-12); the
+       button is updated in place, so the focus stays on it. It changes no
+       round, no check, and not autoplay's interval (W-61);
      - the **start control** (RFC-005 section 5): one primary button of one
        width in every state and label (11rem on a wide screen), its label
        centred, no icon at rest, and a spinner at its right edge, out of the
@@ -239,7 +243,7 @@ will carry the round id, Q8).
        press, its place holds "Place bet", disabled and busy (its spinner), so
        the slot never empties. Its right end is the **autoplay segment** (W-61)
        when autoplay is offered; the control's slot then keeps the segment's
-       width for the session, except from 40rem to 50rem, where the slot stays
+       width for the session, except from 40rem to 51rem, where the slot stays
        11rem and the segment takes its width from the control. From 40rem the
        control's label has 0.5rem of padding on each side, so it most often
        takes one line; a longer label wraps inside the control, never leaving
@@ -418,7 +422,7 @@ common one), so the stage's ratio follows it.
     the round line's row under it) and the round receipt at its end, then the
     menu, the balance, the bet, and the start control; Min and Max are hidden,
     and where the start control ends in the autoplay segment its slot stays
-    11rem from 40rem to 50rem, the segment included (below), so the row fits
+    11rem from 40rem to 51rem, the segment included (below), so the row fits
     40rem (640 CSS pixels: a 1280 by 720 screen at 200 % zoom) without
     scrolling, the floating bar too, inset by its gaps (decided by the human,
     2026-12-09);

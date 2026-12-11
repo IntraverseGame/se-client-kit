@@ -262,8 +262,10 @@ structure below.
   that only repeated the bar is gone.
   RFC-005 the bar is one dark line from 62rem (two rows from 40rem, three
   below, the status slot one 2.75rem row under 62rem; Min and Max show only
-  from 80rem, the Turbo switch's word from 50rem to 62rem and from 70rem; an
-  autoplay start slot stays 11rem from 40rem to 50rem, the segment included),
+  from 80rem, the Turbo switch's word from 51rem to 62rem and from 70rem; an
+  autoplay start slot stays 11rem from 40rem to 51rem, the segment included;
+  51rem, not 50rem, because a classic scroll bar's kept 15 px gutter counts in
+  the viewport's width),
   every slot of a fixed size, so the bar's height `B` changes only with width
   or text size; paper (`--se-accent`, `#f5f7fa`) is the action colour and mint
   (`--se-win`) means a checked proof or a win only; labels in sentence case,

@@ -148,9 +148,10 @@ Decided in
   end of a muted track, a muted border, and a filled bolt: a setting, not a
   proof, so never mint, and never the start control's paper fill. The bolt and
   the track show at every width: a 2.75rem square, the bolt over the track,
-  where the row is tight (under 50rem, and from 62rem to 70rem); from 50rem to
+  where the row is tight (under 51rem, and from 62rem to 70rem); from 51rem to
   62rem and from 70rem, 7.75rem wide with the bolt, the label "Turbo", and the
-  track in a row (T-70).
+  track in a row (T-70; moved from 50rem to 51rem on 2026-12-11: the scroll-bar
+  gutter, which a classic scroll bar keeps and the viewport's width counts).
 - Turbo never shortens autoplay's `minIntervalMs` (the operator's floor stands)
   nor any shell check. It is a rendering hint the game honours and the Wrapper
   cannot enforce.
