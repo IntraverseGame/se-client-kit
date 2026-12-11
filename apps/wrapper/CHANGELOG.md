@@ -1,5 +1,174 @@
 # @intraverse/se-client-wrapper
 
+## 0.2.0
+
+### Minor Changes
+
+- [#373](https://github.com/IntraverseGame/se-client-kit/pull/373) [`3e2863f`](https://github.com/IntraverseGame/se-client-kit/commit/3e2863f36891e80c7104921051ac3627115d519a) Thanks [@amirosein-union](https://github.com/amirosein-union)! - Autoplay per operator and run limits (W-61). Autoplay's policy now comes only
+  from the validated `se.snapshot/2` Snapshot's `context.autoplay` (its counts,
+  its interval, and whether a loss limit is required); without it, on a
+  `se.snapshot/1` Snapshot, or with counts not strictly ascending, autoplay is
+  off, and a later Snapshot that changes or removes it takes effect at once. The
+  environment configuration's `autoplay` field is deprecated and ignored: a
+  document in its released shape still loads, and a malformed one is still
+  refused, alike on the verify page. A deployment that turned autoplay on through
+  the environment field loses it until the backend serves `context.autoplay`. The autoplay popover offers "Stop if down
+  by" and "Stop if up by", read in the bet's currency and refused rather than
+  rounded, with the loss limit required where the policy says so; the limit that
+  stopped a run is shown and announced.
+
+- [#374](https://github.com/IntraverseGame/se-client-kit/pull/374) [`6057952`](https://github.com/IntraverseGame/se-client-kit/commit/6057952ee6c2770492ae7f8e8789a12eadfc7ee7) Thanks [@amirosein-union](https://github.com/amirosein-union)! - The control bar offers a Turbo toggle button (`aria-pressed`) to a game that
+  declared the `turbo` capability (RFC-010), and sends each change to the game as
+  `settings`. It is a bolt in the bar's neutral colours, deep green with a filled
+  bolt when pressed, with the word "Turbo" (and "on" while pressed) from 66rem.
+  The setting is kept in memory only, starts off on every page, is
+  hidden once the game is found incompatible, and never changes a round, a check,
+  or autoplay's interval.
+
+### Patch Changes
+
+- [#376](https://github.com/IntraverseGame/se-client-kit/pull/376) [`a4e9769`](https://github.com/IntraverseGame/se-client-kit/commit/a4e9769c288cd841140e8d9de90d53c7a47e7fe3) Thanks [@amirosein-union](https://github.com/amirosein-union)! - A book round's next bet unlocks as soon as the start's answer arrives (W-86),
+  instead of waiting for the Snapshot read after it. The snapshot package adds
+  `validateStartResult`, which checks the answer's `draw` and `payout` against
+  the vendored schema. When the receipt accepted the start and both validate, the
+  shell resolves the start at once: `RoundState.over` is true and
+  `RoundState.result` gives `won` or `lost` (from the payout) with the answer's
+  payout. The answer carries no balance and none is derived, so the Wrapper shows
+  the balance as updating until the read lands. The shell now reads the Snapshot
+  itself in the background, with W-35's backoff, until the round shows `won` or
+  `lost`. Those answers reach the UI through `onChange` with the new source
+  `read`. The shell then runs W-87's checks, including a new agreement check:
+  a payout value, payout currency, or draw index that differs from the answer
+  fails the round (`SeededFailure` `agreement`, W-88). If the answer lacks either
+  member, does not validate, or the receipt did not accept the start, the round
+  waits for the read as before. Autoplay goes on from the shell's own `over()`,
+  and sees the shell's own reads. A result that comes after a late commitment
+  is told to the UI at once. Once the next bet made another round current, the
+  earlier round's read is not repeated, a read in flight no longer lets a second
+  start through, and a failed agreement check still shows the failed-round state
+  for that round.
+
+- [#391](https://github.com/IntraverseGame/se-client-kit/pull/391) [`a80636b`](https://github.com/IntraverseGame/se-client-kit/commit/a80636bc590d4e8308722564266db79ea264367c) Thanks [@mimshins](https://github.com/mimshins)! - Give the control bar more room and clearer controls. The bet stepper is taller,
+  so its "Bet" label, amount, and rail no longer touch its edges, and Min and Max
+  are real buttons of the same height with the control colours and a hover state.
+  The Turbo control is now a switch (`role="switch"`, `aria-checked`) that uses the
+  free-bet switch's track: on, the thumb moves along a filled track; off, the
+  track is ringed so it stays visible. The word "on" is gone. The fairness chip's
+  label is centred, with even padding.
+  
+  The start control and the receipt's "Verify this round" are paper-white with
+  dark text, and mint now means only a checked proof or a win: the switches, the
+  bet rail, and the focus ring no longer use it. Labels are in sentence case
+  without letter-spacing, and text uses two weights only, so the bar looks the
+  same on macOS and Windows. A win's amount is the bar's one large figure.
+  
+  The menu is a list of sections divided by lines, its links and wallet entry
+  borderless rows. A book round's return to player stays in the bar, as small
+  secondary text under the status row, at idle and after a result; only a book game with a
+  return to player has that row, so other games keep the slimmer bar.
+  The round receipt shows its checks with a tick or a ring, the seed parts as
+  labelled values, and its actions with glyphs: "Verify this round" first, then
+  Copy round ID, which says "Round ID copied" or "Round ID not copied" after a
+  click and announces it. The receipt is never cut off: it takes the room above
+  its button, and its actions stay in view while its checks scroll. An alert now
+  sits above the bar as a compact box, its words in one column and its controls
+  beside them, instead of scrolling inside the status slot; the bar keeps its
+  height. A low balance reads "Balance too low" and offers the deposit.
+  
+  The bar keeps one composition in every state: while a round is in play the bet
+  stepper stays in place, locked on the round's stake, and Place bet stays,
+  disabled and busy, so nothing moves or leaves a hole. The status line is the
+  heading with the multiplier or payout beside it, one row on narrow screens, and
+  at idle it no longer says "Place your bet" beside Place bet. No text in the bar
+  is cut short: what the status says more of ("Your bet was returned.", a time
+  limit, a wait, a slow answer) shows in full on a note line above the bar, and
+  the lines that only repeated the bar are gone. "Resolving" now reads "Settling
+  the result", and screen readers read the "Make your pick" prompt. The round
+  receipt has a slot of its own, so it never moves with the text. The bar is one
+  line from 992 pixels wide, so a 1024-pixel frame gets it too; Min and Max show
+  where that line has room. The coloured line along the bar's top edge and the
+  alert's thick left stripe are gone. A session that ended shows its message and
+  the way back to the lobby on one card, and the bar keeps only the menu. In
+  Windows' high-contrast mode the switches now show whether they are on.
+  
+  The verify page in the release artifact leads with its verdict: a larger mark
+  and an outlined card, and a round where an applicable check did not run says so
+  in its headline, with a warning mark instead of the tick. Checks that do not
+  apply to a round say so, each check opens with one plain sentence before its
+  fields, and an openable row has a clear chevron. Each comparison's badge sits
+  at the end of its row, Copy says "Copied" or "Not copied" after a click, and the
+  header's "open source" links to the kit's public repository in a new tab,
+  without a referrer.
+  
+  The Wrapper, the verify page, and the signing page share one set of design
+  tokens (a type, space, and radius scale and one palette), so their controls,
+  badges, and cards have the same measures.
+
+- [#393](https://github.com/IntraverseGame/se-client-kit/pull/393) [`42bc1d9`](https://github.com/IntraverseGame/se-client-kit/commit/42bc1d9ef4d31d5fe9f3b876b26e69f6f35d9762) Thanks [@mimshins](https://github.com/mimshins)! - Fix places where the bar overflowed, and polish a few of its controls:
+  
+  - The round line (an earlier round, or a round on a cover) no longer scrolls
+    inside the bar. Where the bar is narrow, its copy and download controls show
+    their icon alone, the verify link reads "Verify", and the return to player
+    "RTP"; what assistive technology reads is unchanged. Its controls share the
+    round id's row at every width, with the return to player on the row under
+    them.
+  - After a session ends, the rounds kept in this browser are listed on the
+    session-ended card, not in the bar, so neither the bar nor the page scrolls.
+    On a narrow card each round's controls stack, full width; on a wider one
+    they share one compact row.
+  - On small screens the alert and note above the bar take the bar's full width.
+  - A busy start control keeps its label clear of its spinner beside the Turbo
+    switch too.
+  - The receipt's "Verify this round" button draws its arrow in its own colour.
+  - From 50rem to 62rem the row of controls fits beside a 15 px scroll bar: next
+    to the Turbo switch the autoplay segment narrows to the 2.75rem target.
+  - The autoplay popover has a heading, the two limits side by side with the
+    currency inside the field and "No limit" as the placeholder, every count in
+    one row under "Rounds", and the stop conditions last.
+  - The autoplay segment wears the start control's fill and a loop icon.
+  - Under reduced motion the busy spinners keep turning, so a wait no longer
+    looks frozen; other motion stays off.
+  - At 320 px wide, the page no longer scrolls sideways where the scroll bar
+    takes space (Windows, Linux).
+
+- [#393](https://github.com/IntraverseGame/se-client-kit/pull/393) [`42bc1d9`](https://github.com/IntraverseGame/se-client-kit/commit/42bc1d9ef4d31d5fe9f3b876b26e69f6f35d9762) Thanks [@mimshins](https://github.com/mimshins)! - The Wrapper page no longer ships Vite's modulepreload polyfill, which never
+  acted on the page.
+
+- [#379](https://github.com/IntraverseGame/se-client-kit/pull/379) [`452af65`](https://github.com/IntraverseGame/se-client-kit/commit/452af65ae01bf66d199deb3bc163879f6415b8cf) Thanks [@amirosein-union](https://github.com/amirosein-union)! - Show a finished round's result as its served payout alone, coloured by outcome:
+  "+" and green for a win, yellow for part of the bet returned, red at zero, and
+  neutral when the bet or the payout is not known, with no visible win/loss words
+  (the outcome keeps its icon and accessible text; reduced motion disables the
+  result animation). The reference game shows its multiplier, not a money amount.
+  Make book RTP quieter, keep the round ID inside the receipt and its accessible
+  name rather than on the button, and group the seed editor's actions with
+  readable guidance and errors in the menu.
+
+- [#388](https://github.com/IntraverseGame/se-client-kit/pull/388) [`d3f3f40`](https://github.com/IntraverseGame/se-client-kit/commit/d3f3f4071db55821a8580550f2a82d2696d528ec) Thanks [@amirosein-union](https://github.com/amirosein-union)! - From 40rem to 50rem, where the start slot stays 11rem with the autoplay segment,
+  a Turbo button in the same slot no longer pushes the segment out of the bar:
+  beside it the segment narrows to 2.75rem and the start control's label is set at
+  0.75rem. In that band a busy start control keeps 1.5rem for its spinner, set
+  0.5rem from its end, so the label fits at rest and clear of the spinner while a
+  run goes.
+
+- [#360](https://github.com/IntraverseGame/se-client-kit/pull/360) [`0f2fec6`](https://github.com/IntraverseGame/se-client-kit/commit/0f2fec6d72a1edb45aa95bf983b6f168201a861b) Thanks [@prhdm](https://github.com/prhdm)! - The verify page in the release artifact has its designed look: a header and a
+  footer, a verdict card, a summary with a fingerprint of the round id, and the
+  checks as rows that open to show what was compared (a failing or unverified
+  check starts open, and print shows every one). What a check did not check, read, or
+  establish is shown even while its row is closed. It is light by default and dark on a
+  screen that asks for it, and always light on paper. It uses installed fonts and
+  text glyphs only, and keeps its policy and subresource integrity. The checks
+  and the verdicts are unchanged.
+
+- [#359](https://github.com/IntraverseGame/se-client-kit/pull/359) [`c141bc7`](https://github.com/IntraverseGame/se-client-kit/commit/c141bc7d699444797de861bd3863c23ef219e1bd) Thanks [@prhdm](https://github.com/prhdm)! - The wallet's consent flow has its designed look ([#256](https://github.com/IntraverseGame/se-client-kit/issues/256)). The signing page has a
+  header naming it as a SuperEngine page, a spinner or glyph for each state,
+  wallet rows that mark the picked wallet, and a short fade between states. The
+  consent dialog is restyled with a short arrival, "Not now" now comes before
+  "Open the signing window", and the menu's wallet entry is restyled. Under
+  reduced motion only the busy spinners turn. No protocol, state, or notice
+  changes.
+- Updated dependencies [[`a4e9769`](https://github.com/IntraverseGame/se-client-kit/commit/a4e9769c288cd841140e8d9de90d53c7a47e7fe3), [`3e2863f`](https://github.com/IntraverseGame/se-client-kit/commit/3e2863f36891e80c7104921051ac3627115d519a), [`6057952`](https://github.com/IntraverseGame/se-client-kit/commit/6057952ee6c2770492ae7f8e8789a12eadfc7ee7)]:
+  - @intraverse/se-client-shell@0.2.0
+
 ## 0.1.2
 
 ### Patch Changes

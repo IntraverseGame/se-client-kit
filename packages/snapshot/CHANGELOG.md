@@ -1,5 +1,43 @@
 # @intraverse/se-client-snapshot
 
+## 0.2.0
+
+### Minor Changes
+
+- [#376](https://github.com/IntraverseGame/se-client-kit/pull/376) [`a4e9769`](https://github.com/IntraverseGame/se-client-kit/commit/a4e9769c288cd841140e8d9de90d53c7a47e7fe3) Thanks [@amirosein-union](https://github.com/amirosein-union)! - A book round's next bet unlocks as soon as the start's answer arrives (W-86),
+  instead of waiting for the Snapshot read after it. The snapshot package adds
+  `validateStartResult`, which checks the answer's `draw` and `payout` against
+  the vendored schema. When the receipt accepted the start and both validate, the
+  shell resolves the start at once: `RoundState.over` is true and
+  `RoundState.result` gives `won` or `lost` (from the payout) with the answer's
+  payout. The answer carries no balance and none is derived, so the Wrapper shows
+  the balance as updating until the read lands. The shell now reads the Snapshot
+  itself in the background, with W-35's backoff, until the round shows `won` or
+  `lost`. Those answers reach the UI through `onChange` with the new source
+  `read`. The shell then runs W-87's checks, including a new agreement check:
+  a payout value, payout currency, or draw index that differs from the answer
+  fails the round (`SeededFailure` `agreement`, W-88). If the answer lacks either
+  member, does not validate, or the receipt did not accept the start, the round
+  waits for the read as before. Autoplay goes on from the shell's own `over()`,
+  and sees the shell's own reads. A result that comes after a late commitment
+  is told to the UI at once. Once the next bet made another round current, the
+  earlier round's read is not repeated, a read in flight no longer lets a second
+  start through, and a failed agreement check still shows the failed-round state
+  for that round.
+
+### Patch Changes
+
+- [#391](https://github.com/IntraverseGame/se-client-kit/pull/391) [`a80636b`](https://github.com/IntraverseGame/se-client-kit/commit/a80636bc590d4e8308722564266db79ea264367c) Thanks [@mimshins](https://github.com/mimshins)! - Export each Snapshot schema without its annotations, for validation:
+  `snapshotValidationSchema` (`se.snapshot/1`) and `snapshotValidationSchemaV2`
+  (`se.snapshot/2`), generated from the vendored documents with every `title`,
+  `description`, `$comment`, and `examples` removed, which never change a result.
+  `snapshotSchema` and `snapshotSchemaV2` still export the documents as vendored.
+  The `snapshot` validators read `snapshotValidationSchemaV2`, so a bundle carries
+  the schema's rules without its prose (about 5 KB less after gzip); every value
+  gets the same result and the same issues as before.
+- Updated dependencies [[`3e2863f`](https://github.com/IntraverseGame/se-client-kit/commit/3e2863f36891e80c7104921051ac3627115d519a), [`a80636b`](https://github.com/IntraverseGame/se-client-kit/commit/a80636bc590d4e8308722564266db79ea264367c)]:
+  - @intraverse/se-client-contracts@0.2.0
+
 ## 0.1.2
 
 ### Patch Changes
