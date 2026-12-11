@@ -81,12 +81,20 @@ const clippedInBar = (page: Page): Promise<readonly string[]> =>
       .map(element => element.textContent?.trim() ?? ""),
   );
 
+/**
+ * How far the page scrolls sideways, tried rather than read from `scrollWidth`
+ * and `clientWidth`: with `scrollbar-gutter: stable` and a classic scroll bar,
+ * `scrollWidth` leaves out the kept gutter while `clientWidth` counts it when
+ * no scroll bar shows, so their difference is the gutter's negative width, and
+ * a real overflow of up to the gutter's width reads as none (box-layout.ts).
+ */
 const overflowX = (page: Page): Promise<number> =>
-  page.evaluate(
-    () =>
-      document.documentElement.scrollWidth -
-      document.documentElement.clientWidth,
-  );
+  page.evaluate(() => {
+    globalThis.scrollTo(Number.MAX_SAFE_INTEGER, 0);
+    const moved = globalThis.scrollX;
+    globalThis.scrollTo(0, 0);
+    return moved;
+  });
 
 test.beforeEach(async ({ context, playApiBaseUrl, round, engine: _engine }) => {
   await serveListing(context, seededConfig(playApiBaseUrl, round));

@@ -128,7 +128,9 @@
  * The Wrapper fills its iframe's viewport (W-57 "The height"): the document is
  * exactly the viewport's height (`height: 100%`, never `vh`), the scroll bar's
  * gutter is kept so it never changes the width, and nothing scrolls sideways
- * from 20rem up.
+ * from 20rem up. The 20rem floor is the viewport's, gutter included: a body
+ * `min-width` of 20rem in a 20rem viewport would overflow by a classic scroll
+ * bar's gutter (15 CSS px on Linux and Windows), so it applies only under it.
  */
 html {
   height: 100%;
@@ -137,13 +139,18 @@ html {
 
 body {
   height: 100%;
-  min-width: 20rem;
   margin: 0;
   background: var(--se-page);
   color: var(--se-fg);
   font-family: var(--ds-font);
   font-size: var(--ds-text-lg);
   line-height: 1.5;
+}
+
+@media (width < 20rem) {
+  body {
+    min-width: 20rem;
+  }
 }
 
 #app {
