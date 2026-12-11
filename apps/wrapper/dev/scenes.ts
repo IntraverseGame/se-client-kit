@@ -1,6 +1,11 @@
 // The HUD states the design system page shows (dev/hud.ts mounts one).
 
-import type { RoundCheck, SeededState } from "../src/round-input.ts";
+import type { EarlierRound } from "../src/earlier-round-input.ts";
+import type {
+  RoundCheck,
+  SeededState,
+  SnapshotInput,
+} from "../src/round-input.ts";
 import type { BlockingState } from "../src/wrapper-state.ts";
 
 export type Scene = {
@@ -17,6 +22,23 @@ export type Scene = {
   readonly problem?: string;
   readonly offline?: boolean;
   readonly blocking?: BlockingState;
+  /** A round of an earlier page, as the redeem answer named it (W-40a). */
+  readonly earlier?: EarlierRound;
+  /** The operator's autoplay policy, stated in the vector's context (W-61). */
+  readonly autoplay?: NonNullable<SnapshotInput["context"]["autoplay"]>;
+  /** A run of autoplay with this many rounds to come (W-61). */
+  readonly autoplayLeft?: number;
+  /** A start call in flight: the start control busy (W-49f). */
+  readonly calling?: boolean;
+  /** The round ids the tab's evidence store keeps (W-89, W-98). */
+  readonly kept?: readonly string[];
+};
+
+/** The operator policy of the autoplay scenes: five counts, no loss limit. */
+const POLICY: NonNullable<Scene["autoplay"]> = {
+  counts: [5, 10, 25, 50, 100],
+  minIntervalMs: 2000,
+  requireLossLimit: false,
 };
 
 const seeded = (revealChecked: boolean): SeededState => ({
@@ -97,6 +119,70 @@ export const SCENES: Readonly<Record<string, Scene>> = {
     turbo: "off",
     press: ".se-receipt",
   },
+  // A round of an earlier page that ended while the player was away (W-40a):
+  // its note above the bar; its id, copy control, and verify link in the bar.
+  "earlier-ended": {
+    title: "An earlier round, ended",
+    vector: "coinflip-idle",
+    turbo: "off",
+    earlier: {
+      roundId: "8d0f6c2e-5b7a-4e19-a3c4-2f7e941b13ac",
+      status: "won",
+      payout: { value: "70", decimals: 2, unit: "EUR", formatted: "0.7 EUR" },
+    },
+  },
+  // The same, a round still in play when the player left (W-40a).
+  "earlier-active": {
+    title: "An earlier round, in play",
+    vector: "coinflip-idle",
+    turbo: "off",
+    earlier: {
+      roundId: "3c1e7a5d-9b2f-4d8e-a6c0-7e1d895c13aa",
+      status: "active",
+    },
+  },
+  // The widest round line: a book game's return to player under the status,
+  // and the round's evidence kept in this tab, so it can be downloaded.
+  "earlier-evidence": {
+    title: "An earlier round with its evidence, book game",
+    vector: "book-lifecycle-idle",
+    turbo: "off",
+    earlier: {
+      roundId: "8d0f6c2e-5b7a-4e19-a3c4-2f7e941b13ac",
+      status: "won",
+      payout: { value: "70", decimals: 2, unit: "EUR", formatted: "0.7 EUR" },
+    },
+    kept: ["8d0f6c2e-5b7a-4e19-a3c4-2f7e941b13ac"],
+  },
+  // Autoplay (W-61): the start control's split segment, its popover, a run.
+  autoplay: {
+    title: "Autoplay offered",
+    vector: "book-lifecycle-idle",
+    turbo: "off",
+    autoplay: POLICY,
+  },
+  "autoplay-open": {
+    title: "Autoplay popover",
+    vector: "book-lifecycle-idle",
+    turbo: "off",
+    autoplay: POLICY,
+    press: ".se-autoplay",
+  },
+  "autoplay-running": {
+    title: "Autoplay running",
+    vector: "book-lifecycle-idle",
+    turbo: "off",
+    autoplay: POLICY,
+    autoplayLeft: 7,
+  },
+  // The busy states (W-49f): a start in flight, and the page before its read.
+  "start-busy": {
+    title: "Start in flight",
+    vector: "coinflip-idle",
+    turbo: "off",
+    calling: true,
+  },
+  loading: { title: "Loading", vector: "coinflip-idle", blocking: "loading" },
   lost: {
     title: "Lost",
     vector: "coinflip-lost-payout-zero",
@@ -156,5 +242,15 @@ export const SCENES: Readonly<Record<string, Scene>> = {
     title: "Session ended",
     vector: "coinflip-idle",
     blocking: "session-ended",
+  },
+  // After a reload of an ended session: the rounds this tab kept (W-89, W-98).
+  "session-ended-kept": {
+    title: "Session ended, rounds kept",
+    vector: "coinflip-idle",
+    blocking: "session-ended",
+    kept: [
+      "9f4b2c1a-7d3e-4a60-b8c5-e2a15a32958b",
+      "52c8e0f4-1b6d-4f27-9a3e-6d0bc04e7b21",
+    ],
   },
 };

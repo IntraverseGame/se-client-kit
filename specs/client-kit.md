@@ -581,17 +581,14 @@ would need a looser policy:
 - the page's `<script src>` and `<link href>` carry `integrity="sha256-..."`; an
   inline script, an inline style or `style` attribute, an event-handler
   attribute, or a reference outside the bundle refuses the build;
-- the Wrapper's JavaScript is two chunks: `crypto` (`@noble/curves`,
-  `@noble/hashes`, and `signing`, which change only with them, so a returning
-  player's browser revalidates the chunk without downloading it again after a
-  release that leaves it unchanged) and the rest, the entry. The page names
-  every chunk the entry imports by a `<script type="module">` of its own, before
-  the entry's (`release-chunks.ts`): an `import` carries no integrity of its
-  own, so the browser fetches the chunk for its tag, under that tag's SRI, and
-  the entry's `import` takes it from the module map without fetching it again; a
-  chunk with changed bytes stops the page before the entry runs.
-  `<link rel="modulepreload">` would not do: Safari 16, which the build targets,
-  ignores it and would fetch the chunk unchecked;
+- the Wrapper's JavaScript is one file: a module script with its own SRI, and no
+  `<link rel="modulepreload">`. It is not split into chunks because an `import`
+  carries no integrity of its own: in Firefox and WebKit the entry's `import` of
+  a split chunk fetches it again without the integrity of the chunk's own script
+  tag, so a chunk with changed bytes would run. Only Chromium holds the `import`
+  to that tag's SRI, and `modulepreload` and import-map integrity do not reach
+  Safari 16, which the build targets (decided by the human, 2026-12-11). A
+  `crypto` chunk split out of the entry (#391) was reverted before any release;
 - the page carries the environment-independent part of the policy in a `<meta>`
   element
   (`script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'`),

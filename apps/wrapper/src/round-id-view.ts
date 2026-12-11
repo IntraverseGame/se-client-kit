@@ -31,6 +31,23 @@ const withGlyph = <T extends HTMLElement>(control: T, name: GlyphName): T => {
 };
 
 /**
+ * `control` as its glyph and its words, the words in a span: a narrow round
+ * line shows the glyph alone and keeps the words as its name (W-40a).
+ */
+const glyphAndWords = <T extends HTMLElement>(
+  el: Builder,
+  control: T,
+  name: GlyphName,
+  words: string,
+): T => {
+  control.replaceChildren(
+    glyph(control.ownerDocument, name),
+    el("span", { class: "se-control__text" }, [words]),
+  );
+  return control;
+};
+
+/**
  * The copy control (W-39). It says what happened in its own label, a shape and
  * words, never colour alone: "Round ID copied" with a check, or "Round ID not
  * copied" with a warning, where the full id stays shown to copy by hand; and
@@ -44,38 +61,41 @@ const copyControl = (
   announce: (text: string) => void,
 ): HTMLButtonElement => {
   const control = quiet(
-    withGlyph(
-      button(el, m["action.copyRoundId"], "copy-round-id", () => {
-        copy(roundId).then(
-          () => {
-            show("yes", "check", m["notice.copied"]);
-            return null;
-          },
-          () => {
-            show("no", "warning", m["notice.notCopied"]);
-            return null;
-          },
-        );
-      }),
-      "copy",
-    ),
+    button(el, m["action.copyRoundId"], "copy-round-id", () => {
+      copy(roundId).then(
+        () => {
+          show("yes", "check", m["notice.copied"]);
+          return null;
+        },
+        () => {
+          show("no", "warning", m["notice.notCopied"]);
+          return null;
+        },
+      );
+    }),
   );
   const show = (copied: string, name: GlyphName, text: string): void => {
     control.dataset["copied"] = copied;
-    control.replaceChildren(glyph(control.ownerDocument, name), text);
+    glyphAndWords(el, control, name, text);
     announce(text);
   };
   control.classList.add("se-copy");
-  return control;
+  return glyphAndWords(el, control, "copy", m["action.copyRoundId"]);
 };
 
-/** The copy control and the verify link of a round (W-39). */
+/**
+ * The verify link, the copy control, and the download of a round (W-39), in the
+ * order they show: the receipt's foot leads with the verify link, its main
+ * action; a round line with the copy control, beside the id (W-40a), so the tab
+ * order follows the line.
+ */
 export const roundActions = (
   el: Builder,
   m: Messages,
   roundId: string,
   options: ViewOptions,
   announce: (text: string) => void,
+  lead: "verify" | "copy",
 ): HTMLElement => {
   const copy = options.intents.copyText;
   const fragment = options.evidence?.fragment(roundId);
@@ -83,7 +103,8 @@ export const roundActions = (
     fragment === undefined
       ? undefined
       : quiet(
-          withGlyph(
+          glyphAndWords(
+            el,
             button(
               el,
               m["action.downloadEvidence"],
@@ -95,26 +116,35 @@ export const roundActions = (
               },
             ),
             "download",
+            m["action.downloadEvidence"],
           ),
         );
-  return el("div", { class: "se-actions" }, [
+  const verify =
     options.verifyBaseUrl !== undefined &&
-      withGlyph(
-        externalLink(
-          el,
-          m,
-          verifyUrlFor(options.verifyBaseUrl, roundId, fragment),
-          "action.verify",
-          "verify",
-        ),
-        "shield-ok",
+    withGlyph(
+      externalLink(
+        el,
+        m,
+        verifyUrlFor(options.verifyBaseUrl, roundId, fragment),
+        "action.verify",
+        "verify",
+        "action.verifyShort",
       ),
-    copy !== undefined && copyControl(el, m, roundId, copy, announce),
-    save,
-  ]);
+      "shield-ok",
+    );
+  const copyButton =
+    copy !== undefined && copyControl(el, m, roundId, copy, announce);
+  return el(
+    "div",
+    { class: "se-actions" },
+    lead === "verify" ? [verify, copyButton, save] : [copyButton, verify, save],
+  );
 };
 
-/** The round id shortened, the verify link, and its copy control (W-39). */
+/**
+ * The round id shortened, its copy control, the verify link, and the download,
+ * in the order they show (W-39, W-40a).
+ */
 export const roundIdAndVerify = (
   el: Builder,
   m: Messages,
@@ -123,7 +153,7 @@ export const roundIdAndVerify = (
   announce: (text: string) => void,
 ): Child[] => [
   roundIdField(el, m["label.roundId"], roundId),
-  roundActions(el, m, roundId, options, announce),
+  roundActions(el, m, roundId, options, announce, "copy"),
 ];
 
 /**
@@ -143,5 +173,5 @@ export const receiptFoot = (
       el("span", { class: "se-field__label" }, [m["label.roundId"]]),
       el("code", { class: "se-receipt__id" }, [roundId]),
     ]),
-    roundActions(el, m, roundId, options, announce),
+    roundActions(el, m, roundId, options, announce, "verify"),
   ]);

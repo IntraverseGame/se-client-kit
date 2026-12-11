@@ -1,8 +1,10 @@
 /*
  * The Wrapper's own UI (W-45 to W-48, RFC-005): WCAG 2.2 AA. One dark theme
  * (Q7). Text contrast is at least 4.5:1, sizes are in rem so the UI reflows at
- * 200 % zoom, every target is at least 44 by 44 CSS pixels (W-47 asks 24),
- * focus is always visible, and motion stops under prefers-reduced-motion. No
+ * 200 % zoom, every target is at least 44 by 44 CSS pixels but the compact
+ * round line's squares, 2rem, or 1.75rem in the narrowest box (W-47 asks
+ * 24), focus is always visible, and
+ * motion stops under prefers-reduced-motion but for a busy spinner. No
  * remote resource: the Content Security Policy allows same-origin styles
  * only, so the type is a named stack of faces the operating systems install
  * (Q9: Bahnschrift on Windows, DIN Alternate on macOS, then the system UI
@@ -128,7 +130,8 @@
  * The Wrapper fills its iframe's viewport (W-57 "The height"): the document is
  * exactly the viewport's height (`height: 100%`, never `vh`), the scroll bar's
  * gutter is kept so it never changes the width, and nothing scrolls sideways
- * from 20rem up.
+ * from a 20rem viewport up: the body's minimum leaves out the gutter a scroll
+ * bar that takes space keeps (`100vw` counts it, `100%` does not).
  */
 html {
   height: 100%;
@@ -137,7 +140,7 @@ html {
 
 body {
   height: 100%;
-  min-width: 20rem;
+  min-width: calc(20rem - (100vw - 100%));
   margin: 0;
   background: var(--se-page);
   color: var(--se-fg);
@@ -314,6 +317,10 @@ body {
   height: var(--ds-control-h);
   padding: var(--ds-space-0-5);
   overflow-y: auto;
+  /* The round line in it compacts by the slot's size (W-40a): its height is
+     always set from outside (above, or the one-line bar's row), never by its
+     content, so the slot can be a size container. */
+  container: se-status / size;
 }
 
 /* A book game with a return to player keeps one more small row under the
@@ -411,7 +418,7 @@ body {
 /* 40rem and up: the status slot over one line of controls. */
 @media (width >= 40rem) {
   .se-bar {
-    grid-template-columns: auto auto auto minmax(0.5rem, 1fr) auto;
+    grid-template-columns: auto auto auto minmax(0, 1fr) auto;
     grid-template-areas:
       "status status status status proof"
       "menu balance bet . start";
@@ -450,24 +457,25 @@ body {
   }
 }
 
-/* From 40rem to 50rem the autoplay segment takes its width from the start
-   control, so the slot stays 11rem and the row fits the floating bar, inset
-   by its gaps. While busy, the control keeps 1.5rem at its end for its
-   spinner, set 0.5rem from that end: the label wraps rather than run under
-   it. With the Turbo square and its margin (3.125rem) in the same slot, the
-   segment narrows to the 2.75rem target and the label is set at 0.75rem, so
-   the control (5.125rem) holds its longest word at rest and clear of the
-   spinner while busy, and the segment stays in the slot. */
+/* From 40rem to 50rem the start control is at its narrowest. While busy it
+   keeps 1.5rem at its end for its spinner, set 0.5rem from that end, so the
+   label wraps rather than run under it, beside the Turbo square too. The
+   autoplay segment takes its width from the start control, so the slot stays
+   11rem and the row fits the floating bar, inset by its gaps. With the Turbo
+   square and its margin (3.125rem) in the same slot, the segment narrows to
+   the 2.75rem target and the label is set at 0.75rem, so the control
+   (5.125rem) holds its longest word at rest and clear of the spinner while
+   busy, and the segment stays in the slot. */
 @media (40rem <= width < 50rem) {
   .se-bar[data-autoplay] .se-start-slot {
     width: var(--se-start-w);
   }
 
-  .se-bar[data-autoplay] .se-start[aria-busy="true"] {
+  .se-bar .se-start-slot .se-start[aria-busy="true"] {
     padding-inline-end: var(--ds-space-6);
   }
 
-  .se-bar[data-autoplay] .se-spinner {
+  .se-bar .se-spinner {
     right: var(--ds-space-2);
   }
 
@@ -726,6 +734,24 @@ h2.se-heading {
   border: var(--ds-hairline) solid var(--se-line);
   border-radius: var(--ds-radius-lg);
   background: var(--se-bar);
+  /* Never taller than the stage: a long kept list (W-89) scrolls inside. */
+  max-height: 100%;
+  min-height: 0;
+}
+
+/* A card that lists kept rounds (W-89) is wider, so each round's controls can
+   share one row (decided by the human, 2026-12-11). */
+.se-cover:has(.se-kept) {
+  width: min(34rem, 100%);
+}
+
+/* The cover's message, its heading over its lines: the alert region when the
+   cover is shown as the alert (W-57); the controls on the card follow it. */
+.se-cover__message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ds-space-2);
 }
 
 .se-cover .se-heading {
@@ -734,6 +760,55 @@ h2.se-heading {
 
 .se-cover .se-detail {
   color: var(--se-muted);
+}
+
+/* The rounds kept in this browser (W-89): on the card, scrolling inside it. */
+.se-kept-slot {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  min-height: 0;
+}
+
+.se-kept-slot:empty {
+  display: none;
+}
+
+.se-kept {
+  container: se-kept / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+  min-height: 0;
+  padding-top: var(--ds-space-3);
+  border-top: var(--ds-hairline) solid var(--se-line);
+  text-align: start;
+}
+
+.se-kept__heading {
+  margin: 0;
+  color: var(--se-muted);
+  font-size: var(--ds-text-sm);
+  font-weight: 700;
+}
+
+.se-kept ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-3);
+  min-height: 0;
+  max-height: 16rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.se-kept li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-1-5);
+  min-width: 0;
 }
 
 /* The balance: its label over its value (21 CSS pixels). */
@@ -758,6 +833,162 @@ h2.se-heading {
   flex-wrap: wrap;
   gap: var(--ds-space-2);
   align-items: center;
+}
+
+/* A kept round's controls stack, full width, on a narrow card, and share one
+   compact row where the card has room for it in a wide system face too
+   (decided by the human, 2026-12-11). */
+.se-kept .se-actions {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--ds-space-1-5);
+}
+
+@container se-kept (width >= 31rem) {
+  .se-kept .se-actions {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .se-kept .se-actions > * {
+    gap: var(--ds-space-1-5);
+    min-height: var(--ds-control-h-sm);
+    padding-inline: var(--ds-space-2);
+    font-size: var(--ds-text-sm);
+  }
+}
+
+/*
+ * The round line in a status slot too narrow for its words (W-40a, decided by
+ * the human, 2026-12-11): the copy control and the download show their glyph
+ * alone, the verify link says "Verify", and the return to player "RTP"; every
+ * name and text stays whole for assistive technology. The controls come in the
+ * order they show, the copy control first, so the tab order follows the line,
+ * and share the id's row at every width, the id's label and then the verify
+ * link's words giving way as the slot narrows. A book round's return to player
+ * (W-56) sits beside the id while the line has its words, and on a row of its
+ * own under the controls once it compacts.
+ */
+.se-link__short,
+.se-rtp__short {
+  display: none;
+}
+
+.se-round > .se-rtp {
+  order: 1;
+}
+
+.se-round > .se-actions {
+  order: 2;
+}
+
+/* Compact where the words do not fit: a slot under 36rem (the three controls
+   with their words take one row in a wide system face from there), or one row
+   tall (under 62rem) at any width. */
+@container se-status (width < 36rem) or (height < 4rem) {
+  .se-round {
+    gap: var(--ds-space-0-5) var(--ds-space-1);
+  }
+
+  .se-round > .se-actions {
+    display: contents;
+  }
+
+  .se-round > .se-rtp {
+    flex-basis: 100%;
+    order: 5;
+    line-height: 1;
+  }
+
+  .se-round
+    :is(
+      .se-copy,
+      [data-focus-key="verify"],
+      [data-focus-key="download-evidence"]
+    ) {
+    min-height: 2rem;
+    padding-inline: var(--ds-space-2);
+  }
+
+  .se-round :is(.se-copy, [data-focus-key="download-evidence"]) {
+    justify-content: center;
+    min-width: 2rem;
+    padding: 0;
+  }
+
+  .se-round .se-link__short,
+  .se-round:has(> .se-actions) .se-rtp__short {
+    display: inline;
+  }
+
+  .se-round :is(.se-control__text, .se-link__text),
+  .se-round:has(> .se-actions) .se-rtp__text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* As the slot narrows, at every width: the id's label goes (visually hidden),
+   then the verify link's words, then the narrowest box's squares. */
+@container se-status (width < 21rem) {
+  .se-round .se-field__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@container se-status (width < 16.5rem) {
+  .se-round .se-link__short {
+    display: none;
+  }
+}
+
+/* The narrowest box (W-57): the verify link is its shield alone, and the
+     three controls are 1.75rem squares, so they fit beside the id in a wide
+     system face; the link's name still says it opens a new tab. */
+@container se-status (width < 13rem) {
+  .se-round {
+    column-gap: var(--ds-space-0-5);
+  }
+
+  .se-round [data-focus-key="verify"] {
+    justify-content: center;
+    min-width: 2rem;
+    padding: 0;
+    gap: 0;
+  }
+
+  .se-round [data-focus-key="verify"] > .se-glyph:last-child {
+    display: none;
+  }
+
+  .se-round
+    :is(
+      .se-copy,
+      [data-focus-key="verify"],
+      [data-focus-key="download-evidence"]
+    ) {
+    min-width: 1.75rem;
+    min-height: 1.75rem;
+  }
+}
+
+/* The one-line bar's narrowest slot (a wide system face at 62rem): the id takes
+   its own row, then the controls, then the RTP; the slot is tall enough. */
+@media (width >= 62rem) {
+  @container se-status (width < 10.5rem) {
+    .se-round > .se-field {
+      flex-basis: 100%;
+    }
+  }
 }
 
 /* Controls: 2.75rem tall, a radius of 0.5rem. */
@@ -883,7 +1114,7 @@ h2.se-heading {
   min-height: var(--ds-control-h);
   border: 0;
   border-inline-start: var(--ds-hairline) solid var(--se-autoplay-line);
-  background: var(--se-accent-press);
+  background: var(--se-accent);
   color: var(--se-on-accent);
   font: inherit;
   font-variant-numeric: tabular-nums;
@@ -1019,9 +1250,13 @@ h2.se-heading {
 }
 
 /* From 50rem to 62rem the start slot widens by the Turbo switch, as the
-   one-line bar's does; under 50rem the square comes out of it. */
+   one-line bar's does; under 50rem the square comes out of it. Beside the
+   switch the autoplay segment narrows to the 2.75rem target, as from 40rem to
+   50rem, so the row fits a floating bar at 50rem beside a 15 px scroll bar
+   gutter (W-57). */
 @media (50rem <= width < 62rem) {
   .se-bar .se-start-slot:has(.se-turbo) {
+    --se-autoplay-w: 2.75rem;
     width: calc(
       var(--se-start-w) - 1.25rem + var(--se-turbo-w) + var(--ds-space-1-5)
     );
@@ -1432,10 +1667,6 @@ h2.se-heading {
   border-top: var(--ds-hairline) solid var(--se-line);
 }
 
-.se-popover__hint {
-  margin-top: var(--ds-space-3);
-}
-
 .se-checks {
   display: grid;
   gap: var(--ds-space-2);
@@ -1479,21 +1710,39 @@ h2.se-heading {
   color: var(--se-muted);
 }
 
-/* The run limits (W-61): two fields, their hint, and the note. */
+/* The autoplay popover (W-61): the title, the two limits side by side, their
+   hint and note, the "Rounds" group, and the stop note under a hairline; 16 px
+   between groups, 8 px within. */
+.se-popover__title.se-autoplay-title {
+  margin: 0 0 var(--ds-space-4);
+  font-size: var(--ds-text-lg);
+  font-stretch: normal;
+}
+
 .se-limits {
   display: grid;
-  gap: var(--ds-space-1-5);
-  margin-bottom: var(--ds-space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ds-space-2);
+  margin-bottom: var(--ds-space-4);
 }
 
 .se-limit {
   display: grid;
-  gap: var(--ds-space-1);
+  gap: var(--ds-space-2);
+}
+
+.se-limit__box {
+  display: grid;
+  position: relative;
 }
 
 .se-limit input {
-  min-height: var(--ds-control-h);
+  width: 100%;
+  min-width: 0;
+  height: var(--ds-control-h);
   padding: 0 var(--ds-space-2);
+  /* Room at the end for the unit inside the field (`.se-limit__unit`). */
+  padding-inline-end: calc(var(--ds-space-8) + 2 * var(--ds-space-2));
   border: var(--ds-hairline) solid var(--se-line);
   border-radius: var(--ds-radius-md);
   background: var(--se-control);
@@ -1502,12 +1751,27 @@ h2.se-heading {
   font-variant-numeric: tabular-nums;
 }
 
+.se-limit input::placeholder {
+  color: var(--se-muted);
+}
+
 .se-limit input[aria-invalid="true"] {
   border-color: var(--se-problem);
 }
 
-.se-limits__hint,
-.se-limits__note {
+.se-limit__unit {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--ds-space-2);
+  display: flex;
+  align-items: center;
+  color: var(--se-muted);
+  pointer-events: none;
+}
+
+.se-popover .se-limits__hint,
+.se-popover .se-limits__note {
+  grid-column: 1 / -1;
   margin: 0;
 }
 
@@ -1517,12 +1781,24 @@ h2.se-heading {
 
 .se-counts {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--ds-space-1-5);
+  grid-template-columns: repeat(auto-fit, minmax(var(--ds-control-h), 1fr));
+  gap: var(--ds-space-2);
+  margin-bottom: var(--ds-space-4);
 }
 
-.se-count {
+.se-counts__label {
+  grid-column: 1 / -1;
+}
+
+.se-counts .se-count {
+  padding: 0;
   font-variant-numeric: tabular-nums;
+}
+
+.se-popover .se-autoplay-note {
+  margin: 0;
+  padding-top: var(--ds-space-4);
+  border-top: var(--ds-hairline) solid var(--se-line);
 }
 
 .se-session__stats {
@@ -1563,6 +1839,18 @@ h2.se-heading {
   align-items: center;
   gap: var(--ds-space-2);
   pointer-events: none;
+}
+
+/* Under 40rem, where the bar docks across the screen, the lines take its
+   width (decided by the human, 2026-12-11). */
+@media (width < 40rem) {
+  .se-lines {
+    align-items: stretch;
+  }
+
+  .se-lines > :is(.se-alert, .se-note) {
+    max-width: none;
+  }
 }
 
 /* The alert line: an error's heading, then every line of its detail, its
@@ -1688,7 +1976,12 @@ h2.se-heading {
   background: var(--se-control-hover);
 }
 
-.se-start:hover:not(:disabled, [aria-disabled="true"]) {
+.se-start:hover:not(:disabled, [aria-disabled="true"]),
+.se-autoplay:hover:not(
+    :disabled,
+    [aria-disabled="true"],
+    .se-autoplay--running
+  ) {
   background: var(--se-accent-press);
 }
 
@@ -2139,6 +2432,8 @@ h2.se-heading {
 
 .se-popover__foot .se-glyph--external {
   margin-inline-start: auto;
+  /* The paper button's own ink, not the muted arrow of a dark control. */
+  color: currentcolor;
 }
 
 /* The copy control says what happened, in words and a glyph (W-39). */
@@ -2163,16 +2458,11 @@ h2.se-heading {
     scroll-behavior: auto;
   }
 
-  /* The universal rule loses to a class: each animated class is named too. */
-  .se-icon--progress {
-    animation: none;
-  }
-
+  /* The universal rule loses to a class: each animated class it stops is named
+     too. A busy indicator (the progress icon, the start control's spinner)
+     keeps turning: its motion shows the work goes on (W-47, decided by the
+     human, 2026-12-11). */
   .se-amount {
-    animation: none;
-  }
-
-  .se-start[aria-busy="true"] .se-spinner {
     animation: none;
   }
 

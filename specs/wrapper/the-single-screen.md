@@ -124,28 +124,30 @@ will carry the round id, Q8).
        line, then the note line), the bar's first child, so it comes first in
        the reading and tab order, as it is seen first. The lines are positioned
        over the stage's bottom edge, 0.5rem above the bar, centred, each at most
-       32rem wide (and 0.625rem from the bar's sides), 0.5rem apart, so the
-       bar's height never changes (`B`, above); beside their boxes a click
-       reaches the game. The alert's box (the error colours, an even hairline
-       border, an even 0.75rem padding, a shadow, above the frame) is compact
-       (decided by the human, 2026-12-11): its icon and heading, every line of
-       its detail, and its request id in one column; its controls in a column at
-       its end, beside them, the first centred on the words, each wrapping as it
-       needs, except a link (the deposit of a balance too low, W-42), which
-       takes the whole row under the words (decided by the human, 2026-12-11);
-       only an error taller than 15rem scrolls inside the box (a tab stop while
-       it overflows, `markOverflow`). The status line keeps its slot whole while
-       the alert shows The game is not told about the lines: the `inset` band
-       (ADR-014) covers the bar alone, and the lines rise over the stage's
-       bottom edge, over a game that is live at `active` and `ready` too (W-58;
-       decided by the human, 2026-12-11: keep this placement). This holds
-       because the lines are transient and the alert never covers a control the
-       game needs: the alert and the note take clicks in their own boxes only
-       (beside them a click reaches the game), and the apron or the `inset` band
-       keeps the game's controls above the bar, so no game control sits under a
-       line (T-16, e2e: at `active` with an alert shown, no control of the
-       reference game meets the alert's or the note's box, and a point at each
-       control's centre reaches the game's frame);
+       32rem wide (and 0.625rem from the bar's sides; under 40rem, where the bar
+       docks across the screen, each takes that whole width, decided by the
+       human, 2026-12-11), 0.5rem apart, so the bar's height never changes (`B`,
+       above); beside their boxes a click reaches the game. The alert's box (the
+       error colours, an even hairline border, an even 0.75rem padding, a
+       shadow, above the frame) is compact (decided by the human, 2026-12-11):
+       its icon and heading, every line of its detail, and its request id in one
+       column; its controls in a column at its end, beside them, the first
+       centred on the words, each wrapping as it needs, except a link (the
+       deposit of a balance too low, W-42), which takes the whole row under the
+       words (decided by the human, 2026-12-11); only an error taller than 15rem
+       scrolls inside the box (a tab stop while it overflows, `markOverflow`).
+       The status line keeps its slot whole while the alert shows The game is
+       not told about the lines: the `inset` band (ADR-014) covers the bar
+       alone, and the lines rise over the stage's bottom edge, over a game that
+       is live at `active` and `ready` too (W-58; decided by the human,
+       2026-12-11: keep this placement). This holds because the lines are
+       transient and the alert never covers a control the game needs: the alert
+       and the note take clicks in their own boxes only (beside them a click
+       reaches the game), and the apron or the `inset` band keeps the game's
+       controls above the bar, so no game control sits under a line (T-16, e2e:
+       at `active` with an alert shown, no control of the reference game meets
+       the alert's or the note's box, and a point at each control's centre
+       reaches the game's frame);
      - the **note line** (decided by the human, 2026-12-11: a detail the player
        needs is shown in full, and one that repeats the bar is not shown), under
        the alert line, nearest the bar: what the status heading says more of,
@@ -173,7 +175,27 @@ will carry the round id, Q8).
        the same for rounds close in time); its title, and the text an assistive
        technology reads (visually hidden), are the full id. After a round ends,
        the round id, its copy control, and the verify link are the round
-       receipt's (W-59, W-39);
+       receipt's (W-59, W-39). The round line never scrolls inside the slot
+       (decided by the human, 2026-12-11): in the one-line bar, while the slot
+       has room for its words (36rem, enough for a wide system face), the return
+       to player sits beside the id and the controls on the row under them; in a
+       narrower slot, and under 62rem, where the slot is one row tall, at every
+       width, the line is compact. The copy control and the download of a kept
+       round's evidence (W-89) show their glyph alone, as 2rem squares, the
+       verify link reads "Verify" with its glyphs, and a return to player beside
+       the controls its short form ("RTP 96.00%"; a book game's line with no
+       round keeps its words). The controls come in the order they show, the
+       copy control first, then the verify link and the download, so the tab
+       order follows the line. Compact, the controls share the id's row at every
+       width and a return to player takes the row under them (decided by the
+       human, 2026-12-11), so the line is never three rows where it has room for
+       two; the id's label (visually hidden), then the verify link's words, give
+       way as the slot narrows; in the narrowest box the verify link is its
+       shield alone and the three controls are 1.75rem squares, so they fit
+       beside the id in a wide system face, and in the one-line bar's narrowest
+       slot (under 10.5rem) the id takes a row of its own over them. Every
+       control keeps its full name and the return to player its full words (the
+       shortened words are hidden from assistive technology);
      - the **Turbo switch** (RFC-010, W-38), in the start slot **before** the
        start or autoplay control: a native button with `role="switch"` named
        "Turbo" (`turbo.label`) with `aria-checked`, described by `turbo.hint`
@@ -243,9 +265,10 @@ will carry the round id, Q8).
        11rem and the segment takes its width from the control. From 40rem the
        control's label has 0.5rem of padding on each side, so it most often
        takes one line; a longer label wraps inside the control, never leaving
-       its slot. In that 11rem slot, while the control is busy, its end keeps
-       room for the spinner, so the label wraps rather than run under it; the
-       control's size does not change (decided by the human, 2026-12-09):
+       its slot. From 40rem to 50rem, while the control is busy, its end keeps
+       room for the spinner, so the label wraps rather than run under it, beside
+       the Turbo button too; the control's size does not change (decided by the
+       human, 2026-12-09, and for every start control there, 2026-12-11):
        1.5rem, the spinner 0.5rem from the end. When the Turbo button shares
        that 11rem slot (its 3.125rem taken from the control), the autoplay
        segment narrows to 2.75rem, the control keeps 5.125rem, and its label is
@@ -254,7 +277,14 @@ will carry the round id, Q8).
        human, 2026-12-10). There, during a run, a count left of three digits
        (100 to 999) and the stop square do not fit the 2.75rem segment, so the
        stop square is clipped at its end; the segment still stops the run and
-       its name still gives the count (accepted by the human, 2026-12-10).
+       its name still gives the count (accepted by the human, 2026-12-10). From
+       40rem up the empty column between the bet and the start control may
+       close, and from 50rem to 62rem, beside the Turbo switch, the segment
+       narrows to the same 2.75rem, so the row fits a floating bar at 50rem
+       beside a 15 px scroll bar gutter; the same clip applies there (decided by
+       the human, 2026-12-11). The segment wears the start control's paper fill,
+       set off by a hairline, and shows a loop glyph, not an arrow (decided by
+       the human, 2026-12-11).
 
      **One composition in every state** (decided by the human, 2026-12-11; it
      replaces "a slot with nothing to show stays empty" and "no disabled
@@ -376,9 +406,11 @@ Wrapper's current labels.
 - **One `role="alert"` region at a time.** The page keeps one alert region and
   one polite live region, as today (`render.ts`, W-46). Where the table says "as
   the alert", the cover's heading is the alert's heading and the cover owns the
-  region; otherwise the bar's alert line owns it. When a state the cover shows
-  as the alert and an error that does not stop the round (a typed error, the
-  generic error, a connection problem) show together, **the cover owns the
+  region: its message, the heading and its lines, never the relaunch control or
+  the kept rounds after them on the card (W-89), so the alert holds no control;
+  otherwise the bar's alert line owns it. When a state the cover shows as the
+  alert and an error that does not stop the round (a typed error, the generic
+  error, a connection problem) show together, **the cover owns the
   `role="alert"` region**, as the round-stopping state takes the one alert panel
   today (`alertContent` in `state-views.ts` returns the blocking state before a
   problem or a connection problem). The bar's error is then **plain text** in
@@ -426,7 +458,9 @@ common one), so the stage's ratio follows it.
     round line's row under it) with the round receipt at its end, in a column of
     its own, so neither the receipt nor the stepper takes the other's width; the
     balance and the bet; then the menu and a full-width start control; Min and
-    Max are hidden. No control shrinks below 2.75rem by 2.75rem.
+    Max are hidden. No control shrinks below 2.75rem by 2.75rem but the round
+    line's compact squares, 2rem, or 1.75rem in the narrowest box (above), which
+    still exceed W-47's 24 CSS pixels.
   - at every width the bet stepper is 3.5rem tall (`--se-stepper-h`), so its
     "Bet" label, its value, and its rail each have room, and Min and Max are
     buttons of the same height in the control colours (`--se-control`
@@ -632,15 +666,16 @@ second action is signed at the sequence.
     round has ended, the full round id (monospace, selectable), then the
     **Verify this round** link (W-39: a new browsing context,
     `rel="noopener noreferrer"`, the verify URL as before), its main action, a
-    paper button, first, and the **Copy round ID** control, quiet, after it. A
-    popover takes at most the height above its button, less 1rem, and the
-    receipt's foot (the round id and its actions) stays in view at its bottom
-    edge while the checks scroll, so the verify link is never cut (decided by
-    the human, 2026-12-11). It is not a dialog and traps no focus; Escape closes
-    it and returns the focus to the chip; a click outside it, the page losing
-    the focus (a click in the game's frame never reaches the page), and a resize
-    close it; a scroll re-places it beside its chip (bringing its link into view
-    scrolls, and must not close it).
+    paper button (its arrow in the button's own ink), first, and the **Copy
+    round ID** control, quiet, after it. A popover takes at most the height
+    above its button, less 1rem, and the receipt's foot (the round id and its
+    actions) stays in view at its bottom edge while the checks scroll, so the
+    verify link is never cut (decided by the human, 2026-12-11). It is not a
+    dialog and traps no focus; Escape closes it and returns the focus to the
+    chip; a click outside it, the page losing the focus (a click in the game's
+    frame never reaches the page), and a resize close it; a scroll re-places it
+    beside its chip (bringing its link into view scrolls, and must not close
+    it).
   - **W-40 holds for the receipt**: the ended round's receipt stays until the
     round the player started from it shows; another round's Snapshot before that
     does not replace it. It reads the shell's verdicts only and claims nothing
@@ -775,26 +810,34 @@ second action is signed at the sequence.
     reads, so a round voided to `idle` during it stops the run (`round-ended`),
     and a result that comes after a late commitment arms the next start at once.
   - **On screen.** The segment at the start control's right end opens a popover
-    with the two limit fields (each a native, labelled text field with
-    `inputmode="decimal"`, described by a hint ("The limits count this run's
-    wins less its bets. Leave a field empty for no limit."; where the policy
-    requires a loss limit, "The limits count this run's wins less its bets. A
-    loss limit is required." instead, and `aria-required` on the field) and a
-    separate "Amounts in {unit}.", left out when no bet is chosen) and the
-    policy's counts; a count begins the run. A field that cannot be read, a
-    missing required loss limit, or the shell's refusal of a loss limit below
-    the bet keeps the popover open, marks the field `aria-invalid`, moves the
-    focus to it, and says why in a status note ("Stop if down by: …"); the texts
-    are W-48's. During a run the segment shows the count left and a stop square,
-    and stops the run, named "Stop autoplay, Autoplay · n left"; the start
-    control is busy, and no note repeats the count. After a run the player's
-    limit stopped, the note line reads "Autoplay stopped: loss limit reached"
-    (or "win limit") until the next start. The start and the stop of a run are
-    announced politely, the stop with the limit that stopped it, and a single
-    round of it is not (W-46). The run's answers move no focus: the session
-    marks each as the run's (`onChange`'s source `autoplay`), also the one that
-    stops the run, so W-55's focus exception after a book result and W-46's
-    player rules do not fire on them.
+    (decided by the human, 2026-12-11): the title "Autoplay" at heading size;
+    the two limit fields side by side, each a native text field at the control
+    height with its label above ("Stop if down by", "Stop if up by"),
+    `inputmode="decimal"`, the bet's currency as a muted suffix inside it (left
+    out when no bet is chosen) that also describes the field, the placeholder
+    "No limit" on an optional field with a visually hidden description saying
+    the same ("Leave it empty for no limit."; a placeholder is no description),
+    and a description by one muted hint ("The limits count this run's wins less
+    its bets."; where the policy requires a loss limit, "The limits count this
+    run's wins less its bets. A loss limit is required." instead,
+    `aria-required` on the field, and no placeholder on it); then a group
+    labelled "Rounds" with the policy's counts in one row of equal columns
+    (wrapping only when more counts are listed than fit); then the stop note,
+    muted, under a hairline; 16 px between the groups, 8 px within, and the
+    popover fits a 360 px screen. A count begins the run. A field that cannot be
+    read, a missing required loss limit, or the shell's refusal of a loss limit
+    below the bet keeps the popover open, marks the field `aria-invalid`, moves
+    the focus to it, and says why in a status note ("Stop if down by: …"); the
+    texts are W-48's. During a run the segment shows the count left and a stop
+    square, and stops the run, named "Stop autoplay, Autoplay · n left"; the
+    start control is busy, and no note repeats the count. After a run the
+    player's limit stopped, the note line reads "Autoplay stopped: loss limit
+    reached" (or "win limit") until the next start. The start and the stop of a
+    run are announced politely, the stop with the limit that stopped it, and a
+    single round of it is not (W-46). The run's answers move no focus: the
+    session marks each as the run's (`onChange`'s source `autoplay`), also the
+    one that stops the run, so W-55's focus exception after a book result and
+    W-46's player rules do not fire on them.
   - **Operator links.** The whole run counts as a call in flight for W-49f: no
     lobby and no deposit until it stops.
   - **The round receipt.** Under autoplay the player's start of the run is the

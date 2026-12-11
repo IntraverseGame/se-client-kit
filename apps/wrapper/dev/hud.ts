@@ -1,9 +1,11 @@
 // The HUD in one state, for the design system page: the real Wrapper UI
 // (`createWrapperApp`), configured with the fixture environment document and
-// fed a contracts vector. `?state=` picks the state; the frame's width picks
-// the layout. Local only (dev/vite.config.ts).
+// fed a contracts vector (an `se.snapshot/2` book vector stating the scene's
+// policy, for autoplay, W-61). `?state=` picks the state; the frame's width
+// picks the layout. Local only (dev/vite.config.ts).
 
 import { validateEnvironmentConfig } from "../src/environment-config.ts";
+import { bookRead } from "../src/fixtures/autoplay-reads.ts";
 import { environmentDocument, SE_ORIGIN } from "../src/fixtures/environment.ts";
 import { problemVector, snapshotVector } from "../src/fixtures/vectors.ts";
 import type { SnapshotRead } from "../src/round-input.ts";
@@ -17,10 +19,15 @@ const scene = SCENES[name];
 
 if (host !== null && scene !== undefined) {
   const snapshot = snapshotVector(scene.vector);
-  const read: SnapshotRead =
+  const plain: SnapshotRead =
     scene.check === undefined
       ? { kind: "snapshot", snapshot }
       : { kind: "snapshot", snapshot, check: scene.check };
+  // Only a `se.snapshot/2` book Snapshot states an autoplay policy.
+  const read: SnapshotRead =
+    scene.autoplay === undefined
+      ? plain
+      : bookRead("book-lifecycle-idle", scene.autoplay);
   const online = scene.offline !== true;
   const app = createWrapperApp({
     doc: document,
@@ -38,9 +45,23 @@ if (host !== null && scene !== undefined) {
   // The start and the cash-out answer nothing: the page shows, it never plays.
   app.connect({
     readSnapshot: () => Promise.resolve(read),
-    intents: { start: () => false, cashOut: () => false },
+    intents: {
+      start: () => false,
+      cashOut: () => false,
+      autoplay: () => "begun",
+      stopAutoplay: () => false,
+    },
   });
+  if (scene.kept !== undefined) {
+    const { kept } = scene;
+    app.evidence({ rounds: () => kept, fragment: () => "evidence" });
+  }
   app.accept(read, "poll");
+  if (scene.earlier !== undefined) app.earlierRound(scene.earlier);
+  if (scene.calling === true) app.callInFlight(true);
+  if (scene.autoplayLeft !== undefined) {
+    app.autoplayRun({ left: scene.autoplayLeft });
+  }
   if (scene.turbo !== undefined) app.gameCapable(["inset", "turbo"]);
   if (scene.problem !== undefined) {
     app.accept(

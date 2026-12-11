@@ -14,6 +14,7 @@ import { auditAccessibility } from "./harness/accessibility.ts";
 import type { PreviousRoundAnswer } from "./harness/fake-play-types.ts";
 import { expect, test } from "./harness/fixtures.ts";
 import { storageViolation } from "./harness/storage-rule.ts";
+import { fits } from "./harness/turbo-bar.ts";
 import {
   coverHeading,
   launch,
@@ -34,6 +35,22 @@ const earlier = (
 });
 
 const detail = (page: Page) => page.locator(".se-note");
+
+/** The round line's controls share one row (W-40a). */
+const controlsShareRow = (page: Page): Promise<boolean> =>
+  page.evaluate(() => {
+    const middles = [
+      ...document.querySelectorAll(
+        ".se-round :is(.se-copy, [data-focus-key='verify'], [data-focus-key='download-evidence'])",
+      ),
+    ].map(control => {
+      const box = control.getBoundingClientRect();
+      return (box.top + box.bottom) / 2;
+    });
+    return (
+      middles.length > 1 && Math.max(...middles) - Math.min(...middles) <= 1
+    );
+  });
 
 test.describe("an earlier page's round after a relaunch (W-40a)", () => {
   test("a reload names no round, and the relaunch shows the one the redeem named", async ({
@@ -144,4 +161,32 @@ test.describe("an earlier page's round after a relaunch (W-40a)", () => {
     await expect(detail(page)).toBeHidden();
     await expect(page.locator(".se-round-id")).toHaveCount(0);
   });
+
+  // The line never scrolls inside the status slot (W-40a, decided by the
+  // human, 2026-12-11): a phone, the band from 40rem to 62rem, and the
+  // one-line bar where the slot was too narrow for its words; its controls
+  // keep their full names and share one row.
+  for (const width of [320, 800, 992, 1280]) {
+    test(`at ${String(width)} by 640 the round's id, copy control, and verify link stay inside the status slot, the controls on one row`, async ({
+      page,
+      fakePlayApi,
+    }) => {
+      await page.setViewportSize({ width, height: 640 });
+      fakePlayApi.answerEvery("getSnapshot", {
+        kind: "snapshot",
+        vector: "coinflip-idle",
+      });
+      fakePlayApi.redeemNaming(earlier("active"));
+      await launch(page, fakePlayApi);
+      await expect(statusHeading(page)).toHaveText(TEXT.idle);
+      await expect(
+        page.getByRole("link", { name: /^Verify this round/u }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Copy round ID", exact: true }),
+      ).toBeVisible();
+      expect(await fits(page.locator(".se-status-slot"))).toBe(true);
+      expect(await controlsShareRow(page)).toBe(true);
+    });
+  }
 });

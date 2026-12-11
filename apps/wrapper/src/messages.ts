@@ -35,6 +35,7 @@ export type MessageKey =
   | "label.multiplier"
   | "label.payout"
   | "label.rtp"
+  | "label.rtpShort"
   | "label.game"
   | "label.roundId"
   | "label.requestId"
@@ -46,6 +47,7 @@ export type MessageKey =
   | "action.backToStart"
   | "action.checkAgain"
   | "action.verify"
+  | "action.verifyShort"
   | "action.lobby"
   | "action.relaunch"
   | "action.deposit"
@@ -133,6 +135,7 @@ const EN: Messages = {
   "label.multiplier": "Multiplier",
   "label.payout": "Payout",
   "label.rtp": "Return to player:",
+  "label.rtpShort": "RTP",
   "label.game": "Game",
   "label.roundId": "Round ID",
   "label.requestId": "Reference",
@@ -144,6 +147,7 @@ const EN: Messages = {
   "action.backToStart": "Back to start",
   "action.checkAgain": "Check again",
   "action.verify": "Verify this round",
+  "action.verifyShort": "Verify",
   "action.lobby": "Back to the lobby",
   "action.relaunch": "Relaunch from the lobby",
   "action.deposit": "Make a deposit",

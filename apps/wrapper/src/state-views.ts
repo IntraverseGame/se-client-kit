@@ -52,37 +52,45 @@ export const blockingView = (
     case "round-failed": {
       return { ...EMPTY_BAR, round: roundLine() };
     }
-    // The player's own copy of each kept round: its id, link, and download
-    // (W-89, W-98).
-    case "session-ended":
-    case "session-lapsed": {
-      const kept = options.evidence?.rounds() ?? [];
-      return kept.length === 0
-        ? EMPTY_BAR
-        : {
-            ...EMPTY_BAR,
-            round: [
-              el("section", { class: "se-kept" }, [
-                el("h2", { class: "se-detail" }, [m["state.kept"]]),
-                el(
-                  "ul",
-                  {},
-                  kept.map(id =>
-                    el(
-                      "li",
-                      {},
-                      roundIdAndVerify(el, m, id, options, announce),
-                    ),
-                  ),
-                ),
-              ]),
-            ],
-          };
-    }
     default: {
       return EMPTY_BAR;
     }
   }
+};
+
+/**
+ * The player's own copy of each kept round on the session-ended card: its id,
+ * link, and download (W-89, W-98); the bar keeps only the menu (decided by the
+ * human, 2026-12-11).
+ */
+export const keptView = (
+  el: Builder,
+  m: Messages,
+  state: WrapperState,
+  options: ViewOptions,
+  announce: (text: string) => void,
+): Child[] => {
+  if (
+    state.blocking !== "session-ended" &&
+    state.blocking !== "session-lapsed"
+  ) {
+    return [];
+  }
+  const kept = options.evidence?.rounds() ?? [];
+  return kept.length === 0
+    ? []
+    : [
+        el("section", { class: "se-kept" }, [
+          el("h2", { class: "se-kept__heading" }, [m["state.kept"]]),
+          el(
+            "ul",
+            {},
+            kept.map(id =>
+              el("li", {}, roundIdAndVerify(el, m, id, options, announce)),
+            ),
+          ),
+        ]),
+      ];
 };
 
 export type AlertContent = {
