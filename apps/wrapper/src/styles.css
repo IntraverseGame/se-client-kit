@@ -781,7 +781,7 @@ h2.se-heading {
   margin: 0;
   color: var(--se-muted);
   font-size: var(--ds-text-sm);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .se-kept ul {
@@ -1730,7 +1730,9 @@ h2.se-heading {
   width: 100%;
   min-width: 0;
   height: var(--ds-control-h);
-  padding: 0 3rem 0 var(--ds-space-2);
+  padding: 0 var(--ds-space-2);
+  /* Room at the end for the unit inside the field (`.se-limit__unit`). */
+  padding-inline-end: calc(var(--ds-space-8) + 2 * var(--ds-space-2));
   border: var(--ds-hairline) solid var(--se-line);
   border-radius: var(--ds-radius-md);
   background: var(--se-control);

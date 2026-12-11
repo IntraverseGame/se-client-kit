@@ -578,10 +578,10 @@ unchanged, verifiable for good) is the verify page's alone.
   headers file, and the integrity manifest, then verifies the output directory
   on disk against the manifest (`release-integrity.ts`, `release-headers.ts`).
   There is no `publicDir`, and no dynamic `import()` (its chunk would get no
-  SRI, so the build refuses it). The bundle is one script with SRI, never split: in Firefox and WebKit
-  an `import` of a split chunk is fetched again without the chunk tag's
-  integrity, and `modulepreload` does not reach Safari 16 (decided by the
-  human, 2026-12-11; the `crypto` split of #391 never reached a release).
+  SRI, so the build refuses it). The bundle is one script with SRI, never
+  split: in Firefox and WebKit an `import` of a split chunk is fetched again
+  without the chunk tag's integrity, and `modulepreload` does not reach
+  Safari 16 (decided by the human, 2026-12-11).
 - The Wrapper bundle is built identically for every environment; values come
   from one configuration document. Do not add per-environment builds or a test
   build: the e2e tests the unmodified release bundle and stubs

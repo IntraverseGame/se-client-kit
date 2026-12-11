@@ -184,15 +184,16 @@ will carry the round id, Q8).
        short form ("RTP 96.00%"; a book game's line with no round keeps its
        words). The controls come in the order they show, the copy control first,
        then the verify link and the download, so the tab order follows the line.
-       In the one-line bar the id and its copy control take the first row, the
-       verify link and the download the second, the return to player its own row
-       under them; under 62rem, where the slot is one row tall, the controls
-       share the id's row, and the id's label (visually hidden), then the verify
-       link's words, give way as the slot narrows; in the narrowest box the
-       verify link is its shield alone and the three controls are 1.75rem
-       squares, so they fit beside the id in a wide system face. Every control
-       keeps its full name and the return to player its full words (the
-       shortened words are hidden from assistive technology);
+       Compact in the one-line bar (a slot under 31rem), the id and its copy
+       control take the first row, the verify link and the download the second,
+       the return to player its own row under them; under 62rem, where the slot
+       is one row tall, the controls share the id's row, and the id's label
+       (visually hidden), then the verify link's words, give way as the slot
+       narrows; in the narrowest box the verify link is its shield alone and the
+       three controls are 1.75rem squares, so they fit beside the id in a wide
+       system face. Every control keeps its full name and the return to player
+       its full words (the shortened words are hidden from assistive
+       technology);
      - the **Turbo switch** (RFC-010, W-38), in the start slot **before** the
        start or autoplay control: a native button with `role="switch"` named
        "Turbo" (`turbo.label`) with `aria-checked`, described by `turbo.hint`
@@ -454,7 +455,9 @@ common one), so the stage's ratio follows it.
     round line's row under it) with the round receipt at its end, in a column of
     its own, so neither the receipt nor the stepper takes the other's width; the
     balance and the bet; then the menu and a full-width start control; Min and
-    Max are hidden. No control shrinks below 2.75rem by 2.75rem.
+    Max are hidden. No control shrinks below 2.75rem by 2.75rem but the round
+    line's compact squares, 2rem, or 1.75rem in the narrowest box (above), which
+    still exceed W-47's 24 CSS pixels.
   - at every width the bet stepper is 3.5rem tall (`--se-stepper-h`), so its
     "Bet" label, its value, and its rail each have room, and Min and Max are
     buttons of the same height in the control colours (`--se-control`
