@@ -2,10 +2,12 @@
 // start slot stays 11rem with the autoplay segment; with the Turbo square in
 // that slot too, the segment narrows to the 2.75rem target and the start
 // control's label is set smaller, so the segment stays inside the slot at rest
-// and while a run goes, the busy label clear of its spinner. From 50rem to
-// 62rem the segment narrows the same beside the Turbo switch, so the row fits a
-// floating bar at 50rem beside a 15 px scroll bar gutter (decided by the human,
-// 2026-12-11). The browser rows (T-27, T-70) check the layout.
+// and while a run goes, the busy label clear of its spinner, which every busy
+// start control in the band keeps room for, with autoplay or without (decided
+// by the human, 2026-12-11). From 50rem to 62rem the segment narrows the same
+// beside the Turbo switch, so the row fits a floating bar at 50rem beside a
+// 15 px scroll bar gutter (decided by the human, 2026-12-11). The browser rows
+// (T-27, T-70) check the layout.
 
 import { readFileSync } from "node:fs";
 
@@ -21,12 +23,15 @@ const literal = (text: string): string =>
   text.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
 
 /**
- * The declarations of the band's rule for `selector`, after
- * `.se-bar[data-autoplay]`.
+ * The declarations of the band's rule for `selector`, after `scope` (the bar
+ * with autoplay, unless said).
  */
-const declarations = (selector: string): string => {
+const declarations = (
+  selector: string,
+  scope = ".se-bar[data-autoplay]",
+): string => {
   const pattern = new RegExp(
-    String.raw`${literal(".se-bar[data-autoplay]")}\s+${literal(selector)} \{([^}]*)\}`,
+    String.raw`${literal(scope)}\s+${literal(selector)} \{([^}]*)\}`,
     "u",
   );
   const found = pattern.exec(block);
@@ -39,11 +44,13 @@ describe("the start slot with autoplay from 40rem to 50rem (W-57, RFC-010)", () 
     expect(band).toBeGreaterThan(-1);
   });
 
-  it("keeps 1.5rem for the spinner while busy, the spinner 0.5rem from the end", () => {
-    expect(declarations('.se-start[aria-busy="true"]')).toMatch(
-      /padding-inline-end: var\(--ds-space-6\);/u,
+  it("keeps 1.5rem for the spinner while busy, with autoplay or without, the spinner 0.5rem from the end", () => {
+    expect(
+      declarations('.se-start-slot .se-start[aria-busy="true"]', ".se-bar"),
+    ).toMatch(/padding-inline-end: var\(--ds-space-6\);/u);
+    expect(declarations(".se-spinner", ".se-bar")).toMatch(
+      /right: var\(--ds-space-2\);/u,
     );
-    expect(declarations(".se-spinner")).toMatch(/right: var\(--ds-space-2\);/u);
   });
 
   it("narrows the autoplay segment to 2.75rem beside the Turbo button", () => {

@@ -457,24 +457,25 @@ body {
   }
 }
 
-/* From 40rem to 50rem the autoplay segment takes its width from the start
-   control, so the slot stays 11rem and the row fits the floating bar, inset
-   by its gaps. While busy, the control keeps 1.5rem at its end for its
-   spinner, set 0.5rem from that end: the label wraps rather than run under
-   it. With the Turbo square and its margin (3.125rem) in the same slot, the
-   segment narrows to the 2.75rem target and the label is set at 0.75rem, so
-   the control (5.125rem) holds its longest word at rest and clear of the
-   spinner while busy, and the segment stays in the slot. */
+/* From 40rem to 50rem the start control is at its narrowest. While busy it
+   keeps 1.5rem at its end for its spinner, set 0.5rem from that end, so the
+   label wraps rather than run under it, beside the Turbo square too. The
+   autoplay segment takes its width from the start control, so the slot stays
+   11rem and the row fits the floating bar, inset by its gaps. With the Turbo
+   square and its margin (3.125rem) in the same slot, the segment narrows to
+   the 2.75rem target and the label is set at 0.75rem, so the control
+   (5.125rem) holds its longest word at rest and clear of the spinner while
+   busy, and the segment stays in the slot. */
 @media (40rem <= width < 50rem) {
   .se-bar[data-autoplay] .se-start-slot {
     width: var(--se-start-w);
   }
 
-  .se-bar[data-autoplay] .se-start[aria-busy="true"] {
+  .se-bar .se-start-slot .se-start[aria-busy="true"] {
     padding-inline-end: var(--ds-space-6);
   }
 
-  .se-bar[data-autoplay] .se-spinner {
+  .se-bar .se-spinner {
     right: var(--ds-space-2);
   }
 
@@ -738,6 +739,12 @@ h2.se-heading {
   min-height: 0;
 }
 
+/* A card that lists kept rounds (W-89) is wider, so each round's controls can
+   share one row (decided by the human, 2026-12-11). */
+.se-cover:has(.se-kept) {
+  width: min(34rem, 100%);
+}
+
 /* The cover's message, its heading over its lines: the alert region when the
    cover is shown as the alert (W-57); the controls on the card follow it. */
 .se-cover__message {
@@ -768,6 +775,7 @@ h2.se-heading {
 }
 
 .se-kept {
+  container: se-kept / inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--ds-space-2);
@@ -787,7 +795,7 @@ h2.se-heading {
 .se-kept ul {
   display: flex;
   flex-direction: column;
-  gap: var(--ds-space-2);
+  gap: var(--ds-space-3);
   min-height: 0;
   max-height: 16rem;
   margin: 0;
@@ -798,9 +806,8 @@ h2.se-heading {
 
 .se-kept li {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--ds-space-1) var(--ds-space-2);
-  align-items: center;
+  flex-direction: column;
+  gap: var(--ds-space-1-5);
   min-width: 0;
 }
 
@@ -828,20 +835,39 @@ h2.se-heading {
   align-items: center;
 }
 
+/* A kept round's controls stack, full width, on a narrow card, and share one
+   compact row where the card has room for it in a wide system face too
+   (decided by the human, 2026-12-11). */
+.se-kept .se-actions {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--ds-space-1-5);
+}
+
+@container se-kept (width >= 31rem) {
+  .se-kept .se-actions {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .se-kept .se-actions > * {
+    gap: var(--ds-space-1-5);
+    min-height: var(--ds-control-h-sm);
+    padding-inline: var(--ds-space-2);
+    font-size: var(--ds-text-sm);
+  }
+}
+
 /*
  * The round line in a status slot too narrow for its words (W-40a, decided by
  * the human, 2026-12-11): the copy control and the download show their glyph
  * alone, the verify link says "Verify", and the return to player "RTP"; every
- * name and text stays whole for assistive technology. The
- * controls come in the order they show, the copy control first, so the tab
- * order follows the line. In the one-line bar the id and its copy control
- * take the first row, the verify link and the download the second. Under
- * 62rem, where the slot is one row tall, they share one row, the id's label
- * and then the verify link's words giving way as the slot narrows. A book
- * round's return to player (W-56) sits beside the id while the line has its
- * words, and on a row of its own below the controls once it compacts; the
- * compact controls are 2rem tall, so two rows of them and that row fit the
- * one-line bar.
+ * name and text stays whole for assistive technology. The controls come in the
+ * order they show, the copy control first, so the tab order follows the line,
+ * and share the id's row at every width, the id's label and then the verify
+ * link's words giving way as the slot narrows. A book round's return to player
+ * (W-56) sits beside the id while the line has its words, and on a row of its
+ * own under the controls once it compacts.
  */
 .se-link__short,
 .se-rtp__short {
@@ -856,9 +882,10 @@ h2.se-heading {
   order: 2;
 }
 
-/* Compact where the words do not fit: a slot under 31rem, or one row tall
-   (under 62rem) at any width. */
-@container se-status (width < 31rem) or (height < 4rem) {
+/* Compact where the words do not fit: a slot under 36rem (the three controls
+   with their words take one row in a wide system face from there), or one row
+   tall (under 62rem) at any width. */
+@container se-status (width < 36rem) or (height < 4rem) {
   .se-round {
     gap: var(--ds-space-0-5) var(--ds-space-1);
   }
@@ -905,78 +932,61 @@ h2.se-heading {
   }
 }
 
-/* In the one-line bar two rows, in the line's order: the id and its copy
-   control, then the verify link and the download, the RTP last across both. */
-@media (width >= 62rem) {
-  @container se-status (width < 31rem) {
-    .se-round {
-      display: grid;
-      grid-template-columns: auto auto;
-      justify-content: start;
-    }
-
-    .se-round > .se-rtp {
-      grid-column: 1 / -1;
-    }
-  }
-
-  @container se-status (width < 11rem) {
-    .se-round .se-field__label {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
+/* As the slot narrows, at every width: the id's label goes (visually hidden),
+   then the verify link's words, then the narrowest box's squares. */
+@container se-status (width < 21rem) {
+  .se-round .se-field__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
-@media (width < 62rem) {
-  @container se-status (width < 21rem) {
-    .se-round .se-field__label {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
+@container se-status (width < 16.5rem) {
+  .se-round .se-link__short {
+    display: none;
   }
+}
 
-  @container se-status (width < 16.5rem) {
-    .se-round .se-link__short {
-      display: none;
-    }
-  }
-
-  /* The narrowest box (W-57): the verify link is its shield alone, and the
+/* The narrowest box (W-57): the verify link is its shield alone, and the
      three controls are 1.75rem squares, so they fit beside the id in a wide
      system face; the link's name still says it opens a new tab. */
-  @container se-status (width < 13rem) {
-    .se-round {
-      column-gap: var(--ds-space-0-5);
-    }
+@container se-status (width < 13rem) {
+  .se-round {
+    column-gap: var(--ds-space-0-5);
+  }
 
-    .se-round [data-focus-key="verify"] {
-      justify-content: center;
-      min-width: 2rem;
-      padding: 0;
-      gap: 0;
-    }
+  .se-round [data-focus-key="verify"] {
+    justify-content: center;
+    min-width: 2rem;
+    padding: 0;
+    gap: 0;
+  }
 
-    .se-round [data-focus-key="verify"] > .se-glyph:last-child {
-      display: none;
-    }
+  .se-round [data-focus-key="verify"] > .se-glyph:last-child {
+    display: none;
+  }
 
-    .se-round
-      :is(
-        .se-copy,
-        [data-focus-key="verify"],
-        [data-focus-key="download-evidence"]
-      ) {
-      min-width: 1.75rem;
-      min-height: 1.75rem;
+  .se-round
+    :is(
+      .se-copy,
+      [data-focus-key="verify"],
+      [data-focus-key="download-evidence"]
+    ) {
+    min-width: 1.75rem;
+    min-height: 1.75rem;
+  }
+}
+
+/* The one-line bar's narrowest slot (a wide system face at 62rem): the id takes
+   its own row, then the controls, then the RTP; the slot is tall enough. */
+@media (width >= 62rem) {
+  @container se-status (width < 10.5rem) {
+    .se-round > .se-field {
+      flex-basis: 100%;
     }
   }
 }
@@ -1831,6 +1841,18 @@ h2.se-heading {
   pointer-events: none;
 }
 
+/* Under 40rem, where the bar docks across the screen, the lines take its
+   width (decided by the human, 2026-12-11). */
+@media (width < 40rem) {
+  .se-lines {
+    align-items: stretch;
+  }
+
+  .se-lines > :is(.se-alert, .se-note) {
+    max-width: none;
+  }
+}
+
 /* The alert line: an error's heading, then every line of its detail, its
    request id, and its controls. A very long one scrolls inside its box. */
 .se-alert {
@@ -2410,6 +2432,8 @@ h2.se-heading {
 
 .se-popover__foot .se-glyph--external {
   margin-inline-start: auto;
+  /* The paper button's own ink, not the muted arrow of a dark control. */
+  color: currentcolor;
 }
 
 /* The copy control says what happened, in words and a glyph (W-39). */

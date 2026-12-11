@@ -8,7 +8,8 @@
 // the button overflows. From 40rem to 50rem, with autoplay or without, the
 // square comes out of the start control, so the start slot keeps its width;
 // from 50rem the slot widens by the switch, so the start control keeps its
-// own; the bar's controls stay inside it; at 640 and 1040 a large cash-out
+// own; the bar's controls stay inside it, and a start in flight keeps the
+// control's label clear of its spinner; at 640 and 1040 a large cash-out
 // amount stays inside the control, within its height at idle. Every browser
 // project.
 
@@ -30,6 +31,7 @@ import {
   fits,
   holdGame,
   insideBar,
+  labelClearOfSpinner,
   labelHeight,
   shownTurbo,
   keptWidth,
@@ -57,14 +59,15 @@ const appliedOf = (): readonly string[] => [
  * comes out of the start control, so the start slot keeps its width from before
  * the game's `hello`; from 50rem the slot widens by the switch, so the start
  * control keeps its own. The bar's content and every button in it stay inside
- * the bar, and neither the start control nor the button overflows.
+ * the bar, and neither the start control nor the button overflows. Returns the
+ * Wrapper's frame.
  */
 const fitsFrom40rem = async (
   page: Page,
   launchUrl: string,
   width: number,
   autoplay: boolean,
-): Promise<void> => {
+): Promise<Frame> => {
   const release = await holdGame(page);
   const frame = await embedWrapper(page, launchUrl, {
     box: { width, height: 640 },
@@ -79,6 +82,7 @@ const fitsFrom40rem = async (
   expect(await insideBar(frame)).toBe(true);
   expect(await fits(frame.locator(".se-start"))).toBe(true);
   expect(await fits(turbo)).toBe(true);
+  return frame;
 };
 
 test.beforeEach(async ({ context, playApiBaseUrl, round, engine: _engine }) => {
@@ -198,16 +202,20 @@ for (const box of [
 // floats; 1040 is in the one-line bar's narrowest band (62rem to 70rem),
 // where the switch is a square again.
 for (const width of [640, 760, 1040]) {
-  test(`in a ${String(width)} by 640 box, the Turbo square beside the start control at idle: the start slot or the start control keeps its width and the bar's controls stay inside it`, async ({
+  test(`in a ${String(width)} by 640 box, the Turbo square beside the start control at idle: the start slot or the start control keeps its width and the bar's controls stay inside it; a start in flight keeps its label clear of the spinner`, async ({
     page,
     fakePlayApi,
   }) => {
-    await fitsFrom40rem(
+    const frame = await fitsFrom40rem(
       page,
       fakePlayApi.launchUrl(WRAPPER_PAGE),
       width,
       false,
     );
+    fakePlayApi.answer("startRound", { kind: "hang" });
+    await frame.getByRole("button", { name: TEXT.placeBet }).click();
+    await expect(frame.locator('.se-start[aria-busy="true"]')).toHaveCount(1);
+    expect(await frame.evaluate(labelClearOfSpinner)).toBe(true);
   });
 }
 

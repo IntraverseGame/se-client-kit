@@ -43,6 +43,24 @@ const fitsAt = async (page: Page, width: number): Promise<boolean> => {
   return bar && pageFits;
 };
 
+/**
+ * How a kept round's controls sit on the card (W-89, decided by the human,
+ * 2026-12-11): `full` when each takes the list's width, `row` when they share
+ * one row at their own widths.
+ */
+const keptControls = (page: Page): Promise<string> =>
+  page.evaluate(() => {
+    const list = document.querySelector(".se-kept ul")?.getBoundingClientRect();
+    const boxes = [
+      ...document.querySelectorAll(".se-kept li .se-actions > *"),
+    ].map(control => control.getBoundingClientRect());
+    if (list === undefined || boxes.length === 0) return "none";
+    if (boxes.every(box => Math.abs(box.width - list.width) <= 1))
+      return "full";
+    const tops = boxes.map(box => box.top);
+    return Math.max(...tops) - Math.min(...tops) <= 1 ? "row" : "mixed";
+  });
+
 test.describe("T-68: an unfinished book start", () => {
   test.use({ seedCaseName: "book-on-config" });
 
@@ -83,7 +101,7 @@ test.describe("T-68: an unfinished book start", () => {
     expect(servedFor(fakePlayApi, "startRound")).toHaveLength(1);
   });
 
-  test("is listed on the session-ended card, and neither the bar nor the page scrolls (W-89)", async ({
+  test("is listed on the session-ended card, its controls on one row or, on a narrow card, full width, and neither the bar nor the page scrolls (W-89)", async ({
     page,
     fakePlayApi,
     engine,
@@ -102,7 +120,9 @@ test.describe("T-68: an unfinished book start", () => {
     await expect(card.locator(".se-kept li")).toHaveCount(1);
     await expect(page.locator(".se-bar .se-kept")).toHaveCount(0);
     expect(await fitsAt(page, 1280)).toBe(true);
+    expect(await keptControls(page)).toBe("row");
     expect(await fitsAt(page, 360)).toBe(true);
+    expect(await keptControls(page)).toBe("full");
   });
 
   test("is finished first by a new launch in the same tab, then the evidence is deleted, then the session opens (W-90)", async ({
