@@ -33,7 +33,7 @@ const earlier = (
   ...more,
 });
 
-const detail = (page: Page) => page.locator(".se-status .se-detail");
+const detail = (page: Page) => page.locator(".se-note");
 
 test.describe("an earlier page's round after a relaunch (W-40a)", () => {
   test("a reload names no round, and the relaunch shows the one the redeem named", async ({
@@ -141,7 +141,7 @@ test.describe("an earlier page's round after a relaunch (W-40a)", () => {
     });
     await launch(page, fakePlayApi);
     await expect(statusHeading(page)).toHaveText(TEXT.idle);
-    await expect(detail(page)).toHaveCount(0);
+    await expect(detail(page)).toBeHidden();
     await expect(page.locator(".se-round-id")).toHaveCount(0);
   });
 });

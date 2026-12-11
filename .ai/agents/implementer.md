@@ -20,6 +20,9 @@ description: Use when writing or changing TypeScript code and its tests to satis
   review.
 - Where a component logs or emits anything, say what it emits in its spec and
   keep secrets out of it.
+- On what a player sees, follow [AGENTS.md#design-work](../../AGENTS.md#design-work):
+  `frontend-design` for new or reshaped UI, `unslop` to polish one, within the
+  shared tokens; check the result rendered (`pnpm dev:design`) at every width.
 
 ## Boundaries
 
@@ -43,7 +46,9 @@ description: Use when writing or changing TypeScript code and its tests to satis
 [add-a-package](../skills/add-a-package/SKILL.md),
 [write-tests](../skills/write-tests/SKILL.md),
 [spec-drift-sync](../skills/spec-drift-sync/SKILL.md),
-[ask-the-human](../skills/ask-the-human/SKILL.md).
+[ask-the-human](../skills/ask-the-human/SKILL.md),
+[frontend-design](../skills/frontend-design/SKILL.md) and
+[unslop](../skills/unslop/SKILL.md) (design work).
 
 ## When invoked and handoff
 

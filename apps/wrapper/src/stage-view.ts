@@ -41,6 +41,8 @@ export const createStageView = (
   doc: Document,
   el: Builder,
   section: Sections,
+  /** The bar's lobby control for the session-ended cover (W-49f, W-57). */
+  relaunch: HTMLElement,
 ): StageView => {
   const gameHost = el("div", { class: "se-game" });
   const overlay = el("div", { class: "se-overlay" });
@@ -62,17 +64,21 @@ export const createStageView = (
     }
     if (shown.form === "none") return [];
     const { cover } = shown;
+    // One card: the heading over its lines, not text adrift on the stage.
     return [
-      heading(
-        el,
-        doc,
-        "h1",
-        cover.alert ? ALERT_HEADING_ID : COVER_HEADING_ID,
-        cover.heading,
-        cover.icon,
-        m[`icon.${cover.icon}` as const],
-      ),
-      ...cover.lines.map(line => el("p", { class: "se-detail" }, [line])),
+      el("div", { class: "se-cover" }, [
+        heading(
+          el,
+          doc,
+          "h1",
+          cover.alert ? ALERT_HEADING_ID : COVER_HEADING_ID,
+          cover.heading,
+          cover.icon,
+          m[`icon.${cover.icon}` as const],
+        ),
+        ...cover.lines.map(line => el("p", { class: "se-detail" }, [line])),
+        relaunch,
+      ]),
     ];
   };
 

@@ -160,8 +160,9 @@ describe("focus (W-46)", () => {
       { kind: "problem", problem: problemVector("problem-insufficient-funds") },
       "player",
     );
-    expect(document.activeElement?.textContent).toBe(m["error.heading"]);
-    expect(document.activeElement?.tagName).toBe("H2");
+    const heading = document.activeElement;
+    expect(heading?.textContent).toBe(m["error.insufficientFunds"]);
+    expect(heading?.tagName).toBe("H2");
   });
 });
 
@@ -274,10 +275,9 @@ describe("the stylesheet (W-45, W-47)", () => {
   });
 
   it("names every animated class under prefers-reduced-motion, which the universal rule cannot override", () => {
-    expect(animatedClasses().length).toBeGreaterThan(0);
-    expect(animatedClasses().filter(name => !stoppedWhenReduced(name))).toEqual(
-      [],
-    );
+    const animated = animatedClasses();
+    expect(animated.length).toBeGreaterThan(0);
+    expect(animated.filter(name => !stoppedWhenReduced(name))).toEqual([]);
   });
 
   it("shows a focus indicator", () => {
@@ -287,14 +287,14 @@ describe("the stylesheet (W-45, W-47)", () => {
   it("sizes in rem, never fixed px boxes, so it reflows at 200 % zoom", () => {
     const pxDeclarations = stylesheet.split("\n").filter(line => usesPx(line));
     // Only the visually-hidden helper uses px (1px clip box).
-    expect(
-      pxDeclarations.every(line =>
-        /^\s*(width|height|margin): -?1px;$/u.test(line),
-      ),
-    ).toBe(true);
+    for (const line of pxDeclarations) {
+      expect(line).toMatch(/^\s*(width|height|margin): -?1px;$/u);
+    }
   });
 
   it("makes targets at least 24 by 24 CSS pixels", () => {
-    expect(stylesheet).toMatch(/min-width: 2\.75rem;\s*min-height: 2\.75rem;/u);
+    expect(stylesheet).toMatch(
+      /min-width: var\(--ds-control-h\);\s*min-height: var\(--ds-control-h\);/u,
+    );
   });
 });

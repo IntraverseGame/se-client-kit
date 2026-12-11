@@ -23,7 +23,7 @@ import {
 
 /** Each problem vector the start may answer, with what the player reads. */
 const START_PROBLEMS: readonly (readonly [string, string])[] = [
-  ["problem-insufficient-funds", "Your balance is too low for this bet."],
+  ["problem-insufficient-funds", "Add funds or lower your bet."],
   ["problem-entropy-unavailable", "The round could not be prepared."],
   [
     "problem-default-code-invalid-argument",
@@ -74,9 +74,12 @@ test.describe("T-16: typed errors (W-42)", () => {
       // Every answer, so a retryable one is the same on each repeat.
       fakePlayApi.answerEvery("startRound", { kind: "problem", vector });
       await launchAndStart(page, fakePlayApi);
-      await expect(alertPanel(page)).toContainText(TEXT.error, {
-        timeout: 15_000,
-      });
+      await expect(alertPanel(page)).toContainText(
+        vector === "problem-insufficient-funds"
+          ? "Balance too low"
+          : TEXT.error,
+        { timeout: 15_000 },
+      );
       await expect(alertPanel(page)).toContainText(message);
       await expect(alertPanel(page)).toContainText(
         String(fieldOf(vector, "requestId")),

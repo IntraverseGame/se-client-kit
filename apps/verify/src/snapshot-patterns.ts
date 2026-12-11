@@ -1,15 +1,16 @@
-// The Snapshot schema's string patterns, read from the vendored schema in
-// `contracts` (runtime entry), never retyped: `RoundId`, `Hash32`, `Address`,
-// and the like (V-4, and the evidence's validation).
+// The Snapshot schema's string patterns, read from `contracts`' runtime entry
+// (`snapshotValidationSchema`: the vendored schema without its annotations),
+// never retyped: `RoundId`, `Hash32`, `Address`, and the like (V-4, and the
+// evidence's validation).
 
-import { snapshotSchema } from "@intraverse/se-client-contracts";
+import { snapshotValidationSchema } from "@intraverse/se-client-contracts";
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** The compiled `pattern` of the schema's `$defs` entry `name`. */
 export const snapshotPattern = (name: string): RegExp => {
-  const defs = snapshotSchema["$defs"];
+  const defs = snapshotValidationSchema["$defs"];
   const definition = isRecord(defs) ? defs[name] : undefined;
   const pattern = isRecord(definition) ? definition["pattern"] : undefined;
   if (typeof pattern !== "string") {
@@ -23,7 +24,7 @@ export const snapshotPropertyPattern = (
   name: string,
   property: string,
 ): RegExp => {
-  const defs = snapshotSchema["$defs"];
+  const defs = snapshotValidationSchema["$defs"];
   const definition = isRecord(defs) ? defs[name] : undefined;
   const properties = isRecord(definition)
     ? definition["properties"]

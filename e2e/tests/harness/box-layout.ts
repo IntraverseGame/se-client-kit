@@ -25,6 +25,11 @@ export type Layout = {
   readonly fits: boolean;
   /** The status slot shows all it holds, with no overflow. */
   readonly statusFits: boolean;
+  /**
+   * The visible texts cut short in the bar or the lines above it: clipped
+   * across, or clamped to a number of lines (W-57: none is).
+   */
+  readonly cut: readonly string[];
 };
 
 /**
@@ -72,22 +77,41 @@ export const measure = (): Layout => {
       const slot = document.querySelector(selector);
       return slot !== null && slot.scrollHeight <= slot.clientHeight;
     }),
+    cut: [...document.querySelectorAll(".se-bar *")]
+      .filter(element => {
+        const style = getComputedStyle(element);
+        const clipsAcross =
+          style.overflowX === "hidden" || style.overflowX === "clip";
+        return (
+          (element.textContent?.trim() ?? "") !== "" &&
+          // Visually hidden for assistive technology: not shown, so not cut.
+          style.clipPath === "none" &&
+          ((clipsAcross && element.scrollWidth > element.clientWidth + 1) ||
+            (style.webkitLineClamp !== "none" &&
+              element.scrollHeight > element.clientHeight + 1))
+        );
+      })
+      .map(element => element.textContent?.trim() ?? ""),
   };
 };
 
 export const layoutOf = (frame: Frame): Promise<Layout> =>
   frame.evaluate(measure);
 
-/** The document is the box exactly, and the controls fit their rows. */
+/**
+ * The document is the box exactly, the controls fit their rows, and no text is
+ * cut short.
+ */
 export const expectFills = (layout: Layout): void => {
   expect(layout.scrollsY).toBe(false);
   expect(layout.scrollsX).toBe(false);
   expect(layout.fits).toBe(true);
+  expect(layout.cut).toEqual([]);
 };
 
-/** From 66rem (1056 CSS pixels): one line, one centre, 5.5rem (88) tall. */
+/** From 62rem (992 CSS pixels): one line, one centre, 5.5rem (88) tall. */
 export const expectOneLine = (box: Box, layout: Layout): void => {
-  if (box.width < 1056) return;
+  if (box.width < 992) return;
   const [menu = 0, status = 0, start = 0] = layout.centres;
   expect([status, start]).toEqual([menu, menu]);
   expect(layout.bar).toBeLessThanOrEqual(90);
@@ -100,30 +124,21 @@ export const expectResultFits = (box: Box, layout: Layout): void => {
 };
 
 /**
- * The alert sits in the status slot after the status line (W-57), its box
- * wholly inside the slot, scrolling (a tab stop) when its text overflows.
+ * The alert sits above the bar (W-57, decided 2026-12-11): first in the bar,
+ * the first of the lines above it, its box wholly above the bar and inside the
+ * page, over the stage's bottom edge, its text in full (or, past its own
+ * height, scrolling as a tab stop).
  */
-export const alertInBar = (element: Element): boolean => {
-  const slot = element.parentElement;
-  const bar = document.querySelector(".se-bar")?.getBoundingClientRect();
-  if (slot?.classList.contains("se-status-slot") !== true) return false;
-  const own = slot.getBoundingClientRect();
+export const alertAboveBar = (element: Element): boolean => {
+  const bar = document.querySelector(".se-bar");
+  if (bar === null || bar.firstElementChild?.firstElementChild !== element) {
+    return false;
+  }
+  const own = bar.getBoundingClientRect();
   const box = element.getBoundingClientRect();
-  // After the status line in the slot (the receipt may stand between them).
-  const siblings = [...slot.children];
-  const status = siblings.findIndex(each =>
-    each.classList.contains("se-status"),
-  );
-  const afterStatus = status !== -1 && siblings.indexOf(element) > status;
-  // Inside the bar, docked under the stage or floating over the band the
-  // game left for it (RFC-005): never over the game's interface.
   return (
-    bar !== undefined &&
-    afterStatus &&
-    own.top >= bar.top - 0.5 &&
-    own.bottom <= bar.bottom + 0.5 &&
-    box.top >= own.top - 0.5 &&
-    box.bottom <= own.bottom + 0.5 &&
+    box.bottom <= own.top + 0.5 &&
+    box.top >= -0.5 &&
     box.left >= own.left - 0.5 &&
     box.right <= own.right + 0.5 &&
     (element.scrollHeight <= element.clientHeight ||

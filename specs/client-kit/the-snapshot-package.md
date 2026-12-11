@@ -6,7 +6,10 @@ Part of the [Client kit spec](../client-kit.md), section
 - **Validators.** `validateSnapshotV2`, `validatePlayProblem`, and
   `validateAmountRequest` take an `unknown` value and evaluate it against the
   vendored `se.snapshot/2` schema (`#`, `#/$defs/PlayProblem`,
-  `#/$defs/AmountRequest`). Each returns `{ ok: true, value }`, with the input
+  `#/$defs/AmountRequest`), read as `contracts`' `snapshotValidationSchemaV2`:
+  the document without its annotations, which judges every value as the document
+  does (a test compares the two, issue for issue, over every vendored vector and
+  seeded mutations of them). Each returns `{ ok: true, value }`, with the input
   itself as the typed value (no copy), or `{ ok: false, issues }`, with every
   failed keyword in evaluation order. They never throw: an exception on a value
   that is not JSON (a throwing getter, a proxy) becomes one issue with the

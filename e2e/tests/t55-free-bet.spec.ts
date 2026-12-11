@@ -32,7 +32,9 @@ test.describe("T-55: a free bet", () => {
     ]);
     await expect(statusHeading(page)).toHaveText(TEXT.won);
     // The grants were read again after the round: the count follows.
-    await expect(page.getByRole("switch")).toHaveText("Free bet · 1 left");
+    await expect(page.getByRole("switch", { name: /^Free bet/u })).toHaveText(
+      "Free bet · 1 left",
+    );
     expect(servedFor(fakePlayApi, "listGrants")).toHaveLength(2);
     expect(await auditAccessibility(page)).toEqual([]);
   });
@@ -47,7 +49,9 @@ test.describe("T-55: a free bet", () => {
     const oneLeft = { ...grantFor(round, "0d", 2), usesRemaining: 1 };
     await playFree(page, fakePlayApi, engine, round, [[oneLeft], []]);
     await expect(statusHeading(page)).toHaveText(TEXT.lost);
-    await expect(page.getByRole("switch")).toHaveCount(0);
+    await expect(page.getByRole("switch", { name: /^Free bet/u })).toHaveCount(
+      0,
+    );
     await expect(page.getByRole("spinbutton", { name: "Bet" })).toBeVisible();
     expect(servedFor(fakePlayApi, "startRound")).toHaveLength(1);
     expect(await auditAccessibility(page)).toEqual([]);
@@ -73,7 +77,9 @@ test.describe("T-55: a free bet", () => {
     await expect(alertPanel(page)).toContainText(
       "This free bet can no longer be used.",
     );
-    await expect(page.getByRole("switch")).toHaveCount(0);
+    await expect(page.getByRole("switch", { name: /^Free bet/u })).toHaveCount(
+      0,
+    );
     expect(servedFor(fakePlayApi, "listGrants")).toHaveLength(2);
     // Nothing started, and the player can bet from the balance.
     await expect(page.getByRole("spinbutton", { name: "Bet" })).toBeVisible();
@@ -88,7 +94,9 @@ test.describe("T-55: a free bet", () => {
     await expect(
       page.getByRole("button", { name: TEXT.placeBet }),
     ).toBeVisible();
-    await expect(page.getByRole("switch")).toHaveCount(0);
+    await expect(page.getByRole("switch", { name: /^Free bet/u })).toHaveCount(
+      0,
+    );
     expect(servedFor(fakePlayApi, "listGrants")).toHaveLength(1);
   });
 });

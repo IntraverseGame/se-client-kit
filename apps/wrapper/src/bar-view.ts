@@ -1,11 +1,12 @@
 // The control bar (W-57, RFC-005), which changes in place: one line of
 // controls in the visual and tab order of the menu, the balance, the bet
-// stepper, the status slot, and the start control, over a 2 px state edge
-// (W-60). The status slot holds the status line (its heading, the multiplier
-// or a result's payout, and at most one line of detail), the round receipt at
-// its end (W-59: the round id, its copy control, and the verify link once a
-// round has ended, W-39), after them on the same row the alert line (an error
-// that does not stop the round), and a cover state's round line. A slot with nothing to show stays
+// stepper, the status slot, and the start control. The status slot holds the
+// status line (its heading, and the multiplier or a result's payout) and a
+// cover state's round line; the round receipt (W-59: the round id, its copy
+// control, and the verify link once a round has ended, W-39) has a slot of its
+// own. Above the bar, over the stage's bottom edge, the alert line (an error
+// that does not stop the round) and the note line (what the status heading
+// says more of) show their text in full. A slot with nothing to show stays
 // empty, its space kept; no control shows disabled for a state that does not
 // offer it. When a cover state owns the page's alert region, the bar's error
 // is plain text: its icon and styling stay, its `role` and its announcement
@@ -15,12 +16,13 @@
 import { createBarChrome } from "./bar-chrome.ts";
 import { barParts } from "./bar-parts.ts";
 import { markOverflow, spaceStarts } from "./bar-slots.ts";
-import { edgeOf, waitingDetail } from "./bar-state.ts";
+import { waitingDetail } from "./bar-state.ts";
 import { createBetModel } from "./bet-stepper.ts";
 import {
   ALERT_HEADING_ID,
   type Builder,
   field,
+  NOTE_ID,
   type Sections,
   STATUS_HEADING_ID,
 } from "./dom.ts";
@@ -53,6 +55,8 @@ export type BarShown = {
 
 export type BarView = {
   readonly element: HTMLElement;
+  /** The lobby control of the session-ended state; the stage's cover holds it. */
+  readonly relaunch: HTMLElement;
   readonly show: (input: BarInput) => BarShown;
 };
 
@@ -66,14 +70,12 @@ export const createBarView = (
   const chrome = createBarChrome(doc, el, section, announce);
   const status = el("section", { class: "se-status" });
   const alert = el("div", { class: "se-alert", role: "alert" });
+  // The note line (W-57): what the status heading says more of, in full.
+  const note = el("div", { class: "se-note", id: NOTE_ID });
   const roundLine = el("div", { class: "se-round" });
-  // The alert line overlays the status (W-57): it sits in the status slot,
-  // after the status line on the same row. The round receipt ends the status
-  // line (W-59); a state on the cover may give a round line after them.
+  // A state on the cover may give a round line after the status line.
   const statusSlot = el("div", { class: "se-status-slot" }, [
     status,
-    chrome.chip,
-    alert,
     roundLine,
   ]);
   const balance = el("div", { class: "se-balance" });
@@ -83,18 +85,18 @@ export const createBarView = (
     "div",
     { class: "se-bar", tabindex: "-1", role: "region" },
     [
-      el("div", { class: "se-edge", "aria-hidden": "true" }, [
-        el("i", { class: "se-edge__mark" }),
-      ]),
+      // The lines above the bar (W-57), over the stage's bottom edge, their
+      // text in full: the alert line, then the note line. First in the bar, as
+      // they are seen first.
+      el("div", { class: "se-lines" }, [alert, note]),
       el("div", { class: "se-menu-slot" }, [chrome.menu]),
       balance,
       betSlot,
       statusSlot,
-      el("div", { class: "se-start-slot" }, [
-        chrome.turbo,
-        controls,
-        chrome.relaunch,
-      ]),
+      // The round receipt (W-59) in a slot of its own: it keeps one place
+      // whatever the status line says.
+      el("div", { class: "se-proof-slot" }, [chrome.chip]),
+      el("div", { class: "se-start-slot" }, [chrome.turbo, controls]),
     ],
   );
   spaceStarts(element);
@@ -142,7 +144,8 @@ export const createBarView = (
     const { language } = localized;
     const { snapshot } = state;
     element.setAttribute("aria-label", m["bar.label"]);
-    element.dataset["edge"] = edgeOf(state, options);
+    // A state on the cover has no round: its empty slots give way.
+    element.toggleAttribute("data-cover", state.blocking !== undefined);
     // The start control keeps its autoplay segment's width for the session
     // when autoplay is offered (book rounds, and the configuration's field).
     element.toggleAttribute(
@@ -213,6 +216,7 @@ export const createBarView = (
       section(betSlot, controlsKey, () => shown.bet);
       section(controls, controlsKey, () => shown.controls);
       section(roundLine, key, () => shown.round);
+      section(note, key, () => shown.note.map(line => el("p", {}, [line])));
       // After a book round's early result the balance is updating until the
       // Snapshot read lands (W-34, W-86): no balance is derived.
       section(balance, key, () => [
@@ -227,6 +231,7 @@ export const createBarView = (
           ),
       ]);
     }
+    note.toggleAttribute("data-empty", !note.hasChildNodes());
     chrome.show(state, options, localized);
     // The slots keep their size whatever they hold (W-57: no state makes the
     // bar grow or shrink), so the check comes after them.
@@ -240,6 +245,16 @@ export const createBarView = (
     } else {
       status.setAttribute("aria-labelledby", STATUS_HEADING_ID);
     }
+    // The note line describes the status heading (W-57).
+    if (statusHeading !== undefined && note.hasChildNodes()) {
+      const ids = statusHeading.getAttribute("aria-describedby");
+      if (ids?.includes(NOTE_ID) !== true) {
+        statusHeading.setAttribute(
+          "aria-describedby",
+          ids === null ? NOTE_ID : `${ids} ${NOTE_ID}`,
+        );
+      }
+    }
     return {
       error,
       alertChanged,
@@ -251,5 +266,5 @@ export const createBarView = (
     };
   };
 
-  return Object.freeze({ element, show });
+  return Object.freeze({ element, relaunch: chrome.relaunch, show });
 };

@@ -26,8 +26,6 @@ export type MessageKey =
   | "status.lost"
   | "status.settled"
   | "status.canceled"
-  | "detail.starting"
-  | "detail.resolving"
   | "detail.canceled"
   | "detail.expired"
   | "detail.verifying"
@@ -52,6 +50,7 @@ export type MessageKey =
   | "action.relaunch"
   | "action.deposit"
   | "notice.copied"
+  | "notice.notCopied"
   | "notice.slow"
   | "notice.opensInNewTab"
   | "notice.gameCantShow"
@@ -88,6 +87,7 @@ export type MessageKey =
   | "state.sessionChangedDetail"
   | "error.heading"
   | "error.generic"
+  | "error.insufficientFunds"
   | "error.gameIncompatible"
   | "error.INSUFFICIENT_FUNDS"
   | "error.LIMIT_EXCEEDED"
@@ -117,16 +117,14 @@ const EN: Messages = {
   "status.idle": "Place your bet",
   "status.starting": "Preparing the round",
   "status.active": "Your round is in play",
-  "status.resolving": "Resolving",
+  "status.resolving": "Settling the result",
   "status.won": "You won",
   "status.betReturned": "Bet returned",
   "status.partReturned": "Part of your bet returned",
   "status.lost": "You lost",
   "status.settled": "Round over",
   "status.canceled": "Round canceled",
-  "detail.starting": "The round is being prepared and checked.",
-  "detail.resolving": "The result is being settled.",
-  "detail.canceled": "Round canceled, your bet was returned.",
+  "detail.canceled": "Your bet was returned.",
   "detail.expired": "The time limit ended this round.",
   "detail.verifying": "The round is being checked before you play.",
   "label.balance": "Balance",
@@ -150,6 +148,7 @@ const EN: Messages = {
   "action.relaunch": "Relaunch from the lobby",
   "action.deposit": "Make a deposit",
   "notice.copied": "Round ID copied",
+  "notice.notCopied": "Round ID not copied",
   "notice.slow": "This is taking longer than expected.",
   "notice.opensInNewTab": "(opens in a new tab)",
   "notice.gameCantShow": "The game can't show this round.",
@@ -200,7 +199,8 @@ const EN: Messages = {
   "error.heading": "Something went wrong",
   "error.generic": "The request could not be completed.",
   "error.gameIncompatible": "This game is not compatible with the player.",
-  "error.INSUFFICIENT_FUNDS": "Your balance is too low for this bet.",
+  "error.insufficientFunds": "Balance too low",
+  "error.INSUFFICIENT_FUNDS": "Add funds or lower your bet.",
   "error.LIMIT_EXCEEDED": "This bet is over your limit.",
   "error.PLAYER_RESTRICTED": "Play is not available for your account.",
   "error.FUNDING_UNCONFIRMED": "The bet could not be confirmed.",

@@ -218,6 +218,8 @@ test.describe("the verify page's look (VT-22)", () => {
       `#${String(await row.getAttribute("aria-controls"))}`,
     );
     await expect(panel).toBeHidden();
+    // Past the header's link to the kit's source (V-27) and the Copy control.
+    await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
     await expect(row).toBeFocused();

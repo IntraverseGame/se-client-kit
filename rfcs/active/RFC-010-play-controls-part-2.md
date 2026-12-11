@@ -138,15 +138,17 @@ Decided in
   `{ schema: "se.controller/1", type: "settings", turbo: boolean }` (exactly
   these fields), sent after the hello is accepted and again only on a change
   (never twice with the same value); never to a game that did not declare it.
-- The Wrapper shows one **Turbo** toggle button in the control bar
-  (`aria-pressed`, named "Turbo") only when the game declared `turbo`, and hides
+- The Wrapper shows one **Turbo** switch in the control bar (`role="switch"`,
+  `aria-checked`, named "Turbo") only when the game declared `turbo`, and hides
   it once the game is found incompatible. Default off. In memory only (W-11,
   W-12): nothing is stored, so a reload resets it.
-- Its look (changed 2026-12-09, approved by the human on #374): off, the neutral
-  control colours; pressed, the busy deep green with an accent border and a
-  filled accent bolt, never the start control's accent fill. The bolt shows at
-  every width: a 2.75rem square under 66rem; from 66rem, 7.25rem wide with the
-  label "Turbo" and, while pressed, an `aria-hidden` "on".
+- Its look (changed 2026-12-09, approved by the human on #374; changed
+  2026-12-11 by the human from a toggle button to a switch): off, the neutral
+  control colours; on, the thumb at the end of an accent track, an accent
+  border, and a filled accent bolt, never the start control's accent fill. The
+  bolt and the track show at every width: a 2.75rem square under 66rem, the bolt
+  over the track; from 66rem, 7.75rem wide with the bolt, the label "Turbo", and
+  the track in a row.
 - Turbo never shortens autoplay's `minIntervalMs` (the operator's floor stands)
   nor any shell check. It is a rendering hint the game honours and the Wrapper
   cannot enforce.

@@ -86,11 +86,11 @@ game plays back. The player makes no move during the round.
   and Play API document state it since the contract's source). W-31's table
   applies, with these differences:
 
-  | `status`      | The Wrapper shows on a book round                                                                                                                                                                                                                                                                                                                                                                              | Input                                    |
-  | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-  | `idle`        | as W-31, and the RTP line (W-56)                                                                                                                                                                                                                                                                                                                                                                               | start enabled                            |
-  | `starting`    | "preparing the round"; the verdict is W-84's                                                                                                                                                                                                                                                                                                                                                                   | none                                     |
-  | `won`, `lost` | as W-31: the payout heading (including zero; “Round over” without a payout), the round id and the verify link (W-39), and the next bet with the RTP line; the game plays the draw back beside it (W-55), or, when the `playback` copy fails closed, the frame is hidden and "The game can't show this round." shows in its place ([the controller boundary](./the-game-iframe-and-the-controller-boundary.md)) | the next bet, from this Snapshot's `bet` |
+  | `status`      | The Wrapper shows on a book round                                                                                                                                                                                                                                                                                                                                                                                          | Input                                    |
+  | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+  | `idle`        | as W-31, and the RTP line in the menu (W-56)                                                                                                                                                                                                                                                                                                                                                                               | start enabled                            |
+  | `starting`    | "preparing the round"; the verdict is W-84's                                                                                                                                                                                                                                                                                                                                                                               | none                                     |
+  | `won`, `lost` | as W-31: the payout heading (including zero; “Round over” without a payout), the round id and the verify link (W-39), and the next bet (the RTP line is in the menu); the game plays the draw back beside it (W-55), or, when the `playback` copy fails closed, the frame is hidden and "The game can't show this round." shows in its place ([the controller boundary](./the-game-iframe-and-the-controller-boundary.md)) | the next bet, from this Snapshot's `bet` |
 
   A book Snapshot whose `status` is `active`, `resolving`, or `canceled` fails
   validation (W-28: the generic error state; the shell's validation issue names
@@ -134,19 +134,20 @@ game plays back. The player makes no move during the round.
   is a known follow-up, not part of this change (issue #378).
 
 - **W-56. The RTP.** When a book Snapshot carries `config.rtp`, the Wrapper
-  shows the mode's return to player in the round line beside the next bet
-  (W-31's `idle` row and the next bet; RFC-005) as "Return to player: <p>%",
-  where `<p>` is `rtp.decimal` turned into a percent with two fraction digits by
-  string operations only, never through a number. `rtp.decimal` is an integer
-  digit (`0` or `1`), a point, and four digits `abcd` (the schema's pattern);
-  `<p>` is the integer digit followed by `ab`, with leading zeros removed but at
-  least one digit kept, then a point, then `cd`. So `"0.9600"` is `96.00`,
-  `"0.0500"` is `5.00`, `"0.0050"` is `0.50`, `"0.0000"` is `0.00`, and
-  `"1.0000"` is `100.00`: the percent keeps the decimal's precision, four places
-  of a fraction being two of a percent. The Wrapper never shows or computes with
-  `rtp.fraction` (the value to verify against, which the verify page owns). An
-  absent `rtp` shows nothing and no error. The RTP is not forwarded to the game
-  (W-38). Present this disclosure as small, quiet secondary text.
+  shows the mode's return to player in the bar's menu popover, in its round
+  section, as a plain line "Return to player: <p>%" while the bar shows the book
+  round (not in the bar's status line; RFC-005), where `<p>` is `rtp.decimal`
+  turned into a percent with two fraction digits by string operations only,
+  never through a number. `rtp.decimal` is an integer digit (`0` or `1`), a
+  point, and four digits `abcd` (the schema's pattern); `<p>` is the integer
+  digit followed by `ab`, with leading zeros removed but at least one digit
+  kept, then a point, then `cd`. So `"0.9600"` is `96.00`, `"0.0500"` is `5.00`,
+  `"0.0050"` is `0.50`, `"0.0000"` is `0.00`, and `"1.0000"` is `100.00`: the
+  percent keeps the decimal's precision, four places of a fraction being two of
+  a percent. The Wrapper never shows or computes with `rtp.fraction` (the value
+  to verify against, which the verify page owns). An absent `rtp` shows nothing
+  and no error. The RTP is not forwarded to the game (W-38). Present this
+  disclosure as small, quiet secondary text.
 
 - **The controller boundary on a book round** (W-38, decided in
   [RFC-003](../../rfcs/archived/RFC-003-book-playback-over-the-controller-protocol.md)).

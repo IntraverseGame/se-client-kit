@@ -37,22 +37,22 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
   are custom properties of the page's `--vp-` prefix and replace today's
   (`--vp-accent`, `--vp-match`, `--vp-mismatch`, `--vp-error-bg`):
 
-  | Token       | Light     | Dark      | Used for                                        |
-  | ----------- | --------- | --------- | ----------------------------------------------- |
-  | `bg`        | `#f3f5f7` | `#101318` | the page                                        |
-  | `card`      | `#ffffff` | `#161a20` | verdict, summary, and checks cards              |
-  | `fg`        | `#14181e` | `#f5f7fa` | text                                            |
-  | `muted`     | `#4b5563` | `#98a3b3` | labels, hints, reasons, the border of controls  |
-  | `line`      | `#d5dae1` | `#2f3742` | hairlines and dividers of cards (not controls)  |
-  | `chip`      | `#eef1f4` | `#222831` | number chips, neutral badges, the info icon     |
-  | `proof`     | `#0b6e55` | `#7fe6c7` | "matches" text and glyph                        |
-  | `proof-bg`  | `#e6f4ef` | `#0f2a24` | "matches" badge and icon background             |
-  | `warn`      | `#8a5a12` | `#f5c77f` | mismatch and error text and glyph               |
-  | `warn-bg`   | `#fbf1e1` | `#2b2418` | mismatch rows, the bad verdict                  |
-  | `warn-line` | `#e3b971` | `#5a4320` | the amber ring of a badge or a bad verdict card |
-  | `act`       | `#14181e` | `#f5f7fa` | the primary button                              |
-  | `on-act`    | `#ffffff` | `#101318` | the primary button's text                       |
-  | `focus`     | `#14181e` | `#f5f7fa` | the focus ring                                  |
+  | Token       | Light     | Dark      | Used for                                                              |
+  | ----------- | --------- | --------- | --------------------------------------------------------------------- |
+  | `bg`        | `#f3f5f7` | `#101318` | the page                                                              |
+  | `card`      | `#ffffff` | `#161a20` | verdict, summary, and checks cards                                    |
+  | `fg`        | `#14181e` | `#f5f7fa` | text                                                                  |
+  | `muted`     | `#4b5563` | `#98a3b3` | labels, hints, reasons, the border of controls                        |
+  | `line`      | `#d5dae1` | `#2f3742` | hairlines and dividers of cards (not controls)                        |
+  | `chip`      | `#eef1f4` | `#222831` | number chips, neutral badges, the info icon                           |
+  | `proof`     | `#0b6e55` | `#7fe6c7` | "matches" text, glyph, and the verdict's outline                      |
+  | `proof-bg`  | `#e6f4ef` | `#0f2a24` | "matches" badge and icon background                                   |
+  | `warn`      | `#8a5a12` | `#f5c77f` | mismatch, error, and qualified-match text, glyph, and verdict outline |
+  | `warn-bg`   | `#fbf1e1` | `#2b2418` | mismatch rows, the bad and the qualified verdict                      |
+  | `warn-line` | `#e3b971` | `#5a4320` | the amber ring of a mismatch badge                                    |
+  | `act`       | `#14181e` | `#f5f7fa` | the primary button                                                    |
+  | `on-act`    | `#ffffff` | `#101318` | the primary button's text                                             |
+  | `focus`     | `#14181e` | `#f5f7fa` | the focus ring                                                        |
 
   Every text and its background reach 4.5:1 (V-14). Measured for the pairs the
   design uses, the lowest is 5.28:1 in light (`warn` on `warn-bg`) and 5.81:1 in
@@ -71,20 +71,38 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
   round ids, hashes, addresses, and signatures: shown in full, wrapped, never
   cut (`overflow-wrap: anywhere`). Numbers use tabular figures. Every size is in
   `rem` (the values below are CSS pixels at the 16 px root; the stylesheet test
-  keeps `px` out of the rules apart from the visually hidden helper).
-  - **Type.** Body 15/1.5; the heading (h1) 26/1.2, weight 650, balanced lines
-    (22 narrow); the section label (h2) 13, weight 650, uppercase, 0.06em
-    tracking, `muted`; a field label 14/600; a mono value 13; the hint 13; a
-    check's title weight 550; the badge 13/600; the header and footer 13 (the
-    wordmark 14).
+  keeps `px` out of the rules apart from the visually hidden helper). The sizes
+  come from the kit's shared scale
+  ([the design tokens](../client-kit/the-design-tokens.md)): the stylesheet
+  holds its `--ds-*` block, the faces are `--ds-font` and `--ds-mono`, and a
+  rule's font size, spacing, and radius is a `--ds-*` token or a `calc()` of
+  one. The pixel values below are the scale's steps (a value the scale lacks
+  moved to the nearest step: the verdict card's 22 padding is 20, a summary
+  row's 18 side padding 16, the list indent 18 is 20, the notice's 10 radius is
+  8, the button's 18 side padding 16).
+  - **Type.** Two weights only, 400 and 700 (the faces draw no more: a middle
+    weight collapses to bold on one platform and renders on another), no upper
+    case and no letter-spacing on any label. Body 15/1.5; the heading (h1)
+    26/1.2, 700, balanced lines (22 narrow); the section label (h2) 12, 700,
+    sentence case, `muted`; a field label 14/700; a mono value 13; the hint 13;
+    a check's title 700; the badge 12/700 (a plain match is 12/400); a raw field
+    name 12 in the mono face, `muted`; the header and footer 13 (the wordmark
+    14).
   - **Controls** are 44 tall with an 8 radius (button padding 0 18, 0 14 narrow;
     the input 44 tall, padding 0 12). The submit is the one primary button
     (`act`); "Check again" and "Try again" are secondary (a `muted` border,
-    V-25). A check row is at least 48 tall. **Copy** is an inline text control,
-    underlined, 13/600, and at least 24 by 24 CSS pixels (V-14's own floor;
-    today's 44 by 44 is lowered, so the stylesheet test changes with it, VT-22).
-  - **Radii:** cards (verdict, summary, checks) 14; the notice block 10; the
-    badge a 26-tall pill (13); the number chip 6.
+    V-25). A check row is at least 48 tall. **Copy** is a small secondary
+    button: a hairline `line` border, a 6 radius, 12/700, no underline, at least
+    24 by 24 CSS pixels (V-14's own floor), and it never wraps into the value's
+    text. A value and its Copy sit in two columns: the value takes the rest of
+    the row (and wraps within it), Copy sits at the end, level with the value's
+    first line. After a click its word says "Copied" (`proof`) or "Not copied"
+    (`warn`) and the polite region says it too; its accessible name stays led by
+    its word (WCAG 2.5.3).
+  - **Radii:** cards (verdict, summary, checks) 14 (the checks list's first and
+    last rows round their outer corners to 13, the card's radius less its 1 px
+    border, so they sit flush); the notice block 8; the badge a 26-tall pill;
+    the number chip and Copy 6.
   - **Focus:** every focusable element, the field included, shows a 3 px ring in
     `focus` with a 2 px offset (outline, never removed). The field's error adds
     a 2 px amber border; it replaces nothing of the ring.
@@ -97,10 +115,14 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
 
 - **V-27. A header, a footer, one column.** In every state, `<noscript>`
   included, the page has a `<header>`, a `<main>`, and a `<footer>`:
-  - **Header:** the text wordmark alone, no logo, image, or link:
-    "**SuperEngine**" (bold, weight 650, 14) then "verifier", and on the right
-    "open source" (13, `muted`), hidden when narrow (V-33). There is no "How it
-    works".
+  - **Header:** the text wordmark, no logo or image: "**SuperEngine**" (bold,
+    700, 14) then "verifier", and on the right "open source" (13, `muted`,
+    underlined, a "↗" hidden from assistive technology after it), hidden when
+    narrow (V-33): the header's one link, to the kit's public repository,
+    `https://github.com/IntraverseGame/se-client-kit`, in a new tab (its text
+    says so to assistive technology) with `rel="noopener noreferrer"` and
+    `referrerpolicy="no-referrer"`, so the page's address never leaves with it
+    (decided by the human, 2026-12-11). There is no "How it works".
   - **Footer:** one line (13, `muted`), exactly: "This page recomputes what it
     can in your browser and asks no one, SuperEngine included, whether the round
     was fair."
@@ -120,15 +142,19 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
   control, 14 below the text. The page's two live regions (V-14: one polite, one
   `role="alert"`, both present from the start) are not recreated per state: the
   card is composed around them, and the alert region's text sits inside the card
-  of a bad verdict. The icon is a 44 px circle holding a text glyph:
+  of a bad verdict. The verdict is the loudest thing on the page: the icon is a
+  56 px circle with a 3 px ring in the verdict's color, holding a text glyph 26
+  high, and the card of a verdict that is a proof, a qualification, or a failure
+  is outlined 2 px in that color (`proof`, or `warn`):
 
-  | Kind | States                                  | Glyph (label)           | Look                                                 |
-  | ---- | --------------------------------------- | ----------------------- | ---------------------------------------------------- |
-  | ok   | V-6, V-6a                               | ✓ Matches               | `proof` on `proof-bg`, 1 px `proof` border           |
-  | bad  | V-7 mismatch                            | ✕ Does not match        | `warn` on `card`, `warn-line` border, card `warn-bg` |
-  | bad  | V-10; V-11; V-3 (both)                  | ! Error                 | the same                                             |
-  | info | V-8 (every reason); V-9                 | i Information           | `fg` on `chip`                                       |
-  | busy | V-5; the start (the configuration read) | a spinner (In progress) | 3 px ring, 38 px, `muted` on `chip`                  |
+  | Kind | States                                  | Glyph (label)           | Look                                                                    |
+  | ---- | --------------------------------------- | ----------------------- | ----------------------------------------------------------------------- |
+  | ok   | V-6 with every applicable check run     | ✓ Matches               | `proof` on `proof-bg`, 3 px `proof` ring, 2 px `proof` card outline     |
+  | warn | V-6 with a check not run, V-6a          | ! Matches, qualified    | `warn` on `card`, 3 px `warn` ring, card `warn-bg`, 2 px `warn` outline |
+  | bad  | V-7 mismatch                            | ✕ Does not match        | the same as warn                                                        |
+  | bad  | V-10; V-11; V-3 (both)                  | ! Error                 | the same                                                                |
+  | info | V-8 (every reason); V-9                 | i Information           | `fg` on `chip`                                                          |
+  | busy | V-5; the start (the configuration read) | a spinner (In progress) | 3 px ring, 38 px, `muted` on `chip`                                     |
 
   The glyph is the page's existing icon for the state (the labels are the
   catalogue's `icon.*`); the design does not say which glyph a service error
@@ -144,16 +170,17 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
 
 ### The summary and the fingerprint (V-29)
 
-- **V-29. The summary.** A definition list in a card (14 radius): a 180 px label
-  column and the value, rows padded 12 by 18, 1 px `line` dividers. It carries
-  the rows V-6 and V-8 give, with the labels the page has today: the round id,
-  the round's shape (`round.shape`), the result, the reason of a canceled round,
-  and the payout labeled as the game's full payout (V-6), or the result and
-  payout labeled "as the verify API reports it" (V-20). It adds two things from
-  the design (OQ-L9): the round id as a monospaced value with a Copy control,
-  and a "Kernel version" row. It adds nothing else: a voided round has no reason
-  row (V-8), a round of another shape no shape row, and the payout keeps its
-  full-payout label (V-6). The round id's row begins with the fingerprint.
+- **V-29. The summary.** A definition list with no card of its own (the verdict
+  is the one outlined box): a 180 px label column and the value, rows padded 12
+  vertically, 1 px `line` rules between them. It carries the rows V-6 and V-8
+  give, with the labels the page has today: the round id, the round's shape
+  (`round.shape`), the result, the reason of a canceled round, and the payout
+  labeled as the game's full payout (V-6), or the result and payout labeled "as
+  the verify API reports it" (V-20). It adds two things from the design (OQ-L9):
+  the round id as a monospaced value with a Copy control, and a "Kernel version"
+  row. It adds nothing else: a voided round has no reason row (V-8), a round of
+  another shape no shape row, and the payout keeps its full-payout label (V-6).
+  The round id's row begins with the fingerprint.
 - **The fingerprint** is a decoration. It is 16 bars in a 44 by 18 px box, 1.5
   px apart. The bars are the last 16 hexadecimal digits of the round id, hyphens
   skipped, in order, one digit each: 0 to 3 is 25 % of the box's height, 4 to 7
@@ -172,8 +199,8 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
   one ordered list in a 14-radius card, one row per check the report holds. The
   numbers keep their gaps: a round without a delegation has no row 9 (V-22), a
   book round no check 10 (V-19), a config round no 8 or 11, so "9" always means
-  the wallet link. A row is a 48-high grid of a 24 by 24 number chip (12/650,
-  tabular), the title, the status badge (V-31), and a 20 px chevron, with 16 at
+  the wallet link. A row is a 48-high grid of a 24 by 24 number chip (12/700,
+  tabular), the title, the status badge (V-31), and the disclosure, with 16 at
   the sides and a 12 gap.
   - **The title stays a heading** (h3, as today) and the number and the title
     stay in its text, so the page is still navigable by heading and a row's name
@@ -184,8 +211,11 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
     **detail**. Nothing that says what the check did not establish is detail
     (below). A check with detail has its row as a `<button>` inside the heading,
     with `aria-expanded` and `aria-controls` naming the detail's panel; the
-    chevron is ▾ closed and ▴ open, `aria-hidden`. A check without detail has no
-    button and no chevron. Enter and Space toggle it; toggling moves no focus.
+    disclosure is a 24 px square holding an SVG chevron (16 px, stroke 1.5,
+    `currentColor`, `aria-hidden`), pointing down closed and up open (turned by
+    CSS on `aria-expanded`); the button keeps its accessible name (the number,
+    the title, and the status). A check without detail has no button and no
+    chevron. Enter and Space toggle it; toggling moves no focus.
   - **Open by themselves:** a check that does not match (V-7) and a check that
     could not be verified. Every other check is closed, but its panel is **in
     the DOM** (the `hidden` attribute), so tests and assistive technology reach
@@ -214,15 +244,18 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
     says the same outside the panel.
 
   - **The panel** is indented 56 px (16 narrow), with 6 px above it so that the
-    row's focus ring never covers its first line: the comparisons, then the
-    detail rows, then the body. A **comparison** keeps its own name with its
-    glyph and word ("matches" or "does not match"), then a list: a 120 px label
-    column ("recomputed", "evidence", or the comparison's own labels) and the
-    value, in the mono face with its Copy control where V-14 asks for one. The
-    detail rows and the body's rows share that column, so a panel's values start
-    in one line. The differing value is set in `warn` at weight 600, and the
-    comparison's word says it too, so color never carries it alone. A value from
-    the network is escaped for display as today (Security).
+    row's focus ring never covers its first line: **one plain sentence for the
+    player** saying what was compared (`check-plain.ts`; it never says what was
+    not established, which stays outside the panel), then the comparisons, the
+    detail rows, and the body. A **comparison** keeps its own name, the raw
+    field name (`newRound.randomnessTarget`, `roundSecretHash`), set in the mono
+    face at 12, `muted`, under the sentence, with its status at the end, then a
+    list: a 120 px label column ("recomputed", "evidence", or the comparison's
+    own labels) and the value, in the mono face with its Copy control where V-14
+    asks for one. The detail rows and the body's rows share that column, so a
+    panel's values start in one line. The differing value is set in `warn` at
+    weight 700, and the comparison's word says it too, so color never carries it
+    alone. A value from the network is escaped for display as today (Security).
   - **A mismatching row** has the `warn-bg` row background.
   - A closed panel is plain `hidden`, never `hidden="until-found"`, so the
     browser's find skips it; a print rule (`@media print`) shows every panel
@@ -235,35 +268,38 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
 
 ### The status badge (V-31)
 
-- **V-31. Glyph, word, and a text alternative.** A status is a pill, 26 tall,
-  13/600: the glyph (12) then the word. The glyph is a text character with
-  `role="img"` and an `aria-label`; the word is always visible, so no status
-  rests on a glyph or a color alone (W-47, V-14). The same pill marks a
-  comparison, an item of check 9 or 10, and the indicator of V-30.
+- **V-31. Glyph, word, and a text alternative.** Only an exception is a pill:
+  "does not match" and "not checked" are pills, 26 tall, 12/700, the glyph (12)
+  then the word. A "matches" and a "does not apply" are the glyph and the word
+  in `muted` at 12/400, with no pill and no ground (the verdict carries the one
+  proof mark). The glyph is a text character with `role="img"` and an
+  `aria-label`; the word is always visible, so no status rests on a glyph or a
+  color alone (W-47, V-14). The same pill marks a comparison, an item of check 9
+  or 10, and the indicator of V-30.
 
   | Status         | Glyph | Word           | `aria-label`   | Look                                    |
   | -------------- | ----- | -------------- | -------------- | --------------------------------------- |
-  | matches        | ✓     | matches        | Matches        | `proof` on `proof-bg`                   |
+  | matches        | ✓     | matches        | Matches        | `muted`, no pill                        |
   | mismatch       | ✕     | does not match | Does not match | `warn` on `card`, 1 px `warn-line` ring |
   | not checked    | –     | not checked    | Not checked    | `muted` on `chip`                       |
-  | does not apply | –     | does not apply | Does not apply | `muted` on `chip`                       |
+  | does not apply | –     | does not apply | Does not apply | `muted`, no pill                        |
 
-  "Not checked" and "does not apply" never take the "matches" colors (V-19). The
-  catalogue's words are the page's own (`check.*`); the label "Does not apply"
-  is a new catalogue entry, since the page labels that glyph "Not checked"
-  today. A running check ("checking", a spinner) is not used: V-5's loading
-  state shows no check rows (OQ-L11). The glyphs are text characters only (✓ ✕ !
-  – i, and ▾ ▴ for the toggle, ↔ and · where a comparison's caption or a
-  separator needs them) and must render as text, never as a color emoji.
+  "Not checked" and "does not apply" never take the "matches" mark or colors
+  (V-19). The catalogue's words are the page's own (`check.*`); the label "Does
+  not apply" is a new catalogue entry, since the page labels that glyph "Not
+  checked" today. A running check ("checking", a spinner) is not used: V-5's
+  loading state shows no check rows (OQ-L11). The glyphs are text characters
+  only (✓ ✕ ! – i, ↔ and · where a comparison's caption or a separator needs
+  them) and must render as text, never as a color emoji.
 
 ### The states with a form, and without a report (V-32)
 
 - **V-32.** Restyled, with the texts and behavior of V-3 to V-11:
   - **The form (V-4):** the h1 "Verify a round" (`form.heading`), the lede
-    (`form.intro`), the label "Round id" (14/600), a 44-tall field in the mono
+    (`form.intro`), the label "Round id" (14/700), a 44-tall field in the mono
     face, the primary "Verify" button, and the hint (13, `muted`) that shows a
     whole round id. The error state: a 2 px `warn` border on the field and the
-    error line (14/500, `warn`) with an 18 px amber "!" circle and "This is not
+    error line (14/400, `warn`) with an 18 px amber "!" circle and "This is not
     a round id.", tied to the field by `aria-describedby` and announced as today
     (V-14); the field keeps what was typed. As today (OQ-L8): the hint stays
     beside the error and both describe the field, the field has no placeholder,
@@ -300,15 +336,15 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
 ### What the look may use, and what it costs (V-34)
 
 - **V-34.** The page uses installed faces, CSS, and text glyphs, and nothing
-  else: **no font file, no image, no SVG** (the inline SVG icons of `dom.ts` are
-  replaced by text glyphs), no `url()` and no `data:` in the stylesheet, no
-  `<style>` and no `style` attribute, no style set by script (a fingerprint
-  bar's height is a class, not a value), and no remote resource. The page's
-  policy does not change: `headers.json` keeps its `/verify/*` entry and the
-  `<meta>` policy its string (V-16, Security); the response header's
-  `img-src 'self'` and `font-src 'self'` stay unused. The stylesheet keeps its
-  SRI, and stylelint's rules hold (no remote `url()`, no `!important`, no
-  `@import`, no vendor prefix).
+  else: **no font file, no image, and no SVG but the disclosure chevron** (V-30;
+  the inline SVG icons of `dom.ts` are replaced by text glyphs), no `url()` and
+  no `data:` in the stylesheet, no `<style>` and no `style` attribute, no style
+  set by script (a fingerprint bar's height is a class, not a value), and no
+  remote resource. The page's policy does not change: `headers.json` keeps its
+  `/verify/*` entry and the `<meta>` policy its string (V-16, Security); the
+  response header's `img-src 'self'` and `font-src 'self'` stay unused. The
+  stylesheet keeps its SRI, and stylelint's rules hold (no remote `url()`, no
+  `!important`, no `@import`, no vendor prefix).
 - **Size (V-16).** The restyle adds CSS and DOM code and removes the SVG path
   table; whether it fits is a measurement, not an estimate. The pull request
   records, before and after, the two measurements of `pnpm check:size-budget`
@@ -338,7 +374,7 @@ places where the design and the page differ, and what this section follows.
 | Place                                   | Design                                                                             | The page today                                                           | This section follows                        |
 | --------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------- |
 | Colors and mismatch                     | tokens of V-25; mismatch amber                                                     | white and `#121212` pages, a blue accent, mismatch red                   | the design                                  |
-| Icons                                   | text glyphs, no SVG                                                                | inline SVG paths in `dom.ts`                                             | the design (V-34)                           |
+| Icons                                   | text glyphs, and one SVG chevron                                                   | inline SVG paths in `dom.ts`                                             | the design (V-34)                           |
 | Header                                  | "SuperEngine verifier", "open source · How it works"                               | none                                                                     | the design without "How it works" (decided) |
 | Footer                                  | "This page recomputes in your browser and asks no one, ..."                        | none                                                                     | "recomputes what it can" (decided, V-27)    |
 | The checks                              | rows that open; passing ones closed                                                | every comparison always shown                                            | the design (V-30)                           |
@@ -346,7 +382,7 @@ places where the design and the page differ, and what this section follows.
 | Titles of checks 10 and 11              | "The signed actions", "The signed start"                                           | "Signed actions", "Signed start" (V-24 says "Signed start")              | the code (OQ-L11)                           |
 | Badge label of "does not apply"         | "Does not apply"                                                                   | "Not checked" (the glyph is shared)                                      | the design (V-31)                           |
 | A running check                         | a "checking" badge, rows ticking 1 to 9                                            | V-5 shows no check rows                                                  | the code (OQ-L11)                           |
-| Copy                                    | inline, 24 px; also on the round id                                                | 44 px button; hashes and addresses only                                  | the design (V-26, OQ-L9)                    |
+| Copy                                    | a 24 px secondary button beside the value; also on the round id                    | 44 px button; hashes and addresses only                                  | the design (V-26, OQ-L9)                    |
 | Buttons                                 | primary (Verify), secondary (retry)                                                | one filled style                                                         | the design                                  |
 | The field's focus                       | 2 px inset ring (gallery); 3 px ring with 2 px offset (build notes)                | 3 px, 2 px offset                                                        | the 3 px ring (V-26)                        |
 | The hint beside an error                | the error replaces the hint                                                        | both, both in `aria-describedby`                                         | the code (OQ-L8)                            |
@@ -383,18 +419,21 @@ tests change with this section, in the same pull request, as the spec's rules
 change (Copy's 24 px, the tokens, the glyphs).
 
 - **Unit (the stylesheet, `tools/verify-page-styles.test.ts`):** the tokens of
-  V-25 in both schemes; V-26's two face stacks and no `@font-face`;
-  `prefers-color-scheme: dark`, on screens only, and
+  V-25 in both schemes; V-26's two face stacks (as `--ds-font` and `--ds-mono`)
+  and no `@font-face`; `prefers-color-scheme: dark`, on screens only, and
   `prefers-reduced-motion: reduce`; the 3 px ring; no `px` outside the helper;
-  every control at least 2.75 rem, Copy at least 1.5 rem; controls bordered with
+  every control at least 2.75 rem, Copy at least 1.5 rem, hairline-bordered,
+  unwrapped, and in a two-column grid with its value; controls bordered with
   `muted`; the print rule; no `url(`, no `@import`.
 - **Component (jsdom):** each state renders the verdict card, its glyph and
   label (V-28); the header, the footer, the `<main>` landmark; a passing check's
   panel is `hidden` and present, a mismatching one is open, with `aria-expanded`
   and `aria-controls` agreeing; a check without detail has no button; the
   badge's glyph has `role="img"` and its label, and its word is text; "not
-  checked" and "does not apply" never carry the "matches" class; no `svg`,
-  `img`, `style` attribute, or `<style>` anywhere; the header's two texts with
+  checked" and "does not apply" never carry the "matches" class; no `svg` but
+  the disclosure chevron's, no `img`, `style` attribute, or `<style>` anywhere;
+  the plain sentence opens every panel; a match with a check not run has the
+  warning mark and names the check in its heading; the header's two texts with
   no link, and the footer's line word for word; the fingerprint is
   `aria-hidden`, built from classes, and its 16 heights follow the id's last 16
   digits at each boundary (3 and 4, 7 and 8, b and c); a reason is outside the

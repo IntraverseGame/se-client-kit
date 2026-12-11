@@ -32,6 +32,10 @@ const ALLOWED_NODE_ENV: ReadonlySet<string | undefined> = new Set([
   "production",
 ]);
 
+/** A module of the `crypto` chunk: noble's curves and hashes, and `signing`. */
+const CRYPTO_MODULE =
+  /[\\/](?:node_modules[\\/]@noble|packages[\\/]signing)[\\/]/u;
+
 export default defineConfig(({ command, mode }) => {
   if (command === "build" && mode !== "production") {
     throw new Error(
@@ -79,7 +83,25 @@ export default defineConfig(({ command, mode }) => {
     // No env files: the Wrapper reads no `import.meta.env`, and a `NODE_ENV`
     // from an `.env` file would make a development build (above).
     envDir: false,
-    build: { target: "es2023", sourcemap: false },
+    // Two chunks, each a module script of the page with its own SRI
+    // (release-chunks.ts): `crypto` (noble's curves and hashes, and `signing`),
+    // which changes only with them, so a returning player's browser keeps it
+    // across a release that leaves it unchanged; and the rest. No preload
+    // links: the page names every chunk by a script tag.
+    build: {
+      target: "es2023",
+      sourcemap: false,
+      modulePreload: false,
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              { name: "crypto", test: (id: string) => CRYPTO_MODULE.test(id) },
+            ],
+          },
+        },
+      },
+    },
     test: { environment: "jsdom" },
   };
 });

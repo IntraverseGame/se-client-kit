@@ -87,6 +87,29 @@ describe("the round id and the verify link (W-39, W-40)", () => {
     expect(ui.copied).toEqual([roundId]);
   });
 
+  it("says on the copy control whether the round id was copied (W-39)", async () => {
+    const roundId = String(snapshotVector("coinflip-won").roundId);
+    const ui = rendered(snapshotVector("coinflip-won"));
+    openReceipt(ui.host);
+    buttonNamed(ui.host, m["action.copyRoundId"])?.click();
+    await ui.settle();
+    const copied = buttonNamed(ui.host, m["notice.copied"]);
+    expect(copied?.dataset["copied"]).toBe("yes");
+    expect(copied?.querySelector("svg")?.getAttribute("aria-hidden")).toBe(
+      "true",
+    );
+    expect(ui.copied).toEqual([roundId]);
+    // A refused write says so on the control, the id still shown to copy.
+    ui.refuseCopy();
+    copied?.click();
+    await ui.settle();
+    const refused = buttonNamed(ui.host, m["notice.notCopied"]);
+    expect(refused).toBe(copied);
+    expect(refused?.dataset["copied"]).toBe("no");
+    expect(ui.copied).toEqual([roundId]);
+    expect(fullRoundId(ui.host)).toBe(roundId);
+  });
+
   it.each(["coinflip-idle", "coinflip-starting", "coinflip-active"])(
     "%s shows no round id panel before a round ended",
     name => {

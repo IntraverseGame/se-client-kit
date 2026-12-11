@@ -186,6 +186,14 @@ encodes today, key custody in the signer, the `SigningError` codes, the
 transcript helper, the action grammar, and the vectors. See
 [`client-kit/the-cryptography.md`](./client-kit/the-cryptography.md).
 
+### The design tokens
+
+One look across the Wrapper, the verify page, and the signing page without an
+import between them: a shared block of scale tokens held byte for byte in each
+stylesheet, one palette every colour token takes its value from, and the
+measures of the shared elements. See
+[`client-kit/the-design-tokens.md`](./client-kit/the-design-tokens.md).
+
 ### How the kit gets its contracts
 
 Vendor now, publish later: which backend documents are copied into `contracts`,
@@ -573,6 +581,17 @@ would need a looser policy:
 - the page's `<script src>` and `<link href>` carry `integrity="sha256-..."`; an
   inline script, an inline style or `style` attribute, an event-handler
   attribute, or a reference outside the bundle refuses the build;
+- the Wrapper's JavaScript is two chunks: `crypto` (`@noble/curves`,
+  `@noble/hashes`, and `signing`, which change only with them, so a returning
+  player's browser revalidates the chunk without downloading it again after a
+  release that leaves it unchanged) and the rest, the entry. The page names
+  every chunk the entry imports by a `<script type="module">` of its own, before
+  the entry's (`release-chunks.ts`): an `import` carries no integrity of its
+  own, so the browser fetches the chunk for its tag, under that tag's SRI, and
+  the entry's `import` takes it from the module map without fetching it again; a
+  chunk with changed bytes stops the page before the entry runs.
+  `<link rel="modulepreload">` would not do: Safari 16, which the build targets,
+  ignores it and would fetch the chunk unchecked;
 - the page carries the environment-independent part of the policy in a `<meta>`
   element
   (`script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'`),

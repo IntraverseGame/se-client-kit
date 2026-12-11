@@ -3,7 +3,8 @@
 - Status: proposed
 - Date: 2026-12-08 (decided as RFC-010 section C by the human on 2026-12-08,
   simplified the same day to a single turbo toggle; the button's look noted
-  2026-12-09; accepted when a maintainer accepts this ADR)
+  2026-12-09; the control changed to a switch 2026-12-11; accepted when a
+  maintainer accepts this ADR)
 - Relates to: [RFC-010](../rfcs/active/RFC-010-play-controls-part-2.md) (play
   controls, part 2); [ADR-014](./ADR-014-controller-capabilities-and-layout.md)
   (whose decisions 1 and 3 it extends);
@@ -35,8 +36,8 @@ a "skip screens" switch in the menu; the human simplified it to one toggle.)
    (exactly these fields). It is sent after the `hello` is accepted and again
    only on a change (never twice with the same value), and never to a game that
    did not declare `turbo`.
-3. The Wrapper shows one **Turbo** toggle button in its control bar
-   (`aria-pressed`, named "Turbo"), only when the game declared `turbo`, and
+3. The Wrapper shows one **Turbo** switch in its control bar (`role="switch"`,
+   `aria-checked`, named "Turbo"), only when the game declared `turbo`, and
    hides it once the game is found incompatible. The default is off. The value
    lives in memory only (W-11, W-12); nothing is stored.
 
@@ -46,6 +47,14 @@ a "skip screens" switch in the menu; the human simplified it to one toggle.)
    bolt shows at every width: a 2.75rem square under 66rem; from 66rem, 7.25rem
    wide with the label "Turbo" and, while pressed, an `aria-hidden` "on". The
    protocol is unchanged._
+
+   _Note, 2026-12-11 (decided by the human): the toggle button becomes a switch
+   (`role="switch"`, `aria-checked`) with the free-bet switch's track and thumb.
+   On, the thumb moves to the end of an accent track, the border turns accent,
+   and the bolt is filled; never the start control's accent fill. Under 66rem a
+   2.75rem square, the bolt over the track; from 66rem, 7.75rem wide with the
+   bolt, the label "Turbo", and the track. The "on" word is gone: the track
+   shows the state. The protocol is unchanged._
 
 4. **Turbo is a rendering hint.** It never shortens autoplay's `minIntervalMs`
    (the operator's floor stands) and never changes any shell check, signature,

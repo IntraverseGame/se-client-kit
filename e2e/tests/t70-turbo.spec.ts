@@ -5,10 +5,12 @@
 // press of the button. In a 320 by 640 box the button is a 44 px square icon:
 // the bar keeps the height it had before the game's `hello`, and neither the
 // start control (a large cash-out amount, or a book round with autoplay) nor
-// the button overflows. From 40rem, with autoplay or without, the square comes
-// out of the start control: the start slot keeps its width and the bar's
-// controls stay inside it; at 640 and 1040 a large cash-out amount wraps inside
-// the control, within its height at idle. Every browser project.
+// the button overflows. From 40rem to 50rem, with autoplay or without, the
+// square comes out of the start control, so the start slot keeps its width;
+// from 50rem the slot widens by the switch, so the start control keeps its
+// own; the bar's controls stay inside it; at 640 and 1040 a large cash-out
+// amount stays inside the control, within its height at idle. Every browser
+// project.
 
 import type { Frame, Page } from "@playwright/test";
 
@@ -30,7 +32,7 @@ import {
   insideBar,
   labelHeight,
   shownTurbo,
-  slotWidth,
+  keptWidth,
 } from "./harness/turbo-bar.ts";
 import { launch, TEXT, WRAPPER_PAGE } from "./harness/wrapper-page.ts";
 
@@ -51,10 +53,11 @@ const appliedOf = (): readonly string[] => [
 ];
 
 /**
- * From 40rem, in a `width` by 640 box (W-57): the Turbo square comes out of the
- * start control, so the start slot keeps its width from before the game's
- * `hello`; the bar's content and every button in it stay inside the bar, and
- * neither the start control nor the button overflows.
+ * From 40rem, in a `width` by 640 box (W-57): under 50rem the Turbo square
+ * comes out of the start control, so the start slot keeps its width from before
+ * the game's `hello`; from 50rem the slot widens by the switch, so the start
+ * control keeps its own. The bar's content and every button in it stay inside
+ * the bar, and neither the start control nor the button overflows.
  */
 const fitsFrom40rem = async (
   page: Page,
@@ -69,10 +72,10 @@ const fitsFrom40rem = async (
   await expect(frame.locator(".se-status h1")).toHaveText(TEXT.idle);
   const segment = frame.getByRole("button", { name: "Autoplay", exact: true });
   await expect(segment).toHaveCount(autoplay ? 1 : 0);
-  const before = await slotWidth(frame);
+  const before = await keptWidth(frame, width);
   release();
   const turbo = await shownTurbo(frame);
-  expect(await slotWidth(frame)).toBe(before);
+  expect(await keptWidth(frame, width)).toBe(before);
   expect(await insideBar(frame)).toBe(true);
   expect(await fits(frame.locator(".se-start"))).toBe(true);
   expect(await fits(turbo)).toBe(true);
@@ -96,24 +99,24 @@ test("the bar's Turbo button for a game that declared turbo, and the game takes 
   await expect(frame.locator(".se-status h1")).toHaveText(TEXT.idle);
   // The button shows only after the game's `hello`, so the game's page has
   // loaded before its frame is read; the idle status can come before it.
-  const turbo = frame.getByRole("button", { name: "Turbo", exact: true });
+  const turbo = frame.getByRole("switch", { name: "Turbo", exact: true });
   await expect(turbo).toBeVisible();
   const game = gameOf(frame);
   // The first `settings`, right after the `hello`: turbo off.
   await expect.poll(() => game.evaluate(appliedOf)).toEqual(["false", "150ms"]);
 
-  await expect(turbo).toHaveAttribute("aria-pressed", "false");
+  await expect(turbo).toHaveAttribute("aria-checked", "false");
   const box = await turbo.boundingBox();
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
   expect(await auditAccessibility(page)).toEqual([]);
 
   await turbo.click();
-  await expect(turbo).toHaveAttribute("aria-pressed", "true");
+  await expect(turbo).toHaveAttribute("aria-checked", "true");
   await expect.poll(() => game.evaluate(appliedOf)).toEqual(["true", "0ms"]);
   expect(await auditAccessibility(page)).toEqual([]);
 
   await turbo.click();
-  await expect(turbo).toHaveAttribute("aria-pressed", "false");
+  await expect(turbo).toHaveAttribute("aria-checked", "false");
   await expect.poll(() => game.evaluate(appliedOf)).toEqual(["false", "150ms"]);
 });
 
@@ -192,9 +195,10 @@ for (const box of [
 }
 
 // 640 is a 1280 px screen at 200 % zoom, where the reference game's bar
-// floats; 1040 is just under 66rem, the last width of the two-row bar.
+// floats; 1040 is in the one-line bar's narrowest band (62rem to 70rem),
+// where the switch is a square again.
 for (const width of [640, 760, 1040]) {
-  test(`in a ${String(width)} by 640 box, the Turbo square beside the start control at idle: the start slot keeps its width and the bar's controls stay inside it`, async ({
+  test(`in a ${String(width)} by 640 box, the Turbo square beside the start control at idle: the start slot or the start control keeps its width and the bar's controls stay inside it`, async ({
     page,
     fakePlayApi,
   }) => {
@@ -243,7 +247,7 @@ test.describe("a book round with autoplay", () => {
   });
 
   for (const width of [800, 1040]) {
-    test(`in a ${String(width)} by 640 box, the Turbo square beside the autoplay segment at idle: the start slot keeps its width and the bar's controls stay inside it`, async ({
+    test(`in a ${String(width)} by 640 box, the Turbo switch beside the autoplay segment at idle: the start control keeps its width and the bar's controls stay inside it`, async ({
       page,
       fakePlayApi,
       engine,

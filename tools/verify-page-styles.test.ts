@@ -61,11 +61,12 @@ describe("the verify page's stylesheet (V-14, V-25, V-26)", () => {
 
   it("uses installed faces only", () => {
     expect(css).toContain(
-      '--vp-font: "Bahnschrift", "DIN Alternate", system-ui, sans-serif;',
+      '--ds-font: "Bahnschrift", "DIN Alternate", system-ui, sans-serif;',
     );
     expect(css).toContain(
-      '--vp-mono: ui-monospace, "SF Mono", menlo, consolas, monospace;',
+      '--ds-mono: ui-monospace, "SF Mono", menlo, consolas, monospace;',
     );
+    expect(css).not.toMatch(/--vp-(?:font|mono)/u);
     expect(css).not.toContain("@font-face");
   });
 
@@ -90,9 +91,10 @@ describe("the verify page's stylesheet (V-14, V-25, V-26)", () => {
     expect(rules.filter(block => /\d+px/u.test(block))).toEqual([]);
   });
 
+  // --ds-control-h is 2.75rem (the shared block's own test pins it).
   it.each([
-    [".vp-button", "2.75rem"],
-    [".vp-input", "2.75rem"],
+    [".vp-button", "var(--ds-control-h)"],
+    [".vp-input", "var(--ds-control-h)"],
     [".vp-check__row", "3rem"],
     [".vp-copy", "1.5rem"],
   ])("makes %s at least %s tall", (selector, size) => {
@@ -100,10 +102,21 @@ describe("the verify page's stylesheet (V-14, V-25, V-26)", () => {
   });
 
   it.each([
-    [".vp-button", "2.75rem"],
+    [".vp-button", "var(--ds-control-h)"],
     [".vp-copy", "1.5rem"],
   ])("makes %s at least %s wide", (selector, size) => {
     expect(rule(selector)).toContain(`min-width: ${size};`);
+  });
+
+  it("makes Copy a hairline-bordered button that never wraps into the value", () => {
+    const copy = rule(".vp-copy");
+    expect(copy).toContain("border: var(--ds-hairline) solid var(--vp-line);");
+    expect(copy).toContain("border-radius: var(--ds-radius-sm);");
+    expect(copy).toContain("white-space: nowrap;");
+    expect(copy).not.toContain("underline");
+    expect(rule(".vp-value")).toContain(
+      "grid-template-columns: minmax(0, 1fr) auto;",
+    );
   });
 
   it("borders the input and the secondary button with muted", () => {

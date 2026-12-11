@@ -49,6 +49,14 @@ const rtpLine = (decimal: string): string => {
 };
 
 /** What the test reads of the round's idle Snapshot and of one ending. */
+/** The RTP line is in the menu's popover (W-56): open it, read, close it. */
+const expectRtpInMenu = async (page: Page, line: string): Promise<void> => {
+  const menu = page.getByRole("button", { name: TEXT.menu });
+  await menu.click();
+  await expect(page.getByText(line)).toBeVisible();
+  await menu.click();
+};
+
 const rtpOf = (round: SeedCase): string => {
   const idle = snapshotAt(round, "idle", { version: 1 });
   const decimal = recordAt(recordAt(idle, "config"), "rtp")["decimal"];
@@ -127,7 +135,7 @@ test.describe("T-24: a book round", () => {
 
       await launch(page, fakePlayApi);
       await expect(statusHeading(page)).toHaveText(TEXT.idle);
-      await expect(page.getByText(rtpOf(round))).toBeVisible();
+      await expectRtpInMenu(page, rtpOf(round));
       // The game frame shows at idle, inert (W-55, W-57, W-58).
       await expect(page.locator("iframe")).toBeVisible();
       await expect(page.locator("iframe")).toHaveAttribute("inert", "");
@@ -152,7 +160,7 @@ test.describe("T-24: a book round", () => {
       await expect(
         page.getByRole("button", { name: TEXT.playAgain }),
       ).toBeVisible();
-      await expect(page.getByText(rtpOf(round))).toBeVisible();
+      await expectRtpInMenu(page, rtpOf(round));
 
       // The game plays the draw back from its `playback` copy (W-55).
       await expect(page.locator("iframe")).toBeVisible();

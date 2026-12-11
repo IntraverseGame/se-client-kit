@@ -41,11 +41,12 @@ export const WRAPPER_PAGE_GZIP = "wrapper page, gzip";
  * which measured 288763 bytes that day; raised temporarily to 358340 and 108050
  * (PLAN decision 5, RFC-009, PR-2) and restored in PR-5, with the chain reads
  * gone, over the measured 279622 and 88553; the gzip limit raised to 93184 and
- * 94208 by the human, see testing-and-ci.md). Reviewed with the spec's.
+ * 94208 by the human, then both to 307200 and 95232 on 2026-12-11 (303225 and
+ * 94853 measured); see testing-and-ci.md). Reviewed with the spec's.
  */
 export const WRAPPER_BUDGET: readonly Budget[] = [
-  { name: WRAPPER_OUTPUT, limit: 303_104 },
-  { name: WRAPPER_PAGE_GZIP, limit: 94_208 },
+  { name: WRAPPER_OUTPUT, limit: 307_200 },
+  { name: WRAPPER_PAGE_GZIP, limit: 95_232 },
 ];
 
 /** Every file under `verify/`, uncompressed. */
@@ -67,13 +68,12 @@ export const VERIFY_PAGE_GZIP = "verify page, gzip";
  * vendored Snapshot schema that gained the signed-start definitions, which
  * measured 197010 bytes that day; set by PR-5 of RFC-009 to 225280 and 70656
  * (220099 and 69118 measured), then raised to 226304 and 71680 with the
- * designed look (#256; 225686 and 70787 measured); V-16, D-3). The budget keeps
- * the page small enough to review and quick to load, so its growth is a
- * decision. A change is a reviewed change to this list and the spec's
- * together.
+ * designed look (#256; 225686 and 70787 measured), the output to 230400 by the
+ * human on 2026-12-11 (228862 measured); V-16, D-3). Its growth is a decision:
+ * a reviewed change to this list and the spec's together.
  */
 export const VERIFY_BUDGET: readonly Budget[] = [
-  { name: VERIFY_OUTPUT, limit: 226_304 },
+  { name: VERIFY_OUTPUT, limit: 230_400 },
   { name: VERIFY_PAGE_GZIP, limit: 71_680 },
 ];
 

@@ -17,6 +17,7 @@ import { checkStoredBlock } from "./block-check.ts";
 import { verifyBookRound } from "./book-checks.ts";
 import { throwIfAborted } from "./chain-read.ts";
 import {
+  blockWithReveals,
   type CheckResult,
   notChecked,
   STATUS_COMPARISON,
@@ -118,7 +119,7 @@ export const verifyRound = async (
     signature.result,
     checkReadyEvidence(evidence, signature.created),
     commitments,
-    block.result,
+    blockWithReveals(block.result, commitments, block.agreed),
     outcome,
   ];
   const ended = ENDED.has(evidence.status);

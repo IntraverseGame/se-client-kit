@@ -3,8 +3,9 @@
 // (`se.snapshot/2`) states the operator's autoplay policy (`context.autoplay`,
 // its counts strictly ascending), never from the environment document; a count
 // the policy offers begins the shell's run with the chosen bet and the policy's
-// interval; during the run the stop with the count left, "Autoplay · n left",
-// the stepper and the start control busy, no lobby or deposit (W-49f), the
+// interval; during the run the stop with the count left, named "Autoplay · n
+// left" and repeated by no note; the stepper and the start control busy, no
+// lobby or deposit (W-49f), the
 // start and the stop announced and a round of the run not (W-46); each round's
 // id replacing the last one's (W-40); and the run stopped when the page is
 // hidden (Q3). The run's stop rules are the shell's
@@ -71,9 +72,8 @@ describe("autoplay in the bar (T-31, W-61)", () => {
     );
     expect(stop?.textContent).toBe("9");
     expect(stop?.getAttribute("aria-label")).toContain(m["autoplay.stop"]);
-    expect(ui.host.querySelector(".se-status")?.textContent).toContain(
-      "Autoplay · 9 left",
-    );
+    expect(stop?.getAttribute("aria-label")).toContain("Autoplay · 9 left");
+    expect(ui.host.querySelector(".se-note")?.textContent).toBe("");
     expect(
       ui.host
         .querySelector('[data-focus-key="start"]')

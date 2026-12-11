@@ -30,6 +30,7 @@ const rootManifest = JSON.parse(
 /** Scripts that have a command and no `files`, so they run every time. */
 const ALWAYS_RUN = [
   "check:readmes",
+  "e2e#a11y",
   "e2e#test",
   "e2e#test:preview",
   "format",

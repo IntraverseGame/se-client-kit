@@ -43,6 +43,7 @@ export const HEX_VALUE = /^0x[0-9a-fA-F]{40,}$/u;
 
 export const ICON_LABEL: Readonly<Record<IconName, MessageKey>> = {
   matches: "icon.matches",
+  qualified: "icon.qualified",
   mismatch: "icon.mismatch",
   "not-checked": "icon.notChecked",
   "not-applicable": "icon.notApplicable",
@@ -82,6 +83,12 @@ export const badge = (
 export const quiet = (p: Parts, text: string): HTMLElement =>
   p.el("span", { class: "vp-quiet" }, [text]);
 
+/**
+ * The copy control (V-14). Its own label says what happened, so the feedback is
+ * where the player looks: "Copied", or "Not copied" when the clipboard refused;
+ * the polite region says it too. Its name stays led by its label (WCAG 2.5.3).
+ * The label stays until the view is rebuilt.
+ */
 const copyButton = (p: Parts, label: string, text: string): HTMLElement => {
   const copy = p.el(
     "button",
@@ -92,14 +99,26 @@ const copyButton = (p: Parts, label: string, text: string): HTMLElement => {
     },
     [M["action.copy"]],
   );
+  const show = (
+    copied: "yes" | "no",
+    word: MessageKey,
+    notice: MessageKey,
+  ): void => {
+    copy.dataset["copied"] = copied;
+    copy.textContent = M[word];
+    copy.setAttribute("aria-label", `${M[word]}: ${label}`);
+    p.announce(M[notice]);
+  };
   copy.addEventListener("click", () => {
     void p.actions.copy(text).then(
       () => {
-        p.announce(M["action.copied"]);
+        show("yes", "action.copiedLabel", "action.copied");
         return true;
       },
-      // A refused clipboard write announces nothing.
-      () => false,
+      () => {
+        show("no", "action.notCopied", "action.notCopiedNotice");
+        return false;
+      },
     );
   });
   return copy;
@@ -107,7 +126,7 @@ const copyButton = (p: Parts, label: string, text: string): HTMLElement => {
 
 /** A value in full, monospaced, with a copy control. */
 export const copyable = (p: Parts, label: string, text: string): HTMLElement =>
-  p.el("span", {}, [
+  p.el("span", { class: "vp-value" }, [
     p.el("code", { class: "vp-mono" }, [text]),
     " ",
     copyButton(p, label, text),

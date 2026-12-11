@@ -46,24 +46,32 @@ logic packages read it and never write to it.
   `export type` aliases after generation, since it has no option for that, and
   its "This interface was referenced by ..." notes are dropped from the doc
   comments; an interface that extends another, or a note in another shape, fails
-  the generation), the **lock file** `contracts.lock.json` (source, source
-  commit, and SHA-256 per artifact), and the input of the drift-check job (the
-  lock file itself, compared with the manifest each environment serves:
+  the generation), each Snapshot schema without its annotations (the generator
+  drops every `title`, `description`, `$comment`, and `examples` of a schema
+  object, following the schema's structure: a key of `properties` or `$defs` is
+  a name, so `PlayProblem`'s `title` property stays, and `const`, `enum`, and
+  `default` data is kept; the validation keywords keep their order and their
+  pointers, so every value gets the document's result and issues, which a test
+  in `snapshot` checks over every vector and seeded mutations of them), the
+  **lock file** `contracts.lock.json` (source, source commit, and SHA-256 per
+  artifact), and the input of the drift-check job (the lock file itself,
+  compared with the manifest each environment serves:
   [The contracts drift job](./the-contracts-drift-job.md)). Generated files are
   committed and never edited by hand.
 - **Two entry points** (`package.json` `exports`):
-  - the **runtime entry** (`.`) exports the schemas and the generated types. It
-    is the only entry any production code may import;
+  - the **runtime entry** (`.`) exports the schemas, each Snapshot schema
+    without its annotations, and the generated types. It is the only entry any
+    production code may import;
   - the **test-only entry** (`./testing`) exports the vectors. Only test files
     may import it.
 - **Source layout (pinned).** Inside `packages/contracts/src/`, the **runtime
   sources** are `index.ts` (the runtime entry), `schemas/` (the vendored OpenAPI
   documents, `schemas/play.v1.openapi.yaml` for `/play/v1`, the Snapshot schema,
   and the key-delegation notices, `schemas/key-delegation/v1/notices.json`), and
-  `generated/` (the generated types). The **test-only sources** are `testing.ts`
-  (the test-only entry) and `vectors/`: every vendored vector
-  (`vectors/signing.json`, from the contracts repository's
-  `test/vectors/signing.json`; `vectors/snapshot/valid/`,
+  `generated/` (the generated types, and the Snapshot schemas without their
+  annotations). The **test-only sources** are `testing.ts` (the test-only entry)
+  and `vectors/`: every vendored vector (`vectors/signing.json`, from the
+  contracts repository's `test/vectors/signing.json`; `vectors/snapshot/valid/`,
   `vectors/snapshot/invalid/`, `vectors/snapshot/signature/`,
   `vectors/snapshot/typed-data/`, and `vectors/snapshot/signed-action/`; and
   `vectors/kernel/v1/`, the fairness kernel's `seed.json`, `shuffle-draw.json`,
@@ -86,7 +94,13 @@ logic packages read it and never write to it.
   `schemas/key-delegation-notices.ts` (the notices document as data of unknown
   shape, exported as `keyDelegationNotices`; its readers check it with
   `signing`'s `readKeyDelegationNotices`, since `contracts` holds no logic),
-  `generated/snapshot.ts` (its structural types), and `generated/play.ts` and
+  `generated/snapshot.ts` (its structural types),
+  `generated/snapshot-validation.ts` and `generated/snapshot-v2-validation.ts`
+  (each Snapshot schema without its annotations, as data of unknown shape,
+  exported as `snapshotValidationSchema` and `snapshotValidationSchemaV2`:
+  `snapshot`'s validators and the verify page read these, so a bundle carries
+  the rules without the prose, while `snapshotSchema` and `snapshotSchemaV2`
+  stay the documents as vendored), and `generated/play.ts` and
   `generated/verify.ts` (the Play API and verify API documents' types; the
   documents themselves, `schemas/play.v1.openapi.yaml` and
   `schemas/verify.v1.openapi.yaml`, are not imported by any module, only read by

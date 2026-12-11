@@ -45,8 +45,8 @@ export const freeBetControl = (
       "data-focus-key": "free-bet",
     },
     [
-      el("span", { class: "se-freebet__track", "aria-hidden": "true" }, [
-        el("i", { class: "se-freebet__thumb" }),
+      el("span", { class: "se-switch-track", "aria-hidden": "true" }, [
+        el("i", { class: "se-switch-thumb" }),
       ]),
       el("span", {}, [label]),
     ],

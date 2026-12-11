@@ -3,7 +3,7 @@
 // controls, never a cash-out; the start control's tooltip and
 // `aria-keyshortcuts`; the pick prompt, which is not a control and is hidden
 // from assistive technology, with the same words in the status line; the
-// state edge (W-60); the menu's session summary, in memory only and with no
+// menu's session summary, in memory only and with no
 // amount (Q4); the lobby kept visible in the bar when the session ended
 // (W-49f); and under autoplay each round's id replacing the last one's (W-40).
 
@@ -115,15 +115,16 @@ describe("the Space shortcut (Q5)", () => {
 });
 
 describe("the start control's place (RFC-005 section 5)", () => {
-  it("holds the pick prompt while the first pick is owed: not a control, hidden from assistive technology", () => {
+  it("holds the pick prompt while the first pick is owed: text, not a control, read as shown, and no note repeats it", () => {
     const ui = barAfter("cashorcrash-cash-out-active-step0", HELD);
     const prompt = ui.host.querySelector(".se-pick-prompt");
-    expect(prompt?.getAttribute("aria-hidden")).toBe("true");
+    expect(prompt?.hasAttribute("aria-hidden")).toBe(false);
     expect(prompt?.textContent).toBe(m["start.pickPrompt"]);
-    expect(prompt?.querySelector("button, a, [tabindex]")).toBeNull();
-    expect(ui.host.querySelector(".se-status")?.textContent).toContain(
-      m["start.pickDetail"],
+    expect(prompt?.querySelector("svg")?.getAttribute("aria-hidden")).toBe(
+      "true",
     );
+    expect(prompt?.querySelector("button, a, [tabindex]")).toBeNull();
+    expect(ui.host.querySelector(".se-note")?.textContent).toBe("");
   });
 
   it("holds no prompt while a move is pending, nor once the cash-out is offered", () => {
@@ -144,32 +145,6 @@ describe("the start control's place (RFC-005 section 5)", () => {
   });
 });
 
-describe("the state edge (W-60)", () => {
-  it("sweeps while the round is prepared, checked, or resolved; flashes on a win; is the problem colour on an error", () => {
-    expect(barAfter("coinflip-idle").bar.dataset["edge"]).toBe("none");
-    expect(barAfter("coinflip-starting").bar.dataset["edge"]).toBe("sweep");
-    expect(
-      barAfter("coinflip-active", { ...HELD, verdict: "checking" }).bar.dataset[
-        "edge"
-      ],
-    ).toBe("sweep");
-    expect(barAfter("coinflip-resolving").bar.dataset["edge"]).toBe("sweep");
-    // The flash is a win against the stake (W-31, #246), so the check holds one.
-    expect(
-      barAfter("coinflip-won-payout", {
-        ...HELD,
-        bet: { value: "100", unit: "EUR" },
-      }).bar.dataset["edge"],
-    ).toBe("won");
-    const offline = barAfter("coinflip-idle");
-    offline.app.accept({ kind: "network" }, "poll");
-    expect(offline.bar.dataset["edge"]).toBe("problem");
-    expect(
-      offline.bar.querySelector(".se-edge")?.getAttribute("aria-hidden"),
-    ).toBe("true");
-  });
-});
-
 describe("the menu (RFC-005 section 8)", () => {
   it("holds this session's time and rounds, and no amount (Q4)", async () => {
     const ui = barAfter("coinflip-idle");
@@ -185,7 +160,7 @@ describe("the menu (RFC-005 section 8)", () => {
     expect(summary).not.toMatch(/[€$]/u);
   });
 
-  it("keeps the lobby a visible control in the bar when the session ended (W-49f)", () => {
+  it("keeps the lobby a visible control on the cover when the session ended (W-49f)", () => {
     const ui = barAfter("coinflip-idle");
     ui.app.block("session-ended");
     const relaunch = ui.host.querySelector(".se-relaunch a");

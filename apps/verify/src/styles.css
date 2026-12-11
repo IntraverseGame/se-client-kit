@@ -1,7 +1,11 @@
 /*
  * The verify page (V-25 to V-35, specs/verify-page/the-look.md): a receipt,
  * light by default and dark from the system, WCAG 2.2 AA, sizes in rem. No
- * remote resource: the page's policy allows same-origin styles only.
+ * remote resource: the page's policy allows same-origin styles only. Font
+ * sizes, spacing, and radii come from the shared --ds-* scale (specs/client-kit/
+ * the-design-tokens.md); the rem literals left are this page's own sizes: the
+ * column, the glyph and icon boxes, the label columns, the fingerprint, the
+ * check row, the badge and Copy floors, and the focus ring.
  */
 
 :root {
@@ -20,8 +24,6 @@
   --vp-act: #14181e;
   --vp-on-act: #ffffff;
   --vp-focus: #14181e;
-  --vp-font: "Bahnschrift", "DIN Alternate", system-ui, sans-serif;
-  --vp-mono: ui-monospace, "SF Mono", menlo, consolas, monospace;
 }
 
 /* Paper is always light (OQ-L6). */
@@ -44,6 +46,50 @@
   }
 }
 
+/* stylelint-disable no-duplicate-selectors -- the shared block is its own :root, byte for byte */
+/* ds:shared-tokens:start */
+:root {
+  --ds-font: "Bahnschrift", "DIN Alternate", system-ui, sans-serif;
+  --ds-mono: ui-monospace, "SF Mono", menlo, consolas, monospace;
+
+  --ds-text-2xs: 0.6875rem;
+  --ds-text-xs: 0.75rem;
+  --ds-text-sm: 0.8125rem;
+  --ds-text-md: 0.875rem;
+  --ds-text-base: 0.9375rem;
+  --ds-text-lg: 1rem;
+  --ds-text-xl: 1.125rem;
+  --ds-text-2xl: 1.25rem;
+  --ds-text-3xl: 1.375rem;
+  --ds-text-4xl: 1.625rem;
+
+  --ds-space-0-5: 0.125rem;
+  --ds-space-1: 0.25rem;
+  --ds-space-1-5: 0.375rem;
+  --ds-space-2: 0.5rem;
+  --ds-space-2-5: 0.625rem;
+  --ds-space-3: 0.75rem;
+  --ds-space-3-5: 0.875rem;
+  --ds-space-4: 1rem;
+  --ds-space-5: 1.25rem;
+  --ds-space-6: 1.5rem;
+  --ds-space-7: 1.75rem;
+  --ds-space-8: 2rem;
+
+  --ds-radius-xs: 0.25rem;
+  --ds-radius-sm: 0.375rem;
+  --ds-radius-md: 0.5rem;
+  --ds-radius-lg: 0.75rem;
+  --ds-radius-xl: 0.875rem;
+  --ds-radius-pill: 62.5rem;
+
+  --ds-hairline: 0.0625rem;
+  --ds-control-h: 2.75rem;
+  --ds-control-h-sm: 2.25rem;
+}
+/* ds:shared-tokens:end */
+/* stylelint-enable no-duplicate-selectors */
+
 * {
   box-sizing: border-box;
 }
@@ -55,36 +101,46 @@ body {
   margin: 0;
   background: var(--vp-bg);
   color: var(--vp-fg);
-  font: 0.9375rem/1.5 var(--vp-font);
+  font: var(--ds-text-base)/1.5 var(--ds-font);
   font-variant-numeric: tabular-nums;
 }
 
 header,
 footer {
-  padding: 1rem 1.75rem;
-  font-size: 0.8125rem;
+  padding: var(--ds-space-4) var(--ds-space-7);
+  font-size: var(--ds-text-sm);
 }
 
 .vp-top {
   display: flex;
   justify-content: space-between;
-  gap: 1rem;
-  border-bottom: 0.0625rem solid var(--vp-line);
-  font-size: 0.875rem;
+  gap: var(--ds-space-4);
+  border-bottom: var(--ds-hairline) solid var(--vp-line);
+  font-size: var(--ds-text-md);
 }
 
 strong {
-  font-weight: 650;
+  font-weight: 700;
 }
 
 .vp-open,
 footer {
   color: var(--vp-muted);
-  font-size: 0.8125rem;
+  font-size: var(--ds-text-sm);
+}
+
+/* The header's one link, to the kit's public source (V-27). */
+a.vp-open {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+a.vp-open:hover {
+  color: var(--vp-fg);
 }
 
 footer {
-  border-top: 0.0625rem solid var(--vp-line);
+  border-top: var(--ds-hairline) solid var(--vp-line);
 }
 
 main {
@@ -92,14 +148,14 @@ main {
   width: 100%;
   max-width: 47.5rem;
   margin: 0 auto;
-  padding: 2rem 1.75rem;
+  padding: var(--ds-space-8) var(--ds-space-7);
 }
 
 #verify-root,
 .vp-body {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: var(--ds-space-5);
 }
 
 .vp-body:empty {
@@ -107,16 +163,28 @@ main {
 }
 
 .vp-card {
-  border: 0.0625rem solid var(--vp-line);
-  border-radius: 0.875rem;
+  border: var(--ds-hairline) solid var(--vp-line);
+  border-radius: var(--ds-radius-xl);
   background: var(--vp-card);
 }
 
 .vp-verdict.vp-card {
   display: grid;
-  grid-template-columns: 2.75rem minmax(0, 1fr);
-  gap: 1rem;
-  padding: 1.375rem;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  gap: var(--ds-space-4);
+  padding: var(--ds-space-5);
+}
+
+/* The verdict is the loudest thing on the page: a 2 pixel outline in its colour,
+   proof, or warn for a qualified match and for a failure. */
+.vp-verdict--ok.vp-card {
+  border: 0.125rem solid var(--vp-proof);
+}
+
+.vp-verdict--warn.vp-card,
+.vp-verdict.vp-verdict--bad {
+  border: 0.125rem solid var(--vp-warn);
+  background: var(--vp-warn-bg);
 }
 
 .vp-field-error .vp-icon {
@@ -125,20 +193,20 @@ main {
   flex: none;
   width: 1.125rem;
   height: 1.125rem;
-  border: 0.0625rem solid;
+  border: var(--ds-hairline) solid;
   border-radius: 50%;
-  font-size: 0.75rem;
+  font-size: var(--ds-text-xs);
   font-weight: 700;
 }
 
 .vp-badge .vp-icon {
-  font-size: 0.75rem;
+  font-size: var(--ds-text-xs);
 }
 
 .vp-heading {
   margin: 0;
-  font-size: 1.625rem;
-  font-weight: 650;
+  font-size: var(--ds-text-4xl);
+  font-weight: 700;
   line-height: 1.2;
   text-wrap: balance;
 }
@@ -146,12 +214,12 @@ main {
 .vp-mark .vp-icon {
   display: grid;
   place-content: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border: 0.0625rem solid transparent;
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 0.1875rem solid var(--vp-line);
   border-radius: 50%;
   background: var(--vp-chip);
-  font-size: 1.25rem;
+  font-size: var(--ds-text-4xl);
   font-weight: 700;
 }
 
@@ -161,20 +229,16 @@ main {
   color: var(--vp-proof);
 }
 
-.vp-verdict.vp-verdict--bad {
-  border-color: var(--vp-warn-line);
-  background: var(--vp-warn-bg);
-}
-
+.vp-verdict--warn .vp-mark .vp-icon,
 .vp-verdict--bad .vp-mark .vp-icon {
-  border-color: var(--vp-warn-line);
+  border-color: var(--vp-warn);
   background: var(--vp-card);
   color: var(--vp-warn);
 }
 
 .vp-mark .vp-icon--progress {
-  width: 2.375rem;
-  height: 2.375rem;
+  width: 3.125rem;
+  height: 3.125rem;
   margin: 0.1875rem;
   border: 0.1875rem solid var(--vp-chip);
   border-top-color: var(--vp-muted);
@@ -189,29 +253,28 @@ main {
 }
 
 .vp-text {
-  margin: 0.5rem 0 0;
+  margin: var(--ds-space-2) 0 0;
 }
 
 .vp-failed {
-  margin: 0.5rem 0 0;
-  padding-left: 1.125rem;
-  font-weight: 500;
+  margin: var(--ds-space-2) 0 0;
+  padding-left: var(--ds-space-5);
 }
 
 .vp-verdict .vp-button[type="button"] {
-  margin-top: 0.875rem;
+  margin-top: var(--ds-space-3-5);
 }
 
 .vp-button {
-  min-width: 2.75rem;
-  min-height: 2.75rem;
-  padding: 0 1.125rem;
-  border: 0.0625rem solid var(--vp-muted);
-  border-radius: 0.5rem;
+  min-width: var(--ds-control-h);
+  min-height: var(--ds-control-h);
+  padding: 0 var(--ds-space-4);
+  border: var(--ds-hairline) solid var(--vp-muted);
+  border-radius: var(--ds-radius-md);
   background: var(--vp-card);
   color: var(--vp-fg);
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -223,31 +286,31 @@ main {
 
 .vp-form {
   display: grid;
-  gap: 0.5rem;
-  margin-top: 1.25rem;
+  gap: var(--ds-space-2);
+  margin-top: var(--ds-space-5);
 }
 
 label {
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: var(--ds-text-md);
+  font-weight: 700;
 }
 
 .vp-field {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--ds-space-2);
 }
 
 .vp-input {
   flex: 1 1 22rem;
   min-width: 0;
-  min-height: 2.75rem;
-  padding: 0 0.75rem;
-  border: 0.0625rem solid var(--vp-muted);
-  border-radius: 0.5rem;
+  min-height: var(--ds-control-h);
+  padding: 0 var(--ds-space-3);
+  border: var(--ds-hairline) solid var(--vp-muted);
+  border-radius: var(--ds-radius-md);
   background: var(--vp-card);
   color: var(--vp-fg);
-  font: 1rem var(--vp-mono);
+  font: var(--ds-text-lg) var(--ds-mono);
 }
 
 .vp-input[aria-invalid="true"] {
@@ -257,17 +320,17 @@ label {
 .vp-field-error {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--ds-space-2);
   margin: 0;
   color: var(--vp-warn);
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-size: var(--ds-text-md);
+  font-weight: 400;
 }
 
 .vp-hint {
   margin: 0;
   color: var(--vp-muted);
-  font-size: 0.8125rem;
+  font-size: var(--ds-text-sm);
 }
 
 .vp-rows {
@@ -277,7 +340,7 @@ label {
 .vp-row {
   display: grid;
   grid-template-columns: 11.25rem minmax(0, 1fr);
-  gap: 0.75rem;
+  gap: var(--ds-space-3);
 }
 
 .vp-panel .vp-row {
@@ -285,12 +348,23 @@ label {
 }
 
 .vp-card > .vp-row {
-  padding: 0.75rem 1.125rem;
+  padding: var(--ds-space-3) var(--ds-space-4);
 }
 
 .vp-card > .vp-row + .vp-row,
 .vp-check + .vp-check {
-  border-top: 0.0625rem solid var(--vp-line);
+  border-top: var(--ds-hairline) solid var(--vp-line);
+}
+
+/* The identity list is rules between rows, not a card of its own. */
+.vp-summary.vp-card {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.vp-summary.vp-card > .vp-row {
+  padding-inline: 0;
 }
 
 dt {
@@ -307,7 +381,7 @@ dd {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 0.75rem;
+  gap: var(--ds-space-1) var(--ds-space-3);
 }
 
 .vp-print {
@@ -342,34 +416,52 @@ dd {
 }
 
 .vp-mono {
-  font: 0.8125rem var(--vp-mono);
+  font: var(--ds-text-sm) var(--ds-mono);
   overflow-wrap: anywhere;
+}
+
+/* A value and its Copy: Copy never wraps into the value's text (the-look.md,
+   V-26). */
+.vp-value {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--ds-space-2);
+  min-width: 0;
 }
 
 .vp-copy {
   min-width: 1.5rem;
   min-height: 1.5rem;
-  padding: 0 0.25rem;
-  border: 0;
-  border-radius: 0.25rem;
-  background: none;
+  padding: 0 var(--ds-space-2);
+  border: var(--ds-hairline) solid var(--vp-line);
+  border-radius: var(--ds-radius-sm);
+  background: var(--vp-card);
   color: inherit;
-  font: 600 0.8125rem var(--vp-font);
-  text-decoration: underline;
+  font: 700 var(--ds-text-xs) var(--ds-font);
+  white-space: nowrap;
   cursor: pointer;
 }
 
+/* After a copy, its label says what happened; the word carries it, the colour
+   repeats it. */
+.vp-copy[data-copied="yes"] {
+  color: var(--vp-proof);
+}
+
+.vp-copy[data-copied="no"] {
+  color: var(--vp-warn);
+}
+
 .vp-body h2 {
-  margin: 0.25rem 0 -0.625rem;
+  margin: var(--ds-space-1) 0 calc(-1 * var(--ds-space-2-5));
   color: var(--vp-muted);
-  font-size: 0.8125rem;
-  font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--ds-text-xs);
+  font-weight: 700;
 }
 
 .vp-body > p {
-  margin: 0 0 -0.625rem;
+  margin: 0 0 calc(-1 * var(--ds-space-2-5));
   color: var(--vp-muted);
 }
 
@@ -380,11 +472,13 @@ dd {
 }
 
 .vp-check:first-child {
-  border-radius: 0.8125rem 0.8125rem 0 0;
+  border-radius: calc(var(--ds-radius-xl) - var(--ds-hairline))
+    calc(var(--ds-radius-xl) - var(--ds-hairline)) 0 0;
 }
 
 .vp-check:last-child {
-  border-radius: 0 0 0.8125rem 0.8125rem;
+  border-radius: 0 0 calc(var(--ds-radius-xl) - var(--ds-hairline))
+    calc(var(--ds-radius-xl) - var(--ds-hairline));
 }
 
 .vp-check--mismatch {
@@ -393,18 +487,18 @@ dd {
 
 .vp-check h3 {
   margin: 0;
-  font-size: 0.9375rem;
-  font-weight: 550;
+  font-size: var(--ds-text-base);
+  font-weight: 700;
 }
 
 .vp-check__row {
   display: grid;
-  grid-template-columns: 1.75rem minmax(0, 1fr) auto 1.25rem;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto 1.5rem;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--ds-space-3);
   width: 100%;
   min-height: 3rem;
-  padding: 0.5rem 1rem;
+  padding: var(--ds-space-2) var(--ds-space-4);
   border: 0;
   background: none;
   color: inherit;
@@ -421,51 +515,74 @@ button.vp-check__row {
   height: 1.5rem;
   line-height: 1.5rem;
   text-align: center;
-  border-radius: 0.375rem;
+  border-radius: var(--ds-radius-sm);
   background: var(--vp-chip);
-  font-size: 0.75rem;
-  font-weight: 650;
+  font-size: var(--ds-text-xs);
+  font-weight: 700;
 }
 
 .vp-quiet {
   font-size: 0;
 }
 
+/* The disclosure: a 24 pixel control holding a 16 pixel SVG chevron (V-30). */
 .vp-chevron {
+  display: grid;
+  place-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
   color: var(--vp-muted);
-  text-align: center;
+}
+
+.vp-chevron svg {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+[aria-expanded="true"] .vp-chevron svg {
+  rotate: 180deg;
 }
 
 .vp-note,
 .vp-panel {
   margin: 0;
-  padding: 0.375rem 1rem 0.75rem 3.5rem;
+  padding: var(--ds-space-1-5) var(--ds-space-4) var(--ds-space-3)
+    calc(var(--ds-space-8) + var(--ds-space-6));
 }
 
 .vp-note {
   color: var(--vp-muted);
-  font-size: 0.875rem;
+  font-size: var(--ds-text-md);
 }
 
 .vp-badge {
   display: inline-flex;
   align-items: center;
   justify-self: start;
-  gap: 0.25rem;
+  gap: var(--ds-space-1);
   min-height: 1.625rem;
-  padding: 0.125rem 0.625rem;
-  border: 0.0625rem solid transparent;
-  border-radius: 0.8125rem;
+  padding: var(--ds-space-0-5) var(--ds-space-2-5);
+  border: var(--ds-hairline) solid transparent;
+  border-radius: var(--ds-radius-pill);
   background: var(--vp-chip);
   color: var(--vp-muted);
-  font-size: 0.8125rem;
-  font-weight: 600;
+  font-size: var(--ds-text-xs);
+  font-weight: 700;
   line-height: 1.25;
 }
 
-.vp-badge--matches {
-  background: var(--vp-proof-bg);
-  color: var(--vp-proof);
+/* Only an exception is a pill; a match and a "does not apply" are a mark and
+   a word. */
+.vp-badge--matches,
+.vp-badge--not-applicable {
+  min-height: 0;
+  padding: 0;
+  background: none;
+  font-weight: 400;
 }
 
 .vp-badge--mismatch {
@@ -476,24 +593,45 @@ button.vp-check__row {
 
 .vp-comparison + .vp-comparison,
 .vp-panel > .vp-rows {
-  margin-top: 0.75rem;
+  margin-top: var(--ds-space-3);
 }
 
+/* The comparison's name, its badge at the row's end: every badge of a panel
+   in one column, whatever the name's length. */
 .vp-comparison__name {
-  margin: 0 0 0.25rem;
-  font-weight: 600;
+  display: flex;
+  gap: var(--ds-space-3);
+  align-items: flex-start;
+  justify-content: space-between;
+  margin: 0 0 var(--ds-space-1);
+}
+
+/* The raw field name, under the check's plain sentence. */
+.vp-comparison__name > span {
+  min-width: 0;
+  color: var(--vp-muted);
+  font: var(--ds-text-xs) var(--ds-mono);
+  overflow-wrap: anywhere;
+}
+
+.vp-plain {
+  margin: 0 0 var(--ds-space-3);
+}
+
+.vp-comparison__name > .vp-badge {
+  flex: none;
 }
 
 .vp-differs dd {
   color: var(--vp-warn);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .vp-notice {
-  margin: 0.5rem 0;
-  padding: 0.75rem 1rem;
-  border: 0.0625rem solid var(--vp-line);
-  border-radius: 0.625rem;
+  margin: var(--ds-space-2) 0;
+  padding: var(--ds-space-3) var(--ds-space-4);
+  border: var(--ds-hairline) solid var(--vp-line);
+  border-radius: var(--ds-radius-md);
   background: var(--vp-bg);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -501,8 +639,8 @@ button.vp-check__row {
 
 .vp-actions,
 .vp-played {
-  margin: 0.5rem 0;
-  padding-left: 2rem;
+  margin: var(--ds-space-2) 0;
+  padding-left: var(--ds-space-8);
   overflow-wrap: anywhere;
 }
 
@@ -526,7 +664,7 @@ button.vp-check__row {
 @media (max-width: 40rem) {
   header,
   footer {
-    padding: 1rem;
+    padding: var(--ds-space-4);
   }
 
   .vp-open {
@@ -534,38 +672,38 @@ button.vp-check__row {
   }
 
   main {
-    padding: 1.25rem 1rem;
+    padding: var(--ds-space-5) var(--ds-space-4);
   }
 
   #verify-root,
   .vp-body {
-    gap: 1rem;
+    gap: var(--ds-space-4);
   }
 
   .vp-heading {
-    font-size: 1.375rem;
+    font-size: var(--ds-text-3xl);
   }
 
   .vp-verdict.vp-card {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.625rem;
-    padding: 1.125rem;
+    gap: var(--ds-space-2-5);
+    padding: var(--ds-space-4);
   }
 
   .vp-row,
   .vp-panel .vp-row {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.125rem;
+    gap: var(--ds-space-0-5);
   }
 
   .vp-button {
-    padding: 0 0.875rem;
+    padding: 0 var(--ds-space-3-5);
   }
 
   .vp-check__row {
-    grid-template-columns: 1.75rem minmax(0, 1fr) 1rem;
-    gap: 0.25rem 0.75rem;
-    padding: 0.625rem 1rem;
+    grid-template-columns: 1.75rem minmax(0, 1fr) 1.5rem;
+    gap: var(--ds-space-1) var(--ds-space-3);
+    padding: var(--ds-space-2-5) var(--ds-space-4);
   }
 
   .vp-check__row .vp-badge {
@@ -578,7 +716,7 @@ button.vp-check__row {
 
   .vp-note,
   .vp-panel {
-    padding-left: 1rem;
+    padding-left: var(--ds-space-4);
   }
 }
 

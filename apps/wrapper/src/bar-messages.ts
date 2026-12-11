@@ -14,7 +14,6 @@ export type BarMessageKey =
   | "bet.maxLabel"
   | "start.shortcut"
   | "start.pickPrompt"
-  | "start.pickDetail"
   | "autoplay.open"
   | "autoplay.heading"
   | "autoplay.count"
@@ -78,7 +77,6 @@ export type BarMessageKey =
   | "seed.set"
   | "seed.clear"
   | "turbo.label"
-  | "turbo.on"
   | "turbo.hint";
 
 export type BarMessages = Readonly<Record<BarMessageKey, string>>;
@@ -87,13 +85,12 @@ export const EN_BAR: BarMessages = {
   "bar.label": "Game controls",
   "bet.lower": "Lower bet",
   "bet.raise": "Raise bet",
-  "bet.min": "MIN",
-  "bet.max": "MAX",
+  "bet.min": "Min",
+  "bet.max": "Max",
   "bet.minLabel": "Min: the lowest bet",
   "bet.maxLabel": "Max: the highest bet you can place",
   "start.shortcut": "Shortcut: Space, while the bar has the focus",
   "start.pickPrompt": "Make your pick",
-  "start.pickDetail": "Make your pick in the game.",
   "autoplay.open": "Autoplay",
   "autoplay.heading": "Autoplay",
   "autoplay.count": "rounds",
@@ -166,10 +163,8 @@ export const EN_BAR: BarMessages = {
     "Enter 1 to 64 bytes of text. Some characters use more than one byte.",
   "seed.set": "Set seed",
   "seed.clear": "Clear seed",
-  // The bar's turbo button, for a game that declared `turbo` (RFC-010).
+  // The bar's Turbo switch, for a game that declared `turbo` (RFC-010).
   "turbo.label": "Turbo",
-  // Shown after the label from 66rem while turbo is on; never in its name.
-  "turbo.on": "on",
   "turbo.hint":
     "Asks the game to play its animations faster. Your bets, their checks, and autoplay's pace do not change.",
 };

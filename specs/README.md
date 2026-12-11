@@ -124,7 +124,7 @@ the specs' headings.
     (RFC-004, decided 2026-10-30; RFC-005's control bar, version 2, decided
     2026-11-30): the stage over one control bar, every state's place in it, the
     height and the floating bar, when the frame takes input, the round receipt
-    (W-59), the state edge (W-60), autoplay (W-61), the free-bet picker (W-74)
+    (W-59), autoplay (W-61), the free-bet picker (W-74)
   - [Error and degraded states](./wrapper.md#error-and-degraded-states) — W-41
     to W-44
   - [Accessibility](./wrapper.md#accessibility) — W-45 to W-48

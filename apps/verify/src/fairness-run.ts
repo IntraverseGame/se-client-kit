@@ -7,6 +7,7 @@ import {
   type CheckId,
   type CheckResult,
   compare,
+  noReveals,
   notChecked,
   settled,
 } from "./check-result.ts";
@@ -141,8 +142,7 @@ export const recomputeFairness = async (
     roundSecret === undefined &&
     seed === undefined
   ) {
-    const note = "A canceled round is not guaranteed to carry its reveals.";
-    return [notChecked(5, note), notChecked(7, note)];
+    return noReveals();
   }
   if (proof === undefined || roundSecret === undefined || seed === undefined) {
     return [missingReveals(5), missingReveals(7)];

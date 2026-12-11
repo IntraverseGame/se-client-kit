@@ -36,7 +36,10 @@ Several agents and people work in one clone at once. Rules:
 - Scripts: `pnpm hooks` (once per clone, shared by every worktree: sets
   `core.hooksPath` to `.githooks`), `pnpm install --frozen-lockfile`, `pnpm check` (format check, lint,
   typecheck, unit tests, dependency allow-list, contracts check, build,
-  build-output check, package files check), `pnpm test`,
+  build-output check, package files check, size budget, README check, and
+  `pnpm check:a11y`: the e2e accessibility specs in Chromium, so it needs a
+  Playwright browser; `SE_E2E_BROWSER_CHANNEL=chrome` uses an installed one),
+  `pnpm test`,
   `pnpm test:e2e`, `pnpm test:e2e:preview` (the real-stack project, backend's job; never part of `pnpm check`), `pnpm lint` (oxlint and stylelint), `pnpm format` (writes; oxfmt is the only formatter, for code, Markdown, and
   YAML), `pnpm format:check`,
   `pnpm typecheck`, `pnpm build`, `pnpm changeset`, `pnpm release:dry-run`
@@ -314,14 +317,14 @@ Several agents and people work in one clone at once. Rules:
   table in its summary. Its script has no `files` on purpose (always runs).
 - **Size budget** (`tools/size-budget.ts`, pure, unit-tested): two Wrapper
   measurements, `wrapper output` (every file of `apps/wrapper/dist/`,
-  uncompressed, limit 303104) and `wrapper page, gzip` (`index.html`, `.js`,
-  `.css`, each gzip at zlib's default level, summed, limit 94208, see the testing spec), decided by
+  uncompressed, limit 307200) and `wrapper page, gzip` (`index.html`, `.js`,
+  `.css`, each gzip at zlib's default level, summed, limit 95232, both raised by the human on 2026-12-11 for the UI polish and the shared design tokens; see the testing spec), decided by
   the human on 2026-10-18, raised on 2026-11-13 for RFC-005, and the output
   raised to 296 KiB by the TPO on 2026-12-02 (RFC-008), and both raised
   temporarily on PLAN decision 5 with the player-seeded start (RFC-009, PR-2)
   and lowered in PR-5 to 303104 and 92160 (`WRAPPER_BUDGET`), plus two of the verify page's
   under `verify/` (`verify output`, `verify page, gzip`; `VERIFY_BUDGET`,
-  limits 226304 and 71680, raised on merging the designed look (#256) over the measured 225686 and 70787 from 225280 and 70656, which PR-5 set from 232202 and 73583 (raised temporarily on PLAN decision 5 with the player-seeded start, RFC-009, PR-2), after 204800 and 64512, the output raised to 200 KiB by the TPO on 2026-12-02 with the signed start (RFC-008: the page embeds the vendored Snapshot schema), after 196608 raised to 192 KiB by the TPO on 2026-12-01 with the steps payout (#290), after checks 8, 10 and the book payout used the headroom (gzip 60 to 63 KiB, rounded to a whole KiB); before: 188416 and 61440 raised 2026-11-20 for the Solana read about 25% over 150909 and 48928, first set 2026-10-20 at 150000 and 49152; V-16, D-3), counted apart from the
+  limits 230400 and 71680, the output raised by the human on 2026-12-11 over the measured 228862, after 226304 and 71680 raised on merging the designed look (#256) over the measured 225686 and 70787 from 225280 and 70656, which PR-5 set from 232202 and 73583 (raised temporarily on PLAN decision 5 with the player-seeded start, RFC-009, PR-2), after 204800 and 64512, the output raised to 200 KiB by the TPO on 2026-12-02 with the signed start (RFC-008: the page embeds the vendored Snapshot schema), after 196608 raised to 192 KiB by the TPO on 2026-12-01 with the steps payout (#290), after checks 8, 10 and the book payout used the headroom (gzip 60 to 63 KiB, rounded to a whole KiB); before: 188416 and 61440 raised 2026-11-20 for the Solana read about 25% over 150909 and 48928, first set 2026-10-20 at 150000 and 49152; V-16, D-3), counted apart from the
   Wrapper's, and two of the signing page's under `signer/` (`signer output`,
   `signer page, gzip`; `SIGNER_BUDGET`, SP-14: limits 78848 and 29696 set
   from the first build's 62565 and 23469, approved by the human on

@@ -28,21 +28,25 @@ const rule = (selector: string): string => {
 const tokens = tokensOf(stylesheet);
 const token = (name: string): string => tokens.get(name) ?? "";
 
-const SURFACE = "#222831";
-const PENDING = "#f5c77f";
-const PAPER_HOVER = "#e3e8ee";
+const SURFACE = token("--se-dialog");
+const PENDING = token("--se-pending");
+const PAPER_HOVER = token("--se-paper-hover");
 
 const ratio = (text: string, ground: string): number =>
   contrast(rgbOf(text), rgbOf(ground));
 
 describe("the consent dialog's colours (W-91, W-92)", () => {
   it("is a solid surface of its own, with no blur, over its own backdrop", () => {
-    expect(rule(".se-dialog")).toContain(`background: ${SURFACE};`);
+    expect(rule(".se-dialog")).toContain("background: var(--se-dialog);");
     expect(rule(".se-dialog")).toContain("color: var(--se-fg);");
     expect(rule(".se-dialog")).toContain(
-      "box-shadow: 0 1.875rem 3.75rem #00000080;",
+      "box-shadow: 0 1.875rem 3.75rem var(--se-dialog-shadow);",
     );
-    expect(rule(".se-dialog::backdrop")).toContain("background: #080a0db8;");
+    expect(stylesheet).toContain("--se-dialog-shadow: #00000080;");
+    expect(rule(".se-dialog::backdrop")).toContain(
+      "background: var(--se-dialog-scrim);",
+    );
+    expect(stylesheet).toContain("--se-dialog-scrim: #080a0db8;");
     expect(rule(".se-dialog")).not.toContain("backdrop-filter");
     expect(rule(".se-dialog::backdrop")).not.toContain("backdrop-filter");
   });
@@ -55,7 +59,7 @@ describe("the consent dialog's colours (W-91, W-92)", () => {
   );
 
   it("keeps the pending mark at 4.5:1", () => {
-    expect(rule(".se-dialog__pending")).toContain(`color: ${PENDING};`);
+    expect(rule(".se-dialog__pending")).toContain("color: var(--se-pending);");
     expect(rule(".se-dialog__pending")).toContain(
       "background: var(--se-error-bg);",
     );
@@ -70,7 +74,7 @@ describe("the consent dialog's colours (W-91, W-92)", () => {
       "color: var(--se-page);",
     );
     expect(rule(".se-dialog .se-button--primary:hover")).toContain(
-      `background: ${PAPER_HOVER};`,
+      "background: var(--se-paper-hover);",
     );
     expect(ratio(token("--se-page"), token("--se-fg"))).toBeGreaterThanOrEqual(
       4.5,
@@ -93,7 +97,9 @@ describe("the consent dialog's type (W-92, W-93)", () => {
   });
 
   it("sets the notice the wallet signs at 14px", () => {
-    expect(rule(".se-dialog__notice")).toContain("font-size: 0.875rem;");
+    expect(rule(".se-dialog__notice")).toContain(
+      "font-size: var(--ds-text-md);",
+    );
   });
 });
 

@@ -55,6 +55,10 @@ and [AGENTS.md](../../AGENTS.md). **Block** on:
 - type discipline: `any`, unexplained `@ts-ignore` / `@ts-expect-error` or lint
   disables, default exports in libraries, side effects at import time, imports
   of another package's internals (the last three are rules of ADR-001).
+- design: a change to what a player sees that breaks the shared tokens or the
+  palette, a slot that moves or empties between states (W-57), or a sign from
+  [unslop's list](../skills/unslop/references/signs.md) the kit's specs do not
+  ask for; `pnpm check:a11y` not run;
 
 Also check: error handling (typed errors, no leaked internals), resource
 cleanup (timers, listeners, locks, abort signals), async races (two tabs,
@@ -81,7 +85,8 @@ re-entrancy), and that working memories tied to the branch are resolved.
 
 [spec-drift-sync](../skills/spec-drift-sync/SKILL.md),
 [write-tests](../skills/write-tests/SKILL.md) (to judge coverage),
-[ask-the-human](../skills/ask-the-human/SKILL.md).
+[ask-the-human](../skills/ask-the-human/SKILL.md),
+[unslop](../skills/unslop/SKILL.md) (its signs, to judge design work).
 
 ## When invoked and handoff
 

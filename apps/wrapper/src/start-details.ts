@@ -29,14 +29,22 @@ export const seedDetails = (
           ]),
         ];
   if (seeded?.seed === undefined) return answered;
+  // Each part's label over its value, as the round id's below.
+  const part = (label: string, text: string): HTMLElement =>
+    el("p", { class: "se-receipt__part" }, [
+      el("span", { class: "se-receipt__key" }, [`${label}: `]),
+      value(text),
+    ]);
   return [
     ...answered,
-    el("h3", { class: "se-popover__title" }, [m["pop.seedTitle"]]),
-    el("p", {}, [
-      `${m["seed.partYours"]}: `,
-      value(seeded.seed.typed === "" ? m["seed.none"] : seeded.seed.typed),
+    el("section", { class: "se-receipt__seed" }, [
+      el("h3", { class: "se-popover__title" }, [m["pop.seedTitle"]]),
+      part(
+        m["seed.partYours"],
+        seeded.seed.typed === "" ? m["seed.none"] : seeded.seed.typed,
+      ),
+      part(m["seed.partGenerated"], seeded.seed.fresh),
     ]),
-    el("p", {}, [`${m["seed.partGenerated"]}: `, value(seeded.seed.fresh)]),
   ];
 };
 
@@ -59,7 +67,7 @@ export const seededChecks = (
     "ul",
     { class: "se-checks" },
     rows.map(([key, passed]) =>
-      el("li", {}, [
+      el("li", { "data-state": passed ? "passed" : "pending" }, [
         m[key],
         el("span", { class: "se-checks__mark" }, [
           ` (${m[passed ? "pop.passed" : "pop.pending"]})`,

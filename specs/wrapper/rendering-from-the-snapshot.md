@@ -103,16 +103,16 @@ Part of the [Wrapper spec](../wrapper.md), section
   follow it in the tab order.
 
   **The bet stepper** (RFC-005 section 2; it replaces the row of bet chips). A
-  minus control, the bet field, a plus control, and MIN and MAX beside them
+  minus control, the bet field, a plus control, and Min and Max beside them
   (hidden under 50rem, W-57's "The bar by width"), over the same options as
   before: the Snapshot's `suggestedBets` within `minBet` and `maxBet`, with
   `defaultBet` among them (first when not listed), preset to `defaultBet`, shown
   in ascending order of `value` as a `bigint`. It never invents a value between
   two options, and every comparison stays a `bigint` comparison of
   `Amount.value` (W-34). An option above the balance is shown on the rail but
-  cannot be chosen: plus and MAX stop at the highest affordable option (RFC-005
-  Q8, decided 2026-11-30). Minus and MIN are disabled at the lowest option, plus
-  and MAX at the highest one it may reach (a bound of a control the state
+  cannot be chosen: plus and Max stop at the highest affordable option (RFC-005
+  Q8, decided 2026-11-30). Minus and Min are disabled at the lowest option, plus
+  and Max at the highest one it may reach (a bound of a control the state
   offers, not W-57's placeholder). A rail of small marks under the value shows
   where the bet sits in the list. The field is a `spinbutton`: the arrow keys,
   Page Up and Page Down (three options), Home, End, and the mouse wheel step it;

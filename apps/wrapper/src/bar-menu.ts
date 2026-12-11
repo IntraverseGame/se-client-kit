@@ -3,7 +3,7 @@
 // opened and the rounds played, kept in memory only, no amount: Q4), then the
 // lobby and the deposit, each offered exactly when W-49f offers it. In the
 // session-ended state the lobby is the only way out, so there it is a visible
-// control in the bar (bar-view.ts), not an item of this menu. Then the wallet
+// control on the stage's cover (stage-view.ts), not an item of this menu. Then the wallet
 // delegation's item (W-64): "Link a wallet", which closes the menu and opens
 // the consent dialog (delegation-wiring.ts), "Signing window open", which
 // focuses that window, or the line "Wallet linked for this session", read when
@@ -31,6 +31,11 @@ export type MenuShown = {
   readonly summary: (() => SessionSummary) | undefined;
   readonly delegation?: DelegationView;
   readonly seed?: SeedView;
+  /**
+   * A book round's return to player as a percent, while the bar shows it
+   * (W-56).
+   */
+  readonly rtp?: string;
 };
 
 export type MenuView = {
@@ -76,13 +81,17 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
         ? undefined
         : walletItem(current.delegation, m),
       current.seed !== undefined && seedItem(current.seed, m),
-      rulesItem(m),
+      rulesItem(m, current.rtp),
     ];
   };
-  /** The round rules, reachable before the first bet (W-99). */
-  const rulesItem = (m: Messages): HTMLElement =>
+  /**
+   * The round rules, reachable before the first bet (W-99); a book round's
+   * return to player first, a rule of the game, not of one round (W-56).
+   */
+  const rulesItem = (m: Messages, rtp: string | undefined): HTMLElement =>
     el("section", { class: "se-rules" }, [
       el("h2", { class: "se-popover__title" }, [m["rules.title"]]),
+      rtp !== undefined && el("p", {}, [`${m["label.rtp"]} ${rtp}%`]),
       el("p", {}, [m["rules.start"]]),
       el("p", {}, [m["rules.reload"]]),
       el("p", {}, [m["rules.paying"]]),
@@ -203,6 +212,7 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
         shown.links,
         shown.delegation?.key ?? null,
         shown.seed !== undefined,
+        shown.rtp ?? null,
       ]);
       if (next !== signature) {
         signature = next;

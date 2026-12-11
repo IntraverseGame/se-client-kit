@@ -216,6 +216,28 @@ export const notApplicable = (id: CheckId, note: string): CheckResult => ({
   note,
 });
 
+const NO_REVEALS =
+  "A canceled round that revealed nothing has nothing to recompute.";
+
+/** Checks 5 and 7 of a canceled round that carries no reveal (V-12, V-19). */
+export const noReveals = (): [CheckResult, CheckResult] => [
+  notApplicable(5, NO_REVEALS),
+  notApplicable(7, NO_REVEALS),
+];
+
+/**
+ * Check 6 beside checks 5 and 7: with no reveal and no block value there is no
+ * seed to derive, so a block value is not needed either.
+ */
+export const blockWithReveals = (
+  block: CheckResult,
+  commitments: CheckResult,
+  agreed: unknown,
+): CheckResult =>
+  commitments.status === "not-applicable" && agreed === undefined
+    ? notApplicable(6, NO_REVEALS)
+    : block;
+
 /** `result` with `more` compared too: a mismatch among them fails it. */
 export const adding = (
   result: CheckResult,

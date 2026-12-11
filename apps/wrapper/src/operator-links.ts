@@ -6,7 +6,7 @@
 // rule; the lobby also only on `operatorOrigins`, since it replaces the
 // operator's page. The Wrapper never builds or guesses a URL.
 
-import type { Builder, Child } from "./dom.ts";
+import { type Builder, type Child, externalLink } from "./dom.ts";
 import type { Messages } from "./messages.ts";
 import type { WrapperState } from "./wrapper-state.ts";
 
@@ -168,21 +168,5 @@ export const linkView = (el: Builder, m: Messages, plan: LinkPlan): Child[] => [
       [m[plan.lobby.label]],
     ),
   plan.deposit !== undefined &&
-    el(
-      "a",
-      {
-        class: "se-link",
-        href: plan.deposit,
-        target: "_blank",
-        rel: "noopener noreferrer",
-        "data-focus-key": "deposit",
-      },
-      [
-        m["action.deposit"],
-        " ",
-        el("span", { class: "se-visually-hidden" }, [
-          m["notice.opensInNewTab"],
-        ]),
-      ],
-    ),
+    externalLink(el, m, plan.deposit, "action.deposit", "deposit"),
 ];

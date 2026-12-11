@@ -54,15 +54,15 @@ describe("the verdicts of a book round (V-20)", () => {
     });
   });
 
-  it("a canceled round without reveals shows checks 5 and 7 as not checked, at V-6", async () => {
+  it("a canceled round without reveals shows checks 5 and 7 as not applying, at V-6", async () => {
     const report = await run(
       await changed(body => {
         body["status"] = "canceled";
         Reflect.deleteProperty(body, "reveal");
       }),
     );
-    expect(checkOf(report, 5).status).toBe("not-checked");
-    expect(checkOf(report, 7).status).toBe("not-checked");
+    expect(checkOf(report, 5).status).toBe("not-applicable");
+    expect(checkOf(report, 7).status).toBe("not-applicable");
     expect(report.verdict).toEqual({
       kind: "matches",
       unsigned: "cancel",

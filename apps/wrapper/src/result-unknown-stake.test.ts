@@ -48,9 +48,6 @@ const shown = (snapshot: SnapshotInput, check?: RoundCheck) => {
 const iconLabel = (host: HTMLElement): string | null | undefined =>
   host.querySelector(".se-status h1 .se-icon")?.getAttribute("aria-label");
 
-const edge = (host: HTMLElement): string | undefined =>
-  host.querySelector<HTMLElement>(".se-bar")?.dataset["edge"];
-
 /** The outcome the result's heading is coloured by (`data-result`). */
 const outcome = (host: HTMLElement): string | undefined =>
   host.querySelector<HTMLElement>(".se-status h1")?.dataset["result"];
@@ -66,7 +63,6 @@ describe("a result the Wrapper cannot compare (W-31)", () => {
     expect(iconLabel(ui.host)).toBe(m["icon.info"]);
     expect(amountOutcome(ui.host)).toBe("settled");
     expect(allText(ui.host)).toContain(`${m["label.payout"]} +€0.97`);
-    expect(edge(ui.host)).toBe("none");
   });
 
   it("a lost round without a payout, its stake held: Round over, neutral", () => {
@@ -75,7 +71,6 @@ describe("a result the Wrapper cannot compare (W-31)", () => {
     expect(iconLabel(ui.host)).toBe(m["icon.info"]);
     expect(outcome(ui.host)).toBe("settled");
     expect(amountOutcome(ui.host)).toBeUndefined();
-    expect(edge(ui.host)).toBe("none");
   });
 
   it("a known payout of 0 without a held stake: a loss, in red", () => {

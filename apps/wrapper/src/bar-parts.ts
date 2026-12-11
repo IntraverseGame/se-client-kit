@@ -1,7 +1,7 @@
 // The bar's slots for a state (W-57, RFC-005): the round as its status gives it
 // (round-view.ts), or what a state on the cover gives (state-views.ts), and, at
 // `idle`, the earlier page's round when the redeem answer named one (W-40a,
-// earlier-round-view.ts): its words in the status line's detail, its id and
+// earlier-round-view.ts): its words on the note line above the bar, its id and
 // verify link in the round line.
 
 import type { BarParts, Builder } from "./dom.ts";
@@ -28,9 +28,9 @@ export type PartsInput = {
 };
 
 /**
- * The slots of `input`'s state. `detail`, when given, replaces the status
- * line's detail (the slow notice, a pending move's waiting detail, a run of
- * autoplay).
+ * The slots of `input`'s state. `detail`, when given, replaces the note line's
+ * own (the slow notice, a pending move's waiting detail, the limit that stopped
+ * a run of autoplay).
  */
 export const barParts = (
   { el, doc, model, announce }: PartsTools,
@@ -67,9 +67,9 @@ export const barParts = (
     ...(earlier === undefined
       ? {}
       : { round: earlierRoundLine(el, m, earlier, options, announce) }),
-    status:
+    note:
       !showsRound && detail !== undefined && shown.status.length > 0
-        ? [...shown.status, el("p", { class: "se-detail" }, [detail])]
-        : shown.status,
+        ? [...shown.note, detail]
+        : shown.note,
   };
 };

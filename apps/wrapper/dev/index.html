@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1"
+    />
+    <title>Design system · SE client kit (local)</title>
+    <link
+      rel="stylesheet"
+      href="/src/styles.css"
+    />
+    <link
+      rel="stylesheet"
+      href="./gallery.css"
+    />
+  </head>
+  <body class="ds-page">
+    <header class="ds-header">
+      <h1>Design system</h1>
+      <p>
+        The shared tokens and the Wrapper's HUD, rendered by the real UI modules
+        from the contracts' vectors. Local only; never built or shipped.
+      </p>
+      <nav aria-label="Sections">
+        <a href="#colour">Colour</a>
+        <a href="#type">Type</a>
+        <a href="#space">Space</a>
+        <a href="#radius">Radius</a>
+        <a href="#hud">HUD states</a>
+      </nav>
+    </header>
+    <main id="gallery"></main>
+    <script
+      type="module"
+      src="./gallery.ts"
+    ></script>
+  </body>
+</html>

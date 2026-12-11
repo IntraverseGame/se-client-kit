@@ -2,20 +2,21 @@
 // box. In boxes of 1280 by 720, 1142 by 620, 800 by 600, and 400 by 900 CSS
 // pixels its document is exactly the box, with no scroll bar, in every state
 // of a round to a win, a loss, and a typed error, and the stage's box never
-// moves between states. From 66rem the bar is one line (RFC-005), floating over
-// the stage's apron, never over the game's frame; the controls always fit their
-// slot. Below `H_min` its document scrolls inside the iframe, the bar (docked)
-// sticky only while it takes at most half the viewport, and the scroll
-// bar does not change the content's width or send a `resize`. A long alert
-// sits in the status slot, after the status line, scrolls inside the bar,
-// never covers the stage, and leaves the bar's height as it was. At 200 %
-// zoom (a 640 by 360 box) every control stays usable. Every browser project.
+// moves between states; no text in the bar or the lines above it is cut
+// short. From 62rem the bar is one line (RFC-005), floating over the stage's
+// apron, never over the game's frame; the controls always fit their slot.
+// Below `H_min` its document scrolls inside the iframe, the bar (docked)
+// sticky only while it takes at most half the viewport, and the scroll bar
+// does not change the content's width or send a `resize`. A long alert sits
+// above the bar, first in it, its box wholly above the bar and inside the
+// page, its text in full, and leaves the bar's height as it was. At 200 % zoom
+// (a 640 by 360 box) every control stays usable. Every browser project.
 
 import type { Frame, Page } from "@playwright/test";
 
 import {
   type Box,
-  alertInBar,
+  alertAboveBar,
   expectFills,
   expectOneLine,
   expectResultFits,
@@ -103,7 +104,7 @@ for (const box of BOXES) {
     });
   }
 
-  test(`fills a ${size} box with a typed error, and a long alert scrolls inside the bar`, async ({
+  test(`fills a ${size} box with a typed error, shown in full above the bar`, async ({
     page,
     fakePlayApi,
   }) => {
@@ -122,9 +123,10 @@ for (const box of BOXES) {
     expect(after.stage).toEqual(before.stage);
     expect(after.bar).toBe(before.bar);
     expectOneLine(box, after);
-    // The alert stays in the status slot: below the stage, inside the bar.
-    const inBar = await alert.evaluate(alertInBar);
-    expect(inBar).toBe(true);
+    // The alert sits above the bar, over the stage's bottom edge; the bar
+    // keeps its height (above) and the alert its whole text.
+    const above = await alert.evaluate(alertAboveBar);
+    expect(above).toBe(true);
   });
 }
 

@@ -82,16 +82,17 @@ const noticeShown = (ui: ReturnType<typeof mount>): boolean =>
   coverHeading(ui.host) === m["notice.gameCantShow"];
 
 describe("the RTP (W-56)", () => {
-  it("is shown beside the bet selector at idle, as the label catalog gives it", () => {
+  it("is shown in the menu at idle, as the label catalog gives it", () => {
     const ui = shownUnheld(book("idle", 1));
     expect(statusHeading(ui.host)).toBe(m["status.idle"]);
-    expect(allText(ui.host)).toContain("Return to player: 96.00%");
+    const rules = ui.host.querySelector(".se-menu .se-rules");
+    expect(rules?.textContent).toContain("Return to player: 96.00%");
     expect(
       ui.host.querySelector('[role="spinbutton"]')?.getAttribute("aria-label"),
     ).toBe(m["label.bet"]);
   });
 
-  it("is shown beside the next bet after the result", () => {
+  it("is shown in the menu after the result", () => {
     const ui = shown(book("won", 3));
     expect(allText(ui.host)).toContain("Return to player: 96.00%");
   });

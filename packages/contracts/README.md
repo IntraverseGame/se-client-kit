@@ -27,7 +27,10 @@ or calling the Play API (use `@intraverse/se-client-play-client`).
 ## Entry points
 
 - `@intraverse/se-client-contracts`: the runtime entry, with the Snapshot
-  schemas (`snapshotSchema`, `snapshotSchemaV2`), the key-delegation notices
+  schemas (`snapshotSchema`, `snapshotSchemaV2`), the same schemas without their
+  annotations, for validation (`snapshotValidationSchema`,
+  `snapshotValidationSchemaV2`: no `title`, `description`, `$comment`, or
+  `examples`, which never change a result), the key-delegation notices
   (`keyDelegationNotices`, the `key-delegation/v1` list of consent texts a
   wallet may sign, as data: read it with `@intraverse/se-client-signing`'s
   `readKeyDelegationNotices`), and the generated types of the Snapshot schema

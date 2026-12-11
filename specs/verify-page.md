@@ -364,7 +364,8 @@ what happened, and, where the player can act, one control.
   input is trimmed of surrounding white space and its hexadecimal letters are
   lower-cased (UUID text is case-insensitive); the result MUST match the
   Snapshot schema's `RoundId` pattern, read from the vendored schema in
-  `contracts`, not retyped. A value that does not match keeps the form, with an
+  `contracts` (its `snapshotValidationSchema`, the schema without its
+  annotations), not retyped. A value that does not match keeps the form, with an
   error text tied to the field ("this is not a round id") and no request. A
   value that matches navigates to `<verifyBaseUrl>/rounds/{roundId}`. A
   `/rounds/` path whose id does not match shows the form with the same error and
@@ -406,7 +407,15 @@ what happened, and, where the player can act, one control.
   set, V-37) is qualified too, by check 6: the page did not check the stored
   block value against the chain, so V-6 lists check 6 as not run (`unrun: [6]`,
   the qualification a `player-seed` round's V-38 uses for its own unrun checks)
-  and says so in words.
+  and says so in words. **A check that applies and was not run qualifies the
+  verdict itself** (the design audit, 2026-12-11): the heading is "This round
+  matches its evidence, but not every check ran:" with each check not run by
+  title and number ("Block N (check 6)"), the plain "Every check that applies
+  ... matches" text is not shown, and the mark is the warning one (a "!" in the
+  `warn` ring and card outline), never the proof tick. Only a match with every
+  applicable check run has the plain heading and the proof mark. A check that
+  does not apply to the round (V-12 item 5) is not "not run" and never
+  qualifies.
 - **V-6a. A canceled book round's matches is qualified (the audit of
   2026-11-30).** A book round carries no signed action (V-18), so nothing
   authenticates its cancel. Its V-6 reads "This round matches its evidence, but
@@ -416,8 +425,10 @@ what happened, and, where the player can act, one control.
   never only a note below the checks, and the checks and the summary are shown
   as for V-6. A config round has none: it reaches V-6 only with check 10
   matching, which authenticates its path, picks, or cancel (V-23), and its
-  headline is V-6's plain "This round matches its evidence". A failed check is
-  V-7 before any of this, and V-8's reasons stay as they are.
+  headline is V-6's plain "This round matches its evidence" (qualified by the
+  checks not run, V-6, when any). The mark of a V-6a verdict is the warning one,
+  as for any qualified match. A failed check is V-7 before any of this, and
+  V-8's reasons stay as they are.
 - **V-7. Mismatch.** At least one check failed. The page says "this round does
   not match its evidence", names every failed check with the two values it
   compared, and shows no result as established. A mismatch is a result, not an
@@ -625,8 +636,10 @@ payout is recomputed by check 7 (OQ-B9).
      `fairnessProof.seed` the reveals. The page computes SHA-256 with Web Crypto
      (`crypto.subtle.digest`), no library. A `won` or `lost` round always
      carries both reveals; their absence is a mismatch. A `canceled` round may
-     carry them and is not guaranteed to: when it carries neither, checks 5 and
-     7 are shown as "not checked" (V-13), and the round can still reach V-6 on
+     carry them and is not guaranteed to: when it carries neither, nothing was
+     revealed, so there is no seed or result to recompute, and checks 5 and 7
+     (and 6, when the round also stores no block value) are shown as "does not
+     apply" (the design audit, 2026-12-11), and the round can still reach V-6 on
      the checks that apply. Check 5 does not depend on the round's shape: it
      runs for any ended config round of a known kernel version.
   6. **Block N, from its stored value** (amended 2026-12-08, RFC-009 PR-5; the
@@ -647,15 +660,17 @@ payout is recomputed by check 7 (OQ-B9).
      `?cluster=devnet`. A chain the table does not name has no link. The link is
      an `<a>` with `rel="noopener noreferrer"`; it needs no key and no
      configuration, and the repository is public (`block-check.ts`). A round
-     with no stored block value has check 6 and check 7 "not checked", with the
-     note "the round carries no block value, so this page cannot recompute its
-     seed"; an ended round missing a required reveal is a mismatch first. A V-6
-     for such a round lists check 6 as not run (V-6). A mismatch of check 7 over
-     a wrong stored value is check 7's: the page cannot tell a wrong stored
-     value from a wrong seed, so it shows both values. The block number is
-     `entropy.block`, an `int64` in the document: the page reads a JSON integer
-     as `bigint`, and a value that is not a safe integer (above 2^53 − 1, which
-     `JSON.parse` would already have rounded) fails the body's validation.
+     with no stored block value has check 6 and check 7 "not checked" (a
+     `canceled` round that revealed nothing has them "does not apply", item 5),
+     with the note "the round carries no block value, so this page cannot
+     recompute its seed"; an ended round missing a required reveal is a mismatch
+     first. A V-6 for such a round lists check 6 as not run (V-6). A mismatch of
+     check 7 over a wrong stored value is check 7's: the page cannot tell a
+     wrong stored value from a wrong seed, so it shows both values. The block
+     number is `entropy.block`, an `int64` in the document: the page reads a
+     JSON integer as `bigint`, and a value that is not a safe integer (above
+     2^53 − 1, which `JSON.parse` would already have rounded) fails the body's
+     validation.
   7. **Seed and outcome.** Under kernel version 1:
      - **The seed** is `SHA-256(blockValue || roundSecret)`: a 64-byte preimage,
        block N's 32-byte hash first, then the round secret's 32 bytes.
@@ -1149,10 +1164,10 @@ count, and total weight as the server reports them, beside what it recomputed.
     offers no retry.
   - **`canceled`** (the Snapshot refuses it for a book round; the document does
     not): read, not refused. Checks 1 and 5 to 7 run under V-12's rules for a
-    `canceled` round (reveals not guaranteed: without them checks 5 and 7 are
-    "not checked"); check 8 does not apply (no row was drawn); with no failed
-    check it is V-6, showing `canceled`, qualified as V-6a says (a book round
-    has no check 10, so it always is).
+    `canceled` round (reveals not guaranteed: without them checks 5 and 7, and 6
+    with no stored block value, "do not apply"); check 8 does not apply (no row
+    was drawn); with no failed check it is V-6, showing `canceled`, qualified as
+    V-6a says (a book round has no check 10, so it always is).
   - **Shown, not checked** (V-13), each labeled so: `mode`, the drawn row
     (`index`, and `multiplierMilli` written as a decimal multiplier with three
     places, `1.940×`, by string or `bigint` arithmetic, never a JS `number`),
@@ -1482,9 +1497,9 @@ and its size cost (V-34), and the texts (V-35); with the list of where the
 design and the page differ, the human's decisions of 2026-12-04 (a text wordmark
 with no "How it works", the footer's wording, the fingerprint's source, the
 Wrapper's W-57 type stack, and seven on the page's detail), with no question
-open. The page keeps its inline-style-free, image-free, SVG-free, font-free rule
-(V-34), so its policy and its release tooling do not change. Check 9's own
-display is a later slice and is not part of it.
+open. The page keeps its inline-style-free, image-free, font-free rule, and no
+SVG but the disclosure chevron (V-34), so its policy and its release tooling do
+not change. Check 9's own display is a later slice and is not part of it.
 
 ### The player-seed rule set (V-36 to V-40)
 
@@ -1555,7 +1570,7 @@ Coin Flip's shape) and their tests (VT-1b's kernel version part, VT-2 for checks
   exercises a rejection (D-7).
 - Both checks assume the reveals are present; which reveals a round must carry
   (V-12, check 5) is the caller's (`verify-round.ts`): a `canceled` round with
-  neither reveal shows checks 5 and 7 as "not checked", and any other ended
+  neither reveal shows checks 5 and 7 as "does not apply", and any other ended
   round missing one fails both.
 - **Book rounds** (V-18 to V-21, #156), with VT-11's unit tests
   (`book-body.test.ts`, `book-table.test.ts`, `book-terms.test.ts`,
@@ -1625,9 +1640,11 @@ Coin Flip's shape) and their tests (VT-1b's kernel version part, VT-2 for checks
   (`apps/wrapper/release-headers.ts`) fills their `{{verifyConnectOrigins}}`
   from a validated environment document. The size budget measures "verify
   output" and "verify page, gzip" apart from the Wrapper's
-  (`tools/size-budget.ts`); their limits are 226304 bytes (output, 221 KiB) and
-  71680 bytes (gzip, 70 KiB), raised on merging the designed look (#256) over
-  the measured 225686 and 70787 bytes; before, 225280 and 70656, set by PR-5 of
+  (`tools/size-budget.ts`); their limits are 230400 bytes (output, 225 KiB) and
+  71680 bytes (gzip, 70 KiB), the output raised by the human on 2026-12-11 for
+  the UI polish and the shared design tokens over the measured 228862 bytes;
+  before, 226304 and 71680, raised on merging the designed look (#256) over the
+  measured 225686 and 70787 bytes; before, 225280 and 70656, set by PR-5 of
   RFC-009 from the measured 220099 and 69118 bytes once the chain reader and its
   Solana modules were deleted (they had been raised temporarily to 232202 and
   73583 by the TPO, PLAN decision 5, with the player-seeded start, because
@@ -1720,13 +1737,18 @@ The page around them is built too:
   mismatch carry text and an icon with a text alternative, never color alone;
   contrast at least 4.5:1, `prefers-reduced-motion` honored, 200 % zoom without
   loss, targets at least 24 by 24 CSS pixels. Hashes and addresses are shown in
-  full, in a monospaced face, wrapped, each with a copy control. The page's
-  language is English, the Wrapper's fallback language, in the first release (it
-  has no session to take a language from). The look (V-25 to V-35) keeps every
-  rule above and sets its measures: text and glyph, never an icon file or SVG; a
-  3 px focus ring; controls of 44 px and the inline Copy of at least 24 by 24
-  CSS pixels; reflow with no horizontal scroll at 390 px, 320 px, and 640 by
-  360; and contrast measured in both color schemes.
+  full, in a monospaced face, wrapped, each with a copy control, whose own label
+  then says "Copied" or, when the clipboard refused, "Not copied" (its name led
+  by that word, the polite region saying it too; decided by the human,
+  2026-12-11). A comparison's badge sits at the end of its name's row, so the
+  badges of a panel line up whatever the name's length. The page's language is
+  English, the Wrapper's fallback language, in the first release (it has no
+  session to take a language from). The look (V-25 to V-35) keeps every rule
+  above and sets its measures: text and glyph, never an icon file, and no SVG
+  but the disclosure chevron; a 3 px focus ring; controls of 44 px and Copy (a
+  small button) of at least 24 by 24 CSS pixels; reflow with no horizontal
+  scroll at 390 px, 320 px, and 640 by 360; and contrast measured in both color
+  schemes.
 
 ### Build and release (V-15 to V-17)
 
@@ -1786,7 +1808,7 @@ The page around them is built too:
 | unknown round                                                                                                                                                                                                   | not found (V-9)                                                                                  |
 | round not ended                                                                                                                                                                                                 | not recomputable (V-8), with "check again"                                                       |
 | unknown `kernelVersion`                                                                                                                                                                                         | not recomputable (V-8), no derivation run                                                        |
-| `canceled` without reveals                                                                                                                                                                                      | checks 5 and 7 "not checked" (V-13)                                                              |
+| `canceled` without reveals                                                                                                                                                                                      | checks 5 to 7 "does not apply" (V-12)                                                            |
 | `won` or `lost` without a reveal                                                                                                                                                                                | check 5 fails: mismatch (V-7)                                                                    |
 | a round started under a block, with its block value                                                                                                                                                             | check 6 "not checked", the value and an explorer link shown; V-6 lists check 6 as not run (V-12) |
 | a round started under a block, without a block value                                                                                                                                                            | checks 6 and 7 "not checked" (V-12)                                                              |
@@ -1885,7 +1907,7 @@ never reported anywhere.
 | ----- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | VT-1  | unit                | the round id: normalization, the schema's pattern (v7 only, canonical), the path parser for `/rounds/{id}` (empty, extra segments, encoded characters), and the URL the Wrapper builds (W-39); `verifyApiBaseUrl`'s rule, and the Wrapper's schema accepting it; V-3a in both validators: the page's own origin accepted, another host, scheme, or port refused (`environment-config.test.ts` of each app, and the shared documents of `tools/config-parity.test.ts`), and the verify page's policy built only from a same-origin value (`release.test.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | VT-1a | unit                | **Withdrawn** with the chain read (D-1). The one call that stays, the record read's `call`, is tested by `chain-read.test.ts`: no credentials, cache, referrer or redirect, an HTTP 200 within the size cap as the only answer, the timeout as "no answer", the caller's abort ending the request with an `AbortError`, and no listener left on the signal                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| VT-1b | unit                | the kernel version (V-12a): kernel 1 runs the derivations, an unknown one shows V-8 and runs none; a `canceled` round without reveals shows checks 5 and 7 as "not checked"                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| VT-1b | unit                | the kernel version (V-12a): kernel 1 runs the derivations, an unknown one shows V-8 and runs none; a `canceled` round without reveals shows checks 5 and 7 as "does not apply"                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | VT-2  | unit                | each check of V-12 against the vendored vectors, each with a passing case and a case per failure: checks 1 to 4 against `created`, `ready`, and the `signature/` Snapshot vectors' `randomnessTarget` and signature verdicts; checks 5 and 7 (SHA-256, the seed, StepsDerive, Coin Flip's outcome) against the fairness kernel's public vectors (the SuperEngine fairness kernel, kernelVersion 1: `kernel/public/v1/seed`, `kernel/public/v1/shuffle-draw`, `kernel/public/v1/steps-derive`, and `kernel/public/v1/derive`, read through the `contracts` test-only entry as `kernelVectors.v1`), and `roundSecretHash` against `kernel/public/v1/round-secret-hash`, its `secret-length` refusals included; check 7's payout against all of `kernel/public/v1/coin-flip-payout`, with a refused term or bet a mismatch and the payout following the recomputed outcome (OQ-B9; `coin-flip-payout.test.ts`, `outcome-payout.test.ts`); checks 5 and 7 of a config round of any shape through the page's own code (`fairness-run-steps.test.ts`: every vector of `kernel/public/v1/derive` replayed as the played path of a round, the seven under the reference seed through `recomputeFairness` with that seed's reveals and the two other seeds through `compareLosers`; a Cash or Crash `[3, 3, 4]` round built from `derive/board-3-3-4`, labelled as glue written by this page, that never reads "matches" without signed actions, with a tampered loser naming check 7; and check 7's steps payout, VT-19)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | VT-3  | unit                | the body's validation: a body that fails the page's validation (The evidence, from the verify API document) is an API error, never a partial result; amounts read as `bigint`; since S7 a field the document does not define fails the body at any level (a top-level `verified` included), and the API's `checks` are validated and unused: a `key_delegation` check is read under each of its three results, while such a check with an unknown result or none, or a check name outside the document's list, fails the body (`verify-body.test.ts`, `verify-body-invalid.test.ts`, `verify-body-closed.test.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | VT-3a | unit                | the abort of a read: the verify API port sends the read's signal, ends the request when it aborts, and answers `aborted` (neither V-10 nor V-11); the controller aborts the earlier read when a newer one starts or the form replaces it, shows nothing for an `aborted` answer, and drops a late answer of a replaced read; it is passed to `fetch` as a signal that is not aborted for the read that stands; the same signal reaches the checks of a found round (`verify`, `verifyRound`, `checkBlock`, the chain read): a newer read or the form ends the chain requests in flight, an aborted run shows nothing and is neither a failed check nor an `api-error`, an aborted chain call is not counted as an endpoint that disagreed or did not answer (it rejects with an `AbortError`, not `too-few` or `hash-mismatch`), a call is not sent when the signal is already aborted, an abort during the recompute of checks 5 and 7 rejects too, the caller's signal keeps no listener after a call resolves, fails, times out, or aborts, and a timeout stays "no answer"                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |

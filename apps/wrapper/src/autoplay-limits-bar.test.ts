@@ -183,16 +183,16 @@ describe("the limit that stopped a run (W-61)", () => {
     ["loss-limit", m["autoplay.stoppedLoss"]],
     ["win-limit", m["autoplay.stoppedWin"]],
   ] as const)(
-    "names the %s in the status line and the announcement",
+    "names the %s on the note line and in the announcement",
     async (reason, words) => {
       const ui = await atBook();
       ui.fake.runState({ kind: "running", count: 10, left: 7 });
       ui.fake.runState({ kind: "stopped", reason, started: 3 });
       expect(liveText(ui.host)).toBe(words);
-      expect(ui.host.querySelector(".se-status")?.textContent).toContain(words);
+      expect(ui.host.querySelector(".se-note")?.textContent).toBe(words);
       // The next run clears it.
       ui.fake.runState({ kind: "running", count: 10, left: 9 });
-      expect(ui.host.querySelector(".se-status")?.textContent).not.toContain(
+      expect(ui.host.querySelector(".se-note")?.textContent).not.toContain(
         words,
       );
     },

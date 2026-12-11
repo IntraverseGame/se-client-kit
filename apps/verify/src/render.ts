@@ -133,8 +133,11 @@ const viewOf = (p: Parts, state: PageState): View => {
 };
 
 // V-28: which of the four cards a state's glyph sits in.
-const TONE: Readonly<Record<VerdictIcon, "ok" | "bad" | "info" | "busy">> = {
+const TONE: Readonly<
+  Record<VerdictIcon, "ok" | "warn" | "bad" | "info" | "busy">
+> = {
   matches: "ok",
+  qualified: "warn",
   mismatch: "bad",
   error: "bad",
   info: "info",

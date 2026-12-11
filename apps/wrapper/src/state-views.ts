@@ -17,11 +17,13 @@ import {
   type Builder,
   type Child,
   EMPTY_BAR,
+  externalLink,
   field,
   heading,
 } from "./dom.ts";
 import { isFreeBetStart } from "./free-bets.ts";
 import { type MessageKey, type Messages, problemMessage } from "./messages.ts";
+import { offerOf, parsedLink } from "./operator-links.ts";
 import { roundIdAndVerify } from "./round-id-view.ts";
 import type { DelegationView, ViewOptions } from "./view-options.ts";
 import { isFinal, type WrapperState } from "./wrapper-state.ts";
@@ -91,6 +93,8 @@ export type AlertContent = {
   readonly retry: boolean;
   /** The control's text when it is not "Try again" (a voided start, W-42). */
   readonly retryLabel?: MessageKey;
+  /** The deposit link, the action of a balance too low (W-42, W-49f). */
+  readonly deposit?: string;
   /** The wallet delegation's controls (W-71). */
   readonly actions?: readonly DelegationAction[];
 };
@@ -138,10 +142,20 @@ export const alertContent = (
     // used (W-74).
     const unusableGrant =
       isFreeBetStart(problem) && problem.code === "FAILED_PRECONDITION";
-    // `INSUFFICIENT_FUNDS` at `idle` keeps the deposit control (W-49f).
+    // `INSUFFICIENT_FUNDS` has its own heading; at `idle` it keeps the deposit
+    // control (W-49f), the alert's action when offered (W-42).
+    const deposit =
+      problem.code === "INSUFFICIENT_FUNDS" && offerOf(state).deposit
+        ? parsedLink(state.snapshot?.context.links?.deposit)?.href
+        : undefined;
     return {
       key: `problem:${problem.code}:${problem.requestId ?? ""}:${String(other)}:${String(unusableGrant)}`,
-      heading: m["error.heading"],
+      heading:
+        m[
+          problem.code === "INSUFFICIENT_FUNDS"
+            ? "error.insufficientFunds"
+            : "error.heading"
+        ],
       lines: [
         unusableGrant ? m["freeBet.unusable"] : problemMessage(m, problem.code),
       ],
@@ -153,6 +167,7 @@ export const alertContent = (
       ...(VOIDED_START_CODES.has(problem.code)
         ? { retryLabel: "action.backToStart" as const }
         : {}),
+      ...(deposit === undefined ? {} : { deposit }),
       ...(other ? { actions: ["continueWithoutWallet"] as const } : {}),
     };
   }
@@ -206,6 +221,8 @@ export const alertView = (
     ...error.lines.map(line => el("p", { class: "se-detail" }, [line])),
     error.requestId !== undefined &&
       field(el, m["label.requestId"], error.requestId),
+    error.deposit !== undefined &&
+      externalLink(el, m, error.deposit, "action.deposit", "deposit-alert"),
     error.retry &&
       retry !== undefined &&
       button(el, m[error.retryLabel ?? "action.retry"], "retry", retry),

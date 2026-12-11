@@ -49,7 +49,11 @@ export type GlyphName =
   | "plus"
   | "stop"
   | "up"
-  | "bolt";
+  | "bolt"
+  | "copy"
+  | "check"
+  | "external"
+  | "download";
 
 const GLYPHS: Readonly<Record<GlyphName, string>> = {
   shield: "M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z",
@@ -65,6 +69,10 @@ const GLYPHS: Readonly<Record<GlyphName, string>> = {
   warning: "M12 4l9 16H3zM12 10v4M12 17v.5",
   chevron: "M7 10l5 5 5-5",
   bolt: "M13 3L5 14h6l-1 7 8-11h-6z",
+  copy: "M9 9h11v11H9zM5 15H4V4h11v1",
+  check: "M5 12.5l4.5 4.5L19 7",
+  external: "M14 4h6v6M20 4l-9 9M19 14v6H4V5h6",
+  download: "M12 4v11M7 10l5 5 5-5M5 20h14",
 };
 
 /** A glyph hidden from assistive technology: the text beside it says it. */

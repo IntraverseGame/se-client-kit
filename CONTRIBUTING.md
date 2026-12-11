@@ -30,7 +30,9 @@ less than seven days ago (`pnpm-workspace.yaml`).
 ```sh
 pnpm hooks                       # once per clone: install the commit-msg hook (shared by every worktree)
 pnpm install --frozen-lockfile   # install exactly what the lockfile says
-pnpm check                       # format check, lint, typecheck, unit tests, allow-list, contracts check, build, build-output, package files, size budget, and README checks
+pnpm check                       # format check, lint, typecheck, unit tests, allow-list, contracts check, build, build-output, package files, size budget, README checks, and the accessibility check
+pnpm check:a11y                  # the e2e accessibility specs in Chromium (needs a Playwright browser, as test:e2e does)
+pnpm dev:design                  # the design system page at http://localhost:5180/dev/: the tokens and the HUD in every state (local only, never built)
 pnpm test                        # unit and component tests
 pnpm test:e2e                    # Playwright, against the in-repo fake Play API
 pnpm test:e2e:preview            # the preview project, against a real stack (runbook/preview-e2e.md); never part of pnpm check

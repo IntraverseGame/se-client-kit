@@ -45,6 +45,9 @@
     ".ai/skills/*/SKILL.md",
     ".ai/memories/*.md",
     ".ai/memories/working/*.md",
-    ".ai/templates/*.md"
+    ".ai/templates/*.md",
+    // A third-party skill's references, copied byte for byte from the source
+    // commit its NOTICE.md names; a formatter must never rewrite them.
+    ".ai/skills/unslop/references/*.md"
   ]
 }

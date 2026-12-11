@@ -161,10 +161,10 @@ describe("verifyRound", () => {
     expect(report.checks.map(c => c.id)).toEqual(ALL);
   });
 
-  it("shows checks 5 and 7 as not checked for a canceled round without reveals", async () => {
+  it("shows checks 5 and 7 as not applying to a canceled round without reveals", async () => {
     const report = await run(round("canceled"));
-    expect(statusOf(report, 5)).toBe("not-checked");
-    expect(statusOf(report, 7)).toBe("not-checked");
+    expect(statusOf(report, 5)).toBe("not-applicable");
+    expect(statusOf(report, 7)).toBe("not-applicable");
     expect(report.checks.find(c => c.id === 5)?.note).toMatch(/canceled/u);
     // The round still reaches V-6: check 10 matches over its signed cancel,
     // qualified by check 6, which was not checked against the chain.

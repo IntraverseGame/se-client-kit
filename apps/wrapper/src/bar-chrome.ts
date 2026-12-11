@@ -1,9 +1,10 @@
 // The bar's furniture around the round (RFC-005): the menu (bar-menu.ts) with
 // the lobby and the deposit as W-49f offers them, and the session summary; the
 // lobby as a visible control in the session-ended state, where it is the only
-// way out (W-49f: "Relaunch from the lobby"); the round receipt (W-59); and the
+// way out (W-49f: "Relaunch from the lobby"; the stage's cover shows it); the
+// round receipt (W-59); and the
 // Turbo button beside the start control, only for a game that declared the
-// `turbo` capability (RFC-010): a native toggle button (`aria-pressed`) built
+// `turbo` capability (RFC-010): a native button with `role="switch"` built
 // once and updated in place, so it keeps the focus; for any other game it is
 // not in the page at all. A run of autoplay counts as a call in flight for
 // W-49f: no lobby and no deposit until it stops.
@@ -15,6 +16,7 @@ import { chipOf } from "./fairness.ts";
 import { glyph } from "./icons.ts";
 import type { Localized } from "./messages.ts";
 import { linkPlan, linkView } from "./operator-links.ts";
+import { rtpPercent } from "./rtp.ts";
 import type { ViewOptions } from "./view-options.ts";
 import type { WrapperState } from "./wrapper-state.ts";
 
@@ -47,21 +49,27 @@ export const createBarChrome = (
   const chip = createChipView(el, doc);
   const menu = createMenuView(el, doc);
   const relaunch = el("div", { class: "se-links se-relaunch" });
-  // The Turbo button (RFC-010): its label is its accessible name.
+  // The Turbo switch (RFC-010): its label is its accessible name,
+  // `aria-checked` its state. Under 66rem the bolt over the switch's track, its
+  // label for assistive technology only; from 66rem the bolt, the label, and
+  // the track.
   let turboView: ViewOptions["settings"];
-  // Under 66rem a square bolt, its label for assistive technology only; from
-  // 66rem the bolt and the label, and "on" when pressed. The "on" is hidden
-  // from assistive technology, so the name stays "Turbo" and `aria-pressed`
-  // carries the state.
   const turboLabel = el("span", { class: "se-turbo__label" });
-  const turboState = el("span", {
-    class: "se-turbo__state",
-    "aria-hidden": "true",
-  });
   const turbo = el(
     "button",
-    { type: "button", class: "se-turbo", "data-focus-key": "turbo" },
-    [glyph(doc, "bolt"), turboLabel, turboState],
+    {
+      type: "button",
+      role: "switch",
+      class: "se-turbo",
+      "data-focus-key": "turbo",
+    },
+    [
+      glyph(doc, "bolt"),
+      turboLabel,
+      el("span", { class: "se-switch-track", "aria-hidden": "true" }, [
+        el("i", { class: "se-switch-thumb" }),
+      ]),
+    ],
   );
   turbo.addEventListener("click", () => {
     turboView?.setTurbo(!turboView.current().turbo);
@@ -72,7 +80,7 @@ export const createBarChrome = (
     if (turboView === undefined) turbo.remove();
     else if (!turbo.isConnected) turboSlot.append(turbo);
     turbo.setAttribute(
-      "aria-pressed",
+      "aria-checked",
       String(turboView?.current().turbo === true),
     );
   };
@@ -92,6 +100,12 @@ export const createBarChrome = (
       JSON.stringify([localized.language, leaving, offer]),
       () => (leaving ? linkView(el, m, { lobby }) : []),
     );
+    const { snapshot } = state;
+    const decimal =
+      state.blocking === undefined && snapshot?.presentation === "playback"
+        ? snapshot.config.rtp?.decimal
+        : undefined;
+    const rtp = decimal === undefined ? undefined : rtpPercent(decimal);
     menu.show(
       state.blocking !== undefined && NO_SESSION.has(state.blocking)
         ? undefined
@@ -99,6 +113,7 @@ export const createBarChrome = (
             m,
             links: leaving ? others : offer,
             summary: options.summary,
+            ...(rtp === undefined ? {} : { rtp }),
             ...(options.delegation === undefined
               ? {}
               : { delegation: options.delegation }),
@@ -110,7 +125,6 @@ export const createBarChrome = (
     );
     chip.show(chipOf(state), { el, doc, m, options, announce });
     turboLabel.textContent = m["turbo.label"];
-    turboState.textContent = m["turbo.on"];
     turbo.title = m["turbo.hint"];
     showTurbo(state, options);
   };

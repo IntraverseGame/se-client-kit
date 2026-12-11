@@ -45,9 +45,9 @@ const launched = (round?: PreviousRound) =>
     fake.reads.push(snapshotRead("coinflip-idle"));
   });
 
-/** The earlier round's note: the status line's detail. */
+/** The earlier round's words: the note line's. */
 const noteOf = (host: HTMLElement): string =>
-  host.querySelector(".se-status .se-detail")?.textContent ?? "";
+  host.querySelector(".se-note")?.textContent ?? "";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -165,7 +165,7 @@ describe("a launch that names no earlier round shows none (W-40a)", () => {
   it("has no note, no round line, and no verify link", async () => {
     const ui = await launched();
     expect(statusHeading(ui.host)).toBe(m["status.idle"]);
-    expect(ui.host.querySelector(".se-status .se-detail")).toBeNull();
+    expect(ui.host.querySelector(".se-note p")).toBeNull();
     expect(ui.host.querySelector(".se-round")?.textContent).toBe("");
     expect(linkNamed(ui.host, m["action.verify"])).toBeUndefined();
   });

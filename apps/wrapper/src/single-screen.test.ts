@@ -68,25 +68,28 @@ describe("the single screen, a round's rows (T-25)", () => {
     expect(shown.playable).toBe(false);
   });
 
-  it("the alert line overlays the status: it sits in the status slot, after the status line", () => {
+  it("the alert line sits above the bar, first in it, and leaves the status slot whole", () => {
     const screen = screenAfter(readOf("coinflip-idle"));
-    const slot = screen.host.querySelector(".se-bar > .se-status-slot");
+    const bar = screen.host.querySelector(".se-bar");
+    const slot = bar?.querySelector(":scope > .se-status-slot");
     const status = slot?.querySelector(":scope > .se-status");
-    const alert = slot?.querySelector(':scope > .se-alert[role="alert"]');
-    // The slot is there, empty alert included, before any error shows; the
-    // round receipt ends the status line (W-59), the alert follows it.
-    expect(
-      status?.nextElementSibling?.classList.contains("se-chip-anchor"),
-    ).toBe(true);
-    expect(status?.nextElementSibling?.nextElementSibling).toBe(alert);
-    expect(screen.host.querySelector(".se-bar > .se-alert")).toBeNull();
+    const lines = bar?.querySelector(":scope > .se-lines");
+    const alert = lines?.querySelector(':scope > .se-alert[role="alert"]');
+    // The region is there, empty, before any error shows: first in the bar,
+    // so it comes first in the reading and tab order, as it is seen first.
+    expect(bar?.firstElementChild).toBe(lines);
+    expect(lines?.firstElementChild).toBe(alert);
+    expect(slot?.querySelector(".se-alert")).toBeNull();
+    expect(slot?.nextElementSibling?.classList.contains("se-proof-slot")).toBe(
+      true,
+    );
     screen.app.accept(
       { kind: "problem", problem: problemVector("problem-insufficient-funds") },
       "poll",
     );
-    // The same region takes the error: one alert, in the status slot.
+    // The same region takes the error: one alert, out of the status slot.
     expect(screen.host.querySelectorAll('[role="alert"]')).toHaveLength(1);
-    expect(slot?.querySelector('[role="alert"]')).toBe(alert);
+    expect(bar?.querySelector('[role="alert"]')).toBe(alert);
     expect(alert?.querySelector("#se-alert-heading")).not.toBeNull();
     expect(status?.querySelector("#se-status-heading")?.textContent).toBe(
       m["status.idle"],

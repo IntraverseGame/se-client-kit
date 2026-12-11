@@ -1,7 +1,13 @@
 import { resolve } from "node:path";
 
-import type { HtmlTagDescriptor, Plugin, Rolldown } from "vite";
+import type {
+  IndexHtmlTransformContext,
+  IndexHtmlTransformResult,
+  Plugin,
+  Rolldown,
+} from "vite";
 
+import { withChunkScripts } from "./release-chunks.ts";
 import {
   HEADERS_FILE,
   hex,
@@ -23,6 +29,8 @@ import { verifyOutputFiles } from "./release-verify.ts";
 // specs/client-kit/supply-chain.md, Provenance):
 //   - every `<script src>` and `<link href>` of the built page carries a
 //     Subresource Integrity `integrity="sha256-..."` of the file it loads;
+//   - every chunk the page's entry imports is named by a module script of its
+//     own, before the entry's (release-chunks.ts), so it loads under SRI too;
 //   - the page has no inline script, no inline style or `style` attribute, no
 //     event-handler attribute, and loads nothing from another origin, so the
 //     policy needs no `unsafe-inline` and no `unsafe-eval`; a build that would
@@ -130,16 +138,22 @@ export const releaseIntegrity = (
     },
     transformIndexHtml: {
       order: "post",
-      handler: (): HtmlTagDescriptor[] => [
-        {
-          tag: "meta",
-          attrs: {
-            "http-equiv": "Content-Security-Policy",
-            content: META_CONTENT_SECURITY_POLICY,
+      handler: (
+        html: string,
+        context: IndexHtmlTransformContext,
+      ): IndexHtmlTransformResult => ({
+        html: withChunkScripts(html, base, context.bundle, context.chunk),
+        tags: [
+          {
+            tag: "meta",
+            attrs: {
+              "http-equiv": "Content-Security-Policy",
+              content: META_CONTENT_SECURITY_POLICY,
+            },
+            injectTo: "head-prepend",
           },
-          injectTo: "head-prepend",
-        },
-      ],
+        ],
+      }),
     },
     generateBundle: {
       order: "post",
