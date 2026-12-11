@@ -299,11 +299,13 @@ refused `busy`.
 
 ### J. A reload, and a round the page does not hold
 
-- After a reload the page sees the session's newest open round only. A kept
-  start with no receipt is resent with its stored bytes (W-89, W-90), each round
-  by itself, so such a round still completes. A round with no signed start is
-  not started from the page: the engine cancels it at its start deadline and
-  returns the stake (W-99).
+- A reload ends the session: the session token and the action key were never
+  stored, so the page reads no Snapshot and shows the session-ended page (W-89)
+  with each stored round's verify link and evidence. It resends every kept book
+  start that has no receipt with its stored bytes (W-89, W-90), each round by
+  itself, so such a round still completes; it signs nothing and starts nothing.
+  A round with no signed start is not started from the page: the engine cancels
+  it at its start deadline and returns the stake (W-99).
 - A read can show an open round the page does not hold that is older than the
   page's own last round (a bet whose answer was lost, say). The page shows it as
   a round it cannot play, as W-40a and W-42 have it, until the engine ends it.
