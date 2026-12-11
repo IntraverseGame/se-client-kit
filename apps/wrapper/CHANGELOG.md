@@ -1,5 +1,16 @@
 # @intraverse/se-client-wrapper
 
+## 0.2.1
+
+### Patch Changes
+
+- [#396](https://github.com/IntraverseGame/se-client-kit/pull/396) [`1d88953`](https://github.com/IntraverseGame/se-client-kit/commit/1d8895364a28d9596983b1dae908b49b4af8228f) Thanks [@mimshins](https://github.com/mimshins)! - Released again with no code change. The release of 0.2.0 stopped before npm:
+  `@intraverse/se-client-signing` 0.1.2 packed with other bytes than the
+  registry's, since its manifest names the contracts' new version as a
+  development dependency. Signing is 0.1.3 now ([#395](https://github.com/IntraverseGame/se-client-kit/issues/395)), and this release
+  publishes it with contracts 0.2.0, snapshot 0.2.0, play-client 0.1.3 and shell
+  0.2.0, which 0.2.0's release did not publish.
+
 ## 0.2.0
 
 ### Minor Changes
