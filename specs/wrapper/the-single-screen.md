@@ -173,7 +173,19 @@ will carry the round id, Q8).
        the same for rounds close in time); its title, and the text an assistive
        technology reads (visually hidden), are the full id. After a round ends,
        the round id, its copy control, and the verify link are the round
-       receipt's (W-59, W-39);
+       receipt's (W-59, W-39). The round line never scrolls inside the slot
+       (decided by the human, 2026-12-11): while the slot has room for its words
+       (31rem), the return to player sits beside the id and the controls on the
+       row under them; narrower, the line compacts by the slot's width. The copy
+       control and the download of a kept round's evidence (W-89) show their
+       glyph alone, as 2rem squares, and the verify link reads "Verify" with its
+       glyphs. In the one-line bar the id and its copy control take the first
+       row, the verify link and the download the second, the return to player
+       its own row under them; under 62rem, where the slot is one row tall, the
+       controls share the id's row, and the id's label (visually hidden), then
+       the verify link's words, give way as the slot narrows; in the narrowest
+       box the verify link is its shield alone. Every control keeps its full
+       name (the shortened words are hidden from assistive technology);
      - the **Turbo switch** (RFC-010, W-38), in the start slot **before** the
        start or autoplay control: a native button with `role="switch"` named
        "Turbo" (`turbo.label`) with `aria-checked`, described by `turbo.hint`
@@ -254,7 +266,13 @@ will carry the round id, Q8).
        human, 2026-12-10). There, during a run, a count left of three digits
        (100 to 999) and the stop square do not fit the 2.75rem segment, so the
        stop square is clipped at its end; the segment still stops the run and
-       its name still gives the count (accepted by the human, 2026-12-10).
+       its name still gives the count (accepted by the human, 2026-12-10). From
+       50rem to 62rem, beside the Turbo switch, the segment narrows to the same
+       2.75rem and the empty column between the bet and the start control may
+       close, so the row fits a floating bar at 50rem beside a 15 px scroll bar
+       gutter; the same clip applies there (decided by the human, 2026-12-11).
+       The segment wears the start control's paper fill, set off by a hairline,
+       and shows a loop glyph, not an arrow (decided by the human, 2026-12-11).
 
      **One composition in every state** (decided by the human, 2026-12-11; it
      replaces "a slot with nothing to show stays empty" and "no disabled
@@ -775,26 +793,32 @@ second action is signed at the sequence.
     reads, so a round voided to `idle` during it stops the run (`round-ended`),
     and a result that comes after a late commitment arms the next start at once.
   - **On screen.** The segment at the start control's right end opens a popover
-    with the two limit fields (each a native, labelled text field with
-    `inputmode="decimal"`, described by a hint ("The limits count this run's
-    wins less its bets. Leave a field empty for no limit."; where the policy
-    requires a loss limit, "The limits count this run's wins less its bets. A
-    loss limit is required." instead, and `aria-required` on the field) and a
-    separate "Amounts in {unit}.", left out when no bet is chosen) and the
-    policy's counts; a count begins the run. A field that cannot be read, a
-    missing required loss limit, or the shell's refusal of a loss limit below
-    the bet keeps the popover open, marks the field `aria-invalid`, moves the
-    focus to it, and says why in a status note ("Stop if down by: …"); the texts
-    are W-48's. During a run the segment shows the count left and a stop square,
-    and stops the run, named "Stop autoplay, Autoplay · n left"; the start
-    control is busy, and no note repeats the count. After a run the player's
-    limit stopped, the note line reads "Autoplay stopped: loss limit reached"
-    (or "win limit") until the next start. The start and the stop of a run are
-    announced politely, the stop with the limit that stopped it, and a single
-    round of it is not (W-46). The run's answers move no focus: the session
-    marks each as the run's (`onChange`'s source `autoplay`), also the one that
-    stops the run, so W-55's focus exception after a book result and W-46's
-    player rules do not fire on them.
+    (decided by the human, 2026-12-11): the title "Autoplay" at heading size;
+    the two limit fields side by side, each a native text field at the control
+    height with its label above ("Stop if down by", "Stop if up by"),
+    `inputmode="decimal"`, the bet's currency as a muted suffix inside it (left
+    out when no bet is chosen) that also describes the field, the placeholder
+    "No limit" on an optional field, and a description by one muted hint ("The
+    limits count this run's wins less its bets."; where the policy requires a
+    loss limit, "The limits count this run's wins less its bets. A loss limit is
+    required." instead, `aria-required` on the field, and no placeholder on it);
+    then a group labelled "Rounds" with the policy's counts in one row of equal
+    columns (wrapping only when more counts are listed than fit); then the stop
+    note, muted, under a hairline; 16 px between the groups, 8 px within, and
+    the popover fits a 360 px screen. A count begins the run. A field that
+    cannot be read, a missing required loss limit, or the shell's refusal of a
+    loss limit below the bet keeps the popover open, marks the field
+    `aria-invalid`, moves the focus to it, and says why in a status note ("Stop
+    if down by: …"); the texts are W-48's. During a run the segment shows the
+    count left and a stop square, and stops the run, named "Stop autoplay,
+    Autoplay · n left"; the start control is busy, and no note repeats the
+    count. After a run the player's limit stopped, the note line reads "Autoplay
+    stopped: loss limit reached" (or "win limit") until the next start. The
+    start and the stop of a run are announced politely, the stop with the limit
+    that stopped it, and a single round of it is not (W-46). The run's answers
+    move no focus: the session marks each as the run's (`onChange`'s source
+    `autoplay`), also the one that stops the run, so W-55's focus exception
+    after a book result and W-46's player rules do not fire on them.
   - **Operator links.** The whole run counts as a call in flight for W-49f: no
     lobby and no deposit until it stops.
   - **The round receipt.** Under autoplay the player's start of the run is the

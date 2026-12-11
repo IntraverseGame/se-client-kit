@@ -81,12 +81,15 @@ const clippedInBar = (page: Page): Promise<readonly string[]> =>
       .map(element => element.textContent?.trim() ?? ""),
   );
 
-const overflowX = (page: Page): Promise<number> =>
-  page.evaluate(
-    () =>
-      document.documentElement.scrollWidth -
-      document.documentElement.clientWidth,
-  );
+// Tried, not read from `scrollWidth`, which counts the gutter that
+// `scrollbar-gutter: stable` keeps where scroll bars take space.
+const scrollsSideways = (page: Page): Promise<boolean> =>
+  page.evaluate(() => {
+    globalThis.scrollTo(1, 0);
+    const moved = globalThis.scrollX > 0;
+    globalThis.scrollTo(0, 0);
+    return moved;
+  });
 
 test.beforeEach(async ({ context, playApiBaseUrl, round, engine: _engine }) => {
   await serveListing(context, seededConfig(playApiBaseUrl, round));
@@ -104,7 +107,7 @@ test.describe("T-14b: the HUD's accessibility", () => {
       await idle(page, fakePlayApi);
       expect(await auditAccessibility(page)).toEqual([]);
       expect(await barStops(page)).toEqual([]);
-      expect(await overflowX(page)).toBe(0);
+      expect(await scrollsSideways(page)).toBe(false);
       await page.getByRole("switch", { name: "Turbo", exact: true }).click();
       expect(await auditAccessibility(page)).toEqual([]);
       await page.getByRole("button", { name: TEXT.menu }).click();
@@ -125,7 +128,7 @@ test.describe("T-14b: the HUD's accessibility", () => {
       await expect(page.locator(".se-alert")).toContainText(TEXT.error);
       expect(await auditAccessibility(page)).toEqual([]);
       expect(await barStops(page)).toEqual([]);
-      expect(await overflowX(page)).toBe(0);
+      expect(await scrollsSideways(page)).toBe(false);
     });
   }
 
@@ -188,7 +191,7 @@ test.describe("T-14b: the HUD's accessibility", () => {
         await idle(page, fakePlayApi);
         await page.addStyleTag({ content: TEXT_SPACING });
         expect(await clippedInBar(page)).toEqual([]);
-        expect(await overflowX(page)).toBe(0);
+        expect(await scrollsSideways(page)).toBe(false);
       });
     }
   });

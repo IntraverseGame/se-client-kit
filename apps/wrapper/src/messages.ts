@@ -46,6 +46,7 @@ export type MessageKey =
   | "action.backToStart"
   | "action.checkAgain"
   | "action.verify"
+  | "action.verifyShort"
   | "action.lobby"
   | "action.relaunch"
   | "action.deposit"
@@ -144,6 +145,7 @@ const EN: Messages = {
   "action.backToStart": "Back to start",
   "action.checkAgain": "Check again",
   "action.verify": "Verify this round",
+  "action.verifyShort": "Verify",
   "action.lobby": "Back to the lobby",
   "action.relaunch": "Relaunch from the lobby",
   "action.deposit": "Make a deposit",

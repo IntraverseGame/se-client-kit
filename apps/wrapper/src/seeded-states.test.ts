@@ -193,8 +193,15 @@ describe("the session-ended page (W-89)", () => {
     expect(links.map(link => link.getAttribute("href"))).toEqual(
       ids.map(id => `https://verify.example/rounds/${id}#${FRAGMENT}`),
     );
-    expect(bare.host.querySelectorAll(".se-kept h2")).toHaveLength(1);
-    expect(bare.host.querySelectorAll(".se-kept ul > li")).toHaveLength(2);
+    // On the card, under its heading; the bar keeps only the menu.
+    expect(bare.host.querySelectorAll(".se-cover .se-kept h2")).toHaveLength(1);
+    expect(
+      bare.host.querySelectorAll(".se-cover .se-kept ul > li"),
+    ).toHaveLength(2);
+    expect(bare.host.querySelector(".se-bar .se-kept")).toBeNull();
+    expect(
+      bare.host.querySelector(".se-bar .se-round")?.childElementCount,
+    ).toBe(0);
     expect(
       [...bare.host.querySelectorAll("button")].filter(
         button => button.textContent === m["action.downloadEvidence"],

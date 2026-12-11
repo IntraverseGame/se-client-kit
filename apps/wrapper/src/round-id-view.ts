@@ -31,6 +31,23 @@ const withGlyph = <T extends HTMLElement>(control: T, name: GlyphName): T => {
 };
 
 /**
+ * `control` as its glyph and its words, the words in a span: a narrow round
+ * line shows the glyph alone and keeps the words as its name (W-40a).
+ */
+const glyphAndWords = <T extends HTMLElement>(
+  el: Builder,
+  control: T,
+  name: GlyphName,
+  words: string,
+): T => {
+  control.replaceChildren(
+    glyph(control.ownerDocument, name),
+    el("span", { class: "se-control__text" }, [words]),
+  );
+  return control;
+};
+
+/**
  * The copy control (W-39). It says what happened in its own label, a shape and
  * words, never colour alone: "Round ID copied" with a check, or "Round ID not
  * copied" with a warning, where the full id stays shown to copy by hand; and
@@ -44,29 +61,26 @@ const copyControl = (
   announce: (text: string) => void,
 ): HTMLButtonElement => {
   const control = quiet(
-    withGlyph(
-      button(el, m["action.copyRoundId"], "copy-round-id", () => {
-        copy(roundId).then(
-          () => {
-            show("yes", "check", m["notice.copied"]);
-            return null;
-          },
-          () => {
-            show("no", "warning", m["notice.notCopied"]);
-            return null;
-          },
-        );
-      }),
-      "copy",
-    ),
+    button(el, m["action.copyRoundId"], "copy-round-id", () => {
+      copy(roundId).then(
+        () => {
+          show("yes", "check", m["notice.copied"]);
+          return null;
+        },
+        () => {
+          show("no", "warning", m["notice.notCopied"]);
+          return null;
+        },
+      );
+    }),
   );
   const show = (copied: string, name: GlyphName, text: string): void => {
     control.dataset["copied"] = copied;
-    control.replaceChildren(glyph(control.ownerDocument, name), text);
+    glyphAndWords(el, control, name, text);
     announce(text);
   };
   control.classList.add("se-copy");
-  return control;
+  return glyphAndWords(el, control, "copy", m["action.copyRoundId"]);
 };
 
 /** The copy control and the verify link of a round (W-39). */
@@ -83,7 +97,8 @@ export const roundActions = (
     fragment === undefined
       ? undefined
       : quiet(
-          withGlyph(
+          glyphAndWords(
+            el,
             button(
               el,
               m["action.downloadEvidence"],
@@ -95,6 +110,7 @@ export const roundActions = (
               },
             ),
             "download",
+            m["action.downloadEvidence"],
           ),
         );
   return el("div", { class: "se-actions" }, [
@@ -106,6 +122,7 @@ export const roundActions = (
           verifyUrlFor(options.verifyBaseUrl, roundId, fragment),
           "action.verify",
           "verify",
+          "action.verifyShort",
         ),
         "shield-ok",
       ),

@@ -504,8 +504,10 @@ Part of the [Wrapper spec](../wrapper.md), section
     with its copy control for the full id (W-39), and a verify link, which is
     the verify page's link of W-39 built from the round id as for the Wrapper's
     own rounds (`verifyUrlFor`; OQ-18). `verifyPath` is validated for shape only
-    (its round id equals the member's `roundId`) and no URL is built from it.
-    Words, English, led by "As of launch":
+    (its round id equals the member's `roundId`) and no URL is built from it. In
+    the status slot they compact as the single screen's round line does, so they
+    never scroll inside it (decided by the human, 2026-12-11). Words, English,
+    led by "As of launch":
     - `starting`, `active`, `resolving`: "A round of yours was in progress when
       you left. As of launch: starting (in play, resolving). Verify it here.";
     - `won`, `lost`: “As of launch: a round of yours ended while you were away.”

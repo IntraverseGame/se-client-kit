@@ -721,12 +721,11 @@ development-only, so it may import the test-only entry of `contracts`.
   `verifyPolicy` option of `verify-page.ts`: no `securitypolicyviolation`, the
   policy enforced, `integrity` on every script and stylesheet and enforced by
   the browser, no request outside the configured origins).
-- **The Wrapper page's scripts** (`wrapper-page-integrity.spec.ts`): every
-  script of the built page is a module script with `integrity`, the `crypto`
-  chunk's before the entry's, and a `crypto` chunk served with changed bytes
-  stops the page: the entry never runs (the launch code stays in the fragment,
-  `#app` stays empty, no Play API call), and the browser reports the integrity
-  failure.
+- **The Wrapper page's scripts** (`wrapper-page-integrity.spec.ts`): the built
+  page has exactly one script, a module script with `integrity`, and the entry
+  served with changed bytes stops the page: it never runs (the launch code stays
+  in the fragment, `#app` stays empty, no Play API call), and the browser
+  reports the integrity failure. It runs in Chromium, Firefox, and WebKit.
 - **Locally**, `pnpm exec playwright install chromium` (in `e2e/`) installs the
   browser once; `pnpm test:e2e` runs the `chromium` project unless
   `SE_E2E_PROJECT` names another (`firefox`, `webkit`, after installing that

@@ -130,12 +130,13 @@ heading, and, while a wallet is chosen, the notice and one row per wallet.
     a wallet is added to the list.
   - **Spinner:** a 0.8 s linear turn, only while its state shows.
 
-  Under `prefers-reduced-motion: reduce` each spinner is a still ring and every
-  state appears at once. The rule names every animated selector: a bare `*`
-  rule, which today's stylesheet has, loses to a class. No animation delays or
-  waits for a focus move, an announcement, a wallet call, the answer, or the
-  window's close (SP-9). There is no exit animation, no saved motion setting on
-  this page, and no battery check.
+  Under `prefers-reduced-motion: reduce` each spinner keeps turning, because a
+  busy indicator's motion shows work is ongoing, and every state appears at once
+  (decided by the human, 2026-12-11). The rule names every other animated
+  selector: a bare `*` rule, which today's stylesheet has, loses to a class. No
+  animation delays or waits for a focus move, an announcement, a wallet call,
+  the answer, or the window's close (SP-9). There is no exit animation, no saved
+  motion setting on this page, and no battery check.
 
 ### Layout and zoom (SP-22)
 

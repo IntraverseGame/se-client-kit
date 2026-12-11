@@ -63,13 +63,24 @@ describe("the run limits in the autoplay popover (W-61)", () => {
       ).toBe(label);
       expect(input.getAttribute("inputmode")).toBe("decimal");
       expect(input.hasAttribute("aria-required")).toBe(false);
+      expect(input.placeholder).toBe(m["autoplay.noLimit"]);
+      // The currency is the suffix inside the field and describes it.
       expect(input.getAttribute("aria-describedby")).toBe(
-        "se-autoplay-limits-hint se-autoplay-limits-note",
+        `${input.id}-unit se-autoplay-limits-hint se-autoplay-limits-note`,
+      );
+      expect(ui.host.querySelector(`#${input.id}-unit`)?.textContent).toBe(
+        "EUR",
       );
     }
     expect(ui.host.querySelector("#se-autoplay-limits-hint")?.textContent).toBe(
-      `${m["autoplay.limitsUnit"].replace("{unit}", "EUR")} ${m["autoplay.limitsHint"]}`,
+      m["autoplay.limitsHint"],
     );
+    const group = ui.host.querySelector('[role="group"].se-counts');
+    expect(
+      ui.host.querySelector(`#${group?.getAttribute("aria-labelledby")}`)
+        ?.textContent,
+    ).toBe(m["autoplay.rounds"]);
+    expect(group?.querySelectorAll(".se-count").length).toBe(counts(ui).length);
     counts(ui)[0]?.click();
     const [request] = ui.fake.autoplays;
     expect(request).not.toHaveProperty("lossLimit");
@@ -155,8 +166,11 @@ describe("a loss limit the Snapshot's policy requires (W-61)", () => {
     segment(ui)?.click();
     expect(loss(ui).getAttribute("aria-required")).toBe("true");
     expect(win(ui).hasAttribute("aria-required")).toBe(false);
+    // A required field never reads "No limit".
+    expect(loss(ui).hasAttribute("placeholder")).toBe(false);
+    expect(win(ui).placeholder).toBe(m["autoplay.noLimit"]);
     expect(ui.host.querySelector("#se-autoplay-limits-hint")?.textContent).toBe(
-      `${m["autoplay.limitsUnit"].replace("{unit}", "EUR")} ${m["autoplay.limitsHintRequired"]}`,
+      m["autoplay.limitsHintRequired"],
     );
     type(win(ui), "10");
     counts(ui)[0]?.click();
@@ -206,8 +220,8 @@ describe("the limit that stopped a run (W-61)", () => {
   });
 });
 
-describe("the limits' hint with no bet chosen (W-61)", () => {
-  it("leaves the unit out rather than naming none", () => {
+describe("the limits with no bet chosen (W-61)", () => {
+  it("show no unit rather than naming none", () => {
     const view = {
       counts: [10],
       requireLossLimit: false,
@@ -224,9 +238,10 @@ describe("the limits' hint with no bet chosen (W-61)", () => {
       view,
       () => {},
     );
-    const hint = parts
-      .map(part => part.querySelector("#se-autoplay-limits-hint"))
-      .find(found => found !== null);
-    expect(hint?.textContent).toBe(m["autoplay.limitsHint"]);
+    const limits = parts.find(part => part.matches(".se-limits"));
+    expect(limits?.querySelector(".se-limit__unit")).toBeNull();
+    expect(
+      limits?.querySelector("input")?.getAttribute("aria-describedby"),
+    ).toBe("se-autoplay-limits-hint se-autoplay-limits-note");
   });
 });

@@ -268,13 +268,18 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
 - **W-89. The session-ended page.** After a reload, or when the operator revokes
   the session or it expires (W-40a), the page says the session has ended and
   shows, for each round in the evidence store, its **verify link** (W-98) and
-  the evidence download. Each link is the player's own copy, so the page may
-  show a round id here, unlike W-40a's notice, which named no round. The page
-  **resends a kept book start that has no receipt**, with the same bytes and
-  W-86's rules, until a receipt arrives or its start deadline passes, so the
-  round completes without a session. It does not resend a config start: the
-  round cannot be played without the action key, which is gone, and the engine
-  ends it by its rules. It signs nothing and starts no round.
+  the evidence download. The list shows on the session-ended card (both the
+  ended and the lapsed session), under its heading and the relaunch control: a
+  section headed "Rounds kept in this browser", one row per kept round (the
+  round id, the verify link, the copy control, the download); the rows wrap on
+  the card and a long list scrolls inside it, never the page; the bar keeps only
+  the menu (decided by the human, 2026-12-11). Each link is the player's own
+  copy, so the page may show a round id here, unlike W-40a's notice, which named
+  no round. The page **resends a kept book start that has no receipt**, with the
+  same bytes and W-86's rules, until a receipt arrives or its start deadline
+  passes, so the round completes without a session. It does not resend a config
+  start: the round cannot be played without the action key, which is gone, and
+  the engine ends it by its rules. It signs nothing and starts no round.
 
 - **W-90. A new launch resends first.** A launch in a tab whose store holds
   evidence first resends each kept book start that has no receipt and waits for

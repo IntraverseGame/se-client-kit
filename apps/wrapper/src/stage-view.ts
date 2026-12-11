@@ -43,6 +43,8 @@ export const createStageView = (
   section: Sections,
   /** The bar's lobby control for the session-ended cover (W-49f, W-57). */
   relaunch: HTMLElement,
+  /** The bar's kept rounds, under the relaunch control (W-89). */
+  kept: HTMLElement,
 ): StageView => {
   const gameHost = el("div", { class: "se-game" });
   const overlay = el("div", { class: "se-overlay" });
@@ -78,6 +80,7 @@ export const createStageView = (
         ),
         ...cover.lines.map(line => el("p", { class: "se-detail" }, [line])),
         relaunch,
+        kept,
       ]),
     ];
   };

@@ -5,7 +5,8 @@
 // the book round the player just started, W-55; book-result-focus.test.ts);
 // win, loss, and error carry text and an icon with a text alternative beside
 // the colour; every control is labelled in the session's language, with the
-// fallback; the stylesheet honours reduced motion and 200 % zoom (T-14a's).
+// fallback; the stylesheet honours 200 % zoom (T-14a's; reduced motion is in
+// reduced-motion.test.ts).
 
 import { readFileSync } from "node:fs";
 
@@ -255,31 +256,7 @@ describe("labels in the session's language (W-48)", () => {
   });
 });
 
-/** The classes the stylesheet animates (`animation: se-...`). */
-const animatedClasses = (): readonly string[] =>
-  [...stylesheet.matchAll(/\.([\w-]+)\s*\{[^}]*animation: se-/gu)].map(
-    match => match[1] ?? "",
-  );
-
-/** Whether the reduced-motion block names `name` with `animation: none`. */
-const stoppedWhenReduced = (name: string): boolean =>
-  new RegExp(String.raw`\.${name}\s*\{\s*animation: none;`, "u").test(
-    stylesheet.split("@media (prefers-reduced-motion: reduce)")[1] ?? "",
-  );
-
 describe("the stylesheet (W-45, W-47)", () => {
-  it("stops motion under prefers-reduced-motion", () => {
-    expect(stylesheet).toMatch(
-      /@media \(prefers-reduced-motion: reduce\)\s*\{[^}]*\{[^}]*animation: none;/u,
-    );
-  });
-
-  it("names every animated class under prefers-reduced-motion, which the universal rule cannot override", () => {
-    const animated = animatedClasses();
-    expect(animated.length).toBeGreaterThan(0);
-    expect(animated.filter(name => !stoppedWhenReduced(name))).toEqual([]);
-  });
-
   it("shows a focus indicator", () => {
     expect(stylesheet).toMatch(/:focus-visible\s*\{\s*outline:/u);
   });

@@ -314,6 +314,8 @@ body {
   height: var(--ds-control-h);
   padding: var(--ds-space-0-5);
   overflow-y: auto;
+  /* The round line in it compacts by the slot's width (W-40a). */
+  container: se-status / inline-size;
 }
 
 /* A book game with a return to player keeps one more small row under the
@@ -411,7 +413,7 @@ body {
 /* 40rem and up: the status slot over one line of controls. */
 @media (width >= 40rem) {
   .se-bar {
-    grid-template-columns: auto auto auto minmax(0.5rem, 1fr) auto;
+    grid-template-columns: auto auto auto minmax(0, 1fr) auto;
     grid-template-areas:
       "status status status status proof"
       "menu balance bet . start";
@@ -726,6 +728,9 @@ h2.se-heading {
   border: var(--ds-hairline) solid var(--se-line);
   border-radius: var(--ds-radius-lg);
   background: var(--se-bar);
+  /* Never taller than the stage: a long kept list (W-89) scrolls inside. */
+  max-height: 100%;
+  min-height: 0;
 }
 
 .se-cover .se-heading {
@@ -734,6 +739,55 @@ h2.se-heading {
 
 .se-cover .se-detail {
   color: var(--se-muted);
+}
+
+/* The rounds kept in this browser (W-89): on the card, scrolling inside it. */
+.se-kept-slot {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  min-height: 0;
+}
+
+.se-kept-slot:empty {
+  display: none;
+}
+
+.se-kept {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+  min-height: 0;
+  padding-top: var(--ds-space-3);
+  border-top: var(--ds-hairline) solid var(--se-line);
+  text-align: start;
+}
+
+.se-kept__heading {
+  margin: 0;
+  color: var(--se-muted);
+  font-size: var(--ds-text-sm);
+  font-weight: 600;
+}
+
+.se-kept ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+  min-height: 0;
+  max-height: 16rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.se-kept li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-1) var(--ds-space-2);
+  align-items: center;
+  min-width: 0;
 }
 
 /* The balance: its label over its value (21 CSS pixels). */
@@ -758,6 +812,164 @@ h2.se-heading {
   flex-wrap: wrap;
   gap: var(--ds-space-2);
   align-items: center;
+}
+
+/*
+ * The round line in a status slot too narrow for its words (W-40a, decided by
+ * the human, 2026-12-11): the copy control and the download show their glyph
+ * alone and the verify link says "Verify"; every name stays whole. In the
+ * one-line bar the id and its copy control take the first row, the verify
+ * link and the download the second. Under 62rem, where the slot is one row
+ * tall, they share one row, the id's label and then the verify link's words
+ * giving way as the slot narrows. A book round's return to player (W-56) sits
+ * beside the id while the line has its words, and on a row of its own below
+ * the controls once it compacts; the compact controls are 2rem tall, so two
+ * rows of them and that row fit the one-line bar.
+ */
+.se-link__short {
+  display: none;
+}
+
+.se-round > .se-rtp {
+  order: 1;
+}
+
+.se-round > .se-actions {
+  order: 2;
+}
+
+@container se-status (width < 31rem) {
+  .se-round {
+    gap: var(--ds-space-0-5) var(--ds-space-1);
+  }
+
+  .se-round > .se-actions {
+    display: contents;
+  }
+
+  .se-round .se-copy {
+    order: 1;
+  }
+
+  .se-round [data-focus-key="verify"] {
+    order: 3;
+  }
+
+  .se-round [data-focus-key="download-evidence"] {
+    order: 4;
+  }
+
+  .se-round > .se-rtp {
+    flex-basis: 100%;
+    order: 5;
+    line-height: 1;
+  }
+
+  .se-round
+    :is(
+      .se-copy,
+      [data-focus-key="verify"],
+      [data-focus-key="download-evidence"]
+    ) {
+    min-height: 2rem;
+    padding-inline: var(--ds-space-2);
+  }
+
+  .se-round :is(.se-copy, [data-focus-key="download-evidence"]) {
+    justify-content: center;
+    min-width: 2rem;
+    padding: 0;
+  }
+
+  .se-round .se-link__short {
+    display: inline;
+  }
+
+  .se-round :is(.se-control__text, .se-link__text) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* In the one-line bar two rows: the id and its copy control, then the verify
+   link and the download under them, the RTP last across both. */
+@media (width >= 62rem) {
+  @container se-status (width < 31rem) {
+    .se-round {
+      display: grid;
+      grid-template-columns: auto auto;
+      justify-content: start;
+    }
+
+    .se-round .se-copy {
+      grid-area: 1 / 2;
+    }
+
+    .se-round [data-focus-key="verify"] {
+      grid-area: 2 / 1;
+    }
+
+    .se-round [data-focus-key="download-evidence"] {
+      grid-area: 2 / 2;
+    }
+
+    .se-round > .se-rtp {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @container se-status (width < 11rem) {
+    .se-round .se-field__label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+}
+
+@media (width < 62rem) {
+  @container se-status (width < 21rem) {
+    .se-round .se-field__label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  @container se-status (width < 16.5rem) {
+    .se-round .se-link__short {
+      display: none;
+    }
+  }
+
+  /* The narrowest box (W-57): the verify link is its shield alone, a square
+     like the copy control; its name still says it opens a new tab. */
+  @container se-status (width < 13rem) {
+    .se-round {
+      column-gap: var(--ds-space-0-5);
+    }
+
+    .se-round [data-focus-key="verify"] {
+      justify-content: center;
+      min-width: 2rem;
+      padding: 0;
+      gap: 0;
+    }
+
+    .se-round [data-focus-key="verify"] > .se-glyph:last-child {
+      display: none;
+    }
+  }
 }
 
 /* Controls: 2.75rem tall, a radius of 0.5rem. */
@@ -883,7 +1095,7 @@ h2.se-heading {
   min-height: var(--ds-control-h);
   border: 0;
   border-inline-start: var(--ds-hairline) solid var(--se-autoplay-line);
-  background: var(--se-accent-press);
+  background: var(--se-accent);
   color: var(--se-on-accent);
   font: inherit;
   font-variant-numeric: tabular-nums;
@@ -1019,9 +1231,13 @@ h2.se-heading {
 }
 
 /* From 50rem to 62rem the start slot widens by the Turbo switch, as the
-   one-line bar's does; under 50rem the square comes out of it. */
+   one-line bar's does; under 50rem the square comes out of it. Beside the
+   switch the autoplay segment narrows to the 2.75rem target, as from 40rem to
+   50rem, so the row fits a floating bar at 50rem beside a 15 px scroll bar
+   gutter (W-57). */
 @media (50rem <= width < 62rem) {
   .se-bar .se-start-slot:has(.se-turbo) {
+    --se-autoplay-w: 2.75rem;
     width: calc(
       var(--se-start-w) - 1.25rem + var(--se-turbo-w) + var(--ds-space-1-5)
     );
@@ -1479,21 +1695,37 @@ h2.se-heading {
   color: var(--se-muted);
 }
 
-/* The run limits (W-61): two fields, their hint, and the note. */
+/* The autoplay popover (W-61): the title, the two limits side by side, their
+   hint and note, the "Rounds" group, and the stop note under a hairline; 16 px
+   between groups, 8 px within. */
+.se-popover__title.se-autoplay-title {
+  margin: 0 0 var(--ds-space-4);
+  font-size: var(--ds-text-lg);
+  font-stretch: normal;
+}
+
 .se-limits {
   display: grid;
-  gap: var(--ds-space-1-5);
-  margin-bottom: var(--ds-space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ds-space-2);
+  margin-bottom: var(--ds-space-4);
 }
 
 .se-limit {
   display: grid;
-  gap: var(--ds-space-1);
+  gap: var(--ds-space-2);
+}
+
+.se-limit__box {
+  display: grid;
+  position: relative;
 }
 
 .se-limit input {
-  min-height: var(--ds-control-h);
-  padding: 0 var(--ds-space-2);
+  width: 100%;
+  min-width: 0;
+  height: var(--ds-control-h);
+  padding: 0 3rem 0 var(--ds-space-2);
   border: var(--ds-hairline) solid var(--se-line);
   border-radius: var(--ds-radius-md);
   background: var(--se-control);
@@ -1502,12 +1734,27 @@ h2.se-heading {
   font-variant-numeric: tabular-nums;
 }
 
+.se-limit input::placeholder {
+  color: var(--se-muted);
+}
+
 .se-limit input[aria-invalid="true"] {
   border-color: var(--se-problem);
 }
 
-.se-limits__hint,
-.se-limits__note {
+.se-limit__unit {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--ds-space-2);
+  display: flex;
+  align-items: center;
+  color: var(--se-muted);
+  pointer-events: none;
+}
+
+.se-popover .se-limits__hint,
+.se-popover .se-limits__note {
+  grid-column: 1 / -1;
   margin: 0;
 }
 
@@ -1517,12 +1764,24 @@ h2.se-heading {
 
 .se-counts {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--ds-space-1-5);
+  grid-template-columns: repeat(auto-fit, minmax(var(--ds-control-h), 1fr));
+  gap: var(--ds-space-2);
+  margin-bottom: var(--ds-space-4);
 }
 
-.se-count {
+.se-counts__label {
+  grid-column: 1 / -1;
+}
+
+.se-counts .se-count {
+  padding: 0;
   font-variant-numeric: tabular-nums;
+}
+
+.se-popover .se-autoplay-note {
+  margin: 0;
+  padding-top: var(--ds-space-4);
+  border-top: var(--ds-hairline) solid var(--se-line);
 }
 
 .se-session__stats {
@@ -1688,7 +1947,12 @@ h2.se-heading {
   background: var(--se-control-hover);
 }
 
-.se-start:hover:not(:disabled, [aria-disabled="true"]) {
+.se-start:hover:not(:disabled, [aria-disabled="true"]),
+.se-autoplay:hover:not(
+    :disabled,
+    [aria-disabled="true"],
+    .se-autoplay--running
+  ) {
   background: var(--se-accent-press);
 }
 
@@ -2163,16 +2427,11 @@ h2.se-heading {
     scroll-behavior: auto;
   }
 
-  /* The universal rule loses to a class: each animated class is named too. */
-  .se-icon--progress {
-    animation: none;
-  }
-
+  /* The universal rule loses to a class: each animated class it stops is named
+     too. A busy indicator (the progress icon, the start control's spinner)
+     keeps turning: its motion shows the work goes on (W-47, decided by the
+     human, 2026-12-11). */
   .se-amount {
-    animation: none;
-  }
-
-  .se-start[aria-busy="true"] .se-spinner {
     animation: none;
   }
 

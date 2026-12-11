@@ -225,7 +225,10 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   (`runFor` 10 s and 1 s); the round harness's `openSigningWindow` and the
   window-closed case use `advanceUntil` and `runFor`. The looks (T-90, T-91):
   an audit of a page that animates emulates reduced motion or awaits
-  `getAnimations()`' `finished`, so axe never reads a half-faded page;
+  `getAnimations()`' `finished`, so axe never reads a half-faded page; reduced
+  motion stops fades and arrivals but not a busy spinner (W-47, 2026-12-11),
+  whose endless animation never finishes, so await the fade's animation, never
+  every animation of a busy page;
   `locator.waitFor` backs off to 500 ms, longer than the 200 ms fade, so read an
   arrival animation from the page, not after a late wait. The stylesheet tests
   read the CSS as text (`apps/wrapper/src/fixtures/contrast.ts` computes the
@@ -1041,9 +1044,7 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   environment) drives the release integrity plugin's `generateBundle` over a
   fake bundle (`src/fixtures/release-bundle.ts`) and runs the on-disk output
   check (`verifyOutput`: manifest, hashes, the type allow-list, SRI-loaded
-  scripts) on the files it would write; `src/release-chunks.test.ts` covers
-  the module script each chunk the entry imports gets, before the entry's, and
-  its SRI through the output check; `src/read-tree.test.ts` runs
+  scripts) on the files it would write; `src/read-tree.test.ts` runs
   `readTree` on a real temporary directory with symbolic links to a file and to
   a directory. Wrapper tests write their own files only under `tmpdir()` and
   remove them: `read-tree` (per test), `release-verify` (a fake verify build in

@@ -70,10 +70,20 @@ describe("the verify page's stylesheet (V-14, V-25, V-26)", () => {
     expect(css).not.toContain("@font-face");
   });
 
-  it("honours reduced motion", () => {
-    expect(css).toMatch(
-      /@media \(prefers-reduced-motion: reduce\)\s*\{[^}]*\{\s*animation: none;/u,
+  it("stops every animation but the busy spinner under reduced motion", () => {
+    const [moving = "", reduced = ""] = css.split(
+      "@media (prefers-reduced-motion: reduce)",
     );
+    expect(reduced).toMatch(
+      /^\s*\{\s*\*,\s*\*::before,\s*\*::after\s*\{\s*animation: none;\s*transition: none;/u,
+    );
+    // Only the spinner animates; its class outranks the * rule, so it keeps turning.
+    expect(
+      [...moving.matchAll(/([^{}]+)\{[^{}]*\banimation:/gu)].map(
+        ([, selector]) => selector?.trim(),
+      ),
+    ).toEqual([".vp-mark .vp-icon--progress"]);
+    expect(reduced).not.toContain("vp-icon--progress");
   });
 
   it("shows a 3 px focus ring at a 2 px offset, and removes no outline", () => {
