@@ -1,10 +1,12 @@
 // T-14b (specs/wrapper.md): the HUD's accessibility, the part of `pnpm
 // check:a11y` that T-14 and T-14a leave out. Every state of the bar and its
 // popovers passes axe at the wide and the narrow widths; every tab stop in the
-// bar is a 24 px target with a visible, unobscured focus ring; Escape closes a
-// popover and gives the focus back to its button; the text-spacing override of
-// WCAG 1.4.12 neither clips nor scrolls the bar; and a switch keeps its state
-// visible under forced colours.
+// bar is a 24 px target with a visible, unobscured focus ring; an alert takes
+// the whole width of the lines above the bar under 40rem; the receipt's verify
+// link draws its arrow in its own ink; Escape closes a popover and gives the
+// focus back to its button; the text-spacing override of WCAG 1.4.12 neither
+// clips nor scrolls the bar; and a switch keeps its state visible under forced
+// colours.
 
 import type { Page } from "@playwright/test";
 
@@ -81,19 +83,36 @@ const clippedInBar = (page: Page): Promise<readonly string[]> =>
       .map(element => element.textContent?.trim() ?? ""),
   );
 
-/**
- * How far the page scrolls sideways, tried rather than read from `scrollWidth`
- * and `clientWidth`: with `scrollbar-gutter: stable` and a classic scroll bar,
- * `scrollWidth` leaves out the kept gutter while `clientWidth` counts it when
- * no scroll bar shows, so their difference is the gutter's negative width, and
- * a real overflow of up to the gutter's width reads as none (box-layout.ts).
- */
-const overflowX = (page: Page): Promise<number> =>
+// Tried, not read from `scrollWidth - clientWidth`: under
+// `scrollbar-gutter: stable`, Chromium counts a gutter that takes space in the
+// root's `clientWidth` but not in its content box, so the difference is off by
+// the gutter.
+const scrollsSideways = (page: Page): Promise<boolean> =>
   page.evaluate(() => {
-    globalThis.scrollTo(Number.MAX_SAFE_INTEGER, 0);
-    const moved = globalThis.scrollX;
+    globalThis.scrollTo(1, 0);
+    const moved = globalThis.scrollX > 0;
     globalThis.scrollTo(0, 0);
     return moved;
+  });
+
+/** The alert's box spans the lines above the bar (W-57). */
+const alertSpansLines = (page: Page): Promise<boolean> =>
+  page.evaluate(() => {
+    const lines = document.querySelector(".se-lines")?.getBoundingClientRect();
+    const alert = document.querySelector(".se-alert")?.getBoundingClientRect();
+    if (lines === undefined || alert === undefined) return false;
+    return Math.abs(alert.width - lines.width) <= 1;
+  });
+
+/** The receipt's verify link, a paper button, draws its arrow in its ink. */
+const arrowInLinkInk = (page: Page): Promise<boolean> =>
+  page.evaluate(() => {
+    const link = document.querySelector(
+      ".se-popover__foot [data-focus-key='verify']",
+    );
+    const arrow = link?.querySelector(".se-glyph--external");
+    if (link === null || arrow === null || arrow === undefined) return false;
+    return getComputedStyle(arrow).color === getComputedStyle(link).color;
   });
 
 test.beforeEach(async ({ context, playApiBaseUrl, round, engine: _engine }) => {
@@ -112,7 +131,7 @@ test.describe("T-14b: the HUD's accessibility", () => {
       await idle(page, fakePlayApi);
       expect(await auditAccessibility(page)).toEqual([]);
       expect(await barStops(page)).toEqual([]);
-      expect(await overflowX(page)).toBe(0);
+      expect(await scrollsSideways(page)).toBe(false);
       await page.getByRole("switch", { name: "Turbo", exact: true }).click();
       expect(await auditAccessibility(page)).toEqual([]);
       await page.getByRole("button", { name: TEXT.menu }).click();
@@ -133,9 +152,26 @@ test.describe("T-14b: the HUD's accessibility", () => {
       await expect(page.locator(".se-alert")).toContainText(TEXT.error);
       expect(await auditAccessibility(page)).toEqual([]);
       expect(await barStops(page)).toEqual([]);
-      expect(await overflowX(page)).toBe(0);
+      expect(await scrollsSideways(page)).toBe(false);
     });
   }
+
+  // Under 40rem, where the bar docks across the screen; at 600 px the lines
+  // are wider than an alert's own 32rem cap, so only the rule spans them.
+  test("under 40rem an alert takes the whole width of the lines above the bar", async ({
+    page,
+    fakePlayApi,
+  }) => {
+    fakePlayApi.answerEvery("startRound", {
+      kind: "problem",
+      vector: "problem-default-code-unavailable",
+    });
+    await page.setViewportSize({ width: 600, height: 640 });
+    await idle(page, fakePlayApi);
+    await page.getByRole("button", { name: TEXT.placeBet }).click();
+    await expect(page.locator(".se-alert")).toContainText(TEXT.error);
+    expect(await alertSpansLines(page)).toBe(true);
+  });
 
   test("a result and its receipt pass axe, and Escape gives the focus back to the receipt's button", async ({
     page,
@@ -158,6 +194,7 @@ test.describe("T-14b: the HUD's accessibility", () => {
     expect(await barStops(page)).toEqual([]);
     const chip = page.locator(".se-receipt");
     await openReceipt(page.mainFrame());
+    expect(await arrowInLinkInk(page)).toBe(true);
     expect(await auditAccessibility(page)).toEqual([]);
     await page.getByRole("button", { name: /Copy round ID/u }).focus();
     await page.keyboard.press("Escape");
@@ -196,7 +233,7 @@ test.describe("T-14b: the HUD's accessibility", () => {
         await idle(page, fakePlayApi);
         await page.addStyleTag({ content: TEXT_SPACING });
         expect(await clippedInBar(page)).toEqual([]);
-        expect(await overflowX(page)).toBe(0);
+        expect(await scrollsSideways(page)).toBe(false);
       });
     }
   });

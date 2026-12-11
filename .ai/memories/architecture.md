@@ -262,10 +262,8 @@ structure below.
   that only repeated the bar is gone.
   RFC-005 the bar is one dark line from 62rem (two rows from 40rem, three
   below, the status slot one 2.75rem row under 62rem; Min and Max show only
-  from 80rem, the Turbo switch's word from 51rem to 62rem and from 70rem; an
-  autoplay start slot stays 11rem from 40rem to 51rem, the segment included;
-  51rem, not 50rem, because a classic scroll bar's kept 15 px gutter counts in
-  the viewport's width),
+  from 80rem, the Turbo switch's word from 50rem to 62rem and from 70rem; an
+  autoplay start slot stays 11rem from 40rem to 50rem, the segment included),
   every slot of a fixed size, so the bar's height `B` changes only with width
   or text size; paper (`--se-accent`, `#f5f7fa`) is the action colour and mint
   (`--se-win`) means a checked proof or a win only; labels in sentence case,
@@ -580,10 +578,10 @@ unchanged, verifiable for good) is the verify page's alone.
   headers file, and the integrity manifest, then verifies the output directory
   on disk against the manifest (`release-integrity.ts`, `release-headers.ts`).
   There is no `publicDir`, and no dynamic `import()` (its chunk would get no
-  SRI, so the build refuses it). The one split is the `crypto` chunk (noble,
-  `signing`; `vite.config.ts`): every chunk the entry imports is named by a
-  module script of its own before the entry's (`release-chunks.ts`), never by
-  `modulepreload` (Safari 16 ignores it and would load the chunk unchecked).
+  SRI, so the build refuses it). The bundle is one script with SRI, never
+  split: in Firefox and WebKit an `import` of a split chunk is fetched again
+  without the chunk tag's integrity, and `modulepreload` does not reach
+  Safari 16 (decided by the human, 2026-12-11).
 - The Wrapper bundle is built identically for every environment; values come
   from one configuration document. Do not add per-environment builds or a test
   build: the e2e tests the unmodified release bundle and stubs

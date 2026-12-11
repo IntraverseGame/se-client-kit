@@ -55,12 +55,10 @@ a "skip screens" switch in the menu; the human simplified it to one toggle.)
    Off, its track is ringed in the muted colour; on, the thumb moves to the end
    of a track filled in the muted colour, the border turns muted, and the bolt
    is filled: a setting, not a proof, so never mint, and never the start
-   control's paper fill. Where the row is tight, under 51rem and from 62rem to
-   70rem, it is a 2.75rem square, the bolt over the track; from 51rem to 62rem
+   control's paper fill. Where the row is tight, under 50rem and from 62rem to
+   70rem, it is a 2.75rem square, the bolt over the track; from 50rem to 62rem
    and from 70rem, 7.75rem wide with the bolt, the label "Turbo", and the track
-   (T-70; the band's start was moved from 50rem to 51rem on 2026-12-11: the
-   scroll-bar gutter, which a classic scroll bar keeps and the viewport's width
-   counts). The "on" word is gone: the track shows the state. The protocol is
+   (T-70). The "on" word is gone: the track shows the state. The protocol is
    unchanged._
 
 4. **Turbo is a rendering hint.** It never shortens autoplay's `minIntervalMs`

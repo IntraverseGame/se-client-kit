@@ -27,7 +27,12 @@ import {
   STATUS_HEADING_ID,
 } from "./dom.ts";
 import type { Localized } from "./messages.ts";
-import { type AlertContent, alertContent, alertView } from "./state-views.ts";
+import {
+  type AlertContent,
+  alertContent,
+  alertView,
+  keptView,
+} from "./state-views.ts";
 import type { ViewOptions } from "./view-options.ts";
 import { isFinal, type WrapperState } from "./wrapper-state.ts";
 
@@ -57,6 +62,8 @@ export type BarView = {
   readonly element: HTMLElement;
   /** The lobby control of the session-ended state; the stage's cover holds it. */
   readonly relaunch: HTMLElement;
+  /** The rounds kept in this browser (W-89); the session-ended cover holds it. */
+  readonly kept: HTMLElement;
   readonly show: (input: BarInput) => BarShown;
 };
 
@@ -73,6 +80,7 @@ export const createBarView = (
   // The note line (W-57): what the status heading says more of, in full.
   const note = el("div", { class: "se-note", id: NOTE_ID });
   const roundLine = el("div", { class: "se-round" });
+  const kept = el("div", { class: "se-kept-slot" });
   // A state on the cover may give a round line after the status line.
   const statusSlot = el("div", { class: "se-status-slot" }, [
     status,
@@ -226,6 +234,7 @@ export const createBarView = (
       section(betSlot, controlsKey, () => shown.bet);
       section(controls, controlsKey, () => shown.controls);
       section(roundLine, key, () => shown.round);
+      section(kept, key, () => keptView(el, m, state, options, announce));
       section(note, key, () => shown.note.map(line => el("p", {}, [line])));
       // After a book round's early result the balance is updating until the
       // Snapshot read lands (W-34, W-86): no balance is derived.
@@ -276,5 +285,5 @@ export const createBarView = (
     };
   };
 
-  return Object.freeze({ element, relaunch: chrome.relaunch, show });
+  return Object.freeze({ element, relaunch: chrome.relaunch, kept, show });
 };

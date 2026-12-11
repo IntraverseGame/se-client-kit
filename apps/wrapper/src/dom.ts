@@ -66,7 +66,10 @@ export type Builder = ReturnType<typeof elementBuilder>;
 
 /**
  * A link that opens in a new browsing context with no opener or referrer; an
- * arrow at its end shows it leaves the page (its text says so too).
+ * arrow at its end shows it leaves the page (its text says so too). With
+ * `short`, its words sit in a span beside a shorter form, hidden from assistive
+ * technology, that a narrow layout may show instead; its name stays the full
+ * words.
  */
 export const externalLink = (
   el: Builder,
@@ -74,6 +77,7 @@ export const externalLink = (
   href: string,
   key: MessageKey,
   focusKey: string,
+  short?: MessageKey,
 ): HTMLAnchorElement => {
   const link = el(
     "a",
@@ -85,7 +89,13 @@ export const externalLink = (
       "data-focus-key": focusKey,
     },
     [
-      m[key],
+      short === undefined
+        ? m[key]
+        : el("span", { class: "se-link__text" }, [m[key]]),
+      short !== undefined &&
+        el("span", { class: "se-link__short", "aria-hidden": "true" }, [
+          m[short],
+        ]),
       " ",
       el("span", { class: "se-visually-hidden" }, [m["notice.opensInNewTab"]]),
     ],

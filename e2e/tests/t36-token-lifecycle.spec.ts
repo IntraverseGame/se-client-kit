@@ -110,7 +110,7 @@ const expectEndedAndSilent = async (
   await expect(
     page.getByText("A round still in play ends by its rules"),
   ).toBeVisible();
-  await expect(page.getByRole("alert").getByRole("link")).toHaveCount(0);
+  await expect(page.locator(".se-cover").getByRole("link")).toHaveCount(0);
   await expect(page.getByRole("button", { name: TEXT.placeBet })).toHaveCount(
     0,
   );

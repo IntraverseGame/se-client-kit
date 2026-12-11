@@ -87,7 +87,7 @@ describe("the RTP (W-56)", () => {
     status => {
       const ui = shownUnheld(book(status, 3));
       expect(
-        ui.host.querySelector(".se-bar .se-round .se-rtp")?.textContent,
+        ui.host.querySelector(".se-bar .se-round .se-rtp__text")?.textContent,
       ).toBe("Return to player: 96.00%");
       expect(ui.host.querySelector(".se-menu")?.textContent).not.toContain(
         "Return to player",

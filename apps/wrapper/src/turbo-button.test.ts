@@ -238,13 +238,13 @@ describe("the Turbo switch's look (T-70, RFC-010)", () => {
     );
   });
 
-  it("is a 2.75rem square where the row is tight, and shows its label from 51rem to 62rem and from 70rem", () => {
+  it("is a 2.75rem square where the row is tight, and shows its label from 50rem to 62rem and from 70rem", () => {
     expect(stylesheet).toMatch(/--se-turbo-w: 2\.75rem;/u);
     expect(rule(".se-turbo")).toMatch(/width: var\(--se-turbo-w\);/u);
     expect(rule(".se-turbo")).toMatch(/height: var\(--ds-control-h\);/u);
     expect(rule(".se-turbo__label")).toMatch(/clip-path: inset\(50%\);/u);
     const wide = stylesheet.indexOf(
-      "@media (51rem <= width < 62rem), (width >= 70rem) {\n  .se-bar {\n    --se-turbo-w: 7.75rem;",
+      "@media (50rem <= width < 62rem), (width >= 70rem) {\n  .se-bar {\n    --se-turbo-w: 7.75rem;",
     );
     expect(wide).toBeGreaterThan(-1);
     expect(rule("  .se-turbo__label", wide)).toMatch(/clip-path: none;/u);
@@ -254,7 +254,7 @@ describe("the Turbo switch's look (T-70, RFC-010)", () => {
     );
   });
 
-  it("widens the start slot for it only from 51rem: under it, the square comes out of the start control", () => {
+  it("widens the start slot for it only from 50rem: under it, the square comes out of the start control", () => {
     const widening = [
       ...stylesheet.matchAll(/\.se-start-slot:has\(\.se-turbo\) \{/gu),
     ].map(match => match.index);
@@ -262,14 +262,14 @@ describe("the Turbo switch's look (T-70, RFC-010)", () => {
     for (const at of widening) {
       const block = stylesheet.lastIndexOf("@media", at);
       expect(stylesheet.slice(block, at)).toMatch(
-        /^@media \((?:width >= 62rem|51rem <= width < 62rem)\) \{/u,
+        /^@media \((?:width >= 62rem|50rem <= width < 62rem)\) \{/u,
       );
     }
   });
 
-  it("narrows the start control's padding beside it under 51rem, and lets its label wrap", () => {
+  it("narrows the start control's padding beside it under 50rem, and lets its label wrap", () => {
     const narrow = stylesheet.indexOf(
-      "@media (width < 51rem) {\n  .se-start-slot:has(.se-turbo) .se-start {",
+      "@media (width < 50rem) {\n  .se-start-slot:has(.se-turbo) .se-start {",
     );
     expect(narrow).toBeGreaterThan(-1);
     const beside = rule("  .se-start-slot:has(.se-turbo) .se-start", narrow);
@@ -278,7 +278,7 @@ describe("the Turbo switch's look (T-70, RFC-010)", () => {
     expect(beside).toMatch(/align-content: center;/u);
     // From 40rem, where the control is narrowest, a smaller label.
     const from40 = stylesheet.indexOf(
-      "@media (width >= 40rem) and (width < 51rem) {\n  .se-start-slot:has(.se-turbo) .se-start {",
+      "@media (width >= 40rem) and (width < 50rem) {\n  .se-start-slot:has(.se-turbo) .se-start {",
     );
     expect(from40).toBeGreaterThan(narrow);
     const narrowest = rule("  .se-start-slot:has(.se-turbo) .se-start", from40);

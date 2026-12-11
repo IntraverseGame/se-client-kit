@@ -1,8 +1,9 @@
 // T-90, in a browser (specs/signing-page/the-look.md, SP-17 to SP-23), under
 // the release's real headers: the header with and without script; the state
-// fade and the spinner, and neither under reduced motion; no policy violation
-// and no console error; no scroll at 480 by 720 with two wallets, none
-// sideways at 240 wide, and every wallet reached by keyboard, ringed.
+// fade and the spinner, and under reduced motion the spinner alone (decided by
+// the human, 2026-12-11); no policy violation and no console error; no scroll
+// at 480 by 720 with two wallets, none sideways at 240 wide, and every wallet
+// reached by keyboard, ringed.
 
 import type { BrowserContext, Page } from "@playwright/test";
 
@@ -79,6 +80,14 @@ const motionOf = (signing: Page) =>
     };
   });
 
+/** The names of the animations running on the signing page. */
+const runningOf = (signing: Page) =>
+  signing.evaluate(() =>
+    document
+      .getAnimations()
+      .map(animation => String(Reflect.get(animation, "animationName"))),
+  );
+
 const sidewaysAndDown = (signing: Page) =>
   signing.evaluate(() => {
     const root = document.documentElement;
@@ -148,25 +157,24 @@ test.describe("T-90: the signing page's look", () => {
   test.describe("under reduced motion", () => {
     test.use({ contextOptions: { reducedMotion: "reduce" } });
 
-    test("shows each state at once, its spinners still", async ({
+    test("shows each state at once, its spinners turning", async ({
       page,
       context,
     }) => {
       const signing = await opened(page, context);
       expect(await motionOf(signing)).toEqual({
         main: "none",
-        spinners: ["none"],
+        spinners: ["sp-spin"],
       });
       await toWalletList(page, context, signing);
       await signing.getByRole("button", { name: WALLET, exact: true }).click();
       await expect(signing.getByText(CONFIRM)).toBeVisible();
       expect(await motionOf(signing)).toEqual({
         main: "none",
-        spinners: ["none", "none"],
+        spinners: ["sp-spin", "sp-spin"],
       });
-      expect(
-        await signing.evaluate(() => document.getAnimations().length),
-      ).toBe(0);
+      // Only a spinner runs: no fade between states.
+      expect(new Set(await runningOf(signing))).toEqual(new Set(["sp-spin"]));
     });
   });
 

@@ -733,6 +733,7 @@ button.vp-check__row {
   }
 }
 
+/* The busy spinner keeps turning: its class outranks the * rule below (decided by the human, 2026-12-11). */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

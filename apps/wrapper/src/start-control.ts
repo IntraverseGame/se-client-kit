@@ -51,7 +51,7 @@ const autoplaySegment = (args: StartArgs): HTMLElement | undefined => {
       "aria-haspopup": "true",
       "data-focus-key": "autoplay",
     },
-    [glyph(doc, "up")],
+    [glyph(doc, "loop")],
   );
   // Autoplay is balance-paid: it is off while the free-bet switch is on, and
   // says why (W-74). `aria-disabled`, not `disabled`, so it keeps its place in
