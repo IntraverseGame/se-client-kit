@@ -176,12 +176,16 @@ main {
 }
 
 /* The verdict is the loudest thing on the page: a 2 pixel outline in its colour,
-   proof, or warn for a qualified match and for a failure. */
+   proof for a match, warn for a failure. A qualified match sits between: a
+   hairline outline and the neutral icon, no amber. */
 .vp-verdict--ok.vp-card {
   border: 0.125rem solid var(--vp-proof);
 }
 
-.vp-verdict--warn.vp-card,
+.vp-verdict--qualified.vp-card {
+  border: var(--ds-hairline) solid var(--vp-line);
+}
+
 .vp-verdict.vp-verdict--bad {
   border: 0.125rem solid var(--vp-warn);
   background: var(--vp-warn-bg);
@@ -229,7 +233,6 @@ main {
   color: var(--vp-proof);
 }
 
-.vp-verdict--warn .vp-mark .vp-icon,
 .vp-verdict--bad .vp-mark .vp-icon {
   border-color: var(--vp-warn);
   background: var(--vp-card);

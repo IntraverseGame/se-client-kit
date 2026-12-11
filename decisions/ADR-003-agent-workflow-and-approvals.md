@@ -115,6 +115,12 @@ on, and, in a public repository, to everyone.
    (`../se-client-kit-worktrees/<type>-<slug>`); the main checkout stays on
    `main`; an agent never edits another worktree, and removes a worktree or a
    branch only when a human asks.
+8. **Design work** (decided by the human, 2026-12-11): a change to what a player
+   sees uses the two vendored design skills, `frontend-design` for new or
+   reshaped UI and `unslop` for a polish or an audit (`AGENTS.md`, Design work);
+   the kit's specs and rules win where a skill differs. The skills guide the
+   work and are not a gate: the reviewer agent flags a sign from unslop's list
+   that the specs do not ask for, and does not block on one.
 
 ## Alternatives considered
 

@@ -79,6 +79,17 @@ export const SCENES: Readonly<Record<string, Scene>> = {
     check: ENDED,
     turbo: "off",
   },
+  "book-idle": {
+    title: "Book round, idle",
+    vector: "book-lifecycle-idle",
+    turbo: "off",
+  },
+  "book-lost": {
+    title: "Book round, lost",
+    vector: "book-lifecycle-lost",
+    check: ENDED,
+    turbo: "off",
+  },
   receipt: {
     title: "Receipt open",
     vector: "book-playback-won-rtp",

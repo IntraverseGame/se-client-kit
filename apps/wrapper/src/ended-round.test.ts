@@ -193,3 +193,23 @@ describe("the round id and the verify link (W-39, W-40)", () => {
     expect(fullRoundId(ui.host)).toBe(roundId);
   });
 });
+
+const describedBy = (host: HTMLElement): string[] =>
+  (
+    host
+      .querySelector("#se-status-heading")
+      ?.getAttribute("aria-describedby") ?? ""
+  ).split(" ");
+
+describe("the note line describes the status heading (W-57)", () => {
+  it("names se-note as a token when the note has lines, and not when it has none", () => {
+    // A canceled round's note: "Your bet was returned."
+    const canceled = rendered(snapshotVector("coinflip-canceled"));
+    expect(canceled.host.querySelector("#se-note")?.textContent).not.toBe("");
+    expect(describedBy(canceled.host)).toContain("se-note");
+
+    const idle = rendered(snapshotVector("coinflip-idle"));
+    expect(idle.host.querySelector("#se-note")?.textContent).toBe("");
+    expect(describedBy(idle.host)).not.toContain("se-note");
+  });
+});

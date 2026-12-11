@@ -37,22 +37,22 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
   are custom properties of the page's `--vp-` prefix and replace today's
   (`--vp-accent`, `--vp-match`, `--vp-mismatch`, `--vp-error-bg`):
 
-  | Token       | Light     | Dark      | Used for                                                              |
-  | ----------- | --------- | --------- | --------------------------------------------------------------------- |
-  | `bg`        | `#f3f5f7` | `#101318` | the page                                                              |
-  | `card`      | `#ffffff` | `#161a20` | verdict, summary, and checks cards                                    |
-  | `fg`        | `#14181e` | `#f5f7fa` | text                                                                  |
-  | `muted`     | `#4b5563` | `#98a3b3` | labels, hints, reasons, the border of controls                        |
-  | `line`      | `#d5dae1` | `#2f3742` | hairlines and dividers of cards (not controls)                        |
-  | `chip`      | `#eef1f4` | `#222831` | number chips, neutral badges, the info icon                           |
-  | `proof`     | `#0b6e55` | `#7fe6c7` | "matches" text, glyph, and the verdict's outline                      |
-  | `proof-bg`  | `#e6f4ef` | `#0f2a24` | "matches" badge and icon background                                   |
-  | `warn`      | `#8a5a12` | `#f5c77f` | mismatch, error, and qualified-match text, glyph, and verdict outline |
-  | `warn-bg`   | `#fbf1e1` | `#2b2418` | mismatch rows, the bad and the qualified verdict                      |
-  | `warn-line` | `#e3b971` | `#5a4320` | the amber ring of a mismatch badge                                    |
-  | `act`       | `#14181e` | `#f5f7fa` | the primary button                                                    |
-  | `on-act`    | `#ffffff` | `#101318` | the primary button's text                                             |
-  | `focus`     | `#14181e` | `#f5f7fa` | the focus ring                                                        |
+  | Token       | Light     | Dark      | Used for                                            |
+  | ----------- | --------- | --------- | --------------------------------------------------- |
+  | `bg`        | `#f3f5f7` | `#101318` | the page                                            |
+  | `card`      | `#ffffff` | `#161a20` | verdict, summary, and checks cards                  |
+  | `fg`        | `#14181e` | `#f5f7fa` | text                                                |
+  | `muted`     | `#4b5563` | `#98a3b3` | labels, hints, reasons, the border of controls      |
+  | `line`      | `#d5dae1` | `#2f3742` | hairlines and dividers of cards (not controls)      |
+  | `chip`      | `#eef1f4` | `#222831` | number chips, neutral badges, the info icon         |
+  | `proof`     | `#0b6e55` | `#7fe6c7` | "matches" text, glyph, and the verdict's outline    |
+  | `proof-bg`  | `#e6f4ef` | `#0f2a24` | "matches" badge and icon background                 |
+  | `warn`      | `#8a5a12` | `#f5c77f` | mismatch and error text, glyph, and verdict outline |
+  | `warn-bg`   | `#fbf1e1` | `#2b2418` | mismatch rows, the bad verdict                      |
+  | `warn-line` | `#e3b971` | `#5a4320` | the amber ring of a mismatch badge                  |
+  | `act`       | `#14181e` | `#f5f7fa` | the primary button                                  |
+  | `on-act`    | `#ffffff` | `#101318` | the primary button's text                           |
+  | `focus`     | `#14181e` | `#f5f7fa` | the focus ring                                      |
 
   Every text and its background reach 4.5:1 (V-14). Measured for the pairs the
   design uses, the lowest is 5.28:1 in light (`warn` on `warn-bg`) and 5.81:1 in
@@ -145,16 +145,18 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
   of a bad verdict. The verdict is the loudest thing on the page: the icon is a
   56 px circle with a 3 px ring in the verdict's color, holding a text glyph 26
   high, and the card of a verdict that is a proof, a qualification, or a failure
-  is outlined 2 px in that color (`proof`, or `warn`):
+  is outlined 2 px in that color (`proof`, or `warn`); a qualification is
+  neutral, between a proof and a failure: its glyph is `fg` on `chip` as the
+  information icon's, and its card has a hairline `line` outline, no amber:
 
-  | Kind | States                                  | Glyph (label)           | Look                                                                    |
-  | ---- | --------------------------------------- | ----------------------- | ----------------------------------------------------------------------- |
-  | ok   | V-6 with every applicable check run     | ✓ Matches               | `proof` on `proof-bg`, 3 px `proof` ring, 2 px `proof` card outline     |
-  | warn | V-6 with a check not run, V-6a          | ! Matches, qualified    | `warn` on `card`, 3 px `warn` ring, card `warn-bg`, 2 px `warn` outline |
-  | bad  | V-7 mismatch                            | ✕ Does not match        | the same as warn                                                        |
-  | bad  | V-10; V-11; V-3 (both)                  | ! Error                 | the same                                                                |
-  | info | V-8 (every reason); V-9                 | i Information           | `fg` on `chip`                                                          |
-  | busy | V-5; the start (the configuration read) | a spinner (In progress) | 3 px ring, 38 px, `muted` on `chip`                                     |
+  | Kind      | States                                  | Glyph (label)           | Look                                                                    |
+  | --------- | --------------------------------------- | ----------------------- | ----------------------------------------------------------------------- |
+  | ok        | V-6 with every applicable check run     | ✓ Matches               | `proof` on `proof-bg`, 3 px `proof` ring, 2 px `proof` card outline     |
+  | qualified | V-6 with a check not run, V-6a          | ! Matches, qualified    | `fg` on `chip`, 3 px `line` ring, card `card`, hairline `line` outline  |
+  | bad       | V-7 mismatch                            | ✕ Does not match        | `warn` on `card`, 3 px `warn` ring, card `warn-bg`, 2 px `warn` outline |
+  | bad       | V-10; V-11; V-3 (both)                  | ! Error                 | the same                                                                |
+  | info      | V-8 (every reason); V-9                 | i Information           | `fg` on `chip`                                                          |
+  | busy      | V-5; the start (the configuration read) | a spinner (In progress) | 3 px ring, 38 px, `muted` on `chip`                                     |
 
   The glyph is the page's existing icon for the state (the labels are the
   catalogue's `icon.*`); the design does not say which glyph a service error

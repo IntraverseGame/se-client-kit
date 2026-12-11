@@ -56,9 +56,12 @@ and [AGENTS.md](../../AGENTS.md). **Block** on:
   disables, default exports in libraries, side effects at import time, imports
   of another package's internals (the last three are rules of ADR-001).
 - design: a change to what a player sees that breaks the shared tokens or the
-  palette, a slot that moves or empties between states (W-57), or a sign from
-  [unslop's list](../skills/unslop/references/signs.md) the kit's specs do not
-  ask for; `pnpm check:a11y` not run;
+  palette, or a slot that moves or empties between states (W-57); such a change
+  with `pnpm check:a11y` not run or failing;
+
+**Flag**, without blocking: a sign from
+[unslop's list](../skills/unslop/references/signs.md) the kit's specs do not ask
+for (the design skills guide the work and are not a gate: ADR-003, decision 8).
 
 Also check: error handling (typed errors, no leaked internals), resource
 cleanup (timers, listeners, locks, abort signals), async races (two tabs,

@@ -172,6 +172,14 @@ describe("verifyRound", () => {
     expect(report.verdict).toEqual({ kind: "matches", unrun: [6] });
   });
 
+  it("shows check 6 as not applying to a canceled round with no reveals and no block value", async () => {
+    const report = await run(round("canceled"), null);
+    expect(statusOf(report, 5)).toBe("not-applicable");
+    expect(statusOf(report, 6)).toBe("not-applicable");
+    expect(report.verdict).not.toHaveProperty("unrun");
+    expect(report.verdict).toEqual({ kind: "matches" });
+  });
+
   it("runs no derivation for an unknown kernel version (V-12a)", async () => {
     const snapshot = round("won");
     snapshot["kernelVersion"] = 2;

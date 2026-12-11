@@ -17,7 +17,9 @@ without letter-spacing, and text uses two weights only, so the bar looks the
 same on macOS and Windows. A win's amount is the bar's one large figure.
 
 The menu is a list of sections divided by lines, its links and wallet entry
-borderless rows; a book round's return to player is now among its round rules.
+borderless rows. A book round's return to player stays in the bar, as small
+secondary text under the status row, at idle and after a result; only a book game with a
+return to player has that row, so other games keep the slimmer bar.
 The round receipt shows its checks with a tick or a ring, the seed parts as
 labelled values, and its actions with glyphs: "Verify this round" first, then
 Copy round ID, which says "Round ID copied" or "Round ID not copied" after a

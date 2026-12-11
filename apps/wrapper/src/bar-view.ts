@@ -100,6 +100,9 @@ export const createBarView = (
     ],
   );
   spaceStarts(element);
+  // Whether the session's game is a book game with a return to player: kept
+  // while no Snapshot shows, so the bar's height never flips mid-session.
+  let hasRtp = false;
   let barKey = "";
   let controlsShown = "";
 
@@ -154,6 +157,13 @@ export const createBarView = (
         options.intents.autoplay !== undefined &&
         snapshot?.presentation === "playback",
     );
+
+    if (snapshot !== undefined) {
+      hasRtp =
+        snapshot.presentation === "playback" &&
+        snapshot.config.rtp !== undefined;
+    }
+    element.toggleAttribute("data-rtp", hasRtp);
 
     const error = alertContent(m, state, options.delegation);
     const alertChanged = showAlert(input, error);
@@ -248,7 +258,7 @@ export const createBarView = (
     // The note line describes the status heading (W-57).
     if (statusHeading !== undefined && note.hasChildNodes()) {
       const ids = statusHeading.getAttribute("aria-describedby");
-      if (ids?.includes(NOTE_ID) !== true) {
+      if (ids?.split(" ").includes(NOTE_ID) !== true) {
         statusHeading.setAttribute(
           "aria-describedby",
           ids === null ? NOTE_ID : `${ids} ${NOTE_ID}`,

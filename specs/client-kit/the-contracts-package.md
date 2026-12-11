@@ -63,7 +63,9 @@ logic packages read it and never write to it.
     without its annotations, and the generated types. It is the only entry any
     production code may import;
   - the **test-only entry** (`./testing`) exports the vectors. Only test files
-    may import it.
+    may import it, and the Wrapper's local design system page
+    (`apps/wrapper/dev/`, served by `pnpm dev:design`, never built or shipped;
+    decided by the human, 2026-12-11).
 - **Source layout (pinned).** Inside `packages/contracts/src/`, the **runtime
   sources** are `index.ts` (the runtime entry), `schemas/` (the vendored OpenAPI
   documents, `schemas/play.v1.openapi.yaml` for `/play/v1`, the Snapshot schema,
@@ -175,7 +177,11 @@ logic packages read it and never write to it.
   `Uint256`), read as `bigint`.
 - **Vectors never reach a browser bundle.** Three checks, all required:
   1. a lint rule (an import restriction) fails any import of the test-only entry
-     from a file that is not a test file or a test helper;
+     from a file that is not a test file or a test helper, and
+     `pnpm check:contracts` fails a non-test source file that imports it
+     directly or reaches it through any chain of relative imports (a production
+     file that imports a fixture that imports the entry), naming the file and
+     the chain; the dev page `apps/wrapper/dev/` is exempt from both;
   2. the build fails when a vector would reach an output. **The Wrapper** and
      the verify page (`apps/verify`) are covered by a Vite plugin
      (`tools/test-only-entry-guard.ts`, shared by both builds) that fails the
@@ -335,8 +341,11 @@ logic packages read it and never write to it.
   of `signing`, `snapshot`, and `shell`; the Wrapper's component tests; the
   verify page's unit tests (the fairness kernel's and the key-delegation
   vectors); the signing page's unit tests (the key-delegation vectors); and the
-  e2e suite (its fake Play API and the replay wallet of T-50). It never reaches
-  a published tarball or a browser bundle (the three checks above).
+  e2e suite (its fake Play API and the replay wallet of T-50), plus one
+  development-only non-test consumer: the Wrapper's local design system page
+  (`apps/wrapper/dev/`, which reads the Snapshot fixtures; its Vite config
+  refuses a build). It never reaches a published tarball or a browser bundle
+  (the three checks above).
 - **Replaceable by design.** The backend publishes the files the kit vendors at
   public locations with a manifest of their hashes, not as a package; that
   publication does not replace the copies (ADR-001 amendment note of 2026-11-17,

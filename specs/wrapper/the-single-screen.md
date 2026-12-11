@@ -62,16 +62,14 @@ will carry the round id, Q8).
        the player's typed seed for the next bet
        ([The signed start](./the-signed-start.md), W-83); choosing "Link a
        wallet" closes the menu and opens W-65's consent dialog, a modal dialog,
-       unlike the bar's popovers. In a book round's states (while the bar shows
-       the round, not a cover state), when the Snapshot carries `config.rtp`, a
-       plain line "Return to player: <p>%" follows, in the menu's round section
-       (W-56). In the session-ended state (including `session-lapsed`, the same
-       cover with W-40a's notice) the lobby is the only way out, so there it is
-       a visible control on the stage's cover, after its lines, not in the bar
-       and not an item of the menu. Links to the game's rules and to responsible
-       gaming are not offered: they need a source the Wrapper does not have
-       (Q4). The menu shows in every state with a session (not while loading, in
-       the configuration-error state, or in a browser without Web Locks);
+       unlike the bar's popovers. In the session-ended state (including
+       `session-lapsed`, the same cover with W-40a's notice) the lobby is the
+       only way out, so there it is a visible control on the stage's cover,
+       after its lines, not in the bar and not an item of the menu. Links to the
+       game's rules and to responsible gaming are not offered: they need a
+       source the Wrapper does not have (Q4). The menu shows in every state with
+       a session (not while loading, in the configuration-error state, or in a
+       browser without Web Locks);
      - the **balance**: the Snapshot's `bet.balance.formatted` under its label,
        while the bar shows the round; its slot keeps a minimum width, so a
        longer balance does not move the bet;
@@ -94,7 +92,14 @@ will carry the round id, Q8).
        tall**: the heading, wrapping to a second line when long, and its value
        beside it, which never gives way (decided by the human, 2026-12-11: a
        slim row, so the bar has one height in every state, and no text in the
-       bar is cut short). What the heading says more of is the note line's
+       bar is cut short); in a book game whose Snapshot carries `config.rtp` the
+       slot is 0.875rem taller, for the round line's small row under the status
+       row, in every state of that game (the bar's `data-rtp`, kept while no
+       Snapshot shows); a steps game and a book game without an RTP keep the
+       2.75rem slot (decided by the human, 2026-12-11: the slot grows only in a
+       book game that carries an RTP). A result's glyph is centred on its
+       amount's line (flex `align-items: center`), not set on a baseline, which
+       the glyph has none of. What the heading says more of is the note line's
        (below). At `idle` the heading ("Place your bet") is for assistive
        technology only, since the start control says it, and shows while it
        holds the focus (decided by the human, 2026-12-11). The result heading
@@ -130,7 +135,17 @@ will carry the round id, Q8).
        takes the whole row under the words (decided by the human, 2026-12-11);
        only an error taller than 15rem scrolls inside the box (a tab stop while
        it overflows, `markOverflow`). The status line keeps its slot whole while
-       the alert shows;
+       the alert shows The game is not told about the lines: the `inset` band
+       (ADR-014) covers the bar alone, and the lines rise over the stage's
+       bottom edge, over a game that is live at `active` and `ready` too (W-58;
+       decided by the human, 2026-12-11: keep this placement). This holds
+       because the lines are transient and the alert never covers a control the
+       game needs: the alert and the note take clicks in their own boxes only
+       (beside them a click reaches the game), and the apron or the `inset` band
+       keeps the game's controls above the bar, so no game control sits under a
+       line (T-16, e2e: at `active` with an alert shown, no control of the
+       reference game meets the alert's or the note's box, and a point at each
+       control's centre reaches the game's frame);
      - the **note line** (decided by the human, 2026-12-11: a detail the player
        needs is shown in full, and one that repeats the bar is not shown), under
        the alert line, nearest the bar: what the status heading says more of,
@@ -147,15 +162,18 @@ will carry the round id, Q8).
        say it), "The result is being settled." (the heading reads "Settling the
        result"), "Make your pick in the game." (the pick prompt says it), and
        "Autoplay · n left" (the autoplay segment shows the count and names it);
-     - the **round line**, in the status slot after the alert line, only in a
-       state on the cover that gives it (out of sync; a move not confirmed): the
-       round id with its copy control and the verify link (W-39). There the
-       round id is **shown shortened**: "…" and its last eight characters
-       (`…7a8b9c0d`; a UUIDv7's first characters are its timestamp, the same for
-       rounds close in time); its title, and the text an assistive technology
-       reads (visually hidden), are the full id. After a round ends, the round
-       id, its copy control, and the verify link are the round receipt's (W-59,
-       W-39);
+     - the **round line**, in the status slot under the status line: a book
+       round's return to player at `idle`, `won`, and `lost` (W-56), as small,
+       quiet secondary text "Return to player: <p>%" in the muted colour (4.5:1
+       on the bar), read in order after the status line and not part of it; and,
+       in a state on the cover that gives it (out of sync; a move not
+       confirmed), the round id with its copy control and the verify link
+       (W-39). There the round id is **shown shortened**: "…" and its last eight
+       characters (`…7a8b9c0d`; a UUIDv7's first characters are its timestamp,
+       the same for rounds close in time); its title, and the text an assistive
+       technology reads (visually hidden), are the full id. After a round ends,
+       the round id, its copy control, and the verify link are the round
+       receipt's (W-59, W-39);
      - the **Turbo switch** (RFC-010, W-38), in the start slot **before** the
        start or autoplay control: a native button with `role="switch"` named
        "Turbo" (`turbo.label`) with `aria-checked`, described by `turbo.hint`
@@ -322,7 +340,7 @@ Wrapper's current labels.
 | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
 | Loading, or framed before `welcome` (W-49c)                                                                     | no frame yet; cover: "Loading the game"                                                                                                                                               | empty                                                                                                                                                                                                                                                                                             | none                                                                                                  | not moved                                                                                                             | the heading                                          |
 | Configuration error; the browser has no Web Locks (W-14)                                                        | no frame; cover: the state's heading and detail                                                                                                                                       | empty (W-49f: no link)                                                                                                                                                                                                                                                                            | none                                                                                                  | not moved                                                                                                             | the heading                                          |
-| `idle`                                                                                                          | frame shown, inert (view only); the game shows its own idle view                                                                                                                      | status "Place your bet" (for assistive technology only); the balance; the stepper (W-31) and **new** "Place bet"; on a book round the RTP line in the menu's round rules (W-56); lobby and deposit (W-49f)                                                                                        | stepper, start, lobby, deposit                                                                        | not moved                                                                                                             | the status line                                      |
+| `idle`                                                                                                          | frame shown, inert (view only); the game shows its own idle view                                                                                                                      | status "Place your bet" (for assistive technology only); the balance; the stepper (W-31) and **new** "Place bet"; on a book round the RTP line in the round line (W-56); lobby and deposit (W-49f)                                                                                                | stepper, start, lobby, deposit                                                                        | not moved                                                                                                             | the status line                                      |
 | `idle` with a typed error or the generic error (a void, `INSUFFICIENT_FUNDS`, ...)                              | as `idle`                                                                                                                                                                             | as `idle`, and the alert line: for a start refused `SIGNED_START_FAILED` first W-81's refusal line (its code and detail as text), the code's message, the `requestId`, and its control ("Back to start" for the four voided-start codes, "Try again" when retryable, the deposit for funds, W-42) | as `idle`, and the alert's control                                                                    | the alert's heading, after the player's start                                                                         | alert                                                |
 | A start or cash-out call in flight                                                                              | unchanged; inert for a cash-out (W-58)                                                                                                                                                | unchanged; the pressed control is busy (`aria-disabled`) until the answer; no lobby or deposit (W-49f)                                                                                                                                                                                            | none                                                                                                  | stays on the pressed control; when the control goes, the status heading (W-46)                                        | nothing new                                          |
 | `starting` (config or book)                                                                                     | frame shown, inert; the game shows its own `starting` view                                                                                                                            | status "Preparing the round"                                                                                                                                                                                                                                                                      | none                                                                                                  | not moved                                                                                                             | the status line                                      |
@@ -396,18 +414,19 @@ common one), so the stage's ratio follows it.
     pixels), a radius of 0.75rem; Min and Max show only from 80rem, and from
     62rem to 70rem the Turbo switch is its square, so the status keeps room for
     its words (about 170 CSS pixels at 62rem);
-  - from 40rem to 62rem: **two rows**: the status slot (2.75rem, one row) and
-    the round receipt at its end, then the menu, the balance, the bet, and the
-    start control; Min and Max are hidden, and where the start control ends in
-    the autoplay segment its slot stays 11rem from 40rem to 50rem, the segment
-    included (below), so the row fits 40rem (640 CSS pixels: a 1280 by 720
-    screen at 200 % zoom) without scrolling, the floating bar too, inset by its
-    gaps (decided by the human, 2026-12-09);
-  - under 40rem: **three rows**: the status slot (2.75rem, one row) with the
-    round receipt at its end, in a column of its own, so neither the receipt nor
-    the stepper takes the other's width; the balance and the bet; then the menu
-    and a full-width start control; Min and Max are hidden. No control shrinks
-    below 2.75rem by 2.75rem.
+  - from 40rem to 62rem: **two rows**: the status slot (2.75rem, one row, and
+    the round line's row under it) and the round receipt at its end, then the
+    menu, the balance, the bet, and the start control; Min and Max are hidden,
+    and where the start control ends in the autoplay segment its slot stays
+    11rem from 40rem to 50rem, the segment included (below), so the row fits
+    40rem (640 CSS pixels: a 1280 by 720 screen at 200 % zoom) without
+    scrolling, the floating bar too, inset by its gaps (decided by the human,
+    2026-12-09);
+  - under 40rem: **three rows**: the status slot (2.75rem, one row, and the
+    round line's row under it) with the round receipt at its end, in a column of
+    its own, so neither the receipt nor the stepper takes the other's width; the
+    balance and the bet; then the menu and a full-width start control; Min and
+    Max are hidden. No control shrinks below 2.75rem by 2.75rem.
   - at every width the bet stepper is 3.5rem tall (`--se-stepper-h`), so its
     "Bet" label, its value, and its rail each have room, and Min and Max are
     buttons of the same height in the control colours (`--se-control`

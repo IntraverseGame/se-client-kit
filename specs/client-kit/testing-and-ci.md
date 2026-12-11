@@ -120,9 +120,10 @@ address below the scissors line, and checks that the hook is executable (and,
 once tracked, tracked as `100755`) and that `hooks` is that exact plain script,
 with no `prepare` or install lifecycle script.
 
-**The accessibility check** (`pnpm check:a11y`, part of `pnpm check`, and the
-`a11y` job in CI, which `ci-ok` needs) runs the e2e suite's accessibility specs
-in Chromium against the fake Play API (`e2e#a11y`): the audit harness's own test
+**The accessibility check** (`pnpm check:a11y`, and the `a11y` job in CI, which
+`ci-ok` needs; not part of `pnpm check`, which the release's `publish` job runs
+with no browser installed) runs the e2e suite's accessibility specs in Chromium
+against the fake Play API (`e2e#a11y`): the audit harness's own test
 (`accessibility.spec.ts`), the HUD's (T-14b, `hud-accessibility.spec.ts`), the
 round's states and keyboard play (T-14, `t14-every-state.spec.ts`), the verify
 page's axe and keyboard rows (VT-7, `verify-page-accessibility.spec.ts` and
@@ -130,7 +131,8 @@ page's axe and keyboard rows (VT-7, `verify-page-accessibility.spec.ts` and
 (`t50-signing-page.spec.ts`). It needs a Playwright browser, as `pnpm test:e2e`
 does (`SE_E2E_BROWSER_CHANNEL` picks an installed one); it has no `files`, so it
 runs every time, like `e2e#test`. The same specs also run in `e2e-fake` on every
-project. Decided by the human on 2026-12-11.
+project. Decided by the human on 2026-12-11, and kept out of `pnpm check` the
+same day after review, so `pnpm check` needs no browser.
 
 **The size budget** of the Wrapper's release output (`tools/size-budget.ts`,
 unit-tested) is checked by `pnpm check:size-budget` (part of `pnpm check`, and
@@ -147,20 +149,17 @@ raised both, temporarily, to 358340 and 108050 bytes with the player-seeded
 start (RFC-009, PR-2); PR-5 lowered them with the chain reads gone, to 303104
 (296 KiB) and 92160 (90 KiB) over the measured 279622 and 88553 bytes. The human
 raised the gzip limit on 2026-12-09 to 93184 (91 KiB) for the coloured result
-and the seed editor, which measured 92444 bytes that day, and raised both on
-2026-12-11 for the UI polish and the shared design tokens, which measured 303225
-and 94853 bytes that day:
+and the seed editor, which measured 92444 bytes that day:
 
-- wrapper output: 307200 bytes (300 KiB; raised from 303104 by the human on
-  2026-12-11). Every file of `apps/wrapper/dist/`, uncompressed: what the
-  release artifact holds.
-- wrapper page, gzip: 95232 bytes (93 KiB; raised from 92160 to 93184 on
-  2026-12-09, to 94208 on 2026-12-10 for the early unlock on the start answer,
-  which measured 93448, and to 95232 on 2026-12-11, each by the human).
-  `index.html` and every `.js` and `.css` file, each compressed on its own with
-  gzip at zlib's default level and summed: about what a player's browser
-  downloads. Another Node's zlib can differ by a few bytes; the measurement CI
-  makes, with the pinned Node, is the one that counts.
+- wrapper output: 303104 bytes. Every file of `apps/wrapper/dist/`,
+  uncompressed: what the release artifact holds.
+- wrapper page, gzip: 94208 bytes (92 KiB; raised from 92160 to 93184 on
+  2026-12-09 and to 94208 on 2026-12-10, both by the human, for the early unlock
+  on the start answer, which measured 93448). `index.html` and every `.js` and
+  `.css` file, each compressed on its own with gzip at zlib's default level and
+  summed: about what a player's browser downloads. Another Node's zlib can
+  differ by a few bytes; the measurement CI makes, with the pinned Node, is the
+  one that counts.
 
 **The verify page's budget** (V-16, D-3 of [the verify page](../verify-page.md))
 is held apart from the Wrapper's: the files under `verify/` do not count in the
@@ -180,13 +179,11 @@ second. PLAN decision 5 raised both, temporarily, to the measured 232202 and
 73583 bytes with the player-seeded start (RFC-009, PR-2); PR-5 lowered them with
 the chain reader gone, to 225280 (220 KiB) and 70656 (69 KiB) over the measured
 220099 and 69118 bytes, and merging the designed look (#256) raised them to
-226304 (221 KiB) and 71680 (70 KiB) over the measured 225686 and 70787 bytes,
-and the human raised the output on 2026-12-11 to 230400 (225 KiB) for the UI
-polish and the shared design tokens, which measured 228862 bytes. The budget is
-what keeps the page small enough to review and quick to load, so each raise is a
-decision recorded here and in `tools/size-budget.ts`:
+226304 (221 KiB) and 71680 (70 KiB) over the measured 225686 and 70787 bytes.
+The budget is what keeps the page small enough to review and quick to load, so
+each raise is a decision recorded here and in `tools/size-budget.ts`:
 
-- verify output: 230400 bytes. Every file under `verify/`, uncompressed.
+- verify output: 226304 bytes. Every file under `verify/`, uncompressed.
 - verify page, gzip: 71680 bytes. `verify/index.html` and every `.js` and `.css`
   file under `verify/`, each compressed on its own with gzip at zlib's default
   level and summed.

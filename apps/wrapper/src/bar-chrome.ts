@@ -16,7 +16,6 @@ import { chipOf } from "./fairness.ts";
 import { glyph } from "./icons.ts";
 import type { Localized } from "./messages.ts";
 import { linkPlan, linkView } from "./operator-links.ts";
-import { rtpPercent } from "./rtp.ts";
 import type { ViewOptions } from "./view-options.ts";
 import type { WrapperState } from "./wrapper-state.ts";
 
@@ -100,12 +99,6 @@ export const createBarChrome = (
       JSON.stringify([localized.language, leaving, offer]),
       () => (leaving ? linkView(el, m, { lobby }) : []),
     );
-    const { snapshot } = state;
-    const decimal =
-      state.blocking === undefined && snapshot?.presentation === "playback"
-        ? snapshot.config.rtp?.decimal
-        : undefined;
-    const rtp = decimal === undefined ? undefined : rtpPercent(decimal);
     menu.show(
       state.blocking !== undefined && NO_SESSION.has(state.blocking)
         ? undefined
@@ -113,7 +106,6 @@ export const createBarChrome = (
             m,
             links: leaving ? others : offer,
             summary: options.summary,
-            ...(rtp === undefined ? {} : { rtp }),
             ...(options.delegation === undefined
               ? {}
               : { delegation: options.delegation }),

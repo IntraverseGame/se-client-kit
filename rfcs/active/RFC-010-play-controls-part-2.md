@@ -144,11 +144,13 @@ Decided in
   W-12): nothing is stored, so a reload resets it.
 - Its look (changed 2026-12-09, approved by the human on #374; changed
   2026-12-11 by the human from a toggle button to a switch): off, the neutral
-  control colours; on, the thumb at the end of an accent track, an accent
-  border, and a filled accent bolt, never the start control's accent fill. The
-  bolt and the track show at every width: a 2.75rem square under 66rem, the bolt
-  over the track; from 66rem, 7.75rem wide with the bolt, the label "Turbo", and
-  the track in a row.
+  control colours, the track ringed in the muted colour; on, the thumb at the
+  end of a muted track, a muted border, and a filled bolt: a setting, not a
+  proof, so never mint, and never the start control's paper fill. The bolt and
+  the track show at every width: a 2.75rem square, the bolt over the track,
+  where the row is tight (under 50rem, and from 62rem to 70rem); from 50rem to
+  62rem and from 70rem, 7.75rem wide with the bolt, the label "Turbo", and the
+  track in a row (T-70).
 - Turbo never shortens autoplay's `minIntervalMs` (the operator's floor stands)
   nor any shell check. It is a rendering hint the game honours and the Wrapper
   cannot enforce.

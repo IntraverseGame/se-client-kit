@@ -8,6 +8,7 @@ import type { BarParts, Builder } from "./dom.ts";
 import { earlierRoundDetail, earlierRoundLine } from "./earlier-round-view.ts";
 import type { Localized } from "./messages.ts";
 import { type BarContext, roundView } from "./round-view.ts";
+import { rtpPercent } from "./rtp.ts";
 import { blockingView } from "./state-views.ts";
 import type { ViewOptions } from "./view-options.ts";
 import type { WrapperState } from "./wrapper-state.ts";
@@ -59,14 +60,28 @@ export const barParts = (
               : earlierRoundDetail(m, earlier)),
         )
       : blockingView(el, m, state, options, announce);
+  // A book round's return to player, small and quiet in the round line at
+  // `idle` and after a result (W-56): `config.rtp.decimal` by string operations.
+  const decimal =
+    showsRound && snapshot?.presentation === "playback"
+      ? snapshot.config.rtp?.decimal
+      : undefined;
+  const rtp = decimal === undefined ? undefined : rtpPercent(decimal);
+  const rtpLine =
+    rtp === undefined
+      ? []
+      : [el("span", { class: "se-rtp" }, [`${m["label.rtp"]} ${rtp}%`])];
   // The ended round's id, its copy control, and the verify link (W-39, W-40) are
   // the round receipt's (bar-chrome.ts); a state on the cover gives its own
   // round line.
   return {
     ...shown,
-    ...(earlier === undefined
-      ? {}
-      : { round: earlierRoundLine(el, m, earlier, options, announce) }),
+    round: [
+      ...(earlier === undefined
+        ? shown.round
+        : earlierRoundLine(el, m, earlier, options, announce)),
+      ...rtpLine,
+    ],
     note:
       !showsRound && detail !== undefined && shown.status.length > 0
         ? [...shown.note, detail]

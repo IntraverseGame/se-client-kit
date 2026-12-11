@@ -137,6 +137,16 @@ describe("the verify page's stylesheet (V-14, V-25, V-26)", () => {
     expect(css).not.toContain(".vp-comparison .vp-row");
   });
 
+  it("draws a qualified match neutral, and only a failure in amber (V-28)", () => {
+    const card = rule(".vp-verdict--qualified.vp-card");
+    expect(card).toContain("border: var(--ds-hairline) solid var(--vp-line);");
+    expect(css).not.toMatch(/vp-verdict--qualified[^{]*\{[^}]*--vp-warn/u);
+    expect(css).not.toMatch(/vp-verdict--qualified[^{]*\.vp-icon/u);
+    const bad = rule(".vp-verdict.vp-verdict--bad");
+    expect(bad).toContain("border: 0.125rem solid var(--vp-warn);");
+    expect(bad).toContain("background: var(--vp-warn-bg);");
+  });
+
   it("loads nothing", () => {
     expect(css).not.toMatch(/url\(|data:|@import/u);
   });

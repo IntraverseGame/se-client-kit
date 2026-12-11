@@ -91,12 +91,12 @@ equivalent; Node and pnpm are pinned in `.node-version` and `packageManager`.
   hook refuses AI attribution; every worktree of the clone shares the setting)
 - `pnpm install --frozen-lockfile` · `pnpm check` (format check, lint,
   typecheck, unit tests, the dependency allow-list, the contracts check, then a
-  build, the build-output check, the Wrapper's size budget, and
-  `pnpm check:a11y`)
+  build, the build-output check, and the Wrapper's size budget)
 - `pnpm check:a11y` (the e2e suite's accessibility specs in Chromium: axe,
   keyboard, focus, target size, text spacing, and forced colours over the HUD,
   the verify page, and the signing page; needs a Playwright browser, as
-  `pnpm test:e2e` does)
+  `pnpm test:e2e` does; CI's `a11y` job runs it, and it is not part of
+  `pnpm check`, which the release's `publish` job runs with no browser)
 - `pnpm dev:design` (the design system page, `apps/wrapper/dev/`, at
   `http://localhost:5180/dev/`: the shared tokens and the HUD in every state,
   mounted from the real UI modules with the contracts' vectors; serve-only, its
@@ -114,8 +114,9 @@ equivalent; Node and pnpm are pinned in `.node-version` and `packageManager`.
   size budget)
 - `pnpm check:deps` (every `package.json` dependency is on the ADR-001
   allow-list) · `pnpm check:readmes` (every package and app README follows the
-  public-README rules) · `pnpm check:contracts` (only tests import the
-  `contracts` test-only entry) · `pnpm changeset` (add release notes) ·
+  public-README rules) · `pnpm check:contracts` (only tests, and the design
+  system page, reach the `contracts` test-only entry, directly or through
+  relative imports) · `pnpm changeset` (add release notes) ·
   `pnpm release:dry-run` (the release dry run: changesets on a scratch copy, the
   five tarballs packed and checked, the Wrapper artifact built twice with one
   digest; publishes nothing; not part of `pnpm check`) ·
@@ -151,9 +152,13 @@ Enforced by lint import-direction rules (`.oxlintrc.json`, proven by
   consumers are the tests of `signing`, `snapshot`, and `shell`, the Wrapper's
   component tests, the verify page's and the signing page's unit tests, and the
   e2e suite: its fake Play API and its replay wallet; all development
-  dependencies), and no vector may reach a bundle or a published tarball. A new
-  package must pass the checks in
-  [`add-a-package`](./.ai/skills/add-a-package/SKILL.md).
+  dependencies; the one consumer that is not a test is the Wrapper's local
+  design system page, `apps/wrapper/dev/`, served by `pnpm dev:design`, whose
+  Vite config refuses a build, so it is never built or shipped; decided by the
+  human, 2026-12-11), and no vector may reach a bundle or a published tarball;
+  `pnpm check:contracts` also fails a non-test source file that reaches the
+  test-only entry through any chain of relative imports. A new package must pass
+  the checks in [`add-a-package`](./.ai/skills/add-a-package/SKILL.md).
 - **The signing page is the only code that talks to a wallet**, on its own
   origin, through its wallet port's allow-list; the Wrapper has no wallet code
   and never holds a wallet connection
@@ -191,7 +196,9 @@ Enforced by lint import-direction rules (`.oxlintrc.json`, proven by
 ## Design work
 
 Any change to what a player sees (the Wrapper's HUD, the verify page, the
-signing page) is design work, and uses the two vendored design skills:
+signing page) is design work, and uses the two vendored design skills (decided
+by the human, 2026-12-11;
+[ADR-003](./decisions/ADR-003-agent-workflow-and-approvals.md), decision 8):
 
 - **New UI, or a surface reshaped:**
   [`frontend-design`](./.ai/skills/frontend-design/SKILL.md) — ground the design

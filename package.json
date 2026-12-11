@@ -42,8 +42,7 @@
         "check:build-output",
         "check:package-files",
         "check:size-budget",
-        "check:readmes",
-        "check:a11y"
+        "check:readmes"
       ]
     },
     "build": {

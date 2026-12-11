@@ -316,9 +316,19 @@ body {
   overflow-y: auto;
 }
 
+/* A book game with a return to player keeps one more small row under the
+   status row, in every state of the session (W-56, W-57). */
+@media (width < 62rem) {
+  .se-bar[data-rtp] .se-status-slot {
+    height: calc(var(--ds-control-h) + var(--ds-space-3-5));
+  }
+}
+
 .se-status {
   display: flex;
-  align-items: baseline;
+  /* The result glyph is centred on its amount's line, not set on its
+     baseline: the glyph has none of its own. */
+  align-items: center;
   gap: var(--ds-space-1) var(--ds-space-2);
   min-width: 0;
   font-size: var(--ds-text-base);
@@ -330,6 +340,13 @@ body {
   align-items: center;
   gap: var(--ds-space-1) var(--ds-space-2-5);
   font-size: var(--ds-text-md);
+}
+
+/* A book round's return to player: small, quiet secondary text (W-56). */
+.se-rtp {
+  color: var(--se-muted);
+  font-size: var(--ds-text-xs);
+  font-variant-numeric: tabular-nums;
 }
 
 .se-round:empty,

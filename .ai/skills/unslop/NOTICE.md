@@ -1,5 +1,8 @@
 # unslop — third-party skill
 
+> In this kit, skip the steps of `SKILL.md` that run `scripts/snapshot.mjs` or
+> `scripts/story.mjs`: those scripts are not copied (see below).
+
 `unslop` was created by Damir Sokolovsky ([@heydamir](https://x.com/heydamir))
 and is licensed under [CC BY 4.0](./LICENSE). Source:
 <https://github.com/heydamir/unslop>, commit

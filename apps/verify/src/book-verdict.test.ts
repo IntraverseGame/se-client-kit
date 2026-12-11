@@ -70,6 +70,18 @@ describe("the verdicts of a book round (V-20)", () => {
     });
   });
 
+  it("a canceled round without reveals or a block value: check 6 does not apply, nothing is unrun", async () => {
+    const report = await run(
+      await changed(body => {
+        body["status"] = "canceled";
+        Reflect.deleteProperty(body, "reveal");
+        Reflect.deleteProperty(asRecord(body["entropy"]), "value");
+      }),
+    );
+    expect(checkOf(report, 6).status).toBe("not-applicable");
+    expect(report.verdict).toEqual({ kind: "matches", unsigned: "cancel" });
+  });
+
   it.each(["idle", "starting", "active", "resolving"])(
     "a round %s has not ended: V-8, checks 5 and 7 not run",
     async status => {

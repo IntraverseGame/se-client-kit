@@ -1640,11 +1640,9 @@ Coin Flip's shape) and their tests (VT-1b's kernel version part, VT-2 for checks
   (`apps/wrapper/release-headers.ts`) fills their `{{verifyConnectOrigins}}`
   from a validated environment document. The size budget measures "verify
   output" and "verify page, gzip" apart from the Wrapper's
-  (`tools/size-budget.ts`); their limits are 230400 bytes (output, 225 KiB) and
-  71680 bytes (gzip, 70 KiB), the output raised by the human on 2026-12-11 for
-  the UI polish and the shared design tokens over the measured 228862 bytes;
-  before, 226304 and 71680, raised on merging the designed look (#256) over the
-  measured 225686 and 70787 bytes; before, 225280 and 70656, set by PR-5 of
+  (`tools/size-budget.ts`); their limits are 226304 bytes (output, 221 KiB) and
+  71680 bytes (gzip, 70 KiB), raised on merging the designed look (#256) over
+  the measured 225686 and 70787 bytes; before, 225280 and 70656, set by PR-5 of
   RFC-009 from the measured 220099 and 69118 bytes once the chain reader and its
   Solana modules were deleted (they had been raised temporarily to 232202 and
   73583 by the TPO, PLAN decision 5, with the player-seeded start, because

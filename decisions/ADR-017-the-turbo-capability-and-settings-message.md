@@ -50,11 +50,14 @@ a "skip screens" switch in the menu; the human simplified it to one toggle.)
 
    _Note, 2026-12-11 (decided by the human): the toggle button becomes a switch
    (`role="switch"`, `aria-checked`) with the free-bet switch's track and thumb.
-   On, the thumb moves to the end of an accent track, the border turns accent,
-   and the bolt is filled; never the start control's accent fill. Under 66rem a
-   2.75rem square, the bolt over the track; from 66rem, 7.75rem wide with the
-   bolt, the label "Turbo", and the track. The "on" word is gone: the track
-   shows the state. The protocol is unchanged._
+   Off, its track is ringed in the muted colour; on, the thumb moves to the end
+   of a track filled in the muted colour, the border turns muted, and the bolt
+   is filled: a setting, not a proof, so never mint, and never the start
+   control's paper fill. Where the row is tight, under 50rem and from 62rem to
+   70rem, it is a 2.75rem square, the bolt over the track; from 50rem to 62rem
+   and from 70rem, 7.75rem wide with the bolt, the label "Turbo", and the track
+   (T-70). The "on" word is gone: the track shows the state. The protocol is
+   unchanged._
 
 4. **Turbo is a rendering hint.** It never shortens autoplay's `minIntervalMs`
    (the operator's floor stands) and never changes any shell check, signature,

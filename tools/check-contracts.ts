@@ -1,7 +1,9 @@
 // CLI: the `contracts` checks, run from the repository root by
 // `pnpm run check:contracts` (and by the `contracts` CI job):
 //
-//   1. no non-test source file imports the `contracts` test-only entry;
+//   1. no non-test source file imports the `contracts` test-only entry,
+//      directly or through relative imports (the local design system page,
+//      apps/wrapper/dev/, never built, is the one exception);
 //   2. every file vendored in `packages/contracts` matches its lock file;
 //   3. the committed generated files equal a regeneration.
 //
@@ -10,6 +12,10 @@
 
 import { join } from "node:path";
 
+import {
+  DEV_PAGE_PREFIX,
+  findIllegalChains,
+} from "./check-contracts-chains.ts";
 import { LOCK_FILE, verifyLock } from "./contracts-lock.ts";
 import { staleGeneratedFiles } from "./generate-contracts.ts";
 import { findIllegalImports, isSourcePath } from "./test-only-entry.ts";
@@ -21,12 +27,23 @@ const files = new Map<string, string>();
 for (const path of findFiles(root, isSourcePath))
   files.set(path, readText(root, path));
 
-const offenders = findIllegalImports(files);
-if (offenders.length > 0) {
-  console.error(
-    "These files import the contracts test-only entry but are not tests:",
-  );
-  for (const path of offenders) console.error(`  ${path}`);
+const offenders = findIllegalImports(files).filter(
+  path => !path.startsWith(DEV_PAGE_PREFIX),
+);
+const chains = findIllegalChains(files);
+if (offenders.length > 0 || chains.length > 0) {
+  if (offenders.length > 0) {
+    console.error(
+      "These files import the contracts test-only entry but are not tests:",
+    );
+    for (const path of offenders) console.error(`  ${path}`);
+  }
+  if (chains.length > 0) {
+    console.error(
+      "These files reach the contracts test-only entry through relative imports but are not tests:",
+    );
+    for (const chain of chains) console.error(`  ${chain.join(" -> ")}`);
+  }
   process.exitCode = 1;
 } else {
   console.log(

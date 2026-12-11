@@ -29,7 +29,7 @@ describe("a qualified matches (V-6a)", () => {
     );
     expect(ui.heading()).toBe(M["matchesCancel.heading"]);
     expect(ui.heading()).toContain("cancellation is not authenticated");
-    expect(ui.host.querySelector(".vp-verdict--warn")).not.toBeNull();
+    expect(ui.host.querySelector(".vp-verdict--qualified")).not.toBeNull();
     expect(ui.text()).toContain(M["matchesCancel.text"]);
   });
 
@@ -39,7 +39,7 @@ describe("a qualified matches (V-6a)", () => {
       "This round matches its evidence, but not every check ran: Block N (check 6)",
     );
     expect(ui.host.querySelector(".vp-verdict")?.className).toBe(
-      "vp-verdict vp-card vp-verdict--warn",
+      "vp-verdict vp-card vp-verdict--qualified",
     );
     expect(ui.host.querySelector(".vp-mark [role='img']")?.textContent).toBe(
       "!",

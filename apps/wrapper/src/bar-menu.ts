@@ -31,11 +31,6 @@ export type MenuShown = {
   readonly summary: (() => SessionSummary) | undefined;
   readonly delegation?: DelegationView;
   readonly seed?: SeedView;
-  /**
-   * A book round's return to player as a percent, while the bar shows it
-   * (W-56).
-   */
-  readonly rtp?: string;
 };
 
 export type MenuView = {
@@ -81,17 +76,13 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
         ? undefined
         : walletItem(current.delegation, m),
       current.seed !== undefined && seedItem(current.seed, m),
-      rulesItem(m, current.rtp),
+      rulesItem(m),
     ];
   };
-  /**
-   * The round rules, reachable before the first bet (W-99); a book round's
-   * return to player first, a rule of the game, not of one round (W-56).
-   */
-  const rulesItem = (m: Messages, rtp: string | undefined): HTMLElement =>
+  /** The round rules, reachable before the first bet (W-99). */
+  const rulesItem = (m: Messages): HTMLElement =>
     el("section", { class: "se-rules" }, [
       el("h2", { class: "se-popover__title" }, [m["rules.title"]]),
-      rtp !== undefined && el("p", {}, [`${m["label.rtp"]} ${rtp}%`]),
       el("p", {}, [m["rules.start"]]),
       el("p", {}, [m["rules.reload"]]),
       el("p", {}, [m["rules.paying"]]),
@@ -212,7 +203,6 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
         shown.links,
         shown.delegation?.key ?? null,
         shown.seed !== undefined,
-        shown.rtp ?? null,
       ]);
       if (next !== signature) {
         signature = next;

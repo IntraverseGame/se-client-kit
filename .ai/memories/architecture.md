@@ -55,13 +55,15 @@ structure below.
   2026-11-21) and proven by `tools/import-direction.test.ts` (cases in
   `tools/fixtures/`), which runs the real config over scratch files; a new
   package updates both. `pnpm check:contracts` is a second,
-  independent check that only tests import the test-only entry.
+  independent check that only tests import the test-only entry, directly or
+  through relative imports (the Wrapper's local design system page,
+  `apps/wrapper/dev/`, never built, is the one exception).
 - **`contracts` is data only.** No validator, client, encoder, or helper in it.
   Two entry points: runtime (schemas, each Snapshot schema without its
   annotations, generated types) and test-only (vectors). Bundles read the
   annotation-free schemas (`snapshotValidationSchema*`), never the documents,
   so no schema prose ships.
-  Only tests import the test-only entry; the build fails if a vector reaches any
+  Only tests (and the never-built dev page) import the test-only entry; the build fails if a vector reaches any
   bundle; the published tarball excludes it. A function added to `contracts` is a
   defect. If the backend publishes a package, `contracts` is what it replaces.
 - **The shell is the only code that touches a credential** (action key, play
