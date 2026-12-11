@@ -1,5 +1,27 @@
 # @intraverse/se-client-contracts
 
+## 0.2.0
+
+### Minor Changes
+
+- [#373](https://github.com/IntraverseGame/se-client-kit/pull/373) [`3e2863f`](https://github.com/IntraverseGame/se-client-kit/commit/3e2863f36891e80c7104921051ac3627115d519a) Thanks [@amirosein-union](https://github.com/amirosein-union)! - Sync the Snapshot schema `se.snapshot/2` to the version whose `context` carries
+  the operator's autoplay rule. The schema adds the optional `context.autoplay`, an
+  `AutoplayPolicy` of `counts` (1 to 8 round counts, each an integer from 1 to
+  1000), `minIntervalMs` (0 to 600000), and `requireLossLimit`; absent is off, and
+  no member is an amount of money. The generated `snapshot-v2` types carry it, the
+  runtime entry exports the `AutoplayPolicy` type, and the test-only entry adds 15
+  `se.snapshot/2` vectors (4 valid, 11 invalid). No released vector changes, and
+  the Play API document is not synced here.
+
+- [#391](https://github.com/IntraverseGame/se-client-kit/pull/391) [`a80636b`](https://github.com/IntraverseGame/se-client-kit/commit/a80636bc590d4e8308722564266db79ea264367c) Thanks [@mimshins](https://github.com/mimshins)! - Export each Snapshot schema without its annotations, for validation:
+  `snapshotValidationSchema` (`se.snapshot/1`) and `snapshotValidationSchemaV2`
+  (`se.snapshot/2`), generated from the vendored documents with every `title`,
+  `description`, `$comment`, and `examples` removed, which never change a result.
+  `snapshotSchema` and `snapshotSchemaV2` still export the documents as vendored.
+  The `snapshot` validators read `snapshotValidationSchemaV2`, so a bundle carries
+  the schema's rules without its prose (about 5 KB less after gzip); every value
+  gets the same result and the same issues as before.
+
 ## 0.1.2
 
 ### Patch Changes
