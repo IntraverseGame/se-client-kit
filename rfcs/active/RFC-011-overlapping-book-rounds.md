@@ -268,14 +268,24 @@ read shows the newest open round. So, for a game that declared `overlap`:
   that shows the round over. They run for a round whose read lands, in practice
   the last of a burst. For an overlapped round they do not run on the page, and
   the player is not told, as W-86 already has it for a read that never lands;
-  the verify page covers the round.
+  the verify page checks the round the engine recorded. Neither the page nor the
+  verify page can then tell whether the draw and payout the page showed (from
+  the start's answer, not signed) match the recorded round: the fragment holds
+  neither. Closing that gap needs either the backend's read of one round by its
+  id (Alternatives) or adding the shown draw and payout to W-85's closed list,
+  which is a decision of its own; this RFC does neither (Tradeoffs).
 - **The evidence.** The store keeps every held round's record (W-85): the seed
   parts, the commitment, the signed start, and the receipt. It holds `s` only
-  for a round whose read landed. Every round in flight is never evicted, where
-  today the one open round is. The store's current cap (20 rounds, a provisional
-  value while OQ-19 is open) is above the depth, so a bet is still refused
-  `evidence-full` only when nothing may leave; OQ-19's answer must keep the cap
-  above the depth. Nothing new is stored.
+  for a round whose read landed. Every round in flight, and every round whose
+  result waits in the bar's queue (section F) and has not yet shown, is never
+  evicted, where today the one open round is: a result always shows with the
+  evidence its verify link needs. One round stuck at the head of the queue can
+  hold many later results, so the protected records can reach the cap; a bet is
+  then refused `evidence-full`, as below, until results show and their records
+  may leave. The store's current cap (20 rounds, a provisional value while OQ-19
+  is open) is above the depth, so a bet is still refused `evidence-full` only
+  when nothing may leave; OQ-19's answer must keep the cap above the depth.
+  Nothing new is stored.
 - **The round id and the verify link.** For a game that declared `overlap`, both
   are offered as soon as the round's result shows, not once a read shows the
   round over (W-39). The link's fragment is W-98's, built from what the store
@@ -351,7 +361,9 @@ the signer lock (W-14); what the game is never given (W-38).
   never lost.
 - An overlapped round's draw is played back, and its result shown, from an
   answer whose `draw` and `payout` are not signed (the receipt is), and no check
-  on the page compares them with a Snapshot. The verify page still can.
+  on the page compares them with a Snapshot. The verify page checks the round
+  the engine recorded, but holds nothing of what the page showed, so a
+  difference between the two goes undetected (section H).
 - A game that declares `overlap` on a lower engine limit has every bet beyond
   that limit refused with a notice. Nothing moves, and the page does not adapt.
 - The bar can lag behind what is already decided, and a round that is stuck
