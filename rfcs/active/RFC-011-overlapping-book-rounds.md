@@ -73,7 +73,7 @@ the UI.
 
 Decided by the human, 2026-12-11. The first six came before this RFC was
 written; 7 to 11 answer the questions its first draft raised (Q1 to Q7), with 3
-to 5 refined by them; 12 to 14 answer questions raised in review.
+to 5 refined by them; 12 to 15 answer questions raised in review.
 
 1. The kit uses the extra slots (this RFC), and does not stay at one start at a
    time.
@@ -104,6 +104,10 @@ to 5 refined by them; 12 to 14 answer questions raised in review.
 14. **After a failed check**, every round not yet signed is given up and every
     round already signed is followed to its result (section B). Confirmed after
     review.
+15. **The gap of section H is accepted:** for an overlapped round, neither the
+    page nor the verify page checks the draw and payout the page showed against
+    the recorded round, and W-85's closed list is not extended to hold them.
+    Raised in review.
 
 ## Proposed solution
 
@@ -273,7 +277,7 @@ read shows the newest open round. So, for a game that declared `overlap`:
   the start's answer, not signed) match the recorded round: the fragment holds
   neither. Closing that gap needs either the backend's read of one round by its
   id (Alternatives) or adding the shown draw and payout to W-85's closed list,
-  which is a decision of its own; this RFC does neither (Tradeoffs).
+  and the human accepted the gap (decision 15; Tradeoffs).
 - **The evidence.** The store keeps every held round's record (W-85): the seed
   parts, the commitment, the signed start, and the receipt. It holds `s` only
   for a round whose read landed. Every round in flight, and every round whose
