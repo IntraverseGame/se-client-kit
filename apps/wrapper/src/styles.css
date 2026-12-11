@@ -2,7 +2,8 @@
  * The Wrapper's own UI (W-45 to W-48, RFC-005): WCAG 2.2 AA. One dark theme
  * (Q7). Text contrast is at least 4.5:1, sizes are in rem so the UI reflows at
  * 200 % zoom, every target is at least 44 by 44 CSS pixels but the compact
- * round line's 2rem squares (W-47 asks 24), focus is always visible, and
+ * round line's squares, 2rem, or 1.75rem in the narrowest box (W-47 asks
+ * 24), focus is always visible, and
  * motion stops under prefers-reduced-motion but for a busy spinner. No
  * remote resource: the Content Security Policy allows same-origin styles
  * only, so the type is a named stack of faces the operating systems install

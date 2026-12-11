@@ -101,11 +101,13 @@ export const createStageView = (
       JSON.stringify(shown.form === "scrim" ? [language, shown] : shown.form),
       () => overlayView(shown),
     );
-    const words =
-      shown.form === "cover" &&
-      section(message, JSON.stringify([language, shown.cover]), () =>
-        messageView(shown.cover, m),
-      );
+    // Emptied while no cover shows, so a cover that returns, the same one
+    // too, fills its region again once the region is in the page.
+    const words = section(
+      message,
+      shown.form === "cover" ? JSON.stringify([language, shown.cover]) : "",
+      () => (shown.form === "cover" ? messageView(shown.cover, m) : []),
+    );
     overlay.hidden = shown.form === "none";
     overlay.dataset["form"] = shown.form;
     gameHost.hidden = !plan.frameShown;
