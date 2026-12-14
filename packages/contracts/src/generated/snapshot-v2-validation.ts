@@ -324,6 +324,11 @@ export const snapshotValidationSchemaV2: Readonly<Record<string, unknown>> = {
                         "required": [
                           "losingIndex"
                         ]
+                      },
+                      {
+                        "required": [
+                          "losingIndices"
+                        ]
                       }
                     ]
                   }
@@ -353,6 +358,9 @@ export const snapshotValidationSchemaV2: Readonly<Record<string, unknown>> = {
                 "items": {
                   "dependentRequired": {
                     "losingIndex": [
+                      "selectedIndex"
+                    ],
+                    "losingIndices": [
                       "selectedIndex"
                     ]
                   }
@@ -1046,6 +1054,14 @@ export const snapshotValidationSchemaV2: Readonly<Record<string, unknown>> = {
         "losingIndex": {
           "type": "integer",
           "minimum": 0
+        },
+        "losingIndices": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
         }
       }
     },
