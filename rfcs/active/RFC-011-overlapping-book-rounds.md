@@ -1,8 +1,8 @@
 # RFC-011 — Overlapping book rounds
 
-- Status: draft (proposed 2026-12-11; every question it raised, and three raised
-  in review, was decided by the human on 2026-12-11 and is recorded below; not
-  yet accepted)
+- Status: draft (proposed 2026-12-11; every question it raised, and those raised
+  in review, was decided by the human on 2026-12-11, and decision 11's raw
+  output limit on 2026-12-14; all are recorded below; not yet accepted)
 - Author: se-client-kit maintainers
 - Created: 2026-12-11
 - Relates to: W-22 of
@@ -71,9 +71,10 @@ the UI.
 
 ## Decisions
 
-Decided by the human, 2026-12-11. The first six came before this RFC was
-written; 7 to 11 answer the questions its first draft raised (Q1 to Q7), with 3
-to 5 refined by them; 12 to 15 answer questions raised in review.
+Decided by the human, 2026-12-11, except decision 11's raw output limit, added
+2026-12-14. The first six came before this RFC was written; 7 to 11 answer the
+questions its first draft raised (Q1 to Q7), with 3 to 5 refined by them; 12 to
+15 answer questions raised in review.
 
 1. The kit uses the extra slots (this RFC), and does not stay at one start at a
    time.
@@ -115,9 +116,10 @@ to 5 refined by them; 12 to 15 answer questions raised in review.
 
 Four words are used below. A **held round** is a round this page started and
 follows by its round id. A round is **in flight** from the moment its bet is
-sent until it ends for the page (section D). The **depth** is the most rounds
-the page keeps in flight. **Bet order** is the order in which the page sent the
-bets.
+sent until it ends for the page (section D). The **depth** is the most places
+the page keeps taken: a place is taken by a round in flight, by an ended round
+still queued behind an earlier one, and by a result not yet shown (section F).
+**Bet order** is the order in which the page sent the bets.
 
 ### A. The opt-in: the `overlap` capability
 
@@ -139,7 +141,8 @@ holds:
 | ---------------------------------------------------------------------------------------------------------------- | ---------------- |
 | the session ended or changed, a round of the page failed a check (W-88), or a delegated start was refused (W-71) | as today         |
 | a run of autoplay goes                                                                                           | `busy`, as today |
-| the rounds in flight have reached the depth                                                                      | `round-exists`   |
+| the places taken (rounds in flight, ended rounds still queued, results not yet shown) have reached the depth     | `round-exists`   |
+| the protected evidence has reached the store's cap (section H)                                                   | `evidence-full`  |
 | the start carries a `grantId`, and a round is in flight                                                          | `round-exists`   |
 
 Otherwise the bet goes, whether or not an earlier bet has been answered. It is
