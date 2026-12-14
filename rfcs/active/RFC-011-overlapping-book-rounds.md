@@ -95,7 +95,9 @@ to 5 refined by them; 12 to 15 answer questions raised in review.
 10. The `ROUND_ACTIVE` resume is fixed on its own, ahead of this RFC (branch
     `fix/round-active-other-round`): it is right with any limit.
 11. The Wrapper's page budget may rise for this work, to at most 98304 bytes
-    gzip (Q6, approved in advance).
+    gzip (Q6, approved in advance), and its raw output limit from 303104 to
+    311296 bytes (decided by the human on 2026-12-14, when the build measured
+    94235 bytes gzip and 304176 raw).
 12. **A round that is not the newest waits 30 seconds for its commitment**, the
     shell's existing bound, then is given up (section B). Raised in review,
     confirmed by the human the same day.
@@ -417,8 +419,9 @@ the signer lock (W-14); what the game is never given (W-38).
   overlapping manual bets in the browser against a fake with several slots, and
   against one.
 - **Size.** The Wrapper's page budget (94208 bytes gzip) may rise to at most
-  98304 for this work (decision 11). The measured number is recorded with the
-  change that raises it.
+  98304 for this work, and its raw output limit (303104 bytes) to 311296
+  (decision 11). The measured numbers are recorded with the change that raises
+  them.
 - No telemetry: the shell logs nothing new, and nothing is stored but W-85's
   evidence.
 
