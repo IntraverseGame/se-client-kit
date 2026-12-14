@@ -1,6 +1,8 @@
 # ADR-017 — The `turbo` capability and the `settings` message, within `se.controller/1`
 
-- Status: proposed
+- Status: proposed (decision 5 extended by
+  [ADR-018](./ADR-018-the-overlap-capability-and-rounds-message.md), proposed:
+  the fallback also covers `rounds`, and a late `rounds` is still taken)
 - Date: 2026-12-08 (decided as RFC-010 section C by the human on 2026-12-08,
   simplified the same day to a single turbo toggle; the button's look noted
   2026-12-09; the control changed to a switch 2026-12-11; accepted when a
