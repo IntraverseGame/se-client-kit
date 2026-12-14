@@ -321,6 +321,13 @@ Snapshot's balance. The Wrapper checks the bet against that balance, as today
   check it.", with its round id and verify link, no amount, and the balance as
   updating (W-34). The Snapshot with the highest `version` stays the source of
   the balance, the bet options, and the autoplay policy.
+- **A round refused as late** (its receipt refused the start, W-86) and **a
+  round whose start deadline passed with no receipt** show, when their turn
+  comes in bet order, W-86's refused state: "The start did not arrive in time;
+  the round is cancelled and your stake is returned.", with the round id and
+  verify link, no amount, and the balance as updating (W-34). This holds for a
+  round that is not the newest too: no round the page signed leaves the bar
+  without a word.
 
 ### G. Playback, to the game
 
