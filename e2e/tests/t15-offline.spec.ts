@@ -23,19 +23,21 @@ test.describe("T-15: offline", () => {
     engine,
     network,
   }) => {
-    // No receipt comes, so the round stays `starting` while the start is resent.
+    // No receipt comes: the start is resent to the deadline, and the read after
+    // it shows the round not over, so the page shows "Round over" and claims no
+    // refund (RFC-011 decision 21).
     engine.noReceipt();
     await launchAndStart(page, fakePlayApi);
-    await advanceUntil(page, shows(statusHeading(page), TEXT.starting));
+    await advanceUntil(page, shows(statusHeading(page), TEXT.settled));
     await network.goOffline();
     await expect(alertPanel(page)).toContainText(TEXT.connection);
     await expect(alertPanel(page)).toContainText(TEXT.offline);
-    await expect(statusHeading(page)).toHaveText(TEXT.starting);
+    await expect(statusHeading(page)).toHaveText(TEXT.settled);
     const reads = servedFor(fakePlayApi, "getSnapshot").length;
     await network.goOnline();
     await expect(alertPanel(page)).not.toContainText(TEXT.connection);
     expect(servedFor(fakePlayApi, "getSnapshot").length).toBeGreaterThan(reads);
-    await expect(statusHeading(page)).toHaveText(TEXT.starting);
+    await expect(statusHeading(page)).toHaveText(TEXT.settled);
     expect(servedFor(fakePlayApi, "startRound")).toHaveLength(1);
   });
 

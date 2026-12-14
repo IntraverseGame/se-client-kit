@@ -243,7 +243,9 @@ seeded.describe(
       "a blocked window: opened under the click, told, the entry still offered, the start undelegated",
       async ({ page, fakePlayApi, engine }) => {
         await stubWindowOpen(page);
-        // No receipt comes, so the round stays `starting`.
+        // No receipt comes: the start is resent to the deadline, and the read after
+        // it shows the round not over, so the page shows "Round over" and claims no
+        // refund (RFC-011 decision 21).
         engine.noReceipt();
         await launch(page, fakePlayApi);
         await expect(statusHeading(page)).toHaveText(TEXT.idle);
@@ -266,7 +268,7 @@ seeded.describe(
         await expect(page.getByRole("button", { name: LINK })).toBeVisible();
         await page.keyboard.press("Escape");
         await page.getByRole("button", { name: TEXT.placeBet }).click();
-        await advanceUntil(page, shows(statusHeading(page), TEXT.starting));
+        await advanceUntil(page, shows(statusHeading(page), TEXT.settled));
         await expect
           .poll(() => servedFor(fakePlayApi, "startRound").length)
           .toBe(1);
