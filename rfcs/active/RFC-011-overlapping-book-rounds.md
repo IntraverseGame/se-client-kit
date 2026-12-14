@@ -344,9 +344,11 @@ Snapshot's balance. The Wrapper checks the bet against that balance, as today
   amount, and the balance as updating (W-34). The newest round, and the one
   round of a page without overlap, reads the round before it shows anything
   (W-86). It shows W-86's refund line only when that read shows the round
-  cancelled; when the read fails, or shows the round not over with no receipt,
-  it too shows decision 19's state and claims no refund (decision 21). This
-  amends W-86 for every page, with overlap or without.
+  cancelled (a config round; for a book round only a signed late receipt is
+  proof, and a read that shows the session `idle` counts as no proof); when the
+  read fails, or shows the round not over with no receipt, it too shows decision
+  19's state and claims no refund (decision 21). This amends W-86 for every
+  page, with overlap or without.
 - Either way no round the page signed leaves the bar without a word, the newest
   or not.
 
