@@ -334,6 +334,11 @@
                         "required": [
                           "losingIndex"
                         ]
+                      },
+                      {
+                        "required": [
+                          "losingIndices"
+                        ]
                       }
                     ]
                   }
@@ -364,6 +369,9 @@
                 "items": {
                   "dependentRequired": {
                     "losingIndex": [
+                      "selectedIndex"
+                    ],
+                    "losingIndices": [
                       "selectedIndex"
                     ]
                   }
@@ -1086,9 +1094,18 @@
           "minimum": 0
         },
         "losingIndex": {
-          "description": "The losing option. Present only after this step (or the whole round) resolved.",
+          "description": "The losing option, on a step with exactly one loser (see losingIndices). Present only after this step (or the whole round) resolved.",
           "type": "integer",
           "minimum": 0
+        },
+        "losingIndices": {
+          "description": "Every losing option of the step, distinct and ascending: one or several (a Mines board). Present exactly when the step's losers are shown, by the same rule as losingIndex, which a step with several losers does not have. Optional in /2 (added 2026-12-11).",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
         }
       }
     },

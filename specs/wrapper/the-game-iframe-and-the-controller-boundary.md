@@ -339,7 +339,10 @@ Part of the [Wrapper spec](../wrapper.md), section
   address), `context.sessionId`, `context.links`, `context.country`,
   `context.view` (personalization), `context.theme.colorPalette` and
   `tileStyles`, `bet`, `bankedAmount`, `schema`, and `model`. The game gets no
-  amount: the Wrapper shows money (W-32, W-34).
+  amount: the Wrapper shows money (W-32, W-34). A step's `losingIndices` (every
+  loser of a played step, synced 2026-12-14) is not on the list yet: a game sees
+  a step's loser through `losingIndex` alone, which a step with several losers
+  does not have.
 
   **The `playback` copy (decided by the human, 2026-10-28; RFC-003, issue
   #146).** Built the same way, field by field, from a validated `playback`

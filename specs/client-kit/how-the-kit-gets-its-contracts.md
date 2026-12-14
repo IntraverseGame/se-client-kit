@@ -967,3 +967,70 @@ Rules:
     comes as new vectors or a new schema version.
   - **A known consequence:** the `contracts-drift` job reports the new vectors
     as missing on each environment until that environment serves them.
+
+## Amended 2026-12-14: every loser of a played step in the Snapshot
+
+- **What the sync brings**, vendored by the rules above: the `se.snapshot/2`
+  schema's optional `config.steps[].losingIndices` (every losing option of a
+  played step, at least one, each an integer of at least 0; the backend's
+  `losingIndices` change, decided by its owner on 2026-12-11, named only), and
+  its vectors under `packages/contracts/src/vectors/snapshot-v2/`: 3 valid
+  (`losing-indices-one-loser`, `mines-active-row2`, `mines-lost-row2`) and 5
+  invalid (`losing-indices-empty`, `-negative`, `-not-array`,
+  `-of-unplayed-step`, `-while-starting`). The schema lists the member in the
+  same blindness rules as `losingIndex`: never on `idle` or `starting`, and on
+  `active` and `resolving` only on a step with `selectedIndex`. `losingIndex`
+  stays, but the backend now sends it only on a step with exactly one loser,
+  equal to the one item of `losingIndices`; a step with several losers (a Mines
+  board) has `losingIndices` alone. The backend promises the items distinct,
+  ascending, and below the step's `optionCount`; the schema checks none of
+  these, and neither does the kit. The schema's copy and the 8 new files are
+  pinned at source commit `2f46fcbb64b8d47bf2bb2fe5fa21469d220503b1`. Their
+  consumers: `snapshot` (version 2's vectors, and a bound on the new member:
+  [the snapshot package](./the-snapshot-package.md), "Bounds"). The game's copy
+  of the Snapshot does not carry the member: the controller allow-list (W-38)
+  does not name it, so a game still sees a step's losers only through
+  `losingIndex`, as before.
+- **Every other group was read again**, at the same backend commit, the signing
+  vectors at their locked commit, and the Play API document at
+  `3107e333089618bf372022fca710bd760c895e17`, a commit on the backend's main
+  branch whose document is byte for byte the locked one. No other file's content
+  changed, and no flag was needed. 56 lock entries whose content did not change
+  now name the main-branch commit that last touched them, where they named a
+  commit of a pull request since merged (or, for the Play API document, a commit
+  no longer in the backend's history): 40 at the player-seeded start's merge
+  commit `42b65916c484227463f70604124478f781e003f9` (34 `se.snapshot/2` vectors,
+  the `se.snapshot/1` schema, the verify API document, the kernel's
+  `round-seed`, `round-commitment/v1`, and both `player-start/v2` files), 15 at
+  the operator autoplay policy's merge commit
+  `c75a8a234519cbfcc07c208f11a3d4a2bd924a36` (its `se.snapshot/2` vectors), and
+  the Play API document at the commit named above. This is the tracked re-sync
+  of the 2026-12-09 exception above: the merged files are the pinned ones.
+- **The Play API document is deliberately not synced**: the backend's newer one
+  carries unrelated changes, and the kit validates a Snapshot against the
+  Snapshot schema, never against that document (only `play-client`'s test
+  fixtures type their bodies by it).
+- **Rule 5, the review of the new vectors** (checked on the 8 files, to be
+  confirmed in human review): the only hosts are `example.com` names
+  (`luckybet.example.com` for the lobby and the deposit,
+  `assets.superengine.example.com` for the avatar); the other values are made up
+  (the session id, the round id, the display name `Kai`, `EUR`, the amounts, the
+  language and country codes, the steps). No credential, key, person, email,
+  path, or internal name appears; the descriptions name no backend component.
+- **Exception.** Decided in human review on 2026-12-14: the kit ships before the
+  backend change merges. The pinned commit is on the backend's unmerged pull
+  request for the `losingIndices` change, not on its main branch, contrary to
+  "Before the sync" above.
+  - **Why:** the backend serves the member with no setting from the deploy that
+    carries it, and the kit refuses a Snapshot with a member its schema does not
+    know (rule 4). So the order is fixed: this sync is released to a Wrapper
+    first, and the backend merges after it. A tab open on an older Wrapper at
+    that deploy refuses its next Snapshot with a played step until it reloads,
+    which the backend's owner accepted.
+  - **The tracked re-sync:** after the backend's change merges, the kit re-syncs
+    from its main commit. If the merged files differ from the pinned ones, the
+    vectors already released stay as they are (append-only), and the difference
+    comes as new vectors or a new schema version.
+  - **A known consequence:** the `contracts-drift` job reports the new vectors
+    as missing, and the schema as changed, on each environment until that
+    environment serves them.
