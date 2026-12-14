@@ -108,8 +108,9 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
     a 2 px amber border; it replaces nothing of the ring.
   - **Motion:** the verdict's spinner only (a 0.8 s linear turn, 38 px with a 3
     px ring). Nothing else moves, no fade included. Under
-    `prefers-reduced-motion: reduce` the spinner stops and states appear at once
-    (V-14).
+    `prefers-reduced-motion: reduce` the spinner keeps turning, because a busy
+    indicator's motion shows work is ongoing, and states appear at once (V-14;
+    decided by the human, 2026-12-11).
 
 ### The page shell (V-27)
 

@@ -174,9 +174,12 @@ describe("motion (SP-21)", () => {
     );
   });
 
-  it("names every animated selector under reduced motion, with no bare * rule", () => {
-    const [stop] = rulesOf(reduced);
-    expect(stop?.selectors).toEqual(animated);
+  it("stops every animated selector but the busy spinner under reduced motion, with no bare * rule", () => {
+    const [stop, ...rest] = rulesOf(reduced);
+    expect(rest).toEqual([]);
+    expect(stop?.selectors).toEqual(
+      animated.filter(selector => selector !== ".sp-spinner"),
+    );
     expect(stop?.body).toContain("animation: none;");
     expect(rulesOf(reduced).flatMap(rule => rule.selectors)).not.toContain("*");
   });

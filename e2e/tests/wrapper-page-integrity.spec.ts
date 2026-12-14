@@ -1,10 +1,10 @@
-// The Wrapper's page loads its JavaScript as module scripts, each with SRI
-// (specs/client-kit.md, How the Wrapper reaches the SuperEngine origin): the
-// `crypto` chunk (noble's curves and hashes, and `signing`) has a script tag of
-// its own, before the entry's, so the entry's `import` of it takes the module
-// the browser fetched under that tag's integrity. A `crypto` chunk with
-// changed bytes stops the page: it is never fetched again without integrity,
-// so the entry never runs.
+// The Wrapper's page loads its JavaScript as one module script with SRI
+// (specs/client-kit.md, How the Wrapper reaches the SuperEngine origin). There
+// is one script because, in Firefox and WebKit, the entry's `import` of a split
+// chunk fetches it again without the chunk tag's integrity, so a chunk with
+// changed bytes would run; `modulepreload` and import-map integrity do not
+// reach Safari 16 (decided by the human, 2026-12-11). An entry with changed
+// bytes stops at its tag's integrity check and never runs.
 
 import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -16,7 +16,7 @@ import { launch, statusHeading, TEXT } from "./harness/wrapper-page.ts";
 const SRI = /^sha256-[A-Za-z0-9+/]{43}=$/u;
 
 test.describe("the Wrapper page's scripts", () => {
-  test("are module scripts with integrity, the crypto chunk's before the entry's", async ({
+  test("are one module script with integrity", async ({
     page,
     fakePlayApi,
   }) => {
@@ -33,22 +33,19 @@ test.describe("the Wrapper page's scripts", () => {
         integrity: element.getAttribute("integrity") ?? "",
       })),
     );
-    expect(scripts.map(({ type }) => type)).toEqual(["module", "module"]);
-    expect(
-      scripts.map(
-        ({ src }) => /^\/assets\/([a-z]+)-[\w-]+\.js$/u.exec(src)?.[1],
-      ),
-    ).toEqual(["crypto", "index"]);
-    for (const { integrity } of scripts) expect(integrity).toMatch(SRI);
+    expect(scripts).toHaveLength(1);
+    expect(scripts[0]?.type).toBe("module");
+    expect(scripts[0]?.src).toMatch(/^\/assets\/index-[\w-]+\.js$/u);
+    expect(scripts[0]?.integrity).toMatch(SRI);
   });
 
-  test("stop at a crypto chunk with changed bytes, before the entry runs", async ({
+  test("stop at an entry with changed bytes, which never runs", async ({
     page,
     context,
     fakePlayApi,
   }) => {
     // The static origin serves the bundle's file; this route serves other bytes.
-    await context.route(`${WRAPPER_ORIGIN}/assets/crypto-*.js`, route => {
+    await context.route(`${WRAPPER_ORIGIN}/assets/index-*.js`, route => {
       const file = join(
         WRAPPER_DIST,
         "assets",

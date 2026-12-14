@@ -102,7 +102,8 @@ controller protocol all hold today.
 The Wrapper's own interface targets WCAG 2.2 level AA: status changes are
 announced politely and errors as alerts, an update never moves focus unless the
 player acted, win, loss, and error have text and an icon beside colour, motion
-stops when the system asks for reduced motion, and the layout reflows at 200 %
+stops when the system asks for reduced motion but for a busy spinner, which
+keeps turning so a wait never looks frozen, and the layout reflows at 200 %
 zoom.
 
 A round under the player's seed (every game the engine starts under that rule)

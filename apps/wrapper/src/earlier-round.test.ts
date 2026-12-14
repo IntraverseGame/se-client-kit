@@ -140,6 +140,12 @@ describe("what the idle bar says of an earlier round (W-40a, OQ-13)", () => {
       ROUND_ID,
     );
     expect(line?.textContent).toContain(ROUND_ID.slice(-8));
+    // In the order the line shows them, so the tab order follows it (W-40a).
+    expect(
+      [
+        ...ui.host.querySelectorAll<HTMLElement>(".se-round [data-focus-key]"),
+      ].map(control => control.dataset["focusKey"]),
+    ).toEqual(["copy-round-id", "verify"]);
     const link = linkNamed(ui.host, m["action.verify"]);
     expect(link?.getAttribute("href")).toBe(
       `https://verify.example/rounds/${ROUND_ID}`,

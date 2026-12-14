@@ -51,7 +51,7 @@ const rtpLine = (decimal: string): string => {
 /** What the test reads of the round's idle Snapshot and of one ending. */
 /** The RTP line is small text in the bar's round line (W-56), not the menu's. */
 const expectRtpInBar = async (page: Page, line: string): Promise<void> => {
-  await expect(page.locator(".se-bar .se-rtp")).toHaveText(line);
+  await expect(page.locator(".se-bar .se-rtp__text")).toHaveText(line);
   await expect(page.locator(".se-bar .se-rtp")).toBeVisible();
 };
 

@@ -2,7 +2,8 @@
 // (`data-rtp`, a taller status slot under 62rem) only in a book game whose
 // Snapshot carries `config.rtp`, in every state of that game; a steps game, and
 // a book game without an RTP, keep the slim slot (decided by the human,
-// 2026-12-11).
+// 2026-12-11). The row's words are its text in full; a compact round line's
+// short form is hidden from assistive technology (W-40a).
 
 import { describe, expect, it } from "vitest";
 
@@ -45,5 +46,22 @@ describe("the bar's taller status slot (W-56)", () => {
     const { config, ...rest } = snapshotVector("book-lifecycle-idle");
     const { rtp: _rtp, ...withoutRtp } = config;
     expect(marked({ ...rest, config: withoutRtp })).toBe(false);
+  });
+});
+
+describe("the return to player's words (W-56, W-40a)", () => {
+  it("are its text, the compact line's short ones hidden from assistive technology", () => {
+    const ui = mount();
+    ui.app.accept(
+      { kind: "snapshot", snapshot: snapshotVector("book-playback-won-rtp") },
+      "poll",
+    );
+    const rtp = ui.host.querySelector(".se-bar .se-round .se-rtp");
+    expect(rtp?.querySelector(".se-rtp__text")?.textContent).toBe(
+      "Return to player: 96.00%",
+    );
+    const short = rtp?.querySelector(".se-rtp__short");
+    expect(short?.textContent).toBe("RTP 96.00%");
+    expect(short?.getAttribute("aria-hidden")).toBe("true");
   });
 });

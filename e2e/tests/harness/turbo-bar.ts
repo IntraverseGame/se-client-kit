@@ -82,3 +82,13 @@ export const insideBar = (frame: Frame): Promise<boolean> =>
       )
     );
   });
+
+/** The busy start control's label ends before its spinner starts (W-57). */
+export const labelClearOfSpinner = (): boolean => {
+  const label = document.querySelector(".se-start__label");
+  const spinner = document.querySelector(".se-start .se-spinner");
+  if (label === null || spinner === null) return false;
+  const text = label.getBoundingClientRect();
+  const mark = spinner.getBoundingClientRect();
+  return mark.width > 0 && text.right <= mark.left + 0.5;
+};

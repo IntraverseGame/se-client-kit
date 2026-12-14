@@ -15,6 +15,7 @@ import { layoutOf } from "./harness/box-layout.ts";
 import type { FakePlayApi } from "./harness/fake-play-types.ts";
 import { embedWrapper, serveListing } from "./harness/operator-page.ts";
 import { expect, seededConfig, test } from "./harness/player-seed-play.ts";
+import { labelClearOfSpinner } from "./harness/turbo-bar.ts";
 import { TEXT, WRAPPER_PAGE } from "./harness/wrapper-page.ts";
 
 const WIDTHS = [640, 720, 760] as const;
@@ -43,16 +44,6 @@ const outsideContentBox = (): string[] => {
       const box = control.getBoundingClientRect();
       return `${control.className || control.tagName} [${String(Math.round(box.left))}, ${String(Math.round(box.right))}] outside [${String(Math.round(left))}, ${String(Math.round(right))}]`;
     });
-};
-
-/** The busy start control's label ends before its spinner starts. */
-const labelClearOfSpinner = (): boolean => {
-  const label = document.querySelector(".se-start__label");
-  const spinner = document.querySelector(".se-start .se-spinner");
-  if (label === null || spinner === null) return false;
-  const text = label.getBoundingClientRect();
-  const mark = spinner.getBoundingClientRect();
-  return mark.width > 0 && text.right <= mark.left + 0.5;
 };
 
 /** The operator page with the Wrapper in a box `width` wide, at `idle`. */

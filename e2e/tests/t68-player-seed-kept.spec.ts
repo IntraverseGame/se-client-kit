@@ -10,6 +10,8 @@
 // why): a book Snapshot over the config round's commitment, the draw registry's
 // domain pinned to it, so the real receipt answers the real start.
 
+import type { Page } from "@playwright/test";
+
 import { expect, test } from "./harness/player-seed-play.ts";
 import {
   evidenceOf,
@@ -17,6 +19,7 @@ import {
   storageKeys,
 } from "./harness/player-seed-ui.ts";
 import { advanceUntil } from "./harness/round-play.ts";
+import { fits } from "./harness/turbo-bar.ts";
 import {
   coverHeading,
   launch,
@@ -29,6 +32,34 @@ import {
 const FINISHING = "Finishing your last round";
 const FULL =
   "This browser has no room to keep the record of another round, so no bet was placed. Relaunch the game to clear it.";
+
+/** At `width` by 640, whether neither the bar nor the page scrolls. */
+const fitsAt = async (page: Page, width: number): Promise<boolean> => {
+  await page.setViewportSize({ width, height: 640 });
+  const bar = await fits(page.locator(".se-bar"));
+  const pageFits = await page.evaluate(
+    () => document.documentElement.scrollHeight <= innerHeight,
+  );
+  return bar && pageFits;
+};
+
+/**
+ * How a kept round's controls sit on the card (W-89, decided by the human,
+ * 2026-12-11): `full` when each takes the list's width, `row` when they share
+ * one row at their own widths.
+ */
+const keptControls = (page: Page): Promise<string> =>
+  page.evaluate(() => {
+    const list = document.querySelector(".se-kept ul")?.getBoundingClientRect();
+    const boxes = [
+      ...document.querySelectorAll(".se-kept li .se-actions > *"),
+    ].map(control => control.getBoundingClientRect());
+    if (list === undefined || boxes.length === 0) return "none";
+    if (boxes.every(box => Math.abs(box.width - list.width) <= 1))
+      return "full";
+    const tops = boxes.map(box => box.top);
+    return Math.max(...tops) - Math.min(...tops) <= 1 ? "row" : "mixed";
+  });
 
 test.describe("T-68: an unfinished book start", () => {
   test.use({ seedCaseName: "book-on-config" });
@@ -68,6 +99,30 @@ test.describe("T-68: an unfinished book start", () => {
     }
     expect(servedFor(fakePlayApi, "redeemLaunchCode")).toHaveLength(1);
     expect(servedFor(fakePlayApi, "startRound")).toHaveLength(1);
+  });
+
+  test("is listed on the session-ended card, its controls on one row or, on a narrow card, full width, and neither the bar nor the page scrolls (W-89)", async ({
+    page,
+    fakePlayApi,
+    engine,
+  }) => {
+    engine.noReceipt();
+    await launchAndStart(page, fakePlayApi);
+    await advanceUntil(page, () =>
+      Promise.resolve(startCalls(fakePlayApi).length > 0),
+    );
+    await page.reload();
+    await expect(coverHeading(page)).toHaveText(TEXT.sessionEnded);
+    const card = page.locator(".se-cover");
+    await expect(
+      card.getByRole("heading", { name: "Rounds kept in this browser" }),
+    ).toBeVisible();
+    await expect(card.locator(".se-kept li")).toHaveCount(1);
+    await expect(page.locator(".se-bar .se-kept")).toHaveCount(0);
+    expect(await fitsAt(page, 1280)).toBe(true);
+    expect(await keptControls(page)).toBe("row");
+    expect(await fitsAt(page, 360)).toBe(true);
+    expect(await keptControls(page)).toBe("full");
   });
 
   test("is finished first by a new launch in the same tab, then the evidence is deleted, then the session opens (W-90)", async ({

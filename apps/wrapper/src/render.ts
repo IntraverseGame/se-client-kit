@@ -70,7 +70,7 @@ export const createView = (
     }
   };
   const bar = createBarView(doc, el, section, announce);
-  const stage = createStageView(doc, el, section, bar.relaunch);
+  const stage = createStageView(doc, el, section, bar.relaunch, bar.kept);
   const root = el("div", { class: "se-wrapper" }, [
     el("main", { class: "se-main" }, [stage.element, bar.element]),
     live,

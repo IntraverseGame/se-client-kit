@@ -4,7 +4,8 @@
 // poll that brings the result of the book round the player just started,
 // W-55, covered by the Wrapper's component tests); the result
 // carries text and an icon with a text alternative; `prefers-reduced-motion`
-// stops the progress animation; and the UI works at 200 % zoom.
+// keeps the progress icon turning, since its motion shows the work goes on
+// (W-47); and the UI works at 200 % zoom.
 
 import { expect, test } from "./harness/fixtures.ts";
 import { test as seeded } from "./harness/player-seed-play.ts";
@@ -106,7 +107,7 @@ seeded.describe(
     );
 
     seeded(
-      "prefers-reduced-motion stops the progress animation",
+      "prefers-reduced-motion keeps the progress icon turning (W-47)",
       async ({ page, fakePlayApi, engine, round }) => {
         await page.emulateMedia({ reducedMotion: "reduce" });
         await toPlay(page, fakePlayApi);
@@ -123,7 +124,7 @@ seeded.describe(
           .poll(() =>
             icon.evaluate(element => getComputedStyle(element).animationName),
           )
-          .toBe("none");
+          .toBe("se-spin");
       },
     );
   },

@@ -1,5 +1,12 @@
 # @intraverse/se-client-play-client
 
+## 0.1.3
+
+### Patch Changes
+
+- Updated dependencies [[`3e2863f`](https://github.com/IntraverseGame/se-client-kit/commit/3e2863f36891e80c7104921051ac3627115d519a), [`a80636b`](https://github.com/IntraverseGame/se-client-kit/commit/a80636bc590d4e8308722564266db79ea264367c)]:
+  - @intraverse/se-client-contracts@0.2.0
+
 ## 0.1.2
 
 ### Patch Changes
