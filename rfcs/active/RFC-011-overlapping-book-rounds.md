@@ -2,7 +2,7 @@
 
 - Status: draft (proposed 2026-12-11; every question it raised, and those raised
   in review, was decided by the human on 2026-12-11, and decision 11's raw
-  output limit, decisions 16 to 20, and the refinements of 12 and 13 on
+  output limit, decisions 16 to 21, and the refinements of 12 and 13 on
   2026-12-14; all are recorded below; not yet accepted)
 - Author: se-client-kit maintainers
 - Created: 2026-12-11
@@ -34,9 +34,11 @@
   wait gives up a round that is not the newest); W-85 (which records are never
   evicted); W-86 (a result for each round, and a round that is not the newest
   ends at its receipt when its answer gives no valid result, in place of waiting
-  for the read); W-88 (the rounds in flight after a failed check); and the
-  Wrapper's page budget. The `round-exists` rule and W-86's end at the receipt
-  were added to this list on 2026-12-14.
+  for the read; and, on every page, the refund line after a start deadline with
+  no receipt shows only with proof, decision 21); W-88 (the rounds in flight
+  after a failed check); and the Wrapper's page budget. The `round-exists` rule,
+  W-86's end at the receipt, and W-86's refund line (decision 21) were added to
+  this list on 2026-12-14.
 
 This RFC lets a player place a bet of a book game while earlier rounds of the
 same page are still between their bet and their result. It follows the backend's
@@ -78,9 +80,9 @@ the UI.
 ## Decisions
 
 Decided by the human, 2026-12-11, except decision 11's raw output limit, the
-refinements of 12 and 13, and decisions 16 to 20, all added 2026-12-14. The
+refinements of 12 and 13, and decisions 16 to 21, all added 2026-12-14. The
 first six came before this RFC was written; 7 to 11 answer the questions its
-first draft raised (Q1 to Q7), with 3 to 5 refined by them; 12 to 20 answer
+first draft raised (Q1 to Q7), with 3 to 5 refined by them; 12 to 21 answer
 questions raised in review.
 
 1. The kit uses the extra slots (this RFC), and does not stay at one start at a
@@ -139,6 +141,11 @@ questions raised in review.
     2026-12-14.
 20. **The given-up notice reads** "This round was not prepared in time. No bet
     was signed for it." (section B). Decided 2026-12-14.
+21. **No refund is claimed without proof** (section F): after a start deadline
+    with no receipt, the refund line shows only for a signed late receipt or a
+    read that shows the round cancelled; otherwise the page shows decision 19's
+    state. This amends W-86 for pages without overlap too. Decided by the human,
+    2026-12-14.
 
 ## Proposed solution
 
@@ -334,8 +341,12 @@ Snapshot's balance. The Wrapper checks the bet against that balance, as today
   no read can show it, so the page claims no refund: when its turn comes in bet
   order it shows decision 19's state, "Round over" and "Result not shown here —
   open the verify link to check it.", with the round id and verify link, no
-  amount, and the balance as updating (W-34). The newest round keeps W-86's
-  rule: it reads the round before it shows anything.
+  amount, and the balance as updating (W-34). The newest round, and the one
+  round of a page without overlap, reads the round before it shows anything
+  (W-86). It shows W-86's refund line only when that read shows the round
+  cancelled; when the read fails, or shows the round not over with no receipt,
+  it too shows decision 19's state and claims no refund (decision 21). This
+  amends W-86 for every page, with overlap or without.
 - Either way no round the page signed leaves the bar without a word, the newest
   or not.
 
