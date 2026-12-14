@@ -86,14 +86,15 @@ ADR-017 used it a second time.
      it (decision 3).
    - **Fallback**, extending ADR-017 decision 5: `rounds` is the message a game
      that declared `overlap` expects. If it does not arrive within the game's
-     own timeout, the game sends a plain `hello`, once, and plays as a game
-     without the capability: one round at a time, from the Snapshot. A late
-     `rounds` is still taken, as a late `settings` is (ADR-017 decision 5), and
-     the game then plays as decision 2 has it. Because the Wrapper counts only
-     the first valid `hello`, a Wrapper that accepted `overlap` keeps sending
-     per-round copies after a fallback, so a game that falls back still keeps
-     decision 2's promises (keyed by `roundId`, `version` compared within a
-     round).
+     own timeout, the game sends a plain `hello`, once. An older Wrapper, which
+     does not know `overlap`, then treats the game as one without the
+     capability: one round at a time, from the Snapshot. A Wrapper that accepted
+     `overlap` counts only the first valid `hello`, so the plain one revokes
+     nothing there: it keeps sending per-round copies, and a late `rounds` is
+     still taken, as a late `settings` is (ADR-017 decision 5). A game that
+     declared `overlap` therefore keeps decision 2's promises after a fallback
+     (keyed by `roundId`, `version` compared within a round), and the fallback
+     never promises it one round at a time.
 7. An unknown capability string is still refused (ADR-014 decision 2). The
    `rounds` message is checked against the closed schema before it is sent, and
    its value comes from the shell, never from a game.
@@ -111,8 +112,10 @@ ADR-017 used it a second time.
   missing `snapshot` is never the signal, W-38). Rejected by the human (RFC-011,
   Q1).
 - A message that only confirms, with no depth: it acknowledges as well, but the
-  depth is the one value a game can use (how many rounds may be waiting to
-  play). Rejected by the human (RFC-011, Q1).
+  depth is the one value a game can use (the most places the page keeps taken; a
+  place is released when the bar shows a result, without waiting for the game's
+  playback, so it does not bound how many results wait to play). Rejected by the
+  human (RFC-011, Q1).
 - Acknowledging through `settings`: its shape is exact (`turbo` only), so a new
   field would fail a game that checks the closed schema.
 - Keeping one `version` order over everything the game is sent: bets go in
