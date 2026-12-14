@@ -2,7 +2,7 @@
 
 - Status: draft (proposed 2026-12-11; every question it raised, and those raised
   in review, was decided by the human on 2026-12-11, and decision 11's raw
-  output limit, decisions 16 to 20, and the refinements of 12 and 13 on
+  output limit, decisions 16 to 21, and the refinements of 12 and 13 on
   2026-12-14; all are recorded below; not yet accepted)
 - Author: se-client-kit maintainers
 - Created: 2026-12-11
@@ -34,9 +34,11 @@
   wait gives up a round that is not the newest); W-85 (which records are never
   evicted); W-86 (a result for each round, and a round that is not the newest
   ends at its receipt when its answer gives no valid result, in place of waiting
-  for the read); W-88 (the rounds in flight after a failed check); and the
-  Wrapper's page budget. The `round-exists` rule and W-86's end at the receipt
-  were added to this list on 2026-12-14.
+  for the read; and, on every page, the refund line after a start deadline with
+  no receipt shows only with proof, decision 21); W-88 (the rounds in flight
+  after a failed check); and the Wrapper's page budget. The `round-exists` rule,
+  W-86's end at the receipt, and W-86's refund line (decision 21) were added to
+  this list on 2026-12-14.
 
 This RFC lets a player place a bet of a book game while earlier rounds of the
 same page are still between their bet and their result. It follows the backend's
@@ -78,9 +80,9 @@ the UI.
 ## Decisions
 
 Decided by the human, 2026-12-11, except decision 11's raw output limit, the
-refinements of 12 and 13, and decisions 16 to 20, all added 2026-12-14. The
+refinements of 12 and 13, and decisions 16 to 21, all added 2026-12-14. The
 first six came before this RFC was written; 7 to 11 answer the questions its
-first draft raised (Q1 to Q7), with 3 to 5 refined by them; 12 to 20 answer
+first draft raised (Q1 to Q7), with 3 to 5 refined by them; 12 to 21 answer
 questions raised in review.
 
 1. The kit uses the extra slots (this RFC), and does not stay at one start at a
@@ -139,6 +141,11 @@ questions raised in review.
     2026-12-14.
 20. **The given-up notice reads** "This round was not prepared in time. No bet
     was signed for it." (section B). Decided 2026-12-14.
+21. **No refund is claimed without proof** (section F): after a start deadline
+    with no receipt, the refund line shows only for a signed late receipt or a
+    read that shows the round cancelled; otherwise the page shows decision 19's
+    state. This amends W-86 for pages without overlap too. Decided by the human,
+    2026-12-14.
 
 ## Proposed solution
 
@@ -173,13 +180,13 @@ declare the capability among them, keeps today's rules exactly, the shell spec's
 In such a session, the player's `start(bet)` is refused, and nothing is sent,
 when any of these holds:
 
-| Condition                                                                                                        | Refusal          |
-| ---------------------------------------------------------------------------------------------------------------- | ---------------- |
-| the session ended or changed, a round of the page failed a check (W-88), or a delegated start was refused (W-71) | as today         |
-| a run of autoplay goes                                                                                           | `busy`, as today |
-| the places taken (rounds in flight, ended rounds still queued, results not yet shown) have reached the depth     | `round-exists`   |
-| the evidence store cannot hold the bet's record: its byte cap, or a refused write (section H)                    | `evidence-full`  |
-| the start carries a `grantId`, and a round is in flight                                                          | `round-exists`   |
+| Condition                                                                                                                          | Refusal          |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| the session ended or changed, a round of the page failed a check (W-88), or a delegated start was refused (W-71)                   | as today         |
+| a run of autoplay goes                                                                                                             | `busy`, as today |
+| the places taken (rounds in flight, ended rounds still queued, results not yet shown) have reached the depth                       | `round-exists`   |
+| the evidence store cannot hold the bet's record: its count or byte cap with nothing that may leave, or a refused write (section H) | `evidence-full`  |
+| the start carries a `grantId`, and a round is in flight                                                                            | `round-exists`   |
 
 A free bet keeps today's one-round rule, so the grant list (W-74) the player
 chose from is never stale while the bet goes. The page's rule counts only the
@@ -220,10 +227,13 @@ commitment that comes after the wait is still taken up (W-86). The same holds
 for a bet with no answer whose round W-84's recovery cannot find because a newer
 round shows: its fate stays unknown, as W-84 has it today. Its fate becomes
 unknown when W-84's recovery stops: a read shows another round, or the
-recovery's 15 seconds (`BET_RECOVERY_MS`) pass. From then on it is not in
-flight, holds no later result, and takes no depth place. Its seed stays in the
-evidence store as W-84 has it: it is dropped only when a read shows `idle` or
-the engine refuses the bet in a way that stores nothing.
+recovery's 15 seconds (`BET_RECOVERY_MS`) pass. The 15 seconds are elapsed time
+from the start of the recovery, not a sum of its waits: each read the recovery
+makes is bounded so that the recovery ends by then (how, the shell spec sets).
+From then on it is not in flight, holds no later result, and takes no depth
+place. Its seed stays in the evidence store as W-84 has it: it is dropped only
+when a read shows `idle` or the engine refuses the bet in a way that stores
+nothing.
 
 **After a failed check.** When a round fails a check (W-88), the page takes no
 bet. Every round in flight that has not been signed is given up as above and is
@@ -321,13 +331,26 @@ Snapshot's balance. The Wrapper checks the bet against that balance, as today
   check it.", with its round id and verify link, no amount, and the balance as
   updating (W-34). The Snapshot with the highest `version` stays the source of
   the balance, the bet options, and the autoplay policy.
-- **A round refused as late** (its receipt refused the start, W-86) and **a
-  round whose start deadline passed with no receipt** show, when their turn
-  comes in bet order, W-86's refused state: "The start did not arrive in time;
-  the round is cancelled and your stake is returned.", with the round id and
-  verify link, no amount, and the balance as updating (W-34). This holds for a
-  round that is not the newest too: no round the page signed leaves the bar
-  without a word.
+- **A round refused as late** (its signed receipt refused the start, W-86)
+  shows, when its turn comes in bet order, W-86's refused state: "The start did
+  not arrive in time; the round is cancelled and your stake is returned.", with
+  the round id and verify link, no amount, and the balance as updating (W-34).
+- **A round whose start deadline passed with no receipt** proves nothing about
+  its outcome: the engine may have accepted the start before the deadline and
+  every answer been lost, so the round may have run. When it is not the newest,
+  no read can show it, so the page claims no refund: when its turn comes in bet
+  order it shows decision 19's state, "Round over" and "Result not shown here —
+  open the verify link to check it.", with the round id and verify link, no
+  amount, and the balance as updating (W-34). The newest round, and the one
+  round of a page without overlap, reads the round before it shows anything
+  (W-86). It shows W-86's refund line only when that read shows the round
+  cancelled (a config round; for a book round only a signed late receipt is
+  proof, and a read that shows the session `idle` counts as no proof); when the
+  read fails, or shows the round not over with no receipt, it too shows decision
+  19's state and claims no refund (decision 21). This amends W-86 for every
+  page, with overlap or without.
+- Either way no round the page signed leaves the bar without a word, the newest
+  or not.
 
 ### G. Playback, to the game
 
@@ -385,12 +408,15 @@ read shows the newest open round. So, for a game that declared `overlap`:
   result waits in the bar's queue (section F) and has not yet shown, is never
   evicted, where today the one open round is: a result always shows with the
   evidence its verify link needs. Each protected record takes a place of the
-  depth, so there are never more than 8, below the store's cap of 20 rounds (a
-  provisional value while OQ-19 is open); OQ-19's answer must keep the cap above
-  the depth. The count of rounds never refuses a bet: a bet is refused
-  `evidence-full` (section B) only when the store's byte cap would be passed
-  with nothing that may leave, or storage refuses the write (W-85). Nothing new
-  is stored.
+  depth, so there are never more than 8 of these, below the store's cap of 20
+  rounds (a provisional value while OQ-19 is open); OQ-19's answer must keep the
+  cap above the depth. W-85 also never evicts two kinds of record that take no
+  depth place: the seed of a bet whose fate is unknown (section B), and a signed
+  start with no receipt. With the protected records they count toward the cap of
+  20 and the byte cap, so many bets of unknown fate can fill the store. A bet is
+  refused `evidence-full` (section B) when the store cannot make room for its
+  record: the count or the byte cap would be passed with nothing that may leave,
+  or storage refuses the write (W-85). Nothing new is stored.
 - **The round id and the verify link.** For a game that declared `overlap`, both
   are offered as soon as the round's result shows, not once a read shows the
   round over (W-39). The link's fragment is W-98's, built from what the store
