@@ -6,11 +6,12 @@
 // link draws its arrow in its own ink; Escape closes a popover and gives the
 // focus back to its button; the text-spacing override of WCAG 1.4.12 neither
 // clips nor scrolls the bar; and a switch keeps its state visible under forced
-// colours.
+// colours. The overlap states are hud-accessibility-overlap.spec.ts's.
 
 import type { Page } from "@playwright/test";
 
 import { auditAccessibility } from "./harness/accessibility.ts";
+import { barStops, scrollsSideways } from "./harness/bar-targets.ts";
 import { serveListing } from "./harness/operator-page.ts";
 import { expect, seededConfig, test } from "./harness/player-seed-play.ts";
 import { checkMove } from "./harness/player-seed-ui.ts";
@@ -32,39 +33,6 @@ const idle = async (
   await expect(page.locator(".se-status h1")).toHaveText(TEXT.idle);
 };
 
-/** Every tab stop of the bar, tabbed through once from the menu's button. */
-const barStops = (page: Page): Promise<readonly string[]> =>
-  page.evaluate(() => {
-    const stops = [
-      ...document.querySelectorAll<HTMLElement>(
-        ".se-bar a[href], .se-bar button, .se-bar input, .se-bar [tabindex]",
-      ),
-    ].filter(element => element.tabIndex >= 0 && !element.matches(":disabled"));
-    return stops.flatMap(element => {
-      const box = element.getBoundingClientRect();
-      if (box.width === 0 || box.height === 0) return [];
-      element.focus({ focusVisible: true } as FocusOptions);
-      const style = getComputedStyle(element);
-      const ring =
-        style.outlineStyle !== "none" &&
-        Number(style.outlineWidth.replace("px", "")) >= 2;
-      const hit = document.elementFromPoint(
-        box.left + box.width / 2,
-        box.top + box.height / 2,
-      );
-      const seen =
-        hit !== null && (element.contains(hit) || hit.contains(element));
-      const name =
-        element.getAttribute("aria-label") ?? element.textContent?.trim() ?? "";
-      const problems = [
-        box.width < 24 || box.height < 24 ? "under 24 px" : "",
-        ring ? "" : "no focus ring",
-        seen ? "" : "obscured",
-      ].filter(Boolean);
-      return problems.length === 0 ? [] : [`${name}: ${problems.join(", ")}`];
-    });
-  });
-
 /** Text in the bar a reader cannot see whole (visually hidden text aside). */
 const clippedInBar = (page: Page): Promise<readonly string[]> =>
   page.evaluate(() =>
@@ -82,18 +50,6 @@ const clippedInBar = (page: Page): Promise<readonly string[]> =>
       })
       .map(element => element.textContent?.trim() ?? ""),
   );
-
-// Tried, not read from `scrollWidth - clientWidth`: under
-// `scrollbar-gutter: stable`, Chromium counts a gutter that takes space in the
-// root's `clientWidth` but not in its content box, so the difference is off by
-// the gutter.
-const scrollsSideways = (page: Page): Promise<boolean> =>
-  page.evaluate(() => {
-    globalThis.scrollTo(1, 0);
-    const moved = globalThis.scrollX > 0;
-    globalThis.scrollTo(0, 0);
-    return moved;
-  });
 
 /** The alert's box spans the lines above the bar (W-57). */
 const alertSpansLines = (page: Page): Promise<boolean> =>

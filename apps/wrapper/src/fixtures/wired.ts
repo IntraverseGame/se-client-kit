@@ -51,6 +51,8 @@ export const wired = async (
     readonly messages?: MessageDispatch;
     /** The operator is told a round failed its check (W-88). */
     readonly roundFailed?: () => void;
+    /** The timers that pace overlapping rounds' results (W-100). */
+    readonly timers?: SessionWiringOptions["timers"];
   } = {},
 ): Promise<Wired> => {
   const ui = options.document === undefined ? mount() : mount(options.document);
@@ -69,6 +71,7 @@ export const wired = async (
       ...(options.roundFailed === undefined
         ? {}
         : { roundFailed: options.roundFailed }),
+      ...(options.timers === undefined ? {} : { timers: options.timers }),
     },
     fake.session,
   );

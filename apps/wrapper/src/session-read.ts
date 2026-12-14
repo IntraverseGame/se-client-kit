@@ -122,7 +122,10 @@ export const uiReadOf = (
  * A released round's result as the status slot shows it (W-100): its Snapshot
  * with the shell's result in its place, as `uiReadOf` shows the session's
  * round, whatever its `version` (W-29 compares the session's latest state, not
- * rounds). A round the page gave up shows as canceled, with its note.
+ * rounds). A round the page gave up shows as canceled, with its note. A round
+ * that ended at its receipt with no result (RFC-011 section D) shows as a
+ * result with no amount: its own Snapshot, its real status kept, marked
+ * `endedAtReceipt`; its check is `early`, so the balance shows as updating.
  */
 export const overlapResultOf = (result: RoundResult): OverlapResult => {
   const { round, snapshot } = result;
@@ -136,6 +139,15 @@ export const overlapResultOf = (result: RoundResult): OverlapResult => {
       snapshot: { ...snapshot, status: "canceled" },
       check,
       givenUp: true,
+    };
+  }
+  if (round.endedAtReceipt === true) {
+    // No read shows it over: the balance is not the round's own yet.
+    return {
+      roundId: round.roundId,
+      snapshot,
+      check: { ...checkOf(round), early: true },
+      endedAtReceipt: true,
     };
   }
   return { roundId: round.roundId, snapshot: shown.snapshot, check };

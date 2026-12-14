@@ -38,6 +38,10 @@ export type GameMountingHost = {
   readonly capable?: (capabilities: readonly GameCapability[]) => void;
   /** The depth the `rounds` message carries, fixed when read (RFC-011). */
   readonly depth?: () => number;
+  /** After `rounds` went: give the game what the fixed depth made due. */
+  readonly roundsSent?: () => void;
+  /** The session has its first validated Snapshot (W-53): `rounds` may go. */
+  readonly presented?: () => boolean;
 };
 
 export type GameMounting = {
@@ -78,6 +82,8 @@ export const createGameMounting = (host: GameMountingHost): GameMounting => {
         mount.onCapabilities?.(capabilities);
       },
       ...(host.depth === undefined ? {} : { depth: host.depth }),
+      ...(host.roundsSent === undefined ? {} : { onRounds: host.roundsSent }),
+      ...(host.presented === undefined ? {} : { presented: host.presented }),
       gameOrigin: origin,
       gameOrigins,
       ownOrigin: host.ownOrigin,

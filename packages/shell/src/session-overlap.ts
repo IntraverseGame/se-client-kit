@@ -13,6 +13,7 @@ import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
 import type { GameCapability } from "./controller-protocol.ts";
 import { givenToGame } from "./game-hold.ts";
+import { resultCopyOf } from "./overlap-copy.ts";
 import type { BetTicket, Overlap, OverlapHost } from "./overlap-types.ts";
 import {
   type RoundResult,
@@ -22,6 +23,8 @@ import {
 } from "./session-round.ts";
 import { isRoundOver } from "./snapshot-reading.ts";
 
+export { resultCopyOf };
+
 /** The most rounds a page keeps in flight with overlap: the kit's own bound. */
 export const OVERLAP_MAX_DEPTH = 8;
 
@@ -29,30 +32,6 @@ type Entry = {
   readonly seq: number;
   flow?: SessionRound;
   settled: boolean;
-};
-
-/**
- * The copy a round is given to the game from (RFC-011 section G): its latest
- * Snapshot, or, while no Snapshot shows the result its start's answer gave,
- * that Snapshot with the result's status and the answer's validated `draw`.
- * Both parts were validated (W-28, `validateStartResult`); the game's copy is
- * built from it by the `playback` copy's rules, which fail closed.
- */
-export const resultCopyOf = (flow: SessionRound): ValidSnapshotV2 => {
-  const latest = flow.latest();
-  const result = flow.result();
-  if (
-    result === undefined ||
-    isRoundOver(latest) ||
-    latest.config.kind !== "book"
-  ) {
-    return latest;
-  }
-  return Object.freeze({
-    ...latest,
-    status: result.status,
-    config: Object.freeze({ ...latest.config, draw: result.draw }),
-  }) as ValidSnapshotV2;
 };
 
 /**
@@ -157,10 +136,21 @@ export const createOverlap = (host: OverlapHost): Overlap => {
     held.clear();
   };
 
+  // Before the depth is fixed, a round that ended leaves at once: its result
+  // was shown as today's, so it is released as is, with nothing told, and
+  // neither held back nor stripped of its result afterwards.
+  const dropEnded = (): void => {
+    for (const { flow } of entries.filter(entry => ended(entry))) {
+      if (flow === undefined) continue;
+      released.add(flow);
+      held.delete(flow.roundId);
+      releasedIds = [...releasedIds, flow.roundId].slice(-RELEASED_KEPT);
+    }
+    entries = entries.filter(entry => !ended(entry));
+  };
+
   const pump = (): void => {
-    // Before the depth is fixed, a round that ended leaves at once: its result
-    // was shown as today's, so there is nothing left to release.
-    if (fixed === undefined) entries = entries.filter(entry => !ended(entry));
+    if (fixed === undefined) dropEnded();
     if (!on()) return;
     for (let head = entries[0]; head !== undefined && ended(head);) {
       entries = entries.slice(1);
@@ -177,6 +167,8 @@ export const createOverlap = (host: OverlapHost): Overlap => {
   const bet = (): BetTicket => {
     seq += 1;
     const entry: Entry = { seq, settled: false };
+    // Once a later bet's round is held, this round is never the newest again.
+    let superseded = false;
     // Overlapping rounds wait in bet order to be released; a bet sent before
     // the depth is fixed waits too, and is adopted or dropped by `fix`.
     if (queued()) entries = [...entries, entry];
@@ -184,19 +176,28 @@ export const createOverlap = (host: OverlapHost): Overlap => {
       hold: (flow: SessionRound): void => {
         entry.flow = flow;
         if (queued()) held.set(flow.roundId, flow);
-        // A newer round is held: an earlier one past its wait may be given up.
+        if (latest === undefined || entry.seq >= latest.seq) latest = entry;
+        // A newer round is held: an earlier one past its wait is given up, and
+        // one whose receipt came with no result ends (RFC-011 sections B, D).
         for (const other of entries) {
           if (other.seq < entry.seq) other.flow?.reconsider?.();
         }
-        if (latest === undefined || entry.seq >= latest.seq) latest = entry;
         pump();
       },
       done: (): void => {
         entry.settled = true;
         pump();
       },
-      newest: (): boolean =>
-        !entries.some(other => other.seq > entry.seq && !ended(other)),
+      // The newest round is the held round last in bet order: a later bet not
+      // yet answered does not count, a later round that ended does, and a
+      // round that stopped being the newest never is again (RFC-011 section
+      // B). Without overlap every round is the newest, as today.
+      newest: (): boolean => {
+        if (queued() && latest !== undefined && latest.seq > entry.seq) {
+          superseded = true;
+        }
+        return !superseded;
+      },
     });
   };
 
@@ -218,9 +219,11 @@ export const createOverlap = (host: OverlapHost): Overlap => {
       // No `setOpenRounds`: the store could not keep every round's record, so
       // overlap stays off (fail safe).
       if (declared && host.playback() && host.keepsMany()) {
+        // A round that already ended was shown as today's: never adopted.
+        dropEnded();
+        // A round of a bet sent before the `hello` is adopted into the queue;
+        // its copy goes once `rounds` went (`pump`, after the message).
         fixed = OVERLAP_MAX_DEPTH;
-        // A round of a bet sent before the `hello` is adopted into the queue.
-        pump();
       } else {
         fixOne();
       }
@@ -260,6 +263,17 @@ export const createOverlap = (host: OverlapHost): Overlap => {
       if (flow !== undefined) pump();
       // Once every round is released, the hand-off is the session's again.
       return entries.length > 0 || flow !== undefined;
+    },
+    heldBack: (snapshot: ValidSnapshotV2): ValidSnapshotV2 | undefined => {
+      if (!on() || snapshot.status === "idle" || !isRoundOver(snapshot)) {
+        return undefined;
+      }
+      const id = snapshot.roundId;
+      const flow = id === undefined ? undefined : held.get(id);
+      // Held and not released: its result shows in bet order, never sooner.
+      return flow === undefined || released.has(flow)
+        ? undefined
+        : flow.lastOpen();
     },
     flight: () => Object.freeze({ count: inFlightCount(), roundIds: ids() }),
     waiting: (roundId: string): boolean =>

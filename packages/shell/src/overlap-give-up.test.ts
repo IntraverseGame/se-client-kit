@@ -72,9 +72,9 @@ describe("giving a round up (RFC-011 section B)", () => {
     expect(ctx.failed).toEqual([]);
   });
 
-  it("a later round that already ended leaves an earlier one the newest open round: it waits on and takes its late commitment", async () => {
+  it("a later round that already ended still makes an earlier one not the newest: past its wait it is given up, and never signed when its commitment shows", async () => {
     const ctx = await overlapping();
-    const { opened, session, engine: first } = ctx;
+    const { opened, session, engine: first, results } = ctx;
     const second = otherRound();
     const late = lateCommitment(first);
     opened.play.answer("startRound", first.startBare, second.start);
@@ -85,12 +85,41 @@ describe("giving a round up (RFC-011 section B)", () => {
     }
     const bets = [session.start(BET), session.start(BET)];
     await pass(ctx, 35_000);
-    // The second ended; the first is the newest round still open.
-    expect(session.inFlight().roundIds).toEqual([first.roundId]);
+    // The second ended, and the page holds it: the first is not the newest,
+    // and is given up at the end of its wait (decided 2026-12-14).
+    expect(session.inFlight().roundIds).toEqual([]);
     late.show();
     await session.read();
     await pass(ctx, 2_000);
     await Promise.all(bets);
+    const signed = opened.play.sent("submitPlayerStart").map(r => r.path);
+    expect(signed.some(path => path.includes(first.roundId))).toBe(false);
+    expect(results.map(result => result.round.roundId)).toEqual([
+      first.roundId,
+      second.roundId,
+    ]);
+    expect(results[0]?.round.givenUp).toBe(true);
+  });
+
+  it("a later bet not yet answered leaves an earlier round the newest: it waits on and takes its late commitment", async () => {
+    const ctx = await overlapping();
+    const { opened, session, engine: first } = ctx;
+    const late = lateCommitment(first);
+    const unanswered = deferred();
+    opened.play.answer("startRound", first.startBare, unanswered.responder);
+    opened.play.answer("submitPlayerStart", receiveFor(first));
+    for (let read = 0; read < 60; read += 1) {
+      opened.play.answer("getSnapshot", late.responder);
+    }
+    const one = session.start(BET);
+    void session.start(BET);
+    await pass(ctx, 35_000);
+    // The second bet holds no round: the first is still the newest.
+    expect(session.inFlight().roundIds).toEqual([first.roundId]);
+    late.show();
+    await session.read();
+    await pass(ctx, 2_000);
+    await one;
     const signed = opened.play.sent("submitPlayerStart").map(r => r.path);
     expect(signed.some(path => path.includes(first.roundId))).toBe(true);
   });

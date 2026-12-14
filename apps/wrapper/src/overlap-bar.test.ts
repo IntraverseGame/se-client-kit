@@ -130,7 +130,7 @@ describe("a released result (W-100, RFC-011 section F)", () => {
     expect(receiptRoundId(host)).toBe(ROUND_A);
   });
 
-  it("shows a given-up round as canceled, with its note", () => {
+  it("shows a given-up round as canceled, with its note, and announces both, not as a result", () => {
     const { host } = shown(
       starting(ROUND_B),
       view({
@@ -144,6 +144,10 @@ describe("a released result (W-100, RFC-011 section F)", () => {
     );
     expect(statusHeading(host)).toBe(m["status.canceled"]);
     expect(host.textContent).toContain(m["detail.givenUp"]);
+    expect(liveText(host)).toBe(
+      `${m["status.canceled"]}. ${m["detail.givenUp"]} ${m["announce.round"]} ${shortRoundId(ROUND_A)}.`,
+    );
+    expect(liveText(host)).not.toContain(m["announce.roundResult"]);
   });
 });
 

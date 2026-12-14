@@ -1,6 +1,6 @@
 // The design page's scenes of overlapping book rounds (W-100, RFC-011): an
-// earlier round's released result, a round given up, every place taken, and
-// the menu's recent rounds. Serve-only, never built (see scenes.ts).
+// earlier round's released result, a round given up, a round ended at its
+// receipt, every place taken, and the menu's recent rounds. Serve-only, never built (see scenes.ts).
 
 import type { RoundCheck } from "../src/round-input.ts";
 import type { Scene } from "./scenes.ts";
@@ -13,6 +13,8 @@ export type OverlapScene = {
   readonly result?: string;
   /** The released round was given up: canceled, with its note. */
   readonly givenUp?: boolean;
+  /** The released round ended at its receipt: "Round over", no amount. */
+  readonly endedAtReceipt?: boolean;
   /** The menu's list of recent rounds, newest first. */
   readonly recent?: readonly string[];
   /** A full engine's `ROUND_ACTIVE`, worded as the page's own earlier bets. */
@@ -45,6 +47,13 @@ export const overlapScenes = (
     check,
     turbo: "off",
     overlap: { result: "book-lifecycle-starting-bound", givenUp: true },
+  },
+  "overlap-ended-at-receipt": {
+    title: "Overlap: a round ended at its receipt",
+    vector: "book-lifecycle-starting-bound",
+    check,
+    turbo: "off",
+    overlap: { result: "book-lifecycle-starting-bound", endedAtReceipt: true },
   },
   "overlap-full": {
     title: "Overlap: every place taken",

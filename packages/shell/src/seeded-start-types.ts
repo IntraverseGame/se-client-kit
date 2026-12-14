@@ -49,11 +49,12 @@ export type PlayerSeedStartOptions = {
   readonly wire: RoundWire;
   /** The round the session holds, set before its first Snapshot is read. */
   readonly onFlow: (round: SessionRound) => void;
-  /** No later bet of the page is in flight (RFC-011 section B). */
+  /** No later bet's round is held: the round is the page's newest (RFC-011). */
   readonly newest?: () => boolean;
   /**
    * The round's result came from its start's answer (W-86), whenever that is:
-   * also after `begin` stopped waiting for a late commitment.
+   * also after `begin` stopped waiting for a late commitment; or the round
+   * ended for the page at its receipt with none (RFC-011 section D).
    */
   readonly onResult?: (round: SessionRound) => void;
 };

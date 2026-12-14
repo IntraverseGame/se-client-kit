@@ -10,7 +10,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { roundsMessageOf } from "./bridge-rules.ts";
+import { ROUNDS_KEPT, roundsMessageOf } from "./bridge-rules.ts";
 import { CONTROLLER_SCHEMA } from "./controller-protocol.ts";
 import { createFakeGame, HELLO, mount } from "./fixtures/fake-game.ts";
 import { OTHER_ROUND_ID, snapshot } from "./fixtures/vectors.ts";
@@ -99,6 +99,27 @@ describe("the rounds message (ADR-018 decision 3)", () => {
     ]);
   });
 
+  it("goes once the session has its first validated Snapshot, with no `snapshot` message given (W-38 may withhold it)", () => {
+    const game = createFakeGame({ depth: () => 8 });
+    const bridge = mount(game);
+    game.send({ ...HELLO, capabilities: ["overlap"] });
+    expect(types(game.posted)).toEqual([]);
+    bridge.presented();
+    bridge.presented();
+    expect(types(game.posted)).toEqual(["rounds"]);
+  });
+
+  it("goes at the hello, last, when the session already has a Snapshot the game was not given", () => {
+    const game = createFakeGame({
+      insetBottom: () => 64,
+      depth: () => 8,
+      presented: () => true,
+    });
+    mount(game);
+    game.send({ ...HELLO, capabilities: ["inset", "turbo", "overlap"] });
+    expect(types(game.posted)).toEqual(["layout", "settings", "rounds"]);
+  });
+
   it("keeps the per-round rule after the game's fallback, a plain hello", () => {
     const game = createFakeGame({ depth: () => 8 });
     const bridge = mount(game);
@@ -135,6 +156,10 @@ describe("the rounds message (ADR-018 decision 3)", () => {
   });
 });
 
+/** A round id numbered `n`. */
+const idOf = (n: number): string =>
+  `01927c5e-8b3a-7f21-9c4d-${String(n).padStart(12, "0")}`;
+
 describe("the version rule per round (RFC-011 section G)", () => {
   it("for a game that declared `overlap`: a lower version of another round is given, of the same round ignored", () => {
     const game = createFakeGame();
@@ -144,6 +169,22 @@ describe("the version rule per round (RFC-011 section G)", () => {
     bridge.sendSnapshot(versioned(4, OTHER_ROUND_ID));
     bridge.sendSnapshot(versioned(8));
     expect(versions(game.posted)).toEqual([9, 4]);
+  });
+
+  it("remembers the latest `ROUNDS_KEPT` rounds only, so its memory is bounded", () => {
+    const game = createFakeGame();
+    const bridge = mount(game);
+    game.send({ ...HELLO, capabilities: ["overlap"] });
+    for (let n = 0; n <= ROUNDS_KEPT; n += 1) {
+      bridge.sendSnapshot(versioned(10, idOf(n)));
+    }
+    // The newest rounds are ruled as before: a lower copy is ignored.
+    bridge.sendSnapshot(versioned(9, idOf(ROUNDS_KEPT)));
+    bridge.sendSnapshot(versioned(9, idOf(1)));
+    expect(versions(game.posted).slice(ROUNDS_KEPT + 1)).toEqual([]);
+    // The oldest left: it is ruled afresh.
+    bridge.sendSnapshot(versioned(9, idOf(0)));
+    expect(versions(game.posted).slice(ROUNDS_KEPT + 1)).toEqual([9]);
   });
 
   it("for any other game: W-29's rule across rounds, unchanged", () => {

@@ -41,7 +41,7 @@ export const createPlaySession = (
   const overlap = createOverlap({
     bridge: () => mounting.bridge(),
     closed: () => closed() !== undefined,
-    playback: () => latest()?.presentation === "playback",
+    playback: () => reads.presentation() === "playback",
     keepsMany: () => seededUse.evidence.setOpenRounds !== undefined,
   });
   const current = overlap.last;
@@ -60,9 +60,7 @@ export const createPlaySession = (
   const reads = createSessionReads({
     reader,
     current,
-    held: overlap.of,
-    routed: overlap.routed,
-    stateOf: overlap.round,
+    overlap,
     bridge: () => mounting.bridge(),
     ended,
     // The Snapshot that changes the session closes the game's bridge: nothing
@@ -240,6 +238,8 @@ export const createPlaySession = (
     stopAutoplay: autoplay.stop,
     capable: overlap.capable,
     depth: overlap.fix,
+    roundsSent: overlap.pump,
+    presented: () => reads.presentation() !== undefined,
   });
 
   const notifyEnd = (): void => {

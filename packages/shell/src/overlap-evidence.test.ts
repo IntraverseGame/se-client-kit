@@ -141,4 +141,39 @@ describe("the evidence of results not shown yet (RFC-011 section H)", () => {
       reason: "round-exists",
     });
   });
+
+  it("at depth 1, the previous round's record stays open through the next bet's reserve, as before", async () => {
+    const inner = createEvidenceStore(recordingStorage());
+    const opens: string[][] = [];
+    const store = {
+      ...inner,
+      setOpenRounds: (ids: ReadonlySet<string>): void => {
+        opens.push([...ids]);
+        inner.setOpenRounds?.(ids);
+      },
+    };
+    const ctx = await overlapping([], { store });
+    const { opened, session, engine: first } = ctx;
+    const second = otherRound();
+    opened.play.answer("startRound", first.start);
+    opened.play.answer("submitPlayerStart", receiveFor(first));
+    for (let read = 0; read < 5; read += 1) {
+      opened.play.answer("getSnapshot", first.read("won"));
+    }
+    await session.start(BET);
+    await pass(ctx, 1_000);
+    expect(session.depth()).toBe(1);
+    const before = opens.length;
+    expect(opens.at(-1)).toEqual([first.roundId]);
+    opened.play.answer("startRound", second.start);
+    opened.play.answer("submitPlayerStart", receiveFor(second));
+    for (let read = 0; read < 5; read += 1) {
+      opened.play.answer("getSnapshot", second.read("won"));
+    }
+    await session.start(BET);
+    await pass(ctx, 1_000);
+    // Never emptied: the first stays open until the second's record opens.
+    expect(opens.slice(before).every(ids => ids.length > 0)).toBe(true);
+    expect(opens.at(-1)).toEqual([second.roundId]);
+  });
 });

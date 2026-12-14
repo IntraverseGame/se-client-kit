@@ -20,17 +20,21 @@ applies, and the page plays exactly as before: one round at a time.
      (W-38's closed list, beside `inset` and `turbo`; the list's rules are
      unchanged: no repeats, from the closed list, in any order). The bridge
      acknowledges it with one `rounds` message,
-     `{ schema, type: "rounds", depth }`, sent once, right after the first
-     `snapshot` message the game is given after its `hello` was accepted (the
-     depth comes from the session's presentation, which its first Snapshot sets,
-     W-53): with a Snapshot due at the `hello`, after the `snapshot`, `layout`,
-     and `settings`; with none, `layout` and `settings` go at once and `rounds`
-     follows the first `snapshot`. It never goes to a game without the
-     capability. `depth` is the most rounds the page keeps in flight at once: 8
-     (`OVERLAP_MAX_DEPTH`) in a book session, 1 in any other (the game then
-     plays one round at a time). It is also 1 when the session's evidence store
-     cannot keep several records open (an embedder's own store with no
-     `setOpenRounds`): overlap then stays off, failing safe, and `rounds` says
+     `{ schema, type: "rounds", depth }`, sent once, as soon as both the `hello`
+     was accepted and the shell has its first validated Snapshot (the depth
+     comes from the session's presentation, which that Snapshot sets, W-53),
+     whether or not a `snapshot` message goes to the game for it (W-38 may
+     withhold one): with a Snapshot at the `hello`, last, after the `snapshot`,
+     `layout`, and `settings` due then; with none, `layout` and `settings` go at
+     once and `rounds` goes when the first Snapshot is validated, after its
+     `snapshot` message when a read gives the game one. A copy of a round the
+     fixed depth makes due (one adopted at the `hello`) goes after `rounds`,
+     never before it. It never goes to a game without the capability. `depth` is
+     the most rounds the page keeps in flight at once: 8 (`OVERLAP_MAX_DEPTH`)
+     in a book session, 1 in any other (the game then plays one round at a
+     time). It is also 1 when the session's evidence store cannot keep several
+     records open (an embedder's own store with no `setOpenRounds`): overlap
+     then stays off, failing safe, and `rounds` says
      1. It is fixed when it is sent; nothing the engine answers changes it, and
         there is no back-off. A game that gets no `rounds` in time falls back (a
         plain `hello`, as for `inset`) and still takes a late `rounds`. The
@@ -53,25 +57,43 @@ applies, and the page plays exactly as before: one round at a time.
      every place is taken (or a free bet would join a round in flight).
   3. **Each round by its id.** The shell holds each round in flight by its round
      id; a Snapshot is observed only by the round it names, and a round's result
-     comes from its own start's answer (W-86). A round that is not the newest
-     open round (a later bet of the page is unanswered or holds a round still in
-     flight; a later round that has already ended does not count) and whose
-     commitment has not been seen when W-84's wait ends (30 s,
-     `COMMITMENT_WAIT_MS`) is given up: nothing is signed for it, and the bar
-     shows it as canceled with the note "This round was not prepared in time. No
-     bet was signed for it." **A given-up round is never signed**, even if its
+     comes from its own start's answer (W-86). **The newest round** is the last
+     in bet order among the rounds the page holds: a later bet not yet answered
+     does not count, and a later round that has already ended does; a round
+     stops being the newest when a newer bet's round is held, and once it
+     stopped it never becomes the newest again (decided 2026-12-14). A round
+     whose commitment has not been seen is given up as soon as it is both no
+     longer the newest and past W-84's wait (30 s, `COMMITMENT_WAIT_MS`),
+     whichever comes later: nothing is signed for it, and the bar shows it as
+     canceled with the note "This round was not prepared in time. No bet was
+     signed for it." **A given-up round is never signed**, even if its
      commitment shows later. The newest round, and the one round of a page
      without overlap, keep W-86's rule: a commitment that shows after the wait
      is still taken up. A round never signs before its commitment check passes.
-     **After a failed check** (W-88) no bet goes, and every round in flight that
-     has not been signed is given up the same way and never signed, also a round
-     whose start's answer, with its commitment, arrives after the failed check
-     (the shell checks again right before it would sign); a round already signed
-     is still followed: its resend, its receipt check, and its result. The
-     decision is taken only at these events (the end of the wait, a newer round
-     held while a round is past its wait, a failed check), never by a read, and
-     it holds for good. A round whose bet went before the game's `hello` fixed
-     the depth is adopted into the queue then, in its place in bet order.
+     **A round whose receipt comes with no result** (the receipt accepted, the
+     answer with no valid `draw` and `payout`) waits for a Snapshot that shows
+     it over only while it is the newest, as W-86 has it: a read shows only the
+     newest round. One that is not the newest when its receipt is checked ends
+     for the page then; one that is ends as soon as a newer bet's round is held
+     (decided 2026-12-14). It is released in bet order with its round id and
+     verify link and no amount (`RoundState.endedAtReceipt`), and its evidence
+     protection is released as any ended round's (part 7). At depth 1, and
+     without overlap, nothing changes. **After a failed check** (W-88) no bet
+     goes, and every round in flight that has not been signed is given up the
+     same way and never signed, also a round whose start's answer, with its
+     commitment, arrives after the failed check (the shell checks again right
+     before it would sign); a round already signed is still followed: its
+     resend, its receipt check, and its result. The decisions are taken only at
+     these events (the end of the wait, the receipt, a newer round held, a
+     failed check), never by a read, and they hold for good. **A bet before the
+     depth is fixed**: until the game's `hello` is accepted and the shell has
+     its first validated Snapshot, the page takes one place, as with depth 1, so
+     at most one bet goes. When the depth is then fixed at 8, that bet's round
+     is adopted as the first held round in bet order and later bets queue behind
+     it; a round that ended before then was shown as today and is not adopted:
+     it counts as released, so its result is never held back or stripped
+     afterwards, and a read that shows it over goes as today. When the depth is
+     fixed at 1, the session goes on as today.
   4. **Results in bet order.** The shell releases the rounds' results in the
      order of their bets, whatever order the answers came in, and gives the game
      each round's copies in that order: a round's final copy (the result from
@@ -84,8 +106,27 @@ applies, and the page plays exactly as before: one round at a time.
      released results one after another, each for at least 1.5 s, with no act of
      the player, each with its own round id and verify link in the round receipt
      (W-39, W-59), and each announced once in the polite live region with its
-     short round id; with no result waiting the bar shows the last round's state
-     again.
+     short round id (a round given up, or ended at its receipt, with its
+     heading, its note, and "Round" and its short id, never as a round's
+     result), so two alike in a row are each read; with no result waiting the
+     bar shows the last round's state again. **A round that ended at its
+     receipt** (part 3) has its own state, never a faked `won`: its Snapshot
+     keeps its real status, and the released result is marked `endedAtReceipt`.
+     The bar shows the heading "Round over" and the detail "Result not shown
+     here — open the verify link to check it.", with its round id and verify
+     link in the round receipt and no amount; the balance shows as updating
+     (W-34, as after W-86's early result), never the figure of the round's last
+     open Snapshot; and the fairness chip says how rounds are checked (`how`),
+     never `checking`, as no reveal is awaited for it on the page; a failed
+     check still wins (decided 2026-12-14). **No read reaches the UI as an ended
+     Snapshot of a held round before its result is released**: the shell shows
+     the UI that round's latest copy that had not ended in its place for its own
+     reads (W-16's poll, "Check again"), and drops it from W-86's background
+     read, as it withholds it from the game; so a later round's result never
+     shows ahead of an earlier one, nor twice. A read that shows the first held
+     round over releases it whether or not the game's bridge is mounted (a game
+     being mounted again, for one); the game is given the round's copy only
+     through a mounted bridge.
   5. **`ROUND_ACTIVE`.** A start answered `ROUND_ACTIVE` while the page's own
      rounds are in flight means the engine's slots are full: the round it embeds
      (the engine's oldest) replaces nothing on the page, and the alert says
@@ -100,14 +141,16 @@ applies, and the page plays exactly as before: one round at a time.
      evidence. The bar tells the shell each result once it shows it
      (`PlaySession.resultShown`), and at once for a round it shows no result of
      (a failed check, nothing to show). A result not yet shown holds its place
-     of the depth (part 2), so they are never more than the depth. When such
-     records reach the store's cap, a bet is refused `evidence-full` until
-     results show and their records may leave. Its closed list of keys is
-     unchanged, and nothing new is stored. The menu lists the page's ended
-     rounds the tab keeps evidence of, newest first, at most 10: each its short
-     round id, the copy control of its full id (W-39's), and its verify link
-     (with W-98's fragment, as today), never an amount (RFC-011 section H). The
-     port that feeds the list gives round ids and verify links only, no amount
-     and no result. A round still in flight is not listed.
+     of the depth (part 2), so they are never more than the depth, below the
+     store's cap of 20 rounds: the count of rounds never refuses a bet. A bet is
+     refused `evidence-full` only when the store's byte cap would be passed with
+     no record that may leave, or when storage refuses the write (W-85, RFC-011
+     section H). Its closed list of keys is unchanged, and nothing new is
+     stored. The menu lists the page's ended rounds the tab keeps evidence of,
+     newest first, at most 10: each its short round id, the copy control of its
+     full id (W-39's), and its verify link (with W-98's fragment, as today),
+     never an amount (RFC-011 section H). The port that feeds the list gives
+     round ids and verify links only, no amount and no result. A round still in
+     flight is not listed.
   8. **A reload.** Rounds left open by a reload are left as they are: the new
      page holds none of them (W-40a, W-42), and the engine ends them.

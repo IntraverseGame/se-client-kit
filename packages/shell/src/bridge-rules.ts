@@ -2,9 +2,9 @@
 // the game is sent, the pre-check of a pick against the latest Snapshot sent,
 // the `version` rule over what the game is given (per round for a game that
 // declared `overlap`, RFC-011 section G), and the `rounds` message that
-// acknowledges `overlap` (ADR-018): sent once, right after the first `snapshot`
-// message that follows the `hello`, with the shell's depth checked against the
-// closed schema. The bridge (controller-bridge.ts) holds the state.
+// acknowledges `overlap` (ADR-018): sent once, after the `hello`, as soon as
+// the session has its first validated Snapshot, with the shell's depth checked
+// against the closed schema. The bridge (controller-bridge.ts) holds the state.
 
 import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
@@ -75,9 +75,18 @@ export type VersionRule = {
 };
 
 /**
+ * How many rounds the per-round rule remembers, the latest ones given: two of
+ * the deepest depth's worth (`OVERLAP_MAX_DEPTH`, 8), as `routed` remembers the
+ * released rounds. A read shows only the newest round, so an older round's copy
+ * does not come again.
+ */
+export const ROUNDS_KEPT = 16;
+
+/**
  * W-29's rule for the game (W-38): a Snapshot whose `version` is lower than the
  * last one given is ignored; for a game that declared `overlap`, the last one
- * of its round (one with no round id is ruled against all).
+ * of its round (one with no round id is ruled against all), among the latest
+ * `ROUNDS_KEPT` rounds given.
  */
 export const createVersionRule = (): VersionRule => {
   let latest: number | undefined;
@@ -93,7 +102,13 @@ export const createVersionRule = (): VersionRule => {
           : latest;
       if (own !== undefined && snapshot.version < own) return false;
       if (rounds !== undefined && roundId !== undefined) {
+        // The latest given last, so the oldest is the first to leave.
+        rounds.delete(roundId);
         rounds.set(roundId, snapshot.version);
+        for (const old of rounds.keys()) {
+          if (rounds.size <= ROUNDS_KEPT) break;
+          rounds.delete(old);
+        }
       }
       latest = Math.max(latest ?? snapshot.version, snapshot.version);
       return true;
@@ -114,30 +129,46 @@ export const roundsMessageOf = (depth: number): RoundsMessage | undefined =>
 export type RoundsSender = {
   /** The accepted `hello` declared these capabilities. */
   readonly declare: (capabilities: readonly GameCapability[]) => void;
-  /** A `snapshot` message went to the game: `rounds` follows the first. */
-  readonly snapshotSent: () => void;
+  /**
+   * The session has its first validated Snapshot (W-53), whether or not a
+   * `snapshot` message went to the game: `rounds` goes once both this and the
+   * `hello` came.
+   */
+  readonly presented: () => void;
 };
 
 /**
- * Sends `rounds` once to a game that declared `overlap`, right after the first
- * `snapshot` message it is given after its accepted `hello`: the depth comes
- * from the session's presentation, which its first Snapshot sets (W-53). A
- * depth the schema refuses sends nothing.
+ * Sends `rounds` once to a game that declared `overlap`, as soon as the session
+ * has its first validated Snapshot: the depth comes from the session's
+ * presentation, which that Snapshot sets (W-53). At the `hello` it goes last,
+ * after the `snapshot`, `layout`, and `settings` due then; with no Snapshot
+ * yet, it waits for the first, which W-38 may withhold from the game. A depth
+ * the schema refuses sends nothing. `sent` runs once the depth was read and the
+ * message posted (or refused), so a round's copy that the fixed depth makes due
+ * goes after `rounds`, never before it.
  */
 export const createRoundsSender = (
   depth: (() => number) | undefined,
   post: (message: RoundsMessage) => void,
+  sent?: () => void,
 ): RoundsSender => {
   let due = false;
+  let known = false;
+  const send = (): void => {
+    if (!due || !known) return;
+    due = false;
+    const message = roundsMessageOf(depth?.() ?? 1);
+    if (message !== undefined) post(message);
+    sent?.();
+  };
   return Object.freeze({
     declare: (capabilities: readonly GameCapability[]): void => {
       due = capabilities.includes("overlap");
+      send();
     },
-    snapshotSent: (): void => {
-      if (!due) return;
-      due = false;
-      const message = roundsMessageOf(depth?.() ?? 1);
-      if (message !== undefined) post(message);
+    presented: (): void => {
+      known = true;
+      send();
     },
   });
 };

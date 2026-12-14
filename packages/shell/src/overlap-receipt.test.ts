@@ -1,0 +1,138 @@
+// RFC-011 sections D and F, W-100 (decided 2026-12-14): a book round whose
+// receipt is accepted while its start's answer gives no result ends for the
+// page at its receipt once it is not the newest round (a newer bet's round is
+// held), since no read can show it; it is released in bet order with no
+// amount, and frees its place once shown. The newest round still waits for the
+// read (W-86), and at depth 1 nothing changes.
+
+import { describe, expect, it } from "vitest";
+
+import { pass } from "./fixtures/early-result.ts";
+import { deferred, type Responder } from "./fixtures/fake-play.ts";
+import { otherRound, overlapping, receiveFor } from "./fixtures/overlap.ts";
+import { settleMany } from "./fixtures/play-session.ts";
+import type { Engine } from "./fixtures/seeded-engine-types.ts";
+import { createEngine } from "./fixtures/seeded-engine.ts";
+import { BET } from "./fixtures/seeded-session.ts";
+import { OVERLAP_MAX_DEPTH } from "./session-overlap.ts";
+
+const ROUND_PREFIX = "01927c5e-8b3a-7f21-9c4d-0000000000";
+
+/** A round of the session with a numbered id. */
+const engineAt = (n: number): Engine =>
+  createEngine({ kind: "book", roundId: `${ROUND_PREFIX}${10 + n}` });
+
+/** A start's answer for whichever of `engines` it names: a receipt, no result. */
+const noResultFor =
+  (engines: readonly Engine[]): Responder =>
+  request => {
+    const named = engines.find(one => request.path.includes(one.roundId));
+    if (named === undefined) throw new Error("fixture: no such round");
+    return named.receive(1)(request);
+  };
+
+describe("a round whose receipt comes with no result (RFC-011 section D)", () => {
+  it("ends at its receipt when it is not the newest, and is released in bet order with no amount", async () => {
+    const ctx = await overlapping();
+    const { opened, session, engine: first, results } = ctx;
+    const second = otherRound();
+    const gate = deferred();
+    opened.play.answer("startRound", first.start, second.start);
+    opened.play.answer("submitPlayerStart", gate.responder);
+    opened.play.answer("submitPlayerStart", receiveFor(second));
+    // Every read shows the newest round, the second, over.
+    for (let read = 0; read < 20; read += 1) {
+      opened.play.answer("getSnapshot", second.read("won"));
+    }
+    const bets = [session.start(BET), session.start(BET)];
+    await pass(ctx, 1_000);
+    expect(session.inFlight().roundIds).toEqual([first.roundId]);
+    expect(results).toEqual([]);
+    // The first's receipt is accepted, with no `draw` and no `payout`.
+    gate.release(first.receive(1));
+    await pass(ctx, 1_000);
+    await Promise.all(bets);
+    expect(session.inFlight().count).toBe(0);
+    expect(results.map(result => result.round.roundId)).toEqual([
+      first.roundId,
+      second.roundId,
+    ]);
+    expect(results[0]?.round.endedAtReceipt).toBe(true);
+    expect(results[0]?.round.result).toBeUndefined();
+    expect(results[0]?.round.givenUp).toBeUndefined();
+    expect(results[1]?.round.endedAtReceipt).toBeUndefined();
+    expect(ctx.failed).toEqual([]);
+  });
+
+  it("the newest waits for the read; it ends once a newer bet's round is held", async () => {
+    const ctx = await overlapping();
+    const { opened, session, engine: first, results } = ctx;
+    const second = otherRound();
+    opened.play.answer("startRound", first.start);
+    opened.play.answer("submitPlayerStart", first.receive(1));
+    for (let read = 0; read < 10; read += 1) {
+      opened.play.answer("getSnapshot", first.read("waiting"));
+    }
+    void session.start(BET);
+    await pass(ctx, 2_000);
+    // The newest round: a read may still show it over (W-86).
+    expect(session.inFlight().roundIds).toEqual([first.roundId]);
+    expect(session.round()?.endedAtReceipt).toBeUndefined();
+    // A newer bet's round is held: the first is no longer the newest.
+    opened.play.answer("startRound", second.start);
+    opened.play.answer("submitPlayerStart", deferred().responder);
+    void session.start(BET);
+    await settleMany();
+    expect(session.inFlight().roundIds).toEqual([second.roundId]);
+    expect(results.map(result => result.round.roundId)).toEqual([
+      first.roundId,
+    ]);
+    expect(results[0]?.round.endedAtReceipt).toBe(true);
+  });
+
+  it("never blocks the queue: the depth's places come back once the results show", async () => {
+    const ctx = await overlapping();
+    const { opened, session, results } = ctx;
+    const newest = engineAt(OVERLAP_MAX_DEPTH - 1);
+    const rounds = [
+      ...Array.from({ length: OVERLAP_MAX_DEPTH - 1 }, (_, n) => engineAt(n)),
+      newest,
+    ];
+    for (const engine of rounds) {
+      opened.play.answer("startRound", engine.start);
+      opened.play.answer("submitPlayerStart", noResultFor(rounds));
+    }
+    for (let read = 0; read < 40; read += 1) {
+      opened.play.answer("getSnapshot", newest.read("waiting"));
+    }
+    const bets = rounds.map(() => session.start(BET));
+    await pass(ctx, 2_000);
+    await Promise.all(bets);
+    // Every round but the newest ended at its receipt and was released.
+    expect(session.inFlight().roundIds).toEqual([newest.roundId]);
+    expect(results).toHaveLength(OVERLAP_MAX_DEPTH - 1);
+    expect(session.full()).toBe(true);
+    for (const result of results) session.resultShown(result.round.roundId);
+    expect(session.full()).toBe(false);
+    const next = engineAt(OVERLAP_MAX_DEPTH);
+    opened.play.answer("startRound", next.start);
+    opened.play.answer("submitPlayerStart", deferred().responder);
+    void session.start(BET);
+    await settleMany();
+    expect(session.inFlight().roundIds).toEqual([next.roundId]);
+  });
+
+  it("at depth 1 nothing changes: the round waits for the read", async () => {
+    const ctx = await overlapping([]);
+    const { opened, session, engine } = ctx;
+    opened.play.answer("startRound", engine.start);
+    opened.play.answer("submitPlayerStart", engine.receive(1));
+    for (let read = 0; read < 10; read += 1) {
+      opened.play.answer("getSnapshot", engine.read("waiting"));
+    }
+    void session.start(BET);
+    await pass(ctx, 2_000);
+    expect(session.round()?.endedAtReceipt).toBeUndefined();
+    expect(session.round()?.over).toBe(false);
+  });
+});

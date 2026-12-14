@@ -84,8 +84,10 @@ export const createSeededUse = (inputs: SeededInputs): SeededUse => {
     evidence,
     failed: () => failed,
     start: options => {
-      // Records whose results have shown may leave before this bet's reserve.
-      sync();
+      // With overlap, records whose results have shown may leave before this
+      // bet's reserve. Without it the latest record stays open until the next
+      // one opens, as it always has (W-85).
+      if (inputs.overlap?.on() === true) sync();
       const text = typed;
       typed = undefined;
       return startPlayerSeedRound({

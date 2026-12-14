@@ -111,3 +111,26 @@ export const chipOf = (state: WrapperState): ChipPlan | undefined => {
     ...start,
   };
 };
+
+/**
+ * The chip of a released round that ended at its receipt with no result (W-100,
+ * RFC-011 section D): no reveal is awaited for it on this page, so it is not
+ * being checked; its receipt gives its round id and verify link. A failure
+ * still wins.
+ */
+export const endedAtReceiptChip = (
+  roundId: string,
+  verdict: RoundVerdict,
+): ChipPlan => {
+  const start = verdict.seeded === undefined ? {} : { seeded: verdict.seeded };
+  return failed(verdict)
+    ? {
+        kind: "not-verified",
+        endedRoundId: roundId,
+        ...start,
+        ...(verdict.seededFailure === undefined
+          ? {}
+          : { seededFailure: verdict.seededFailure }),
+      }
+    : { kind: "how", endedRoundId: roundId, ...start };
+};

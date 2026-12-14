@@ -2,10 +2,12 @@
 // (round-view.ts), or what a state on the cover gives (state-views.ts), and, at
 // `idle`, the earlier page's round when the redeem answer named one (W-40a,
 // earlier-round-view.ts): its words on the note line above the bar, its id and
-// verify link in the round line.
+// verify link in the round line. A released round that ended at its receipt
+// has its own slots (ended-at-receipt-view.ts, W-100).
 
 import type { BarParts, Builder } from "./dom.ts";
 import { earlierRoundDetail, earlierRoundLine } from "./earlier-round-view.ts";
+import { endedAtReceiptView } from "./ended-at-receipt-view.ts";
 import type { Localized } from "./messages.ts";
 import { type BarContext, roundView } from "./round-view.ts";
 import { rtpPercent } from "./rtp.ts";
@@ -50,22 +52,27 @@ export const barParts = (
   const earlier =
     showsRound && snapshot?.status === "idle" ? earlierRound : undefined;
   const shown =
-    showsRound && snapshot !== undefined
-      ? roundView(
-          el,
-          doc,
-          localized,
-          snapshot,
-          options.intents,
-          { model, options },
-          check,
-          detail ??
-            (released?.givenUp === true ? m["detail.givenUp"] : undefined) ??
-            (earlier === undefined
-              ? undefined
-              : earlierRoundDetail(m, earlier)),
-        )
-      : blockingView(el, m, state, options, announce);
+    showsRound && snapshot !== undefined && released?.endedAtReceipt === true
+      ? endedAtReceiptView(el, doc, localized, snapshot, options.intents, {
+          model,
+          options,
+        })
+      : showsRound && snapshot !== undefined
+        ? roundView(
+            el,
+            doc,
+            localized,
+            snapshot,
+            options.intents,
+            { model, options },
+            check,
+            detail ??
+              (released?.givenUp === true ? m["detail.givenUp"] : undefined) ??
+              (earlier === undefined
+                ? undefined
+                : earlierRoundDetail(m, earlier)),
+          )
+        : blockingView(el, m, state, options, announce);
   // A book round's return to player, small and quiet in the round line at
   // `idle` and after a result (W-56): `config.rtp.decimal` by string operations.
   const decimal =

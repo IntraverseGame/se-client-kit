@@ -141,12 +141,13 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   the answer (the shell's `COMMITMENT_WAIT_MS`). The newest round, and the one
   round of a page without overlap, still take up a commitment that shows after
   the wait (W-86). With overlapping book rounds (W-100), the Snapshot read shows
-  only the session's newest open round, so a round that is not the newest open
-  round (a later round still in flight; one that has ended does not count) and
-  whose commitment has not been seen when the wait ends is **given up**: nothing
-  is signed for it, it is no longer in flight, the page says so, and the engine
-  cancels it at its deadline. A given-up round is never signed, even if its
-  commitment shows later.
+  only the session's newest round, so a round that is not the newest (the last
+  in bet order among the rounds the page holds: a later bet not yet answered
+  does not count, a later round that has ended does) and whose commitment has
+  not been seen is **given up** as soon as it is both no longer the newest and
+  past the wait, whichever comes later: nothing is signed for it, it is no
+  longer in flight, the page says so, and the engine cancels it at its deadline.
+  A given-up round is never signed, even if its commitment shows later.
 
 - **W-85. The evidence store** (the exception of ADR-015, decision 2). The shell
   keeps a round's evidence behind a port it owns: the Wrapper injects an adapter
@@ -183,9 +184,11 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   never evicted, not only the last one's, and neither is the record of a round
   whose result has not shown yet (it waits in the bar's queue, or the bar has
   not said it showed it; RFC-011 section H), so a shown result always has its
-  verify link's evidence. When such records fill the store, a bet is refused
-  `evidence-full` until results show and their records may leave. The closed
-  list of keys is unchanged.
+  verify link's evidence. Such records are never more than the depth, below the
+  store's cap of 20 rounds, so the count of rounds never refuses a bet: a bet is
+  refused `evidence-full` only when the store's byte cap would be passed with no
+  record that may leave, or when storage refuses the write (RFC-011 section H).
+  The closed list of keys is unchanged.
 
 - **W-86. The start, the receipt, and the resend.** After W-84 passes, the shell
   signs **one** `PlayerSeedStart` with the session's action key under the same
@@ -251,10 +254,15 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   start did not arrive in time" (W-81's line); the engine returns the stake.
 
   With overlapping book rounds (W-100), each round's result is its own start's
-  answer, released to the UI and the game in bet order; a round that is not the
-  newest and has no commitment when W-84's 30 s wait ends is given up, with
-  nothing signed, and a commitment that shows later is not taken up for it. The
-  newest round takes a late commitment up, as above.
+  answer, released to the UI and the game in bet order; a round with no
+  commitment that is both no longer the newest and past W-84's 30 s wait is
+  given up, with nothing signed, and a commitment that shows later is not taken
+  up for it. The newest round takes a late commitment up, as above. A book round
+  whose receipt is accepted while the answer has no valid `draw` and `payout`
+  waits for the read only while it is the newest: one that is not, or stops
+  being it (a newer bet's round is held), ends for the page at its receipt,
+  since no read can show it, and is released in bet order with no amount (W-100,
+  part 3).
 
 - **W-87. The reveal check.** When the engine reveals `s`, the shell checks
   `H(s)` against the commitment's `secretHash`; a mismatch is a failure. It then

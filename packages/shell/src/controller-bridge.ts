@@ -21,16 +21,18 @@ import {
   preCheck,
 } from "./bridge-rules.ts";
 import type {
-  GameFrame,
-  GameMessageEvent,
-  ListenForMessages,
-} from "./controller-frame.ts";
+  ControllerBridge,
+  ControllerBridgeOptions,
+  ControllerBridgeState,
+  PickOutcome,
+  PickUseCase,
+} from "./controller-bridge-types.ts";
+import type { GameMessageEvent } from "./controller-frame.ts";
 import { createLayoutSender } from "./controller-layout.ts";
 import { checkMount, type ControllerMountRefusal } from "./controller-mount.ts";
 import {
   type ActionMessage,
   CONTROLLER_SCHEMA,
-  type GameCapability,
   type HelloMessage,
   type Pick,
   type RejectReason,
@@ -38,89 +40,13 @@ import {
 } from "./controller-protocol.ts";
 import { createSettingsSender } from "./controller-settings.ts";
 import { isCompatible, parseGameMessage } from "./game-message.ts";
-import type { PlaySettings } from "./play-settings.ts";
-import type { Environment } from "./session-config.ts";
 
-/** What the pick use case answers: accepted, or a closed reject reason. */
-export type PickOutcome =
-  | { readonly accepted: true }
-  | { readonly accepted: false; readonly reason: RejectReason };
-
-/**
- * The pick use case: the security gate of a pick. The bridge's pre-check is an
- * early filter only: it reads the latest Snapshot sent to the game, and its
- * in-flight slot is freed when the use case settles, so a second pick for the
- * same step can pass it before the Snapshot that answers the first arrives. The
- * use case MUST therefore re-check W-23's legality against the shell's own
- * latest validated Snapshot, MUST refuse a step it has already signed (W-15),
- * checks what the bridge cannot (W-84 passed), and builds, signs, and sends the
- * move (W-23). It settles once the pick's outcome is known; until then the
- * bridge answers every other pick `busy`.
- */
-export type PickUseCase = (pick: Pick) => Promise<PickOutcome>;
-
-export type ControllerBridgeOptions = {
-  /** The game origin D, the `sessions:redeem` answer's `gameOrigin` (W-37). */
-  readonly gameOrigin: string;
-  /** The configuration's allow-list of game origins (`gameOrigins`). */
-  readonly gameOrigins: readonly string[];
-  /** The Wrapper's own origin, the SE origin. */
-  readonly ownOrigin: string;
-  /** `environment`: only `local` exempts two loopback hosts (W-37, ADR-007). */
-  readonly environment: Environment;
-  readonly frame: GameFrame;
-  readonly listen: ListenForMessages;
-  readonly pick: PickUseCase;
-  /**
-   * Once, when the first valid `hello` lacks one of the seven statuses, or a
-   * Snapshot to send is in a presentation the game did not declare: the generic
-   * "game not compatible" error; nothing more is sent or accepted.
-   */
-  readonly onIncompatible: () => void;
-  /** Each Snapshot given (not stale): whether its copy was built (W-38, W-55). */
-  readonly onCopy?: (copied: boolean) => void;
-  /** Once, after a compatible `hello`, with its capabilities (RFC-005). */
-  readonly onCapabilities?: (capabilities: readonly GameCapability[]) => void;
-  /** The bar's band over the frame, for the first `layout` (0 without it). */
-  readonly insetBottom?: () => number;
-  /** The play settings, for the first `settings` (defaults without it). */
-  readonly playSettings?: () => PlaySettings;
-  /** The depth the `rounds` message carries (1 without it); the shell's. */
-  readonly depth?: () => number;
-};
-
-/**
- * Where the bridge is: no valid `hello` yet (nothing is sent), `ready` (the
- * game declared all seven statuses), `incompatible` (it did not, or a Snapshot
- * came in a presentation it did not declare: nothing is sent or accepted), or
- * `closed`.
- */
-export type ControllerBridgeState =
-  | "awaiting-hello"
-  | "ready"
-  | "incompatible"
-  | "closed";
-
-export type ControllerBridge = {
-  /**
-   * Gives the bridge a Snapshot that passed W-28. A lower `version` than the
-   * latest given is ignored (W-29; of its round, for a game that declared
-   * `overlap`, RFC-011). Its allow-listed copy is built at once and kept as the
-   * latest, and sent once the game is ready; before the `hello`, only the
-   * latest is kept and it is sent when the `hello` arrives. A `playback` copy
-   * that fails closed is neither kept nor sent (`onCopy`).
-   */
-  readonly sendSnapshot: (snapshot: ValidSnapshotV2) => void;
-  readonly state: () => ControllerBridgeState;
-  /**
-   * A new band: `layout` to a game that declared `inset`
-   * (controller-layout.ts).
-   */
-  readonly layout: (insetBottom: number) => void;
-  /** New play settings: `settings` to a `turbo` game (RFC-010). */
-  readonly settings: (settings: PlaySettings) => void;
-  /** Stops listening; nothing more is sent or accepted. */
-  readonly close: () => void;
+export type {
+  ControllerBridge,
+  ControllerBridgeOptions,
+  ControllerBridgeState,
+  PickOutcome,
+  PickUseCase,
 };
 
 export type { ControllerMountRefusal };
@@ -189,7 +115,7 @@ export const createControllerBridge = (
         snapshot: copy,
       }),
     );
-    rounds.snapshotSent();
+    rounds.presented();
   };
 
   const reject = (id: string, reason: RejectReason): void => {
@@ -220,7 +146,7 @@ export const createControllerBridge = (
 
   const layout = createLayoutSender(post, () => state === "ready");
   const settings = createSettingsSender(post, () => state === "ready");
-  const rounds = createRoundsSender(options.depth, post);
+  const rounds = createRoundsSender(options.depth, post, options.onRounds);
 
   const onHello = (hello: HelloMessage): void => {
     if (state !== "awaiting-hello") return;
@@ -234,7 +160,7 @@ export const createControllerBridge = (
     // `inset`, whether or not a `snapshot` went (RFC-005), then the
     // `settings` of a game that declared `turbo` (RFC-010), then the
     // `rounds` of a game that declared `overlap` (ADR-018), which waits for
-    // the first `snapshot` when none was due.
+    // the session's first validated Snapshot when it has none yet.
     forward();
     if (state !== "ready") return;
     const capabilities = hello.capabilities ?? [];
@@ -242,8 +168,8 @@ export const createControllerBridge = (
     onCapabilities?.(capabilities);
     layout.acknowledge(capabilities, insetBottom);
     settings.acknowledge(capabilities, playSettings);
+    if (options.presented?.() === true) rounds.presented();
     rounds.declare(capabilities);
-    if (sent !== undefined) rounds.snapshotSent();
   };
 
   const onAction = ({ id, args }: ActionMessage): void => {
@@ -290,6 +216,10 @@ export const createControllerBridge = (
     state: (): ControllerBridgeState => state,
     layout: layout.send,
     settings: settings.send,
+    presented: (): void => {
+      if (state === "closed" || state === "incompatible") return;
+      rounds.presented();
+    },
     close: (): void => {
       if (state === "closed") return;
       state = "closed";

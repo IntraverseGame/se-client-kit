@@ -29,6 +29,11 @@ export type RunDeps = {
   readonly resulted: () => void;
   /** A round of the page failed a check: this round is given up, unsigned. */
   readonly gaveUp: () => void;
+  /**
+   * Book: the receipt was accepted, the answer gave no result, and the read
+   * after it did not show the round over (RFC-011 section D).
+   */
+  readonly noResult: () => void;
 };
 
 export const runStart = async (c: SeededCore, deps: RunDeps): Promise<void> => {
@@ -109,6 +114,18 @@ export const runStart = async (c: SeededCore, deps: RunDeps): Promise<void> => {
     // Book: the Snapshot shows the result; config: it gives `seedHash`, and
     // `T_0` follows (W-86).
     await deps.refresh();
+    // Book, the receipt accepted, and still no result: only a read can show
+    // it, and a read shows only the newest round (RFC-011 section D).
+    if (
+      c.kind === "book" &&
+      started(c) &&
+      c.receipt?.message.result === 1 &&
+      c.result === undefined &&
+      !failed(c) &&
+      !snapshotOver(c)
+    ) {
+      deps.noResult();
+    }
   } else if (delivered.kind === "deadline" && c.receipt === undefined) {
     // No receipt by the deadline: stop resending, read the round (W-86).
     c.stage = "refused";

@@ -20,6 +20,7 @@ import type { SeededRoundOptions } from "./seeded-options.ts";
 import { runStart, waitForCommitment } from "./seeded-run.ts";
 import { createCore, readIn } from "./seeded-take.ts";
 import type { SessionRound } from "./session-round.ts";
+import { isRoundOver } from "./snapshot-reading.ts";
 
 export type SeededRound = SessionRound & {
   /**
@@ -44,6 +45,12 @@ export const createSeededRound = (
   let waited = false;
   // Given up (RFC-011 section B): never signed, whatever shows later.
   let abandoned = false;
+  // The receipt was accepted with no result in the answer (RFC-011 section D).
+  let noResult = false;
+  // Ended for the page at its receipt, for good: no read can show it.
+  let endedAtReceipt = false;
+  // The latest Snapshot read in that does not show the round over.
+  let open: ValidSnapshotV2 = first;
   const channel = createSeededChannel(c, snapshot => observe(snapshot));
   const { delivery, actions, refresh } = channel;
 
@@ -60,6 +67,12 @@ export const createSeededRound = (
       resulted: () => options.onResult?.(),
       gaveUp: () => {
         abandoned = true;
+      },
+      noResult: () => {
+        noResult = true;
+        endAtReceipt();
+        // Released in bet order now, whenever the receipt came.
+        if (endedAtReceipt) options.onResult?.();
       },
     }).catch((error: unknown) => {
       if (!(error instanceof Error)) throw error;
@@ -79,18 +92,38 @@ export const createSeededRound = (
       stale = snapshot;
       return;
     }
+    if (!isRoundOver(c.latest)) open = c.latest;
     await channel.resendLost(snapshot);
     // The newest round takes a commitment that arrives after `begin` stopped
     // waiting (W-86); a given-up round never does.
     if (c.commitment !== undefined && !failed(c) && !abandoned) void proceed();
   };
 
+  // RFC-011 section D: a book round whose receipt was accepted with no result
+  // ends for the page at its receipt once it is not the newest round (a newer
+  // bet's round is held), for good. The newest round waits for the read
+  // (W-86); without overlap every round is the newest.
+  const endAtReceipt = (): void => {
+    if (
+      endedAtReceipt ||
+      !noResult ||
+      over(c) ||
+      failed(c) ||
+      options.newest?.() !== false
+    ) {
+      return;
+    }
+    endedAtReceipt = true;
+  };
+
   // RFC-011 section B: a round with no signed start is given up, for good, when
-  // a round of the page failed a check (W-88), or when W-84's wait has ended
-  // with no commitment and a later round of the page is in flight. Decided
-  // only at those events (the wait's end, a newer round held, a failed check),
-  // never by a read. Nothing is signed for it afterwards.
+  // a round of the page failed a check (W-88), or as soon as it is both past
+  // W-84's wait with no commitment and no longer the newest round (a newer
+  // bet's round is held), whichever comes later. Decided only at those events
+  // (the wait's end, a newer round held, a failed check), never by a read.
+  // Nothing is signed for it afterwards.
   const reconsider = (): void => {
+    endAtReceipt();
     if (abandoned || failed(c) || c.startHash !== undefined) return;
     if (proceeding !== undefined) return;
     abandoned =
@@ -128,8 +161,14 @@ export const createSeededRound = (
     seeded: () => seededOf(c),
     givenUp: () => abandoned,
     reconsider,
+    endedAtReceipt: () => endedAtReceipt,
+    lastOpen: (): ValidSnapshotV2 => open,
     inFlight: () =>
-      !over(c) && !failed(c) && c.stage !== "refused" && !abandoned,
+      !over(c) &&
+      !failed(c) &&
+      c.stage !== "refused" &&
+      !abandoned &&
+      !endedAtReceipt,
     begin,
     abortEvidence: (): void => {
       fail(c, { check: "evidence" });

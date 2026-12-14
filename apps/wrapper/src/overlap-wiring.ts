@@ -125,11 +125,13 @@ export const wireOverlap = (
   session.onRoundResult(result => {
     const { round, snapshot } = result;
     // A round that failed a check is the failed-round state's (W-88); one
-    // with nothing to show (no result, not given up, not over) shows none.
+    // with nothing to show (no result, not given up, not ended at its receipt,
+    // not over) shows none.
     if (
       round.verdict === "failed" ||
       (round.result === undefined &&
         round.givenUp !== true &&
+        round.endedAtReceipt !== true &&
         !roundIsOver(snapshot))
     ) {
       session.resultShown(round.roundId);

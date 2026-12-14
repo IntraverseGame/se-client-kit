@@ -14,9 +14,10 @@ export type BetTicket = {
   /** The start's call settled, whatever it answered. */
   readonly done: () => void;
   /**
-   * The bet's round is the page's newest open round (RFC-011 section B): no
-   * later bet is unanswered or holds a round still in flight. A later round
-   * that has ended does not count. Always `true` with no overlap.
+   * The bet's round is the page's newest (RFC-011 section B): the last in bet
+   * order among the rounds the page holds. A later bet not yet answered does
+   * not count; a later round that has ended does. Always `true` with no
+   * overlap.
    */
   readonly newest: () => boolean;
 };
@@ -41,7 +42,8 @@ export type Overlap = {
    * Fixes the depth after the game's accepted `hello` (the `rounds` message
    * carries it): `OVERLAP_MAX_DEPTH` for a book session whose game declared
    * `overlap` and whose evidence store has `setOpenRounds`, 1 otherwise. A
-   * later call gives the same depth.
+   * later call gives the same depth. It gives the game nothing: the caller
+   * pumps once the `rounds` message went, so a copy never goes before it.
    */
   readonly fix: () => number;
   /** The depth: 1 until it is fixed. */
@@ -78,6 +80,13 @@ export type Overlap = {
    * round waits to be released.
    */
   readonly routed: (snapshot: ValidSnapshotV2) => boolean;
+  /**
+   * A Snapshot that shows a held round over before its result is released
+   * (RFC-011 section F): the round's latest copy that had not ended, which the
+   * UI is shown in its place. `undefined` for any other Snapshot, and always
+   * without overlap.
+   */
+  readonly heldBack: (snapshot: ValidSnapshotV2) => ValidSnapshotV2 | undefined;
   readonly onResult: (listener: (result: RoundResult) => void) => () => void;
   /** Told once, when the game's `hello` fixed the depth. */
   readonly onDepth: (listener: (depth: number) => void) => () => void;

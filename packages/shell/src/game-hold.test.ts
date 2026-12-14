@@ -1,5 +1,6 @@
 // T-26 (W-38): the hold's rule, `givenToGame`, over stand-in rounds, and
-// `show` handing the bridge only what the rule gives. The session-level
+// `show` handing the bridge only what the rule gives, and asking overlap
+// whether a Snapshot is its own to give whether or not a bridge is mounted. The session-level
 // behavior is play-session-hold.test.ts's and play-session-hold-rounds.test.ts's.
 
 import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
@@ -75,6 +76,8 @@ describe("the hold's rule, givenToGame (T-26)", () => {
       sendSnapshot: (given: ValidSnapshotV2) => {
         sent.push(given);
       },
+      // The session's first validated Snapshot (W-100's `rounds`).
+      presented: () => {},
     } as unknown as ControllerBridge;
     let flow = standIn("checking");
     const reads = createSessionReads({
@@ -94,5 +97,35 @@ describe("the hold's rule, givenToGame (T-26)", () => {
     flow = standIn("ready");
     await reads.see(active);
     expect(sent).toEqual([active]);
+  });
+
+  it("show asks overlap of a read with no bridge mounted, so a held round's end is released (RFC-011 section F)", async () => {
+    const routed: ValidSnapshotV2[] = [];
+    const reads = createSessionReads({
+      reader: {
+        read: () => Promise.resolve({ kind: "network" }),
+        latest: () => NONE.value,
+      } as SnapshotReader,
+      current: () => NONE.value,
+      overlap: {
+        of: () => NONE.value,
+        routed: (given: ValidSnapshotV2) => {
+          routed.push(given);
+          return true;
+        },
+        round: () => {
+          throw new Error("fixture: no round state asked");
+        },
+        heldBack: () => NONE.value,
+      },
+      bridge: () => NONE.value,
+      ended: () => false,
+      onChange: () => {},
+      clock: { setTimeout: () => 0 },
+      answer: () => {},
+    });
+    const won = snapshot("won");
+    await reads.see(won);
+    expect(routed).toEqual([won]);
   });
 });

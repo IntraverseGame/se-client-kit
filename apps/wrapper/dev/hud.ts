@@ -38,7 +38,9 @@ const showOverlap = (
               scene.givenUp === true
                 ? { ...released, status: "canceled" }
                 : released,
-            check: RELEASED,
+            ...(scene.endedAtReceipt === true
+              ? { check: { ...RELEASED, early: true }, endedAtReceipt: true }
+              : { check: RELEASED }),
             ...(scene.givenUp === true ? { givenUp: true as const } : {}),
           },
         }),

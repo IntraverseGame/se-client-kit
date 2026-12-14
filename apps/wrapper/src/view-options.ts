@@ -204,7 +204,8 @@ export type FreeBetView = {
 /**
  * A released round's result as the status slot shows it (W-100): the round's
  * own Snapshot with the shell's result in its place, and the shell's checks of
- * that round; a round the page gave up has a note in place of a result.
+ * that round; a round the page gave up, or one that ended at its receipt, has a
+ * note in place of a result.
  */
 export type OverlapResult = {
   readonly roundId: string;
@@ -212,6 +213,12 @@ export type OverlapResult = {
   readonly check: RoundCheck;
   /** The round was given up (RFC-011 section B): the note says so. */
   readonly givenUp?: true;
+  /**
+   * The round ended at its receipt with no result (RFC-011 section D): its
+   * Snapshot keeps its real status; the bar shows "Round over" with no amount,
+   * the balance as updating, and the verify link to check it.
+   */
+  readonly endedAtReceipt?: true;
 };
 
 /**

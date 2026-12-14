@@ -90,6 +90,14 @@ export type RoundState = {
    * at its start deadline and returns the stake. Absent otherwise.
    */
   readonly givenUp?: true;
+  /**
+   * With overlap (RFC-011 section D), a book round whose receipt was accepted
+   * while its start's answer gave no result, and that is not the page's newest
+   * round (or stopped being it): no read can show it, so it ended for the page
+   * at its receipt. It is released in bet order with its round id and verify
+   * link, and no amount. Absent otherwise.
+   */
+  readonly endedAtReceipt?: true;
 };
 
 /** A held round's result, as the UI is told it (RFC-011 section F). */
@@ -164,6 +172,17 @@ export type SessionRound = {
    * a round failed a check. Absent where a round is never given up.
    */
   readonly reconsider?: () => void;
+  /**
+   * The round ended for the page at its receipt, with no result (RFC-011
+   * section D).
+   */
+  readonly endedAtReceipt: () => boolean;
+  /**
+   * The round's latest validated Snapshot that does not show it over: with
+   * overlap, what the UI is shown of a read that shows the round over before
+   * its result is released (RFC-011 section F).
+   */
+  readonly lastOpen: () => ValidSnapshotV2;
 };
 
 /** The UI's read-only state of the round: no key, and no bytes it signed. */
@@ -189,6 +208,7 @@ export const roundStateOf = (flow: SessionRound): RoundState => {
     seeded: flow.seeded(),
     over: flow.over(),
     ...(flow.givenUp() ? { givenUp: true as const } : {}),
+    ...(flow.endedAtReceipt() ? { endedAtReceipt: true as const } : {}),
     ...(early
       ? {
           result: Object.freeze({

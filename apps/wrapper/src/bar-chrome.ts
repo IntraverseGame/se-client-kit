@@ -12,7 +12,7 @@
 import { createMenuView, type RecentRound } from "./bar-menu.ts";
 import type { Builder, Sections } from "./dom.ts";
 import { createChipView } from "./fairness-view.ts";
-import { chipOf } from "./fairness.ts";
+import { chipOf, endedAtReceiptChip } from "./fairness.ts";
 import { glyph } from "./icons.ts";
 import type { Localized } from "./messages.ts";
 import { linkPlan, linkView } from "./operator-links.ts";
@@ -147,13 +147,20 @@ export const createBarChrome = (
     );
     // A released result of an overlapping round shows its own receipt: its
     // round id and verify link (W-100).
+    // One that ended at its receipt is not being checked here (W-100).
     const released = options.overlap?.result;
     chip.show(
-      chipOf(
-        released === undefined
-          ? state
-          : { ...state, snapshot: released.snapshot, check: released.check },
-      ),
+      released?.endedAtReceipt === true
+        ? endedAtReceiptChip(released.roundId, released.check)
+        : chipOf(
+            released === undefined
+              ? state
+              : {
+                  ...state,
+                  snapshot: released.snapshot,
+                  check: released.check,
+                },
+          ),
       { el, doc, m, options, announce },
     );
     turboLabel.textContent = m["turbo.label"];

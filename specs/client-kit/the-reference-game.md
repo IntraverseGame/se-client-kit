@@ -166,7 +166,12 @@ else.
   (`inset.test.ts`). A copy with a lower `version` than the last one of its
   round is ignored (W-29, ADR-018 decision 2; `round-versions.ts`,
   `overlap.test.ts`); a copy with no round (`idle`) is ruled against the latest
-  version of any copy.
+  version of any copy. The rule remembers the latest 16 rounds taken
+  (`ROUNDS_KEPT`), and so does the list of rounds played to their end: a read
+  shows only the newest round, so an older one's copy does not come again. A
+  copy of a round it no longer remembers is taken as a new round's (decided
+  2026-12-14): the Wrapper's per-round order rule keeps an older round's copy
+  from coming again.
 - **The `overlap` capability** (RFC-011, ADR-018 decision 2, W-100). From the
   `hello` that declared it, for the life of the page, whether or not a `rounds`
   came and also after its fallback's plain `hello`, the game keeps the

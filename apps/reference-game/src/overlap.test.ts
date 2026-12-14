@@ -13,7 +13,7 @@ import { fakeParent, PARENT_ORIGIN } from "./fixtures/parent.ts";
 import { snapshotMessage } from "./fixtures/snapshots.ts";
 import { createGame } from "./game.ts";
 import { SCHEMA } from "./protocol.ts";
-import { createVersions } from "./round-versions.ts";
+import { createVersions, ROUNDS_KEPT } from "./round-versions.ts";
 
 const OTHER_ROUND = "01927c61-4d5e-7f6a-9b7c-8d9e0f1a2b3d";
 
@@ -30,6 +30,10 @@ const started = (depth?: number) => {
     parent.send({ schema: SCHEMA, type: "rounds", depth });
   return { parent, game };
 };
+
+/** The round id of the `n`th round. */
+const roundIdAt = (n: number): string =>
+  `01927c61-${n.toString(16).padStart(4, "0")}-7f6a-9b7c-8d9e0f1a2b3c`;
 
 /** `snapshot` as round `roundId`'s at `version`. */
 const copyOf = (
@@ -112,5 +116,21 @@ describe("the version rule (round-versions.ts)", () => {
     expect(versions.admit("round-b", 3, "won").take).toBe(false);
     expect(versions.admit(undefined, 4, "idle").take).toBe(true);
     expect(versions.admit(undefined, 2, "idle").take).toBe(false);
+  });
+
+  it("remembers the latest ROUNDS_KEPT rounds only, and takes a forgotten one as new", () => {
+    const versions = createVersions();
+    for (let n = 0; n <= ROUNDS_KEPT; n += 1) {
+      versions.admit(roundIdAt(n), 5, "won");
+    }
+    // The newest rounds are still played: none plays again.
+    expect(versions.admit(roundIdAt(ROUNDS_KEPT), 6, "won").take).toBe(false);
+    expect(versions.admit(roundIdAt(1), 6, "won").take).toBe(false);
+    // The oldest left the memory: a copy of it is taken as a new round's
+    // (decided 2026-12-14; the Wrapper's per-round order rule guards it).
+    expect(versions.admit(roundIdAt(0), 6, "won")).toEqual({
+      take: true,
+      advanced: true,
+    });
   });
 });

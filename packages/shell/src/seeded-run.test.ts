@@ -47,6 +47,9 @@ describe("runStart's backstop (W-88)", () => {
       gaveUp: () => {
         gaveUp.push(true);
       },
+      noResult: () => {
+        throw new Error("no receipt");
+      },
     });
     expect(signed).toEqual([]);
     expect(gaveUp).toEqual([true]);

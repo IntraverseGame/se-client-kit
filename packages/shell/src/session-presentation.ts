@@ -39,6 +39,8 @@ export type PresentationGuard = {
   readonly admit: (snapshot: ValidSnapshotV2) => boolean;
   /** The change, once a Snapshot made one: final for the session. */
   readonly change: () => SessionChange | undefined;
+  /** The values of the session's first validated Snapshot, once there is one. */
+  readonly first: () => PresentationValues | undefined;
 };
 
 const valuesOf = (snapshot: ValidSnapshotV2): PresentationValues =>
@@ -75,5 +77,6 @@ export const createPresentationGuard = (): PresentationGuard => {
   return Object.freeze({
     admit,
     change: (): SessionChange | undefined => change,
+    first: (): PresentationValues | undefined => first,
   });
 };

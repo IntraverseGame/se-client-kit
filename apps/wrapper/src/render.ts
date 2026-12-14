@@ -26,7 +26,11 @@ import { createIntoGame, type FocusInput, focusTarget } from "./focus-rules.ts";
 import { type Localized, messagesFor } from "./messages.ts";
 import { stagePlan } from "./stage-plan.ts";
 import { createStageView } from "./stage-view.ts";
-import type { ChangeCause, ViewOptions } from "./view-options.ts";
+import type {
+  ChangeCause,
+  OverlapResult,
+  ViewOptions,
+} from "./view-options.ts";
 import type { WrapperState } from "./wrapper-state.ts";
 
 export type View = {
@@ -50,6 +54,30 @@ const languageOf = (state: WrapperState): Localized =>
   messagesFor(state.snapshot?.context.language);
 
 /** Builds the UI in `host` and returns its updater. */
+/**
+ * A released result of an overlapping round (W-100), as the polite region says
+ * it, always with its short round id, so two alike in a row are both read: a
+ * result as the result of that round; a round given up, or ended at its
+ * receipt, with its heading, its note, and "Round" and its id, as it has no
+ * result to name.
+ */
+const releasedText = (
+  m: Localized["messages"],
+  heading: string,
+  released: OverlapResult,
+): string => {
+  const id = shortRoundId(released.roundId);
+  const note =
+    released.givenUp === true
+      ? m["detail.givenUp"]
+      : released.endedAtReceipt === true
+        ? m["detail.endedAtReceipt"]
+        : undefined;
+  return note === undefined
+    ? `${heading}. ${m["announce.roundResult"]} ${id}`
+    : `${heading}. ${note} ${m["announce.round"]} ${id}.`;
+};
+
 export const createView = (
   doc: Document,
   host: HTMLElement,
@@ -137,13 +165,10 @@ export const createView = (
     } else if (state.slow) {
       announce(m["notice.slow"]);
     } else if (shown.statusHeading?.textContent !== undefined) {
-      // Each released result of an overlapping round is announced once, with
-      // its short round id, so two alike results in a row are both read (W-100).
+      const heading = shown.statusHeading.textContent;
       const released = options.overlap?.result;
       announce(
-        released === undefined
-          ? shown.statusHeading.textContent
-          : `${shown.statusHeading.textContent}. ${m["announce.roundResult"]} ${shortRoundId(released.roundId)}`,
+        released === undefined ? heading : releasedText(m, heading, released),
       );
     } else if (cover !== undefined && !cover.alert) {
       announce(cover.heading);
