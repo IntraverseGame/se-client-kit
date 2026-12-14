@@ -1,5 +1,71 @@
 # @intraverse/se-client-shell
 
+## 0.2.0
+
+### Minor Changes
+
+- [#376](https://github.com/IntraverseGame/se-client-kit/pull/376) [`a4e9769`](https://github.com/IntraverseGame/se-client-kit/commit/a4e9769c288cd841140e8d9de90d53c7a47e7fe3) Thanks [@amirosein-union](https://github.com/amirosein-union)! - A book round's next bet unlocks as soon as the start's answer arrives (W-86),
+  instead of waiting for the Snapshot read after it. The snapshot package adds
+  `validateStartResult`, which checks the answer's `draw` and `payout` against
+  the vendored schema. When the receipt accepted the start and both validate, the
+  shell resolves the start at once: `RoundState.over` is true and
+  `RoundState.result` gives `won` or `lost` (from the payout) with the answer's
+  payout. The answer carries no balance and none is derived, so the Wrapper shows
+  the balance as updating until the read lands. The shell now reads the Snapshot
+  itself in the background, with W-35's backoff, until the round shows `won` or
+  `lost`. Those answers reach the UI through `onChange` with the new source
+  `read`. The shell then runs W-87's checks, including a new agreement check:
+  a payout value, payout currency, or draw index that differs from the answer
+  fails the round (`SeededFailure` `agreement`, W-88). If the answer lacks either
+  member, does not validate, or the receipt did not accept the start, the round
+  waits for the read as before. Autoplay goes on from the shell's own `over()`,
+  and sees the shell's own reads. A result that comes after a late commitment
+  is told to the UI at once. Once the next bet made another round current, the
+  earlier round's read is not repeated, a read in flight no longer lets a second
+  start through, and a failed agreement check still shows the failed-round state
+  for that round.
+
+- [#373](https://github.com/IntraverseGame/se-client-kit/pull/373) [`3e2863f`](https://github.com/IntraverseGame/se-client-kit/commit/3e2863f36891e80c7104921051ac3627115d519a) Thanks [@amirosein-union](https://github.com/amirosein-union)! - Autoplay run limits (W-61). `AutoplayRequest` takes the optional `lossLimit`
+  and `winLimit`, base units of the bet's currency as decimal strings above 0.
+  The run keeps its net (its rounds' payouts less their bets, as a `bigint`) and,
+  before each next start, stops with the new `AutoplayStop` reasons `win-limit`
+  (the net profit reached the win limit) and `loss-limit` (losing the next bet
+  would take the net loss past the loss limit; reaching it exactly is allowed).
+  A payout in another currency than the bet stops the run with `error`. A
+  malformed limit is refused `invalid-request`, and a loss limit below the bet
+  the new `AutoplayRefusal` `loss-limit`, with nothing sent.
+  
+  Autoplay's policy comes only from the latest validated Snapshot's
+  `context.autoplay` (`se.snapshot/2`, book rounds, counts strictly ascending),
+  read by the new `autoplayPolicyOf` (with the `AutoplayPolicy` and
+  `AutoplayPolicySource` types). A run the policy does not allow (none, a count
+  it does not offer, a shorter interval, or no loss limit where it requires one)
+  is refused with the new `AutoplayRefusal` `policy`; a later Snapshot whose
+  policy no longer allows the run stops it at once with the new `AutoplayStop`
+  `policy`, the round in flight finishing.
+
+- [#374](https://github.com/IntraverseGame/se-client-kit/pull/374) [`6057952`](https://github.com/IntraverseGame/se-client-kit/commit/6057952ee6c2770492ae7f8e8789a12eadfc7ee7) Thanks [@amirosein-union](https://github.com/amirosein-union)! - The controller protocol gains the `turbo` capability (RFC-010, ADR-017): a
+  game's `hello` may declare `capabilities` from the closed list `"inset"` and
+  `"turbo"`, and the bridge then sends a game that declared `turbo` the player's
+  turbo setting, `{ schema: "se.controller/1", type: "settings", turbo }` (a
+  boolean), right after the `hello` (after the `snapshot` and the `layout` due
+  then) and again only on a change. New types `PlaySettings` and
+  `SettingsMessage` (also on the `./controller` entry); `WrapperMessage` gains the
+  `settings` message. The main entry gains the runtime value
+  `DEFAULT_PLAY_SETTINGS`, the frozen settings before the player changes any
+  (`{ turbo: false }`; not on the `./controller` entry), which the bridge sends
+  when `playSettings` is not given. `ControllerBridgeOptions` gains `playSettings`,
+  `ControllerBridge` gains `settings(playSettings)`, and an accepted `mountGame`
+  returns `settings`. A game without the capability is unaffected.
+
+### Patch Changes
+
+- Updated dependencies [[`3e2863f`](https://github.com/IntraverseGame/se-client-kit/commit/3e2863f36891e80c7104921051ac3627115d519a), [`a80636b`](https://github.com/IntraverseGame/se-client-kit/commit/a80636bc590d4e8308722564266db79ea264367c), [`a4e9769`](https://github.com/IntraverseGame/se-client-kit/commit/a4e9769c288cd841140e8d9de90d53c7a47e7fe3)]:
+  - @intraverse/se-client-contracts@0.2.0
+  - @intraverse/se-client-snapshot@0.2.0
+  - @intraverse/se-client-play-client@0.1.3
+  - @intraverse/se-client-signing@0.1.2
+
 ## 0.1.2
 
 ### Patch Changes
