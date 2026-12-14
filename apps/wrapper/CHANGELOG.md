@@ -1,5 +1,16 @@
 # @intraverse/se-client-wrapper
 
+## 0.2.2
+
+### Patch Changes
+
+- [#401](https://github.com/IntraverseGame/se-client-kit/pull/401) [`de3fc7a`](https://github.com/IntraverseGame/se-client-kit/commit/de3fc7aa446000afe1cbbf15a08a986229deca73) Thanks [@amirosein-union](https://github.com/amirosein-union)! - The Wrapper accepts a Snapshot whose played steps carry `losingIndices`, every
+  loser of the step. A Wrapper without this release refuses such a Snapshot, so
+  it must reach an environment before the backend serves the member. The game's
+  copy of the Snapshot does not carry the member yet.
+- Updated dependencies []:
+  - @intraverse/se-client-shell@0.2.1
+
 ## 0.2.1
 
 ### Patch Changes
