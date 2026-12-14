@@ -105,28 +105,36 @@ applies, and the page plays exactly as before: one round at a time.
      for any other game W-29 and W-38 hold as they are. The bar shows the
      released results one after another, each for at least 1.5 s, with no act of
      the player, each with its own round id and verify link in the round receipt
-     (W-39, W-59), and each announced once in the polite live region with its
-     short round id (a round given up, or ended at its receipt, with its
-     heading, its note, and "Round" and its short id, never as a round's
-     result), so two alike in a row are each read; with no result waiting the
-     bar shows the last round's state again. **A round that ended at its
-     receipt** (part 3) has its own state, never a faked `won`: its Snapshot
-     keeps its real status, and the released result is marked `endedAtReceipt`.
-     The bar shows the heading "Round over" and the detail "Result not shown
-     here — open the verify link to check it.", with its round id and verify
-     link in the round receipt and no amount; the balance shows as updating
-     (W-34, as after W-86's early result), never the figure of the round's last
-     open Snapshot; and the fairness chip says how rounds are checked (`how`),
-     never `checking`, as no reveal is awaited for it on the page; a failed
-     check still wins (decided 2026-12-14). **No read reaches the UI as an ended
-     Snapshot of a held round before its result is released**: the shell shows
-     the UI that round's latest copy that had not ended in its place for its own
-     reads (W-16's poll, "Check again"), and drops it from W-86's background
-     read, as it withholds it from the game; so a later round's result never
-     shows ahead of an earlier one, nor twice. A read that shows the first held
-     round over releases it whether or not the game's bridge is mounted (a game
-     being mounted again, for one); the game is given the round's copy only
-     through a mounted bridge.
+     (W-39, W-59) as soon as it shows, also a result from its start's answer,
+     not once a read shows the round over (RFC-011 section H; a game without
+     `overlap` keeps W-39's wait for the read), and each announced once in the
+     polite live region with its short round id (a round given up, ended at its
+     receipt, or refused as late, with its heading, its note, and "Round" and
+     its short id, never as a round's result), so two alike in a row are each
+     read; with no result waiting the bar shows the last round's state again.
+     **A round that ended at its receipt** (part 3) has its own state, never a
+     faked `won`: its Snapshot keeps its real status, and the released result is
+     marked `endedAtReceipt`. The bar shows the heading "Round over" and the
+     detail "Result not shown here — open the verify link to check it.", with
+     its round id and verify link in the round receipt and no amount; the
+     balance shows as updating (W-34, as after W-86's early result), never the
+     figure of the round's last open Snapshot; and the fairness chip says how
+     rounds are checked (`how`), never `checking`, as no reveal is awaited for
+     it on the page; a failed check still wins (decided 2026-12-14). **A round
+     refused as late** (W-86: its receipt refused the start, or its start
+     deadline passed with no receipt), the newest or not, shows W-86's refused
+     state when its turn comes in bet order: canceled, with the line "The start
+     did not arrive in time; the round is cancelled and your stake is
+     returned.", its round id and verify link, no amount, and the balance as
+     updating (RFC-011 section F). **No read reaches the UI as an ended Snapshot
+     of a held round before its result is released**: the shell shows the UI
+     that round's latest copy that had not ended in its place for its own reads
+     (W-16's poll, "Check again"), and drops it from W-86's background read, as
+     it withholds it from the game; so a later round's result never shows ahead
+     of an earlier one, nor twice. A read that shows the first held round over
+     releases it whether or not the game's bridge is mounted (a game being
+     mounted again, for one); the game is given the round's copy only through a
+     mounted bridge.
   5. **`ROUND_ACTIVE`.** A start answered `ROUND_ACTIVE` while the page's own
      rounds are in flight means the engine's slots are full: the round it embeds
      (the engine's oldest) replaces nothing on the page, and the alert says

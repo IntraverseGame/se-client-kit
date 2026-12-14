@@ -219,6 +219,11 @@ export type OverlapResult = {
    * the balance as updating, and the verify link to check it.
    */
   readonly endedAtReceipt?: true;
+  /**
+   * The engine refused the round's start as late (W-86): shown canceled with
+   * W-86's line (the stake is returned), its round id, and its verify link.
+   */
+  readonly refusedLate?: true;
 };
 
 /**

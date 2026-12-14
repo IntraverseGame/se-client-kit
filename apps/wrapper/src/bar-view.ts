@@ -213,6 +213,8 @@ export const createBarView = (
       key,
       options.calling === true,
       options.overlap?.full ?? null,
+      // A free bet waits while a round is in flight (W-74, W-100: betBusy).
+      options.overlap?.fullForFree ?? null,
       options.autoplay ?? null,
       options.delegation?.holdsStart === true,
       options.freeBet === undefined

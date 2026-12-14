@@ -12,6 +12,7 @@ import {
   alertText,
   liveText,
   mount,
+  openReceipt,
   receiptRoundId,
   statusHeading,
 } from "./fixtures/app.ts";
@@ -70,6 +71,10 @@ const shown = (snapshot: SnapshotInput, overlap?: OverlapView) => {
   return ui;
 };
 
+/** The receipt's verify link, opening the receipt. */
+const verifyLink = (host: HTMLElement): HTMLElement | null =>
+  openReceipt(host)?.querySelector("[data-focus-key='verify']") ?? null;
+
 const start = (host: HTMLElement): HTMLButtonElement | null =>
   host.querySelector<HTMLButtonElement>("button.se-start");
 
@@ -106,6 +111,27 @@ describe("the next bet with overlapping book rounds (W-100)", () => {
     ).toBe(false);
   });
 
+  it("redraws the start control when only the free-bet rule changes (W-74)", async () => {
+    const ui = mount();
+    ui.app.connect({
+      readSnapshot: () => new Promise(() => {}),
+      readGrants: () => Promise.resolve([freeBetSwitch(true).chosen]),
+      intents: { start: noop },
+    });
+    ui.app.accept(
+      { kind: "snapshot", snapshot: starting(ROUND_A), check: READY },
+      "poll",
+    );
+    ui.app.overlap(view());
+    await ui.settle();
+    ui.host.querySelector<HTMLButtonElement>('[role="switch"]')?.click();
+    await ui.settle();
+    expect(start(ui.host)?.getAttribute("aria-disabled")).toBe("false");
+    // A round is now in flight: the free bet waits, though `full` is unchanged.
+    ui.app.overlap(view({ fullForFree: true }));
+    expect(start(ui.host)?.getAttribute("aria-busy")).toBe("true");
+  });
+
   it("stays locked while a round plays, without the capability (W-57)", () => {
     const { host } = shown(starting(ROUND_A));
     expect(start(host)?.getAttribute("aria-busy")).toBe("true");
@@ -128,6 +154,53 @@ describe("a released result (W-100, RFC-011 section F)", () => {
     expect(statusHeading(host)).toBe(m["status.won"]);
     expect(liveText(host)).toContain(shortRoundId(ROUND_A));
     expect(receiptRoundId(host)).toBe(ROUND_A);
+  });
+
+  it("offers its round id and verify link at once, also for a result from its start's answer (RFC-011 section H)", () => {
+    const { host } = shown(
+      starting(ROUND_B),
+      view({
+        result: {
+          roundId: ROUND_A,
+          snapshot: { ...WON, roundId: ROUND_A },
+          check: { ...READY, bet: { value: "100", unit: "EUR" }, early: true },
+        },
+      }),
+    );
+    expect(statusHeading(host)).toBe(m["status.won"]);
+    expect(receiptRoundId(host)).toBe(ROUND_A);
+    expect(verifyLink(host)).not.toBeNull();
+  });
+
+  it("shows a round the engine refused as late as canceled, with W-86's line, its receipt, and its id announced (W-86)", () => {
+    const { host } = shown(
+      starting(ROUND_B),
+      view({
+        result: {
+          roundId: ROUND_A,
+          snapshot: { ...starting(ROUND_A), status: "canceled" },
+          check: {
+            ...READY,
+            early: true,
+            seeded: {
+              ruleSet: "player-seed",
+              kind: "book",
+              stage: "refused",
+              refusal: "late",
+              revealChecked: false,
+            },
+          },
+          refusedLate: true,
+        },
+      }),
+    );
+    expect(statusHeading(host)).toBe(m["status.canceled"]);
+    expect(host.textContent).toContain(m["round.refusedLate"]);
+    expect(receiptRoundId(host)).toBe(ROUND_A);
+    expect(verifyLink(host)).not.toBeNull();
+    expect(liveText(host)).toBe(
+      `${m["status.canceled"]}. ${m["round.refusedLate"]} ${m["announce.round"]} ${shortRoundId(ROUND_A)}.`,
+    );
   });
 
   it("shows a given-up round as canceled, with its note, and announces both, not as a result", () => {

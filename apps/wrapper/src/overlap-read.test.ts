@@ -188,3 +188,48 @@ describe("a round that ended at its receipt (W-100, RFC-011 section D)", () => {
     expect(fake.overlap.shown).toEqual([ROUND_A, ROUND_B]);
   });
 });
+
+describe("a round refused as late (W-86, W-100, RFC-011 section F)", () => {
+  it.each([
+    [
+      "its receipt refused the start",
+      { receipt: { result: 2, receivedAt: 1 } },
+    ],
+    ["its start deadline passed with no receipt", {}],
+  ] as const)(
+    "%s: released in bet order as canceled, with W-86's line, its verify link, and the balance updating",
+    async (_, receipt) => {
+      const timers = manualTimers();
+      const ui = await wired(
+        fake => {
+          fake.overlap.setDepth(8);
+          fake.reads.push({ kind: "snapshot", snapshot: startingOf(ROUND_B) });
+          fake.setRound(roundOf(ROUND_B, { over: false }));
+        },
+        { timers },
+      );
+      const { fake, host } = ui;
+      fake.overlap.release({
+        round: roundOf(ROUND_A, {
+          over: false,
+          seeded: {
+            ruleSet: "player-seed",
+            kind: "book",
+            stage: "refused",
+            refusal: "late",
+            revealChecked: false,
+            ...receipt,
+          },
+        }),
+        snapshot: startingOf(ROUND_A),
+      });
+      await ui.settle();
+      expect(fake.overlap.shown).toEqual([ROUND_A]);
+      expect(statusHeading(host)).toBe(m["status.canceled"]);
+      expect(noteText(host)).toContain(m["round.refusedLate"]);
+      expect(balanceText(host)).toContain(m["label.balanceUpdating"]);
+      expect(receiptRoundId(host)).toBe(ROUND_A);
+      expect(liveText(host)).toContain(shortRoundId(ROUND_A));
+    },
+  );
+});

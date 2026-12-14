@@ -44,7 +44,7 @@ latest round's record open. In the Wrapper, the bet control stays open while a b
 plays, released results show one after another with their own round id and
 verify link (a round ended at its receipt keeps its real status and shows
 "Round over" with a note to open the verify link, no amount, and the balance
-updating), a full engine's `ROUND_ACTIVE` is worded as the page's own
+updating; a round refused as late with W-86's line), a full engine's `ROUND_ACTIVE` is worded as the page's own
 earlier bets, and the menu lists recent rounds. A game without the capability
 plays exactly as before. The Wrapper's size budget is raised by the human for
 this change (2026-12-14): the page to 98304 bytes gzip (RFC-011 decision 11)

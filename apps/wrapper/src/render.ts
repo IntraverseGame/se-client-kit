@@ -53,13 +53,12 @@ export type View = {
 const languageOf = (state: WrapperState): Localized =>
   messagesFor(state.snapshot?.context.language);
 
-/** Builds the UI in `host` and returns its updater. */
 /**
  * A released result of an overlapping round (W-100), as the polite region says
  * it, always with its short round id, so two alike in a row are both read: a
- * result as the result of that round; a round given up, or ended at its
- * receipt, with its heading, its note, and "Round" and its id, as it has no
- * result to name.
+ * result as the result of that round; a round given up, ended at its receipt,
+ * or refused as late, with its heading, its note, and "Round" and its id, as it
+ * has no result to name.
  */
 const releasedText = (
   m: Localized["messages"],
@@ -72,12 +71,15 @@ const releasedText = (
       ? m["detail.givenUp"]
       : released.endedAtReceipt === true
         ? m["detail.endedAtReceipt"]
-        : undefined;
+        : released.refusedLate === true
+          ? m["round.refusedLate"]
+          : undefined;
   return note === undefined
     ? `${heading}. ${m["announce.roundResult"]} ${id}`
     : `${heading}. ${note} ${m["announce.round"]} ${id}.`;
 };
 
+/** Builds the UI in `host` and returns its updater. */
 export const createView = (
   doc: Document,
   host: HTMLElement,

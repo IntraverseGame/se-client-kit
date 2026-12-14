@@ -125,7 +125,8 @@ export const uiReadOf = (
  * rounds). A round the page gave up shows as canceled, with its note. A round
  * that ended at its receipt with no result (RFC-011 section D) shows as a
  * result with no amount: its own Snapshot, its real status kept, marked
- * `endedAtReceipt`; its check is `early`, so the balance shows as updating.
+ * `endedAtReceipt`; its check is `early`, so the balance shows as updating. A
+ * round the engine refused as late (W-86) shows as canceled with W-86's line.
  */
 export const overlapResultOf = (result: RoundResult): OverlapResult => {
   const { round, snapshot } = result;
@@ -139,6 +140,16 @@ export const overlapResultOf = (result: RoundResult): OverlapResult => {
       snapshot: { ...snapshot, status: "canceled" },
       check,
       givenUp: true,
+    };
+  }
+  if (round.seeded?.stage === "refused") {
+    // The refused state (W-86): cancelled, the stake returned; the balance is
+    // updating until a read gives the returned stake.
+    return {
+      roundId: round.roundId,
+      snapshot: { ...snapshot, status: "canceled" },
+      check: { ...checkOf(round), early: true },
+      refusedLate: true,
     };
   }
   if (round.endedAtReceipt === true) {

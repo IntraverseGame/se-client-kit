@@ -68,6 +68,9 @@ export const barParts = (
             check,
             detail ??
               (released?.givenUp === true ? m["detail.givenUp"] : undefined) ??
+              (released?.refusedLate === true
+                ? m["round.refusedLate"]
+                : undefined) ??
               (earlier === undefined
                 ? undefined
                 : earlierRoundDetail(m, earlier)),

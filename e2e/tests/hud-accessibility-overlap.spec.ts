@@ -130,10 +130,11 @@ overlapTest.describe("T-14b: overlapping book rounds (W-100)", () => {
           );
         expect(await auditAccessibility(page)).toEqual([]);
         expect(await barStops(page)).toEqual([]);
+        // While the released result is still on the bar (no time passes
+        // here), its receipt already offers the verify link (RFC-011
+        // section H), with no read that shows the round over.
         await openReceipt(page);
-        // A result from the start's answer gets its verify link only once a
-        // read shows the round over (W-86, W-39): wait for it.
-        await advanceUntil(page, () => page.locator(VERIFY_LINK).isVisible());
+        await expect(page.locator(VERIFY_LINK)).toBeVisible();
         expect(await auditAccessibility(page)).toEqual([]);
         expect(await verifyLinkProblems(page)).toEqual([]);
       },

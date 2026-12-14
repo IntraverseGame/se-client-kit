@@ -7,8 +7,9 @@
 
 import { describe, expect, it } from "vitest";
 
+import { runClock } from "./fixtures/clock-run.ts";
 import { pass } from "./fixtures/early-result.ts";
-import { deferred, type Responder } from "./fixtures/fake-play.ts";
+import { deferred, lost, type Responder } from "./fixtures/fake-play.ts";
 import { otherRound, overlapping, receiveFor } from "./fixtures/overlap.ts";
 import { settleMany } from "./fixtures/play-session.ts";
 import type { Engine } from "./fixtures/seeded-engine-types.ts";
@@ -21,6 +22,14 @@ const ROUND_PREFIX = "01927c5e-8b3a-7f21-9c4d-0000000000";
 /** A round of the session with a numbered id. */
 const engineAt = (n: number): Engine =>
   createEngine({ kind: "book", roundId: `${ROUND_PREFIX}${10 + n}` });
+
+/** A start's answer: lost for `silent`'s round, `other`'s receipt for any other. */
+const silentFor =
+  (silent: Engine, other: Engine): Responder =>
+  request =>
+    request.path.includes(silent.roundId)
+      ? lost(request)
+      : receiveFor(other)(request);
 
 /** A start's answer for whichever of `engines` it names: a receipt, no result. */
 const noResultFor =
@@ -62,6 +71,63 @@ describe("a round whose receipt comes with no result (RFC-011 section D)", () =>
     expect(results[0]?.round.givenUp).toBeUndefined();
     expect(results[1]?.round.endedAtReceipt).toBeUndefined();
     expect(ctx.failed).toEqual([]);
+  });
+
+  it("a round whose receipt says late is released in bet order, with its refusal (W-86)", async () => {
+    const ctx = await overlapping();
+    const { opened, session, engine: first, results } = ctx;
+    const second = otherRound();
+    const gate = deferred();
+    opened.play.answer("startRound", first.start, second.start);
+    opened.play.answer("submitPlayerStart", gate.responder);
+    opened.play.answer("submitPlayerStart", receiveFor(second));
+    for (let read = 0; read < 20; read += 1) {
+      opened.play.answer("getSnapshot", second.read("won"));
+    }
+    const bets = [session.start(BET), session.start(BET)];
+    await pass(ctx, 1_000);
+    expect(results).toEqual([]);
+    // The first's receipt: the start came too late, the stake is returned.
+    gate.release(first.receive(2));
+    await pass(ctx, 1_000);
+    await Promise.all(bets);
+    expect(results.map(result => result.round.roundId)).toEqual([
+      first.roundId,
+      second.roundId,
+    ]);
+    expect(results[0]?.round.seeded).toMatchObject({
+      stage: "refused",
+      refusal: "late",
+    });
+    expect(results[0]?.round.result).toBeUndefined();
+    expect(session.inFlight().count).toBe(0);
+  });
+
+  it("a round whose start deadline passes with no receipt is released in bet order, refused as late (W-86)", async () => {
+    const ctx = await overlapping();
+    const { opened, session, engine: first, results } = ctx;
+    const second = otherRound();
+    opened.play.answer("startRound", first.start, second.start);
+    // No receipt ever comes for the first: every send of its start is lost.
+    for (let send = 0; send < 400; send += 1) {
+      opened.play.answer("submitPlayerStart", silentFor(first, second));
+    }
+    for (let read = 0; read < 400; read += 1) {
+      opened.play.answer("getSnapshot", second.read("won"));
+    }
+    const bets = [session.start(BET), session.start(BET)];
+    await runClock(opened.clock, Promise.all(bets), 1_000);
+    expect(opened.clock.now()).toBeGreaterThanOrEqual(first.deadline() * 1000);
+    expect(results.map(result => result.round.roundId)).toEqual([
+      first.roundId,
+      second.roundId,
+    ]);
+    expect(results[0]?.round.seeded).toMatchObject({
+      stage: "refused",
+      refusal: "late",
+    });
+    expect(results[0]?.round.seeded?.receipt).toBeUndefined();
+    expect(results[0]?.round.result).toBeUndefined();
   });
 
   it("the newest waits for the read; it ends once a newer bet's round is held", async () => {

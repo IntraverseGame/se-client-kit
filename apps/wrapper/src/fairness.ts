@@ -11,6 +11,7 @@ import {
   type SeededState,
 } from "./round-input.ts";
 import type { RoundVerdict } from "./round-verdict.ts";
+import type { OverlapResult } from "./view-options.ts";
 import { isFinal, type WrapperState } from "./wrapper-state.ts";
 
 export type ChipKind =
@@ -133,4 +134,29 @@ export const endedAtReceiptChip = (
           : { seededFailure: verdict.seededFailure }),
       }
     : { kind: "how", endedRoundId: roundId, ...start };
+};
+
+/**
+ * The chip of a released result of an overlapping round (W-100, RFC-011 section
+ * H): its own round id and verify link as soon as the result shows, not once a
+ * read shows the round over (W-39's wait, which a game without `overlap`
+ * keeps). The kept ended round of the session is not the released one's, so it
+ * is left out.
+ */
+export const releasedChipOf = (
+  state: WrapperState,
+  released: OverlapResult,
+): ChipPlan | undefined => {
+  if (released.endedAtReceipt === true) {
+    return endedAtReceiptChip(released.roundId, released.check);
+  }
+  const { endedRound: _kept, ...rest } = state;
+  const plan = chipOf({
+    ...rest,
+    snapshot: released.snapshot,
+    check: released.check,
+  });
+  return plan === undefined
+    ? undefined
+    : { ...plan, endedRoundId: released.roundId };
 };
