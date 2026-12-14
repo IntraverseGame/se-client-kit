@@ -112,9 +112,11 @@ Part of the [Client kit spec](../client-kit.md), section
   `{ instancePath, schemaPath: "", keyword: "bounds" }`, location only. They
   never replace the validators and a vendored `valid/` vector passes both
   (`bounds.test.ts`). The bounds: `version`, `step`, every step's `index`,
-  `selectedIndex`, and `losingIndex`, `draw.index`, every event's `index`, and
-  `blockNumber` are safe integers (at most 2^53 - 1); a step's `optionCount` is
-  at most `MAX_OPTION_COUNT` (256, the schema's step limit); a URL
+  `selectedIndex`, and `losingIndex`, every item of a step's `losingIndices`,
+  `draw.index`, every event's `index`, and `blockNumber` are safe integers (at
+  most 2^53 - 1); a step's `optionCount` is at most `MAX_OPTION_COUNT` (256, the
+  schema's step limit), and so is the number of items of its `losingIndices`
+  (the schema bounds neither; a step has no more losers than options); a URL
   (`context.links`, `blockExplorerUrl`, `explorerUrl`, `proofLink`) has a host
   and no userinfo (the part of the authority before an `@`); the events' `data`
   of a Snapshot nest at most `EVENT_DATA_MAX_DEPTH` (32, the `data` object being

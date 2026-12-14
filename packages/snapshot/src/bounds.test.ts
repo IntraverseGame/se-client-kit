@@ -59,6 +59,7 @@ const vectorsOf = (definition: string): [string, unknown][] =>
 
 const STEPS = "config-lifecycle-active";
 const BOOK = "book-lifecycle-won";
+const LOSERS = "mines-lost-row2";
 
 describe("checkSnapshotBounds", () => {
   it.each(vectorsOf("Snapshot"))(
@@ -84,6 +85,31 @@ describe("checkSnapshotBounds", () => {
       "/config/steps/0/optionCount",
       "/config/steps/0/selectedIndex",
     ]);
+  });
+
+  it("refuses a loser beyond 2^53 - 1, and more losers than the option cap", () => {
+    const beyond = snapshotWith(LOSERS, input => {
+      input["config"].steps[1].losingIndices = [0, 2 ** 53];
+    });
+    expect(paths(beyond)).toEqual(["/config/steps/1/losingIndices/1"]);
+
+    const many = snapshotWith(LOSERS, input => {
+      input["config"].steps[1].losingIndices = Array.from(
+        { length: MAX_OPTION_COUNT + 1 },
+        (_, index) => index,
+      );
+    });
+    expect(paths(many)).toEqual(["/config/steps/1/losingIndices"]);
+  });
+
+  it("accepts as many losers as the option cap", () => {
+    const snapshot = snapshotWith(LOSERS, input => {
+      input["config"].steps[1].losingIndices = Array.from(
+        { length: MAX_OPTION_COUNT },
+        (_, index) => index,
+      );
+    });
+    expect(paths(snapshot)).toEqual([]);
   });
 
   it("accepts an option count at the cap", () => {
