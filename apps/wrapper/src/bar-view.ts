@@ -195,6 +195,8 @@ export const createBarView = (
       options.evidence
         ?.rounds()
         .map(id => [id, options.evidence?.fragment(id)]) ?? null,
+      // A released result of an overlapping round, while it shows (W-100).
+      options.overlap?.result?.roundId ?? null,
     ]);
     // A call in flight or a run of autoplay changes the stepper and the start
     // control only (busy), never the status line, whose heading keeps the
@@ -202,6 +204,7 @@ export const createBarView = (
     const controlsKey = JSON.stringify([
       key,
       options.calling === true,
+      options.overlap?.full ?? null,
       options.autoplay ?? null,
       options.delegation?.holdsStart === true,
       options.freeBet === undefined
@@ -235,7 +238,8 @@ export const createBarView = (
           field(
             el,
             m["label.balance"],
-            state.check?.early === true
+            // A released result of an overlapping round, too (W-100).
+            (options.overlap?.result?.check ?? state.check)?.early === true
               ? m["label.balanceUpdating"]
               : snapshot.bet.balance.formatted,
           ),

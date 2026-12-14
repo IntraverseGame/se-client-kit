@@ -135,6 +135,19 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   round was made) or the engine's refusal is one that stores nothing. An invalid
   200 body is not an answer: it falls through to the poll.
 
+  **The wait for a commitment.** When the bet's answer has no commitment (the
+  engine has not finished the reserve), the shell polls the round's Snapshot for
+  it, first after 0.5 s and then at most every 2 s, for at most **30 s** from
+  the answer (the shell's `COMMITMENT_WAIT_MS`). The newest round, and the one
+  round of a page without overlap, still take up a commitment that shows after
+  the wait (W-86). With overlapping book rounds (W-100), the Snapshot read shows
+  only the session's newest open round, so a round that is not the newest open
+  round (a later round still in flight; one that has ended does not count) and
+  whose commitment has not been seen when the wait ends is **given up**: nothing
+  is signed for it, it is no longer in flight, the page says so, and the engine
+  cancels it at its deadline. A given-up round is never signed, even if its
+  commitment shows later.
+
 - **W-85. The evidence store** (the exception of ADR-015, decision 2). The shell
   keeps a round's evidence behind a port it owns: the Wrapper injects an adapter
   over the tab's `sessionStorage` and, when storage is blocked, the round still
@@ -165,6 +178,14 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   another origin and cannot read the store; the commitment is signed, so a
   changed copy fails W-84. The evidence is the one exception to the rule that
   nothing is kept (ADR-015, decision 2).
+
+  With overlapping book rounds (W-100), the record of every round in flight is
+  never evicted, not only the last one's, and neither is the record of a round
+  whose result has not shown yet (it waits in the bar's queue, or the bar has
+  not said it showed it; RFC-011 section H), so a shown result always has its
+  verify link's evidence. When such records fill the store, a bet is refused
+  `evidence-full` until results show and their records may leave. The closed
+  list of keys is unchanged.
 
 - **W-86. The start, the receipt, and the resend.** After W-84 passes, the shell
   signs **one** `PlayerSeedStart` with the session's action key under the same
@@ -229,6 +250,12 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   with no receipt the shell stops resending, reads the round, and shows "The
   start did not arrive in time" (W-81's line); the engine returns the stake.
 
+  With overlapping book rounds (W-100), each round's result is its own start's
+  answer, released to the UI and the game in bet order; a round that is not the
+  newest and has no commitment when W-84's 30 s wait ends is given up, with
+  nothing signed, and a commitment that shows later is not taken up for it. The
+  newest round takes a late commitment up, as above.
+
 - **W-87. The reveal check.** When the engine reveals `s`, the shell checks
   `H(s)` against the commitment's `secretHash`; a mismatch is a failure. It then
   recomputes the round seed from the round id, `s`, and `p`, for both game
@@ -248,6 +275,11 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   field), so an answer that gave `won` against a `lost` read with no `payout`
   member is not flagged; the verify page covers it.
 
+  With overlapping book rounds (W-100), a round shown from its start's answer
+  may never have a Snapshot that reveals `s` on the page: its reveal check is
+  then left to the verify page, as for a read that never lands, and the player
+  is not told otherwise.
+
 - **W-88. The failed-round state.** A round that fails W-84's commitment check,
   W-86's receipt check, or W-87's reveal or agreement check puts the page in a
   state that: shows "This round failed its check" with what refused it as data
@@ -264,6 +296,12 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   late) is the round the state names, with its own check and verify link, not
   the round shown: the Wrapper takes it from the shell's `onRoundFailed` event,
   since the reads it gets carry checks of the current round only.
+
+  With overlapping book rounds (W-100), a failed check also gives up every round
+  in flight that has not been signed: none of them is signed afterwards, even if
+  its commitment shows. A round already signed is still followed: its resend,
+  its receipt check, and its result, so a stake already committed is not left
+  without its answer. No bet goes after it, as above.
 
 - **W-89. The session-ended page.** After a reload, or when the operator revokes
   the session or it expires (W-40a), the page says the session has ended and

@@ -62,6 +62,10 @@ Part of the [Wrapper spec](../wrapper.md), section
   the player's next start has a new `idempotencyKey` and a new seed. A
   `ROUND_ACTIVE` answer shows that round, which the shell does not hold (W-42).
 
+  With overlapping book rounds (W-100), the session holds more than one round:
+  each manual bet is its own start, sent beside the rounds in flight up to the
+  depth, and a free bet waits for none to be in flight.
+
 - **W-23.** **Move.** The game sends a validated pick request (W-38); the shell
   checks it is legal in the Snapshot it holds (the step exists, the option is in
   range, the status is `active`), builds the canonical action, signs

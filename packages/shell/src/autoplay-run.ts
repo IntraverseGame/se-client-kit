@@ -40,8 +40,9 @@ export type AutoplayPorts = {
   readonly early: (roundId: string | undefined) => Amount | undefined;
   /** The session's start use case (W-22). */
   readonly start: (bet: Bet) => Promise<SessionRead>;
-  /** The session ended or changed. */
   readonly closed: () => boolean;
+  /** Rounds in flight (RFC-011 I; a pre-`hello` bet too): a run needs none. */
+  readonly inFlight?: () => number;
   /** Hands a start's answer to the UI. */
   readonly answer: (read: SessionRead) => void;
   readonly setTimeout: (callback: () => void, delayMs: number) => unknown;
@@ -256,8 +257,8 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
     if (limits === undefined) return refuse("invalid-request");
     if (ports.closed()) return refuse("closed");
     if (running()) return refuse("busy");
-    // A stopped run's start still in flight: the session takes one at a time.
-    if (inFlight) return refuse("busy");
+    // A stopped run's start, or a round of the page, in flight (RFC-011 I).
+    if (inFlight || (ports.inFlight?.() ?? 0) > 0) return refuse("busy");
     const latest = ports.latest();
     if (latest === undefined || latest.presentation !== "playback") {
       return refuse("not-book");

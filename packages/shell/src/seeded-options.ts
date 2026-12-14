@@ -45,4 +45,11 @@ export type SeededRoundOptions = {
   readonly onFailed: (event: RoundFailedEvent) => void;
   /** The round's result came from its start's answer (W-86). */
   readonly onResult?: () => void;
+  /**
+   * No later bet of the page is in flight (RFC-011 section B): a late
+   * commitment is still taken up only then. `true` when not given.
+   */
+  readonly newest?: () => boolean;
+  /** A round of the page failed a check (W-88): nothing more is signed. */
+  readonly halted?: () => boolean;
 };

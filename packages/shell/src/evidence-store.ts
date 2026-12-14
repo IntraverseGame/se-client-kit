@@ -17,8 +17,9 @@
 // The cap: at most `MAX_EVIDENCE_ROUNDS` records and `MAX_EVIDENCE_BYTES`
 // characters of storage, and each record is reserved `RESERVED_ROUND_BYTES`
 // when it is made, so a later write of that record cannot pass the cap. The
-// open round and any record with a start that has no receipt, or a seed with no
-// round yet, are never evicted; the other records leave oldest first. When
+// open rounds (every round in flight, RFC-011 section H) and any record with a
+// start that has no receipt, or a seed with no round yet, are never evicted;
+// the other records leave oldest first. When
 // nothing may leave, `reserve` refuses (`"full"`), and so does a storage that
 // refuses the write: the caller refuses the bet.
 
@@ -105,6 +106,13 @@ export type EvidenceStore = {
   readonly list: () => readonly EvidenceId[];
   /** The round whose record is never evicted (the session's open round). */
   readonly setOpen: (id: EvidenceId | undefined) => void;
+  /**
+   * The rounds whose records are never evicted: every round in flight, with
+   * overlapping book rounds (RFC-011 section H). Replaces the earlier set, and
+   * what `setOpen` named. Optional, so a store of the embedder's own that has
+   * only `setOpen` keeps working: the shell then names the latest round alone.
+   */
+  readonly setOpenRounds?: (ids: ReadonlySet<EvidenceId>) => void;
   /** Removes every record (W-90: a new launch deletes the old evidence). */
   readonly clear: () => void;
 };
@@ -116,8 +124,12 @@ const isStored = (value: unknown): value is StoredEvidence => {
 };
 
 /** A record that cannot be dropped for room: W-85's "never evicted". */
-const keeps = (record: StoredEvidence, id: EvidenceId, open?: EvidenceId) =>
-  id === open ||
+const keeps = (
+  record: StoredEvidence,
+  id: EvidenceId,
+  open: ReadonlySet<EvidenceId>,
+): boolean =>
+  open.has(id) ||
   record.roundId === undefined ||
   (record.start !== undefined && record.receipt === undefined);
 
@@ -134,7 +146,7 @@ export const createEvidenceStore = (
 ): EvidenceStore => {
   const maxRounds = options.maxRounds ?? MAX_EVIDENCE_ROUNDS;
   const maxBytes = options.maxBytes ?? MAX_EVIDENCE_BYTES;
-  let open: EvidenceId | undefined;
+  let open: ReadonlySet<EvidenceId> = new Set();
 
   const keyOf = (id: EvidenceId): string => `${EVIDENCE_KEY_PREFIX}${id}`;
 
@@ -237,7 +249,9 @@ export const createEvidenceStore = (
       return "full";
     }
     if (next !== id) storage.removeItem(keyOf(id));
-    if (open === id) open = next;
+    if (open.has(id)) {
+      open = new Set([...open].map(other => (other === id ? next : other)));
+    }
     return next;
   };
 
@@ -249,7 +263,7 @@ export const createEvidenceStore = (
   const clear = (): void => {
     for (const id of readIndex()) storage.removeItem(keyOf(id));
     storage.removeItem(EVIDENCE_INDEX_KEY);
-    open = undefined;
+    open = new Set();
   };
 
   return Object.freeze({
@@ -260,7 +274,10 @@ export const createEvidenceStore = (
     get,
     list: readIndex,
     setOpen: (id: EvidenceId | undefined): void => {
-      open = id;
+      open = new Set(id === undefined ? [] : [id]);
+    },
+    setOpenRounds: (ids: ReadonlySet<EvidenceId>): void => {
+      open = new Set(ids);
     },
     clear,
   });

@@ -25,6 +25,7 @@ import { isFreeBetStart } from "./free-bets.ts";
 import { type MessageKey, type Messages, problemMessage } from "./messages.ts";
 import { offerOf, parsedLink } from "./operator-links.ts";
 import { roundIdAndVerify } from "./round-id-view.ts";
+import { isRoundsFull } from "./rounds-full.ts";
 import type { DelegationView, ViewOptions } from "./view-options.ts";
 import { isFinal, type WrapperState } from "./wrapper-state.ts";
 
@@ -157,7 +158,11 @@ export const alertContent = (
             : "error.heading"
         ],
       lines: [
-        unusableGrant ? m["freeBet.unusable"] : problemMessage(m, problem.code),
+        unusableGrant
+          ? m["freeBet.unusable"]
+          : isRoundsFull(problem)
+            ? m["error.roundsFull"]
+            : problemMessage(m, problem.code),
       ],
       ...(problem.requestId === undefined
         ? {}

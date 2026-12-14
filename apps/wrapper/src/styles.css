@@ -1530,6 +1530,32 @@ h2.se-heading {
   gap: var(--ds-space-4);
 }
 
+/*
+ * The menu's recent rounds (W-100): each ended round's short id, monospace
+ * like the receipt's, and its verify link on one row; no amount.
+ */
+.se-recent__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-1-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.se-recent__list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-2);
+}
+
+.se-recent__id {
+  font-family: var(--ds-mono);
+  font-variant-numeric: tabular-nums;
+}
+
 .se-links {
   display: flex;
   flex-direction: column;

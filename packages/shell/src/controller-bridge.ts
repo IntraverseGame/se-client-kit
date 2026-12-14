@@ -7,11 +7,19 @@
 // messages, to a game that declared the `inset` capability, the `layout`
 // message (the band the Wrapper's bar covers, RFC-005), and, to a game that
 // declared the `turbo` capability, the `settings` message (the player's play
-// settings, RFC-010), always with `targetOrigin = D`, and hands an accepted pick to the use case. It touches no global: the window and the listener are injected.
+// settings, RFC-010), to a game that declared `overlap`, the `rounds` message
+// (RFC-011), always with `targetOrigin = D`, and hands an accepted pick to the
+// use case. It touches no global: the window and the listener are injected.
 
 import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
-import { gameCopyOf, type HeldCopy, preCheck } from "./bridge-rules.ts";
+import {
+  createRoundsSender,
+  createVersionRule,
+  gameCopyOf,
+  type HeldCopy,
+  preCheck,
+} from "./bridge-rules.ts";
 import type {
   GameFrame,
   GameMessageEvent,
@@ -58,26 +66,18 @@ export type ControllerBridgeOptions = {
   readonly gameOrigins: readonly string[];
   /** The Wrapper's own origin, the SE origin. */
   readonly ownOrigin: string;
-  /**
-   * The configuration's `environment`: only `local` exempts two loopback hosts
-   * from the registrable-domain rule (W-37, ADR-007).
-   */
+  /** `environment`: only `local` exempts two loopback hosts (W-37, ADR-007). */
   readonly environment: Environment;
   readonly frame: GameFrame;
   readonly listen: ListenForMessages;
   readonly pick: PickUseCase;
   /**
-   * Called once when the game's first valid `hello` does not declare all seven
-   * statuses, or when a Snapshot the bridge is about to send has a presentation
-   * the game did not declare: the Wrapper shows the generic "game not
-   * compatible" error. The bridge then sends and accepts nothing more.
+   * Once, when the first valid `hello` lacks one of the seven statuses, or a
+   * Snapshot to send is in a presentation the game did not declare: the generic
+   * "game not compatible" error; nothing more is sent or accepted.
    */
   readonly onIncompatible: () => void;
-  /**
-   * Called with each Snapshot given (not a stale one): `false` when its
-   * `playback` copy failed closed and it is not forwarded (W-38, W-55), `true`
-   * when its copy was built.
-   */
+  /** Each Snapshot given (not stale): whether its copy was built (W-38, W-55). */
   readonly onCopy?: (copied: boolean) => void;
   /** Once, after a compatible `hello`, with its capabilities (RFC-005). */
   readonly onCapabilities?: (capabilities: readonly GameCapability[]) => void;
@@ -85,30 +85,30 @@ export type ControllerBridgeOptions = {
   readonly insetBottom?: () => number;
   /** The play settings, for the first `settings` (defaults without it). */
   readonly playSettings?: () => PlaySettings;
+  /** The depth the `rounds` message carries (1 without it); the shell's. */
+  readonly depth?: () => number;
 };
 
-/** Where the bridge is. */
+/**
+ * Where the bridge is: no valid `hello` yet (nothing is sent), `ready` (the
+ * game declared all seven statuses), `incompatible` (it did not, or a Snapshot
+ * came in a presentation it did not declare: nothing is sent or accepted), or
+ * `closed`.
+ */
 export type ControllerBridgeState =
-  /** No valid `hello` yet: nothing is sent to the game. */
   | "awaiting-hello"
-  /** The game declared all seven statuses. */
   | "ready"
-  /**
-   * The game's `hello` did not declare all seven statuses, or a Snapshot came
-   * in a presentation it did not declare: nothing is sent, nothing is
-   * accepted.
-   */
   | "incompatible"
-  /** `close` was called. */
   | "closed";
 
 export type ControllerBridge = {
   /**
    * Gives the bridge a Snapshot that passed W-28. A lower `version` than the
-   * latest given is ignored (W-29). Its allow-listed copy is built at once and
-   * kept as the latest, and sent once the game is ready; before the `hello`,
-   * only the latest is kept and it is sent when the `hello` arrives. A
-   * `playback` copy that fails closed is neither kept nor sent (`onCopy`).
+   * latest given is ignored (W-29; of its round, for a game that declared
+   * `overlap`, RFC-011). Its allow-listed copy is built at once and kept as the
+   * latest, and sent once the game is ready; before the `hello`, only the
+   * latest is kept and it is sent when the `hello` arrives. A `playback` copy
+   * that fails closed is neither kept nor sent (`onCopy`).
    */
   readonly sendSnapshot: (snapshot: ValidSnapshotV2) => void;
   readonly state: () => ControllerBridgeState;
@@ -151,8 +151,8 @@ export const createControllerBridge = (
     playSettings,
   } = options;
   let state: ControllerBridgeState = "awaiting-hello";
-  // The highest `version` given, whether or not its copy could be built.
-  let latestVersion: number | undefined;
+  // The `version` given, whether or not its copy could be built.
+  const versions = createVersionRule();
   // The latest Snapshot whose copy was built, with that copy.
   let latest: HeldCopy | undefined;
   let sent: ValidSnapshotV2 | undefined;
@@ -189,6 +189,7 @@ export const createControllerBridge = (
         snapshot: copy,
       }),
     );
+    rounds.snapshotSent();
   };
 
   const reject = (id: string, reason: RejectReason): void => {
@@ -219,6 +220,7 @@ export const createControllerBridge = (
 
   const layout = createLayoutSender(post, () => state === "ready");
   const settings = createSettingsSender(post, () => state === "ready");
+  const rounds = createRoundsSender(options.depth, post);
 
   const onHello = (hello: HelloMessage): void => {
     if (state !== "awaiting-hello") return;
@@ -230,13 +232,18 @@ export const createControllerBridge = (
     declared = hello.presentations;
     // The `snapshot` due now goes first, then the `layout` that acknowledges
     // `inset`, whether or not a `snapshot` went (RFC-005), then the
-    // `settings` of a game that declared `turbo` (RFC-010).
+    // `settings` of a game that declared `turbo` (RFC-010), then the
+    // `rounds` of a game that declared `overlap` (ADR-018), which waits for
+    // the first `snapshot` when none was due.
     forward();
     if (state !== "ready") return;
     const capabilities = hello.capabilities ?? [];
+    if (capabilities.includes("overlap")) versions.perRound();
     onCapabilities?.(capabilities);
     layout.acknowledge(capabilities, insetBottom);
     settings.acknowledge(capabilities, playSettings);
+    rounds.declare(capabilities);
+    if (sent !== undefined) rounds.snapshotSent();
   };
 
   const onAction = ({ id, args }: ActionMessage): void => {
@@ -271,10 +278,7 @@ export const createControllerBridge = (
   const bridge: ControllerBridge = Object.freeze({
     sendSnapshot: (snapshot: ValidSnapshotV2): void => {
       if (state === "closed" || state === "incompatible") return;
-      if (latestVersion !== undefined && snapshot.version < latestVersion) {
-        return;
-      }
-      latestVersion = snapshot.version;
+      if (!versions.admit(snapshot)) return;
       const copy = gameCopyOf(snapshot);
       onCopy?.(copy !== undefined);
       // A copy that failed closed is not forwarded: the game keeps the last

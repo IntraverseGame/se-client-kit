@@ -1,16 +1,22 @@
-// The game's side of its capabilities (W-38): it declares `inset` (RFC-005)
-// and `turbo` (RFC-010) in its `hello`. For `inset` the Wrapper gives its frame
-// the whole stage and tells it the band its bar covers (`layout`); the game
+// The game's side of its capabilities (W-38): it declares `inset` (RFC-005),
+// `turbo` (RFC-010), and `overlap` (RFC-011) in its `hello`. For `inset` the
+// Wrapper gives its frame the whole stage and tells it the band its bar covers
+// (`layout`); the game
 // keeps its whole interface above that band, and only its background runs
 // under it (render.ts). For `turbo` the Wrapper sends the player's turbo
 // switch (`settings`), which the game honours in its own motion (turbo.ts).
+// For `overlap` the Wrapper sends the depth of its book rounds (`rounds`), once:
+// above 1, the game compares `version` within one round only
+// (round-versions.ts), and shows each round's result as its copy arrives, one
+// round after another, as the Wrapper hands them over.
 //
 // Compatibility runs one way: a Wrapper that does not know a declared
-// capability ignores the whole `hello` and answers nothing. So when `layout` or
-// `settings` has not arrived within `LAYOUT_TIMEOUT_MS`, the game says a plain
-// `hello`, once, and plays as a game without the capabilities: a band of 0
-// where no `layout` came, the default settings where no `settings` came. A
-// message that arrives later is still taken. It never falls back on a missing
+// capability ignores the whole `hello` and answers nothing. So when `layout`,
+// `settings`, or `rounds` has not arrived within `LAYOUT_TIMEOUT_MS`, the game
+// says a plain `hello`, once, and plays as a game without the capabilities: a
+// band of 0 where no `layout` came, the default settings where no `settings`
+// came, and depth 1 where no `rounds` came. A message that arrives later is
+// still taken. It never falls back on a missing
 // `snapshot`, which a Wrapper may rightly withhold.
 
 import type { PlaySettings } from "@intraverse/se-client-shell/controller";
@@ -31,6 +37,8 @@ export type Inset = {
   readonly layout: (insetBottom: number) => void;
   /** A `settings` arrived: the player's play settings. */
   readonly settings: (settings: PlaySettings) => void;
+  /** A `rounds` arrived: the depth of overlapping book rounds. */
+  readonly rounds: (depth: number) => void;
   readonly close: () => void;
 };
 
@@ -45,9 +53,11 @@ export const sayHello = (options: {
   readonly timers: GameTimers | undefined;
   readonly onLayout: (insetBottom: number) => void;
   readonly onSettings?: (settings: PlaySettings) => void;
+  readonly onRounds?: (depth: number) => void;
 }): Inset => {
   let laidOut = false;
   let set = false;
+  let counted = false;
   let fellBack = false;
   options.post(helloMessage());
   let timer: unknown;
@@ -57,16 +67,17 @@ export const sayHello = (options: {
   };
   timer = options.timers?.setTimeout(() => {
     timer = undefined;
-    if (fellBack || (laidOut && set)) return;
+    if (fellBack || (laidOut && set && counted)) return;
     fellBack = true;
     // A message it expects did not come: the Wrapper did not take the
     // capable `hello`.
     options.post(helloMessage(false));
     if (!laidOut) options.onLayout(0);
     if (!set) options.onSettings?.(DEFAULT_SETTINGS);
+    if (!counted) options.onRounds?.(1);
   }, LAYOUT_TIMEOUT_MS);
   const answered = (): void => {
-    if (laidOut && set) stop();
+    if (laidOut && set && counted) stop();
   };
   return Object.freeze({
     layout: (insetBottom: number): void => {
@@ -78,6 +89,11 @@ export const sayHello = (options: {
       set = true;
       answered();
       options.onSettings?.(settings);
+    },
+    rounds: (depth: number): void => {
+      counted = true;
+      answered();
+      options.onRounds?.(depth);
     },
     close: stop,
   });

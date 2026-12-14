@@ -17,7 +17,30 @@ export type Scene = {
   readonly problem?: string;
   readonly offline?: boolean;
   readonly blocking?: BlockingState;
+  /** Overlapping book rounds (W-100): the game declared `overlap`. */
+  readonly overlap?: OverlapScene;
 };
+
+/** What the bar is told of the rounds in flight (W-100). */
+export type OverlapScene = {
+  /** Every place of the depth is taken: the bet waits. */
+  readonly full?: boolean;
+  /** A released result's vector, shown in the status slot for its time. */
+  readonly result?: string;
+  /** The released round was given up: canceled, with its note. */
+  readonly givenUp?: boolean;
+  /** The menu's list of recent rounds, newest first. */
+  readonly recent?: readonly string[];
+  /** A full engine's `ROUND_ACTIVE`, worded as the page's own earlier bets. */
+  readonly roundsFull?: boolean;
+};
+
+/** Ended rounds for the menu's list: ids only, the vectors' shape. */
+const RECENT = [
+  "01927c61-4d5e-7f6a-9b7c-8d9e0f1a2b40",
+  "01927c61-4d5e-7f6a-9b7c-8d9e0f1a2b41",
+  "01927c61-4d5e-7f6a-9b7c-8d9e0f1a2b42",
+] as const;
 
 const seeded = (revealChecked: boolean): SeededState => ({
   ruleSet: "player-seed",
@@ -36,6 +59,9 @@ const PLAYING: RoundCheck = {
 };
 
 const ENDED: RoundCheck = { ...PLAYING, seeded: seeded(true) };
+
+/** A released result's check (W-100): an ended round of a €1.00 bet. */
+export const RELEASED: RoundCheck = ENDED;
 
 /** Every state the page shows, by its `?state=` name. */
 export const SCENES: Readonly<Record<string, Scene>> = {
@@ -156,5 +182,36 @@ export const SCENES: Readonly<Record<string, Scene>> = {
     title: "Session ended",
     vector: "coinflip-idle",
     blocking: "session-ended",
+  },
+  // Overlapping book rounds (W-100): the newest round is being prepared while
+  // an earlier one's result is shown, with its own id and verify link.
+  "overlap-result": {
+    title: "Overlap: an earlier round's result",
+    vector: "book-lifecycle-starting-bound",
+    check: PLAYING,
+    turbo: "off",
+    overlap: { result: "book-playback-won-rtp", recent: RECENT },
+  },
+  "overlap-given-up": {
+    title: "Overlap: a round given up",
+    vector: "book-lifecycle-starting-bound",
+    check: PLAYING,
+    turbo: "off",
+    overlap: { result: "book-lifecycle-starting-bound", givenUp: true },
+  },
+  "overlap-full": {
+    title: "Overlap: every place taken",
+    vector: "book-lifecycle-starting-bound",
+    check: PLAYING,
+    turbo: "off",
+    overlap: { full: true, roundsFull: true, recent: RECENT },
+  },
+  "overlap-menu": {
+    title: "Overlap: recent rounds in the menu",
+    vector: "book-lifecycle-starting-bound",
+    check: PLAYING,
+    turbo: "off",
+    press: ".se-menu-button",
+    overlap: { recent: RECENT },
   },
 };

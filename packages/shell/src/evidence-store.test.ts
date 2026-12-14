@@ -154,6 +154,31 @@ describe("the size cap and eviction (W-85; OQ-19)", () => {
     expect(store.list()).not.toContain("round-2");
   });
 
+  it("never evicts any round in flight (RFC-011 section H)", () => {
+    const store = createEvidenceStore(createMemoryStorage(), { maxRounds: 3 });
+    finished(store, 1);
+    finished(store, 2);
+    finished(store, 3);
+    store.setOpenRounds?.(new Set(["round-1", "round-2"]));
+    expect(store.reserve(seed(4))).not.toBe("full");
+    expect(store.list()).toContain("round-1");
+    expect(store.list()).toContain("round-2");
+    expect(store.list()).not.toContain("round-3");
+    // The open rounds and the new seed may not leave: a bet is refused.
+    expect(store.reserve(seed(5))).toBe("full");
+  });
+
+  it("a set of open rounds replaces the earlier one", () => {
+    const store = createEvidenceStore(createMemoryStorage(), { maxRounds: 2 });
+    finished(store, 1);
+    finished(store, 2);
+    store.setOpenRounds?.(new Set(["round-1"]));
+    store.setOpenRounds?.(new Set(["round-2"]));
+    store.reserve(seed(3));
+    expect(store.list()).not.toContain("round-1");
+    expect(store.list()).toContain("round-2");
+  });
+
   it("never evicts a start with no receipt, or a seed whose bet has no round yet", () => {
     const store = createEvidenceStore(createMemoryStorage(), { maxRounds: 2 });
     const unfinished = store.reserve(seed(1)) as string;

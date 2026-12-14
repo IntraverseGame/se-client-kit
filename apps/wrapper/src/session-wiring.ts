@@ -18,32 +18,22 @@ import {
   wireDelegation,
 } from "./delegation-wiring.ts";
 import { markFreeBetStart } from "./free-bets.ts";
-import type { MessageDispatch } from "./message-dispatch.ts";
-import { messagesFor } from "./messages.ts";
+import { type GameMountWiring, mountGame } from "./game-mount.ts";
+import { type OverlapTimers, wireOverlap } from "./overlap-wiring.ts";
 import type { ShownAmount, SnapshotRead } from "./round-input.ts";
+import { isRoundsFull } from "./rounds-full.ts";
 import { seedViewOf, uiReadOf } from "./session-read.ts";
-import type { StageLayout } from "./stage-layout.ts";
-import type { WrapperApp } from "./wrapper-app.ts";
 
-export type SessionWiringOptions = {
-  readonly app: WrapperApp;
-  readonly doc: Document;
-  /** The Wrapper's own origin, the SE origin: the game URL's `parentOrigin`. */
-  readonly ownOrigin: string;
-  /** The page's one `message` listener: the game frame's route (W-49b). */
-  readonly messages: MessageDispatch;
-  /**
-   * Where the bar sits and the band it covers (RFC-005): the frame of a game
-   * that declared `inset` is told it through `layout`. Without it the band is 0
-   * (the bar docks).
-   */
-  readonly layout?: StageLayout;
+/** The page's app, document, origin, frame route, and layout, and more. */
+export type SessionWiringOptions = GameMountWiring & {
   /** The wallet delegation, when the configuration names a signing page. */
   readonly delegation?: DelegationWiringOptions["platform"];
   /** A round of this page failed its check: the operator is told (W-88). */
   readonly roundFailed?: () => void;
   /** The session ended after it opened: kept starts are resent (W-89). */
   readonly ended?: () => void;
+  /** The timers that pace overlapping rounds' results (W-100). */
+  readonly timers?: OverlapTimers;
 };
 
 /**
@@ -55,7 +45,7 @@ export type SessionWiringOptions = {
  * the open (W-9) is the session-ended state too.
  */
 export const showOpening = (
-  app: WrapperApp,
+  app: GameMountWiring["app"],
   opening: SessionOpening,
 ): PlaySession | undefined => {
   switch (opening.kind) {
@@ -87,83 +77,6 @@ const betOf = (amount: ShownAmount): Parameters<PlaySession["start"]>[0] => ({
 });
 
 /**
- * The game frame's URL: the game's page on D, at the redeem answer's `gamePath`
- * (`/`, D's root, when it has none), with the Wrapper's own origin as
- * `parentOrigin` (decided in human review, 2026-10-17), which the game checks
- * against `location.ancestorOrigins[0]` where that exists. It is not a secret.
- * Built with the `URL` API, never by joining strings; the path is an absolute
- * path that play-client checked, so the URL stays on D.
- */
-export const gameUrlOf = (
-  gameOrigin: string,
-  gamePath: string,
-  ownOrigin: string,
-): string => {
-  const url = new URL(gamePath, gameOrigin);
-  url.searchParams.set("parentOrigin", ownOrigin);
-  return url.href;
-};
-
-/**
- * Mounts the game iframe for the session's D, the redeem answer's `gameOrigin`
- * (W-37): sandboxed, titled, and pointed at D only once the shell's bridge
- * accepted it (D a serialized origin, on the `gameOrigins` the session was
- * opened with, and not the Wrapper's own). A refused D is never loaded: the
- * frame is removed without a `src`.
- */
-const mountGame = (
-  options: SessionWiringOptions,
-  session: PlaySession,
-): void => {
-  const { app, doc, messages } = options;
-  const frame = doc.createElement("iframe");
-  frame.setAttribute("sandbox", "allow-scripts allow-same-origin");
-  frame.setAttribute("referrerpolicy", "no-referrer");
-  // Inert from its mount: no round is playable yet (W-58). The UI's next
-  // update keeps it so until one is.
-  frame.toggleAttribute("inert", true);
-  frame.title = messagesFor(app.state().snapshot?.context.language).messages[
-    "label.game"
-  ];
-  app.gameHost().append(frame);
-  const target = frame.contentWindow;
-  if (target === null) {
-    frame.remove();
-    return;
-  }
-  const mounted = session.mountGame({
-    frame: target,
-    // Only the frame's own messages reach the bridge (W-38, W-49b).
-    listen: handler => messages.onGame(target, handler),
-    onIncompatible: () => {
-      app.gameIncompatible();
-    },
-    // A book round's `playback` copy that failed closed (W-38, W-55).
-    onCopy: copied => {
-      app.gameCopied(copied);
-    },
-    // `inset`: the whole stage and the band the bar covers, right after the
-    // `hello` (RFC-005); `turbo`: the bar's turbo button (RFC-010).
-    onCapabilities: app.gameCapable,
-    insetBottom: () => options.layout?.measure() ?? 0,
-    playSettings: app.playSettings,
-  });
-  if (!mounted.ok) {
-    frame.remove();
-    return;
-  }
-  options.layout?.onInset(insetBottom => {
-    mounted.layout(insetBottom);
-  });
-  app.onPlaySettings(mounted.settings);
-  frame.src = gameUrlOf(
-    mounted.gameOrigin,
-    mounted.gamePath,
-    options.ownOrigin,
-  );
-};
-
-/**
  * Connects an open session to the UI: its read port (polled per W-35, also the
  * background read of a move or cash-out not confirmed), the start, cash-out,
  * and "check again" intents, the answers of the game's picks, and the session's
@@ -174,9 +87,28 @@ export const wireSession = (
   session: PlaySession,
 ): void => {
   const { app } = options;
+  // Overlapping book rounds (W-100), once the game declared `overlap`.
+  const overlap = wireOverlap(session, options.timers, {
+    show: view => {
+      app.overlap(view);
+      // A released result ends the notice that every place was taken.
+      const { problem } = app.state();
+      if (
+        view?.result !== undefined &&
+        problem !== undefined &&
+        isRoundsFull(problem)
+      ) {
+        app.dismissProblem();
+      }
+    },
+    evidence: app.keptEvidence,
+    calling: inFlight => {
+      app.callInFlight(inFlight);
+    },
+  });
   const show = (
     read: SessionRead,
-    cause: Parameters<WrapperApp["accept"]>[1],
+    cause: Parameters<GameMountWiring["app"]["accept"]>[1],
     freeBet = false,
   ): void => {
     if (read.kind === "refused" && read.reason === "lock-not-held") {
@@ -184,12 +116,13 @@ export const wireSession = (
       app.block("other-tab", cause);
       return;
     }
-    const shown = uiReadOf(session, read);
+    const shown = overlap.notice(uiReadOf(session, read));
     // A free-bet start's typed error is marked, so the alert can word a grant
     // that can no longer be used (W-74).
     // The problem object is kept as it is: other rules match it by identity.
     if (freeBet && shown.kind === "problem") markFreeBetStart(shown.problem);
     app.accept(shown, cause);
+    overlap.changed();
   };
   // One start, cash-out, or "check again" at a time: a click while one is in
   // flight does nothing (the shell refuses a second start or cash-out too).
@@ -260,11 +193,18 @@ export const wireSession = (
     readGrants: (): Promise<readonly FreeBetGrant[]> => session.grants(),
     intents: {
       start: (bet: ShownAmount, grantId?: string): void => {
-        run(
-          () => guard(() => session.start(betOf(bet), grantId)),
-          true,
-          grantId !== undefined,
-        );
+        const call = () => guard(() => session.start(betOf(bet), grantId));
+        const free = grantId !== undefined;
+        // With overlap a bet goes beside the ones in flight (W-100).
+        if (overlap.on()) {
+          overlap.start(
+            call,
+            read => show(read, "player", free),
+            () => app.accept({ kind: "refused" }, "player"),
+          );
+          return;
+        }
+        run(call, true, free);
       },
       cashOut: (): void => {
         run(() => session.cashOut(), true);

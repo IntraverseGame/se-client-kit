@@ -24,7 +24,7 @@ import type { ShellErrorCode } from "./errors.ts";
 import type { PlaySettings } from "./play-settings.ts";
 import type { Bet } from "./round-types.ts";
 import type { RoundFailedEvent } from "./seeded-types.ts";
-import type { RoundState } from "./session-round.ts";
+import type { RoundResult, RoundState } from "./session-round.ts";
 import type { FreeBetGrant, SnapshotRead } from "./snapshot-read.ts";
 
 /** A use case's answer, as the UI renders it. */
@@ -62,7 +62,7 @@ export type ChangeSource = "pick" | "autoplay" | "read";
  */
 export type GameMountOptions = Omit<
   ControllerBridgeOptions,
-  "gameOrigin" | "gameOrigins" | "ownOrigin" | "environment" | "pick"
+  "gameOrigin" | "gameOrigins" | "ownOrigin" | "environment" | "pick" | "depth"
 >;
 
 export type GameMount =
@@ -192,7 +192,58 @@ export type PlaySession = {
   readonly onDelegation: (
     listener: (state: DelegationState) => void,
   ) => () => void;
+  /**
+   * The session's round: the held round last in bet order (W-22, RFC-011). With
+   * overlap, its `result` shows only once every round before it ended.
+   */
   readonly round: () => RoundState | undefined;
+  /**
+   * The most rounds the page keeps in flight (W-100, RFC-011 section C): 8 once
+   * the game of a book session declared `overlap` (fixed after its `hello`) and
+   * the evidence store has `setOpenRounds`, 1 otherwise. A result not shown yet
+   * holds its place too (`resultShown`).
+   */
+  readonly depth: () => number;
+  /**
+   * The page's rounds in flight (RFC-011 section D): how many bets were sent
+   * and have not ended for the page, and the ids of those whose round is known,
+   * in bet order. With overlap, and before the game's `hello` fixed the depth
+   * (a bet sent then is counted, and adopted if overlap comes on); none once
+   * the depth is fixed at 1.
+   */
+  readonly inFlight: () => {
+    readonly count: number;
+    readonly roundIds: readonly string[];
+  };
+  /**
+   * With overlap, each held round once it and every round before it ended for
+   * the page, in bet order (RFC-011 section F): its read-only state and latest
+   * Snapshot. A round that ended with no result (given up, refused) is told
+   * too. Never called without overlap.
+   */
+  readonly onRoundResult: (
+    listener: (result: RoundResult) => void,
+  ) => () => void;
+  /**
+   * A bet would be refused `round-exists` now (W-100, RFC-011 sections C and
+   * H): the rounds in flight, the ended rounds queued behind an earlier one,
+   * and the released results not yet shown hold every place of the depth; or,
+   * with `free`, a round is in flight. The shell's own count, for the Bet
+   * control. Without overlap, always `false` here (W-22 decides alone).
+   */
+  readonly full: (free?: boolean) => boolean;
+  /**
+   * Told once, when the game's accepted `hello` fixed the depth (W-100): a bet
+   * sent before it may now have company, so the Bet control's rule is read
+   * again. Returns the unsubscribe.
+   */
+  readonly onDepth: (listener: (depth: number) => void) => () => void;
+  /**
+   * The UI showed this round's result (or will show none). Until then, and at
+   * most for the depth's number of rounds, its evidence record is never evicted
+   * (RFC-011 section H), so a shown result has its verify link's evidence.
+   */
+  readonly resultShown: (roundId: string) => void;
   /**
    * The game origin D of the launched game: the `sessions:redeem` answer's
    * `gameOrigin`, fixed at open (W-37). It is not yet checked: `mountGame`

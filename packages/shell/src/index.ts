@@ -77,6 +77,7 @@ export {
   type RejectMessage,
   type RejectReason,
   type RoundStatus,
+  type RoundsMessage,
   type SettingsMessage,
   type SnapshotMessage,
   type WrapperMessage,
@@ -141,7 +142,8 @@ export type {
   SessionRead,
 } from "./session-types.ts";
 export type { SessionOpening } from "./session-opening.ts";
-export type { RoundState } from "./session-round.ts";
+export type { RoundResult, RoundState } from "./session-round.ts";
+export { OVERLAP_MAX_DEPTH } from "./session-overlap.ts";
 export type { ModeCost } from "./start-inputs.ts";
 export type { Bet } from "./round-types.ts";
 export {

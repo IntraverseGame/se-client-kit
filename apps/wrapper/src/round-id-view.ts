@@ -36,7 +36,7 @@ const withGlyph = <T extends HTMLElement>(control: T, name: GlyphName): T => {
  * copied" with a warning, where the full id stays shown to copy by hand; and
  * the live region says it too. The label stays until the view is rebuilt.
  */
-const copyControl = (
+export const copyControl = (
   el: Builder,
   m: Messages,
   roundId: string,

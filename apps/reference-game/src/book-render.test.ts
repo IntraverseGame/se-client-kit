@@ -42,6 +42,10 @@ const eventItems = (host: HTMLElement): string[] =>
 
 const restores: (() => void)[] = [];
 
+// Rounds other than the fixtures' own (ADR-018: a played round is not replayed).
+const NEXT_ROUND = "01927c61-4d5e-7f6a-9b7c-8d9e0f1a2b3e";
+const LATER_ROUND = "01927c61-4d5e-7f6a-9b7c-8d9e0f1a2b3f";
+
 beforeEach(() => {
   delete document.documentElement.dataset["theme"];
   delete document.documentElement.dataset["device"];
@@ -253,11 +257,19 @@ describe("between a steps round and a book round", () => {
   it("plays a steps round again after a book round", () => {
     const { parent, host } = mount();
     parent.send(snapshotMessage(BOOK.won));
-    parent.send(snapshotMessage(SNAPSHOTS.won));
+    // Another round than the book round's: a played round is not played again.
+    const next = { roundId: NEXT_ROUND };
+    parent.send(snapshotMessage({ ...SNAPSHOTS.won, ...next }));
     expect(heading(host)).toBe("×1.94");
     expect(detail(host)).toBe("The coin landed tails. You called tails.");
     expect(shown(host, ".rg-book")).toBe(false);
-    parent.send(snapshotMessage({ ...SNAPSHOTS.active, version: 6 }));
+    parent.send(
+      snapshotMessage({
+        ...SNAPSHOTS.active,
+        roundId: LATER_ROUND,
+        version: 6,
+      }),
+    );
     expect(callsShown(host)).toBe(true);
     callButton(host, "Tails").click();
     expect(parent.posted.at(-1)?.message).toMatchObject({

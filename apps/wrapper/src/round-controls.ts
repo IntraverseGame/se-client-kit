@@ -10,7 +10,7 @@ import type { Localized } from "./messages.ts";
 import { formatMultiplier, shownCashOutValue } from "./round-amounts.ts";
 import type { RoundCheck, SnapshotInput } from "./round-input.ts";
 import { lockedStart, startControl } from "./start-control.ts";
-import type { Intents, ViewOptions } from "./view-options.ts";
+import { betBusy, type Intents, type ViewOptions } from "./view-options.ts";
 
 /** What the round view needs of the bar: the bet's choice and the options. */
 export type BarContext = {
@@ -34,8 +34,7 @@ export const nextBet = (
     : "action.playAgain",
 ): Pick<BarParts, "bet" | "controls"> => {
   bar.model.sync(snapshot.bet);
-  const busy =
-    bar.options.calling === true || bar.options.autoplay?.run !== undefined;
+  const busy = betBusy(bar.options);
   const free = bar.options.freeBet;
   return {
     // The free-bet switch beside the stepper; on, the grant's stake replaces

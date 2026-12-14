@@ -21,7 +21,7 @@
 
 import { limitStopText } from "./bar-state.ts";
 import { createBarView } from "./bar-view.ts";
-import { createSections, elementBuilder } from "./dom.ts";
+import { createSections, elementBuilder, shortRoundId } from "./dom.ts";
 import { createIntoGame, type FocusInput, focusTarget } from "./focus-rules.ts";
 import { type Localized, messagesFor } from "./messages.ts";
 import { stagePlan } from "./stage-plan.ts";
@@ -137,7 +137,14 @@ export const createView = (
     } else if (state.slow) {
       announce(m["notice.slow"]);
     } else if (shown.statusHeading?.textContent !== undefined) {
-      announce(shown.statusHeading.textContent);
+      // Each released result of an overlapping round is announced once, with
+      // its short round id, so two alike results in a row are both read (W-100).
+      const released = options.overlap?.result;
+      announce(
+        released === undefined
+          ? shown.statusHeading.textContent
+          : `${shown.statusHeading.textContent}. ${m["announce.roundResult"]} ${shortRoundId(released.roundId)}`,
+      );
     } else if (cover !== undefined && !cover.alert) {
       announce(cover.heading);
     }

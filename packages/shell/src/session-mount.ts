@@ -13,6 +13,7 @@ import {
   createControllerBridge,
   type PickUseCase,
 } from "./controller-bridge.ts";
+import type { GameCapability } from "./controller-protocol.ts";
 import type { PlaySettings } from "./play-settings.ts";
 import type { Environment } from "./session-config.ts";
 import type { GameMount, GameMountOptions } from "./session-types.ts";
@@ -33,6 +34,10 @@ export type GameMountingHost = {
   readonly atMount: () => ValidSnapshotV2 | undefined;
   /** Stops an autoplay run the game can no longer show. */
   readonly stopAutoplay: (reason: AutoplayStop) => void;
+  /** The game's accepted `hello` declared these (RFC-011's `overlap`). */
+  readonly capable?: (capabilities: readonly GameCapability[]) => void;
+  /** The depth the `rounds` message carries, fixed when read (RFC-011). */
+  readonly depth?: () => number;
 };
 
 export type GameMounting = {
@@ -67,6 +72,12 @@ export const createGameMounting = (host: GameMountingHost): GameMounting => {
         if (!copied) host.stopAutoplay("playback-failed");
         mount.onCopy?.(copied);
       },
+      // The session hears `overlap` before the `rounds` message reads the depth.
+      onCapabilities: capabilities => {
+        host.capable?.(capabilities);
+        mount.onCapabilities?.(capabilities);
+      },
+      ...(host.depth === undefined ? {} : { depth: host.depth }),
       gameOrigin: origin,
       gameOrigins,
       ownOrigin: host.ownOrigin,

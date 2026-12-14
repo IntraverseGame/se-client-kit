@@ -7,9 +7,48 @@ import { validateEnvironmentConfig } from "../src/environment-config.ts";
 import { environmentDocument, SE_ORIGIN } from "../src/fixtures/environment.ts";
 import { problemVector, snapshotVector } from "../src/fixtures/vectors.ts";
 import type { SnapshotRead } from "../src/round-input.ts";
+import { markRoundsFull } from "../src/rounds-full.ts";
 import { platformTimers } from "../src/timers.ts";
 import { createWrapperApp } from "../src/wrapper-app.ts";
-import { SCENES } from "./scenes.ts";
+import { type OverlapScene, RELEASED, SCENES } from "./scenes.ts";
+
+/** Tells the bar of the rounds in flight (W-100), as the wiring would. */
+const showOverlap = (
+  app: ReturnType<typeof createWrapperApp>,
+  scene: OverlapScene,
+): void => {
+  app.gameCapable(["inset", "turbo", "overlap"]);
+  const recent = scene.recent ?? [];
+  const released =
+    scene.result === undefined ? undefined : snapshotVector(scene.result);
+  const roundId = released?.roundId ?? "";
+  app.overlap({
+    full: scene.full === true,
+    fullForFree: true,
+    recent: () => recent,
+    ...(released === undefined
+      ? {}
+      : {
+          result: {
+            roundId,
+            snapshot:
+              scene.givenUp === true
+                ? { ...released, status: "canceled" }
+                : released,
+            check: RELEASED,
+            ...(scene.givenUp === true ? { givenUp: true as const } : {}),
+          },
+        }),
+  });
+  if (scene.roundsFull === true) {
+    // The wiring strips the embedded round: it replaces nothing (W-100).
+    const { snapshot: _embedded, ...problem } = problemVector(
+      "problem-round-active",
+    );
+    markRoundsFull(problem);
+    app.accept({ kind: "problem", problem }, "poll");
+  }
+};
 
 const host = document.querySelector<HTMLElement>("#app");
 const name = new URLSearchParams(location.search).get("state") ?? "idle";
@@ -41,7 +80,11 @@ if (host !== null && scene !== undefined) {
     intents: { start: () => false, cashOut: () => false },
   });
   app.accept(read, "poll");
-  if (scene.turbo !== undefined) app.gameCapable(["inset", "turbo"]);
+  if (scene.overlap === undefined) {
+    if (scene.turbo !== undefined) app.gameCapable(["inset", "turbo"]);
+  } else {
+    showOverlap(app, scene.overlap);
+  }
   if (scene.problem !== undefined) {
     app.accept(
       { kind: "problem", problem: problemVector(scene.problem) },

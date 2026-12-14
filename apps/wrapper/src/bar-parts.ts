@@ -40,7 +40,12 @@ export const barParts = (
   detail: string | undefined,
 ): BarParts => {
   const m = localized.messages;
-  const { snapshot, earlierRound } = state;
+  const { earlierRound } = state;
+  // A released result of an overlapping book round holds the status slot for
+  // its least time (W-100); the bar shows the last round's state again after.
+  const released = options.overlap?.result;
+  const snapshot = released?.snapshot ?? state.snapshot;
+  const check = released === undefined ? state.check : released.check;
   // An earlier page's round, at `idle` until a round of this page shows (W-40a).
   const earlier =
     showsRound && snapshot?.status === "idle" ? earlierRound : undefined;
@@ -53,8 +58,9 @@ export const barParts = (
           snapshot,
           options.intents,
           { model, options },
-          state.check,
+          check,
           detail ??
+            (released?.givenUp === true ? m["detail.givenUp"] : undefined) ??
             (earlier === undefined
               ? undefined
               : earlierRoundDetail(m, earlier)),

@@ -40,14 +40,27 @@ export const createSeededRound = (
   const c = createCore(options, first);
   let stale: ValidSnapshotV2 | undefined;
   let proceeding: Promise<void> | undefined;
+  // `begin` stopped waiting for the commitment (W-84).
+  let waited = false;
+  // Given up (RFC-011 section B): never signed, whatever shows later.
+  let abandoned = false;
   const channel = createSeededChannel(c, snapshot => observe(snapshot));
   const { delivery, actions, refresh } = channel;
 
   const proceed = (): Promise<void> => {
+    // A round of the page failed a check (W-88): a round not yet signed is
+    // given up here too, whenever its commitment arrives, and never signed.
+    if (proceeding === undefined && options.halted?.() === true) {
+      reconsider();
+      return Promise.resolve();
+    }
     proceeding ??= runStart(c, {
       refresh,
       stopped: delivery.fail,
       resulted: () => options.onResult?.(),
+      gaveUp: () => {
+        abandoned = true;
+      },
     }).catch((error: unknown) => {
       if (!(error instanceof Error)) throw error;
       delivery.fail(error);
@@ -67,14 +80,30 @@ export const createSeededRound = (
       return;
     }
     await channel.resendLost(snapshot);
-    // A commitment that arrives after `begin` stopped waiting still starts.
-    if (c.commitment !== undefined && !failed(c)) void proceed();
+    // The newest round takes a commitment that arrives after `begin` stopped
+    // waiting (W-86); a given-up round never does.
+    if (c.commitment !== undefined && !failed(c) && !abandoned) void proceed();
+  };
+
+  // RFC-011 section B: a round with no signed start is given up, for good, when
+  // a round of the page failed a check (W-88), or when W-84's wait has ended
+  // with no commitment and a later round of the page is in flight. Decided
+  // only at those events (the wait's end, a newer round held, a failed check),
+  // never by a read. Nothing is signed for it afterwards.
+  const reconsider = (): void => {
+    if (abandoned || failed(c) || c.startHash !== undefined) return;
+    if (proceeding !== undefined) return;
+    abandoned =
+      options.halted?.() === true ||
+      (waited && c.commitment === undefined && options.newest?.() === false);
   };
 
   const begin = async (): Promise<void> => {
     await observe(first);
     await waitForCommitment(c, refresh);
-    if (c.commitment !== undefined) await proceed();
+    waited = true;
+    reconsider();
+    if (c.commitment !== undefined && !abandoned) await proceed();
   };
 
   return redacting({
@@ -97,6 +126,10 @@ export const createSeededRound = (
     cashOut: actions.cashOut,
     cashOutOffered: actions.cashOutOffered,
     seeded: () => seededOf(c),
+    givenUp: () => abandoned,
+    reconsider,
+    inFlight: () =>
+      !over(c) && !failed(c) && c.stage !== "refused" && !abandoned,
     begin,
     abortEvidence: (): void => {
       fail(c, { check: "evidence" });

@@ -19,7 +19,7 @@ import type { Builder } from "./dom.ts";
 import { glyph } from "./icons.ts";
 import type { Messages } from "./messages.ts";
 import { popover } from "./popover.ts";
-import type { Intents, ViewOptions } from "./view-options.ts";
+import { betBusy, type Intents, type ViewOptions } from "./view-options.ts";
 
 export type StartArgs = {
   readonly el: Builder;
@@ -105,7 +105,7 @@ const stopSegment = (
 export const startControl = (args: StartArgs): HTMLElement => {
   const { el, m, model, intents, options } = args;
   const run = options.autoplay?.run;
-  const busy = options.calling === true || run !== undefined;
+  const busy = betBusy(options);
   const start = el(
     "button",
     {

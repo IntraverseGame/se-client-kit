@@ -22,6 +22,7 @@ import type {
   AutoplayView,
   EvidenceView,
   FreeBetView,
+  OverlapView,
   SessionSummary,
   ViewOptions,
 } from "./view-options.ts";
@@ -55,10 +56,14 @@ export type AppExtras = {
   readonly summary: () => (() => SessionSummary) | undefined;
   /** The tab's kept evidence, for the verify links (W-98). */
   readonly setEvidence: (view: EvidenceView) => void;
+  /** The tab's kept evidence, if set. */
+  readonly evidence: () => EvidenceView | undefined;
+  /** Overlapping book rounds (W-100), or none. */
+  readonly setOverlap: (view: OverlapView | undefined) => void;
   /** What the bar shows beside the round, as the view's options hold it. */
   readonly viewParts: () => Pick<
     ViewOptions,
-    "autoplay" | "summary" | "freeBet" | "evidence"
+    "autoplay" | "summary" | "freeBet" | "evidence" | "overlap"
   >;
 };
 
@@ -79,6 +84,7 @@ export const createAppExtras = (
   let openedAt: number | undefined;
   const played = new Set<string>();
   let evidence: EvidenceView | undefined;
+  let overlap: OverlapView | undefined;
   const autoplayOf = (): AutoplayView | undefined =>
     rule === undefined
       ? undefined
@@ -147,6 +153,10 @@ export const createAppExtras = (
     setEvidence: (view: EvidenceView): void => {
       evidence = view;
     },
+    evidence: () => evidence,
+    setOverlap: (view: OverlapView | undefined): void => {
+      overlap = view;
+    },
     viewParts: () => {
       const free = freeBets.view();
       const parts = {
@@ -154,6 +164,7 @@ export const createAppExtras = (
         summary: summary(),
         freeBet: free,
         evidence,
+        overlap,
       };
       return Object.fromEntries(
         Object.entries(parts).filter(([, value]) => value !== undefined),

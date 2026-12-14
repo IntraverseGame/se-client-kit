@@ -84,6 +84,20 @@ export type RoundState = {
     readonly status: "won" | "lost";
     readonly payout: AnswerResult["payout"];
   };
+  /**
+   * The page gave the round up (RFC-011 section B): its commitment did not come
+   * within W-84's wait, so nothing was signed for it, and the engine cancels it
+   * at its start deadline and returns the stake. Absent otherwise.
+   */
+  readonly givenUp?: true;
+};
+
+/** A held round's result, as the UI is told it (RFC-011 section F). */
+export type RoundResult = {
+  /** The round's read-only state, with its `result` when it has one. */
+  readonly round: RoundState;
+  /** The round's latest validated Snapshot. */
+  readonly snapshot: ValidSnapshotV2;
 };
 
 /**
@@ -138,6 +152,18 @@ export type SessionRound = {
   readonly verdict: () => FlowVerdict;
   /** The round's player-seed state (W-82 to W-88). */
   readonly seeded: () => SeededState;
+  /**
+   * Whether the round is still in flight for the page (RFC-011 section D): not
+   * over, not failed, not refused, and not given up.
+   */
+  readonly inFlight: () => boolean;
+  /** The page gave the round up, for good (RFC-011 section B). */
+  readonly givenUp: () => boolean;
+  /**
+   * An event that may give the round up: a newer round of the page is held, or
+   * a round failed a check. Absent where a round is never given up.
+   */
+  readonly reconsider?: () => void;
 };
 
 /** The UI's read-only state of the round: no key, and no bytes it signed. */
@@ -162,6 +188,7 @@ export const roundStateOf = (flow: SessionRound): RoundState => {
     ...(pending === undefined ? {} : { pending }),
     seeded: flow.seeded(),
     over: flow.over(),
+    ...(flow.givenUp() ? { givenUp: true as const } : {}),
     ...(early
       ? {
           result: Object.freeze({

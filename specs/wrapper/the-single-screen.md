@@ -327,6 +327,12 @@ will carry the round id, Q8).
   ([W-31](./rendering-from-the-snapshot.md) says when an `active` round carries
   none).
 
+  With overlapping book rounds (W-100), the bar's composition is unchanged: the
+  start control stays "Place bet" and open while a book round plays, waiting
+  only while every place of the depth is taken; the status slot shows the
+  released results one after another; and the menu has a "Recent rounds"
+  section.
+
 ### State by state
 
 What the stage and the bar show in each state, which controls are enabled, where
@@ -803,6 +809,9 @@ second action is signed at the sequence.
   - **Nothing is stored.** The run, its count, its net, and the limits live in
     memory and are gone on reload; a reload never resumes a run. Nothing is
     logged or sent but the starts.
+
+  With overlapping book rounds (W-100), a run begins only with no round in
+  flight, and stays serial.
 
 ## Free bets
 

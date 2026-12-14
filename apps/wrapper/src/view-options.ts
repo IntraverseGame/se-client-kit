@@ -9,7 +9,12 @@ import type {
 } from "@intraverse/se-client-shell";
 
 import type { LinkRules } from "./operator-links.ts";
-import type { ProblemInput, ShownAmount } from "./round-input.ts";
+import type {
+  ProblemInput,
+  RoundCheck,
+  ShownAmount,
+  SnapshotInput,
+} from "./round-input.ts";
 
 /**
  * What the player can ask for. A control is shown only when its intent is
@@ -196,6 +201,34 @@ export type FreeBetView = {
   readonly choose: (grantId: string) => void;
 };
 
+/**
+ * A released round's result as the status slot shows it (W-100): the round's
+ * own Snapshot with the shell's result in its place, and the shell's checks of
+ * that round; a round the page gave up has a note in place of a result.
+ */
+export type OverlapResult = {
+  readonly roundId: string;
+  readonly snapshot: SnapshotInput;
+  readonly check: RoundCheck;
+  /** The round was given up (RFC-011 section B): the note says so. */
+  readonly givenUp?: true;
+};
+
+/**
+ * Overlapping book rounds (W-100), once the game declared `overlap`: whether
+ * the rounds in flight hold every place of the depth, the result the status
+ * slot shows for its least time, and the page's ended rounds for the menu's
+ * list (ids only, newest first; no amount).
+ */
+export type OverlapView = {
+  /** The shell refuses a bet now: every place of the depth is taken. */
+  readonly full: boolean;
+  /** The shell refuses a free bet now: a round is in flight (W-74, W-100). */
+  readonly fullForFree: boolean;
+  readonly result?: OverlapResult;
+  readonly recent: () => readonly string[];
+};
+
 export type ViewOptions = {
   readonly intents: Intents;
   /** The environment's `verifyBaseUrl`; no verify link without it. */
@@ -222,6 +255,8 @@ export type ViewOptions = {
   readonly evidence?: EvidenceView;
   /** The bar's turbo button, for a game that declared `turbo`. */
   readonly settings?: SettingsView;
+  /** Overlapping book rounds, for a game that declared `overlap` (W-100). */
+  readonly overlap?: OverlapView;
 };
 
 /**
@@ -231,3 +266,19 @@ export type ViewOptions = {
  * playable (W-46, W-58).
  */
 export type ChangeCause = "poll" | "player" | "pick";
+
+/**
+ * Whether the next bet waits (W-31, W-100): while a run of autoplay plays, and
+ * while a start call is in flight; with overlapping book rounds, only while the
+ * shell would refuse the bet: every place of the depth is taken, or, with the
+ * free-bet switch on, a round is in flight or a start call is.
+ */
+export const betBusy = (options: ViewOptions): boolean => {
+  if (options.autoplay?.run !== undefined) return true;
+  const { overlap } = options;
+  if (overlap === undefined) return options.calling === true;
+  const free = options.freeBet?.on === true;
+  return (
+    overlap.full || (free && (overlap.fullForFree || options.calling === true))
+  );
+};

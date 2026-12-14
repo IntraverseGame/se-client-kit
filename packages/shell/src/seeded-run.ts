@@ -27,6 +27,8 @@ export type RunDeps = {
   readonly stopped: (error: Error) => void;
   /** The result came from the start's answer (W-86). */
   readonly resulted: () => void;
+  /** A round of the page failed a check: this round is given up, unsigned. */
+  readonly gaveUp: () => void;
 };
 
 export const runStart = async (c: SeededCore, deps: RunDeps): Promise<void> => {
@@ -44,6 +46,12 @@ export const runStart = async (c: SeededCore, deps: RunDeps): Promise<void> => {
     fresh: options.seed.fresh,
     typed: options.seed.typedHex,
   };
+  // Belt and braces (W-88): after a failed check of the page, nothing signs,
+  // and the round is given up so it never stays in flight.
+  if (options.halted?.() === true) {
+    deps.gaveUp();
+    return;
+  }
   let signed;
   try {
     signed = options.session.signSeedStart(checked.domain, start);
@@ -112,7 +120,11 @@ export const runStart = async (c: SeededCore, deps: RunDeps): Promise<void> => {
 /** The first wait for a commitment that is not in the bet's answer (W-84). */
 export const COMMITMENT_POLL_FIRST_MS = 500;
 export const COMMITMENT_POLL_MAX_MS = 2_000;
-/** How long `begin` waits for a commitment; a later one is still taken up. */
+/**
+ * How long `begin` waits for a commitment (W-84): 30 s. The newest round still
+ * takes up a later one (W-86); a round that is not the newest is given up
+ * (RFC-011 section B).
+ */
 export const COMMITMENT_WAIT_MS = 30_000;
 
 const sleep = (clock: Clock, ms: number): Promise<void> =>
@@ -131,6 +143,7 @@ export const waitForCommitment = async (
     c.commitment === undefined &&
     !failed(c) &&
     !c.options.ended() &&
+    c.options.halted?.() !== true &&
     waited < COMMITMENT_WAIT_MS
   ) {
     // oxlint-disable-next-line no-await-in-loop -- the polls are in turn

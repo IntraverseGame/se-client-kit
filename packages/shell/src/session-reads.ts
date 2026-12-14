@@ -5,16 +5,20 @@
 // session (W-53) is not read in; then every read answers `session-changed`.
 // Answers are validated Snapshots, typed errors, or closed codes; no logs.
 
-import {
-  NetworkError,
-  ProblemError,
-  ProtocolError,
-} from "@intraverse/se-client-play-client";
 import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
 import type { ControllerBridge } from "./controller-bridge.ts";
-import { ShellError } from "./errors.ts";
 import { givenToGame } from "./game-hold.ts";
+import {
+  beforeOf,
+  type Before,
+  CHANGED,
+  ENDED,
+  FRESH,
+  isOfRound,
+  readOfError,
+  refused,
+} from "./session-answers.ts";
 import { createFollower } from "./session-follow.ts";
 import {
   createPresentationGuard,
@@ -27,61 +31,23 @@ import {
 } from "./session-round.ts";
 import type { SessionRead } from "./session-types.ts";
 import {
+  createSnapshotReader,
   type SnapshotRead,
   type SnapshotReader,
-  snapshotReadOfError,
 } from "./snapshot-read.ts";
 
-/** A Snapshot of the round `roundId` (not `idle`, not another round). */
-export const isOfRound = (
-  snapshot: { readonly status: string; readonly roundId?: string | undefined },
-  roundId: string,
-): boolean => snapshot.status !== "idle" && snapshot.roundId === roundId;
-
-export const ENDED: SessionRead = Object.freeze({ kind: "session-ended" });
-/** A Snapshot changed the session (W-53): final until the page is reloaded. */
-export const CHANGED: SessionRead = Object.freeze({ kind: "session-changed" });
-const REJECTED: SessionRead = Object.freeze({ kind: "rejected" });
-
-export const refused = (
-  reason: Extract<SessionRead, { readonly kind: "refused" }>["reason"],
-): SessionRead => Object.freeze({ kind: "refused", reason });
-
-/** A failure the round flow kept, as the UI's read (W-42, W-43). */
-export const readOfError = (error: Error): SessionRead => {
-  if (error instanceof ShellError) {
-    return error.code === "snapshot-rejected" ? REJECTED : refused(error.code);
-  }
-  if (
-    error instanceof NetworkError ||
-    error instanceof ProblemError ||
-    error instanceof ProtocolError
-  ) {
-    return snapshotReadOfError(error);
-  }
-  return REJECTED;
+// Re-exported for the modules that read them from here.
+export {
+  beforeOf,
+  CHANGED,
+  createSnapshotReader,
+  ENDED,
+  FRESH,
+  isOfRound,
+  readOfError,
+  refused,
 };
-
-/** What a round flow showed before an action: its last failure and stale read. */
-export type Before = {
-  readonly error: Error | undefined;
-  /** The round's stale read before the action: never this action's answer. */
-  readonly stale: ValidSnapshotV2 | undefined;
-};
-
-/** Before a round's first action: no failure. */
-export const FRESH: Before = Object.freeze({
-  error: undefined,
-  stale: undefined,
-});
-
-export const beforeOf = (flow: SessionRound | undefined): Before =>
-  flow === undefined
-    ? FRESH
-    : Object.freeze({
-        error: flow.lastError(),
-        stale: flow.staleRead(),
-      });
+export type { Before };
 
 /** The validated Snapshot a read carries: its own, or a problem's embedded one. */
 const snapshotOfRead = (read: SnapshotRead): ValidSnapshotV2 | undefined => {
@@ -93,8 +59,20 @@ export type SessionReadsHost = {
   readonly reader: SnapshotReader;
   /** Called once, when a Snapshot changes the session (W-53). */
   readonly onChange: () => void;
-  /** The round the session holds, if any. */
+  /** The session's round (the held round last in bet order), if any. */
   readonly current: () => SessionRound | undefined;
+  /**
+   * The held round `roundId` names (RFC-011 section D); the session's round
+   * when it is that one, without it.
+   */
+  readonly held?: (roundId: string | undefined) => SessionRound | undefined;
+  /**
+   * Whether overlap gives the game this Snapshot's copies itself, in bet order
+   * (session-overlap.ts); never without it.
+   */
+  readonly routed?: (snapshot: ValidSnapshotV2) => boolean;
+  /** The UI's state of a held round (`roundStateOf` without it). */
+  readonly stateOf?: (flow: SessionRound) => RoundState;
   /** The game's bridge, once mounted. */
   readonly bridge: () => ControllerBridge | undefined;
   readonly ended: () => boolean;
@@ -166,7 +144,11 @@ export const createSessionReads = (host: SessionReadsHost): SessionReads => {
   const show = (snapshot: ValidSnapshotV2): ValidSnapshotV2 => {
     shown = snapshot;
     const bridge = host.bridge();
-    if (bridge !== undefined && givenToGame(snapshot, current())) {
+    if (
+      bridge !== undefined &&
+      host.routed?.(snapshot) !== true &&
+      givenToGame(snapshot, current())
+    ) {
       bridge.sendSnapshot(snapshot);
     }
     return snapshot;
@@ -180,10 +162,14 @@ export const createSessionReads = (host: SessionReadsHost): SessionReads => {
   ): Promise<ValidSnapshotV2 | undefined> => {
     // W-53 before the round's own rules (W-52, W-84).
     if (!admit(snapshot)) return undefined;
-    const flow = current();
-    if (flow !== undefined && snapshot.roundId === flow.roundId) {
-      await flow.observe(snapshot);
-    }
+    // Observed only by the held round it names (RFC-011 section D).
+    const roundId = snapshot.status === "idle" ? undefined : snapshot.roundId;
+    const flow =
+      host.held?.(roundId) ??
+      (roundId !== undefined && current()?.roundId === roundId
+        ? current()
+        : undefined);
+    if (flow !== undefined) await flow.observe(snapshot);
     // The session's round now: a start may have made another one current while
     // this read was observed, and its hold decides.
     const now = current();
@@ -278,7 +264,10 @@ export const createSessionReads = (host: SessionReadsHost): SessionReads => {
     changed,
     round: (): RoundState | undefined => {
       const flow = current();
-      return flow === undefined ? undefined : roundStateOf(flow);
+      if (flow === undefined) return undefined;
+      return host.stateOf === undefined
+        ? roundStateOf(flow)
+        : host.stateOf(flow);
     },
     atMount,
     change: guard.change,

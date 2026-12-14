@@ -142,27 +142,42 @@ else.
   the W-38 allow-listed fields, each well formed; a `reject` with an `id` of 1
   to 64 characters from `[A-Za-z0-9_-]` and a `reason` from the closed list; and
   a `layout` (RFC-005) with an `insetBottom` that is a whole number of at least
-  0; and a `settings` (RFC-010) with exactly a boolean `turbo`. Anything else is
-  ignored.
+  0; a `settings` (RFC-010) with exactly a boolean `turbo`; and a `rounds`
+  (RFC-011) with exactly a `depth` that is a whole number of at least 1.
+  Anything else is ignored.
 - **The `inset` capability** (RFC-005, W-38; decided by the human, 2026-11-13:
   the reference game shows how). Its `hello` declares
-  `capabilities: ["inset", "turbo"]` (`inset.ts`, `protocol.ts`'s
+  `capabilities: ["inset", "turbo", "overlap"]` (`inset.ts`, `protocol.ts`'s
   `helloMessage()`). On each `layout` it keeps its whole interface above
   `insetBottom`: the page sets one custom property through the CSSOM,
   `--rg-inset` (and `data-inset` on its root, for tests), which the stylesheet
   reads as the body's bottom padding, so its content ends above the band and
   only its background (the scenery) runs under the Wrapper's bar; no style
   attribute or element is built, so the Content Security Policy holds. When a
-  `layout` or a `settings` has not arrived within `LAYOUT_TIMEOUT_MS` (2 s; an
-  older Wrapper ignores a `hello` with a capability it does not know), it sends
-  a plain `hello` once (`helloMessage(false)`) and plays as a game without the
-  capabilities: a band of 0 where no `layout` came, and turbo off where no
-  `settings` came; a `layout` or a `settings` that arrives later is still taken.
-  It never falls back on a missing `snapshot`. A `layout` and a `settings` that
-  both come in time stop the fallback's timer, and a closed game stops it too.
-  The timers are injected (`main.ts` gives the window's), so the tests fire them
-  (`inset.test.ts`). A Snapshot with a lower `version` than the latest is
-  ignored (W-29).
+  `layout`, a `settings`, or a `rounds` has not arrived within
+  `LAYOUT_TIMEOUT_MS` (2 s; an older Wrapper ignores a `hello` with a capability
+  it does not know), it sends a plain `hello` once (`helloMessage(false)`) and
+  plays as a game without the capabilities: a band of 0 where no `layout` came,
+  turbo off where no `settings` came, and depth 1 where no `rounds` came; a
+  message that arrives later is still taken. It never falls back on a missing
+  `snapshot`. A `layout`, a `settings`, and a `rounds` that all come in time
+  stop the fallback's timer, and a closed game stops it too. The timers are
+  injected (`main.ts` gives the window's), so the tests fire them
+  (`inset.test.ts`). A copy with a lower `version` than the last one of its
+  round is ignored (W-29, ADR-018 decision 2; `round-versions.ts`,
+  `overlap.test.ts`); a copy with no round (`idle`) is ruled against the latest
+  version of any copy.
+- **The `overlap` capability** (RFC-011, ADR-018 decision 2, W-100). From the
+  `hello` that declared it, for the life of the page, whether or not a `rounds`
+  came and also after its fallback's plain `hello`, the game keeps the
+  capability's promises: it compares `version` only between copies of one round,
+  never across rounds, so a later round's copy at a lower `version` than an
+  earlier round's is shown, and an earlier round's copy after another round's is
+  ruled against that round's own last version; and it keys its playback by
+  `roundId`, so a round shown in `won`, `lost`, or `canceled` is played to its
+  end and never played again: a later copy of it (a late read that shows it
+  over) is ignored. Each book round's copy shows as it arrives, at once, so the
+  rounds the Wrapper hands over one after another play back to back.
 - **The `turbo` capability** (RFC-010, W-38). On each `settings` the page sets
   the length of its transitions through the CSSOM, `--rg-motion` (`turbo.ts`'s
   `MOTION_MS`, `{ off: 150, on: 0 }`, through `motionMs`), and sets `data-turbo`

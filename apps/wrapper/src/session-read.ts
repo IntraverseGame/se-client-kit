@@ -6,6 +6,7 @@
 
 import type {
   PlaySession,
+  RoundResult,
   RoundState,
   SessionRead,
 } from "@intraverse/se-client-shell";
@@ -16,7 +17,7 @@ import {
   type SnapshotInput,
   type SnapshotRead,
 } from "./round-input.ts";
-import type { SeedView } from "./view-options.ts";
+import type { OverlapResult, SeedView } from "./view-options.ts";
 
 /**
  * The player's typed seed (W-83). The shell keeps it and has no getter, so it
@@ -115,4 +116,27 @@ export const uiReadOf = (
       return read;
     }
   }
+};
+
+/**
+ * A released round's result as the status slot shows it (W-100): its Snapshot
+ * with the shell's result in its place, as `uiReadOf` shows the session's
+ * round, whatever its `version` (W-29 compares the session's latest state, not
+ * rounds). A round the page gave up shows as canceled, with its note.
+ */
+export const overlapResultOf = (result: RoundResult): OverlapResult => {
+  const { round, snapshot } = result;
+  const shown = withResult(snapshot, round);
+  const check = shown.early
+    ? { ...checkOf(round), early: true as const }
+    : checkOf(round);
+  if (round.givenUp === true) {
+    return {
+      roundId: round.roundId,
+      snapshot: { ...snapshot, status: "canceled" },
+      check,
+      givenUp: true,
+    };
+  }
+  return { roundId: round.roundId, snapshot: shown.snapshot, check };
 };

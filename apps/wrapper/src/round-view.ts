@@ -222,10 +222,23 @@ export const roundView = (
   // A round that is over offers the next bet beside its result, from its own
   // Snapshot's `bet` (W-31, W-40): the read keeps showing the ended round until
   // the next start. A round in play keeps the next bet's place, locked (W-57).
+  // With overlapping book rounds the next bet is open while a round plays
+  // (W-100): it waits only while every place of the depth is taken.
   const over = snapshot.status === "idle" || roundIsOver(snapshot);
-  const next = over
-    ? nextBet(el, doc, m, snapshot, intents, bar)
-    : lockedBet(el, doc, m, snapshot, check?.bet, bar);
+  const overlaps =
+    bar.options.overlap !== undefined && snapshot.presentation === "playback";
+  const next =
+    over || overlaps
+      ? nextBet(
+          el,
+          doc,
+          m,
+          snapshot,
+          intents,
+          bar,
+          over ? undefined : "action.placeBet",
+        )
+      : lockedBet(el, doc, m, snapshot, check?.bet, bar);
   // The detail and the `expired` line are the note line's, above the bar, in
   // full (W-57): a result is one row, its round id on the receipt (W-59).
   const note = [

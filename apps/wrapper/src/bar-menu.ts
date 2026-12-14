@@ -10,14 +10,24 @@
 // the menu opens. Opening the menu dismisses a delegation failure's alert
 // (W-69). "My seed" (W-83): the player's typed seed for the next bet, set or
 // cleared, and its state; and "Round rules" (W-99), the start deadline and
-// what a reload does. The popover is not a dialog (popover.ts).
+// what a reload does. "Recent rounds" (W-100), for a game that overlaps book
+// rounds: the page's ended rounds the tab keeps evidence of, newest first, each
+// its short id, its copy control, and its verify link; no amount. The popover is not a dialog
+// (popover.ts).
 
 import { withCount } from "./bar-messages.ts";
-import { button, type Builder, type Child } from "./dom.ts";
+import {
+  button,
+  type Builder,
+  type Child,
+  externalLink,
+  shortRoundId,
+} from "./dom.ts";
 import { glyph } from "./icons.ts";
 import type { Messages } from "./messages.ts";
 import { type LinkPlan, linkView } from "./operator-links.ts";
 import { popover } from "./popover.ts";
+import { copyControl } from "./round-id-view.ts";
 import type {
   DelegationView,
   SeedView,
@@ -31,6 +41,22 @@ export type MenuShown = {
   readonly summary: (() => SessionSummary) | undefined;
   readonly delegation?: DelegationView;
   readonly seed?: SeedView;
+  /**
+   * The page's ended rounds, newest first, with overlapping rounds (W-100):
+   * each its round id and verify link (W-98's fragment), nothing else.
+   */
+  readonly recent?: () => readonly RecentRound[];
+  /** Copies a round id (W-39's copy control on each row of the list). */
+  readonly copy?: (text: string) => Promise<void>;
+  /** The polite live region, which the copy control speaks through. */
+  readonly announce?: (text: string) => void;
+};
+
+/** One row of the menu's list (W-100): no amount, no result. */
+export type RecentRound = {
+  readonly roundId: string;
+  /** Without a verify page in the environment, none. */
+  readonly verify?: string;
 };
 
 export type MenuView = {
@@ -41,6 +67,8 @@ export type MenuView = {
 
 const minutesText = (m: Messages, minutes: number): string =>
   minutes < 1 ? m["menu.underMinute"] : withCount(m["menu.minutes"], minutes);
+
+const noop = (): void => {};
 
 export const createMenuView = (el: Builder, doc: Document): MenuView => {
   let current: MenuShown | undefined;
@@ -76,9 +104,57 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
         ? undefined
         : walletItem(current.delegation, m),
       current.seed !== undefined && seedItem(current.seed, m),
+      current.recent !== undefined && recentItem(current.recent(), m),
       rulesItem(m),
     ];
   };
+  /** The page's ended rounds (W-100): ids and verify links, no amount. */
+  const recentItem = (
+    rounds: readonly RecentRound[],
+    m: Messages,
+  ): HTMLElement =>
+    el("section", { class: "se-recent" }, [
+      el("h2", { class: "se-popover__title" }, [m["menu.recentRounds"]]),
+      rounds.length === 0
+        ? el("p", {}, [m["menu.recentNone"]])
+        : el(
+            "ul",
+            { class: "se-recent__list" },
+            rounds.map(({ roundId, verify }, index) => {
+              const idText = el(
+                "span",
+                {
+                  class: "se-recent__id",
+                  id: `se-recent-${index}`,
+                  title: roundId,
+                },
+                [shortRoundId(roundId)],
+              );
+              const link =
+                verify === undefined
+                  ? undefined
+                  : externalLink(
+                      el,
+                      m,
+                      verify,
+                      "action.verify",
+                      `recent-${index}`,
+                    );
+              link?.setAttribute("aria-describedby", `se-recent-${index}`);
+              // RFC-011 section H: each row's id has its copy control.
+              const { copy, announce } = current ?? {};
+              const copied =
+                copy === undefined
+                  ? undefined
+                  : copyControl(el, m, roundId, copy, announce ?? noop);
+              if (copied !== undefined) {
+                copied.dataset["focusKey"] = `recent-copy-${index}`;
+              }
+              copied?.setAttribute("aria-describedby", `se-recent-${index}`);
+              return el("li", {}, [idText, copied, link]);
+            }),
+          ),
+    ]);
   /** The round rules, reachable before the first bet (W-99). */
   const rulesItem = (m: Messages): HTMLElement =>
     el("section", { class: "se-rules" }, [
@@ -203,6 +279,7 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
         shown.links,
         shown.delegation?.key ?? null,
         shown.seed !== undefined,
+        shown.recent?.() ?? null,
       ]);
       if (next !== signature) {
         signature = next;

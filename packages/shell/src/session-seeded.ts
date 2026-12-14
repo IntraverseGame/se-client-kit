@@ -5,6 +5,7 @@
 import {
   createEvidenceStore,
   createMemoryStorage,
+  type EvidenceId,
   type EvidenceStore,
 } from "./evidence-store.ts";
 import { platformRandom } from "./platform-random.ts";
@@ -25,6 +26,15 @@ export type SeededInputs = {
   readonly modeCost?: ModeCost;
   readonly expectedGame?: ExpectedGame;
   readonly clock: PlayerSeedStartOptions["seeded"]["clock"];
+  /**
+   * Whether rounds overlap (RFC-011): every round in flight keeps its record
+   * open, where otherwise the latest start's alone is.
+   */
+  readonly overlap?: {
+    readonly on: () => boolean;
+    /** The round's result has not shown yet (RFC-011 section H). */
+    readonly waiting: (roundId: string) => boolean;
+  };
 };
 
 export type SeededUse = {
@@ -50,10 +60,32 @@ export const createSeededUse = (inputs: SeededInputs): SeededUse => {
   // A session plays one game version: the embedder's, or the first round's.
   let pinned = inputs.expectedGame;
   const listeners = new Set<(event: RoundFailedEvent) => void>();
+  // The open records, by the round each is of (W-85, RFC-011 section H).
+  const open = new Map<EvidenceId, SessionRound>();
+  // With overlap, a record stays open while its round is in flight, and then
+  // until its result has shown, so a shown result has its evidence.
+  const kept = (held: SessionRound): boolean =>
+    inputs.overlap?.on() === true &&
+    (held.inFlight() || inputs.overlap.waiting(held.roundId));
+  const sync = (latest?: EvidenceId): void => {
+    for (const [other, held] of open) {
+      if (other !== latest && !kept(held)) open.delete(other);
+    }
+    // A store with no `setOpenRounds` (the embedder's own) keeps the latest.
+    if (evidence.setOpenRounds !== undefined) {
+      evidence.setOpenRounds(new Set(open.keys()));
+    } else if (latest !== undefined) evidence.setOpen(latest);
+  };
+  const opened = (id: EvidenceId, round: SessionRound): void => {
+    open.set(id, round);
+    sync(id);
+  };
   return {
     evidence,
     failed: () => failed,
     start: options => {
+      // Records whose results have shown may leave before this bet's reserve.
+      sync();
       const text = typed;
       typed = undefined;
       return startPlayerSeedRound({
@@ -68,8 +100,12 @@ export const createSeededUse = (inputs: SeededInputs): SeededUse => {
             pinned ??= game;
           },
           clock: inputs.clock,
+          opened,
+          halted: () => failed,
           onFailed: event => {
             failed = true;
+            // Every round in flight not yet signed is given up (W-88).
+            for (const held of open.values()) held.reconsider?.();
             // A refused evidence store is no check of the engine's: no report.
             if (event.failure.check === "evidence") return;
             for (const listener of listeners) listener(event);

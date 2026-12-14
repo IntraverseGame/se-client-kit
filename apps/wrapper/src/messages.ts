@@ -12,6 +12,7 @@ import {
   type DelegationMessageKey,
   EN_DELEGATION,
 } from "./delegation-messages.ts";
+import { EN_OVERLAP, type OverlapMessageKey } from "./overlap-messages.ts";
 import { EN_SEEDED, type SeededMessageKey } from "./seeded-messages.ts";
 
 export type MessageKey =
@@ -108,7 +109,8 @@ export type MessageKey =
   | "icon.progress"
   | BarMessageKey
   | DelegationMessageKey
-  | SeededMessageKey;
+  | SeededMessageKey
+  | OverlapMessageKey;
 
 export type Messages = Readonly<Record<MessageKey, string>>;
 
@@ -223,6 +225,7 @@ const EN: Messages = {
   ...EN_BAR,
   ...EN_DELEGATION,
   ...EN_SEEDED,
+  ...EN_OVERLAP,
 };
 
 /** The language shown when the session's has no catalogue. */
