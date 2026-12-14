@@ -238,9 +238,15 @@ multiplier: Multiplier
  */
 selectedIndex?: number
 /**
- * The losing option. Present only after this step (or the whole round) resolved.
+ * The losing option, on a step with exactly one loser (see losingIndices). Present only after this step (or the whole round) resolved.
  */
 losingIndex?: number
+/**
+ * Every losing option of the step, distinct and ascending: one or several (a Mines board). Present exactly when the step's losers are shown, by the same rule as losingIndex, which a step with several losers does not have. Optional in /2 (added 2026-12-11).
+ * 
+ * @minItems 1
+ */
+losingIndices?: [number, ...(number)[]]
 }
 /**
  * playback presentation of a book game: its Stake package and mode, the mode's exact RTP, and, on won and lost only, the draw with the drawn book's events. A book round is idle, starting, then won or lost; never active, resolving or canceled. kind and model are fixed for the session.

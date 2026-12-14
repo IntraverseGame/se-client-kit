@@ -105,6 +105,18 @@ const checkProofs = (issues: Issues, proofs: unknown): void => {
   );
 };
 
+/**
+ * A step's `losingIndices`: at most `MAX_OPTION_COUNT` items (a step has no
+ * more options), each a safe integer. The schema bounds neither.
+ */
+const checkLosers = (issues: Issues, path: string, value: unknown): void => {
+  if (!Array.isArray(value)) return;
+  if (value.length > MAX_OPTION_COUNT) return fail(issues, path);
+  value.forEach((loser: unknown, position) => {
+    checkInteger(issues, `${path}/${String(position)}`, loser);
+  });
+};
+
 const checkConfig = (issues: Issues, config: unknown): void => {
   const steps = member(config, "steps");
   if (Array.isArray(steps)) {
@@ -123,6 +135,7 @@ const checkConfig = (issues: Issues, config: unknown): void => {
         member(step, "selectedIndex"),
       );
       checkInteger(issues, `${at}/losingIndex`, member(step, "losingIndex"));
+      checkLosers(issues, `${at}/losingIndices`, member(step, "losingIndices"));
     });
   }
   const draw = member(config, "draw");
@@ -181,13 +194,14 @@ const check = <T>(value: T, issues: Issues): ValidationResult<T> => {
 
 /**
  * Checks a validated Snapshot against the sanity bounds: `version`, `step`,
- * every step's `index`, `selectedIndex`, and `losingIndex`, the draw's and
- * every event's `index`, and the commitment's deadline and the receipts' times
- * are safe integers; an `optionCount` is at most `MAX_OPTION_COUNT`; no URL
- * carries userinfo; the events' `data` stays within `EVENT_DATA_MAX_DEPTH`
- * levels and `EVENT_DATA_MAX_VALUES` values. Returns the same value, or the
- * failed locations. Never throws on a validated Snapshot, and an issue holds no
- * value from it.
+ * every step's `index`, `selectedIndex`, `losingIndex`, and every item of
+ * `losingIndices` (at most `MAX_OPTION_COUNT` of them), the draw's and every
+ * event's `index`, and the commitment's deadline and the receipts' times are
+ * safe integers; an `optionCount` is at most `MAX_OPTION_COUNT`; no URL carries
+ * userinfo; the events' `data` stays within `EVENT_DATA_MAX_DEPTH` levels and
+ * `EVENT_DATA_MAX_VALUES` values. Returns the same value, or the failed
+ * locations. Never throws on a validated Snapshot, and an issue holds no value
+ * from it.
  */
 export const checkSnapshotBounds = <S extends ValidSnapshotV2>(
   snapshot: S,
