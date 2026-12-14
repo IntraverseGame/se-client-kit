@@ -181,9 +181,14 @@ when any of these holds:
 | the evidence store cannot hold the bet's record: its byte cap, or a refused write (section H)                    | `evidence-full`  |
 | the start carries a `grantId`, and a round is in flight                                                          | `round-exists`   |
 
-A free bet keeps today's one-round rule: two bets on one grant are then never
-open at once, and the grant list (W-74) the player chose from is never stale
-while the bet goes.
+A free bet keeps today's one-round rule, so the grant list (W-74) the player
+chose from is never stale while the bet goes. The page's rule counts only the
+rounds it holds: a round that ended for the page at its receipt (section D) is
+not counted, though the engine may still run it. The engine is the authority on
+a grant, as today (W-74): a start on a grant that cannot be used is refused 422
+`FAILED_PRECONDITION`, nothing starts, the page shows "This free bet can no
+longer be used.", and the grants are read again. Two bets on one grant are
+therefore never both accepted beyond what the grant allows.
 
 Otherwise the bet goes, whether or not an earlier bet has been answered. It is
 W-22's start, unchanged: a fresh `idempotencyKey`, a fresh seed stored before
@@ -213,7 +218,12 @@ later, for example in the round `ROUND_ACTIVE` embeds (section E). The newest
 round, and the one round of a page without overlap, keep today's rule: a
 commitment that comes after the wait is still taken up (W-86). The same holds
 for a bet with no answer whose round W-84's recovery cannot find because a newer
-round shows: its fate stays unknown, as W-84 has it today.
+round shows: its fate stays unknown, as W-84 has it today. Its fate becomes
+unknown when W-84's recovery stops: a read shows another round, or the
+recovery's 15 seconds (`BET_RECOVERY_MS`) pass. From then on it is not in
+flight, holds no later result, and takes no depth place. Its seed stays in the
+evidence store as W-84 has it: it is dropped only when a read shows `idle` or
+the engine refuses the bet in a way that stores nothing.
 
 **After a failed check.** When a round fails a check (W-88), the page takes no
 bet. Every round in flight that has not been signed is given up as above and is
