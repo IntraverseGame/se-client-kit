@@ -44,6 +44,7 @@ import {
   owesPick,
 } from "./round-controls.ts";
 import {
+  refundClaimed,
   type RoundCheck,
   roundIsOver,
   type SnapshotInput,
@@ -74,12 +75,13 @@ export const ICON_LABEL: Readonly<Record<IconName, MessageKey>> = {
  */
 const seededDetail = (
   m: Localized["messages"],
+  status: SnapshotInput["status"],
   check: RoundCheck | undefined,
 ): string | undefined => {
   const seeded = check?.seeded;
-  if (seeded?.stage === "refused" && seeded.refusal === "late") {
-    return m["round.refusedLate"];
-  }
+  // Only a signed late receipt, or a read that shows the round cancelled,
+  // claims the refund (RFC-011 decision 21).
+  if (refundClaimed(status, seeded)) return m["round.refusedLate"];
   return seeded?.kind === "config" &&
     (seeded.stage === "awaiting-commitment" || seeded.stage === "starting")
     ? m["detail.reloadAbandons"]
@@ -242,7 +244,7 @@ export const roundView = (
   // The detail and the `expired` line are the note line's, above the bar, in
   // full (W-57): a result is one row, its round id on the receipt (W-59).
   const note = [
-    detail ?? seededDetail(m, check) ?? own.detail,
+    detail ?? seededDetail(m, snapshot.status, check) ?? own.detail,
     snapshot.closeReason === "expired" ? m["detail.expired"] : undefined,
   ].filter(line => line !== undefined);
   return {

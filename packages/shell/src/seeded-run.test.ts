@@ -50,6 +50,7 @@ describe("runStart's backstop (W-88)", () => {
       noResult: () => {
         throw new Error("no receipt");
       },
+      expired: () => Promise.reject(new Error("no deadline")),
     });
     expect(signed).toEqual([]);
     expect(gaveUp).toEqual([true]);

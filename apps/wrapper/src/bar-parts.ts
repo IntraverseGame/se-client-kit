@@ -9,6 +9,7 @@ import type { BarParts, Builder } from "./dom.ts";
 import { earlierRoundDetail, earlierRoundLine } from "./earlier-round-view.ts";
 import { endedAtReceiptView } from "./ended-at-receipt-view.ts";
 import type { Localized } from "./messages.ts";
+import { endedUnread } from "./round-input.ts";
 import { type BarContext, roundView } from "./round-view.ts";
 import { rtpPercent } from "./rtp.ts";
 import { blockingView } from "./state-views.ts";
@@ -28,6 +29,23 @@ export type PartsInput = {
   readonly state: WrapperState;
   readonly options: ViewOptions;
   readonly localized: Localized;
+};
+
+/**
+ * Whether the balance shows as updating (W-34): a result from a start's answer
+ * (W-86), released or shown, or a round that ended for the page with no result
+ * no read shows over (RFC-011 decision 21).
+ */
+export const balanceUpdating = (
+  state: WrapperState,
+  options: ViewOptions,
+): boolean => {
+  const released = options.overlap?.result;
+  const check = released?.check ?? state.check;
+  return (
+    check?.early === true ||
+    (released === undefined && endedUnread(state.snapshot, state.check))
+  );
 };
 
 /**
@@ -51,8 +69,14 @@ export const barParts = (
   // An earlier page's round, at `idle` until a round of this page shows (W-40a).
   const earlier =
     showsRound && snapshot?.status === "idle" ? earlierRound : undefined;
+  // A round that ended for the page with no result (RFC-011 sections D, F,
+  // decision 21): released, or, with no result released, the round shown.
+  const unread =
+    released === undefined
+      ? endedUnread(snapshot, check)
+      : released.endedAtReceipt === true;
   const shown =
-    showsRound && snapshot !== undefined && released?.endedAtReceipt === true
+    showsRound && snapshot !== undefined && unread
       ? endedAtReceiptView(el, doc, localized, snapshot, options.intents, {
           model,
           options,

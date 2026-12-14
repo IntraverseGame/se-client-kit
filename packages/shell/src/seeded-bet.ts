@@ -2,8 +2,10 @@
 // of a bet with no answer, which is never repeated.
 
 import {
+  type CancelSignal,
   getSnapshot,
   type Clock,
+  type PlayResult,
   startRound,
   type StartRoundRequest,
 } from "@intraverse/se-client-play-client";
@@ -16,7 +18,11 @@ import { ShellError } from "./errors.ts";
 import { isCallError, startMayBeStored } from "./round-request.ts";
 import type { PlayerSeedStartOptions } from "./seeded-start-types.ts";
 
-/** How long a bet with no answer is polled before the shell stops waiting. */
+/**
+ * How long a bet with no answer is polled before the shell stops waiting:
+ * elapsed time on the injected clock from the start of the recovery, every wait
+ * and every read included (W-84, RFC-011 section B).
+ */
 export const BET_RECOVERY_MS = 15_000;
 const BET_POLL_FIRST_MS = 500;
 const BET_POLL_MAX_MS = 2_000;
@@ -25,6 +31,60 @@ const sleep = (clock: Clock, ms: number): Promise<void> =>
   new Promise(resolve => {
     clock.setTimeout(resolve, ms);
   });
+
+const noop = (): void => {};
+
+// The kit compiles without the DOM library: the platform's `AbortController`,
+// typed here, as `play-client` reads it.
+type GlobalWithAbort = {
+  readonly AbortController?: new () => {
+    readonly signal: CancelSignal;
+    readonly abort: () => void;
+  };
+};
+
+/** The platform `AbortController`, when there is one. */
+const platformAbortController = ():
+  | { readonly signal: CancelSignal; readonly abort: () => void }
+  | undefined => {
+  const { AbortController } = globalThis as GlobalWithAbort;
+  return AbortController === undefined ? undefined : new AbortController();
+};
+
+/**
+ * One read of the recovery, bounded by its end `endMs` on the injected clock:
+ * at the end the read is aborted through the platform `AbortController` (the
+ * transport stops its request and its retries) and `late` is given at once,
+ * whatever the transport does.
+ */
+const readBefore = async (
+  options: BetWire,
+  endMs: number,
+): Promise<PlayResult<unknown> | "late"> => {
+  const { clock } = options;
+  const controller = platformAbortController();
+  let timer: unknown;
+  const late = new Promise<"late">(resolve => {
+    timer = clock.setTimeout(
+      () => {
+        controller?.abort();
+        resolve("late");
+      },
+      Math.max(0, endMs - clock.now()),
+    );
+  });
+  const call = getSnapshot(options.transport, {
+    authorization: options.authorization,
+    ...(controller === undefined ? {} : { signal: controller.signal }),
+  });
+  // The aborted read's own failure, after `late`, is not the recovery's.
+  call.catch(noop);
+  try {
+    return await Promise.race([call, late]);
+  } finally {
+    clock.clearTimeout(timer);
+  }
+};
 
 /** `keyDelegation` as the bet carries it (W-70). */
 export const keyDelegationOf = (
@@ -57,18 +117,19 @@ const recoverBet = async (
   playerSeedHash: string,
 ): Promise<ValidSnapshotV2 | "idle" | "old-rule" | "unknown"> => {
   const { clock } = options;
+  // Elapsed time, not a sum of the waits: a slow read counts too.
+  const endMs = clock.now() + BET_RECOVERY_MS;
   let wait = BET_POLL_FIRST_MS;
-  for (let waited = 0; waited < BET_RECOVERY_MS; waited += wait) {
+  while (clock.now() < endMs) {
     // oxlint-disable-next-line no-await-in-loop -- the polls are in turn
-    await sleep(clock, wait);
-    if (options.ended()) return "unknown";
+    await sleep(clock, Math.min(wait, endMs - clock.now()));
+    if (options.ended() || clock.now() >= endMs) return "unknown";
     wait = Math.min(wait * 2, BET_POLL_MAX_MS);
     let snapshot: ValidSnapshotV2 | undefined;
     try {
       // oxlint-disable-next-line no-await-in-loop -- the polls are in turn
-      const result = await getSnapshot(options.transport, {
-        authorization: options.authorization,
-      });
+      const result = await readBefore(options, endMs);
+      if (result === "late") return "unknown";
       // A round of the old rule set is the bet's only while it is new.
       if (isOldRule(result.body)) {
         return result.body.status === "starting" ? "old-rule" : "unknown";

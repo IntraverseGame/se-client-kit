@@ -34,6 +34,12 @@ export type RunDeps = {
    * after it did not show the round over (RFC-011 section D).
    */
   readonly noResult: () => void;
+  /**
+   * The start deadline passed with no receipt: the round is refused as late;
+   * the newest is read before it shows (W-86), one that is not ends for the
+   * page at once, unread (RFC-011 section F).
+   */
+  readonly expired: () => Promise<void>;
 };
 
 export const runStart = async (c: SeededCore, deps: RunDeps): Promise<void> => {
@@ -127,10 +133,11 @@ export const runStart = async (c: SeededCore, deps: RunDeps): Promise<void> => {
       deps.noResult();
     }
   } else if (delivered.kind === "deadline" && c.receipt === undefined) {
-    // No receipt by the deadline: stop resending, read the round (W-86).
+    // No receipt by the deadline: stop resending (W-86); the round decides
+    // whether it is read (RFC-011 section F).
     c.stage = "refused";
     c.refusal = "late";
-    await deps.refresh();
+    await deps.expired();
   }
 };
 

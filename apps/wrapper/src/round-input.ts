@@ -213,6 +213,13 @@ export type RoundCheck = {
    * read (W-39). Absent otherwise.
    */
   readonly early?: true;
+  /**
+   * The round ended for the page with no result it can show (the shell's
+   * `RoundState.endedAtReceipt`): at its receipt (RFC-011 section D), or at its
+   * start deadline with no receipt and no read that shows it over (section F,
+   * decision 21). Absent otherwise.
+   */
+  readonly endedAtReceipt?: true;
 };
 
 /** The outcome of one Snapshot read, as the session hands it to the UI. */
@@ -246,3 +253,34 @@ export type SnapshotRead =
    * their own (`evidence-full`, `old-rule-refused`, `round-failed`).
    */
   | { readonly kind: "refused"; readonly reason?: string };
+
+// A player-seed round past its start deadline with no receipt (W-86, RFC-011
+// decision 21, decided 2026-12-14): no receipt proves nothing about the
+// round's outcome. W-86's refund line is claimed only on a signed late receipt
+// (`late`, or `not open` after the deadline) or on a read that shows a config
+// round `canceled` (a book round never shows `canceled`, and a read that shows
+// the session `idle` proves nothing for it). A round the shell ended for the
+// page with no result that no read shows over shows decision 19's state
+// instead ("Round over").
+
+/** Whether W-86's refund line may be shown for the round. */
+export const refundClaimed = (
+  status: SnapshotInput["status"],
+  seeded: SeededState | undefined,
+): boolean =>
+  seeded?.stage === "refused" &&
+  seeded.refusal === "late" &&
+  (seeded.receipt !== undefined || status === "canceled");
+
+/**
+ * Whether the shown round ended for the page with no result and no read shows
+ * it over: decision 19's state, with its round id and verify link, no amount,
+ * and the balance as updating.
+ */
+export const endedUnread = (
+  snapshot: SnapshotInput | undefined,
+  check: RoundCheck | undefined,
+): snapshot is SnapshotInput =>
+  check?.endedAtReceipt === true &&
+  snapshot !== undefined &&
+  !roundIsOver(snapshot);

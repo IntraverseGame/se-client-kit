@@ -94,8 +94,13 @@ export type RoundState = {
    * With overlap (RFC-011 section D), a book round whose receipt was accepted
    * while its start's answer gave no result, and that is not the page's newest
    * round (or stopped being it): no read can show it, so it ended for the page
-   * at its receipt. It is released in bet order with its round id and verify
-   * link, and no amount. Absent otherwise.
+   * at its receipt. The same for a round whose start deadline passed with no
+   * receipt while it was not the newest (RFC-011 section F), or, the newest or
+   * the one round of a page without overlap, whose read after that deadline
+   * failed or showed it not over with no receipt (decision 21): no receipt
+   * proves nothing, so no refund is claimed. It is released in bet order with
+   * its round id and verify link, and no amount (decision 19's state). Absent
+   * otherwise.
    */
   readonly endedAtReceipt?: true;
 };
@@ -173,8 +178,9 @@ export type SessionRound = {
    */
   readonly reconsider?: () => void;
   /**
-   * The round ended for the page at its receipt, with no result (RFC-011
-   * section D).
+   * The round ended for the page with no result it can show: at its receipt
+   * (RFC-011 section D), or at its start deadline with no receipt and no read
+   * that shows it over (section F, decision 21).
    */
   readonly endedAtReceipt: () => boolean;
   /**

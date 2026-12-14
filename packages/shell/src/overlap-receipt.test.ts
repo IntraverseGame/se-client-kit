@@ -103,7 +103,7 @@ describe("a round whose receipt comes with no result (RFC-011 section D)", () =>
     expect(session.inFlight().count).toBe(0);
   });
 
-  it("a round whose start deadline passes with no receipt is released in bet order, refused as late (W-86)", async () => {
+  it("a round whose start deadline passes with no receipt, not the newest, ends at once with no result: no refund claimed, no read awaited (RFC-011 section F)", async () => {
     const ctx = await overlapping();
     const { opened, session, engine: first, results } = ctx;
     const second = otherRound();
@@ -112,12 +112,19 @@ describe("a round whose receipt comes with no result (RFC-011 section D)", () =>
     for (let send = 0; send < 400; send += 1) {
       opened.play.answer("submitPlayerStart", silentFor(first, second));
     }
+    // No read ever answers: the first must not wait for one.
     for (let read = 0; read < 400; read += 1) {
-      opened.play.answer("getSnapshot", second.read("won"));
+      opened.play.answer("getSnapshot", deferred().responder);
     }
     const bets = [session.start(BET), session.start(BET)];
     await runClock(opened.clock, Promise.all(bets), 1_000);
-    expect(opened.clock.now()).toBeGreaterThanOrEqual(first.deadline() * 1000);
+    while (opened.clock.now() < first.deadline() * 1000) {
+      // oxlint-disable-next-line no-await-in-loop -- one turn of the clock at a time
+      await pass(ctx, 10_000);
+    }
+    await pass(ctx, 1_000);
+    // Out of flight at its deadline, and the second's result comes through.
+    expect(session.inFlight().count).toBe(0);
     expect(results.map(result => result.round.roundId)).toEqual([
       first.roundId,
       second.roundId,
@@ -128,6 +135,83 @@ describe("a round whose receipt comes with no result (RFC-011 section D)", () =>
     });
     expect(results[0]?.round.seeded?.receipt).toBeUndefined();
     expect(results[0]?.round.result).toBeUndefined();
+    // Decision 19's state: nothing proves the start was refused.
+    expect(results[0]?.round.endedAtReceipt).toBe(true);
+  });
+
+  it("the newest round whose start deadline passes with no receipt is read before it is shown (W-86)", async () => {
+    const ctx = await overlapping();
+    const { opened, session, engine, results } = ctx;
+    const read = deferred();
+    opened.play.answer("startRound", engine.start);
+    for (let send = 0; send < 400; send += 1) {
+      opened.play.answer("submitPlayerStart", lost);
+    }
+    let ask: (() => void) | undefined;
+    const asked = new Promise<void>(resolve => {
+      ask = resolve;
+    });
+    opened.play.answer("getSnapshot", request => {
+      ask?.();
+      return read.responder(request);
+    });
+    void session.start(BET);
+    await runClock(opened.clock, asked, 1_000);
+    await settleMany();
+    // Past the deadline, the read is out: nothing is shown yet.
+    expect(opened.clock.now()).toBeGreaterThanOrEqual(engine.deadline() * 1000);
+    expect(results).toEqual([]);
+    expect(session.inFlight().count).toBe(1);
+    read.release(engine.read("won"));
+    await pass(ctx, 1_000);
+    expect(results.map(result => result.round.roundId)).toEqual([
+      engine.roundId,
+    ]);
+    expect(results[0]?.round.seeded).toMatchObject({
+      stage: "refused",
+      refusal: "late",
+    });
+    // A read that shows it over settles it: not decision 19's state.
+    expect(results[0]?.round.endedAtReceipt).toBeUndefined();
+  });
+
+  it("the newest at its deadline is read even when a newer bet's round is held meanwhile, then ends with no result (RFC-011 section F, decision 21)", async () => {
+    const ctx = await overlapping();
+    const { opened, session, engine: first, results } = ctx;
+    const second = otherRound();
+    const read = deferred();
+    opened.play.answer("startRound", first.start, second.start);
+    for (let send = 0; send < 400; send += 1) {
+      opened.play.answer("submitPlayerStart", silentFor(first, second));
+    }
+    let ask: (() => void) | undefined;
+    const asked = new Promise<void>(resolve => {
+      ask = resolve;
+    });
+    opened.play.answer("getSnapshot", request => {
+      ask?.();
+      return read.responder(request);
+    });
+    void session.start(BET);
+    await runClock(opened.clock, asked, 1_000);
+    // The first was the newest at its deadline; a newer bet goes during its read.
+    await session.start(BET);
+    await settleMany();
+    // The second's result waits behind the first, which waits for its read.
+    expect(session.inFlight().roundIds).toEqual([first.roundId]);
+    expect(results).toEqual([]);
+    // A read that does not show it over, with no receipt: no refund claimed.
+    read.release(first.read("waiting"));
+    await pass(ctx, 1_000);
+    expect(results.map(result => result.round.roundId)).toEqual([
+      first.roundId,
+      second.roundId,
+    ]);
+    expect(results[0]?.round.seeded).toMatchObject({
+      stage: "refused",
+      refusal: "late",
+    });
+    expect(results[0]?.round.endedAtReceipt).toBe(true);
   });
 
   it("the newest waits for the read; it ends once a newer bet's round is held", async () => {

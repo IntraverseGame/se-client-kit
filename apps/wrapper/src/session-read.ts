@@ -12,6 +12,7 @@ import type {
 } from "@intraverse/se-client-shell";
 
 import {
+  refundClaimed,
   type RoundCheck,
   roundIsOver,
   type SnapshotInput,
@@ -64,6 +65,7 @@ const checkOf = (round: RoundState): RoundCheck => ({
     ? {}
     : { unconfirmed: round.unconfirmed }),
   ...(round.pending === undefined ? {} : { pending: round.pending }),
+  ...(round.endedAtReceipt === true ? { endedAtReceipt: true as const } : {}),
 });
 
 /**
@@ -142,23 +144,26 @@ export const overlapResultOf = (result: RoundResult): OverlapResult => {
       givenUp: true,
     };
   }
-  if (round.seeded?.stage === "refused") {
-    // The refused state (W-86): cancelled, the stake returned; the balance is
-    // updating until a read gives the returned stake.
-    return {
-      roundId: round.roundId,
-      snapshot: { ...snapshot, status: "canceled" },
-      check: { ...checkOf(round), early: true },
-      refusedLate: true,
-    };
-  }
   if (round.endedAtReceipt === true) {
-    // No read shows it over: the balance is not the round's own yet.
+    // No read shows it over: the balance is not the round's own yet. Also a
+    // round past its start deadline with no receipt that is not the newest:
+    // nothing proves a refusal, so no refund is claimed (RFC-011 section F).
     return {
       roundId: round.roundId,
       snapshot,
       check: { ...checkOf(round), early: true },
       endedAtReceipt: true,
+    };
+  }
+  if (refundClaimed(snapshot.status, round.seeded)) {
+    // The refused state (W-86): its signed receipt refused the start as late,
+    // or a read shows it cancelled (decision 21); cancelled, the stake
+    // returned; the balance is updating until a read gives it.
+    return {
+      roundId: round.roundId,
+      snapshot: { ...snapshot, status: "canceled" },
+      check: { ...checkOf(round), early: true },
+      refusedLate: true,
     };
   }
   return { roundId: round.roundId, snapshot: shown.snapshot, check };

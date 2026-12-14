@@ -133,7 +133,14 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   round appears whose commitment carries this bet's seed hash, it continues from
   check 1; the seed is dropped from the store only when a poll reads `idle` (no
   round was made) or the engine's refusal is one that stores nothing. An invalid
-  200 body is not an answer: it falls through to the poll.
+  200 body is not an answer: it falls through to the poll. The recovery stops
+  after **15 s** (`BET_RECOVERY_MS`) of elapsed time from its start, measured
+  with the injected clock's `now()`, not a sum of its waits (RFC-011 section B):
+  each wait is cut to the time left, and each read is bounded by the recovery's
+  end, at which the shell aborts the read through the platform `AbortController`
+  (the transport stops the request and its retries, W-43) and stops waiting for
+  it at once. A recovery that ends so leaves the bet's fate unknown, as one that
+  reads another round does: the failure shows and the seed stays.
 
   **The wait for a commitment.** When the bet's answer has no commitment (the
   engine has not finished the reserve), the shell polls the round's Snapshot for
@@ -185,10 +192,13 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   whose result has not shown yet (it waits in the bar's queue, or the bar has
   not said it showed it; RFC-011 section H), so a shown result always has its
   verify link's evidence. Such records are never more than the depth, below the
-  store's cap of 20 rounds, so the count of rounds never refuses a bet: a bet is
-  refused `evidence-full` only when the store's byte cap would be passed with no
-  record that may leave, or when storage refuses the write (RFC-011 section H).
-  The closed list of keys is unchanged.
+  store's cap of 20 rounds. The seed of a bet whose fate is unknown (W-84) and a
+  signed start with no receipt are never evicted either, take no place of the
+  depth, and count toward the cap of 20 rounds and the byte cap, so many bets of
+  unknown fate can fill the store. A bet is refused `evidence-full` when the
+  store cannot make room for its record: the count cap or the byte cap would be
+  passed with no record that may leave, or storage refuses the write (RFC-011
+  section H). The closed list of keys is unchanged.
 
 - **W-86. The start, the receipt, and the resend.** After W-84 passes, the shell
   signs **one** `PlayerSeedStart` with the session's action key under the same
@@ -250,8 +260,24 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   from the commitment's record hash and `seedHash` (W-15), and plays on with the
   existing signed-action chain (W-20 to W-24). While a config start has no
   receipt, the page says that a reload abandons the round. After the deadline
-  with no receipt the shell stops resending, reads the round, and shows "The
-  start did not arrive in time" (W-81's line); the engine returns the stake.
+  with no receipt the shell stops resending and reads the round before the page
+  shows anything (book and config alike). No receipt proves nothing about the
+  outcome: the engine may have accepted the start and every answer been lost
+  (RFC-011 decision 21, decided 2026-12-14). The refused state's line "The start
+  did not arrive in time; the round is cancelled and your stake is returned."
+  shows only for a signed receipt that refuses the start as late (`late`, or
+  `not open` after the deadline) or when that read shows a config round
+  `canceled`. A book round never shows `canceled`, so for it only a signed late
+  receipt claims the refund; a read that shows the session `idle` proves nothing
+  for it and is treated as a failed read. A read that shows the round over
+  otherwise shows its result. When the read fails, or shows the round not over
+  with no receipt, the shell marks the round `endedAtReceipt` and the page shows
+  decision 19's state instead: "Round over" and "Result not shown here — open
+  the verify link to check it.", with the round id and verify link, no amount,
+  and the balance as updating (W-34); it claims no refund. A later read that
+  shows the round `canceled` or over replaces that state. This holds with
+  overlap and without (a change for pages without overlap, which showed the
+  refund line on any deadline with no receipt).
 
   With overlapping book rounds (W-100), each round's result is its own start's
   answer, released to the UI and the game in bet order; a round with no
@@ -262,7 +288,15 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   waits for the read only while it is the newest: one that is not, or stops
   being it (a newer bet's round is held), ends for the page at its receipt,
   since no read can show it, and is released in bet order with no amount (W-100,
-  part 3).
+  part 3). A round whose start deadline passes with no receipt proves nothing
+  about its outcome. Whether it is the newest is decided at the deadline, before
+  any read: one that is not ends the same way at once, "Round over" with no
+  refund line, leaves flight, and is not read, so a later round's result is not
+  held behind a read that cannot show it; the newest stays in flight until its
+  read lands and is then shown as above (the refund line, its result, or "Round
+  over", by what the read shows), even if a newer bet's round is held meanwhile
+  (RFC-011 section F, decision 21). Only a signed receipt that refuses the start
+  as late keeps the refund line for a round that is not the newest.
 
 - **W-87. The reveal check.** When the engine reveals `s`, the shell checks
   `H(s)` against the commitment's `secretHash`; a mismatch is a failure. It then

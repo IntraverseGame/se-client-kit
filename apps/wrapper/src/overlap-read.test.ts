@@ -189,41 +189,48 @@ describe("a round that ended at its receipt (W-100, RFC-011 section D)", () => {
   });
 });
 
+/** Wires a session whose newest round is B, then releases round A as given. */
+const releasedA = async (
+  extra: Partial<RoundState>,
+  snapshot: ValidSnapshotV2 = startingOf(ROUND_A),
+): Promise<Awaited<ReturnType<typeof wired>>> => {
+  const ui = await wired(
+    fake => {
+      fake.overlap.setDepth(8);
+      fake.reads.push({ kind: "snapshot", snapshot: startingOf(ROUND_B) });
+      fake.setRound(roundOf(ROUND_B, { over: false }));
+    },
+    { timers: manualTimers() },
+  );
+  ui.fake.overlap.release({
+    round: roundOf(ROUND_A, { over: false, ...extra }),
+    snapshot,
+  });
+  await ui.settle();
+  return ui;
+};
+
+const refusedSeed = {
+  ruleSet: "player-seed",
+  kind: "book",
+  stage: "refused",
+  refusal: "late",
+  revealChecked: false,
+} as const;
+
 describe("a round refused as late (W-86, W-100, RFC-011 section F)", () => {
   it.each([
+    ["its signed receipt says late", { result: 2, receivedAt: 1 }],
     [
-      "its receipt refused the start",
-      { receipt: { result: 2, receivedAt: 1 } },
+      "its receipt says not open after the deadline",
+      { result: 5, receivedAt: 9 },
     ],
-    ["its start deadline passed with no receipt", {}],
   ] as const)(
     "%s: released in bet order as canceled, with W-86's line, its verify link, and the balance updating",
     async (_, receipt) => {
-      const timers = manualTimers();
-      const ui = await wired(
-        fake => {
-          fake.overlap.setDepth(8);
-          fake.reads.push({ kind: "snapshot", snapshot: startingOf(ROUND_B) });
-          fake.setRound(roundOf(ROUND_B, { over: false }));
-        },
-        { timers },
-      );
-      const { fake, host } = ui;
-      fake.overlap.release({
-        round: roundOf(ROUND_A, {
-          over: false,
-          seeded: {
-            ruleSet: "player-seed",
-            kind: "book",
-            stage: "refused",
-            refusal: "late",
-            revealChecked: false,
-            ...receipt,
-          },
-        }),
-        snapshot: startingOf(ROUND_A),
+      const { fake, host } = await releasedA({
+        seeded: { ...refusedSeed, receipt },
       });
-      await ui.settle();
       expect(fake.overlap.shown).toEqual([ROUND_A]);
       expect(statusHeading(host)).toBe(m["status.canceled"]);
       expect(noteText(host)).toContain(m["round.refusedLate"]);
@@ -232,4 +239,37 @@ describe("a round refused as late (W-86, W-100, RFC-011 section F)", () => {
       expect(liveText(host)).toContain(shortRoundId(ROUND_A));
     },
   );
+
+  it('its start deadline passed with no receipt, the newest\'s read showing the session idle: "Round over", no refund line (decision 21)', async () => {
+    const { host } = await releasedA({
+      seeded: refusedSeed,
+      endedAtReceipt: true,
+    });
+    expect(statusHeading(host)).toBe(m["status.endedAtReceipt"]);
+    expect(noteText(host)).not.toContain(m["round.refusedLate"]);
+  });
+
+  it("its start deadline passed with no receipt, a read showing it over: its result, no refund claimed (decision 21)", async () => {
+    const { host } = await releasedA(
+      { seeded: refusedSeed, over: true },
+      wonOf(ROUND_A),
+    );
+    expect(statusHeading(host)).toBe(m["status.won"]);
+    expect(noteText(host)).not.toContain(m["round.refusedLate"]);
+  });
+
+  it("its start deadline passed with no receipt, not the newest: decision 19's state, no refund claimed", async () => {
+    const { fake, host } = await releasedA({
+      seeded: refusedSeed,
+      endedAtReceipt: true,
+    });
+    expect(fake.overlap.shown).toEqual([ROUND_A]);
+    expect(statusHeading(host)).toBe(m["status.endedAtReceipt"]);
+    expect(noteText(host)).toContain(m["detail.endedAtReceipt"]);
+    expect(noteText(host)).not.toContain(m["round.refusedLate"]);
+    expect(host.querySelector(".se-amount")).toBeNull();
+    expect(balanceText(host)).toContain(m["label.balanceUpdating"]);
+    expect(receiptRoundId(host)).toBe(ROUND_A);
+    expect(liveText(host)).toBe(spoken(ROUND_A));
+  });
 });

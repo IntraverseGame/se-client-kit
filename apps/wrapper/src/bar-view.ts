@@ -14,7 +14,7 @@
 // has it, Space starts a round (Q5), never a cash-out.
 
 import { createBarChrome } from "./bar-chrome.ts";
-import { barParts } from "./bar-parts.ts";
+import { balanceUpdating, barParts } from "./bar-parts.ts";
 import { markOverflow, spaceStarts } from "./bar-slots.ts";
 import { waitingDetail } from "./bar-state.ts";
 import { createBetModel } from "./bet-stepper.ts";
@@ -250,7 +250,7 @@ export const createBarView = (
             el,
             m["label.balance"],
             // A released result of an overlapping round, too (W-100).
-            (options.overlap?.result?.check ?? state.check)?.early === true
+            balanceUpdating(state, options)
               ? m["label.balanceUpdating"]
               : snapshot.bet.balance.formatted,
           ),

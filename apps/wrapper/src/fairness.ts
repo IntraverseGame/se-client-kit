@@ -6,6 +6,7 @@
 // have all passed (`revealChecked`).
 
 import {
+  endedUnread,
   roundIsOver,
   type SeededFailure,
   type SeededState,
@@ -78,6 +79,16 @@ export const chipOf = (state: WrapperState): ChipPlan | undefined => {
   const { snapshot } = state;
   if (snapshot === undefined || isFinal(state)) return undefined;
   if (state.blocking === "loading") return undefined;
+  // Ended for the page with no result (RFC-011 decision 21): its own round id
+  // and verify link, and no reveal awaited here.
+  if (
+    state.endedRound === undefined &&
+    state.check !== undefined &&
+    endedUnread(snapshot, state.check) &&
+    snapshot.roundId !== undefined
+  ) {
+    return endedAtReceiptChip(snapshot.roundId, state.check);
+  }
   const round = roundOf(state);
   const ended =
     round?.endedRoundId === undefined

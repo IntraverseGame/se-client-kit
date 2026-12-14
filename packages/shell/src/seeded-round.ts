@@ -49,6 +49,8 @@ export const createSeededRound = (
   let noResult = false;
   // Ended for the page at its receipt, for good: no read can show it.
   let endedAtReceipt = false;
+  // The read after a start deadline with no receipt is in progress (W-86).
+  let expiring = false;
   // The latest Snapshot read in that does not show the round over.
   let open: ValidSnapshotV2 = first;
   const channel = createSeededChannel(c, snapshot => observe(snapshot));
@@ -67,6 +69,37 @@ export const createSeededRound = (
       resulted: () => options.onResult?.(),
       gaveUp: () => {
         abandoned = true;
+      },
+      // RFC-011 section F: no receipt proves nothing about the round's outcome.
+      // Decided at the deadline, before any read: one that is not the newest
+      // cannot be read, so it ends for the page at once with no result, as
+      // one ended at its receipt, claims no refund, and is not read. The
+      // newest, and the one round of a page without overlap, keeps W-86's
+      // rule: it stays in flight until its read lands. A read that shows it
+      // over settles it; one that fails, or shows it not over with no
+      // receipt, proves nothing either, so it ends for the page with no
+      // result the same way (RFC-011 decision 21).
+      expired: async () => {
+        if (
+          c.receipt === undefined &&
+          !over(c) &&
+          !failed(c) &&
+          options.newest?.() === false
+        ) {
+          endedAtReceipt = true;
+          options.onResult?.();
+          return;
+        }
+        expiring = true;
+        try {
+          await refresh();
+        } finally {
+          expiring = false;
+        }
+        if (c.receipt === undefined && !over(c) && !failed(c)) {
+          endedAtReceipt = true;
+        }
+        options.onResult?.();
       },
       noResult: () => {
         noResult = true;
@@ -163,12 +196,14 @@ export const createSeededRound = (
     reconsider,
     endedAtReceipt: () => endedAtReceipt,
     lastOpen: (): ValidSnapshotV2 => open,
+    // In flight until the read after its start deadline has landed (W-86).
     inFlight: () =>
-      !over(c) &&
-      !failed(c) &&
-      c.stage !== "refused" &&
-      !abandoned &&
-      !endedAtReceipt,
+      expiring ||
+      (!over(c) &&
+        !failed(c) &&
+        c.stage !== "refused" &&
+        !abandoned &&
+        !endedAtReceipt),
     begin,
     abortEvidence: (): void => {
       fail(c, { check: "evidence" });

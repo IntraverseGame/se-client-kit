@@ -187,23 +187,25 @@ requirements each rule serves are in brackets.
     result (or will show none): until then the record of a round whose result
     has not shown is kept open with the records of the rounds in flight (RFC-011
     section H), and the result holds its place of the depth (a bet past it is
-    refused `round-exists`). The count of rounds never refuses a bet: a bet is
-    refused `evidence-full` only when the store's byte cap would be passed with
-    no record that may leave, or storage refuses the write. A read that shows
-    the first held round over releases it whether or not a bridge is mounted;
-    only the game's copy needs one. The depth is 1 (overlap off, failing safe)
-    when the evidence store has no `setOpenRounds`, and after a failed check
-    nothing is signed, also for a bet whose answer comes later. `full(free?)`
-    (additive) is the shell's own count: `true` when a bet would be refused
-    `round-exists` now (the rounds in flight, the ended rounds queued behind an
-    earlier one, and the results not yet shown hold every place; with `free`,
-    any round in flight), always `false` without overlap; the Bet control reads
-    it and never counts on its own. `onDepth(listener)` (additive) tells the UI
-    once, when the game's `hello` fixed the depth, so a bet sent before it finds
-    the Bet control's rule read again with no read. A UI listener of `onDepth`
-    or `onRoundResult` that throws is caught: it never stops the `rounds`
-    message, a release, or another listener. A read that shows the round over,
-    `idle`, or another round lets the next `start` through;
+    refused `round-exists`). The seed of a bet whose fate is unknown and a
+    signed start with no receipt are never evicted either and count toward the
+    store's caps: a bet is refused `evidence-full` when the store cannot make
+    room for its record, the count cap or the byte cap passed with no record
+    that may leave, or storage refuses the write. A read that shows the first
+    held round over releases it whether or not a bridge is mounted; only the
+    game's copy needs one. The depth is 1 (overlap off, failing safe) when the
+    evidence store has no `setOpenRounds`, and after a failed check nothing is
+    signed, also for a bet whose answer comes later. `full(free?)` (additive) is
+    the shell's own count: `true` when a bet would be refused `round-exists` now
+    (the rounds in flight, the ended rounds queued behind an earlier one, and
+    the results not yet shown hold every place; with `free`, any round in
+    flight), always `false` without overlap; the Bet control reads it and never
+    counts on its own. `onDepth(listener)` (additive) tells the UI once, when
+    the game's `hello` fixed the depth, so a bet sent before it finds the Bet
+    control's rule read again with no read. A UI listener of `onDepth` or
+    `onRoundResult` that throws is caught: it never stops the `rounds` message,
+    a release, or another listener. A read that shows the round over, `idle`, or
+    another round lets the next `start` through;
   - `grants()`: the player's usable free-bet grants (W-74), as
     `readonly FreeBetGrant[]`, in the order read (the server's: soonest
     `expiresAt`, then `grantId`). It reads the pages of `listGrants` through the
