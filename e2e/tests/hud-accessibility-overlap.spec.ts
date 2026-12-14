@@ -30,12 +30,13 @@ import {
 const WIDE = { width: 1280, height: 760 } as const;
 const NARROW = { width: 320, height: 640 } as const;
 
+/** The receipt's verify link. */
+const VERIFY_LINK = ".se-popover__foot [data-focus-key='verify']";
+
 /** The receipt's verify link: a 24 px target with a visible focus ring. */
 const verifyLinkProblems = (page: Page): Promise<readonly string[]> =>
-  page.evaluate(() => {
-    const link = document.querySelector<HTMLElement>(
-      ".se-popover__foot [data-focus-key='verify']",
-    );
+  page.evaluate(selector => {
+    const link = document.querySelector<HTMLElement>(selector);
     if (link === null) return ["no verify link"];
     link.focus({ focusVisible: true } as FocusOptions);
     const box = link.getBoundingClientRect();
@@ -48,7 +49,7 @@ const verifyLinkProblems = (page: Page): Promise<readonly string[]> =>
       ring ? "" : "no focus ring",
       document.activeElement === link ? "" : "not focused",
     ].filter(Boolean);
-  });
+  }, VERIFY_LINK);
 
 type Listening = { seSaid?: string[] };
 
@@ -130,6 +131,9 @@ overlapTest.describe("T-14b: overlapping book rounds (W-100)", () => {
         expect(await auditAccessibility(page)).toEqual([]);
         expect(await barStops(page)).toEqual([]);
         await openReceipt(page);
+        // A result from the start's answer gets its verify link only once a
+        // read shows the round over (W-86, W-39): wait for it.
+        await advanceUntil(page, () => page.locator(VERIFY_LINK).isVisible());
         expect(await auditAccessibility(page)).toEqual([]);
         expect(await verifyLinkProblems(page)).toEqual([]);
       },
