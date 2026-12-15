@@ -1,5 +1,19 @@
 # @intraverse/se-client-contracts
 
+## 0.3.0
+
+### Minor Changes
+
+- [#401](https://github.com/IntraverseGame/se-client-kit/pull/401) [`de3fc7a`](https://github.com/IntraverseGame/se-client-kit/commit/de3fc7aa446000afe1cbbf15a08a986229deca73) Thanks [@amirosein-union](https://github.com/amirosein-union)! - Sync the Snapshot schema `se.snapshot/2` to the version whose steps carry every
+  loser of a played step. The schema adds the optional
+  `config.steps[].losingIndices`, at least one integer of at least 0, under the
+  same rules as `losingIndex`: never on `idle` or `starting`, and on `active` and
+  `resolving` only on a step with `selectedIndex`. `losingIndex` stays, and the
+  backend sends it only on a step with exactly one loser. The generated
+  `snapshot-v2` types carry the member, and the test-only entry adds 8
+  `se.snapshot/2` vectors (3 valid, 5 invalid). No released vector changes, and
+  the Play API document is not synced here.
+
 ## 0.2.0
 
 ### Minor Changes
