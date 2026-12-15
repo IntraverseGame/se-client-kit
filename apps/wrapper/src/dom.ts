@@ -231,29 +231,42 @@ export const button = (
   return element;
 };
 
-/** Replaces a section's content, keeping the focused control focused. */
+/** The control of `section` with this focus key: compared, not selected. */
+const withFocusKey = (
+  section: HTMLElement,
+  key: string | undefined,
+): HTMLElement | undefined =>
+  key === undefined
+    ? undefined
+    : [...section.querySelectorAll<HTMLElement>("[data-focus-key]")].find(
+        element => element.dataset["focusKey"] === key,
+      );
+
+/**
+ * Replaces a section's content, keeping the focused control focused. A control
+ * that may leave the content (a row of a list that scrolls on) names, in
+ * `data-focus-fallback`, the key of one that stays; the focus goes there when
+ * its own key is gone, instead of falling to the page.
+ */
 export const replace = (
   doc: Document,
   section: HTMLElement,
   children: readonly Child[],
 ): void => {
   const active = doc.activeElement;
-  const focusKey =
+  const held =
     active instanceof HTMLElement && section.contains(active)
-      ? active.dataset["focusKey"]
+      ? active.dataset
       : undefined;
+  const [focusKey, fallbackKey] = [held?.["focusKey"], held?.["focusFallback"]];
   section.replaceChildren(
     ...children.filter(
       (child): child is Node | string => child !== undefined && child !== false,
     ),
   );
-  if (focusKey !== undefined) {
-    // By comparing, not by a selector built from the key.
-    const again = [
-      ...section.querySelectorAll<HTMLElement>("[data-focus-key]"),
-    ].find(element => element.dataset["focusKey"] === focusKey);
-    again?.focus({ preventScroll: true });
-  }
+  (
+    withFocusKey(section, focusKey) ?? withFocusKey(section, fallbackKey)
+  )?.focus({ preventScroll: true });
 };
 
 /** Re-renders a section only when what it shows changed. */

@@ -33,6 +33,9 @@ export type RecentRoundsView = {
 
 const noop = (): void => {};
 
+/** The focus key of the section's summary, where a row's focus falls back. */
+const TOGGLE_KEY = "recent-toggle";
+
 export const createRecentRounds = (el: Builder): RecentRoundsView => {
   // Whether the section is open: kept while the menu is built again (a round
   // ends while it is open), forgotten when the menu opens.
@@ -62,6 +65,9 @@ export const createRecentRounds = (el: Builder): RecentRoundsView => {
         ? undefined
         : externalLink(el, m, verify, "action.verify", `recent-${token}`);
     link?.setAttribute("aria-describedby", id);
+    // A round can leave the list (it holds the ten latest) while the player is
+    // on its control: the focus then goes to the section's own summary.
+    if (link !== undefined) link.dataset["focusFallback"] = TOGGLE_KEY;
     // RFC-011 section H: each row's id has its copy control.
     const copied =
       copy === undefined
@@ -69,6 +75,7 @@ export const createRecentRounds = (el: Builder): RecentRoundsView => {
         : copyControl(el, m, roundId, copy, announce ?? noop);
     if (copied !== undefined) {
       copied.dataset["focusKey"] = `recent-copy-${token}`;
+      copied.dataset["focusFallback"] = TOGGLE_KEY;
       copied.setAttribute("aria-describedby", id);
     }
     return el("li", {}, [idText, copied, link]);
@@ -80,7 +87,7 @@ export const createRecentRounds = (el: Builder): RecentRoundsView => {
       const details = el("details", { class: "se-recent" }, [
         el(
           "summary",
-          { class: "se-recent__summary", "data-focus-key": "recent-toggle" },
+          { class: "se-recent__summary", "data-focus-key": TOGGLE_KEY },
           [
             el("span", { class: "se-recent__title" }, [m["menu.recentRounds"]]),
             rounds.length > 0 &&

@@ -111,9 +111,9 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
     size (0.985 for a check row), easing over 90 ms, and not while it is
     disabled or busy (W-47; decided by the human, 2026-12-15). Nothing else
     moves, no fade included. Under `prefers-reduced-motion: reduce` the spinner
-    keeps turning, because a busy indicator's motion shows work is ongoing,
-    states appear at once (V-14), and the press keeps its size change without
-    the ease (decided by the human, 2026-12-11).
+    keeps turning, because a busy indicator's motion shows work is ongoing, and
+    states appear at once (V-14; decided by the human, 2026-12-11); the press
+    keeps its size change without the ease.
 
 ### The page shell (V-27)
 

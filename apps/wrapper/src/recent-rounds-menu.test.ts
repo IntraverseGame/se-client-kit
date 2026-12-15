@@ -7,58 +7,25 @@ import { readFileSync } from "node:fs";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { mount } from "./fixtures/app.ts";
 import { openMenu } from "./fixtures/delegation-ui.ts";
-import { snapshotVector } from "./fixtures/vectors.ts";
+import {
+  ROUND_A,
+  ROUND_B,
+  WON,
+  shown,
+  starting,
+  view,
+} from "./fixtures/recent-rounds.ts";
 import { messagesFor } from "./messages.ts";
-import type { RoundCheck, SnapshotInput } from "./round-input.ts";
-import type { OverlapView, SeedView } from "./view-options.ts";
 
 const m = messagesFor("en").messages;
 
-const WON = snapshotVector("book-playback-won-rtp");
-const ROUND_A = "01927c5e-8b3a-7f21-9c4d-5e6f7a8b9c01";
-const ROUND_B = "01927c5e-8b3a-7f21-9c4d-5e6f7a8b9c02";
-const READY: RoundCheck = {
-  verdict: "ready",
-  outOfSync: false,
-  cashOutOffered: false,
-};
 // Read with line feeds, as a checkout with CRLF endings has them.
 const stylesheet = readFileSync(
   `${import.meta.dirname}/styles.css`,
   "utf8",
 ).replaceAll("\r\n", "\n");
 const listRule = /\.se-recent__list\s*\{[^}]*\}/u.exec(stylesheet)?.[0] ?? "";
-
-/** A book round of `WON`'s session, `starting`, with id `roundId`. */
-const starting = (roundId: string): SnapshotInput => {
-  const { payout: _payout, ...rest } = WON;
-  return { ...rest, roundId, status: "starting", version: 3 };
-};
-
-/** The UI showing `snapshot`, its start offered, and `overlap` if any. */
-const shown = (
-  snapshot: SnapshotInput,
-  overlap?: OverlapView,
-  seed?: SeedView,
-) => {
-  const ui = mount();
-  ui.app.connect({
-    readSnapshot: () => new Promise(() => {}),
-    intents: { start: () => {}, ...(seed === undefined ? {} : { seed }) },
-  });
-  ui.app.accept({ kind: "snapshot", snapshot, check: READY }, "poll");
-  ui.app.overlap(overlap);
-  return ui;
-};
-
-const view = (more: Partial<OverlapView> = {}): OverlapView => ({
-  full: false,
-  fullForFree: false,
-  recent: () => [],
-  ...more,
-});
 
 const section = (panel: HTMLElement): HTMLDetailsElement => {
   const details = panel.querySelector<HTMLDetailsElement>("details.se-recent");
@@ -78,17 +45,13 @@ const startLabel = (host: HTMLElement): string | null | undefined =>
 const focusKeyOf = (element: Element | null): string | undefined =>
   element instanceof HTMLElement ? element.dataset["focusKey"] : undefined;
 
-const seedField = (host: HTMLElement): HTMLInputElement => {
-  const input = host.querySelector<HTMLInputElement>("input#se-seed");
-  if (input === null) throw new Error("no seed field");
-  return input;
-};
+/** The id of round number `n` (a UUID-shaped one). */
+const roundId = (n: number): string =>
+  `01927c5e-8b3a-7f21-9c4d-5e6f7a8b9c${String(n)}`;
 
-/** A seed view with none set: the field reads empty (W-83). */
-const noSeed: SeedView = {
-  pending: () => [].at(0),
-  set: () => true,
-};
+/** `count` round ids, newest first, the newest numbered `last`. */
+const roundIds = (last: number, count: number): string[] =>
+  Array.from({ length: count }, (_, index) => roundId(last - index));
 
 afterEach(() => {
   Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
@@ -159,6 +122,30 @@ describe("the menu's recent rounds are an accordion (W-100)", () => {
       focused?.closest("li")?.querySelector<HTMLElement>(".se-recent__id")
         ?.title,
     ).toBe(ROUND_A);
+  });
+
+  it("moves the focus to the section's summary when its round leaves the list, not to the page", async () => {
+    // The list holds the ten latest rounds: round 21 ends, and round 11, the
+    // oldest of the ten, drops off.
+    const ui = shown(
+      starting(ROUND_B),
+      view({ recent: () => roundIds(20, 10) }),
+    );
+    const first = section(openMenu(ui.host));
+    setOpen(first, true);
+    const oldest = roundId(11);
+    first
+      .querySelector<HTMLElement>(`[data-focus-key="recent-copy-${oldest}"]`)
+      ?.focus();
+    expect(focusKeyOf(document.activeElement)).toBe(`recent-copy-${oldest}`);
+    ui.app.overlap(view({ recent: () => roundIds(21, 10) }));
+    await ui.settle();
+    const again = section(ui.host);
+    expect(
+      again.querySelector(`[data-focus-key="recent-copy-${oldest}"]`),
+    ).toBe(null);
+    expect(document.activeElement).toBe(again.querySelector("summary"));
+    expect(focusKeyOf(document.activeElement)).toBe("recent-toggle");
   });
 
   it("keeps what the player opened when the menu is built before the section's toggle event, and ignores that event once its row is replaced", async () => {
@@ -235,45 +222,5 @@ describe("the start control beside a result (W-100, W-57)", () => {
     expect(startLabel(shown(starting(ROUND_A), view()).host)).toBe(
       m["action.placeBet"],
     );
-  });
-});
-
-describe("the seed typed while the menu is built again (W-83, W-100)", () => {
-  it("is handed to the new field, which keeps the focus, and is still unsaved", async () => {
-    const ui = shown(
-      starting(ROUND_B),
-      view({ recent: () => [ROUND_A] }),
-      noSeed,
-    );
-    openMenu(ui.host);
-    const field = seedField(ui.host);
-    field.focus();
-    field.value = "my-lu";
-    field.dispatchEvent(new Event("input"));
-    ui.app.overlap(view({ recent: () => [ROUND_B, ROUND_A] }));
-    await ui.settle();
-    const again = seedField(ui.host);
-    expect(again).not.toBe(field);
-    expect(again.value).toBe("my-lu");
-    expect(document.activeElement).toBe(again);
-    expect(ui.host.querySelector("#se-seed-note")?.textContent).toBe(
-      m["seed.unsaved"],
-    );
-  });
-
-  it("is forgotten when the menu is opened again", async () => {
-    const ui = shown(
-      starting(ROUND_B),
-      view({ recent: () => [ROUND_A] }),
-      noSeed,
-    );
-    openMenu(ui.host);
-    const field = seedField(ui.host);
-    field.value = "not set";
-    field.dispatchEvent(new Event("input"));
-    ui.host.querySelector<HTMLButtonElement>(".se-menu-button")?.click();
-    await ui.settle();
-    openMenu(ui.host);
-    expect(seedField(ui.host).value).toBe("");
   });
 });

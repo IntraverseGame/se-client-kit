@@ -171,7 +171,8 @@ structure below.
   (payout above 0 as `bigint`) with the answer's payout; no balance is ever
   derived (the Wrapper shows the latest balance read and tells assistive
   technology "updating" until the read lands; when the figure beats is W-34's,
-  in `specs/wrapper/rendering-from-the-snapshot.md`. The backend does not promise
+  in [the Snapshot rendering spec](../../specs/wrapper/rendering-from-the-snapshot.md).
+  The backend does not promise
   `bet.balance` at `starting` is net of the stake, so the figure is provisional
   until the read lands). `seeded-result.ts` reads the answer
   and compares it with the first `won`/`lost` read (`checkAgreement` in

@@ -1044,7 +1044,6 @@ h2.se-heading {
   color: var(--se-fg);
   font: inherit;
   font-size: var(--ds-text-md);
-  cursor: pointer;
 }
 
 .se-button--quiet {
@@ -1112,6 +1111,12 @@ h2.se-heading {
   color: var(--se-fg);
 }
 
+/* The start control sinks with its group when it is held, never alone (the
+   press rules, below). */
+.se-start-group > .se-start {
+  --se-press: 1;
+}
+
 .se-spinner {
   position: absolute;
   top: 50%;
@@ -1152,7 +1157,6 @@ h2.se-heading {
   font: inherit;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
-  cursor: pointer;
 }
 
 /*
@@ -1187,7 +1191,6 @@ h2.se-heading {
   font: inherit;
   font-size: var(--ds-text-md);
   font-weight: 700;
-  cursor: pointer;
 }
 
 .se-turbo-slot {
@@ -1311,7 +1314,6 @@ h2.se-heading {
 
 .se-autoplay:disabled,
 .se-autoplay[aria-disabled="true"] {
-  cursor: not-allowed;
   opacity: 0.55;
 }
 
@@ -1568,7 +1570,6 @@ h2.se-heading {
   font: inherit;
   font-size: var(--ds-text-sm);
   line-height: 1;
-  cursor: pointer;
 }
 
 .se-chip::after {
@@ -1857,7 +1858,6 @@ h2.se-heading {
   min-height: var(--ds-control-h);
   padding: var(--ds-space-1-5) var(--ds-space-4);
   color: var(--se-strong);
-  cursor: pointer;
   list-style: none;
   user-select: none;
 }
@@ -2076,13 +2076,7 @@ h2.se-heading {
 .se-quick:disabled,
 .se-stepper__step:disabled {
   color: var(--se-muted);
-  cursor: not-allowed;
   opacity: 0.55;
-}
-
-.se-start:disabled,
-.se-start[aria-disabled="true"] {
-  cursor: not-allowed;
 }
 
 .se-button:hover:not(:disabled),
@@ -2110,9 +2104,9 @@ h2.se-heading {
  * while it can act, the not-allowed cursor while it cannot, and, while it is
  * held, a small sink (`--se-press`, 0.96 of its size) that eases back when it
  * is let go. A full-width row of the menu sinks a little less, and the start
- * control sinks with its group, so its rounded shape and the autoplay segment
- * beside it stay whole; the autoplay segment beside a start control that
- * cannot act sinks alone. None sinks while it cannot act (disabled, or busy).
+ * control sinks with its group, so its rounded shape stays whole; the autoplay
+ * segment beside it is a control of its own and sinks alone. None sinks while
+ * it cannot act (disabled, or busy).
  * The zero specificity of the first rules leaves a control's own cursor to its
  * own class; under reduced motion the universal rule below drops the ease and
  * the size change stays.
@@ -2137,30 +2131,8 @@ h2.se-heading {
   --se-press: 0.985;
 }
 
-.se-start-group > * {
-  --se-press: 1;
-}
-
-/* The autoplay popover's own controls, below its anchor, are not the group's:
-   they keep the universal sink. */
-.se-autoplay-anchor .se-popover {
-  --se-press: 0.96;
-}
-
-/* The group sinks whole while its start control is held, or the autoplay
-   segment is held beside a start control that can act. */
-.se-start-group:has(.se-start:active:not(:disabled, [aria-disabled="true"])),
-.se-start-group:has(.se-start:not(:disabled, [aria-disabled="true"])):has(
-    .se-autoplay:active:not(:disabled, [aria-disabled="true"])
-  ) {
+.se-start-group:has(.se-start:active:not(:disabled, [aria-disabled="true"])) {
   transform: scale(0.97);
-}
-
-/* Beside a start control that cannot act (a run of autoplay: its stop), the
-   segment sinks alone and the busy start control keeps its size. */
-.se-start-group:has(.se-start:is(:disabled, [aria-disabled="true"]))
-  .se-autoplay {
-  --se-press: 0.96;
 }
 
 /* Focus: a 2 px accent ring on every control (RFC-005 section 9). */

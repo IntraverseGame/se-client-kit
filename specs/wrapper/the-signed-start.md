@@ -87,7 +87,10 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   the same seed. The optional seed editor stays in the menu. Keep the byte-limit
   guidance and validation error readable beside the field and group its actions
   together. Distinguish the editable draft from the seed actually set for the
-  next bet; editing the field alone does not set it.
+  next bet; editing the field alone does not set it. The menu is built again
+  while it is open when a round ends: the field then keeps the focus, and the
+  draft if the seed set has not changed since it was typed; opening the menu
+  again forgets the draft.
 
 - **W-84. The commitment check.** The Snapshot of the bet's answer carries the
   engine's signed **commitment** for the round, on every game. It names the
