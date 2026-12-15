@@ -236,67 +236,72 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   as a `BigInt` and `lost` at 0, and is worded by W-31's rules, with the stake
   from the shell's own start and, for a free bet, from the credit alone, which
   the shell tells by the `grantId` it sent): **the next bet unlocks then**,
-  without waiting for any read. Until the read lands: the balance shows as
-  updating (W-34), the next bet's limits are the `rounds:start` Snapshot's
-  `bet`, the game plays the draw back and the verify link appears when the read
-  lands (W-55, W-39: both need its reveal), and the shell, not the Wrapper, owns
-  the read (W-35's poll is not started for it). The shell reads the Snapshot
-  through its session in the background (the answer carries no balance and no
-  `roundSecret`) and repeats it with W-35's backoff until it holds a Snapshot of
-  the round whose `status` is `won` or `lost`; it stops on a typed error or when
-  the session ends, with no "taking longer than expected" notice. Once a next
-  bet made another round the session's, it makes no further read of the round
-  (the engine shows the next one); a read already in flight is still checked, is
-  not taken as the session's latest (the next round stays open for
-  `round-exists`), and reaches the UI only if it shows the round over. A result
-  that comes after the start was answered (a commitment that came after the
-  start stopped waiting, W-84) is told to the UI, and to a run of autoplay, at
-  once, as a read of the round, not after the shell's read. If it never lands,
-  W-87's checks do not run and the player is not told; the verify page covers
-  it, as for an ended round with no `s`. A next bet may already be in flight
-  when a check fails (W-88). If the receipt is not accepted or the result does
-  not validate, the round waits for the read as before. For a config game the
-  shell reads `seedHash` from the Snapshot, computes the transcript root `T_0`
-  from the commitment's record hash and `seedHash` (W-15), and plays on with the
-  existing signed-action chain (W-20 to W-24). While a config start has no
-  receipt, the page says that a reload abandons the round. After the deadline
-  with no receipt the shell stops resending and reads the round before the page
-  shows anything (book and config alike). No receipt proves nothing about the
-  outcome: the engine may have accepted the start and every answer been lost
-  (RFC-011 decision 21, decided 2026-12-14). The refused state's line "The start
-  did not arrive in time; the round is cancelled and your stake is returned."
-  shows only for a signed receipt that refuses the start as late (`late`, or
-  `not open` after the deadline) or when that read shows a config round
-  `canceled`. A book round never shows `canceled`, so for it only a signed late
-  receipt claims the refund; a read that shows the session `idle` proves nothing
-  for it and is treated as a failed read. A read that shows the round over
-  otherwise shows its result. When the read fails, or shows the round not over
-  with no receipt, the shell marks the round `endedAtReceipt` and the page shows
-  decision 19's state instead: "Round over" and "Result not shown here — open
-  the verify link to check it.", with the round id and verify link, no amount,
-  and the balance as updating (W-34); it claims no refund. A later read that
-  shows the round `canceled` or over replaces that state. This holds with
-  overlap and without (a change for pages without overlap, which showed the
-  refund line on any deadline with no receipt).
+  without waiting for any read. For a game that declared `reveal` (W-38,
+  ADR-019), the Wrapper shows none of this: the bar waits for the read, which
+  the game is sent and reveals (W-101), so the bar never shows a result before
+  the game. Until the read lands: the balance shows as updating (W-34), the next
+  bet's limits are the `rounds:start` Snapshot's `bet`, the game plays the draw
+  back and the verify link appears when the read lands (W-55, W-39: both need
+  its reveal), and the shell, not the Wrapper, owns the read (W-35's poll is not
+  started for it). The shell reads the Snapshot through its session in the
+  background (the answer carries no balance and no `roundSecret`) and repeats it
+  with W-35's backoff until it holds a Snapshot of the round whose `status` is
+  `won` or `lost`; it stops on a typed error or when the session ends, with no
+  "taking longer than expected" notice. Once a next bet made another round the
+  session's, it makes no further read of the round (the engine shows the next
+  one); a read already in flight is still checked, is not taken as the session's
+  latest (the next round stays open for `round-exists`), and reaches the UI only
+  if it shows the round over. A result that comes after the start was answered
+  (a commitment that came after the start stopped waiting, W-84) is told to the
+  UI, and to a run of autoplay, at once, as a read of the round, not after the
+  shell's read. If it never lands, W-87's checks do not run and the player is
+  not told; the verify page covers it, as for an ended round with no `s`. A next
+  bet may already be in flight when a check fails (W-88). If the receipt is not
+  accepted or the result does not validate, the round waits for the read as
+  before. For a config game the shell reads `seedHash` from the Snapshot,
+  computes the transcript root `T_0` from the commitment's record hash and
+  `seedHash` (W-15), and plays on with the existing signed-action chain (W-20 to
+  W-24). While a config start has no receipt, the page says that a reload
+  abandons the round. After the deadline with no receipt the shell stops
+  resending and reads the round before the page shows anything (book and config
+  alike). No receipt proves nothing about the outcome: the engine may have
+  accepted the start and every answer been lost (RFC-011 decision 21, decided
+  2026-12-14). The refused state's line "The start did not arrive in time; the
+  round is cancelled and your stake is returned." shows only for a signed
+  receipt that refuses the start as late (`late`, or `not open` after the
+  deadline) or when that read shows a config round `canceled`. A book round
+  never shows `canceled`, so for it only a signed late receipt claims the
+  refund; a read that shows the session `idle` proves nothing for it and is
+  treated as a failed read. A read that shows the round over otherwise shows its
+  result. When the read fails, or shows the round not over with no receipt, the
+  shell marks the round `endedAtReceipt` and the page shows decision 19's state
+  instead: "Round over" and "Result not shown here — open the verify link to
+  check it.", with the round id and verify link, no amount, and the balance as
+  updating (W-34); it claims no refund. A later read that shows the round
+  `canceled` or over replaces that state. This holds with overlap and without (a
+  change for pages without overlap, which showed the refund line on any deadline
+  with no receipt).
 
   With overlapping book rounds (W-100), each round's result is its own start's
-  answer, released to the UI and the game in bet order; a round with no
-  commitment that is both no longer the newest and past W-84's 30 s wait is
-  given up, with nothing signed, and a commitment that shows later is not taken
-  up for it. The newest round takes a late commitment up, as above. A book round
-  whose receipt is accepted while the answer has no valid `draw` and `payout`
-  waits for the read only while it is the newest: one that is not, or stops
-  being it (a newer bet's round is held), ends for the page at its receipt,
-  since no read can show it, and is released in bet order with no amount (W-100,
-  part 3). A round whose start deadline passes with no receipt proves nothing
-  about its outcome. Whether it is the newest is decided at the deadline, before
-  any read: one that is not ends the same way at once, "Round over" with no
-  refund line, leaves flight, and is not read, so a later round's result is not
-  held behind a read that cannot show it; the newest stays in flight until its
-  read lands and is then shown as above (the refund line, its result, or "Round
-  over", by what the read shows), even if a newer bet's round is held meanwhile
-  (RFC-011 section F, decision 21). Only a signed receipt that refuses the start
-  as late keeps the refund line for a round that is not the newest.
+  answer, released to the UI and the game in bet order (a `reveal` game's
+  released result held in the bar until the game releases it or its 10 s
+  deadline passes, W-101); a round with no commitment that is both no longer the
+  newest and past W-84's 30 s wait is given up, with nothing signed, and a
+  commitment that shows later is not taken up for it. The newest round takes a
+  late commitment up, as above. A book round whose receipt is accepted while the
+  answer has no valid `draw` and `payout` waits for the read only while it is
+  the newest: one that is not, or stops being it (a newer bet's round is held),
+  ends for the page at its receipt, since no read can show it, and is released
+  in bet order with no amount (W-100, part 3). A round whose start deadline
+  passes with no receipt proves nothing about its outcome. Whether it is the
+  newest is decided at the deadline, before any read: one that is not ends the
+  same way at once, "Round over" with no refund line, leaves flight, and is not
+  read, so a later round's result is not held behind a read that cannot show it;
+  the newest stays in flight until its read lands and is then shown as above
+  (the refund line, its result, or "Round over", by what the read shows), even
+  if a newer bet's round is held meanwhile (RFC-011 section F, decision 21).
+  Only a signed receipt that refuses the start as late keeps the refund line for
+  a round that is not the newest.
 
 - **W-87. The reveal check.** When the engine reveals `s`, the shell checks
   `H(s)` against the commitment's `secretHash`; a mismatch is a failure. It then

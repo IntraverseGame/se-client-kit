@@ -1,7 +1,8 @@
 // The game frame's mount for an open session (W-37, W-38, RFC-005, RFC-010,
-// RFC-011): the frame, sandboxed and titled, pointed at the game origin D only
-// once the shell's bridge accepted it, with the bridge's callbacks wired to the
-// UI. It never sees a key, a token, or a signing capability.
+// RFC-011, ADR-019): the frame, sandboxed and titled, pointed at the game
+// origin D only once the shell's bridge accepted it, with the bridge's
+// callbacks wired to the UI. It never sees a key, a token, or a signing
+// capability.
 
 import type { PlaySession } from "@intraverse/se-client-shell";
 
@@ -54,6 +55,7 @@ export const gameUrlOf = (
 export const mountGame = (
   options: GameMountWiring,
   session: PlaySession,
+  revealing?: (reveals: boolean) => void,
 ): void => {
   const { app, doc, messages } = options;
   const frame = doc.createElement("iframe");
@@ -83,8 +85,14 @@ export const mountGame = (
       app.gameCopied(copied);
     },
     // `inset`: the whole stage and the band the bar covers, right after the
-    // `hello` (RFC-005); `turbo`: the bar's turbo button (RFC-010).
-    onCapabilities: app.gameCapable,
+    // `hello` (RFC-005); `turbo`: the bar's turbo button (RFC-010); `reveal`:
+    // no early result is shown (W-86, W-101).
+    onCapabilities: capabilities => {
+      revealing?.(capabilities.includes("reveal"));
+      app.gameCapable(capabilities);
+    },
+    // `reveal`: the bar holds each result the game is revealing (W-101).
+    onReveal: app.gameRevealing,
     insetBottom: () => options.layout?.measure() ?? 0,
     playSettings: app.playSettings,
   });

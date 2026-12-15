@@ -83,6 +83,7 @@ describe("the game iframe (W-37, W-38)", () => {
         "onCapabilities",
         "onCopy",
         "onIncompatible",
+        "onReveal",
         "playSettings",
       ],
     ]);

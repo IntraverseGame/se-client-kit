@@ -6,7 +6,8 @@
 // nothing signed (W-51). The bet is the player's, fixed for the run, and each
 // start copies its `AmountRequest` from the latest Snapshot's own `Amount` of
 // that option (W-22, W-31). The next start goes only after the previous
-// round's result was seen at least `minIntervalMs` before, and only while no
+// round's result was seen at least `minIntervalMs` before, and a `reveal`
+// game's reveal of it ended (autoplay-wait.ts), and only while no
 // stop rule holds, the player's optional loss and win limits on the run's net
 // included (autoplay-net.ts), and only while the latest Snapshot's autoplay
 // policy allows the run (autoplay-policy.ts): a Snapshot that removes the
@@ -28,11 +29,15 @@ import type {
   AutoplayState,
   AutoplayStop,
 } from "./autoplay-types.ts";
+import { type AutoplayWaitPorts, createAutoplayWait } from "./autoplay-wait.ts";
 import type { Bet } from "./round-types.ts";
 import type { SessionRead } from "./session-types.ts";
 import { isRoundOver } from "./snapshot-reading.ts";
 
-/** The parts of the session the run uses. */
+/**
+ * The parts of the session the run uses, and its wait: the interval, then a
+ * `reveal` game's reveal (autoplay-wait.ts).
+ */
 export type AutoplayPorts = {
   /** The session's latest accepted Snapshot. */
   readonly latest: () => ValidSnapshotV2 | undefined;
@@ -45,9 +50,7 @@ export type AutoplayPorts = {
   readonly inFlight?: () => number;
   /** Hands a start's answer to the UI. */
   readonly answer: (read: SessionRead) => void;
-  readonly setTimeout: (callback: () => void, delayMs: number) => unknown;
-  readonly clearTimeout: (handle: unknown) => void;
-};
+} & AutoplayWaitPorts;
 
 export type AutoplayRun = {
   readonly begin: (request: AutoplayRequest) => AutoplayBegin;
@@ -74,7 +77,7 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
   // The round the run's last start opened, and whether its result came.
   let awaited: string | undefined;
   let inFlight = false;
-  let timer: unknown;
+  const wait = createAutoplayWait(ports);
   // The run's net and the player's limits on it. Memory only; never logged.
   const net = createRunNet();
 
@@ -87,16 +90,12 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
 
   const stop = (reason: AutoplayStop): void => {
     if (!running()) return;
-    if (timer !== undefined) {
-      ports.clearTimeout(timer);
-      timer = undefined;
-    }
+    wait.cancel();
     awaited = undefined;
     publish({ kind: "stopped", reason, started });
   };
 
   const next = (): void => {
-    timer = undefined;
     if (!running() || request === undefined) return;
     if (ports.closed()) {
       stop("session-ended");
@@ -180,8 +179,9 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
    */
   const resulted = (result: ValidSnapshotV2): void => {
     // One timer at a time: a second read of the result arms nothing more.
-    if (timer !== undefined) return;
+    if (wait.armed()) return;
     if (request === undefined || state.kind !== "running") return;
+    const round = awaited;
     awaited = undefined;
     if (state.left === 0) {
       stop("count");
@@ -198,7 +198,7 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
       stop(limit);
       return;
     }
-    timer = ports.setTimeout(next, request.minIntervalMs);
+    wait.arm(next, request.minIntervalMs, round);
   };
 
   // A payout the run cannot read in its bet's currency fails closed.

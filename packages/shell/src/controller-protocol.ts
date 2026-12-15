@@ -1,5 +1,3 @@
-import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
-
 // The controller protocol `se.controller/1` (W-38): the closed message set
 // between the Wrapper and the game, and the allow-list that builds the game's
 // copy of a Snapshot. The copy is built field by field from the allow-list,
@@ -7,57 +5,29 @@ import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 // game until this list names it. The parser of what the game sends is in
 // `game-message.ts`.
 
-/** The protocol's name and version, carried by every message. */
-export const CONTROLLER_SCHEMA = "se.controller/1";
+import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
-/** A presentation the game can declare (the Snapshot schema's list). */
-export type Presentation = "steps" | "playback";
+import {
+  CAPABILITIES,
+  CONTROLLER_SCHEMA,
+  type GameCapability,
+  PRESENTATIONS,
+  type Presentation,
+  ROUND_STATUSES,
+  type RoundStatus,
+  STATUSES,
+} from "./controller-vocabulary.ts";
 
-/** A round status the game can declare (the Snapshot schema's list). */
-export type RoundStatus =
-  | "idle"
-  | "starting"
-  | "active"
-  | "resolving"
-  | "won"
-  | "lost"
-  | "canceled";
-
-export const PRESENTATIONS: ReadonlySet<string> = new Set<Presentation>([
-  "steps",
-  "playback",
-]);
-
-/** Every status, in the schema's order. A game must declare all seven. */
-export const ROUND_STATUSES: readonly RoundStatus[] = Object.freeze([
-  "idle",
-  "starting",
-  "active",
-  "resolving",
-  "won",
-  "lost",
-  "canceled",
-] as const);
-
-export const STATUSES: ReadonlySet<string> = new Set(ROUND_STATUSES);
-
-/**
- * A capability a game may declare in its `hello` (RFC-005, W-38): a closed list
- * that grows only with the spec. `inset`: the game draws its scene under the
- * Wrapper's bar and keeps its own interface above the band the `layout` message
- * names. `turbo` (RFC-010, ADR-017): the game honours the player's turbo
- * switch, which the `settings` message carries. `overlap` (RFC-011, ADR-018):
- * the game can be given book rounds back to back, keys its playback by
- * `roundId`, and compares `version` only within one round; the `rounds` message
- * acknowledges it.
- */
-export type GameCapability = "inset" | "turbo" | "overlap";
-
-export const CAPABILITIES: ReadonlySet<string> = new Set<GameCapability>([
-  "inset",
-  "turbo",
-  "overlap",
-]);
+export {
+  CAPABILITIES,
+  CONTROLLER_SCHEMA,
+  type GameCapability,
+  PRESENTATIONS,
+  type Presentation,
+  ROUND_STATUSES,
+  type RoundStatus,
+  STATUSES,
+};
 
 /** Why an `action` request was not accepted: a closed list, never a message. */
 export type RejectReason = "not_legal" | "not_active" | "busy" | "invalid";
@@ -73,6 +43,22 @@ export type HelloMessage = {
    * closed list; an unknown one fails the `hello` (W-38).
    */
   readonly capabilities?: readonly GameCapability[];
+};
+
+/**
+ * Game to Wrapper, from a game whose accepted `hello` declared `reveal`
+ * (ADR-019): its reveal of the round `roundId` is done, so the Wrapper may show
+ * that result. Without `roundId`, every result the Wrapper holds is released.
+ */
+export type RevealedMessage = {
+  readonly schema: typeof CONTROLLER_SCHEMA;
+  readonly type: "revealed";
+  /**
+   * Optional: the round id of the result the game revealed, as its copy carried
+   * it. A game given results of rounds in flight together (`overlap`) names
+   * each; without it, every held result is released.
+   */
+  readonly roundId?: string;
 };
 
 /** A pick: the step (its `Step.index`) and the option chosen in it. */
@@ -234,7 +220,7 @@ export type RoundsMessage = {
 };
 
 /** A message the game may send. */
-export type GameMessage = HelloMessage | ActionMessage;
+export type GameMessage = HelloMessage | ActionMessage | RevealedMessage;
 
 /** A message the Wrapper sends to the game. */
 export type WrapperMessage =

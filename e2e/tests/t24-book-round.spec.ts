@@ -5,8 +5,10 @@
 // to `won`, once to `lost`. The session opens on the idle book Snapshot with its
 // RTP line (`config.rtp`), the player starts a round, the bet is answered
 // `starting` (the commitment, no result), the start's receipt closes the round
-// to its ending in one step, with no status between. The reference game plays
-// the draw back from its `playback` copy; the Wrapper shows the result, the
+// to its ending in one step, with no status between but the bar's "Revealing"
+// while the game reveals it (the reference game declares `reveal`, W-101).
+// The reference game plays the draw back from its `playback` copy; the Wrapper
+// shows the result, the
 // payout as its `formatted` including zero (W-54), the round id, and the
 // verify link (W-39); nothing is ever sent to `rounds:continue`,
 // `rounds:cashOut`, or `rounds:cancel` (W-51); the result passes the
@@ -148,10 +150,11 @@ test.describe("T-24: a book round", () => {
       await advanceUntil(page, shows(statusHeading(page), ending.heading));
 
       // Nothing but `starting` came between idle and the result (the receipt
-      // may close the round before `starting` is ever drawn).
+      // may close the round before `starting` is ever drawn), and the bar's
+      // "Revealing" while the game revealed it (W-101).
       expect(
         (await headingsSeen(page)).filter(shown => shown !== TEXT.starting),
-      ).toEqual([TEXT.idle, ending.heading]);
+      ).toEqual([TEXT.idle, TEXT.revealing, ending.heading]);
       // The result: the payout as its `formatted`, the
       // round id, the verify link, and the next bet, and the RTP line in the bar
       // (W-54, W-39, W-56).

@@ -152,10 +152,13 @@ raised the gzip limit on 2026-12-09 to 93184 (91 KiB) for the coloured result
 and the seed editor, which measured 92444 bytes that day. The human raised both
 on 2026-12-14 for overlapping book rounds (RFC-011): the gzip limit to 98304 (96
 KiB), as RFC-011 decision 11 allowed, and the output by 8 KiB to 311296, over
-the 94235 and 304176 bytes measured at the merge with main:
+the 94235 and 304176 bytes measured at the merge with main. The human raised the
+output on 2026-12-15 by 1 KiB to 312320 for the reveal hold (ADR-019), over the
+311975 bytes measured that day:
 
-- wrapper output: 311296 bytes (304 KiB; 303104 before 2026-12-14). Every file
-  of `apps/wrapper/dist/`, uncompressed: what the release artifact holds.
+- wrapper output: 312320 bytes (305 KiB; 311296 before 2026-12-15, 303104 before
+  2026-12-14). Every file of `apps/wrapper/dist/`, uncompressed: what the
+  release artifact holds.
 - wrapper page, gzip: 98304 bytes (96 KiB; raised from 92160 to 93184 on
   2026-12-09 and to 94208 on 2026-12-10, both by the human, for the early unlock
   on the start answer, which measured 93448; to 98304 on 2026-12-14 by the human

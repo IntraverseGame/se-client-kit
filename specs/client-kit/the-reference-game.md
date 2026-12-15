@@ -16,11 +16,11 @@ else.
 
 - **Where they live.** `shell` exports the protocol's types at a **type-only
   subpath**, `@intraverse/se-client-shell/controller`: `HelloMessage`,
-  `ActionMessage`, `SnapshotMessage`, `RejectMessage`, the unions `GameMessage`
-  and `WrapperMessage`, `GameSnapshot`, `GameStep`, `Pick`, `Presentation`,
-  `RoundStatus`, and `RejectReason`. The source is
-  `packages/shell/src/controller.ts`: type re-exports of
-  `controller-protocol.ts` only. No value is exported there
+  `ActionMessage`, `RevealedMessage` (ADR-019), `SnapshotMessage`,
+  `RejectMessage`, the unions `GameMessage` and `WrapperMessage`,
+  `GameSnapshot`, `GameStep`, `Pick`, `Presentation`, `RoundStatus`, and
+  `RejectReason`. The source is `packages/shell/src/controller.ts`: type
+  re-exports of `controller-protocol.ts` only. No value is exported there
   (`CONTROLLER_SCHEMA`, `ROUND_STATUSES`, and the bridge stay on the main
   entry), and none of the types reaches a key, a token, a signature, or another
   shell internal.
@@ -147,14 +147,14 @@ else.
   Anything else is ignored.
 - **The `inset` capability** (RFC-005, W-38; decided by the human, 2026-11-13:
   the reference game shows how). Its `hello` declares
-  `capabilities: ["inset", "turbo", "overlap"]` (`inset.ts`, `protocol.ts`'s
-  `helloMessage()`). On each `layout` it keeps its whole interface above
-  `insetBottom`: the page sets one custom property through the CSSOM,
-  `--rg-inset` (and `data-inset` on its root, for tests), which the stylesheet
-  reads as the body's bottom padding, so its content ends above the band and
-  only its background (the scenery) runs under the Wrapper's bar; no style
-  attribute or element is built, so the Content Security Policy holds. When a
-  `layout`, a `settings`, or a `rounds` has not arrived within
+  `capabilities: ["inset", "turbo", "overlap", "reveal"]` (`inset.ts`,
+  `protocol.ts`'s `helloMessage()`). On each `layout` it keeps its whole
+  interface above `insetBottom`: the page sets one custom property through the
+  CSSOM, `--rg-inset` (and `data-inset` on its root, for tests), which the
+  stylesheet reads as the body's bottom padding, so its content ends above the
+  band and only its background (the scenery) runs under the Wrapper's bar; no
+  style attribute or element is built, so the Content Security Policy holds.
+  When a `layout`, a `settings`, or a `rounds` has not arrived within
   `LAYOUT_TIMEOUT_MS` (2 s; an older Wrapper ignores a `hello` with a capability
   it does not know), it sends a plain `hello` once (`helloMessage(false)`) and
   plays as a game without the capabilities: a band of 0 where no `layout` came,
@@ -188,6 +188,21 @@ else.
   `MOTION_MS`, `{ off: 150, on: 0 }`, through `motionMs`), and sets `data-turbo`
   on its root. Under `prefers-reduced-motion` there is no transition either way.
   Turbo changes no round and no pick.
+- **The `reveal` capability** (W-38, W-101, ADR-019). After it shows a result
+  (`won`, `lost`, or `canceled`) of a round, the game plays its reveal, its
+  motion (`motionMs`: 150 ms, 0 with turbo on), on the injected timers, and then
+  sends `{ schema: "se.controller/1", type: "revealed", roundId }` to the
+  parent's origin (`protocol.ts`'s `revealedMessage`), once per round; with no
+  timers it sends it at once. It sends none for a round that is not over, a
+  Snapshot with no `roundId`, a later Snapshot of a round it already revealed,
+  or once it is closed. Results of rounds in flight together (`overlap`) each
+  get their own reveal and their own `revealed`, with that round's id; one never
+  cancels another's (it remembers the latest 32 rounds it revealed). It always
+  names the round: `revealed` with no `roundId`, which releases every held
+  result, is for a game that reveals everything at once. It sends it for the
+  result that answered its `hello` too, which the Wrapper ignores (no reveal
+  began for it). The Wrapper holds the result in its bar meanwhile, up to 10 s
+  per round; the game decides nothing by it.
 - **Coin Flip, and rows of tiles.** A round is Coin Flip when its config has
   exactly one step, index 0, with two options: option 0 is heads, option 1 is
   tails. What the player called is the step's `selectedIndex`; the coin landed
@@ -311,16 +326,16 @@ else.
   cash-out, and won by the time limit), the board's rows, tiles, marks, and
   focus, terminal multipliers (including zero) with the reason line, and the
   stylesheet's rules and contrast, the `settings` parser and the motion per
-  turbo value (`turbo.test.ts`), and the capabilities' fallback
-  (`inset.test.ts`); a build test runs the real Vite build with the guard,
-  checks its CSP, and proves the guard fails a runtime import of a kit or a
-  third-party package in a build (a `vite/` subpath that is not a helper
-  included), fails a kit package's file copied as an asset by
-  `new URL(..., import.meta.url)`, a CSS `url()`, or an HTML `<img src>` (and
-  one under 4 KiB, which the game does not inline, and one behind a symlink),
-  fails a worker that imports a kit package's file or a third-party package, all
-  with the game's own configuration, and lets the dev server resolve a
-  third-party one. The e2e suite serves the build at
+  turbo value (`turbo.test.ts`), the `revealed` after a result's reveal
+  (`reveal.test.ts`), and the capabilities' fallback (`inset.test.ts`); a build
+  test runs the real Vite build with the guard, checks its CSP, and proves the
+  guard fails a runtime import of a kit or a third-party package in a build (a
+  `vite/` subpath that is not a helper included), fails a kit package's file
+  copied as an asset by `new URL(..., import.meta.url)`, a CSS `url()`, or an
+  HTML `<img src>` (and one under 4 KiB, which the game does not inline, and one
+  behind a symlink), fails a worker that imports a kit package's file or a
+  third-party package, all with the game's own configuration, and lets the dev
+  server resolve a third-party one. The e2e suite serves the build at
   `https://game.e2e-games.test` and runs a smoke test of the game page in a
   stand-in host page ([The e2e harness](./testing-and-ci.md#the-e2e-harness)); a
   whole round through the Wrapper is T-10 and T-11 on the fake round (Coin

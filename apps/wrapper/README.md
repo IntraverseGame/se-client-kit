@@ -165,7 +165,10 @@ the Wrapper fills the box it is given, and `resize` is a minimum height. A game
 may declare the `inset` capability in its `hello` to draw under the bar; it
 falls back to a plain `hello` when an expected `layout` or `settings` is missing
 within its own timeout, since a Wrapper that does not know the capability
-ignores such a `hello`.
+ignores such a `hello`. A game that declares `reveal` tells the Wrapper when its
+reveal of a result is done (`revealed`); until then, or 10 seconds at most, the
+control bar holds the result, so the bar does not give the outcome away first,
+and it shows no book round's result before the game is sent it.
 
 ## More
 

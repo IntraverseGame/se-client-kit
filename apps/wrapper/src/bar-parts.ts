@@ -9,7 +9,7 @@ import type { BarParts, Builder } from "./dom.ts";
 import { earlierRoundDetail, earlierRoundLine } from "./earlier-round-view.ts";
 import { endedAtReceiptView } from "./ended-at-receipt-view.ts";
 import type { Localized } from "./messages.ts";
-import { endedUnread } from "./round-input.ts";
+import { endedUnread, resultHeld } from "./round-input.ts";
 import { type BarContext, roundView } from "./round-view.ts";
 import { rtpPercent } from "./rtp.ts";
 import { blockingView } from "./state-views.ts";
@@ -33,8 +33,9 @@ export type PartsInput = {
 
 /**
  * Whether the balance shows as updating (W-34): a result from a start's answer
- * (W-86), released or shown, or a round that ended for the page with no result
- * no read shows over (RFC-011 decision 21).
+ * (W-86), released or shown, a result held while the game reveals it (W-101),
+ * or a round that ended for the page with no result no read shows over (RFC-011
+ * decision 21).
  */
 export const balanceUpdating = (
   state: WrapperState,
@@ -42,8 +43,10 @@ export const balanceUpdating = (
 ): boolean => {
   const released = options.overlap?.result;
   const check = released?.check ?? state.check;
+  // A held result's balance would tell it before the game does (W-101).
   return (
     check?.early === true ||
+    resultHeld(state, released?.snapshot ?? state.snapshot) ||
     (released === undefined && endedUnread(state.snapshot, state.check))
   );
 };
@@ -88,7 +91,8 @@ export const barParts = (
             localized,
             snapshot,
             options.intents,
-            { model, options },
+            // A result the game is still revealing is held (W-101).
+            { model, options, revealing: resultHeld(state, snapshot) },
             check,
             detail ??
               (released?.givenUp === true ? m["detail.givenUp"] : undefined) ??

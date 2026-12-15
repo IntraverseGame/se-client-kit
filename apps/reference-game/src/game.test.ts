@@ -169,17 +169,20 @@ describe("a pick", () => {
   });
 
   it.each([
-    "idle",
-    "starting",
-    "resolving",
-    "won",
-    "lost",
-    "canceled",
-  ] as const)("asks for nothing while the round is %s", status => {
+    ["idle", ["hello"]],
+    ["starting", ["hello"]],
+    ["resolving", ["hello"]],
+    ["won", ["hello", "revealed"]],
+    ["lost", ["hello", "revealed"]],
+    ["canceled", ["hello", "revealed"]],
+  ] as const)("asks for nothing while the round is %s", (status, sent) => {
     const { parent, game } = start();
     parent.send(snapshotMessage(SNAPSHOTS[status]));
     game.pick("heads");
-    expect(parent.posted).toHaveLength(1);
+    // The hello, and the end of a result's reveal: never an action.
+    expect(
+      parent.posted.map(({ message }) => (message as { type: string }).type),
+    ).toEqual(sent);
   });
 
   it("asks for nothing before a Snapshot", () => {

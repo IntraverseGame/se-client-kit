@@ -81,6 +81,12 @@ export type WrapperApp = {
   readonly roundFailed: (failed: FailedRound) => void;
   /** The game's `hello` did not declare what the Wrapper sends (W-38). */
   readonly gameIncompatible: () => void;
+  /**
+   * The rounds whose result a `reveal` game is revealing, or an empty list when
+   * the shell's reveal hold ends them all (W-38, ADR-019; `onReveal`): the bar
+   * holds each of those results.
+   */
+  readonly gameRevealing: (held: readonly string[]) => void;
   /** Whether the latest game copy was built (W-38, W-55; `onCopy`). */
   readonly gameCopied: (copied: boolean) => void;
   /** Where the game iframe is mounted (W-37); see `View.gameHost`. */

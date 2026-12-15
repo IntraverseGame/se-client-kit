@@ -83,6 +83,19 @@ describe("a book round's result from its start's answer (W-86)", () => {
     expect(ui.fake.served()).toBe(served);
   });
 
+  it("shows no early result for a game that declared reveal: the bar waits for the read (W-101)", async () => {
+    const ui = await wired(fake => {
+      fake.reads.push(snapshotRead("book-lifecycle-idle"));
+      fake.answerStart(snapshotRead("book-lifecycle-starting-funded"));
+    });
+    ui.fake.mounts[0]?.onCapabilities?.(["reveal"]);
+    ui.fake.setRound(early());
+    buttonNamed(ui.host, m["action.placeBet"])?.click();
+    await ui.settle();
+    expect(statusHeading(ui.host)).toBe(m["status.starting"]);
+    expect(allText(ui.host)).not.toContain(PAYOUT.formatted);
+  });
+
   it("words a payout of 0 as a loss (W-31)", async () => {
     const ui = await startedEarly({
       ...PAYOUT,

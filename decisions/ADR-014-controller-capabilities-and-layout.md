@@ -3,8 +3,12 @@
 - Status: accepted (decisions 1 and 3 extended by
   [ADR-017](./ADR-017-the-turbo-capability-and-settings-message.md), proposed:
   the closed list gains `"turbo"`, and the fallback covers any expected message;
-  and by [ADR-018](./ADR-018-the-overlap-capability-and-rounds-message.md),
-  proposed: the closed list gains `"overlap"`, acknowledged by `rounds`)
+  by [ADR-018](./ADR-018-the-overlap-capability-and-rounds-message.md),
+  proposed: the closed list gains `"overlap"`, acknowledged by `rounds`; and by
+  [ADR-019](./ADR-019-the-reveal-capability-and-revealed-message.md), accepted:
+  the closed list gains `"reveal"`, which has no acknowledgement, so a game that
+  declares it declares `inset`, `turbo`, or `overlap` too for decision 3's
+  fallback)
 - Date: 2026-11-30 (decided as RFC-005 Q6 by the human on 2026-11-30)
 - Relates to: [RFC-005](../rfcs/archived/RFC-005-control-bar-v2.md) (the control
   bar, version 2, section 1 and Q6),

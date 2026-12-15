@@ -16,6 +16,7 @@ import type {
   PlaySettings,
   RejectMessage,
   RejectReason,
+  RevealedMessage,
   RoundsMessage,
   SettingsMessage,
   SnapshotMessage,
@@ -51,8 +52,8 @@ const ACTION_ID = /^[A-Za-z0-9_-]{1,64}$/u;
 /**
  * The game's `hello`: both presentations (the `steps` rounds and the book
  * slot's `playback`), all seven statuses, and the `inset` (RFC-005), `turbo`
- * (RFC-010), and `overlap` (RFC-011) capabilities, or, `capable` false, the
- * plain `hello` of its fallback (inset.ts).
+ * (RFC-010), `overlap` (RFC-011), and `reveal` (ADR-019) capabilities, or,
+ * `capable` false, the plain `hello` of its fallback (inset.ts).
  */
 export const helloMessage = (capable = true): HelloMessage =>
   Object.freeze({
@@ -61,7 +62,14 @@ export const helloMessage = (capable = true): HelloMessage =>
     presentations: Object.freeze(["steps", "playback"] as const),
     statuses: STATUSES,
     ...(capable
-      ? { capabilities: Object.freeze(["inset", "turbo", "overlap"] as const) }
+      ? {
+          capabilities: Object.freeze([
+            "inset",
+            "turbo",
+            "overlap",
+            "reveal",
+          ] as const),
+        }
       : {}),
   });
 
@@ -78,6 +86,13 @@ export const actionMessage = (
     verb: "pick",
     args: Object.freeze({ step, option }),
   });
+
+/**
+ * The `revealed` message (the `reveal` capability): the game's reveal of the
+ * result of `roundId` is done, so the Wrapper may show it in its bar.
+ */
+export const revealedMessage = (roundId: string): RevealedMessage =>
+  Object.freeze({ schema: SCHEMA, type: "revealed", roundId });
 
 const parseSnapshotMessage = (fields: Fields): SnapshotMessage | undefined => {
   if (!hasFields(fields, ["schema", "type", "snapshot"])) return undefined;

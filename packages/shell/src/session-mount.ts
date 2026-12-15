@@ -2,8 +2,10 @@
 // for the session's D, its allow-list, own origin, environment, and pick use
 // case, all fixed at open; W-38's hold at the mount; and what stops an
 // autoplay run on the game's side (a game not compatible, a `playback` copy
-// that failed closed; RFC-005 section 6). The UI gets the mount's answer and
-// the `layout` sender (RFC-005), never the bridge.
+// that failed closed; RFC-005 section 6); and the reveal hold of a game that
+// declared `reveal` (W-38, reveal-hold.ts), told to the UI's `onReveal`. The
+// UI gets the mount's answer and the `layout` sender (RFC-005), never the
+// bridge.
 
 import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
@@ -15,6 +17,7 @@ import {
 } from "./controller-bridge.ts";
 import type { GameCapability } from "./controller-protocol.ts";
 import type { PlaySettings } from "./play-settings.ts";
+import { createRevealHold } from "./reveal-hold.ts";
 import type { Environment } from "./session-config.ts";
 import type { GameMount, GameMountOptions } from "./session-types.ts";
 
@@ -42,6 +45,11 @@ export type GameMountingHost = {
   readonly roundsSent?: () => void;
   /** The session has its first validated Snapshot (W-53): `rounds` may go. */
   readonly presented?: () => boolean;
+  /** The session's clock: the reveal hold's deadline. */
+  readonly clock: {
+    readonly setTimeout: (callback: () => void, delayMs: number) => unknown;
+    readonly clearTimeout: (handle: unknown) => void;
+  };
 };
 
 export type GameMounting = {
@@ -50,15 +58,29 @@ export type GameMounting = {
   readonly bridge: () => ControllerBridge | undefined;
   /** Closes the bridge: nothing more is sent to or accepted from the game. */
   readonly close: () => void;
+  /**
+   * Runs `go` once the game's reveal of `roundId`'s result ended
+   * (reveal-hold.ts); returns the cancel.
+   */
+  readonly afterReveal: (go: () => void, roundId: string) => () => void;
 };
 
 export const createGameMounting = (host: GameMountingHost): GameMounting => {
   const gameOrigins: readonly string[] = Object.freeze([...host.gameOrigins]);
   let bridge: ControllerBridge | undefined;
+  let unfollow: (() => void) | undefined;
+  const reveal = createRevealHold({
+    setTimeout: (callback, delayMs) => host.clock.setTimeout(callback, delayMs),
+    clearTimeout: handle => host.clock.clearTimeout(handle),
+  });
 
   const close = (): void => {
     bridge?.close();
     bridge = undefined;
+    // A closed bridge's game reveals nothing more.
+    reveal.expect(false);
+    unfollow?.();
+    unfollow = undefined;
   };
 
   const mountGame = (mount: GameMountOptions): GameMount => {
@@ -66,19 +88,23 @@ export const createGameMounting = (host: GameMountingHost): GameMounting => {
     if (host.ended()) {
       return Object.freeze({ ok: false, refusal: "session-ended" });
     }
+    const { onReveal, ...options } = mount;
     const result = createControllerBridge({
-      ...mount,
+      ...options,
       onIncompatible: () => {
         host.stopAutoplay("incompatible");
+        reveal.expect(false);
         mount.onIncompatible();
       },
       onCopy: copied => {
         if (!copied) host.stopAutoplay("playback-failed");
         mount.onCopy?.(copied);
       },
-      // The session hears `overlap` before the `rounds` message reads the depth.
+      // The session hears `overlap` before the `rounds` message reads the
+      // depth, and the hold hears `reveal` (ADR-019).
       onCapabilities: capabilities => {
         host.capable?.(capabilities);
+        reveal.expect(capabilities.includes("reveal"));
         mount.onCapabilities?.(capabilities);
       },
       ...(host.depth === undefined ? {} : { depth: host.depth }),
@@ -89,6 +115,8 @@ export const createGameMounting = (host: GameMountingHost): GameMounting => {
       ownOrigin: host.ownOrigin,
       environment: host.environment,
       pick: host.pick,
+      onRevealing: roundId => reveal.hold(roundId),
+      onRevealed: roundId => reveal.release(roundId),
     });
     if (!result.ok) {
       return Object.freeze({ ok: false, refusal: result.refusal });
@@ -114,11 +142,17 @@ export const createGameMounting = (host: GameMountingHost): GameMounting => {
       return mounted;
     }
     bridge = own;
+    if (onReveal !== undefined) unfollow = reveal.onChange(onReveal);
     // W-38's hold at the mount: a held Snapshot is not given.
     const latest = host.atMount();
     if (latest !== undefined) own.sendSnapshot(latest);
     return mounted;
   };
 
-  return Object.freeze({ mountGame, bridge: () => bridge, close });
+  return Object.freeze({
+    mountGame,
+    bridge: () => bridge,
+    close,
+    afterReveal: reveal.afterRelease,
+  });
 };

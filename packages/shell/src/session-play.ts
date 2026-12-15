@@ -199,9 +199,9 @@ export const createPlaySession = (
     },
     setTimeout: (callback, delayMs) =>
       parts.clock.setTimeout(callback, delayMs),
-    clearTimeout: handle => {
-      parts.clock.clearTimeout(handle);
-    },
+    clearTimeout: handle => parts.clock.clearTimeout(handle),
+    // A `reveal` game's reveal of the result (W-38), held by the mounting.
+    afterReveal: (go, roundId) => mounting.afterReveal(go, roundId),
   });
 
   /** Lets the run see an answer before the UI gets it. */

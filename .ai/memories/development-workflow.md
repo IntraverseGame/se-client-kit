@@ -317,9 +317,10 @@ Several agents and people work in one clone at once. Rules:
   table in its summary. Its script has no `files` on purpose (always runs).
 - **Size budget** (`tools/size-budget.ts`, pure, unit-tested): two Wrapper
   measurements, `wrapper output` (every file of `apps/wrapper/dist/`,
-  uncompressed, limit 311296) and `wrapper page, gzip` (`index.html`, `.js`,
-  `.css`, each gzip at zlib's default level, summed, limit 98304, both raised
-  by the human on 2026-12-14 for RFC-011, see the testing spec), decided by
+  uncompressed, limit 312320, raised by the human on 2026-12-15 for ADR-019)
+  and `wrapper page, gzip` (`index.html`, `.js`, `.css`, each gzip at zlib's
+  default level, summed, limit 98304, both raised by the human on 2026-12-14
+  for RFC-011, see the testing spec), decided by
   the human on 2026-10-18, raised on 2026-11-13 for RFC-005, and the output
   raised to 296 KiB by the TPO on 2026-12-02 (RFC-008), and both raised
   temporarily on PLAN decision 5 with the player-seeded start (RFC-009, PR-2)

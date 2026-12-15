@@ -11,6 +11,7 @@ import type {
 import type {
   ControllerBridgeOptions,
   ControllerMountRefusal,
+  RevealMountOptions,
 } from "./controller-bridge.ts";
 import type { RejectReason } from "./controller-protocol.ts";
 import type {
@@ -63,7 +64,8 @@ export type ChangeSource = "pick" | "autoplay" | "read";
 export type GameMountOptions = Omit<
   ControllerBridgeOptions,
   "gameOrigin" | "gameOrigins" | "ownOrigin" | "environment" | "pick" | "depth"
->;
+> &
+  RevealMountOptions;
 
 export type GameMount =
   | {

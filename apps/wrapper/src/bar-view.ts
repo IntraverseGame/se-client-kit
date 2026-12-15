@@ -188,6 +188,7 @@ export const createBarView = (
       language,
       state.blocking ?? null,
       state.gameIncompatible === true,
+      state.revealing ?? null,
       snapshot?.version ?? null,
       snapshot?.status ?? null,
       state.check ?? null,
@@ -242,7 +243,8 @@ export const createBarView = (
       section(kept, key, () => keptView(el, m, state, options, announce));
       section(note, key, () => shown.note.map(line => el("p", {}, [line])));
       // After a book round's early result the balance is updating until the
-      // Snapshot read lands (W-34, W-86): no balance is derived.
+      // Snapshot read lands (W-34, W-86): no balance is derived. While the game
+      // reveals a result, the balance would tell it: it reads as updating.
       section(balance, key, () => [
         showsRound &&
           snapshot !== undefined &&

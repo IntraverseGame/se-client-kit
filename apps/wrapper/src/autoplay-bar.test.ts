@@ -16,11 +16,16 @@ import { describe, expect, it } from "vitest";
 
 import { liveText } from "./fixtures/app.ts";
 import { bookRead } from "./fixtures/autoplay-reads.ts";
-import { problemRead, snapshotRead } from "./fixtures/fake-session.ts";
+import {
+  problemRead,
+  snapshotRead,
+  validSnapshot,
+} from "./fixtures/fake-session.ts";
 import { type Wired, wired } from "./fixtures/wired.ts";
 import { messagesFor } from "./messages.ts";
 
 const m = messagesFor("en").messages;
+const WON_ROUND = validSnapshot("book-lifecycle-won").roundId ?? "";
 
 const atBook = (read: SessionRead = bookRead()): Promise<Wired> =>
   wired(fake => {
@@ -129,6 +134,27 @@ describe("autoplay in the bar (T-31, W-61)", () => {
     expect(ui.host.querySelector(".se-alert")?.textContent).toContain(
       m["error.INSUFFICIENT_FUNDS"],
     );
+  });
+
+  it("keeps the start slot, busy, and the run's stop while the game reveals a result (W-101)", async () => {
+    const ui = await atBook(bookRead("book-lifecycle-won"));
+    ui.fake.runState({ kind: "running", count: 10, left: 9 });
+    ui.app.gameRevealing([WON_ROUND]);
+    expect(ui.host.querySelector("#se-status-heading")?.textContent).toBe(
+      m["status.revealing"],
+    );
+    expect(
+      ui.host
+        .querySelector('[role="spinbutton"]')
+        ?.getAttribute("aria-disabled"),
+    ).toBe("true");
+    expect(
+      ui.host
+        .querySelector('[data-focus-key="start"]')
+        ?.getAttribute("aria-busy"),
+    ).toBe("true");
+    ui.host.querySelector<HTMLButtonElement>(".se-autoplay--running")?.click();
+    expect(ui.fake.stops).toEqual(["player"]);
   });
 
   it("stops the run when the page is hidden (Q3)", async () => {
