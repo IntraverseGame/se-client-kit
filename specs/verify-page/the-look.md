@@ -106,11 +106,14 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
   - **Focus:** every focusable element, the field included, shows a 3 px ring in
     `focus` with a 2 px offset (outline, never removed). The field's error adds
     a 2 px amber border; it replaces nothing of the ring.
-  - **Motion:** the verdict's spinner only (a 0.8 s linear turn, 38 px with a 3
-    px ring). Nothing else moves, no fade included. Under
-    `prefers-reduced-motion: reduce` the spinner keeps turning, because a busy
-    indicator's motion shows work is ongoing, and states appear at once (V-14;
-    decided by the human, 2026-12-11).
+  - **Motion:** the verdict's spinner (a 0.8 s linear turn, 38 px with a 3 px
+    ring), and the press of a button: while it is held it sinks to 0.97 of its
+    size (0.985 for a check row), easing over 90 ms, and not while it is
+    disabled or busy (W-47; decided by the human, 2026-12-15). Nothing else
+    moves, no fade included. Under `prefers-reduced-motion: reduce` the spinner
+    keeps turning, because a busy indicator's motion shows work is ongoing,
+    states appear at once (V-14), and the press keeps its size change without
+    the ease (decided by the human, 2026-12-11).
 
 ### The page shell (V-27)
 
@@ -478,7 +481,7 @@ text.
 - **A text wordmark only, no logo file** (answer 3).
 - **No delegation row on a round without one** (answer 4; V-22 already says so).
 - **WCAG 2.2 AA, 44 px controls, 24 px for inline ones, a 3 px focus ring, no
-  motion beyond the spinners** (answer 14).
+  motion beyond the spinners and a button's press** (answer 14).
 
 ## Decisions on the design's open points
 

@@ -248,9 +248,10 @@ export const replace = (
     ),
   );
   if (focusKey !== undefined) {
-    const again = section.querySelector<HTMLElement>(
-      `[data-focus-key="${focusKey}"]`,
-    );
+    // By comparing, not by a selector built from the key.
+    const again = [
+      ...section.querySelectorAll<HTMLElement>("[data-focus-key]"),
+    ].find(element => element.dataset["focusKey"] === focusKey);
     again?.focus({ preventScroll: true });
   }
 };

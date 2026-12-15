@@ -245,7 +245,12 @@ describe("the menu's recent rounds (W-100, RFC-011 section H)", () => {
     const ui = shown(starting(ROUND_B), view({ recent: () => [ROUND_A] }));
     const row = openMenu(ui.host).querySelector(".se-recent__list li");
     const copy = row?.querySelector<HTMLButtonElement>("button.se-copy");
-    expect(copy?.getAttribute("aria-describedby")).toBe("se-recent-0");
+    // The row's own id, not its place in the list (a round that ends shifts it).
+    const described = String(copy?.getAttribute("aria-describedby"));
+    expect(described).toBe(`se-recent-${ROUND_A}`);
+    expect(row?.querySelector(`#${described}`)?.textContent).toBe(
+      shortRoundId(ROUND_A),
+    );
     copy?.click();
     await Promise.resolve();
     expect(ui.copied).toEqual([ROUND_A]);

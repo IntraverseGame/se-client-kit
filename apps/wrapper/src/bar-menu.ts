@@ -63,6 +63,13 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
   // updates keep the focus and a value being typed (W-83).
   let seedNow: string | undefined;
   let showSeed: ((seed?: string) => void) | undefined;
+  // What the player typed and has not set, with the seed it was typed over:
+  // the menu built again while it is open (a round ends) hands it to the new
+  // field. Any other state of the field forgets it.
+  let draft:
+    | { readonly text: string; readonly over: string | undefined }
+    | undefined;
+  let rebuilding = false;
   const recent = createRecentRounds(el);
   const menuButton = el("button", {
     type: "button",
@@ -124,19 +131,28 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
     const note = el("p", { id: "se-seed-note", role: "status" });
     showSeed = (seed): void => {
       seedNow = seed;
+      draft = undefined;
       input.value = seed ?? "";
       input.removeAttribute("aria-invalid");
       note.textContent = m[seed === undefined ? "seed.off" : "seed.on"];
     };
+    const kept = rebuilding ? draft : undefined;
     showSeed(view.pending());
-    input.addEventListener("input", () => {
+    const typed = (): void => {
       input.removeAttribute("aria-invalid");
-      const state =
-        input.value === (seedNow ?? "")
-          ? m[seedNow === undefined ? "seed.off" : "seed.on"]
-          : m["seed.unsaved"];
+      const saved = input.value === (seedNow ?? "");
+      draft = saved ? undefined : { text: input.value, over: seedNow };
+      const state = saved
+        ? m[seedNow === undefined ? "seed.off" : "seed.on"]
+        : m["seed.unsaved"];
       if (note.textContent !== state) note.textContent = state;
-    });
+    };
+    input.addEventListener("input", typed);
+    // Typed over the seed the field shows now: the player keeps typing.
+    if (kept !== undefined && kept.over === seedNow) {
+      input.value = kept.text;
+      typed();
+    }
     const form = el("form", { class: "se-seed" }, [
       el("label", { for: "se-seed" }, [m["seed.label"]]),
       el("p", { id: "se-seed-hint" }, [m["seed.hint"]]),
@@ -229,7 +245,9 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
       ]);
       if (next !== signature) {
         signature = next;
+        rebuilding = true;
         pop.refresh();
+        rebuilding = false;
       }
       // A signed start consumed the seed: the field reads empty again.
       const seed = shown.seed?.pending();

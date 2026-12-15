@@ -169,12 +169,11 @@ structure below.
   start and `validateStartResult` (snapshot) passes its `draw` and `payout`,
   the round's own `over()` is true and `RoundState.result` holds `won`/`lost`
   (payout above 0 as `bigint`) with the answer's payout; no balance is ever
-  derived (the Wrapper shows the latest balance read, tells assistive technology
-  "updating" until the read lands, and beats the figure slowly, in colour only,
-  just while a round is in play, never beside a result unless a later round
-  plays; decided by the human 2026-12-15, replacing 2026-12-09's "Updating…" with no figure: the backend does
-  not promise `bet.balance` at `starting` is net of the stake, so the figure is
-  provisional until the read lands). `seeded-result.ts` reads the answer
+  derived (the Wrapper shows the latest balance read and tells assistive
+  technology "updating" until the read lands; when the figure beats is W-34's,
+  in `specs/wrapper/rendering-from-the-snapshot.md`. The backend does not promise
+  `bet.balance` at `starting` is net of the stake, so the figure is provisional
+  until the read lands). `seeded-result.ts` reads the answer
   and compares it with the first `won`/`lost` read (`checkAgreement` in
   `seeded-core.ts`: payout value, currency, draw index; never a status), and
   the session's `follow` (`createFollower` and its loop in `session-follow.ts`,

@@ -136,7 +136,10 @@ heading, and, while a wallet is chosen, the notice and one row per wallet.
   selector: a bare `*` rule, which today's stylesheet has, loses to a class. No
   animation delays or waits for a focus move, an announcement, a wallet call,
   the answer, or the window's close (SP-9). There is no exit animation, no saved
-  motion setting on this page, and no battery check.
+  motion setting on this page, and no battery check. A wallet row sinks to 0.985
+  of its size while it is held, at once, with no transition: a state of the
+  press, not an animation, and so also under reduced motion (W-47; decided by
+  the human, 2026-12-15).
 
 ### Layout and zoom (SP-22)
 

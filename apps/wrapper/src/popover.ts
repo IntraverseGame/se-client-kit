@@ -117,6 +117,13 @@ export const popover = (
   // is built again while it is open (a round ends, the list grows).
   const fill = (): void => {
     replace(doc, panel, options.content());
+    // A rebuilt list starts at its top, and the focus is restored without a
+    // scroll: bring the control that kept it into view within its list
+    // (`nearest`: no move when it shows already).
+    const active = doc.activeElement;
+    if (active instanceof HTMLElement && panel.contains(active)) {
+      active.scrollIntoView?.({ block: "nearest" });
+    }
   };
 
   const show = (): void => {

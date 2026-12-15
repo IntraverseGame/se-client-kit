@@ -37,22 +37,30 @@ export const createRecentRounds = (el: Builder): RecentRoundsView => {
   // Whether the section is open: kept while the menu is built again (a round
   // ends while it is open), forgotten when the menu opens.
   let open = false;
+  // The section on show: its own `open` flips at the click, before its
+  // `toggle` event is queued, so a rebuild in between reads the flag, and the
+  // late event of a row that was replaced writes nothing.
+  let shown: HTMLDetailsElement | undefined;
 
+  // Each row's ids and focus keys are the round's own, not its place in the
+  // list: a round that ends shifts every place, and a rebuild puts the focus
+  // back by key, so it must find the same round's control (W-100). A round id
+  // is a UUID; the token keeps any other text safe as an id and in a key.
   const row = (
     { roundId, verify }: RecentRound,
-    index: number,
     m: Messages,
     copy: ((text: string) => Promise<void>) | undefined,
     announce: ((text: string) => void) | undefined,
   ): HTMLElement => {
-    const id = `se-recent-${String(index)}`;
+    const token = roundId.replaceAll(/[^\w-]/gu, "_");
+    const id = `se-recent-${token}`;
     const idText = el("span", { class: "se-recent__id", id, title: roundId }, [
       shortRoundId(roundId),
     ]);
     const link =
       verify === undefined
         ? undefined
-        : externalLink(el, m, verify, "action.verify", `recent-${index}`);
+        : externalLink(el, m, verify, "action.verify", `recent-${token}`);
     link?.setAttribute("aria-describedby", id);
     // RFC-011 section H: each row's id has its copy control.
     const copied =
@@ -60,7 +68,7 @@ export const createRecentRounds = (el: Builder): RecentRoundsView => {
         ? undefined
         : copyControl(el, m, roundId, copy, announce ?? noop);
     if (copied !== undefined) {
-      copied.dataset["focusKey"] = `recent-copy-${index}`;
+      copied.dataset["focusKey"] = `recent-copy-${token}`;
       copied.setAttribute("aria-describedby", id);
     }
     return el("li", {}, [idText, copied, link]);
@@ -68,6 +76,7 @@ export const createRecentRounds = (el: Builder): RecentRoundsView => {
 
   return Object.freeze({
     item: (rounds, m, copy, announce): HTMLElement => {
+      if (shown !== undefined) open = shown.open;
       const details = el("details", { class: "se-recent" }, [
         el(
           "summary",
@@ -85,19 +94,19 @@ export const createRecentRounds = (el: Builder): RecentRoundsView => {
           : el(
               "ul",
               { class: "se-recent__list" },
-              rounds.map((round, index) =>
-                row(round, index, m, copy, announce),
-              ),
+              rounds.map(round => row(round, m, copy, announce)),
             ),
       ]);
       details.open = open;
       details.addEventListener("toggle", () => {
-        open = details.open;
+        if (shown === details) open = details.open;
       });
+      shown = details;
       return details;
     },
     close: (): void => {
       open = false;
+      shown = undefined;
     },
   });
 };

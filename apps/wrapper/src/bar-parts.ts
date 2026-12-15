@@ -56,14 +56,21 @@ const balanceUpdating = (
  * shell still holds that round for its read or a start call is still open: the
  * balance there is `balanceUpdating`, told to assistive technology, and still.
  * Beside a released result of an earlier round it beats while a later round of
- * the page plays (W-100).
+ * the page plays; beside the result of the round it shows, it does not
+ * (W-100).
  */
 const balanceBeating = (state: WrapperState, options: ViewOptions): boolean => {
   const { snapshot, check } = state;
+  // A result released for the very round the page shows ends it, though the
+  // page's check has not caught up yet (a commitment that came late, W-86).
+  const ownResult =
+    snapshot !== undefined &&
+    options.overlap?.result?.roundId === snapshot.roundId;
   const shownInPlay =
     snapshot !== undefined &&
     snapshot.status !== "idle" &&
     !roundIsOver(snapshot) &&
+    !ownResult &&
     check?.early !== true &&
     check?.endedAtReceipt !== true;
   return shownInPlay || options.autoplay?.run !== undefined;

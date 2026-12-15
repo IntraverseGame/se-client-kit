@@ -107,6 +107,34 @@ describe("when the balance beats (W-34)", () => {
   it("is plain beside a round's result when another round is in flight", async () => {
     expect(beats(await balanceOf(WON, READY, IN_FLIGHT))).toBe(false);
   });
+
+  it("stays still beside the result released for the round it shows, before the page's check has caught up (W-86, W-100)", async () => {
+    const line = await balanceOf(STARTING, READY, {
+      ...IN_FLIGHT,
+      result: {
+        roundId: String(STARTING.roundId),
+        snapshot: STARTING,
+        check: { ...READY, early: true },
+      },
+    });
+    expect(beats(line)).toBe(false);
+    expect(toldUpdating(line)).toBe(true);
+  });
+
+  it("beats beside the result of an earlier round while a later round plays (W-100)", async () => {
+    const line = await balanceOf(STARTING, READY, {
+      ...IN_FLIGHT,
+      result: {
+        roundId: "01927c5e-8b3a-7f21-9c4d-5e6f7a8b9c01",
+        snapshot: {
+          ...STARTING,
+          roundId: "01927c5e-8b3a-7f21-9c4d-5e6f7a8b9c01",
+        },
+        check: { ...READY, early: true },
+      },
+    });
+    expect(beats(line)).toBe(true);
+  });
 });
 
 /** Whether the page's balance beats now, from the page itself. */

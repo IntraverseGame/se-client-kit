@@ -1100,7 +1100,6 @@ h2.se-heading {
   border-radius: 0;
   background: var(--se-accent);
   color: var(--se-on-accent);
-  cursor: pointer;
 }
 
 .se-controls > .se-start {
