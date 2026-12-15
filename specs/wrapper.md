@@ -568,10 +568,12 @@ level AA**.
   pointer cursor while it can act, the not-allowed cursor while it cannot, and,
   while it is held, a small sink (to 0.96 of its size; 0.97 for the start
   control, with its group, and for a verify-page button; 0.985 for a full-width
-  row), none while it is disabled or busy; it is one rule for every button, link
-  styled as a control, and summary, not a list of classes. Reduced motion drops
-  the ease and keeps the size change (the signing page's stylesheet holds no
-  `transition`, T-90).
+  row), none while it is disabled or busy; the autoplay segment sinks with the
+  start control's group while that control can act, and alone (a run's stop)
+  while it cannot, so a busy start control keeps its size; it is one rule for
+  every button, link styled as a control, and summary, not a list of classes.
+  Reduced motion drops the ease and keeps the size change (the signing page's
+  stylesheet holds no `transition`, T-90).
 - **W-48.** Every control and state has a text label in the session's `language`
   (the Snapshot's `context.language`), with a fallback language. Money is shown
   as the Snapshot's `formatted` string; the bar shows served amounts only (no

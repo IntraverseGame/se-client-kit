@@ -2111,7 +2111,8 @@ h2.se-heading {
  * held, a small sink (`--se-press`, 0.96 of its size) that eases back when it
  * is let go. A full-width row of the menu sinks a little less, and the start
  * control sinks with its group, so its rounded shape and the autoplay segment
- * beside it stay whole. None sinks while it cannot act (disabled, or busy).
+ * beside it stay whole; the autoplay segment beside a start control that
+ * cannot act sinks alone. None sinks while it cannot act (disabled, or busy).
  * The zero specificity of the first rules leaves a control's own cursor to its
  * own class; under reduced motion the universal rule below drops the ease and
  * the size change stays.
@@ -2140,10 +2141,26 @@ h2.se-heading {
   --se-press: 1;
 }
 
-.se-start-group:has(
-  :is(.se-start, .se-autoplay):active:not(:disabled, [aria-disabled="true"])
-) {
+/* The autoplay popover's own controls, below its anchor, are not the group's:
+   they keep the universal sink. */
+.se-autoplay-anchor .se-popover {
+  --se-press: 0.96;
+}
+
+/* The group sinks whole while its start control is held, or the autoplay
+   segment is held beside a start control that can act. */
+.se-start-group:has(.se-start:active:not(:disabled, [aria-disabled="true"])),
+.se-start-group:has(.se-start:not(:disabled, [aria-disabled="true"])):has(
+    .se-autoplay:active:not(:disabled, [aria-disabled="true"])
+  ) {
   transform: scale(0.97);
+}
+
+/* Beside a start control that cannot act (a run of autoplay: its stop), the
+   segment sinks alone and the busy start control keeps its size. */
+.se-start-group:has(.se-start:is(:disabled, [aria-disabled="true"]))
+  .se-autoplay {
+  --se-press: 0.96;
 }
 
 /* Focus: a 2 px accent ring on every control (RFC-005 section 9). */

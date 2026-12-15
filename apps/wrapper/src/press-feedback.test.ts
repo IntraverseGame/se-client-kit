@@ -60,9 +60,37 @@ describe("the press feedback, for every control (W-47)", () => {
     );
     // However the formatter lays the selector out.
     expect(stylesheet).toMatch(
-      /\.se-start-group:has\(\s*:is\(\.se-start, \.se-autoplay\):active:not\(:disabled, \[aria-disabled="true"\]\)\s*\) \{\s*transform: scale\(0\.97\);/u,
+      /\.se-start-group:has\(\.se-start:active:not\(:disabled, \[aria-disabled="true"\]\)\),[\s\S]*?\{\s*transform: scale\(0\.97\);/u,
     );
     expect(declarationsOf(".se-start-group > *")).toContain("--se-press: 1;");
+    // The controls of the autoplay popover, below its anchor, are not the
+    // group's: they would inherit that 1 and never sink.
+    expect(declarationsOf(".se-autoplay-anchor .se-popover")).toContain(
+      "--se-press: 0.96;",
+    );
+  });
+
+  it("sinks the group for the autoplay segment only beside a start control that can act", () => {
+    const at = stylesheet.indexOf(
+      '.se-start-group:has(.se-start:active:not(:disabled, [aria-disabled="true"])),',
+    );
+    const selector = stylesheet.slice(at, stylesheet.indexOf("{", at));
+    expect(at).toBeGreaterThan(-1);
+    // The segment's branch also asks for a start control that can act, so
+    // holding a run's stop never shrinks the busy start control beside it.
+    expect(selector).toMatch(
+      /:has\(\.se-start:not\(:disabled, \[aria-disabled="true"\]\)\):has\(\s*\.se-autoplay:active:not\(:disabled, \[aria-disabled="true"\]\)\s*\)/u,
+    );
+    // No branch holds the segment and the start control in one :is(), which
+    // sank the group whatever state the start control was in.
+    expect(selector).not.toContain(":is(.se-start, .se-autoplay)");
+  });
+
+  it("sinks the segment alone beside a start control that cannot act", () => {
+    const rule = `.se-start-group:has(.se-start:is(:disabled, [aria-disabled="true"]))`;
+    expect(stylesheet.replaceAll(/\s+/gu, " ")).toContain(
+      `${rule} .se-autoplay { --se-press: 0.96; }`,
+    );
   });
 
   it("drops the ease under reduced motion: the universal rule comes after it", () => {
