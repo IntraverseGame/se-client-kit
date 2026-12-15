@@ -1,5 +1,19 @@
 # @intraverse/se-client-snapshot
 
+## 0.3.0
+
+### Minor Changes
+
+- [#401](https://github.com/IntraverseGame/se-client-kit/pull/401) [`de3fc7a`](https://github.com/IntraverseGame/se-client-kit/commit/de3fc7aa446000afe1cbbf15a08a986229deca73) Thanks [@amirosein-union](https://github.com/amirosein-union)! - `validateSnapshotV2` accepts a step's `losingIndices` (every loser of a played
+  step) where the synced `se.snapshot/2` schema allows it, and refuses it where
+  the schema does not. `checkSnapshotBounds` checks the new member too: each item
+  a safe integer, and at most `MAX_OPTION_COUNT` items.
+
+### Patch Changes
+
+- Updated dependencies [[`de3fc7a`](https://github.com/IntraverseGame/se-client-kit/commit/de3fc7aa446000afe1cbbf15a08a986229deca73)]:
+  - @intraverse/se-client-contracts@0.3.0
+
 ## 0.2.0
 
 ### Minor Changes
