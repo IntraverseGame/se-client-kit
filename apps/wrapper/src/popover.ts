@@ -8,7 +8,7 @@
 // close the panel it is in). It never moves the focus on its own:
 // opening leaves the focus on the button the player pressed.
 
-import type { Builder, Child } from "./dom.ts";
+import { type Builder, type Child, replace } from "./dom.ts";
 
 export type Popover = {
   /** The button and its panel, in one anchor element. */
@@ -113,15 +113,10 @@ export const popover = (
     button.setAttribute("aria-expanded", "false");
   };
 
+  // The focused control stays focused, by its `data-focus-key`, when the panel
+  // is built again while it is open (a round ends, the list grows).
   const fill = (): void => {
-    panel.replaceChildren(
-      ...options
-        .content()
-        .filter(
-          (child): child is Node | string =>
-            child !== undefined && child !== false,
-        ),
-    );
+    replace(doc, panel, options.content());
   };
 
   const show = (): void => {

@@ -723,6 +723,39 @@ h2.se-heading {
   overflow-wrap: anywhere;
 }
 
+/*
+ * The balance while a round is in play (W-34): the latest figure read, beating
+ * slowly like a heartbeat, two soft beats and a long rest every 4 s. Only the
+ * colour moves, from the figure's own strong tone down to the muted tone the
+ * bar's labels use and back (its contrast holds on the bar and on the glass):
+ * nothing grows, shifts or reflows. It starts and rests as the figure always
+ * is, so a short start call shows no flash, and reduced motion, which stops the
+ * beat (W-47), leaves the figure plain.
+ */
+.se-beat {
+  animation: se-heartbeat 4s ease-in-out infinite;
+}
+
+@keyframes se-heartbeat {
+  0%,
+  60%,
+  100% {
+    color: var(--se-strong);
+  }
+
+  16% {
+    color: var(--se-muted);
+  }
+
+  30% {
+    color: var(--se-strong);
+  }
+
+  44% {
+    color: var(--se-muted);
+  }
+}
+
 /* A cover's words sit on one card, not adrift on the empty stage. */
 .se-cover {
   display: flex;
@@ -1067,6 +1100,7 @@ h2.se-heading {
   border-radius: 0;
   background: var(--se-accent);
   color: var(--se-on-accent);
+  cursor: pointer;
 }
 
 .se-controls > .se-start {
@@ -1807,15 +1841,75 @@ h2.se-heading {
 }
 
 /*
- * The menu's recent rounds (W-100): each ended round's short id, monospace
- * like the receipt's, and its verify link on one row; no amount.
+ * The menu's recent rounds (W-100): an accordion, so a long list never takes
+ * the menu's room. Closed, it is one row of the menu's own height: the title,
+ * the count, and a chevron. Open, each ended round's short id, monospace like
+ * the receipt's, and its verify link on one row, no amount, in a list that
+ * scrolls from four and a half rows (the half row shows there is more).
  */
+.se-menu .se-popover > .se-recent {
+  padding: 0;
+}
+
+.se-recent__summary {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  min-height: var(--ds-control-h);
+  padding: var(--ds-space-1-5) var(--ds-space-4);
+  color: var(--se-strong);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.se-recent__summary::-webkit-details-marker {
+  display: none;
+}
+
+.se-recent__summary:hover {
+  background: var(--se-control-hover);
+}
+
+.se-recent__title {
+  flex: 1 1 auto;
+  font-weight: 700;
+}
+
+.se-recent__count {
+  color: var(--se-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The chevron points down when closed and up when open; the empty alternative
+   keeps it out of the accessible name. */
+.se-recent__summary::after {
+  flex: none;
+  color: var(--se-muted);
+  content: "\203A" / "";
+  font-size: var(--ds-text-2xl);
+  line-height: 1;
+  transform: rotate(90deg);
+}
+
+.se-recent[open] > .se-recent__summary::after {
+  transform: rotate(-90deg);
+}
+
+.se-popover .se-recent__none {
+  margin: 0;
+  padding: 0 var(--ds-space-4) var(--ds-space-3-5);
+}
+
 .se-recent__list {
   display: flex;
   flex-direction: column;
   gap: var(--ds-space-1-5);
+  max-height: calc(4.5 * var(--ds-control-h));
   margin: 0;
-  padding: 0;
+  padding: 0 var(--ds-space-4) var(--ds-space-3-5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   list-style: none;
 }
 
@@ -2009,6 +2103,48 @@ h2.se-heading {
     .se-autoplay--running
   ) {
   background: var(--se-accent-press);
+}
+
+/*
+ * Every control the player presses (a button, a switch, a link styled as a
+ * control, the accordion's summary), says so the same way: the pointer over it
+ * while it can act, the not-allowed cursor while it cannot, and, while it is
+ * held, a small sink (`--se-press`, 0.96 of its size) that eases back when it
+ * is let go. A full-width row of the menu sinks a little less, and the start
+ * control sinks with its group, so its rounded shape and the autoplay segment
+ * beside it stay whole. None sinks while it cannot act (disabled, or busy).
+ * The zero specificity of the first rules leaves a control's own cursor to its
+ * own class; under reduced motion the universal rule below drops the ease and
+ * the size change stays.
+ */
+:where(button, a.se-link, summary, .se-start-group) {
+  transition: transform 90ms ease-out;
+}
+
+:where(button, a.se-link, summary) {
+  cursor: pointer;
+}
+
+:where(button, a.se-link, summary):where(:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
+}
+
+:is(button, a.se-link, summary):active:not(:disabled, [aria-disabled="true"]) {
+  transform: scale(var(--se-press, 0.96));
+}
+
+.se-menu :is(.se-link, .se-popover > .se-button, .se-recent__summary) {
+  --se-press: 0.985;
+}
+
+.se-start-group > * {
+  --se-press: 1;
+}
+
+.se-start-group:has(
+  :is(.se-start, .se-autoplay):active:not(:disabled, [aria-disabled="true"])
+) {
+  transform: scale(0.97);
 }
 
 /* Focus: a 2 px accent ring on every control (RFC-005 section 9). */
@@ -2497,6 +2633,10 @@ h2.se-heading {
   }
 
   .se-roll-down {
+    animation: none;
+  }
+
+  .se-beat {
     animation: none;
   }
 

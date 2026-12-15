@@ -189,25 +189,25 @@ Part of the [Wrapper spec](../wrapper.md), section
   state (W-44), on the stage's cover until the round is over. A round the shell
   does not hold (one resumed from `ROUND_ACTIVE`, W-42) is shown with the cover
   "This round can't be played here" and no control. The start control reads
-  "Place bet" at `idle` and "Play again" on a result, with the bet stepper
-  preset to `defaultBet`. The cash-out control is shown only when the shell
-  offers it (W-24: `active`, `ready`, at least one step survived and one left,
-  nothing in flight), and reads "Cash out" with the Snapshot's
-  `cashOutValue.formatted` beside it when the Snapshot carries one, else with
-  the multiplier as a display value; never an amount the Wrapper computed
-  (W-34). A move or cash-out whose one W-16 resend was lost too, with the round
-  still `active` and the action neither applied nor refused, is the session's
-  `RoundState.unconfirmed` (`move` or `cash-out`): the Wrapper shows its own
-  state in the bar's status line, the heading announced politely and taking the
-  focus only after the player's own action (W-46), until a read settles the
-  round. Beside it, the session gives the UI `RoundState.pending` (`move` or
-  `cash-out`), derived and read only: the round signer's pending move or
-  cash-out while the signer's phase is `open` or `adopted`, and absent otherwise
-  (absent once a final answer has held signing, `stale`, once the round is out
-  of sync, failed, or over, and once the session has ended); it stays set beside
-  `unconfirmed` after the lost resend. The Wrapper reads it only to show
-  "Waiting for your move to be confirmed." while a connection problem, a typed
-  error, or the generic error is shown
+  "Place bet" at `idle` and "Play again" on a result ("Play" on a result when
+  bets overlap, W-100: the rounds run side by side), with the bet stepper preset
+  to `defaultBet`. The cash-out control is shown only when the shell offers it
+  (W-24: `active`, `ready`, at least one step survived and one left, nothing in
+  flight), and reads "Cash out" with the Snapshot's `cashOutValue.formatted`
+  beside it when the Snapshot carries one, else with the multiplier as a display
+  value; never an amount the Wrapper computed (W-34). A move or cash-out whose
+  one W-16 resend was lost too, with the round still `active` and the action
+  neither applied nor refused, is the session's `RoundState.unconfirmed` (`move`
+  or `cash-out`): the Wrapper shows its own state in the bar's status line, the
+  heading announced politely and taking the focus only after the player's own
+  action (W-46), until a read settles the round. Beside it, the session gives
+  the UI `RoundState.pending` (`move` or `cash-out`), derived and read only: the
+  round signer's pending move or cash-out while the signer's phase is `open` or
+  `adopted`, and absent otherwise (absent once a final answer has held signing,
+  `stale`, once the round is out of sync, failed, or over, and once the session
+  has ended); it stays set beside `unconfirmed` after the lost resend. The
+  Wrapper reads it only to show "Waiting for your move to be confirmed." while a
+  connection problem, a typed error, or the generic error is shown
   ([A pick during an error or offline](./the-single-screen.md#a-pick-during-an-error-or-offline)).
 
 - **W-32.** `won` is final. The Wrapper MUST NOT show or wait for the operator
@@ -235,10 +235,23 @@ Part of the [Wrapper spec](../wrapper.md), section
   MUST display `Amount.formatted`. It MUST NOT compute money from `normalized`
   or from a multiplier, and MUST NOT use a floating-point number for an amount.
   After a book start's answer (W-86) the Wrapper derives no balance: the balance
-  line shows that it is updating (PROVISIONAL, OQ-20) until the Snapshot read
-  lands, and then its `bet.balance.formatted` (W-32). The Snapshot document does
-  not promise that a read taken at `starting` is net of the stake, and the round
-  and the balance are read separately.
+  line shows the latest figure read, the Snapshot's own `bet.balance.formatted`
+  (W-32), and tells assistive technology it is updating (PROVISIONAL, OQ-20)
+  until the Snapshot read lands, in text of its own ("updating"); the figure
+  stays still, and the word "Updating…" is not shown in its place (decided by
+  the human, 2026-12-15, replacing the decision of 2026-12-09 that showed the
+  word and no figure). The figure beats only while a round is in play: the
+  newest round the page shows has begun and has neither ended nor shown its
+  result (beside a released result of an earlier round, W-100, it beats while a
+  later round plays), or a run of autoplay goes on. It beats slowly, like a
+  heartbeat, its colour alone moving (nothing grows or shifts), and a beating
+  line is told as updating too. With no round in play it never beats: not at
+  idle, and not beside a result, even while the shell still holds that round for
+  its read (decided by the human, 2026-12-15). The figure is provisional: the
+  Snapshot document does not promise that a read taken at `starting` is net of
+  the stake, and the round and the balance are read separately, so it may lack
+  the stake or the payout until the read lands. Under reduced motion the beat
+  stops and the figure is plain (W-47).
 - **W-35.** While the status is `starting` or `resolving`, the Wrapper MUST poll
   (but for a book round after W-86's early unlock, whose read the shell owns)
   the Snapshot read (no WebSocket in the first release) with bounded backoff

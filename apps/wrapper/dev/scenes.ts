@@ -18,8 +18,8 @@ export type Scene = {
   readonly check?: RoundCheck;
   /** The game declared `turbo` (and `inset`), so the bar shows the switch. */
   readonly turbo?: "off" | "on";
-  /** A control to press once it renders, to open what it opens. */
-  readonly press?: string;
+  /** The controls to press, in order, once they render, to open what they open. */
+  readonly press?: string | readonly string[];
   readonly problem?: string;
   readonly offline?: boolean;
   readonly blocking?: BlockingState;

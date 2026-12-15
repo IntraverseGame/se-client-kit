@@ -133,6 +133,49 @@ export const field = (el: Builder, label: string, value: string): HTMLElement =>
     el("span", { class: "se-field__value" }, [value]),
   ]);
 
+/** How the balance line shows (W-34): plain, updating, or beating. */
+export type BalanceLook = "plain" | "updating" | "beating";
+
+/**
+ * The bar's balance line (W-34, W-57): the latest balance the page has read,
+ * `bet.balance.formatted` of its Snapshot as it is, never one the Wrapper works
+ * out. While it is `updating` (a round's result came from its start's answer,
+ * W-86, or a round ended with no read to show it over, W-100) assistive
+ * technology is told "updating", in text only it reads; the figure stays still.
+ * While it is `beating` (a round is in play) it beats slowly, like a heartbeat,
+ * in colour alone (`.se-beat`, styles.css), and is told the same. Under reduced
+ * motion the beat stops. The figure is the same text in every look, so the line
+ * never changes size.
+ */
+export const balanceField = (
+  el: Builder,
+  m: Messages,
+  formatted: string,
+  look: BalanceLook,
+): HTMLElement =>
+  el(
+    "p",
+    look === "plain"
+      ? { class: "se-field" }
+      : { class: "se-field", "data-updating": "true" },
+    [
+      el("span", { class: "se-field__label" }, [m["label.balance"]]),
+      " ",
+      el(
+        "span",
+        {
+          class:
+            look === "beating" ? "se-field__value se-beat" : "se-field__value",
+        },
+        [formatted],
+      ),
+      look !== "plain" &&
+        el("span", { class: "se-visually-hidden" }, [
+          ` ${m["label.balanceUpdating"]}`,
+        ]),
+    ],
+  );
+
 /** How many characters of a round id the round line shows (W-57). */
 const ROUND_ID_SHOWN = 8;
 

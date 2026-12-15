@@ -1,0 +1,151 @@
+// W-100 (RFC-011 section H), with overlapping book rounds: the menu's "Recent
+// rounds" is an accordion, closed whenever the menu opens, so its list takes
+// one row of the menu; and the start control reads "Play" beside a result, not
+// "Play again", as the rounds run side by side.
+
+import { readFileSync } from "node:fs";
+
+import { describe, expect, it } from "vitest";
+
+import { mount } from "./fixtures/app.ts";
+import { openMenu } from "./fixtures/delegation-ui.ts";
+import { snapshotVector } from "./fixtures/vectors.ts";
+import { messagesFor } from "./messages.ts";
+import type { RoundCheck, SnapshotInput } from "./round-input.ts";
+import type { OverlapView } from "./view-options.ts";
+
+const m = messagesFor("en").messages;
+
+const WON = snapshotVector("book-playback-won-rtp");
+const ROUND_A = "01927c5e-8b3a-7f21-9c4d-5e6f7a8b9c01";
+const ROUND_B = "01927c5e-8b3a-7f21-9c4d-5e6f7a8b9c02";
+const READY: RoundCheck = {
+  verdict: "ready",
+  outOfSync: false,
+  cashOutOffered: false,
+};
+// Read with line feeds, as a checkout with CRLF endings has them.
+const stylesheet = readFileSync(
+  `${import.meta.dirname}/styles.css`,
+  "utf8",
+).replaceAll("\r\n", "\n");
+const listRule = /\.se-recent__list\s*\{[^}]*\}/u.exec(stylesheet)?.[0] ?? "";
+
+/** A book round of `WON`'s session, `starting`, with id `roundId`. */
+const starting = (roundId: string): SnapshotInput => {
+  const { payout: _payout, ...rest } = WON;
+  return { ...rest, roundId, status: "starting", version: 3 };
+};
+
+/** The UI showing `snapshot`, its start offered, and `overlap` if any. */
+const shown = (snapshot: SnapshotInput, overlap?: OverlapView) => {
+  const ui = mount();
+  ui.app.connect({
+    readSnapshot: () => new Promise(() => {}),
+    intents: { start: () => {} },
+  });
+  ui.app.accept({ kind: "snapshot", snapshot, check: READY }, "poll");
+  ui.app.overlap(overlap);
+  return ui;
+};
+
+const view = (more: Partial<OverlapView> = {}): OverlapView => ({
+  full: false,
+  fullForFree: false,
+  recent: () => [],
+  ...more,
+});
+
+const section = (panel: HTMLElement): HTMLDetailsElement => {
+  const details = panel.querySelector<HTMLDetailsElement>("details.se-recent");
+  if (details === null) throw new Error("no recent rounds section");
+  return details;
+};
+
+/** As the player's click on the summary does: `open`, then its `toggle`. */
+const setOpen = (details: HTMLDetailsElement, on: boolean): void => {
+  details.open = on;
+  details.dispatchEvent(new Event("toggle"));
+};
+
+const startLabel = (host: HTMLElement): string | null | undefined =>
+  host.querySelector(".se-start__label")?.textContent;
+
+describe("the menu's recent rounds are an accordion (W-100)", () => {
+  it("is one closed row with the count, so the list takes none of the menu's room", () => {
+    const { host } = shown(
+      starting(ROUND_B),
+      view({ recent: () => [ROUND_A, ROUND_B] }),
+    );
+    const details = section(openMenu(host));
+    expect(details.open).toBe(false);
+    const summary = details.querySelector("summary");
+    expect(summary?.querySelector(".se-recent__title")?.textContent).toBe(
+      m["menu.recentRounds"],
+    );
+    expect(summary?.querySelector(".se-recent__count")?.textContent).toBe("2");
+    expect(summary?.dataset["focusKey"]).toBe("recent-toggle");
+  });
+
+  it("says there are none, with no count, when no round has ended", () => {
+    const { host } = shown(starting(ROUND_A), view());
+    const details = section(openMenu(host));
+    expect(details.querySelector(".se-recent__count")).toBeNull();
+    expect(details.querySelector("p")?.textContent).toBe(m["menu.recentNone"]);
+  });
+
+  it("stays as the player left it while the menu is built again", async () => {
+    const ui = shown(starting(ROUND_B), view({ recent: () => [ROUND_A] }));
+    setOpen(section(openMenu(ui.host)), true);
+    // A round ends while the menu is open: the list grows, the menu is built
+    // again, and the section is still open.
+    ui.app.overlap(view({ recent: () => [ROUND_B, ROUND_A] }));
+    await ui.settle();
+    const details = section(ui.host);
+    expect(details.querySelectorAll(".se-recent__list li")).toHaveLength(2);
+    expect(details.open).toBe(true);
+  });
+
+  it("keeps the focus on its summary when a round ends and the menu is built again", async () => {
+    const ui = shown(starting(ROUND_B), view({ recent: () => [ROUND_A] }));
+    const summary = section(openMenu(ui.host)).querySelector("summary");
+    summary?.focus();
+    expect(document.activeElement).toBe(summary);
+    ui.app.overlap(view({ recent: () => [ROUND_B, ROUND_A] }));
+    await ui.settle();
+    // A new element, the same key: the focus did not fall to the body.
+    const again = section(ui.host).querySelector("summary");
+    expect(again).not.toBe(summary);
+    expect(document.activeElement).toBe(again);
+    expect(again?.dataset["focusKey"]).toBe("recent-toggle");
+  });
+
+  it("is closed again the next time the menu opens", () => {
+    const ui = shown(starting(ROUND_B), view({ recent: () => [ROUND_A] }));
+    setOpen(section(openMenu(ui.host)), true);
+    expect(section(openMenu(ui.host)).open).toBe(false);
+  });
+
+  it("scrolls its list within a bounded height, so it never takes the menu's room", () => {
+    expect(listRule).toMatch(
+      /max-height: calc\(\d+(\.\d+)? \* var\(--ds-control-h\)\)/u,
+    );
+    expect(listRule).toContain("overflow-y: auto");
+  });
+});
+
+describe("the start control beside a result (W-100, W-57)", () => {
+  it("reads 'Play', not 'Play again', as the rounds run side by side", () => {
+    expect(startLabel(shown(WON, view()).host)).toBe(m["action.play"]);
+  });
+
+  it("reads 'Play again' without the capability", () => {
+    expect(startLabel(shown(WON).host)).toBe(m["action.playAgain"]);
+  });
+
+  it("is still 'Place bet' while a round plays", () => {
+    expect(startLabel(shown(starting(ROUND_A), view()).host)).toBe(
+      m["action.placeBet"],
+    );
+  });
+});

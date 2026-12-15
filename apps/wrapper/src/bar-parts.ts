@@ -5,11 +5,11 @@
 // verify link in the round line. A released round that ended at its receipt
 // has its own slots (ended-at-receipt-view.ts, W-100).
 
-import type { BarParts, Builder } from "./dom.ts";
+import type { BalanceLook, BarParts, Builder } from "./dom.ts";
 import { earlierRoundDetail, earlierRoundLine } from "./earlier-round-view.ts";
 import { endedAtReceiptView } from "./ended-at-receipt-view.ts";
 import type { Localized } from "./messages.ts";
-import { endedUnread } from "./round-input.ts";
+import { endedUnread, roundIsOver } from "./round-input.ts";
 import { type BarContext, roundView } from "./round-view.ts";
 import { rtpPercent } from "./rtp.ts";
 import { blockingView } from "./state-views.ts";
@@ -36,7 +36,7 @@ export type PartsInput = {
  * (W-86), released or shown, or a round that ended for the page with no result
  * no read shows over (RFC-011 decision 21).
  */
-export const balanceUpdating = (
+const balanceUpdating = (
   state: WrapperState,
   options: ViewOptions,
 ): boolean => {
@@ -46,6 +46,36 @@ export const balanceUpdating = (
     check?.early === true ||
     (released === undefined && endedUnread(state.snapshot, state.check))
   );
+};
+
+/**
+ * Whether the balance beats (W-34): only while a round is in play, as the money
+ * moves with it. The round the page shows has begun and has neither ended nor
+ * shown its result (W-86, W-100), or a run of autoplay goes on. Never at idle,
+ * and never beside a result or a round that ended with no read, even while the
+ * shell still holds that round for its read or a start call is still open: the
+ * balance there is `balanceUpdating`, told to assistive technology, and still.
+ * Beside a released result of an earlier round it beats while a later round of
+ * the page plays (W-100).
+ */
+const balanceBeating = (state: WrapperState, options: ViewOptions): boolean => {
+  const { snapshot, check } = state;
+  const shownInPlay =
+    snapshot !== undefined &&
+    snapshot.status !== "idle" &&
+    !roundIsOver(snapshot) &&
+    check?.early !== true &&
+    check?.endedAtReceipt !== true;
+  return shownInPlay || options.autoplay?.run !== undefined;
+};
+
+/** How the balance line shows in a state (W-34): beating, updating, or plain. */
+export const balanceLook = (
+  state: WrapperState,
+  options: ViewOptions,
+): BalanceLook => {
+  if (balanceBeating(state, options)) return "beating";
+  return balanceUpdating(state, options) ? "updating" : "plain";
 };
 
 /**

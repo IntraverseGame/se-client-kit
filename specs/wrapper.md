@@ -561,7 +561,17 @@ level AA**.
   the consent dialog and its backdrop (W-95). A busy indicator (the progress
   icon and the start control's spinner) keeps turning under reduced motion: its
   motion shows the work goes on, and a still one reads as a hung page (decided
-  by the human, 2026-12-11).
+  by the human, 2026-12-11). The balance's heartbeat while a round is in play
+  (W-34) is not one of them: reduced motion stops it, and the figure is plain.
+  Every control the player presses answers the same way, on the Wrapper, the
+  verify page, and the signing page (decided by the human, 2026-12-15): the
+  pointer cursor while it can act, the not-allowed cursor while it cannot, and,
+  while it is held, a small sink (to 0.96 of its size; 0.97 for the start
+  control, with its group, and for a verify-page button; 0.985 for a full-width
+  row), none while it is disabled or busy; it is one rule for every button, link
+  styled as a control, and summary, not a list of classes. Reduced motion drops
+  the ease and keeps the size change (the signing page's stylesheet holds no
+  `transition`, T-90).
 - **W-48.** Every control and state has a text label in the session's `language`
   (the Snapshot's `context.language`), with a fallback language. Money is shown
   as the Snapshot's `formatted` string; the bar shows served amounts only (no

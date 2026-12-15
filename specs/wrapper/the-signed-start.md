@@ -236,7 +236,7 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   as a `BigInt` and `lost` at 0, and is worded by W-31's rules, with the stake
   from the shell's own start and, for a free bet, from the credit alone, which
   the shell tells by the `grantId` it sent): **the next bet unlocks then**,
-  without waiting for any read. Until the read lands: the balance shows as
+  without waiting for any read. Until the read lands: the balance is told as
   updating (W-34), the next bet's limits are the `rounds:start` Snapshot's
   `bet`, the game plays the draw back and the verify link appears when the read
   lands (W-55, W-39: both need its reveal), and the shell, not the Wrapper, owns
