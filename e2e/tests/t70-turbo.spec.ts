@@ -25,7 +25,7 @@ import {
   stepsShape,
 } from "./harness/player-seed-steps.ts";
 import { actionCheck, seededDocument } from "./harness/player-seed-ui.ts";
-import { advanceUntil } from "./harness/round-play.ts";
+import { advanceUntil, gameFrame } from "./harness/round-play.ts";
 import {
   barHeight,
   fits,
@@ -41,18 +41,23 @@ import { launch, TEXT, WRAPPER_PAGE } from "./harness/wrapper-page.ts";
 /** The narrowest operator box (W-57). */
 const NARROW = { width: 320, height: 640 } as const;
 
-/** The game's frame inside the Wrapper's. */
-const gameOf = (wrapper: Frame): Frame => {
-  const [game] = wrapper.childFrames();
-  if (game === undefined) throw new Error("no game frame");
-  return game;
+/**
+ * The game's page applied `turbo`, and its transitions last `motion`. Read
+ * through a locator, never `Frame.evaluate` in the game's frame: in Firefox an
+ * evaluate there, followed by axe's audit of the frames, crashed the page.
+ */
+const expectApplied = async (
+  page: Page,
+  turbo: boolean,
+  motion: string,
+): Promise<void> => {
+  const root = gameFrame(page).locator("html");
+  await expect(root).toHaveAttribute("data-turbo", String(turbo));
+  await expect(root).toHaveAttribute(
+    "style",
+    new RegExp(`--rg-motion:\\s*${motion}`, "u"),
+  );
 };
-
-/** The turbo switch the game's page applied, and its transitions. */
-const appliedOf = (): readonly string[] => [
-  document.documentElement.dataset["turbo"] ?? "",
-  document.documentElement.style.getPropertyValue("--rg-motion"),
-];
 
 /**
  * From 40rem, in a `width` by 640 box (W-57): under 50rem the Turbo square
@@ -105,9 +110,8 @@ test("the bar's Turbo button for a game that declared turbo, and the game takes 
   // loaded before its frame is read; the idle status can come before it.
   const turbo = frame.getByRole("switch", { name: "Turbo", exact: true });
   await expect(turbo).toBeVisible();
-  const game = gameOf(frame);
   // The first `settings`, right after the `hello`: turbo off.
-  await expect.poll(() => game.evaluate(appliedOf)).toEqual(["false", "150ms"]);
+  await expectApplied(page, false, "150ms");
 
   await expect(turbo).toHaveAttribute("aria-checked", "false");
   const box = await turbo.boundingBox();
@@ -116,12 +120,12 @@ test("the bar's Turbo button for a game that declared turbo, and the game takes 
 
   await turbo.click();
   await expect(turbo).toHaveAttribute("aria-checked", "true");
-  await expect.poll(() => game.evaluate(appliedOf)).toEqual(["true", "0ms"]);
+  await expectApplied(page, true, "0ms");
   expect(await auditAccessibility(page)).toEqual([]);
 
   await turbo.click();
   await expect(turbo).toHaveAttribute("aria-checked", "false");
-  await expect.poll(() => game.evaluate(appliedOf)).toEqual(["false", "150ms"]);
+  await expectApplied(page, false, "150ms");
 });
 
 // The cash-out's label wraps inside the narrower control from 40rem (W-57).
