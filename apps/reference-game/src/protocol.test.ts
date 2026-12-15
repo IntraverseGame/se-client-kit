@@ -25,7 +25,7 @@ import {
 const active = SNAPSHOTS.active;
 
 describe("what the game sends", () => {
-  it("says hello with both presentations, all seven statuses, inset, and turbo", () => {
+  it("says hello with both presentations, all seven statuses, inset, turbo, and overlap", () => {
     const statuses = [
       "idle",
       "starting",
@@ -40,7 +40,7 @@ describe("what the game sends", () => {
       type: "hello",
       presentations: ["steps", "playback"],
       statuses,
-      capabilities: ["inset", "turbo"],
+      capabilities: ["inset", "turbo", "overlap"],
     });
     // The fallback's plain `hello` (RFC-005, RFC-010): no capability.
     expect(helloMessage(false)).toEqual({

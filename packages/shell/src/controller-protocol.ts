@@ -46,13 +46,17 @@ export const STATUSES: ReadonlySet<string> = new Set(ROUND_STATUSES);
  * that grows only with the spec. `inset`: the game draws its scene under the
  * Wrapper's bar and keeps its own interface above the band the `layout` message
  * names. `turbo` (RFC-010, ADR-017): the game honours the player's turbo
- * switch, which the `settings` message carries.
+ * switch, which the `settings` message carries. `overlap` (RFC-011, ADR-018):
+ * the game can be given book rounds back to back, keys its playback by
+ * `roundId`, and compares `version` only within one round; the `rounds` message
+ * acknowledges it.
  */
-export type GameCapability = "inset" | "turbo";
+export type GameCapability = "inset" | "turbo" | "overlap";
 
 export const CAPABILITIES: ReadonlySet<string> = new Set<GameCapability>([
   "inset",
   "turbo",
+  "overlap",
 ]);
 
 /** Why an `action` request was not accepted: a closed list, never a message. */
@@ -217,6 +221,18 @@ export type SettingsMessage = {
   readonly turbo: boolean;
 };
 
+/**
+ * Wrapper to game, only to a game whose accepted `hello` declared `overlap`
+ * (ADR-018): the most rounds the page keeps in flight, an integer ≥ 1 (8 for
+ * book rounds, else 1). Sent once, right after the first `snapshot` message
+ * that follows that `hello` (W-38).
+ */
+export type RoundsMessage = {
+  readonly schema: typeof CONTROLLER_SCHEMA;
+  readonly type: "rounds";
+  readonly depth: number;
+};
+
 /** A message the game may send. */
 export type GameMessage = HelloMessage | ActionMessage;
 
@@ -225,7 +241,8 @@ export type WrapperMessage =
   | SnapshotMessage
   | RejectMessage
   | LayoutMessage
-  | SettingsMessage;
+  | SettingsMessage
+  | RoundsMessage;
 
 const gameStep = (step: {
   readonly index: number;

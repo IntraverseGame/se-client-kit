@@ -13,6 +13,7 @@ import {
   type SnapshotInput,
 } from "./round-input.ts";
 import type { RoundVerdict } from "./round-verdict.ts";
+import { isRoundsFull } from "./rounds-full.ts";
 import type { EndedRound, WrapperState } from "./wrapper-state.ts";
 
 const withoutEndedRound = ({
@@ -26,13 +27,18 @@ export const withoutEarlierRound = ({
   ...rest
 }: WrapperState): WrapperState => rest;
 
-/** A Snapshot is the next answer: the last error and refusal go (W-42). */
+/**
+ * A Snapshot is the next answer: the last error and refusal go (W-42). The
+ * notice that every place of the depth is taken stays while the rounds in
+ * flight are read (W-100): a result released, or the next start, ends it.
+ */
 export const withoutAnswers = ({
-  problem: _problem,
+  problem,
   refused: _refused,
   refusal: _refusal,
   ...rest
-}: WrapperState): WrapperState => rest;
+}: WrapperState): WrapperState =>
+  problem !== undefined && isRoundsFull(problem) ? { ...rest, problem } : rest;
 
 const withoutProblem = ({
   problem: _problem,

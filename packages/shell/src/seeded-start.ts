@@ -95,6 +95,8 @@ export const startPlayerSeedRound = async (
       },
       ...(options.admit === undefined ? {} : { admit: options.admit }),
       ended: options.ended,
+      ...(options.newest === undefined ? {} : { newest: options.newest }),
+      ...(seeded.halted === undefined ? {} : { halted: seeded.halted }),
       onFailed: seeded.onFailed,
       onResult: () => {
         options.onResult?.(round);
@@ -102,7 +104,7 @@ export const startPlayerSeedRound = async (
     },
     snapshot,
   );
-  seeded.evidence.setOpen(evidenceId === "full" ? stored : evidenceId);
+  seeded.opened(evidenceId === "full" ? stored : evidenceId, round);
   options.onFlow(round);
   if (evidenceId === "full") round.abortEvidence();
   await round.begin();

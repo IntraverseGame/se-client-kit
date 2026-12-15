@@ -20,6 +20,11 @@ Part of the [Wrapper spec](../wrapper.md), section
   for the session (a stale response). A Snapshot whose presentation, model,
   `config.kind`, or `config.model` differs from the session's first is W-53's
   changed session ([Book playback](./book-playback.md)), final until a reload.
+  With overlapping book rounds (W-100, RFC-011), the stale rule holds within one
+  round: a Snapshot is ignored when its `version` is lower than the last one
+  accepted of the same round, and a Snapshot of another round the shell holds in
+  flight is observed by that round whatever its `version`, since bets go in
+  parallel and an earlier round may carry a higher `version` than a later one.
   It is a tolerant reader only within what the schema allows: an optional field
   the schema lists may be absent, and a field the schema leaves open
   (`context.view`, `theme.colorPalette`, `theme.tileStyles`, a book event's

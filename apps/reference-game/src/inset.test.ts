@@ -1,11 +1,11 @@
-// The game's side of its capabilities (RFC-005, RFC-010, W-38): it declares
-// `inset` and `turbo` in its `hello`; a `layout` sets the band its interface
-// stays above (the page's `--rg-inset`, read by the stylesheet's body
-// padding); with no `layout` or no `settings` within `LAYOUT_TIMEOUT_MS` it
-// says a plain `hello` once, lays out with a band of 0 where no `layout` came,
-// and still takes a late one; a `layout` and a `settings` that came in time
-// stop the fallback; a stopped game sends nothing more. The timers are fakes
-// the test fires. The settings themselves are turbo.test.ts's.
+// The game's side of its capabilities (RFC-005, RFC-010, RFC-011, W-38): it
+// declares `inset`, `turbo`, and `overlap` in its `hello`; a `layout` sets the
+// band its interface stays above (the page's `--rg-inset`, read by the
+// stylesheet's body padding); with no `layout`, no `settings`, or no `rounds`
+// within `LAYOUT_TIMEOUT_MS` it says a plain `hello` once, lays out with a band
+// of 0 where no `layout` came, and still takes a late one; a `layout`, a
+// `settings`, and a `rounds` that came in time stop the fallback; a stopped
+// game sends nothing more. The timers are fakes the test fires. The settings themselves are turbo.test.ts's.
 
 import { describe, expect, it } from "vitest";
 
@@ -52,6 +52,13 @@ const mounted = () => {
   return { parent, timers, game };
 };
 
+/** The `rounds` message (RFC-011): the depth of overlapping book rounds. */
+const rounds = (depth: number): unknown => ({
+  schema: SCHEMA,
+  type: "rounds",
+  depth,
+});
+
 const layout = (insetBottom: number): unknown => ({
   schema: SCHEMA,
   type: "layout",
@@ -83,9 +90,11 @@ describe("the inset capability (RFC-005)", () => {
     expect(document.documentElement.style.getPropertyValue("--rg-inset")).toBe(
       "102px",
     );
-    // It still waits for its `settings`.
+    // It still waits for its `settings` and its `rounds`.
     expect(timers.pending).toHaveLength(1);
     parent.send(settings(false));
+    expect(timers.pending).toHaveLength(1);
+    parent.send(rounds(1));
     expect(timers.pending).toEqual([]);
     parent.send(layout(0));
     expect(inset()).toBe("0");
@@ -102,10 +111,11 @@ describe("the inset capability (RFC-005)", () => {
     expect(inset()).toBe("0");
   });
 
-  it("never falls back on a missing snapshot once layout and settings came", () => {
+  it("never falls back on a missing snapshot once layout, settings, and rounds came", () => {
     const { parent, timers } = mounted();
     parent.send(settings(true));
     parent.send(layout(88));
+    parent.send(rounds(8));
     expect(timers.pending).toEqual([]);
     expect(parent.posted).toHaveLength(1);
   });
@@ -139,6 +149,37 @@ describe("the inset capability (RFC-005)", () => {
     expect(inset()).toBeUndefined();
     game.close();
     expect(timers.pending).toEqual([]);
+  });
+
+  it("falls back once when rounds do not come (RFC-011)", () => {
+    const { parent, timers } = mounted();
+    parent.send(layout(88));
+    parent.send(settings(false));
+    expect(timers.pending).toHaveLength(1);
+    timers.pending[0]?.callback();
+    expect(parent.posted.map(({ message }) => message)).toEqual([
+      helloMessage(),
+      helloMessage(false),
+    ]);
+  });
+
+  it("takes a rounds with a whole depth from 1 (RFC-011)", () => {
+    for (const depth of [1, 8]) {
+      const data = { schema: "se.controller/1", type: "rounds", depth };
+      expect(parseWrapperMessage(data)).toEqual(data);
+    }
+    for (const depth of [0, -1, 1.5, "8", Number.NaN, undefined]) {
+      expect(
+        parseWrapperMessage({
+          schema: "se.controller/1",
+          type: "rounds",
+          depth,
+        }),
+      ).toBeUndefined();
+    }
+    expect(
+      parseWrapperMessage({ ...(rounds(8) as object), extra: true }),
+    ).toBeUndefined();
   });
 
   it("takes a layout with a whole, non-negative insetBottom (RFC-005)", () => {

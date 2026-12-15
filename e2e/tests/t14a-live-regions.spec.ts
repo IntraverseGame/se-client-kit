@@ -68,11 +68,13 @@ seeded.describe(
     seeded(
       "a status change is announced politely",
       async ({ page, fakePlayApi, engine }) => {
-        // No receipt comes, so the round stays `starting`.
+        // No receipt comes: the start is resent to the deadline, and the read after
+        // it shows the round not over, so the page shows "Round over" and claims no
+        // refund (RFC-011 decision 21).
         engine.noReceipt();
         await launchAndStart(page, fakePlayApi);
-        await advanceUntil(page, shows(liveRegion(page), TEXT.starting));
-        await expect(liveRegion(page)).toHaveText(TEXT.starting);
+        await advanceUntil(page, shows(liveRegion(page), TEXT.settled));
+        await expect(liveRegion(page)).toHaveText(TEXT.settled);
       },
     );
 

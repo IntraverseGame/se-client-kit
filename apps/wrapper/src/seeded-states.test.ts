@@ -118,10 +118,15 @@ describe("the failed-round state (W-88)", () => {
 });
 
 describe("a late start and a reload (W-86, W-99)", () => {
-  it("says the round is cancelled and the stake returned", async () => {
+  it("says the round is cancelled and the stake returned, on a signed late receipt (RFC-011 decision 21)", async () => {
     const ui = await wired(fake => {
       fake.setRound(
-        round({ seeded: seeded("refused", { refusal: "late" }) } as never),
+        round({
+          seeded: seeded("refused", {
+            refusal: "late",
+            receipt: { result: 2, receivedAt: 1 },
+          }),
+        } as never),
       );
       fake.reads.push(snapshotRead("coinflip-active"));
     });

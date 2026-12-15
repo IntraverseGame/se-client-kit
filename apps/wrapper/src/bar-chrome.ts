@@ -9,15 +9,35 @@
 // not in the page at all. A run of autoplay counts as a call in flight for
 // W-49f: no lobby and no deposit until it stops.
 
-import { createMenuView } from "./bar-menu.ts";
+import { createMenuView, type RecentRound } from "./bar-menu.ts";
 import type { Builder, Sections } from "./dom.ts";
 import { createChipView } from "./fairness-view.ts";
-import { chipOf } from "./fairness.ts";
+import { chipOf, releasedChipOf } from "./fairness.ts";
 import { glyph } from "./icons.ts";
 import type { Localized } from "./messages.ts";
 import { linkPlan, linkView } from "./operator-links.ts";
+import { verifyUrlFor } from "./verify-link.ts";
 import type { ViewOptions } from "./view-options.ts";
 import type { WrapperState } from "./wrapper-state.ts";
+
+/** A round's verify link, with its kept evidence when the tab has some. */
+const verifyOf =
+  (base: string, options: ViewOptions) =>
+  (roundId: string): string =>
+    verifyUrlFor(base, roundId, options.evidence?.fragment(roundId));
+
+/** The menu's list: round ids and verify links only (W-100). */
+const recentOf =
+  (overlap: NonNullable<ViewOptions["overlap"]>, options: ViewOptions) =>
+  (): readonly RecentRound[] =>
+    overlap.recent().map(roundId =>
+      options.verifyBaseUrl === undefined
+        ? { roundId }
+        : {
+            roundId,
+            verify: verifyOf(options.verifyBaseUrl, options)(roundId),
+          },
+    );
 
 export type BarChrome = {
   readonly menu: HTMLElement;
@@ -113,9 +133,25 @@ export const createBarChrome = (
             ...(options.intents.seed === undefined
               ? {}
               : { seed: options.intents.seed }),
+            // Overlapping book rounds list the page's ended rounds (W-100).
+            ...(options.overlap === undefined
+              ? {}
+              : {
+                  recent: recentOf(options.overlap, options),
+                  ...(options.intents.copyText === undefined
+                    ? {}
+                    : { copy: options.intents.copyText }),
+                  announce,
+                }),
           },
     );
-    chip.show(chipOf(state), { el, doc, m, options, announce });
+    // A released result of an overlapping round shows its own receipt: its
+    // round id and verify link, as soon as it shows (W-100).
+    const released = options.overlap?.result;
+    chip.show(
+      released === undefined ? chipOf(state) : releasedChipOf(state, released),
+      { el, doc, m, options, announce },
+    );
     turboLabel.textContent = m["turbo.label"];
     turbo.title = m["turbo.hint"];
     showTurbo(state, options);

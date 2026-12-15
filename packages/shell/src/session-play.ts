@@ -1,31 +1,26 @@
-// The open session's use cases (W-22 to W-24, W-37, W-42): read the Snapshot
-// (validated, seen by the current round's checks), start a round, cash out,
-// the game's pick and mount, the player's next client seed (W-83), with the
-// current round's read-only state. One start or cash-out at a time: a second
-// in flight is refused `busy`, and a start while the held round is not over
-// `round-exists`; neither sends anything. A start runs the player-seed flow (W-82 to W-88,
-// session-seeded.ts). Every Snapshot passes the session's one-presentation
-// guard first (W-53): one that changes the session is not read in, the game's
-// bridge is closed, and until the page is reloaded every use case answers
-// `session-changed`. The wallet delegation (W-62 to W-71) adds its use case and
-// the delegation every start carries. Every answer is a validated Snapshot, a
-// typed error, or a closed code; nothing returns a key, token, or signature.
+// The open session's use cases (W-22 to W-24, W-37, W-42, W-83): read, start,
+// cash out, the game's pick and mount, the next seed, the round's state. One
+// start or cash-out at a time (`busy`; a start while the held round is open
+// `round-exists`; nothing sent), or, with overlap (W-100, session-overlap.ts),
+// bets in parallel up to the depth; each runs W-82 to W-88. A Snapshot that
+// changes the session (W-53) is not read in: every use case answers
+// `session-changed`. Nothing returns a key, token, or signature.
 
 import { createAutoplayRun } from "./autoplay-run.ts";
-import { createPickUseCase } from "./pick-use-case.ts";
 import { redacting } from "./redaction.ts";
+import { createSessionActions } from "./session-actions.ts";
 import { createSessionDelegation } from "./session-delegation.ts";
-import { createGameMounting, type GameMountingHost } from "./session-mount.ts";
+import { createGameMounting } from "./session-mount.ts";
+import { createOverlap } from "./session-overlap.ts";
 import type { PlaySessionHandle, PlaySessionParts } from "./session-parts.ts";
 import {
-  beforeOf,
   CHANGED,
   createSessionReads,
+  createSnapshotReader,
   ENDED,
   FRESH,
   readOfError,
   refused,
-  type SessionReadsHost,
 } from "./session-reads.ts";
 import { type Bet, createSeededUse } from "./session-seeded.ts";
 import type {
@@ -33,7 +28,6 @@ import type {
   PlaySession,
   SessionRead,
 } from "./session-types.ts";
-import { createSnapshotReader, type FreeBetGrant } from "./snapshot-read.ts";
 
 export const createPlaySession = (
   parts: PlaySessionParts,
@@ -43,11 +37,20 @@ export const createPlaySession = (
   const changeListeners = new Set<
     (read: SessionRead, source: ChangeSource) => void
   >();
-  // The round the session holds: a config round's flow or a book round.
-  let current: ReturnType<SessionReadsHost["current"]>;
+  // The held rounds, by id and in bet order (RFC-011); the last is the session's.
+  const overlap = createOverlap({
+    bridge: () => mounting.bridge(),
+    closed: () => closed() !== undefined,
+    playback: () => reads.presentation() === "playback",
+    keepsMany: () => seededUse.evidence.setOpenRounds !== undefined,
+  });
+  const current = overlap.last;
   // A start or a cash-out in flight: a second one is refused, never sent.
-  let acting = false;
-  const seededUse = createSeededUse(parts.seeded);
+  let acting: "start" | "other" | false = false;
+  const seededUse = createSeededUse({
+    ...parts.seeded,
+    overlap,
+  });
 
   const reader = createSnapshotReader({
     transport: flowOptions.transport,
@@ -56,7 +59,8 @@ export const createPlaySession = (
   });
   const reads = createSessionReads({
     reader,
-    current: () => current,
+    current,
+    overlap,
     bridge: () => mounting.bridge(),
     ended,
     // The Snapshot that changes the session closes the game's bridge: nothing
@@ -75,11 +79,16 @@ export const createPlaySession = (
   // The newest of the round's own latest and the last read (W-29).
   const latest = (): ReturnType<typeof reader.latest> => {
     const last = reader.latest();
-    const own = current?.latest();
+    const own = current()?.latest();
     return own === undefined ||
       (last !== undefined && last.version > own.version)
       ? last
       : own;
+  };
+  // A start's answer's result: followed (W-86), released in bet order (W-100).
+  const resulted = (flow: Parameters<typeof reads.follow>[0]): void => {
+    reads.follow(flow);
+    overlap.pump();
   };
   const delegation = createSessionDelegation(parts.delegation, {
     ended,
@@ -90,9 +99,10 @@ export const createPlaySession = (
   /** One start or cash-out at a time: another is refused `busy`, unsent. */
   const oneAtATime = async (
     action: () => Promise<SessionRead>,
+    kind: "start" | "other" = "other",
   ): Promise<SessionRead> => {
-    if (acting) return refused("busy");
-    acting = true;
+    if (acting !== false) return refused("busy");
+    acting = kind;
     try {
       return await action();
     } finally {
@@ -104,8 +114,10 @@ export const createPlaySession = (
     bet: Bet,
     grantId?: string,
   ): Promise<SessionRead> => {
-    if (holdsOpenRound()) return refused("round-exists");
+    // With overlap the depth is the rule (`startNow`), not the open round.
+    if (!overlap.on() && holdsOpenRound()) return refused("round-exists");
     const carried = delegation.carried();
+    const ticket = overlap.bet();
     try {
       const flow = await seededUse.start({
         randomUuid: parts.randomUuid,
@@ -116,16 +128,17 @@ export const createPlaySession = (
         ended,
         wire: flowOptions,
         // The round is the session's before its first Snapshot is read.
-        onFlow: started => {
-          current = started;
-        },
+        onFlow: ticket.hold,
+        newest: ticket.newest,
         // A book result from the start's answer: read in the background (W-86).
-        onResult: reads.follow,
+        onResult: resulted,
       });
+      ticket.done();
       // The start's answer changed the session (W-53): it is not read in.
       if (flow === undefined) return ended() ? ENDED : CHANGED;
       return settle(flow, FRESH);
     } catch (error) {
+      ticket.done();
       if (ended()) return ENDED;
       if (!(error instanceof Error)) throw error;
       const outcome = readOfError(error);
@@ -146,7 +159,7 @@ export const createPlaySession = (
     }
   };
 
-  /** The answer of a use case that may not run: the session ended or changed. */
+  /** The answer of a use case that may not run (ended or changed). */
   const closed = (): SessionRead | undefined => {
     if (ended()) return ENDED;
     return changed() ? CHANGED : undefined;
@@ -158,19 +171,28 @@ export const createPlaySession = (
       closed() ??
       (seededUse.failed() ? refused("round-failed") : undefined) ??
       (delegation.refusesStart() ? refused("delegation-refused") : undefined);
-    return answer === undefined
-      ? oneAtATime(() => startOnce(bet, grantId))
-      : Promise.resolve(answer);
+    if (answer !== undefined) return Promise.resolve(answer);
+    if (!overlap.on())
+      return oneAtATime(() => startOnce(bet, grantId), "start");
+    // Overlap (W-100): bets go in parallel up to the depth (a result not yet
+    // shown holds its place); a free bet only with no round in flight.
+    if (overlap.full(grantId !== undefined)) {
+      return Promise.resolve(refused("round-exists"));
+    }
+    // A cash-out is `busy`; a start sent before the depth was fixed is not.
+    if (acting === "other") return Promise.resolve(refused("busy"));
+    return startOnce(bet, grantId);
   };
 
-  // Autoplay (RFC-005, W-61): the run sends W-22's starts through `startNow`
-  // and sees every answer the session gives; its starts' answers reach the UI
-  // through `onChange`.
+  // Autoplay (RFC-005, W-61): the run starts through `startNow` and sees every
+  // answer; its starts' answers reach the UI through `onChange`.
   const autoplay = createAutoplayRun({
     latest,
     early: reads.roundEarly,
     start: startNow,
     closed: () => closed() !== undefined,
+    // A run begins only with no round in flight (RFC-011 section I).
+    inFlight: () => overlap.inFlight(),
     // Marked as the run's, so the UI moves no focus for it (W-61).
     answer: answer => {
       for (const listener of changeListeners) listener(answer, "autoplay");
@@ -189,63 +211,35 @@ export const createPlaySession = (
     return outcome;
   };
 
-  // The player's own start is refused while a run goes: the run sends them.
+  // The player's own start is refused while a run goes.
   const start = (bet: Bet, grantId?: string): Promise<SessionRead> =>
     autoplay.running()
       ? Promise.resolve(refused("busy"))
       : seen(startNow(bet, grantId));
 
-  // The usable free-bet grants (W-74): none once closed; no page is asked then.
-  const grants = async (): Promise<readonly FreeBetGrant[]> => {
-    if (closed() !== undefined) return [];
-    let found: readonly FreeBetGrant[];
-    try {
-      found = await reader.grants();
-    } catch (error) {
-      // A session that ended while a read was in flight is none, not a throw.
-      if (closed() !== undefined) return [];
-      throw error;
-    }
-    return closed() === undefined ? found : [];
-  };
-
-  const cashOutOnce = async (): Promise<SessionRead> => {
-    const flow = current;
-    if (flow === undefined) return refused("not_active");
-    const before = beforeOf(flow);
-    const outcome = await flow.cashOut();
-    return outcome.accepted ? settle(flow, before) : refused(outcome.reason);
-  };
-
-  const cashOut = (): Promise<SessionRead> => {
-    const answer = closed();
-    return answer === undefined
-      ? oneAtATime(cashOutOnce)
-      : Promise.resolve(answer);
-  };
-
-  // A changed session takes no pick (W-53): its bridge is closed anyway.
-  const flowPick = createPickUseCase(() => (changed() ? undefined : current));
-  // The game's pick, through the round flow (the gate, W-23); its answer
-  // reaches the UI through `onChange`.
-  const pick: GameMountingHost["pick"] = async value => {
-    const flow = current;
-    const before = beforeOf(flow);
-    const outcome = await flowPick(value);
-    if (outcome.accepted && flow !== undefined) {
-      const answer = settle(flow, before);
+  const actions = createSessionActions({
+    reader,
+    current,
+    closed,
+    changed,
+    settle,
+    oneAtATime,
+    answer: (answer, source) => {
       autoplay.see(answer);
-      for (const listener of changeListeners) listener(answer, "pick");
-    }
-    return outcome;
-  };
+      for (const listener of changeListeners) listener(answer, source);
+    },
+  });
 
   const mounting = createGameMounting({
     ...parts,
-    pick,
+    pick: actions.pick,
     changed,
     atMount: reads.atMount,
     stopAutoplay: autoplay.stop,
+    capable: overlap.capable,
+    depth: overlap.fix,
+    roundsSent: overlap.pump,
+    presented: () => reads.presentation() !== undefined,
   });
 
   const notifyEnd = (): void => {
@@ -264,14 +258,20 @@ export const createPlaySession = (
     // "Check again" only reads, as for a move or cash-out not confirmed.
     checkAgain: () => seen(read()),
     start,
-    grants,
-    cashOut: () => seen(cashOut()),
+    grants: actions.grants,
+    cashOut: () => seen(actions.cashOut()),
     ...delegation.useCase,
     autoplay: autoplay.begin,
     stopAutoplay: autoplay.stop,
     autoplayState: autoplay.state,
     onAutoplay: autoplay.onState,
     round: reads.round,
+    depth: overlap.depth,
+    inFlight: overlap.flight,
+    onRoundResult: overlap.onResult,
+    onDepth: overlap.onDepth,
+    resultShown: overlap.shown,
+    full: (free = false) => overlap.on() && overlap.full(free),
     gameOrigin: (): string => parts.gameOrigin,
     previousRound: () => parts.previousRound,
     mountGame: mounting.mountGame,

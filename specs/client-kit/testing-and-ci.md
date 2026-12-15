@@ -149,17 +149,21 @@ raised both, temporarily, to 358340 and 108050 bytes with the player-seeded
 start (RFC-009, PR-2); PR-5 lowered them with the chain reads gone, to 303104
 (296 KiB) and 92160 (90 KiB) over the measured 279622 and 88553 bytes. The human
 raised the gzip limit on 2026-12-09 to 93184 (91 KiB) for the coloured result
-and the seed editor, which measured 92444 bytes that day:
+and the seed editor, which measured 92444 bytes that day. The human raised both
+on 2026-12-14 for overlapping book rounds (RFC-011): the gzip limit to 98304 (96
+KiB), as RFC-011 decision 11 allowed, and the output by 8 KiB to 311296, over
+the 94235 and 304176 bytes measured at the merge with main:
 
-- wrapper output: 303104 bytes. Every file of `apps/wrapper/dist/`,
-  uncompressed: what the release artifact holds.
-- wrapper page, gzip: 94208 bytes (92 KiB; raised from 92160 to 93184 on
+- wrapper output: 311296 bytes (304 KiB; 303104 before 2026-12-14). Every file
+  of `apps/wrapper/dist/`, uncompressed: what the release artifact holds.
+- wrapper page, gzip: 98304 bytes (96 KiB; raised from 92160 to 93184 on
   2026-12-09 and to 94208 on 2026-12-10, both by the human, for the early unlock
-  on the start answer, which measured 93448). `index.html` and every `.js` and
-  `.css` file, each compressed on its own with gzip at zlib's default level and
-  summed: about what a player's browser downloads. Another Node's zlib can
-  differ by a few bytes; the measurement CI makes, with the pinned Node, is the
-  one that counts.
+  on the start answer, which measured 93448; to 98304 on 2026-12-14 by the human
+  for overlapping book rounds, RFC-011 decision 11). `index.html` and every
+  `.js` and `.css` file, each compressed on its own with gzip at zlib's default
+  level and summed: about what a player's browser downloads. Another Node's zlib
+  can differ by a few bytes; the measurement CI makes, with the pinned Node, is
+  the one that counts.
 
 **The verify page's budget** (V-16, D-3 of [the verify page](../verify-page.md))
 is held apart from the Wrapper's: the files under `verify/` do not count in the

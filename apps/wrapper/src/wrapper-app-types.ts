@@ -19,6 +19,7 @@ import type {
   DelegationView,
   EvidenceView,
   Intents,
+  OverlapView,
   ShownGrant,
   ViewOptions,
 } from "./view-options.ts";
@@ -115,6 +116,10 @@ export type WrapperApp = {
   readonly delegation: (view: DelegationView) => void;
   /** The tab's kept evidence, for the verify links and the download (W-98). */
   readonly evidence: (view: EvidenceView) => void;
+  /** The tab's kept evidence, once given. */
+  readonly keptEvidence: () => EvidenceView | undefined;
+  /** Overlapping book rounds (W-100): the bar's view of them, or none. */
+  readonly overlap: (view: OverlapView | undefined) => void;
   /** Clears the typed error the player set aside ("Continue without", W-71). */
   readonly dismissProblem: () => void;
   /** One quiet read of the session's Snapshot (RFC-001 Q16); see `readQuiet`. */

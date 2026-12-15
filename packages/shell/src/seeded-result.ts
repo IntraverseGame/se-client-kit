@@ -9,6 +9,7 @@
 import {
   parseBaseUnits,
   type ValidSnapshotV2,
+  type ValidStartResult,
   validateStartResult,
 } from "@intraverse/se-client-snapshot";
 
@@ -25,6 +26,11 @@ export type AnswerResult = {
   };
   /** The draw's `index` in the book, which the Snapshot must repeat (W-87). */
   readonly drawIndex: number;
+  /**
+   * The answer's validated `draw`: what an overlapped round is played back from
+   * (RFC-011 section G). Not signed, as the payout.
+   */
+  readonly draw: ValidStartResult["draw"];
 };
 
 /** What differed between the start's answer and the round's Snapshot (W-87). */
@@ -52,6 +58,7 @@ export const answerResultOf = (body: unknown): AnswerResult | undefined => {
       formatted: payout.formatted,
     }),
     drawIndex: draw.index,
+    draw,
   });
 };
 

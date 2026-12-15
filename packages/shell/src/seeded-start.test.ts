@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 
 import { createEvidenceStore, createMemoryStorage } from "./evidence-store.ts";
 import { runClock } from "./fixtures/clock-run.ts";
-import { lost, problem } from "./fixtures/fake-play.ts";
+import { deferred, lost, problem } from "./fixtures/fake-play.ts";
 import { settleMany } from "./fixtures/play-session.ts";
 import { createEngine } from "./fixtures/seeded-engine.ts";
 import {
@@ -23,6 +23,7 @@ import {
   SECOND_FRESH,
   seededSession,
 } from "./fixtures/seeded-session.ts";
+import { BET_RECOVERY_MS } from "./seeded-bet.ts";
 
 describe("the seed, the bet, and the first write (W-83, W-85; T-64, T-65)", () => {
   it("stores both seed parts before the bet leaves, and sends only the seed hash", async () => {
@@ -174,6 +175,27 @@ describe("a bet with no answer (W-84)", () => {
     expect(opened.play.sent("startRound")).toHaveLength(1);
     expect(store.list()).toEqual([]);
     expect(session.round()).toBeUndefined();
+  });
+
+  it("stops at 15 s of elapsed time from the start of the recovery, a slow read included (RFC-011 section B)", async () => {
+    const { opened, session, store } = await seededSession();
+    opened.play.answer("startRound", lost);
+    // The first read never answers: the old sum of the waits never ended.
+    opened.play.answer("getSnapshot", deferred().responder);
+    const startedAt = opened.clock.now();
+    let endedAt: number | undefined;
+    const pending = session.start(BET).then(read => {
+      endedAt = opened.clock.now();
+      return read;
+    });
+    const read = await runClock(opened.clock, pending, 250);
+    expect(opened.play.sent("getSnapshot")).toHaveLength(1);
+    expect(endedAt).toBe(startedAt + BET_RECOVERY_MS);
+    // The slow read is aborted at the end: the transport stops it.
+    expect(opened.play.sent("getSnapshot")[0]?.signal?.aborted).toBe(true);
+    // Its fate is unknown: the failure shows and the seed stays (W-84).
+    expect(read).toEqual({ kind: "network" });
+    expect(store.list()).toHaveLength(1);
   });
 
   it("drops the seed of a bet the engine refused", async () => {

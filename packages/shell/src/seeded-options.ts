@@ -43,6 +43,18 @@ export type SeededRoundOptions = {
    * the others.
    */
   readonly onFailed: (event: RoundFailedEvent) => void;
-  /** The round's result came from its start's answer (W-86). */
+  /**
+   * The round's result came from its start's answer (W-86), or the round ended
+   * for the page at its receipt with none (RFC-011 section D).
+   */
   readonly onResult?: () => void;
+  /**
+   * The round is the page's newest: no later bet's round is held (RFC-011
+   * section B). Only then is a late commitment still taken up, and a round
+   * whose receipt came with no result still waits for the read. `true` when not
+   * given.
+   */
+  readonly newest?: () => boolean;
+  /** A round of the page failed a check (W-88): nothing more is signed. */
+  readonly halted?: () => boolean;
 };

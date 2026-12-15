@@ -14,7 +14,7 @@
 // has it, Space starts a round (Q5), never a cash-out.
 
 import { createBarChrome } from "./bar-chrome.ts";
-import { barParts } from "./bar-parts.ts";
+import { balanceUpdating, barParts } from "./bar-parts.ts";
 import { markOverflow, spaceStarts } from "./bar-slots.ts";
 import { waitingDetail } from "./bar-state.ts";
 import { createBetModel } from "./bet-stepper.ts";
@@ -203,6 +203,8 @@ export const createBarView = (
       options.evidence
         ?.rounds()
         .map(id => [id, options.evidence?.fragment(id)]) ?? null,
+      // A released result of an overlapping round, while it shows (W-100).
+      options.overlap?.result?.roundId ?? null,
     ]);
     // A call in flight or a run of autoplay changes the stepper and the start
     // control only (busy), never the status line, whose heading keeps the
@@ -210,6 +212,9 @@ export const createBarView = (
     const controlsKey = JSON.stringify([
       key,
       options.calling === true,
+      options.overlap?.full ?? null,
+      // A free bet waits while a round is in flight (W-74, W-100: betBusy).
+      options.overlap?.fullForFree ?? null,
       options.autoplay ?? null,
       options.delegation?.holdsStart === true,
       options.freeBet === undefined
@@ -244,7 +249,8 @@ export const createBarView = (
           field(
             el,
             m["label.balance"],
-            state.check?.early === true
+            // A released result of an overlapping round, too (W-100).
+            balanceUpdating(state, options)
               ? m["label.balanceUpdating"]
               : snapshot.bet.balance.formatted,
           ),

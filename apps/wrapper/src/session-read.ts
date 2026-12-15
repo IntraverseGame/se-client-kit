@@ -6,17 +6,19 @@
 
 import type {
   PlaySession,
+  RoundResult,
   RoundState,
   SessionRead,
 } from "@intraverse/se-client-shell";
 
 import {
+  refundClaimed,
   type RoundCheck,
   roundIsOver,
   type SnapshotInput,
   type SnapshotRead,
 } from "./round-input.ts";
-import type { SeedView } from "./view-options.ts";
+import type { OverlapResult, SeedView } from "./view-options.ts";
 
 /**
  * The player's typed seed (W-83). The shell keeps it and has no getter, so it
@@ -63,6 +65,7 @@ const checkOf = (round: RoundState): RoundCheck => ({
     ? {}
     : { unconfirmed: round.unconfirmed }),
   ...(round.pending === undefined ? {} : { pending: round.pending }),
+  ...(round.endedAtReceipt === true ? { endedAtReceipt: true as const } : {}),
 });
 
 /**
@@ -115,4 +118,53 @@ export const uiReadOf = (
       return read;
     }
   }
+};
+
+/**
+ * A released round's result as the status slot shows it (W-100): its Snapshot
+ * with the shell's result in its place, as `uiReadOf` shows the session's
+ * round, whatever its `version` (W-29 compares the session's latest state, not
+ * rounds). A round the page gave up shows as canceled, with its note. A round
+ * that ended at its receipt with no result (RFC-011 section D) shows as a
+ * result with no amount: its own Snapshot, its real status kept, marked
+ * `endedAtReceipt`; its check is `early`, so the balance shows as updating. A
+ * round the engine refused as late (W-86) shows as canceled with W-86's line.
+ */
+export const overlapResultOf = (result: RoundResult): OverlapResult => {
+  const { round, snapshot } = result;
+  const shown = withResult(snapshot, round);
+  const check = shown.early
+    ? { ...checkOf(round), early: true as const }
+    : checkOf(round);
+  if (round.givenUp === true) {
+    return {
+      roundId: round.roundId,
+      snapshot: { ...snapshot, status: "canceled" },
+      check,
+      givenUp: true,
+    };
+  }
+  if (round.endedAtReceipt === true) {
+    // No read shows it over: the balance is not the round's own yet. Also a
+    // round past its start deadline with no receipt that is not the newest:
+    // nothing proves a refusal, so no refund is claimed (RFC-011 section F).
+    return {
+      roundId: round.roundId,
+      snapshot,
+      check: { ...checkOf(round), early: true },
+      endedAtReceipt: true,
+    };
+  }
+  if (refundClaimed(snapshot.status, round.seeded)) {
+    // The refused state (W-86): its signed receipt refused the start as late,
+    // or a read shows it cancelled (decision 21); cancelled, the stake
+    // returned; the balance is updating until a read gives it.
+    return {
+      roundId: round.roundId,
+      snapshot: { ...snapshot, status: "canceled" },
+      check: { ...checkOf(round), early: true },
+      refusedLate: true,
+    };
+  }
+  return { roundId: round.roundId, snapshot: shown.snapshot, check };
 };

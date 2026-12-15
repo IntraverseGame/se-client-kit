@@ -194,6 +194,7 @@ export const boot = (options: BootOptions): Promise<BootResult> => {
             : { layout: options.stageLayout() }),
           ...(delegation === undefined ? {} : { delegation }),
           roundFailed: gate.roundFailed,
+          timers: options.timers,
           ended: () => {
             void kept.resend(config, shown);
           },

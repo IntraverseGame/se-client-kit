@@ -10,8 +10,9 @@
 //   start's answer, before the Snapshot read answers (W-86).
 // - `book`: the book commitment (the draw registry's own domain, 0x2222...)
 //   passes W-84, the start goes out (the same bytes at every resend, with no
-//   receipt to stop them) until the deadline, and the round is cancelled with
-//   W-86's words.
+//   receipt to stop them) until the deadline; the read after it shows the
+//   round not over, so the page claims no refund and shows "Round over" with
+//   the verify link (RFC-011 decision 21).
 
 import { auditAccessibility } from "./harness/accessibility.ts";
 import { expect, test } from "./harness/player-seed-play.ts";
@@ -29,6 +30,7 @@ import {
 const FAILED = "This round failed its check";
 const LATE =
   "The start did not arrive in time; the round is cancelled and your stake is returned.";
+const NOT_SHOWN = "Result not shown here — open the verify link to check it.";
 
 test.describe("T-67: a book round, from its receipt to its result", () => {
   test.use({ seedCaseName: "book-on-config" });
@@ -145,17 +147,18 @@ test.describe("T-67: a book round, from its receipt to its result", () => {
 test.describe("T-67: a book commitment under the draw registry's domain", () => {
   test.use({ seedCaseName: "book" });
 
-  test("passes its check, is started, and the unanswered start is resent to the deadline", async ({
+  test("passes its check, is started, the unanswered start is resent to the deadline, and no refund is claimed", async ({
     page,
     fakePlayApi,
     round,
   }) => {
     await launchAndStart(page, fakePlayApi);
-    await advanceUntil(page, shows(statusHeading(page), TEXT.starting));
-    await advanceUntil(
-      page,
-      async () => (await page.getByText(LATE).count()) > 0,
-    );
+    // The read after the deadline shows the round not over, with no receipt:
+    // decision 19's state, never W-86's refund line (RFC-011 decision 21).
+    // The fake's deadline is near, so the starting state may already be gone.
+    await advanceUntil(page, shows(statusHeading(page), TEXT.settled));
+    await expect(page.getByText(NOT_SHOWN).first()).toBeVisible();
+    await expect(page.getByText(LATE)).toHaveCount(0);
     const calls = startCalls(fakePlayApi);
     expect(calls.length).toBeGreaterThan(1);
     expect(new Set(calls.map(call => JSON.stringify(call.body))).size).toBe(1);

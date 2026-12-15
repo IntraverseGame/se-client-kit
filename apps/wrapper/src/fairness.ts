@@ -6,11 +6,13 @@
 // have all passed (`revealChecked`).
 
 import {
+  endedUnread,
   roundIsOver,
   type SeededFailure,
   type SeededState,
 } from "./round-input.ts";
 import type { RoundVerdict } from "./round-verdict.ts";
+import type { OverlapResult } from "./view-options.ts";
 import { isFinal, type WrapperState } from "./wrapper-state.ts";
 
 export type ChipKind =
@@ -77,6 +79,16 @@ export const chipOf = (state: WrapperState): ChipPlan | undefined => {
   const { snapshot } = state;
   if (snapshot === undefined || isFinal(state)) return undefined;
   if (state.blocking === "loading") return undefined;
+  // Ended for the page with no result (RFC-011 decision 21): its own round id
+  // and verify link, and no reveal awaited here.
+  if (
+    state.endedRound === undefined &&
+    state.check !== undefined &&
+    endedUnread(snapshot, state.check) &&
+    snapshot.roundId !== undefined
+  ) {
+    return endedAtReceiptChip(snapshot.roundId, state.check);
+  }
   const round = roundOf(state);
   const ended =
     round?.endedRoundId === undefined
@@ -110,4 +122,52 @@ export const chipOf = (state: WrapperState): ChipPlan | undefined => {
     ...ended,
     ...start,
   };
+};
+
+/**
+ * The chip of a released round that ended at its receipt with no result (W-100,
+ * RFC-011 section D): no reveal is awaited for it on this page, so it is not
+ * being checked; its receipt gives its round id and verify link. A failure
+ * still wins.
+ */
+export const endedAtReceiptChip = (
+  roundId: string,
+  verdict: RoundVerdict,
+): ChipPlan => {
+  const start = verdict.seeded === undefined ? {} : { seeded: verdict.seeded };
+  return failed(verdict)
+    ? {
+        kind: "not-verified",
+        endedRoundId: roundId,
+        ...start,
+        ...(verdict.seededFailure === undefined
+          ? {}
+          : { seededFailure: verdict.seededFailure }),
+      }
+    : { kind: "how", endedRoundId: roundId, ...start };
+};
+
+/**
+ * The chip of a released result of an overlapping round (W-100, RFC-011 section
+ * H): its own round id and verify link as soon as the result shows, not once a
+ * read shows the round over (W-39's wait, which a game without `overlap`
+ * keeps). The kept ended round of the session is not the released one's, so it
+ * is left out.
+ */
+export const releasedChipOf = (
+  state: WrapperState,
+  released: OverlapResult,
+): ChipPlan | undefined => {
+  if (released.endedAtReceipt === true) {
+    return endedAtReceiptChip(released.roundId, released.check);
+  }
+  const { endedRound: _kept, ...rest } = state;
+  const plan = chipOf({
+    ...rest,
+    snapshot: released.snapshot,
+    check: released.check,
+  });
+  return plan === undefined
+    ? undefined
+    : { ...plan, endedRoundId: released.roundId };
 };

@@ -7,6 +7,7 @@ import type {
   SnapshotInput,
 } from "../src/round-input.ts";
 import type { BlockingState } from "../src/wrapper-state.ts";
+import { type OverlapScene, overlapScenes } from "./overlap-scenes.ts";
 
 export type Scene = {
   /** What the state is, for the page's heading. */
@@ -22,6 +23,8 @@ export type Scene = {
   readonly problem?: string;
   readonly offline?: boolean;
   readonly blocking?: BlockingState;
+  /** Overlapping book rounds (W-100): the game declared `overlap`. */
+  readonly overlap?: OverlapScene;
   /** A round of an earlier page, as the redeem answer named it (W-40a). */
   readonly earlier?: EarlierRound;
   /** The operator's autoplay policy, stated in the vector's context (W-61). */
@@ -58,6 +61,9 @@ const PLAYING: RoundCheck = {
 };
 
 const ENDED: RoundCheck = { ...PLAYING, seeded: seeded(true) };
+
+/** A released result's check (W-100): an ended round of a €1.00 bet. */
+export const RELEASED: RoundCheck = ENDED;
 
 /** Every state the page shows, by its `?state=` name. */
 export const SCENES: Readonly<Record<string, Scene>> = {
@@ -243,6 +249,7 @@ export const SCENES: Readonly<Record<string, Scene>> = {
     vector: "coinflip-idle",
     blocking: "session-ended",
   },
+  ...overlapScenes(PLAYING),
   // After a reload of an ended session: the rounds this tab kept (W-89, W-98).
   "session-ended-kept": {
     title: "Session ended, rounds kept",

@@ -110,14 +110,15 @@ Part of the [Wrapper spec](../wrapper.md), section
   with `schema: "se.controller/1"` and a `type`. Controller variations come in
   later increments.
 
-  | Direction       | `type`     | Fields                                                 | Meaning                                                                                                                                           |
-  | --------------- | ---------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | game to Wrapper | `hello`    | `presentations`, `statuses`, `capabilities` (optional) | The game's capabilities. The Wrapper sends no variant the game did not declare. `capabilities` (RFC-005, RFC-010): `inset` and `turbo`.           |
-  | game to Wrapper | `action`   | `id`, `verb` (`pick`), `args` (`step`, `option`)       | A pick request. It is not an action: the Wrapper validates it (W-23) and builds the signed action.                                                |
-  | Wrapper to game | `snapshot` | `snapshot`                                             | A Snapshot that passed W-28, sent on every accepted change the hold does not keep: its `steps` copy, or (#146) its `playback` copy.               |
-  | Wrapper to game | `reject`   | `id`, `reason`                                         | An `action` request that was not accepted. `reason` is a closed list (`not_legal`, `not_active`, `busy`, `invalid`), never a server message.      |
-  | Wrapper to game | `layout`   | `insetBottom`                                          | Only to a game whose accepted `hello` declared `inset` (RFC-005): the band the Wrapper's bar covers from the frame's bottom, in whole CSS pixels. |
-  | Wrapper to game | `settings` | `turbo`                                                | Only to a game whose accepted `hello` declared `turbo` (RFC-010): the player's Turbo toggle (a boolean).                                          |
+  | Direction       | `type`     | Fields                                                 | Meaning                                                                                                                                                                                                                        |
+  | --------------- | ---------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+  | game to Wrapper | `hello`    | `presentations`, `statuses`, `capabilities` (optional) | The game's capabilities. The Wrapper sends no variant the game did not declare. `capabilities` (RFC-005, RFC-010, RFC-011): `inset`, `turbo`, and `overlap`.                                                                   |
+  | game to Wrapper | `action`   | `id`, `verb` (`pick`), `args` (`step`, `option`)       | A pick request. It is not an action: the Wrapper validates it (W-23) and builds the signed action.                                                                                                                             |
+  | Wrapper to game | `snapshot` | `snapshot`                                             | A Snapshot that passed W-28, sent on every accepted change the hold does not keep: its `steps` copy, or (#146) its `playback` copy.                                                                                            |
+  | Wrapper to game | `reject`   | `id`, `reason`                                         | An `action` request that was not accepted. `reason` is a closed list (`not_legal`, `not_active`, `busy`, `invalid`), never a server message.                                                                                   |
+  | Wrapper to game | `layout`   | `insetBottom`                                          | Only to a game whose accepted `hello` declared `inset` (RFC-005): the band the Wrapper's bar covers from the frame's bottom, in whole CSS pixels.                                                                              |
+  | Wrapper to game | `settings` | `turbo`                                                | Only to a game whose accepted `hello` declared `turbo` (RFC-010): the player's Turbo toggle (a boolean).                                                                                                                       |
+  | Wrapper to game | `rounds`   | `depth`                                                | Only to a game whose accepted `hello` declared `overlap` (RFC-011, ADR-018), once, when the session has its first validated Snapshot: the most book rounds the page keeps in flight (8 in a book session, 1 otherwise; W-100). |
 
   **The hold** (RFC-004, decided 2026-10-30; built in the shell:
   `game-hold.ts`'s `givenToGame`). The game is never sent an `active` Snapshot
@@ -273,6 +274,27 @@ Part of the [Wrapper spec](../wrapper.md), section
     run under it, honours turbo in its motion, and falls back to a plain `hello`
     after its own timeout (2 s)
     ([the reference game](../client-kit/the-reference-game.md)).
+  - **The `overlap` capability and `rounds` (RFC-011, ADR-018; W-100).** A game
+    that declares `overlap` can play several book rounds back to back. The
+    Wrapper sends `{ schema: "se.controller/1", type: "rounds", depth }`
+    (exactly these fields, `depth` a whole number from 1) once, as soon as both
+    the game's `hello` was accepted and the shell has its first validated
+    Snapshot, whether or not a `snapshot` message goes to the game for it (the
+    hold below may withhold one): the depth comes from the session's
+    presentation, which that Snapshot sets (W-53). With a Snapshot at the
+    `hello` the order is `snapshot` (if one is due), `layout`, `settings`,
+    `rounds`; when the `hello` is answered with no Snapshot, `layout` and
+    `settings` go at once, as before, and `rounds` goes when the first Snapshot
+    is validated, after its `snapshot` message when a read gives the game one.
+    `depth` is 8 in a book session and 1 in any other; it never changes for the
+    page. For a game that declared `overlap` the bridge compares `version` only
+    within one round, and gives the game each round's copies one round after
+    another, in bet order (W-100); for a game without the capability nothing
+    changes. The Wrapper counts only the first valid `hello`, so a game that
+    falls back (a plain `hello` when `rounds` does not come in time) still gets
+    per-round copies, and a late `rounds` is still the game's to take, as a late
+    `settings` is. The capability list's rules are unchanged: no repeats, from
+    the closed list, in any order. The reference game declares `overlap`.
   - `action`: `id` is a string of 1 to 64 characters from `[A-Za-z0-9_-]`;
     `verb` is `pick`, the only verb; `args` is exactly `step` and `option`, each
     a non-negative safe integer, `step` a `Step.index` and `option` less than
@@ -409,6 +431,11 @@ Part of the [Wrapper spec](../wrapper.md), section
     Nothing is sent to the game when a pick is accepted: the next Snapshot shows
     it.
 
+  The closed list of capabilities holds `overlap` too (W-100): the bridge
+  answers it with one `rounds` message once the accepted `hello` came and the
+  session has its first validated Snapshot, and for an `overlap` game compares
+  `version` only within one round, from that `hello` for the life of the page.
+
 - **W-39.** After a round ends (`won`, `lost`, or `canceled`; for a book round
   after W-86's early unlock, once a read of the round shows it over, also when
   the shell already holds the next round) the Wrapper MUST offer the **round
@@ -441,6 +468,11 @@ Part of the [Wrapper spec](../wrapper.md), section
     can check the engine's data against the player's own copy. The path, `rel`,
     and new-context rules above are unchanged; the fragment is built from the
     evidence store, holds no token or key, and is never sent to a server.
+
+  With overlapping book rounds (W-100), each released result shows its own
+  round's id and verify link, and the menu lists the page's ended rounds with
+  theirs.
+
 - **W-40.** The round id and the link MUST stay offered until the player starts
   another round, and a new round MUST NOT replace them before the player acts:
   the round receipt and its popover keep the ended round's (decided by the
@@ -451,6 +483,12 @@ Part of the [Wrapper spec](../wrapper.md), section
   autoplay (W-61) the player's start of the run is that act for every round of
   the run: each round's id and link replace the last one's without a new act
   (RFC-005 section 7).
+
+  With overlapping book rounds (W-100), each released result brings its own
+  round id and link, in bet order, with no act of the player: a result shown
+  replaces the last one's id and link as under autoplay. The menu's list of
+  recent rounds keeps the earlier ones' ids and links (W-100, part 7).
+
 - **W-40a.** An earlier session's round after a relaunch (OQ-9, decided by the
   TPO, 2026-11-30; #247). **Built, as interim wording:** a session that was open
   and ended (a refresh or a call answered `SESSION_EXPIRED`, `SESSION_REVOKED`,

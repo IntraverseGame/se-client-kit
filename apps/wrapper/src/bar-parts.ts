@@ -2,11 +2,14 @@
 // (round-view.ts), or what a state on the cover gives (state-views.ts), and, at
 // `idle`, the earlier page's round when the redeem answer named one (W-40a,
 // earlier-round-view.ts): its words on the note line above the bar, its id and
-// verify link in the round line.
+// verify link in the round line. A released round that ended at its receipt
+// has its own slots (ended-at-receipt-view.ts, W-100).
 
 import type { BarParts, Builder } from "./dom.ts";
 import { earlierRoundDetail, earlierRoundLine } from "./earlier-round-view.ts";
+import { endedAtReceiptView } from "./ended-at-receipt-view.ts";
 import type { Localized } from "./messages.ts";
+import { endedUnread } from "./round-input.ts";
 import { type BarContext, roundView } from "./round-view.ts";
 import { rtpPercent } from "./rtp.ts";
 import { blockingView } from "./state-views.ts";
@@ -29,6 +32,23 @@ export type PartsInput = {
 };
 
 /**
+ * Whether the balance shows as updating (W-34): a result from a start's answer
+ * (W-86), released or shown, or a round that ended for the page with no result
+ * no read shows over (RFC-011 decision 21).
+ */
+export const balanceUpdating = (
+  state: WrapperState,
+  options: ViewOptions,
+): boolean => {
+  const released = options.overlap?.result;
+  const check = released?.check ?? state.check;
+  return (
+    check?.early === true ||
+    (released === undefined && endedUnread(state.snapshot, state.check))
+  );
+};
+
+/**
  * The slots of `input`'s state. `detail`, when given, replaces the note line's
  * own (the slow notice, a pending move's waiting detail, the limit that stopped
  * a run of autoplay).
@@ -40,26 +60,46 @@ export const barParts = (
   detail: string | undefined,
 ): BarParts => {
   const m = localized.messages;
-  const { snapshot, earlierRound } = state;
+  const { earlierRound } = state;
+  // A released result of an overlapping book round holds the status slot for
+  // its least time (W-100); the bar shows the last round's state again after.
+  const released = options.overlap?.result;
+  const snapshot = released?.snapshot ?? state.snapshot;
+  const check = released === undefined ? state.check : released.check;
   // An earlier page's round, at `idle` until a round of this page shows (W-40a).
   const earlier =
     showsRound && snapshot?.status === "idle" ? earlierRound : undefined;
+  // A round that ended for the page with no result (RFC-011 sections D, F,
+  // decision 21): released, or, with no result released, the round shown.
+  const unread =
+    released === undefined
+      ? endedUnread(snapshot, check)
+      : released.endedAtReceipt === true;
   const shown =
-    showsRound && snapshot !== undefined
-      ? roundView(
-          el,
-          doc,
-          localized,
-          snapshot,
-          options.intents,
-          { model, options },
-          state.check,
-          detail ??
-            (earlier === undefined
-              ? undefined
-              : earlierRoundDetail(m, earlier)),
-        )
-      : blockingView(el, m, state, options, announce);
+    showsRound && snapshot !== undefined && unread
+      ? endedAtReceiptView(el, doc, localized, snapshot, options.intents, {
+          model,
+          options,
+        })
+      : showsRound && snapshot !== undefined
+        ? roundView(
+            el,
+            doc,
+            localized,
+            snapshot,
+            options.intents,
+            { model, options },
+            check,
+            detail ??
+              (released?.givenUp === true ? m["detail.givenUp"] : undefined) ??
+              (released?.refusedLate === true
+                ? m["round.refusedLate"]
+                : undefined) ??
+              (earlier === undefined
+                ? undefined
+                : earlierRoundDetail(m, earlier)),
+          )
+        : blockingView(el, m, state, options, announce);
   // A book round's return to player, small and quiet in the round line at
   // `idle` and after a result (W-56): `config.rtp.decimal` by string operations.
   const decimal =

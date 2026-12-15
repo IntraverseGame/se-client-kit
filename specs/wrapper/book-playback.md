@@ -111,6 +111,15 @@ game plays back. The player makes no move during the round.
   the game's display only. W-35 polls a book round while it is `starting`, as
   any round.
 
+  With overlapping book rounds (W-100), the four statuses are unchanged; the bar
+  shows the newest round at `starting` while earlier rounds' results are
+  released one after another, each as `won` or `lost` with its own round id and
+  verify link, a round given up (W-100, part 3) as canceled with its note, and a
+  round that ended at its receipt with no result (W-100, parts 3 and 4) as
+  "Round over" with its note to open the verify link, no amount, and the balance
+  as updating. The next bet stays offered beside a round at `starting` while a
+  place of the depth is free.
+
 - **W-55. The game frame on a book round.** A book round's frame is shown as on
   any round ([W-57](./the-single-screen.md); RFC-004, decided 2026-10-30), inert
   outside a playable round, which a book round never is (W-58): the game plays
@@ -132,6 +141,10 @@ game plays back. The player makes no move during the round.
   status heading is redrawn and the focus it held can fall to the page's body,
   as on any poll's redraw today. A rule that a redrawn heading keeps the focus
   is a known follow-up, not part of this change (issue #378).
+
+  With overlapping book rounds (W-100), a round's playback comes from its own
+  start's answer laid over its latest Snapshot, given to the game in bet order;
+  a later read of a released round is given only when it shows the round over.
 
 - **W-56. The RTP.** When a book Snapshot carries `config.rtp`, the Wrapper
   shows the mode's return to player in the bar, in the round line of the status

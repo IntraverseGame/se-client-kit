@@ -21,6 +21,7 @@ export type {
   Presentation,
   RejectMessage,
   RejectReason,
+  RoundsMessage,
   RoundStatus,
   SettingsMessage,
   SnapshotMessage,

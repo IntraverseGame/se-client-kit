@@ -27,6 +27,7 @@ import {
   createFakeDelegation,
   type FakeDelegation,
 } from "./fake-delegation.ts";
+import { createFakeOverlap, type FakeOverlap } from "./fake-overlap.ts";
 
 /** A valid Snapshot vector as the shell hands it over, validated by T-5. */
 export const validSnapshot = (name: string): ValidSnapshotV2 => {
@@ -98,6 +99,8 @@ export type FakeSession = {
   readonly playerSeedCalls: (string | undefined)[];
   /** The shell reports a round in the failed-round state (W-88). */
   readonly roundFailed: (event: RoundFailedEvent) => void;
+  /** Overlapping book rounds (W-100): depth 1 unless a test sets it. */
+  readonly overlap: FakeOverlap;
 };
 
 /** The next answer of a queue (the last one repeats). */
@@ -118,6 +121,7 @@ const refuseMount = (_options: GameMountOptions): GameMount => ({
 
 export const createFakeSession = (): FakeSession => {
   const delegation = createFakeDelegation();
+  const overlap = createFakeOverlap();
   let startHook: ((answer: SessionRead) => void) | undefined;
   const reads: SessionRead[] = [];
   const starts: Bet[] = [];
@@ -197,6 +201,7 @@ export const createFakeSession = (): FakeSession => {
     round: () => round,
     // Nothing offered unless a test offers it (W-62 to W-71).
     ...delegation.members,
+    ...overlap.members,
     gameOrigin: () => FAKE_GAME_ORIGIN,
     previousRound: () => previous,
     mountGame: options => {
@@ -267,6 +272,7 @@ export const createFakeSession = (): FakeSession => {
       for (const listener of runListeners) listener(state);
     },
     delegation,
+    overlap,
     playerSeed: () => playerSeed,
     playerSeedCalls,
     roundFailed: event => {

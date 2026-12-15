@@ -1,17 +1,14 @@
 // The game's controller: it says `hello`, takes the Wrapper's messages, and
-// asks for a pick. It holds no key, no token, and no amount, and it decides
-// nothing: the Wrapper validates and signs a pick, and the next Snapshot shows
-// what happened. It touches no global: the parent window, its origin, and the
-// message listener are injected.
-//
-// A message is taken only when its `source` is the parent window and its
-// `origin` is the parent's origin, and only when it parses against
-// `se.controller/1`; anything else is ignored without a trace. A Snapshot with
-// a lower `version` than the latest is ignored too.
-//
-// It renders by the copy's `presentation`: a `steps` copy is Coin Flip or a
-// board, and a `playback` copy is a book round, which takes no pick: the game
-// sends no `action` on one.
+// asks for a pick. It holds no key, token, or amount, and decides nothing: the
+// Wrapper validates and signs a pick, and the next Snapshot shows what
+// happened. The parent window, its origin, and the listener are injected.
+// A message is taken only from the parent window at the parent's origin, and
+// only when it parses against `se.controller/1`; anything else is ignored
+// without a trace. A Snapshot with a lower `version` than the last of its round
+// is ignored, and a round played to its end is not played again
+// (round-versions.ts, ADR-018). It renders by the copy's `presentation`: a
+// `steps` copy is Coin Flip or a board, and a `playback` copy is a book round,
+// which takes no pick: the game sends no `action` on one.
 
 import type {
   GamePlaybackSnapshot,
@@ -29,6 +26,7 @@ import {
 } from "./coin-flip.ts";
 import { type GameTimers, sayHello } from "./inset.ts";
 import { actionMessage, parseWrapperMessage } from "./protocol.ts";
+import { createVersions } from "./round-versions.ts";
 import { type StepsRound, stepsRound } from "./steps-round.ts";
 
 /** A window the game can post to (`window.parent`): only `postMessage`. */
@@ -149,7 +147,7 @@ export const createGame = (options: GameOptions): Game => {
   let latest: CoinFlipRound | undefined;
   let latestSteps: StepsRound | undefined;
   let latestBook: BookRound | undefined;
-  let latestVersion: number | undefined;
+  const versions = createVersions();
   let unsupported = false;
   let pending: Pending | undefined;
   let pendingTile: PendingTile | undefined;
@@ -187,10 +185,12 @@ export const createGame = (options: GameOptions): Game => {
   };
 
   const onSnapshot = (snapshot: GameSnapshot | GamePlaybackSnapshot): void => {
-    if (latestVersion !== undefined && snapshot.version < latestVersion) return;
-    const advanced =
-      latestVersion === undefined || snapshot.version > latestVersion;
-    latestVersion = snapshot.version;
+    const admitted = versions.admit(
+      snapshot.roundId,
+      snapshot.version,
+      snapshot.status,
+    );
+    if (!admitted.take) return;
     // Coin Flip keeps its own page; every other `steps` round is rows of tiles;
     // a `playback` copy is a book round, which takes no pick.
     const steps = snapshot.presentation === "steps" ? snapshot : undefined;
@@ -211,7 +211,7 @@ export const createGame = (options: GameOptions): Game => {
       (pendingTile !== undefined && snapshot.version > pendingTile.version);
     if (answered || round === undefined) pending = undefined;
     if (answered || rows === undefined) pendingTile = undefined;
-    if (advanced) rejected = undefined;
+    if (admitted.advanced) rejected = undefined;
     emit(answered ? "answered" : "update");
   };
 
@@ -233,6 +233,7 @@ export const createGame = (options: GameOptions): Game => {
     if (message.type === "snapshot") onSnapshot(message.snapshot);
     else if (message.type === "reject") onReject(message.id, message.reason);
     else if (message.type === "layout") inset.layout(message.insetBottom);
+    else if (message.type === "rounds") inset.rounds(message.depth);
     else inset.settings(message);
   });
 

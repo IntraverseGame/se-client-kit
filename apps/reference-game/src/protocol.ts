@@ -16,6 +16,7 @@ import type {
   PlaySettings,
   RejectMessage,
   RejectReason,
+  RoundsMessage,
   SettingsMessage,
   SnapshotMessage,
   WrapperMessage,
@@ -49,9 +50,9 @@ const ACTION_ID = /^[A-Za-z0-9_-]{1,64}$/u;
 
 /**
  * The game's `hello`: both presentations (the `steps` rounds and the book
- * slot's `playback`), all seven statuses, and the `inset` (RFC-005) and `turbo`
- * (RFC-010) capabilities, or, `capable` false, the plain `hello` of its
- * fallback (inset.ts).
+ * slot's `playback`), all seven statuses, and the `inset` (RFC-005), `turbo`
+ * (RFC-010), and `overlap` (RFC-011) capabilities, or, `capable` false, the
+ * plain `hello` of its fallback (inset.ts).
  */
 export const helloMessage = (capable = true): HelloMessage =>
   Object.freeze({
@@ -60,7 +61,7 @@ export const helloMessage = (capable = true): HelloMessage =>
     presentations: Object.freeze(["steps", "playback"] as const),
     statuses: STATUSES,
     ...(capable
-      ? { capabilities: Object.freeze(["inset", "turbo"] as const) }
+      ? { capabilities: Object.freeze(["inset", "turbo", "overlap"] as const) }
       : {}),
   });
 
@@ -122,9 +123,21 @@ const parseSettingsMessage = (fields: Fields): SettingsMessage | undefined => {
 };
 
 /**
+ * The `rounds` message (RFC-011, ADR-018): the depth of overlapping book
+ * rounds, a whole number from 1. The Wrapper sends it once, only to a game that
+ * declared the `overlap` capability, as this game does (inset.ts).
+ */
+const parseRoundsMessage = (fields: Fields): RoundsMessage | undefined => {
+  if (!hasFields(fields, ["schema", "type", "depth"])) return undefined;
+  const depth = fields.get("depth");
+  if (!isIndex(depth) || depth < 1) return undefined;
+  return Object.freeze({ schema: SCHEMA, type: "rounds", depth });
+};
+
+/**
  * Parses a message from the Wrapper against `se.controller/1`: a `snapshot`, a
- * `reject`, a `layout`, or a `settings` with exactly its fields, each well
- * formed, or `undefined`.
+ * `reject`, a `layout`, a `settings`, or a `rounds` with exactly its fields,
+ * each well formed, or `undefined`.
  */
 export const parseWrapperMessage = (
   data: unknown,
@@ -143,6 +156,9 @@ export const parseWrapperMessage = (
     }
     case "settings": {
       return parseSettingsMessage(fields);
+    }
+    case "rounds": {
+      return parseRoundsMessage(fields);
     }
     default: {
       return undefined;

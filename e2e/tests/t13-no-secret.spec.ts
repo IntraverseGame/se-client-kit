@@ -62,7 +62,7 @@ test.describe("T-13: no secret", () => {
       randomDraws.draws().some(draw => draw.length === KEY_DRAW_BYTES),
     ).toBe(true);
     await page.getByRole("button", { name: TEXT.placeBet }).click();
-    await advanceUntil(page, shows(statusHeading(page), TEXT.starting));
+    await advanceUntil(page, shows(statusHeading(page), TEXT.settled));
     const [bet] = servedFor(fakePlayApi, "startRound");
     expect(bet?.authorized).toBe(true);
     // The start goes out with no token (W-86), and the tab keeps the evidence.

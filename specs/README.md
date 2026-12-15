@@ -120,6 +120,9 @@ the specs' headings.
     check, the evidence store, the start and its resend, the reveal check, the
     failed-round state, the session-ended page, the new-launch resend, the
     verify link's evidence, and the round rules
+  - [Overlapping book rounds](./wrapper/overlapping-book-rounds.md) — W-100
+    (RFC-011, ADR-018): the `overlap` capability and the `rounds` message,
+    manual bets beside the rounds in flight, results in bet order
   - [The single screen](./wrapper/the-single-screen.md) — W-57 to W-61 and W-74
     (RFC-004, decided 2026-10-30; RFC-005's control bar, version 2, decided
     2026-11-30): the stage over one control bar, every state's place in it, the

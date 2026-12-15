@@ -27,6 +27,19 @@ export type RunDeps = {
   readonly stopped: (error: Error) => void;
   /** The result came from the start's answer (W-86). */
   readonly resulted: () => void;
+  /** A round of the page failed a check: this round is given up, unsigned. */
+  readonly gaveUp: () => void;
+  /**
+   * Book: the receipt was accepted, the answer gave no result, and the read
+   * after it did not show the round over (RFC-011 section D).
+   */
+  readonly noResult: () => void;
+  /**
+   * The start deadline passed with no receipt: the round is refused as late;
+   * the newest is read before it shows (W-86), one that is not ends for the
+   * page at once, unread (RFC-011 section F).
+   */
+  readonly expired: () => Promise<void>;
 };
 
 export const runStart = async (c: SeededCore, deps: RunDeps): Promise<void> => {
@@ -44,6 +57,12 @@ export const runStart = async (c: SeededCore, deps: RunDeps): Promise<void> => {
     fresh: options.seed.fresh,
     typed: options.seed.typedHex,
   };
+  // Belt and braces (W-88): after a failed check of the page, nothing signs,
+  // and the round is given up so it never stays in flight.
+  if (options.halted?.() === true) {
+    deps.gaveUp();
+    return;
+  }
   let signed;
   try {
     signed = options.session.signSeedStart(checked.domain, start);
@@ -101,18 +120,35 @@ export const runStart = async (c: SeededCore, deps: RunDeps): Promise<void> => {
     // Book: the Snapshot shows the result; config: it gives `seedHash`, and
     // `T_0` follows (W-86).
     await deps.refresh();
+    // Book, the receipt accepted, and still no result: only a read can show
+    // it, and a read shows only the newest round (RFC-011 section D).
+    if (
+      c.kind === "book" &&
+      started(c) &&
+      c.receipt?.message.result === 1 &&
+      c.result === undefined &&
+      !failed(c) &&
+      !snapshotOver(c)
+    ) {
+      deps.noResult();
+    }
   } else if (delivered.kind === "deadline" && c.receipt === undefined) {
-    // No receipt by the deadline: stop resending, read the round (W-86).
+    // No receipt by the deadline: stop resending (W-86); the round decides
+    // whether it is read (RFC-011 section F).
     c.stage = "refused";
     c.refusal = "late";
-    await deps.refresh();
+    await deps.expired();
   }
 };
 
 /** The first wait for a commitment that is not in the bet's answer (W-84). */
 export const COMMITMENT_POLL_FIRST_MS = 500;
 export const COMMITMENT_POLL_MAX_MS = 2_000;
-/** How long `begin` waits for a commitment; a later one is still taken up. */
+/**
+ * How long `begin` waits for a commitment (W-84): 30 s. The newest round still
+ * takes up a later one (W-86); a round that is not the newest is given up
+ * (RFC-011 section B).
+ */
 export const COMMITMENT_WAIT_MS = 30_000;
 
 const sleep = (clock: Clock, ms: number): Promise<void> =>
@@ -131,6 +167,7 @@ export const waitForCommitment = async (
     c.commitment === undefined &&
     !failed(c) &&
     !c.options.ended() &&
+    c.options.halted?.() !== true &&
     waited < COMMITMENT_WAIT_MS
   ) {
     // oxlint-disable-next-line no-await-in-loop -- the polls are in turn

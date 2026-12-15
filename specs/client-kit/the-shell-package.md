@@ -157,9 +157,55 @@ requirements each rule serves are in brackets.
     `refused` with `evidence-full`, before anything is sent (W-85); and a bet
     answered with a Snapshot of the old rule set (`se.snapshot/1`) is `refused`
     with `old-rule-refused`, its seed dropped (W-82). Neither signs or sends a
-    start it should not, so a late answer never replaces the held round. A read
-    that shows the round over, `idle`, or another round lets the next `start`
-    through;
+    start it should not, so a late answer never replaces the held round. Once
+    the game declared `overlap` and the bridge acknowledged a depth above 1
+    (W-100), a manual `start` goes beside the rounds in flight instead, and
+    beside another start still in flight (the one-start-at-a-time `busy` rule
+    above is not applied to it): it is `refused` with `round-exists` only when
+    the rounds in flight hold every place of the depth, or when it carries a
+    `grantId` while any round is in flight, and with `busy` while a run of
+    autoplay plays; a run of autoplay is refused `busy` while any round is in
+    flight. The newest round is the last in bet order the page holds (a later
+    bet not yet answered does not count; a later round that ended does), and a
+    round that stopped being the newest never is again. Until the depth is fixed
+    the page takes one place (at most one bet goes); fixed at 8, that bet's
+    round is adopted as the first held round unless it already ended, and fixed
+    at 1 the session goes on as today. A round with no commitment is given up
+    and never signed as soon as it is both no longer the newest and past W-84's
+    30 s wait, whichever comes later, and, after a failed check (W-88), so is
+    every round in flight not yet signed. A book round whose receipt is accepted
+    while its start's answer gives no result ends for the page at its receipt
+    when it is not the newest, or once a newer bet's round is held, since no
+    read can show it; it is released in bet order with no amount
+    (`RoundState.endedAtReceipt`). With overlap, no read reaches the UI as an
+    ended Snapshot of a held round before its result is released: `read()` and
+    `checkAgain()` answer that round's latest copy that had not ended, and
+    W-86's background read hands it to no listener. Each round is held by its
+    id, and `depth()`, `inFlight()`, and `onRoundResult()` give the depth, the
+    rounds in flight, and each round's result in bet order;
+    `resultShown(roundId)` (additive) is the UI saying it showed a released
+    result (or will show none): until then the record of a round whose result
+    has not shown is kept open with the records of the rounds in flight (RFC-011
+    section H), and the result holds its place of the depth (a bet past it is
+    refused `round-exists`). The seed of a bet whose fate is unknown and a
+    signed start with no receipt are never evicted either and count toward the
+    store's caps: a bet is refused `evidence-full` when the store cannot make
+    room for its record, the count cap or the byte cap passed with no record
+    that may leave, or storage refuses the write. A read that shows the first
+    held round over releases it whether or not a bridge is mounted; only the
+    game's copy needs one. The depth is 1 (overlap off, failing safe) when the
+    evidence store has no `setOpenRounds`, and after a failed check nothing is
+    signed, also for a bet whose answer comes later. `full(free?)` (additive) is
+    the shell's own count: `true` when a bet would be refused `round-exists` now
+    (the rounds in flight, the ended rounds queued behind an earlier one, and
+    the results not yet shown hold every place; with `free`, any round in
+    flight), always `false` without overlap; the Bet control reads it and never
+    counts on its own. `onDepth(listener)` (additive) tells the UI once, when
+    the game's `hello` fixed the depth, so a bet sent before it finds the Bet
+    control's rule read again with no read. A UI listener of `onDepth` or
+    `onRoundResult` that throws is caught: it never stops the `rounds` message,
+    a release, or another listener. A read that shows the round over, `idle`, or
+    another round lets the next `start` through;
   - `grants()`: the player's usable free-bet grants (W-74), as
     `readonly FreeBetGrant[]`, in the order read (the server's: soonest
     `expiresAt`, then `grantId`). It reads the pages of `listGrants` through the
@@ -272,34 +318,35 @@ requirements each rule serves are in brackets.
     latest Snapshot is not `playback`), `policy` (the latest Snapshot's autoplay
     policy does not allow the run: it states none, or it does not offer the
     count, asks a longer interval than the request's, or requires a loss limit
-    the request lacks), `busy` (a run goes or a round is open),
-    `bet-not-offered`, `balance`, or `closed`. Each start is the session's own
-    start use case (W-22: a fresh `idempotencyKey`, the signer lock, the single
-    resend), its bet copied from the latest Snapshot's own `Amount` of that
-    option. The run waits on the round the start's own answer names: a Snapshot
-    read that lands while a start is in flight (the previous round's result,
-    say) names nothing and arms nothing; each result arms one timer at most, and
-    the next start is sent only after that round's `won` or `lost` was seen (or
-    a book start's answer gave the result, W-86: the answer's payout is the one
-    credited) and `minIntervalMs` passed on the session's clock (no floor above
-    0: decided by the human, 2026-11-13). A start whose use case rejects stops
-    the run (`error`) and is answered `refused` `use-case-failed`, the generic
-    error. The run sees every answer the session gives (`read`, `checkAgain`,
-    `start`, `cashOut`, a pick's) and stops before the next start on the stop
-    rules of W-61 (`AutoplayStop`): `player`, `count`, `balance` (a `bigint`
-    comparison), `bet-not-offered`, `error` (a typed error, a refusal, a failed
-    start), `connection`, `rejected`, `round-ended` (ended other than `won` or
-    `lost`, or back to `idle`), `incompatible` and `playback-failed` (the
-    bridge's notices), `session-changed`, `session-ended` (also the session's
-    end), `lock-lost`, `hidden`, `policy` (a later Snapshot's policy no longer
-    allows the running run: removed, the count no longer offered, a longer
-    interval, or a loss limit required that the run lacks; the round in flight
-    finishes, and restoring the policy resumes nothing), and the player's limits
-    (W-61): the run keeps its net, the sum of its rounds' payouts less the sum
-    of their bets, as a `bigint` in base units from the Snapshots' own `Amount`s
-    (a result without a `payout` credits 0; a payout in another currency stops
-    the run, `error`), and before each next start stops `win-limit` when the net
-    is at or above `winLimit` (the net profit, never one round's payout) and
+    the request lacks), `busy` (a run goes or a round is open; with overlap, any
+    round in flight, W-100), `bet-not-offered`, `balance`, or `closed`. Each
+    start is the session's own start use case (W-22: a fresh `idempotencyKey`,
+    the signer lock, the single resend), its bet copied from the latest
+    Snapshot's own `Amount` of that option. The run waits on the round the
+    start's own answer names: a Snapshot read that lands while a start is in
+    flight (the previous round's result, say) names nothing and arms nothing;
+    each result arms one timer at most, and the next start is sent only after
+    that round's `won` or `lost` was seen (or a book start's answer gave the
+    result, W-86: the answer's payout is the one credited) and `minIntervalMs`
+    passed on the session's clock (no floor above 0: decided by the human,
+    2026-11-13). A start whose use case rejects stops the run (`error`) and is
+    answered `refused` `use-case-failed`, the generic error. The run sees every
+    answer the session gives (`read`, `checkAgain`, `start`, `cashOut`, a
+    pick's) and stops before the next start on the stop rules of W-61
+    (`AutoplayStop`): `player`, `count`, `balance` (a `bigint` comparison),
+    `bet-not-offered`, `error` (a typed error, a refusal, a failed start),
+    `connection`, `rejected`, `round-ended` (ended other than `won` or `lost`,
+    or back to `idle`), `incompatible` and `playback-failed` (the bridge's
+    notices), `session-changed`, `session-ended` (also the session's end),
+    `lock-lost`, `hidden`, `policy` (a later Snapshot's policy no longer allows
+    the running run: removed, the count no longer offered, a longer interval, or
+    a loss limit required that the run lacks; the round in flight finishes, and
+    restoring the policy resumes nothing), and the player's limits (W-61): the
+    run keeps its net, the sum of its rounds' payouts less the sum of their
+    bets, as a `bigint` in base units from the Snapshots' own `Amount`s (a
+    result without a `payout` credits 0; a payout in another currency stops the
+    run, `error`), and before each next start stops `win-limit` when the net is
+    at or above `winLimit` (the net profit, never one round's payout) and
     `loss-limit` when `-net` plus the next bet would exceed `lossLimit` (never
     an overshoot; reaching the limit exactly is allowed). The net and the limits
     live with the run in memory and are never logged. A bet that does not parse
@@ -433,9 +480,14 @@ requirements each rule serves are in brackets.
   `onIncompatible`, and optionally `onCopy`, `onCapabilities` (called once,
   right after the first valid compatible `hello`, with its capabilities, an
   empty list when it declared none), `insetBottom` (the first `layout` value;
-  RFC-005), and `playSettings` (the first `settings` value, turbo off without
-  it; RFC-010). It touches no global. It returns `{ ok: false, refusal }`
-  without listening when D or the Wrapper's origin is not a serialized origin as
+  RFC-005), `playSettings` (the first `settings` value, turbo off without it;
+  RFC-010), `depth` (the depth `rounds` carries, 1 without it; W-100), and
+  `presented` (whether the session already has its first validated Snapshot, for
+  the `rounds` due at the `hello`; W-100), and `onRounds` (called once `rounds`
+  went, or a depth the schema refuses sent nothing: the session gives the game
+  then the copies the fixed depth made due, so none goes before `rounds`;
+  W-100). It touches no global. It returns `{ ok: false, refusal }` without
+  listening when D or the Wrapper's origin is not a serialized origin as
   `event.origin` gives it (a malformed host, a port above 65535, or an explicit
   default port included; `invalid-origin`), D is the Wrapper's origin
   (`same-origin`), D's host shares its comparison key (its last two labels; an
@@ -466,19 +518,26 @@ requirements each rule serves are in brackets.
   then; the types `PlaySettings` and `SettingsMessage`, in `play-settings.ts`
   and `controller-protocol.ts`, and the runtime value `DEFAULT_PLAY_SETTINGS`,
   the frozen `{ turbo: false }` sent when no `playSettings` is given, in
-  `play-settings.ts` and on the main entry only), and `close()` unsubscribes.
-  The `hello`'s optional `capabilities` is a non-empty list, with no repeats,
-  from a closed list (`inset` and `turbo`); an unknown one fails the `hello`. A
-  message counts only when its `source` is the frame and its `origin` is D; the
-  parser reads only own data properties of a plain object, so no game code runs.
-  The rules of the message set, the allow-list, and the order of the pick checks
-  are in [W-38](../wrapper/the-game-iframe-and-the-controller-boundary.md). The
-  game's copy of a Snapshot is built field by field from the allow-list, never
-  by removing fields. It posts only with `targetOrigin = D` (a frame that throws
-  on `postMessage` is ignored). The pick use case takes the pick and resolves
-  with `{ accepted: true }` or `{ accepted: false, reason }`: it holds the round
-  and the signing, so the bridge never sees a signed action, a key, or a token;
-  one that throws or rejects answers `not_active`. The bridge's pre-check is an
+  `play-settings.ts` and on the main entry only), `presented()` (W-100,
+  additive) is the session saying it validated its first Snapshot, given to the
+  game or not: `rounds` goes once to a game whose accepted `hello` declared
+  `overlap`, as soon as both came (at the `hello`, after the `snapshot`,
+  `layout`, and `settings` due then; a `snapshot` message given says so too),
+  and `close()` unsubscribes. The per-round `version` rule of an `overlap` game
+  remembers the latest 16 rounds given (`ROUNDS_KEPT`, two of the deepest
+  depth's worth). The `hello`'s optional `capabilities` is a non-empty list,
+  with no repeats, from a closed list (`inset` and `turbo`); an unknown one
+  fails the `hello`. A message counts only when its `source` is the frame and
+  its `origin` is D; the parser reads only own data properties of a plain
+  object, so no game code runs. The rules of the message set, the allow-list,
+  and the order of the pick checks are in
+  [W-38](../wrapper/the-game-iframe-and-the-controller-boundary.md). The game's
+  copy of a Snapshot is built field by field from the allow-list, never by
+  removing fields. It posts only with `targetOrigin = D` (a frame that throws on
+  `postMessage` is ignored). The pick use case takes the pick and resolves with
+  `{ accepted: true }` or `{ accepted: false, reason }`: it holds the round and
+  the signing, so the bridge never sees a signed action, a key, or a token; one
+  that throws or rejects answers `not_active`. The bridge's pre-check is an
   early filter only (a second pick for the same step can pass it once the first
   settles, before the answering Snapshot arrives, and a test shows it); the use
   case is the gate and MUST re-check W-23 against the shell's own latest
@@ -957,12 +1016,15 @@ requirements each rule serves are in brackets.
   armed only by the round the start's own answer names (a read of the previous
   round during an in-flight start arms none); a rejected start answered
   `use-case-failed`; the refusals; every stop rule; the player's start refused
-  `busy`; and the starts' answers through `onChange` with the source `autoplay`;
-  the run limits (`autoplay-limits.test.ts`): the loss limit never overshot, its
-  exact boundary allowed, a win counted back into the net, the win limit on the
-  net and not one payout, one base unit below it going on, each run's net apart,
-  a payout in another currency stopping the run, a loss limit below the bet and
-  a malformed limit refused with nothing sent; the policy
+  `busy`; a run refused `busy` while a round of overlapping book rounds is in
+  flight (`overlap-session.test.ts`, T-92's shell half, with
+  `controller-rounds.test.ts` for the `overlap` capability and the `rounds`
+  message); and the starts' answers through `onChange` with the source
+  `autoplay`; the run limits (`autoplay-limits.test.ts`): the loss limit never
+  overshot, its exact boundary allowed, a win counted back into the net, the win
+  limit on the net and not one payout, one base unit below it going on, each
+  run's net apart, a payout in another currency stopping the run, a loss limit
+  below the bet and a malformed limit refused with nothing sent; the policy
   (`autoplay-policy.test.ts`, `autoplay-policy-run.test.ts`): `autoplayPolicyOf`
   frozen from the book Snapshot's `context.autoplay` and off with no Snapshot,
   on steps rounds, on `se.snapshot/1`, without the field, and with descending,
@@ -1010,7 +1072,22 @@ and RFC-009 give the decision. The shell reads no chain.
   to an in-memory one when storage is blocked. The port's types have no member
   that could hold the action key or the play token, and its writes happen in the
   order W-85 states. A full store makes the shell refuse the bet before anything
-  is sent (`evidence-full`).
+  is sent (`evidence-full`). `setOpen(id)` names the session's open round, whose
+  record is never evicted; the optional `setOpenRounds(ids)` (W-100, additive)
+  names every round in flight and every round whose result has not shown yet,
+  replacing the earlier set. The shell calls `setOpenRounds` when the store has
+  it, and `setOpen` with the latest round otherwise, so an embedder's own store
+  keeps working.
+- **`RoundState.givenUp`** (W-100, additive and optional): `true` for a round
+  the page gave up (RFC-011 section B: no commitment once it was both no longer
+  the newest round and past W-84's 30 s wait, or not yet signed when a round of
+  the page failed a check). Nothing was signed for it, and it is never signed
+  later; absent on every other round.
+- **`RoundState.endedAtReceipt`** (W-100, additive and optional): `true` for a
+  book round that ended for the page at its receipt (RFC-011 section D: the
+  receipt accepted, the start's answer with no result, and the round not the
+  newest, or no longer). It is released in bet order with no `result`; absent on
+  every other round.
 - **Options and public API.** The session takes the evidence store, the injected
   clock, and the random source it already takes; the typed seed is set before a
   bet (`setPlayerSeed`, OQ-22) and never read back. The round's state carries

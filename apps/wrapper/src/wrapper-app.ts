@@ -1,15 +1,11 @@
 // The Wrapper's UI controller: it holds `WrapperState`, renders it, and polls
-// the Snapshot while a round is `starting` or `resolving`, or while the
-// round's move or cash-out is not confirmed (W-16, in the background). It
-// reads the Snapshot only through the read port the session hands it, which
-// returns a validated Snapshot or typed error (W-28); it never sees a key or a
-// token. A Snapshot dropped for a lower `version` (W-29) where no poll runs is
-// read again (snapshot-reread.ts).
-//
-// The session (session-wiring.ts) supplies `readSnapshot` and the start,
-// cash-out, and "check again" intents through `connect`; its reads carry the
-// shell's checks of the round (W-19, W-84), and the states it decides at open
-// (`session-ended`, `other-tab`, `unsupported-browser`) arrive through `block`.
+// the Snapshot while a round is `starting` or `resolving`, or while its move or
+// cash-out is not confirmed (W-16). It reads only through the session's read
+// port (a validated Snapshot or typed error, W-28), never a key or a token; a
+// Snapshot dropped for a lower `version` (W-29) is read again. The session
+// (session-wiring.ts) supplies the read and the intents through `connect`, the
+// shell's checks with its reads (W-19, W-84), and the states it decides at open
+// through `block`.
 
 import { createAppExtras } from "./app-extras.ts";
 import { createPlaySettings } from "./play-settings.ts";
@@ -286,6 +282,11 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
     },
     evidence: (next): void => {
       extras.setEvidence(next);
+      view.update(state, "poll");
+    },
+    keptEvidence: extras.evidence,
+    overlap: (next): void => {
+      extras.setOverlap(next);
       view.update(state, "poll");
     },
     dismissProblem: (): void => apply(clearProblem(state), "poll"),
