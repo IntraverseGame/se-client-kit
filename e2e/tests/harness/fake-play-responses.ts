@@ -111,7 +111,8 @@ export const createFakeTokens = (
 ): FakeTokens => {
   const issued: string[] = [];
   const valid = new Set<string>();
-  let closed = false;
+  // How many tokens were issued when the session closed: only those are revoked.
+  let closedAt: number | undefined;
   const issue = (): string => {
     const token = opaque("pt_", seed, `play-token-${issued.length}`);
     issued.push(token);
@@ -122,7 +123,10 @@ export const createFakeTokens = (
     issued,
     isValid: token => token !== undefined && valid.has(token),
     refusal: token =>
-      closed && token !== undefined && issued.includes(token)
+      closedAt !== undefined &&
+      token !== undefined &&
+      issued.indexOf(token) !== -1 &&
+      issued.indexOf(token) < closedAt
         ? "SESSION_REVOKED"
         : "UNAUTHENTICATED",
     issue,
@@ -138,7 +142,7 @@ export const createFakeTokens = (
       await responses.json(route, 200, response);
     },
     close: async route => {
-      closed = true;
+      closedAt = issued.length;
       valid.clear();
       const response: PlaySuccessBody<"closeSession"> = { status: "closed" };
       await responses.json(route, 200, response);

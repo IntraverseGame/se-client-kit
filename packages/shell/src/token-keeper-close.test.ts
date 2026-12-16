@@ -270,4 +270,29 @@ describe("the close", () => {
       expect(sentWith).toEqual(["Bearer pt_first"]);
     });
   });
+
+  it("is still sent once, and resolves, when a listener of the end throws", async () => {
+    const clock = createWallClock(ms(ISSUED_AT));
+    const play = createFakePlay();
+    const keeper = createTokenKeeper(
+      {
+        transport: play.transport,
+        clock,
+        onEnd: () => {
+          throw new TypeError("a listener failed");
+        },
+      },
+      {
+        playToken: sealSecret("play-token", "pt_first"),
+        tokenExpiresAt: FIRST_EXPIRES,
+        receivedAtMs: clock.now(),
+        clockOffsetMs: 0,
+      },
+    );
+    queue(play, closed);
+    expect(await keeper.close(false)).toBe("ended");
+    expect(sentWith).toEqual(["Bearer pt_first"]);
+    expect(await keeper.close(false)).toBe("ended");
+    expect(play.sent("closeSession")).toHaveLength(1);
+  });
 });

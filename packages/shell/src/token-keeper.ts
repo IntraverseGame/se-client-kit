@@ -174,7 +174,11 @@ export const createTokenKeeper = (
     leaving = leave;
     // The session is over now (W-7); only the close still holds the token.
     keeping = true;
-    end();
+    try {
+      end();
+    } catch {
+      // A listener of the end failing never stops the close (it never throws).
+    }
     closing = (async (): Promise<CloseResult> => {
       try {
         // A refresh in flight is turning the token into another: the close
