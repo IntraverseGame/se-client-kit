@@ -736,17 +736,19 @@ second action is signed at the sequence.
   deadline (W-38); a result of a round that is not held, a round that is not
   over, and a blocking state are shown as without the hold. When the hold of the
   shown result's round ends (the game's `revealed` naming it or naming no round,
-  its deadline, another round for a game without `overlap`, or the bridge's
-  close; W-38), the bar shows the result as W-31 gives it. The frame is inert at
-  a result anyway (W-58). Focus (W-46): a change the player's own action caused
-  (their start's result, the answer to their pick, or the book round's result
-  W-46 treats as theirs) moves no focus while the result is held, and moves it
-  to the result's status heading when the hold ends; a change of the hold itself
-  is otherwise a poll. The polite live region announces "Revealing", then the
-  result's heading. For a game that declared `reveal`, a book round's result
-  from its start's answer is not shown (W-86): the bar shows the round as the
-  Snapshot does until the read that the game is sent lands, and that result is
-  then held. The hold is the shell's, in memory only; the Wrapper only shows it.
+  its deadline, another round for a game without `overlap`, the bridge's close,
+  or an incompatible game, after which a result from a start's answer shows
+  again, W-86; W-38), the bar shows the result as W-31 gives it. The frame is
+  inert at a result anyway (W-58). Focus (W-46): a change the player's own
+  action caused (their start's result, the answer to their pick, or the book
+  round's result W-46 treats as theirs) moves no focus while the result is held,
+  and moves it to the result's status heading when the hold ends; a change of
+  the hold itself is otherwise a poll. The polite live region announces
+  "Revealing", then the result's heading. For a game that declared `reveal`, a
+  book round's result from its start's answer is not shown (W-86): the bar shows
+  the round as the Snapshot does until the read that the game is sent lands, and
+  that result is then held. The hold is the shell's, in memory only; the Wrapper
+  only shows it.
 
 ## Autoplay
 

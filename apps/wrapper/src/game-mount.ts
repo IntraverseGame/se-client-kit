@@ -77,7 +77,9 @@ export const mountGame = (
     frame: target,
     // Only the frame's own messages reach the bridge (W-38, W-49b).
     listen: handler => messages.onGame(target, handler),
+    // An incompatible game reveals nothing: the early result shows again.
     onIncompatible: () => {
+      revealing?.(false);
       app.gameIncompatible();
     },
     // A book round's `playback` copy that failed closed (W-38, W-55).

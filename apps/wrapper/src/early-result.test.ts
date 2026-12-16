@@ -96,6 +96,24 @@ describe("a book round's result from its start's answer (W-86)", () => {
     expect(allText(ui.host)).not.toContain(PAYOUT.formatted);
   });
 
+  it("shows the early result again once a reveal game turns out incompatible (W-101)", async () => {
+    const ui = await wired(fake => {
+      fake.reads.push(snapshotRead("book-lifecycle-idle"));
+      fake.answerStart(snapshotRead("book-lifecycle-starting-funded"));
+    });
+    ui.fake.mounts[0]?.onCapabilities?.(["reveal"]);
+    ui.fake.setRound(early());
+    buttonNamed(ui.host, m["action.placeBet"])?.click();
+    await ui.settle();
+    expect(ui.app.state().snapshot?.status).toBe(STARTING.status);
+    // The game's `hello` was fine; it fails later, and the next read of the
+    // round shows its result from the start's answer.
+    ui.fake.mounts[0]?.onIncompatible();
+    ui.fake.change(snapshotRead("book-lifecycle-starting-funded"));
+    await ui.settle();
+    expect(ui.app.state().snapshot?.status).toBe(WON.status);
+  });
+
   it("words a payout of 0 as a loss (W-31)", async () => {
     const ui = await startedEarly({
       ...PAYOUT,

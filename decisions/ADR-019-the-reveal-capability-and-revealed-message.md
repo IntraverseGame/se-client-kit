@@ -56,8 +56,10 @@ ADR-018 used: a capability in `hello`.
    a game names each round it releases, or releases them all. For a game that
    did not declare `overlap` (one round at a time), a Snapshot of another round
    sent to it ends every earlier hold.
-6. **What else ends a hold.** The bridge's close and an incompatible game. A
-   blocking state is not held: it shows at once over a held result.
+6. **What else ends a hold.** The bridge's close and an incompatible game; once
+   the game is incompatible, the Wrapper also shows a result from a start's
+   answer again (W-86), as for a game without `reveal`. A blocking state is not
+   held: it shows at once over a held result.
 7. **The hold is a courtesy, never a gate.** The round's checks (W-84, W-87),
    its money, the evidence (W-85), a place of the depth (ADR-018), and W-38's
    hold of an `active` Snapshot neither wait on it nor change for it. For a
