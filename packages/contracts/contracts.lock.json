@@ -12,8 +12,8 @@
       "path": "src/schemas/play.v1.openapi.yaml",
       "source": "backend",
       "sourceName": "play/v1 OpenAPI document",
-      "sourceCommit": "77c33798a475832a8d345209fa4c479f41d8ca62",
-      "sha256": "7d98317b546d3b29fb356e44fccc04e10be634ad591ede03dce08171d594129e"
+      "sourceCommit": "86e4d53c3126b152c07763045c797ec473c87c5d",
+      "sha256": "3fb6c9c1cbc09510d89095609e380f401429b4a9f427ce355cf953363f6be9b6"
     },
     {
       "path": "src/schemas/se.snapshot.v1.schema.json",
@@ -33,7 +33,7 @@
       "path": "src/schemas/verify.v1.openapi.yaml",
       "source": "backend",
       "sourceName": "verify/v1 OpenAPI document",
-      "sourceCommit": "d557eb849642a6793b9b99c16ea2226719c2fdf5",
+      "sourceCommit": "86e4d53c3126b152c07763045c797ec473c87c5d",
       "sha256": "ed4fa9ceb10e77efb3220c66116f35e75daae09e3eabfd327ca3cf56ccddfe70"
     },
     {

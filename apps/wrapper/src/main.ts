@@ -113,6 +113,12 @@ if (host !== null) {
     },
     // A tab visible again: one balance read (RFC-001 Q16).
     returns: visibilityReturns(document),
+    // The page left: the session's close (W-103).
+    page: {
+      addEventListener: (type, listener) => {
+        globalThis.addEventListener(type, listener);
+      },
+    },
     copyText: (text: string): Promise<void> =>
       navigator.clipboard.writeText(text),
     embedding: embeddingOf(globalThis.window),

@@ -173,6 +173,7 @@ export const openSessionOver = async (
     environment: options.config.environment,
     ended: keeper.ended,
     end: keeper.end,
+    close: keeper.close,
     clock: options.clock,
     // The wallet delegation's inputs, fixed at open (W-62 to W-67).
     delegation: {

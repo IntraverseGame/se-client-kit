@@ -97,11 +97,13 @@ defaults.
   `SESSION_EXPIRED`, `SESSION_REVOKED`, or `UNAUTHENTICATED`, or a token that
   reached its deadline, ends the session: the Wrapper stops signing, discards
   the key and the token, and shows the session-ended state. A token that expired
-  cannot be refreshed.
+  cannot be refreshed. The player leaving ends the session the same way, after
+  one close is sent with the token (W-103).
 - **W-8.** A token refresh and a Snapshot read do not count as player activity
   on the backend. The Wrapper MUST NOT send calls only to keep a session alive:
   a tab left open expires by the backend's idle timeout, and the Wrapper shows
-  the session-ended state when it learns that.
+  the session-ended state when it learns that. The close of W-103 is sent once,
+  when the player leaves, and keeps nothing alive.
 
 **How it is built (#42).** Before the session opens, a framed Wrapper decides
 its framing and, where `location.ancestorOrigins` does not prove a single listed

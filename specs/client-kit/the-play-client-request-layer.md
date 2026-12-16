@@ -134,6 +134,22 @@ one shape (a move at the cash-out route), and a type test keeps it so.
 | `cancelRound`      | `POST /rounds:cancel`    | `never`      | play token | the round's Snapshot, `unknown`                                                                                                                                                  |
 | `getSnapshot`      | `GET /snapshot`          | `idempotent` | play token | the session's Snapshot, `unknown`                                                                                                                                                |
 | `listGrants`       | `GET /grants`            | `idempotent` | play token | one page of the free-bet grants, `unknown`                                                                                                                                       |
+| `closeSession`     | `POST /sessions:close`   | `never`      | play token | `ended`, `unconfirmed`, or `failed` (below)                                                                                                                                      |
+
+`closeSession(transport, options)` (W-103) is the player's close of the session:
+no body, one attempt, and the transport's `keepalive` when `options.keepalive`
+is set (a close sent as the page is left; `navigator.sendBeacon` cannot carry
+the `Authorization` header). It never rejects, so no error of it holds the
+token. `200`, and `401 SESSION_REVOKED` or `SESSION_EXPIRED` while
+`options.tokenLive()` holds when the answer arrives (the presented token is
+before its `tokenExpiresAt`) and `options.superseded()` does not (no refresh
+replaced it meanwhile: it would have revoked it, and that `401` proves nothing,
+so it answers `unconfirmed`), answer `ended`; `401 UNAUTHENTICATED` answers
+`unconfirmed`, which the shell resends once with its latest token, never on a
+page leave; every other answer, a `401` on a token past its deadline included
+(the close did not run), a lost response, a `503`, and a timeout, answers
+`failed`. The close is not repeated by this layer: the shell owns the one
+resend.
 
 `PLAY_ROUTES` lists every operation of the document, including `listGrants`
 (`GET /grants`, the free-bet grants). `listGrants(transport, options)` reads one

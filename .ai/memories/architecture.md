@@ -1,6 +1,6 @@
 ---
 description: Package boundaries, key custody, how contracts and vectors flow, and decisions an agent must not "fix". Read before changing structure or adding packages.
-last-verified: 2026-12-16 (demo mode, W-102; earlier: the W-34 balance paragraph and the W-100 start throttle reviewed against the code; earlier, 2026-12-09: the verify page's designed look, V-25 to V-35, #256 first slice; PR-5: the `block` rule set, the cancel, the chain reads, and the tip checks are gone from the shell and the Wrapper; the player-seed rule set is the only start path; earlier: the verify API document re-vendored with the four book-draw vectors named in the status description, #244; the verify page's book payout and won or lost label in check 8, #291, OQ-B12; the verify page's check 10, items 1 to 10 (`signed-closing.ts`: item 8 checks the closing-rules sentence the vendored document carries and no more; `signed-close-authorization.ts`: item 10 checks the engine's signed close statement, #292); architecture, package map, and contracts sections reviewed against the code)
+last-verified: 2026-12-16 (the session close, W-103; demo mode, W-102; earlier: the W-34 balance paragraph and the W-100 start throttle reviewed against the code; earlier, 2026-12-09: the verify page's designed look, V-25 to V-35, #256 first slice; PR-5: the `block` rule set, the cancel, the chain reads, and the tip checks are gone from the shell and the Wrapper; the player-seed rule set is the only start path; earlier: the verify API document re-vendored with the four book-draw vectors named in the status description, #244; the verify page's book payout and won or lost label in check 8, #291, OQ-B12; the verify page's check 10, items 1 to 10 (`signed-closing.ts`: item 8 checks the closing-rules sentence the vendored document carries and no more; `signed-close-authorization.ts`: item 10 checks the engine's signed close statement, #292); architecture, package map, and contracts sections reviewed against the code)
 ---
 
 # Architecture (agent context)
@@ -146,6 +146,17 @@ structure below.
   pins; the e2e demo round is the vendored config round re-signed under that
   domain (`e2e/tests/harness/demo-round.json`, held by the shell's
   `demo-round-fixture.test.ts`, since e2e signs nothing).
+  **The session's close** (W-103, #392): the shell's token keeper owns it
+  (`close(leaving)` in `token-keeper.ts`, over play-client's `closeSession`):
+  it ends the session as W-7 does, keeps the token only until the answer is in
+  (one resend on `401 UNAUTHENTICATED`, never on a page leave), and is memoized,
+  so the lobby and `pagehide` send one close. The Wrapper's `close-on-leave.ts`
+  intercepts the lobby anchor's plain click (the shell's `close`, then the same
+  anchor clicked again, at most `LOBBY_CLOSE_WAIT_MS` = 500 ms later), sends a
+  `keepalive` close on `pagehide`, and reblocks on `pageshow` `persisted`. The
+  kit has no socket to close. Chromium does not route a request that outlives
+  its page, so the e2e proves a page leave by the page's own record of the
+  fetch (`t94-session-close.spec.ts`).
   **Autoplay's run lives in the shell** (RFC-005 Q10,
   decided 2026-11-30; `autoplay-run.ts` over the session's own start use
   case, wired in `session-play.ts`, which taps every answer for it): the

@@ -23,6 +23,27 @@ export type paths = {
      */
     post: operations["refreshPlayToken"];
   };
+  "/play/v1/sessions:close": {
+    /**
+     * Close the session
+     * @description The player leaves: the session of the presented token ends at once as
+     * closed, and every play token of it stops resolving. Send no body. A
+     * round in flight is not touched: it runs to its time limit and settles
+     * as after any other end of the session.
+     *
+     * The session ends once. A repeat with the same token answers
+     * `401 SESSION_REVOKED`, because that token no longer resolves; a close
+     * of a session that had already expired or been revoked answers `401`
+     * with `SESSION_EXPIRED` or `SESSION_REVOKED`. Refresh the token before
+     * its `tokenExpiresAt` and send the close with the latest token. Read
+     * `200`, and a `401` with either of those codes on the latest token
+     * before its `tokenExpiresAt`, as "the session has ended". A token past
+     * its `tokenExpiresAt` answers `401 SESSION_EXPIRED` although the
+     * session may still be live: that answer does not confirm the end, and
+     * the close did not run.
+     */
+    post: operations["closeSession"];
+  };
   "/play/v1/rounds:start": {
     /**
      * Start a round
@@ -257,6 +278,13 @@ export type components = {
       playToken: string;
       /** Format: date-time */
       tokenExpiresAt: string;
+    };
+    CloseSessionResponse: {
+      /**
+       * @description Always `closed`.
+       * @enum {string}
+       */
+      status: "closed";
     };
     StartRoundRequest: {
       /** @description The client's key of this start, unique per session. A repeat with the same key and body answers the stored round. */
@@ -857,6 +885,48 @@ export type operations = {
     };
   };
   /**
+   * Close the session
+   * @description The player leaves: the session of the presented token ends at once as
+   * closed, and every play token of it stops resolving. Send no body. A
+   * round in flight is not touched: it runs to its time limit and settles
+   * as after any other end of the session.
+   *
+   * The session ends once. A repeat with the same token answers
+   * `401 SESSION_REVOKED`, because that token no longer resolves; a close
+   * of a session that had already expired or been revoked answers `401`
+   * with `SESSION_EXPIRED` or `SESSION_REVOKED`. Refresh the token before
+   * its `tokenExpiresAt` and send the close with the latest token. Read
+   * `200`, and a `401` with either of those codes on the latest token
+   * before its `tokenExpiresAt`, as "the session has ended". A token past
+   * its `tokenExpiresAt` answers `401 SESSION_EXPIRED` although the
+   * session may still be live: that answer does not confirm the end, and
+   * the close did not run.
+   */
+  closeSession: {
+    responses: {
+      /** @description The session is closed. */
+      200: {
+        headers: {
+          /** @description Always `no-store`. */
+          "Cache-Control"?: string;
+        };
+        content: {
+          "application/json": components["schemas"]["CloseSessionResponse"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+      500: components["responses"]["InternalError"];
+      /** @description The engine does not serve the close yet (`UNIMPLEMENTED`). */
+      501: {
+        content: {
+          "application/problem+json": components["schemas"]["PlayProblemV2"];
+        };
+      };
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  /**
    * Start a round
    * @description Starts a round of the session's game and answers its Snapshot where the
    * engine stopped: `starting`, `active`, or a terminal status. Idempotent by
@@ -1215,6 +1285,7 @@ export type operations = {
 export type operationRoutes = {
   redeemLaunchCode: { path: "/play/v1/sessions:redeem"; method: "post" };
   refreshPlayToken: { path: "/play/v1/sessions:refresh"; method: "post" };
+  closeSession: { path: "/play/v1/sessions:close"; method: "post" };
   startRound: { path: "/play/v1/rounds:start"; method: "post" };
   submitPlayerStart: { path: "/play/v1/rounds/{roundId}/start"; method: "post" };
   continueRound: { path: "/play/v1/rounds:continue"; method: "post" };

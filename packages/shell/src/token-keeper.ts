@@ -16,6 +16,8 @@ import {
   backoffDelayMs,
   bearerAuthorization,
   type Clock,
+  type CloseResult,
+  closeSession,
   DEFAULT_REFRESH_CONFIG,
   DEFAULT_RETRY_CONFIG,
   endsSession,
@@ -73,6 +75,14 @@ export type TokenKeeper = {
   readonly ended: () => boolean;
   /** Ends the session: the token is forgotten and no refresh is made. */
   readonly end: () => void;
+  /**
+   * Ends the session as `end` does, then sends the one close of it with the
+   * token (W-103). `leaving` sends it as `fetch` with `keepalive`, and no
+   * second attempt. Later calls get the first call's answer; nothing is sent
+   * for a session that had already ended. The token is forgotten once the
+   * answer is in, and no other call can use it.
+   */
+  readonly close: (leaving?: boolean) => Promise<CloseResult>;
 };
 
 /** Seals a refreshed token at once, so the plain text is never kept. */
@@ -108,6 +118,9 @@ export const createTokenKeeper = (
   let token: PlayToken = first.playToken;
   let deadline = deadlineOf(first.tokenExpiresAt, first.receivedAtMs);
   let ended = false;
+  let closing: Promise<CloseResult> | undefined;
+  // The close still needs the token after the session ended: `end` keeps it.
+  let keeping = false;
   let failures = 0;
   let refreshTimer: TimerHandle | undefined;
   let expiryTimer: TimerHandle | undefined;
@@ -123,8 +136,58 @@ export const createTokenKeeper = (
     if (ended) return;
     ended = true;
     clearTimers();
-    disposeSecret(token);
+    if (!keeping) disposeSecret(token);
     options.onEnd();
+  };
+
+  // The refresh in flight, if any, and what lets a page leave stop waiting for it.
+  let flight: Promise<void> | undefined;
+  let hurry: (() => void) | undefined;
+
+  const close = (leaving = false): Promise<CloseResult> => {
+    if (closing !== undefined) {
+      // A page leave does not wait for the refresh a lobby close waits on.
+      if (leaving) hurry?.();
+      return closing;
+    }
+    if (ended) return Promise.resolve("ended");
+    // One attempt, with the latest token; a refresh that lands meanwhile has
+    // revoked it, so a 401 on it proves nothing (W-103).
+    const send = (): Promise<CloseResult> => {
+      const used = token;
+      const live = deadline;
+      return closeSession(transport, {
+        authorization: () => bearerAuthorization(revealSecret(used)),
+        keepalive: leaving,
+        tokenLive: () => !isExpired(live, clock.now()),
+        superseded: () => token !== used,
+      });
+    };
+    keeping = true;
+    closing = (async (): Promise<CloseResult> => {
+      try {
+        // A refresh in flight is turning the token into another: the close
+        // goes with the one it makes, or with this one if it fails.
+        if (!leaving && flight !== undefined) {
+          await Promise.race([
+            flight,
+            new Promise<void>(resolve => {
+              hurry = resolve;
+            }),
+          ]);
+        }
+        if (ended) return "ended";
+        end();
+        const answer = await send();
+        return answer === "unconfirmed" && !leaving ? await send() : answer;
+      } finally {
+        keeping = false;
+        disposeSecret(token);
+        // A session the refresh ended on its own had nothing to close.
+        if (!ended) end();
+      }
+    })();
+    return closing;
   };
 
   const authorization: Authorization = () => {
@@ -151,7 +214,7 @@ export const createTokenKeeper = (
     watchExpiry();
   };
 
-  const refresh = singleFlight(async (): Promise<void> => {
+  const run = async (): Promise<void> => {
     if (ended) return;
     const presented = deadline;
     try {
@@ -160,7 +223,7 @@ export const createTokenKeeper = (
         seal,
         notAfterMs: localDeadlineMs(presented),
       });
-      if (ended) {
+      if (ended && !keeping) {
         disposeSecret(result.body.playToken);
         return;
       }
@@ -169,7 +232,7 @@ export const createTokenKeeper = (
       token = result.body.playToken;
       deadline = next;
       failures = 0;
-      schedule();
+      if (!ended) schedule();
     } catch (error) {
       if (ended) return;
       if (error instanceof ProblemError && endsSession(error.problem)) {
@@ -188,6 +251,16 @@ export const createTokenKeeper = (
         });
       }
     }
+  };
+
+  const refresh = singleFlight(() => {
+    const running = run();
+    flight = running;
+    const clear = (): void => {
+      if (flight === running) flight = undefined;
+    };
+    running.then(clear, clear);
+    return running;
   });
 
   schedule();
@@ -196,5 +269,6 @@ export const createTokenKeeper = (
     authorization,
     ended: (): boolean => ended,
     end,
+    close,
   });
 };

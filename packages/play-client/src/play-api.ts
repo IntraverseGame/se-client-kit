@@ -108,6 +108,7 @@ export const PLAY_ROUTES: Readonly<Record<PlayOperationId, PlayRoute>> =
       "post",
       "/play/v1/sessions:refresh",
     ),
+    closeSession: playRoute("closeSession", "post", "/play/v1/sessions:close"),
     startRound: playRoute("startRound", "post", "/play/v1/rounds:start"),
     submitPlayerStart: playRoute(
       "submitPlayerStart",

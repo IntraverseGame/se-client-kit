@@ -81,6 +81,9 @@ export type FakeSession = {
   readonly change: (read: SessionRead, source?: ChangeSource) => void;
   /** Ends the session, as a refresh failure would (W-7). */
   readonly endNow: () => void;
+  /** Each `close` call's `leaving` flag, and what it answers (W-103). */
+  readonly closes: boolean[];
+  readonly answerClose: (answer: ReturnType<PlaySession["close"]>) => void;
   /** The runs of autoplay asked for, and the stops (W-61). */
   readonly autoplays: AutoplayRequest[];
   readonly stops: string[];
@@ -92,7 +95,6 @@ export type FakeSession = {
   readonly delegation: FakeDelegation;
   /** Runs with each start's answer, before the start resolves. */
   readonly onStart: (hook: (answer: SessionRead) => void) => void;
-  /** The client seed the shell holds for the next signed start (W-83). */
   /** The typed seed the shell holds for the next bet (W-83). */
   readonly playerSeed: () => string | undefined;
   /** Every text `setPlayerSeed` was called with, valid or not. */
@@ -141,6 +143,12 @@ export const createFakeSession = (): FakeSession => {
   let round: RoundState | undefined;
   let previous: PreviousRound | undefined;
   let ended = false;
+  const closes: boolean[] = [];
+  let closeAnswer: ReturnType<PlaySession["close"]> | undefined;
+  const endNow = (): void => {
+    ended = true;
+    for (const listener of endListeners) listener();
+  };
   let mount = refuseMount;
   const autoplays: AutoplayRequest[] = [];
   const stops: string[] = [];
@@ -220,6 +228,11 @@ export const createFakeSession = (): FakeSession => {
     end: () => {
       ended = true;
     },
+    close: (leaving = false) => {
+      closes.push(leaving);
+      if (!ended) endNow();
+      return closeAnswer ?? Promise.resolve("ended");
+    },
     autoplay: request => {
       autoplays.push(request);
       return autoplayBegin;
@@ -258,9 +271,10 @@ export const createFakeSession = (): FakeSession => {
     change: (read, source = "pick") => {
       for (const listener of changeListeners) listener(read, source);
     },
-    endNow: () => {
-      ended = true;
-      for (const listener of endListeners) listener();
+    endNow,
+    closes,
+    answerClose: answer => {
+      closeAnswer = answer;
     },
     autoplays,
     stops,

@@ -239,7 +239,12 @@ describe("the keeper", () => {
     const { keeper } = keep();
     expect(String(keeper)).toBe(REDACTED);
     expect(JSON.stringify(keeper)).toBe(`"${REDACTED}"`);
-    expect(Object.keys(keeper)).toEqual(["authorization", "ended", "end"]);
+    expect(Object.keys(keeper)).toEqual([
+      "authorization",
+      "ended",
+      "end",
+      "close",
+    ]);
   });
 
   it("ends once, and makes no call after", () => {

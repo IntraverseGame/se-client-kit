@@ -26,6 +26,7 @@ export type RequestShapes = {
 export const REQUEST_SHAPES: RequestShapes = {
   redeemLaunchCode: { launchCode: "required" },
   refreshPlayToken: undefined,
+  closeSession: undefined,
   startRound: {
     idempotencyKey: "required",
     bet: "required",

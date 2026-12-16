@@ -22,6 +22,11 @@ export {
   type Seal,
   type Sealed,
 } from "./operations.ts";
+export {
+  closeSession,
+  type CloseCallOptions,
+  type CloseResult,
+} from "./operations-close.ts";
 export { listGrants, type ListGrantsOptions } from "./operations-grants.ts";
 export {
   submitPlayerStart,

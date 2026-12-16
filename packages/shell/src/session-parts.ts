@@ -35,6 +35,7 @@ export type PlaySessionParts = {
   readonly environment: GameMountingHost["environment"];
   readonly ended: () => boolean;
   readonly end: () => void;
+  readonly close: PlaySession["close"];
   /** The session's clock: autoplay's interval between rounds (RFC-005). */
   readonly clock: Pick<Clock, "setTimeout" | "clearTimeout">;
   /** The wallet delegation's inputs, fixed at open (W-62 to W-67). */

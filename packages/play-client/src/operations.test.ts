@@ -98,6 +98,7 @@ describe("the routes", () => {
     expect(PLAY_ROUTES).toEqual({
       redeemLaunchCode: { method: "POST", path: "/sessions:redeem" },
       refreshPlayToken: { method: "POST", path: "/sessions:refresh" },
+      closeSession: { method: "POST", path: "/sessions:close" },
       startRound: { method: "POST", path: "/rounds:start" },
       submitPlayerStart: { method: "POST", path: "/rounds/{roundId}/start" },
       continueRound: { method: "POST", path: "/rounds:continue" },

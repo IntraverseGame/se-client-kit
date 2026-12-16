@@ -7,7 +7,8 @@
 import type { Route } from "@playwright/test";
 
 import type { PreviousRoundAnswer, RedeemSession } from "./fake-play-types.ts";
-import type { ProblemBody } from "./fake-play-wire.ts";
+import { opaque, type ProblemBody } from "./fake-play-wire.ts";
+import type { PlaySuccessBody } from "./play-api-document.ts";
 
 export type Responder = {
   readonly json: (route: Route, status: number, body: unknown) => Promise<void>;
@@ -80,6 +81,67 @@ export const createRedeems = (): Redeems => {
       redeemNaming: round => {
         named = round;
       },
+    },
+  };
+};
+
+/**
+ * The play tokens the fake issues and what it does to them: a refresh revokes
+ * the older ones, and the close (W-103) ends the session, so every token of it
+ * answers \`SESSION_REVOKED\` from then on, as the backend's do. A round in
+ * flight is not touched by it.
+ */
+export type FakeTokens = {
+  /** Every token issued, in order. */
+  readonly issued: string[];
+  readonly isValid: (token: string | undefined) => boolean;
+  /** What a token that is not valid answers with. */
+  readonly refusal: (
+    token: string | undefined,
+  ) => "SESSION_REVOKED" | "UNAUTHENTICATED";
+  readonly issue: () => string;
+  readonly refresh: (route: Route, presented: string) => Promise<void>;
+  readonly close: (route: Route) => Promise<void>;
+};
+
+export const createFakeTokens = (
+  seed: string,
+  responses: Responder,
+  tokenExpiresAt: () => string,
+): FakeTokens => {
+  const issued: string[] = [];
+  const valid = new Set<string>();
+  let closed = false;
+  const issue = (): string => {
+    const token = opaque("pt_", seed, `play-token-${issued.length}`);
+    issued.push(token);
+    valid.add(token);
+    return token;
+  };
+  return {
+    issued,
+    isValid: token => token !== undefined && valid.has(token),
+    refusal: token =>
+      closed && token !== undefined && issued.includes(token)
+        ? "SESSION_REVOKED"
+        : "UNAUTHENTICATED",
+    issue,
+    refresh: async (route, presented) => {
+      // Every token older than the presented one is revoked; it keeps its own.
+      for (const token of issued.slice(0, issued.indexOf(presented))) {
+        valid.delete(token);
+      }
+      const response: PlaySuccessBody<"refreshPlayToken"> = {
+        playToken: issue(),
+        tokenExpiresAt: tokenExpiresAt(),
+      };
+      await responses.json(route, 200, response);
+    },
+    close: async route => {
+      closed = true;
+      valid.clear();
+      const response: PlaySuccessBody<"closeSession"> = { status: "closed" };
+      await responses.json(route, 200, response);
     },
   };
 };
