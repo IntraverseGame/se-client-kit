@@ -1,4 +1,4 @@
-# ADR-019 — The `sound` capability and the `sound` message, within `se.controller/1`
+# ADR-020 — The `sound` capability and the `sound` message, within `se.controller/1`
 
 - Status: proposed
 - Date: 2026-12-15 (the protocol choice of RFC-012; its decisions 1 to 4 taken
@@ -43,10 +43,10 @@ it.
      shell's bridge checks it against the schema and the declared capability and
      hands it to the Wrapper through a callback; the bridge knows no round
      (W-38). The Wrapper accepts it only while W-58 leaves the frame without
-     `inert`, sets the player's choice to `on`, and always answers, through a
-     bridge method, with a `sound` message carrying the result. A refused
-     request gets no answer, so a game changes its own button only on a `sound`
-     it receives, never on the press.
+     `inert`; an accepted request sets the player's choice to the request's `on`
+     value and is always answered, through a bridge method, with a `sound`
+     message carrying the result. A refused request gets no answer, so a game
+     changes its own button only on a `sound` it receives, never on the press.
 3. The Wrapper's control is a **"Sound" switch in the bar's menu** (W-57), only
    for a game that declared `sound`. The choice starts **on** at every page load
    and lives in memory only (W-11, W-12).
@@ -73,6 +73,16 @@ it.
   ADR-014.
 - A switch in the bar beside Turbo: decided against by the human; the bar's row
   stays as it is.
+- `allow="autoplay"` only for a game whose `hello` declared `sound`: not
+  possible as the protocol stands. The browser reads a frame's `allow` when the
+  frame navigates, and the `hello` comes from the page that navigation loads, so
+  the Wrapper cannot know the capability in time; changing `allow` later takes
+  effect only at the next navigation, which would reload the game after its
+  `hello` (its state lost, its load paid twice, and a second `hello` to answer).
+  Knowing it before the load would need a per-version flag the Wrapper does not
+  have (the game's origin and path name no capability); that is a contract
+  change, deferred. A game that has not opted in gains audio without a press of
+  its own and no Wrapper control to silence it, accepted above.
 
 ## Consequences / tradeoffs
 

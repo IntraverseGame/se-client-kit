@@ -19,7 +19,7 @@
   and
   [ADR-018](../../decisions/ADR-018-the-overlap-capability-and-rounds-message.md),
   whose pattern it follows;
-  [ADR-019](../../decisions/ADR-019-the-sound-capability-and-sound-message.md)
+  [ADR-020](../../decisions/ADR-020-the-sound-capability-and-sound-message.md)
   (proposed), which records the protocol choice
 - Amends, once accepted: W-37 (the frame's `allow` attribute), W-38 (the
   capability list, the message table, and what else of the session reaches the
@@ -110,14 +110,14 @@ them.
    hands over the capabilities, `onCapabilities`); it knows no round (W-38's
    boundary), so the Wrapper, which owns `inert` (W-58), accepts or drops the
    request and sends the answer through a bridge method. Accepted, it sets the
-   player's choice to `on` and the menu's switch with it, and **always** answers
-   with a `sound` message carrying the resulting "audible now", even when
-   nothing changed, so a game's button returns to the truth. Refused (no
-   capability, the frame inert, a malformed message), it is ignored, as any
-   message that fails W-38's schema is, and gets no answer. So a game **does not
-   change its own button on a press**: it sends the request and shows only what
-   the next `sound` it receives says; the button keeps the last `sound` the
-   Wrapper sent until then.
+   player's choice to the request's `on` value, and the menu's switch with it,
+   and **always** answers with a `sound` message carrying the resulting "audible
+   now", even when nothing changed, so a game's button returns to the truth.
+   Refused (no capability, the frame inert, a malformed message), it is ignored,
+   as any message that fails W-38's schema is, and gets no answer. So a game
+   **does not change its own button on a press**: it sends the request and shows
+   only what the next `sound` it receives says; the button keeps the last
+   `sound` the Wrapper sent until then.
 4. The `sound` message carries no volume, no channel, and no reason. A game
    sounds while the last `sound` it received said `on: true`, and is silent (it
    pauses or mutes its audio; it need not stop its timeline) while it said
@@ -197,6 +197,16 @@ them.
   W-11 and W-12; would need its own spec, as ADR-017 found for turbo. Deferred.
 - **No `allow="autoplay"`**: the protocol would tell a game it may sound when
   the browser would not let it. Rejected.
+- **`allow="autoplay"` only for a game whose `hello` declared `sound`**: not
+  possible as the protocol stands. The browser reads a frame's `allow` when the
+  frame navigates, and the `hello` comes from the page that navigation loads, so
+  the Wrapper cannot know the capability in time; changing `allow` later takes
+  effect only at the next navigation, which would reload the game after its
+  `hello` (its state lost, its load paid twice, and a second `hello` to answer).
+  Knowing it before the load would need a per-version flag the Wrapper does not
+  have (the game's origin and path name no capability); that is a contract
+  change, deferred. A game that has not opted in gains audio without a press of
+  its own and no Wrapper control to silence it, accepted in the tradeoffs.
 
 ## Tradeoffs
 

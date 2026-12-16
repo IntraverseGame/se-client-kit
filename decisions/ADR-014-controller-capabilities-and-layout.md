@@ -5,7 +5,7 @@
   the closed list gains `"turbo"`, and the fallback covers any expected message;
   and by [ADR-018](./ADR-018-the-overlap-capability-and-rounds-message.md),
   proposed: the closed list gains `"overlap"`, acknowledged by `rounds`; and by
-  [ADR-019](./ADR-019-the-sound-capability-and-sound-message.md), proposed: the
+  [ADR-020](./ADR-020-the-sound-capability-and-sound-message.md), proposed: the
   closed list gains `"sound"`, acknowledged by `sound`)
 - Date: 2026-11-30 (decided as RFC-005 Q6 by the human on 2026-11-30)
 - Relates to: [RFC-005](../rfcs/archived/RFC-005-control-bar-v2.md) (the control

@@ -3,7 +3,7 @@
 - Status: proposed (decision 5 extended by
   [ADR-018](./ADR-018-the-overlap-capability-and-rounds-message.md), proposed:
   the fallback also covers `rounds`, and a late `rounds` is still taken; and by
-  [ADR-019](./ADR-019-the-sound-capability-and-sound-message.md), proposed: the
+  [ADR-020](./ADR-020-the-sound-capability-and-sound-message.md), proposed: the
   fallback also covers `sound`, and `sound` follows `settings` in the message
   order)
 - Date: 2026-12-08 (decided as RFC-010 section C by the human on 2026-12-08,
