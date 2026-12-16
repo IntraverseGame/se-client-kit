@@ -13,9 +13,50 @@
 // runner's own timer, which `page.clock` does not touch): past
 // `AUDIT_LIMIT_MS` it fails the test with that message instead of hanging the
 // run.
+//
+// axe reads an id-reference attribute (`aria-labelledby` and the like) through
+// its element reflection property (`ariaLabelledByElements`) first. In
+// Playwright's Firefox (1.65) reading that property on the Wrapper's status
+// region (`<section aria-labelledby>` naming a visually hidden heading)
+// crashes the page in about one read of three, which failed T-70's Turbo
+// audit on most CI runs. The Wrapper sets these as attributes and never by
+// reflection, so the audit reads the attributes: the same references, no crash.
+
+import { createRequire } from "node:module";
 
 import { AxeBuilder } from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
+
+/** The element reflection property of each id-reference attribute axe reads. */
+const REFLECTED_IDREFS: readonly string[] = [
+  "aria-actions",
+  "aria-activedescendant",
+  "aria-controls",
+  "aria-describedby",
+  "aria-details",
+  "aria-errormessage",
+  "aria-flowto",
+  "aria-labelledby",
+  "aria-owns",
+];
+
+// The copy of axe that `@axe-core/playwright` injects.
+const axeCore: unknown = createRequire(
+  import.meta.resolve("@axe-core/playwright"),
+)("axe-core");
+if (
+  typeof axeCore !== "object" ||
+  axeCore === null ||
+  !("source" in axeCore) ||
+  typeof axeCore.source !== "string"
+) {
+  throw new Error("axe-core exports no source");
+}
+
+/** Axe's source, configured to read those attributes, never their properties. */
+const AXE_SOURCE = `${axeCore.source};axe.configure({ standards: { ariaAttrs: ${JSON.stringify(
+  Object.fromEntries(REFLECTED_IDREFS.map(attr => [attr, { prop: null }])),
+)} } });`;
 
 export const WCAG_TAGS: readonly string[] = [
   "wcag2a",
@@ -63,7 +104,9 @@ export const auditAccessibility = async (
   page: Page,
   options: AuditOptions = {},
 ): Promise<readonly AxeViolation[]> => {
-  const builder = new AxeBuilder({ page }).withTags([...WCAG_TAGS]);
+  const builder = new AxeBuilder({ page, axeSource: AXE_SOURCE }).withTags([
+    ...WCAG_TAGS,
+  ]);
   const scoped =
     options.include === undefined ? builder : builder.include(options.include);
   const { violations } = await withinLimit(
