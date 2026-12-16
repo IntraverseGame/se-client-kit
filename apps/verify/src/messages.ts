@@ -107,6 +107,8 @@ export const MESSAGES = {
   "payout.isFull":
     "The payout compared is the game's full payout, never the credit (the winnings only): the verify read knows nothing of a free-bet grant.",
   "round.kernelVersion": "Kernel version",
+  "round.mode": "Mode",
+  "round.demo": "Demo round (play money, not recorded on chain)",
 
   "result.won": "won",
   "result.lost": "lost",

@@ -14,6 +14,10 @@ import { describe, expect, it } from "vitest";
 
 import { DELEGATION_DOCUMENTS } from "./fixtures/config-delegation-documents.ts";
 import {
+  DEMO_SIGNER_DOCUMENTS,
+  DEMO_SIGNER_EARLIER_PINS_CASES,
+} from "./fixtures/config-demo-documents.ts";
+import {
   CONFIG_DOCUMENTS,
   configDocument,
   EARLIER_PINS_CASES,
@@ -99,6 +103,7 @@ const DOCUMENTS = [
   ...CONFIG_DOCUMENTS,
   ...DELEGATION_DOCUMENTS,
   ...DRAW_DOMAIN_DOCUMENTS,
+  ...DEMO_SIGNER_DOCUMENTS,
 ];
 
 describe("one configuration schema (V-3)", () => {
@@ -147,7 +152,11 @@ describe("earlierPins, the verifier's field (V-3b)", () => {
     expect(issuesOf(written)).toEqual([]);
   });
 
-  it.each([...EARLIER_PINS_CASES, ...DRAW_DOMAIN_EARLIER_PINS_CASES])(
+  it.each([
+    ...EARLIER_PINS_CASES,
+    ...DRAW_DOMAIN_EARLIER_PINS_CASES,
+    ...DEMO_SIGNER_EARLIER_PINS_CASES,
+  ])(
     "$name: the page and the Pages tool judge it alike",
     ({ name, earlierPins }) => {
       const fromPage = verify.validateEnvironmentConfig(

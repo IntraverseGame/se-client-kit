@@ -21,6 +21,8 @@ export type Scene = {
   /** The controls to press, in order, once they render, to open what they open. */
   readonly press?: string | readonly string[];
   readonly problem?: string;
+  /** A demo session (W-102): the bar tells play money. */
+  readonly demo?: true;
   readonly offline?: boolean;
   readonly blocking?: BlockingState;
   /** Overlapping book rounds (W-100): the game declared `overlap`. */
@@ -80,6 +82,19 @@ export const SCENES: Readonly<Record<string, Scene>> = {
     vector: "coinflip-idle",
     turbo: "off",
     press: ".se-receipt",
+  },
+  demo: {
+    title: "Demo idle",
+    vector: "coinflip-idle",
+    turbo: "off",
+    demo: true,
+  },
+  "demo-active": {
+    title: "Demo in play",
+    vector: "coinflip-active",
+    check: PLAYING,
+    turbo: "off",
+    demo: true,
   },
   starting: {
     title: "Starting",
@@ -237,6 +252,19 @@ export const SCENES: Readonly<Record<string, Scene>> = {
     vector: "coinflip-idle",
     turbo: "off",
     problem: "problem-insufficient-funds",
+  },
+  "demo-insufficient-funds": {
+    title: "Alert: insufficient funds, demo",
+    vector: "coinflip-idle",
+    turbo: "off",
+    problem: "problem-insufficient-funds",
+    demo: true,
+  },
+  "demo-session-ended": {
+    title: "Session ended, demo",
+    vector: "coinflip-idle",
+    blocking: "session-ended",
+    demo: true,
   },
   offline: {
     title: "Offline",

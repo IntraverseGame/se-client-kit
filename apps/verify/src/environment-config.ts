@@ -25,7 +25,7 @@ import {
   type DelegationConfigIssueCode,
   readDelegationConfig,
 } from "./delegation-config.ts";
-import { type PinPair, readPins } from "./pin-pairs.ts";
+import { demoPins, type PinPair, readPins } from "./pin-pairs.ts";
 
 export type Environment = "production" | "preview" | "local";
 
@@ -37,6 +37,8 @@ export type VerifyConfig = PinPair & {
    * empty when the document has no such field.
    */
   readonly earlierPins: readonly PinPair[];
+  /** The pinned demo signer (ADR-021), lowercase, when the document has one. */
+  readonly demoSigner?: `0x${string}`;
   /** The page's own base, `<origin>/verify`. */
   readonly verifyBaseUrl: string;
   /** The verify API base on the page's own origin, ending `/verify/v1`. */
@@ -78,6 +80,7 @@ export const CONFIG_FIELDS: readonly string[] = Object.freeze([
   "verifyBaseUrl",
   "verifyApiBaseUrl",
   "runtimeSigner",
+  "demoSigner",
   "registryDomain",
   "drawRegistryDomain",
   "earlierPins",
@@ -190,9 +193,25 @@ export const validateEnvironmentConfig = (
       environment: environment as Environment,
       ...pins.current,
       earlierPins: pins.earlierPins,
+      ...(pins.demoSigner === undefined ? {} : { demoSigner: pins.demoSigner }),
       verifyBaseUrl,
       verifyApiBaseUrl,
       ...(recordEndpoint === undefined ? {} : { recordEndpoint }),
     }),
   });
+};
+
+/**
+ * The configuration a round is read under. A demo round is read under the demo
+ * signer and the domain derived from it, with no earlier pair (ADR-021, V-41);
+ * with no `demoSigner` pinned, pins no commitment matches stand in, so a round
+ * marked demo is refused at check 12 and never read under the real pins (the
+ * body's `demo` flag is not signed).
+ */
+export const configFor = (
+  config: VerifyConfig,
+  demo: boolean,
+): VerifyConfig => {
+  if (!demo) return config;
+  return { ...config, ...demoPins(config.demoSigner), earlierPins: [] };
 };

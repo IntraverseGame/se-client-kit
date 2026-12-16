@@ -37,13 +37,14 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   of `registryDomain`: `chainId` an integer from 1 to 2^53 - 1, and
   `verifyingContract` a non-zero address; a malformed one refuses the document
   (`invalid-domain`, at `drawRegistryDomain`). The trusted runtime signer is the
-  configuration's `runtimeSigner`. The domain is never taken from a Snapshot,
-  never derived from `registryDomain`, and has no default: a configuration
-  without `drawRegistryDomain` signs no start, and a Snapshot carrying a
-  commitment under it fails the round as W-84's failures do. The field is
-  optional so that documents written before it stay valid. The verifier's
-  `earlierPins` entries may carry it too ([verify page](../verify-page.md),
-  V-3b).
+  configuration's `runtimeSigner` (a demo round's, its `demoSigner`, W-102). The
+  domain is never taken from a Snapshot, never derived from `registryDomain`,
+  and has no default: a configuration without `drawRegistryDomain` signs no
+  start of a real book round (a demo book round is checked against `demoSigner`
+  and the demo domain, W-102), and a Snapshot carrying a commitment under it
+  fails the round as W-84's failures do. The field is optional so that documents
+  written before it stay valid. The verifier's `earlierPins` entries may carry
+  it too ([verify page](../verify-page.md), V-3b).
 
 - **W-81. The backend's refusal, shown as data** (the rule W-86 to W-88 apply).
   A timeout or a network error in the shell is not a void: the round's state is
@@ -104,7 +105,13 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
      domain the round will be recorded in**: `registryDomain` for a config game,
      `drawRegistryDomain` for a book game (W-75's rules; the domain is pinned in
      the configuration, never taken from a Snapshot, never derived from another
-     field);
+     field). **A demo round** (`context.mode` is `"demo"`, W-102) is signed by
+     the configured `demoSigner` under the demo domain instead, `chainId`
+     0x44454D4F and `verifyingContract` that `demoSigner`, derived from the one
+     pin (ADR-021) and never from a Snapshot; the start receipt is checked under
+     the same pair. With no `demoSigner` configured a demo round fails this
+     check (`signer`), and a round with `mode` absent is held to the real pins
+     whatever key signed it;
   2. the round is the one the Snapshot names, and the stake, currency, game, and
      game version are the ones the bet asked for (the stake is the bet's value
      times the verified mode's cost, in exact `bigint` arithmetic). **The game

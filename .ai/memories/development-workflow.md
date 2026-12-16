@@ -230,7 +230,8 @@ Several agents and people work in one clone at once. Rules:
   repeats; appending one is a whole-value `gh secret set` and a redeploy: the
   runbook), `PAGES_WRAPPER_ORIGIN`, `PAGES_VERIFIER_ORIGIN`, `PAGES_CHAIN_PINS`
   (`environment`, `runtimeSigner`, `registryDomain`, and the optional
-  `drawRegistryDomain`, `earlierPins`, `recordEndpoint`), and the wallet
+  `drawRegistryDomain`, `demoSigner` (ADR-021, never in `earlierPins`),
+  `earlierPins`, `recordEndpoint`), and the wallet
   delegation's optional
   `PAGES_SIGNER_ORIGIN` and `PAGES_ACCEPT_PENDING_NOTICES` (`true` or unset;
   never in production), set only once the backend confirms staging accepts

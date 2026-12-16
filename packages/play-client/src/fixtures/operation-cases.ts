@@ -116,6 +116,7 @@ export const PROBLEMS = {
     [409, "STALE_ACTION"],
     [409, "ROUND_ACTIVE"],
     [422, "FAILED_PRECONDITION"],
+    [429, "UNAVAILABLE"],
     [500, "INTERNAL"],
     [503, "UNAVAILABLE"],
     [503, "ENTROPY_UNAVAILABLE"],

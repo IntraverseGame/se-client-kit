@@ -7,6 +7,12 @@ Part of the [Client kit spec](../client-kit.md), section
 else**. It has no logic: no validator, no client, no encoder, no helper. The
 logic packages read it and never write to it.
 
+- **Fun Mode (ADR-021).** The contracts carry demo play as the backend's Fun
+  Mode defines it: `SessionContext.mode` (`se.snapshot/2`, an enum of `real` and
+  `demo`, sent only as `demo`), `RedeemResponse.mode` (`demo` only; the play
+  client keeps dropping it), `RoundVerification.demo` (`true` only for a demo
+  round), and the `context-mode-*` Snapshot vectors (one valid, two invalid).
+  They arrive by sync like any other change; nothing here is edited by hand.
 - **Contents.** The Play API and verify API OpenAPI documents (those two only),
   the Snapshot JSON Schema, the signing vectors, the Snapshot vectors (`valid/`,
   `invalid/`, `signature/`, `typed-data/`, the canonical `typedData` bytes of

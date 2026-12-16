@@ -9,6 +9,7 @@
 import type { BrowserContext, Page } from "@playwright/test";
 
 import { serveEnvironmentConfig } from "./harness/environment-config.ts";
+import { demoEvidence, demoSeedBody } from "./harness/verify-demo-round.ts";
 import {
   expect,
   test,
@@ -194,5 +195,45 @@ test.describe("VT-25: a player-seed round on the verify page", () => {
     );
     await expect(heading(page, 20)).toContainText("does not match");
     await expect(heading(page, 12)).toContainText("matches");
+  });
+});
+
+test.describe("VT-25: a demo round on the verify page (ADR-076, ADR-021)", () => {
+  test("is labelled, checked under the demo signer and domain, and check 20 is not run", async ({
+    page,
+    context,
+    fakeVerifyApi,
+    verifyPage: _verifyPage,
+    playApiBaseUrl,
+    verifyApiBaseUrl,
+  }) => {
+    // The real signer is another address; the vectors' key is the demo signer.
+    await serveEnvironmentConfig(context, {
+      ...verifyEnvironmentConfig(playApiBaseUrl, verifyApiBaseUrl),
+      runtimeSigner: `0x${"5e".repeat(20)}`,
+      demoSigner: ENGINE_SIGNER,
+      registryDomain: { chainId: 31337, verifyingContract: CONFIG_REGISTRY },
+      drawRegistryDomain: { chainId: 31337, verifyingContract: DRAW_REGISTRY },
+      recordEndpoint: { url: RECORD_URL, chainId: 31337 },
+    });
+    await serveRecordEndpoint(
+      context,
+      recordAnswer(0, `0x${"00".repeat(32)}`, `0x${"00".repeat(20)}`),
+    );
+    fakeVerifyApi.answerEvery(SEED_ROUND_ID, {
+      kind: "round",
+      body: demoSeedBody(),
+    } as never);
+    await page.goto(
+      `${verifyUrl(SEED_ROUND_ID)}#${fragmentOf(demoEvidence())}`,
+    );
+    await expect(heading(page, 12)).toContainText("matches");
+    await expect(
+      page.getByText("Demo round (play money, not recorded on chain)"),
+    ).toBeVisible();
+    await expect(heading(page, 20)).toContainText("not checked");
+    await expect(
+      page.getByText("Demo round, not recorded on chain"),
+    ).toBeVisible();
   });
 });

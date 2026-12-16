@@ -40,6 +40,7 @@ describe("a valid document", () => {
       new Set([
         ...fields,
         "drawRegistryDomain",
+        "demoSigner",
         "recordEndpoint",
         "autoplay",
         "signingPageOrigin",

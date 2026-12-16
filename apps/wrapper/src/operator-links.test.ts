@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 
 import { linkNamed, mount, STANDALONE } from "./fixtures/app.ts";
-import { snapshotVector } from "./fixtures/vectors.ts";
+import { demoOf, snapshotVector } from "./fixtures/vectors.ts";
 import { messagesFor } from "./messages.ts";
 import {
   lobbyLink,
@@ -148,6 +148,17 @@ describe("the states that offer the controls (W-49f)", () => {
     ],
   ])("%s", (_what, state, controls) => {
     expect(shown(state)).toEqual(controls);
+  });
+
+  it("offers no deposit in demo, the lobby kept (W-102)", () => {
+    for (const vector of ["coinflip-idle", "coinflip-won", "coinflip-lost"]) {
+      const demo = at(vector);
+      const state = {
+        ...demo,
+        snapshot: demoOf(demo.snapshot as SnapshotInput),
+      };
+      expect(shown(state)).toEqual(["lobby"]);
+    }
   });
 
   it("offers nothing before the gate opens (no rules)", () => {

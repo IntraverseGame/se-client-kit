@@ -17,8 +17,8 @@ import {
   verifyRoundCommitment,
 } from "@intraverse/se-client-signing";
 
+import { commitmentPin } from "./commitment-pin.ts";
 import type { EvidenceStore } from "./evidence-store.ts";
-import { pinnedDomain } from "./seeded-checks.ts";
 import { deliverStart } from "./seeded-delivery.ts";
 import type { SessionConfig } from "./session-config.ts";
 
@@ -42,8 +42,12 @@ export const resendKeptStarts = async (
   options: KeptStartsOptions,
 ): Promise<void> => {
   const { store, config } = options;
-  const domain = pinnedDomain(config, "book");
-  if (domain === undefined) return;
+  // A kept commitment is the real engine's or the demo's (F15): the first pin
+  // it verifies under is the one its receipt is checked against.
+  const pins = (["real", "demo"] as const).flatMap(
+    mode => commitmentPin(config, "book", mode) ?? [],
+  );
+  if (pins.length === 0) return;
   const sends = store.list().map(async id => {
     const record = store.get(id);
     const commitment = record?.commitment;
@@ -59,16 +63,16 @@ export const resendKeptStarts = async (
     }
     try {
       // A book commitment is signed under the draw registry's domain.
-      if (
-        !verifyRoundCommitment(
-          domain,
+      const pin = pins.find(p =>
+        verifyRoundCommitment(
+          p.domain,
           commitment.message,
           commitment.signature,
-          config.runtimeSigner,
-        )
-      ) {
-        return;
-      }
+          p.signer,
+        ),
+      );
+      if (pin === undefined) return;
+      const { domain } = pin;
       const delivered = await deliverStart({
         transport: options.transport,
         clock: options.clock,
@@ -82,7 +86,7 @@ export const resendKeptStarts = async (
         deadline: Number(commitment.message.startDeadline),
         expected: {
           domain,
-          signer: config.runtimeSigner,
+          signer: pin.signer,
           round: commitment.message.round,
           startHash: playerSeedStartDigest(domain, start.message),
         },

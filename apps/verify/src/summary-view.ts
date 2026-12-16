@@ -87,6 +87,9 @@ export const summary = (
   } else if (isOneStepTwoOptions(evidence)) {
     entries.push({ label: M["round.shape"], value: M["round.shapeOneStep"] });
   }
+  if (evidence.demo === true) {
+    entries.push({ label: M["round.mode"], value: M["round.demo"] });
+  }
   if (asReported) entries.push(...reported(report));
   if (
     established &&

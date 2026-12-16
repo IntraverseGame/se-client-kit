@@ -13,20 +13,25 @@ Part of the [Wrapper spec](../wrapper.md), section
   Snapshot read lands. The answer's `draw` and `payout` are not signed (only the
   receipt is): until the read lands, the player sees an unsigned result that the
   engine's TLS answer delivered and the next bet can start; W-87's agreement
-  check is what flags a contradiction.
+  check is what flags a contradiction. `context.mode` is read here too (W-102):
+  `"demo"` is a session of play money, and the field is absent for a real one.
+  It is read from the validated Snapshot only, for the bar's badge, the
+  `INSUFFICIENT_FUNDS` line, the operator links, and the signer the round is
+  checked against; it is not forwarded to the game.
 - **W-29.** The Snapshot is the only source of round state, but for that
   exception. The Wrapper MUST NOT infer hidden state from an absent field, and
   MUST ignore a Snapshot whose `version` is lower than the last one it accepted
   for the session (a stale response). A Snapshot whose presentation, model,
-  `config.kind`, or `config.model` differs from the session's first is W-53's
-  changed session ([Book playback](./book-playback.md)), final until a reload.
-  With overlapping book rounds (W-100, RFC-011), the stale rule holds within one
-  round: a Snapshot is ignored when its `version` is lower than the last one
-  accepted of the same round, and a Snapshot of another round the shell holds in
-  flight is observed by that round whatever its `version`, since bets go in
-  parallel and an earlier round may carry a higher `version` than a later one.
-  It is a tolerant reader only within what the schema allows: an optional field
-  the schema lists may be absent, and a field the schema leaves open
+  `config.kind`, `config.model`, or `context.mode` (absent is real, W-102)
+  differs from the session's first is W-53's changed session
+  ([Book playback](./book-playback.md)), final until a reload. With overlapping
+  book rounds (W-100, RFC-011), the stale rule holds within one round: a
+  Snapshot is ignored when its `version` is lower than the last one accepted of
+  the same round, and a Snapshot of another round the shell holds in flight is
+  observed by that round whatever its `version`, since bets go in parallel and
+  an earlier round may carry a higher `version` than a later one. It is a
+  tolerant reader only within what the schema allows: an optional field the
+  schema lists may be absent, and a field the schema leaves open
   (`context.view`, `theme.colorPalette`, `theme.tileStyles`, a book event's
   `data`) may hold members the Wrapper does not read, which it ignores. A field,
   `status`, or value the schema does not allow fails validation (W-28): every

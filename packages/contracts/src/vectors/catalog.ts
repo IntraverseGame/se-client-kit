@@ -216,52 +216,55 @@ import vector209 from "./snapshot-v2/valid/config-lifecycle-starting-waiting.jso
 import vector210 from "./snapshot-v2/valid/config-lifecycle-won.json" with { type: "json" };
 import vector211 from "./snapshot-v2/valid/context-autoplay-book.json" with { type: "json" };
 import vector212 from "./snapshot-v2/valid/context-autoplay-on.json" with { type: "json" };
-import vector213 from "./snapshot-v2/valid/edge-autoplay-one-count.json" with { type: "json" };
-import vector214 from "./snapshot-v2/valid/edge-autoplay-widest.json" with { type: "json" };
-import vector215 from "./snapshot-v2/valid/edge-largest-stake.json" with { type: "json" };
-import vector216 from "./snapshot-v2/valid/edge-past-deadline-waiting.json" with { type: "json" };
-import vector217 from "./snapshot-v2/valid/edge-receipt-at-zero.json" with { type: "json" };
-import vector218 from "./snapshot-v2/valid/losing-indices-one-loser.json" with { type: "json" };
-import vector219 from "./snapshot-v2/valid/mines-active-row2.json" with { type: "json" };
-import vector220 from "./snapshot-v2/valid/mines-lost-row2.json" with { type: "json" };
-import vector221 from "./snapshot-v2/valid/receipt-result-accepted.json" with { type: "json" };
-import vector222 from "./snapshot-v2/valid/receipt-result-late.json" with { type: "json" };
-import vector223 from "./snapshot-v2/valid/receipt-result-not-open.json" with { type: "json" };
-import vector224 from "./snapshot-v2/valid/receipt-result-second-start.json" with { type: "json" };
-import vector225 from "./snapshot-v2/valid/receipt-result-seed-mismatch.json" with { type: "json" };
-import vector226 from "./snapshot-v2/invalid/allowlist-book-start.json" with { type: "json" };
-import vector227 from "./snapshot-v2/invalid/allowlist-chain-field.json" with { type: "json" };
-import vector228 from "./snapshot-v2/invalid/allowlist-create-round-auth.json" with { type: "json" };
-import vector229 from "./snapshot-v2/invalid/allowlist-fairness-proof-on-book.json" with { type: "json" };
-import vector230 from "./snapshot-v2/invalid/allowlist-start-receipt.json" with { type: "json" };
-import vector231 from "./snapshot-v2/invalid/autoplay-count-above-max.json" with { type: "json" };
-import vector232 from "./snapshot-v2/invalid/autoplay-count-fraction.json" with { type: "json" };
-import vector233 from "./snapshot-v2/invalid/autoplay-count-string.json" with { type: "json" };
-import vector234 from "./snapshot-v2/invalid/autoplay-count-zero.json" with { type: "json" };
-import vector235 from "./snapshot-v2/invalid/autoplay-counts-empty.json" with { type: "json" };
-import vector236 from "./snapshot-v2/invalid/autoplay-counts-nine.json" with { type: "json" };
-import vector237 from "./snapshot-v2/invalid/autoplay-interval-above-max.json" with { type: "json" };
-import vector238 from "./snapshot-v2/invalid/autoplay-interval-negative.json" with { type: "json" };
-import vector239 from "./snapshot-v2/invalid/autoplay-loss-limit-missing.json" with { type: "json" };
-import vector240 from "./snapshot-v2/invalid/autoplay-null.json" with { type: "json" };
-import vector241 from "./snapshot-v2/invalid/autoplay-unknown-member.json" with { type: "json" };
-import vector242 from "./snapshot-v2/invalid/commitment-without-signature.json" with { type: "json" };
-import vector243 from "./snapshot-v2/invalid/fairness-proof-while-waiting.json" with { type: "json" };
-import vector244 from "./snapshot-v2/invalid/losing-indices-empty.json" with { type: "json" };
-import vector245 from "./snapshot-v2/invalid/losing-indices-negative.json" with { type: "json" };
-import vector246 from "./snapshot-v2/invalid/losing-indices-not-array.json" with { type: "json" };
-import vector247 from "./snapshot-v2/invalid/losing-indices-of-unplayed-step.json" with { type: "json" };
-import vector248 from "./snapshot-v2/invalid/losing-indices-while-starting.json" with { type: "json" };
-import vector249 from "./snapshot-v2/invalid/opening-record-unknown-kind.json" with { type: "json" };
-import vector250 from "./snapshot-v2/invalid/proofs-without-start.json" with { type: "json" };
-import vector251 from "./snapshot-v2/invalid/receipt-result-six.json" with { type: "json" };
-import vector252 from "./snapshot-v2/invalid/receipt-result-zero.json" with { type: "json" };
-import vector253 from "./snapshot-v2/invalid/schema-v1-value.json" with { type: "json" };
-import vector254 from "./snapshot-v2/invalid/secret-while-starting.json" with { type: "json" };
-import vector255 from "./snapshot-v2/invalid/source-block.json" with { type: "json" };
-import vector256 from "./snapshot-v2/invalid/start-state-unknown.json" with { type: "json" };
-import vector257 from "./snapshot-v2/invalid/start-without-commitment.json" with { type: "json" };
-import vector258 from "./round-commitment/v1/vectors.json" with { type: "json" };
+import vector213 from "./snapshot-v2/valid/context-mode-demo.json" with { type: "json" };
+import vector214 from "./snapshot-v2/valid/edge-autoplay-one-count.json" with { type: "json" };
+import vector215 from "./snapshot-v2/valid/edge-autoplay-widest.json" with { type: "json" };
+import vector216 from "./snapshot-v2/valid/edge-largest-stake.json" with { type: "json" };
+import vector217 from "./snapshot-v2/valid/edge-past-deadline-waiting.json" with { type: "json" };
+import vector218 from "./snapshot-v2/valid/edge-receipt-at-zero.json" with { type: "json" };
+import vector219 from "./snapshot-v2/valid/losing-indices-one-loser.json" with { type: "json" };
+import vector220 from "./snapshot-v2/valid/mines-active-row2.json" with { type: "json" };
+import vector221 from "./snapshot-v2/valid/mines-lost-row2.json" with { type: "json" };
+import vector222 from "./snapshot-v2/valid/receipt-result-accepted.json" with { type: "json" };
+import vector223 from "./snapshot-v2/valid/receipt-result-late.json" with { type: "json" };
+import vector224 from "./snapshot-v2/valid/receipt-result-not-open.json" with { type: "json" };
+import vector225 from "./snapshot-v2/valid/receipt-result-second-start.json" with { type: "json" };
+import vector226 from "./snapshot-v2/valid/receipt-result-seed-mismatch.json" with { type: "json" };
+import vector227 from "./snapshot-v2/invalid/allowlist-book-start.json" with { type: "json" };
+import vector228 from "./snapshot-v2/invalid/allowlist-chain-field.json" with { type: "json" };
+import vector229 from "./snapshot-v2/invalid/allowlist-create-round-auth.json" with { type: "json" };
+import vector230 from "./snapshot-v2/invalid/allowlist-fairness-proof-on-book.json" with { type: "json" };
+import vector231 from "./snapshot-v2/invalid/allowlist-start-receipt.json" with { type: "json" };
+import vector232 from "./snapshot-v2/invalid/autoplay-count-above-max.json" with { type: "json" };
+import vector233 from "./snapshot-v2/invalid/autoplay-count-fraction.json" with { type: "json" };
+import vector234 from "./snapshot-v2/invalid/autoplay-count-string.json" with { type: "json" };
+import vector235 from "./snapshot-v2/invalid/autoplay-count-zero.json" with { type: "json" };
+import vector236 from "./snapshot-v2/invalid/autoplay-counts-empty.json" with { type: "json" };
+import vector237 from "./snapshot-v2/invalid/autoplay-counts-nine.json" with { type: "json" };
+import vector238 from "./snapshot-v2/invalid/autoplay-interval-above-max.json" with { type: "json" };
+import vector239 from "./snapshot-v2/invalid/autoplay-interval-negative.json" with { type: "json" };
+import vector240 from "./snapshot-v2/invalid/autoplay-loss-limit-missing.json" with { type: "json" };
+import vector241 from "./snapshot-v2/invalid/autoplay-null.json" with { type: "json" };
+import vector242 from "./snapshot-v2/invalid/autoplay-unknown-member.json" with { type: "json" };
+import vector243 from "./snapshot-v2/invalid/commitment-without-signature.json" with { type: "json" };
+import vector244 from "./snapshot-v2/invalid/context-mode-not-string.json" with { type: "json" };
+import vector245 from "./snapshot-v2/invalid/context-mode-unknown.json" with { type: "json" };
+import vector246 from "./snapshot-v2/invalid/fairness-proof-while-waiting.json" with { type: "json" };
+import vector247 from "./snapshot-v2/invalid/losing-indices-empty.json" with { type: "json" };
+import vector248 from "./snapshot-v2/invalid/losing-indices-negative.json" with { type: "json" };
+import vector249 from "./snapshot-v2/invalid/losing-indices-not-array.json" with { type: "json" };
+import vector250 from "./snapshot-v2/invalid/losing-indices-of-unplayed-step.json" with { type: "json" };
+import vector251 from "./snapshot-v2/invalid/losing-indices-while-starting.json" with { type: "json" };
+import vector252 from "./snapshot-v2/invalid/opening-record-unknown-kind.json" with { type: "json" };
+import vector253 from "./snapshot-v2/invalid/proofs-without-start.json" with { type: "json" };
+import vector254 from "./snapshot-v2/invalid/receipt-result-six.json" with { type: "json" };
+import vector255 from "./snapshot-v2/invalid/receipt-result-zero.json" with { type: "json" };
+import vector256 from "./snapshot-v2/invalid/schema-v1-value.json" with { type: "json" };
+import vector257 from "./snapshot-v2/invalid/secret-while-starting.json" with { type: "json" };
+import vector258 from "./snapshot-v2/invalid/source-block.json" with { type: "json" };
+import vector259 from "./snapshot-v2/invalid/start-state-unknown.json" with { type: "json" };
+import vector260 from "./snapshot-v2/invalid/start-without-commitment.json" with { type: "json" };
+import vector261 from "./round-commitment/v1/vectors.json" with { type: "json" };
 import signing from "./signing.json" with { type: "json" };
 import keyDelegationV1 from "./key-delegation/v1/vectors.json" with { type: "json" };
 
@@ -567,59 +570,62 @@ export const snapshotV2Vectors: SnapshotV2Vectors = {
     "config-lifecycle-won": vector210,
     "context-autoplay-book": vector211,
     "context-autoplay-on": vector212,
-    "edge-autoplay-one-count": vector213,
-    "edge-autoplay-widest": vector214,
-    "edge-largest-stake": vector215,
-    "edge-past-deadline-waiting": vector216,
-    "edge-receipt-at-zero": vector217,
-    "losing-indices-one-loser": vector218,
-    "mines-active-row2": vector219,
-    "mines-lost-row2": vector220,
-    "receipt-result-accepted": vector221,
-    "receipt-result-late": vector222,
-    "receipt-result-not-open": vector223,
-    "receipt-result-second-start": vector224,
-    "receipt-result-seed-mismatch": vector225,
+    "context-mode-demo": vector213,
+    "edge-autoplay-one-count": vector214,
+    "edge-autoplay-widest": vector215,
+    "edge-largest-stake": vector216,
+    "edge-past-deadline-waiting": vector217,
+    "edge-receipt-at-zero": vector218,
+    "losing-indices-one-loser": vector219,
+    "mines-active-row2": vector220,
+    "mines-lost-row2": vector221,
+    "receipt-result-accepted": vector222,
+    "receipt-result-late": vector223,
+    "receipt-result-not-open": vector224,
+    "receipt-result-second-start": vector225,
+    "receipt-result-seed-mismatch": vector226,
   },
   invalid: {
-    "allowlist-book-start": vector226,
-    "allowlist-chain-field": vector227,
-    "allowlist-create-round-auth": vector228,
-    "allowlist-fairness-proof-on-book": vector229,
-    "allowlist-start-receipt": vector230,
-    "autoplay-count-above-max": vector231,
-    "autoplay-count-fraction": vector232,
-    "autoplay-count-string": vector233,
-    "autoplay-count-zero": vector234,
-    "autoplay-counts-empty": vector235,
-    "autoplay-counts-nine": vector236,
-    "autoplay-interval-above-max": vector237,
-    "autoplay-interval-negative": vector238,
-    "autoplay-loss-limit-missing": vector239,
-    "autoplay-null": vector240,
-    "autoplay-unknown-member": vector241,
-    "commitment-without-signature": vector242,
-    "fairness-proof-while-waiting": vector243,
-    "losing-indices-empty": vector244,
-    "losing-indices-negative": vector245,
-    "losing-indices-not-array": vector246,
-    "losing-indices-of-unplayed-step": vector247,
-    "losing-indices-while-starting": vector248,
-    "opening-record-unknown-kind": vector249,
-    "proofs-without-start": vector250,
-    "receipt-result-six": vector251,
-    "receipt-result-zero": vector252,
-    "schema-v1-value": vector253,
-    "secret-while-starting": vector254,
-    "source-block": vector255,
-    "start-state-unknown": vector256,
-    "start-without-commitment": vector257,
+    "allowlist-book-start": vector227,
+    "allowlist-chain-field": vector228,
+    "allowlist-create-round-auth": vector229,
+    "allowlist-fairness-proof-on-book": vector230,
+    "allowlist-start-receipt": vector231,
+    "autoplay-count-above-max": vector232,
+    "autoplay-count-fraction": vector233,
+    "autoplay-count-string": vector234,
+    "autoplay-count-zero": vector235,
+    "autoplay-counts-empty": vector236,
+    "autoplay-counts-nine": vector237,
+    "autoplay-interval-above-max": vector238,
+    "autoplay-interval-negative": vector239,
+    "autoplay-loss-limit-missing": vector240,
+    "autoplay-null": vector241,
+    "autoplay-unknown-member": vector242,
+    "commitment-without-signature": vector243,
+    "context-mode-not-string": vector244,
+    "context-mode-unknown": vector245,
+    "fairness-proof-while-waiting": vector246,
+    "losing-indices-empty": vector247,
+    "losing-indices-negative": vector248,
+    "losing-indices-not-array": vector249,
+    "losing-indices-of-unplayed-step": vector250,
+    "losing-indices-while-starting": vector251,
+    "opening-record-unknown-kind": vector252,
+    "proofs-without-start": vector253,
+    "receipt-result-six": vector254,
+    "receipt-result-zero": vector255,
+    "schema-v1-value": vector256,
+    "secret-while-starting": vector257,
+    "source-block": vector258,
+    "start-state-unknown": vector259,
+    "start-without-commitment": vector260,
   },
 };
 
 export const roundCommitmentVectors: RoundCommitmentVectors = {
   v1: {
-    "vectors": vector258,
+    "vectors": vector261,
   },
 };
 

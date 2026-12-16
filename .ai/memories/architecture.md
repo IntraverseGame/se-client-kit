@@ -1,6 +1,6 @@
 ---
 description: Package boundaries, key custody, how contracts and vectors flow, and decisions an agent must not "fix". Read before changing structure or adding packages.
-last-verified: 2026-12-15 (the W-34 balance paragraph and the W-100 start throttle reviewed against the code; earlier, 2026-12-09: the verify page's designed look, V-25 to V-35, #256 first slice; PR-5: the `block` rule set, the cancel, the chain reads, and the tip checks are gone from the shell and the Wrapper; the player-seed rule set is the only start path; earlier: the verify API document re-vendored with the four book-draw vectors named in the status description, #244; the verify page's book payout and won or lost label in check 8, #291, OQ-B12; the verify page's check 10, items 1 to 10 (`signed-closing.ts`: item 8 checks the closing-rules sentence the vendored document carries and no more; `signed-close-authorization.ts`: item 10 checks the engine's signed close statement, #292); architecture, package map, and contracts sections reviewed against the code)
+last-verified: 2026-12-16 (demo mode, W-102; earlier: the W-34 balance paragraph and the W-100 start throttle reviewed against the code; earlier, 2026-12-09: the verify page's designed look, V-25 to V-35, #256 first slice; PR-5: the `block` rule set, the cancel, the chain reads, and the tip checks are gone from the shell and the Wrapper; the player-seed rule set is the only start path; earlier: the verify API document re-vendored with the four book-draw vectors named in the status description, #244; the verify page's book payout and won or lost label in check 8, #291, OQ-B12; the verify page's check 10, items 1 to 10 (`signed-closing.ts`: item 8 checks the closing-rules sentence the vendored document carries and no more; `signed-close-authorization.ts`: item 10 checks the engine's signed close statement, #292); architecture, package map, and contracts sections reviewed against the code)
 ---
 
 # Architecture (agent context)
@@ -135,6 +135,17 @@ structure below.
   such a game (`session-read.ts`); autoplay's next start waits on
   `afterReveal` for its own round's reveal, even one not begun yet. It never
   gates a check, a place of the depth, or money.
+  **Demo mode** (W-102, ADR-076, kit ADR-021): `context.mode` is `"demo"` only
+  (absent is real) and is read from the Snapshot alone (the redeem's `mode` is
+  dropped by the play client). The Wrapper shows the `demo.badge` text ("Demo Play") in the bar's
+  `se-balance` slot (`bar-view.ts`, `demoBadge` in `dom.ts`; on a cover the slot
+  stays for the badge), `offerOf` never offers a deposit, and
+  `alertContent` words `INSUFFICIENT_FUNDS` as `error.insufficientFundsDemo`.
+  The shell checks a demo round against `demoSigner` and the derived demo domain
+  (chainId 0x44454D4F, verifyingContract = `demoSigner`), never the registry
+  pins; the e2e demo round is the vendored config round re-signed under that
+  domain (`e2e/tests/harness/demo-round.json`, held by the shell's
+  `demo-round-fixture.test.ts`, since e2e signs nothing).
   **Autoplay's run lives in the shell** (RFC-005 Q10,
   decided 2026-11-30; `autoplay-run.ts` over the session's own start use
   case, wired in `session-play.ts`, which taps every answer for it): the

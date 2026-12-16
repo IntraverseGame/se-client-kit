@@ -82,6 +82,8 @@ export type SeedRoundFields = {
    * off chain.
    */
   readonly settledOffChain?: boolean | undefined;
+  /** A demo round (Fun Mode, ADR-076): play money, signed by the demo key. */
+  readonly demo?: true | undefined;
   /** A `player-seed` round's commitment, starts, and opening record (V-38). */
   readonly playerSeed?: PlayerSeedEvidence | undefined;
   /** `reveal`: `s`, and what the engine published beside it. */

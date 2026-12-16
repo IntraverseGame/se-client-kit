@@ -65,8 +65,11 @@ export const createRedeems = (): Redeems => {
       return true;
     },
     session: () => session,
-    answer: body =>
-      named === undefined ? body : { ...body, previousRound: named },
+    answer: body => ({
+      ...body,
+      ...(session?.mode === undefined ? {} : { mode: session.mode }),
+      ...(named === undefined ? {} : { previousRound: named }),
+    }),
     controls: {
       redeemAgain: () => {
         left += 1;

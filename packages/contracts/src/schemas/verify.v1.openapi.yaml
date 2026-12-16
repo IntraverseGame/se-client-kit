@@ -244,6 +244,12 @@ components:
             never changes it. A `player-seed` round has `playerSeed` and no
             `entropy`, `signedStart` or `receivedStarts`.
         playerSeed: { $ref: "#/components/schemas/PlayerSeedEvidence" }
+        demo:
+          type: boolean
+          description: |
+            Set (true) for a demo round: play money, signed by the demo key
+            under the demo domain, and never recorded on chain. Absent for a
+            real round.
         settledOffChain:
           type: boolean
           description: |

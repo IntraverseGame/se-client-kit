@@ -139,6 +139,10 @@ language: string
  */
 country?: string
 device: ("desktop" | "mobile")
+/**
+ * Play mode. Present only as "demo" (play money, no wallet, no operator reads); absent in real play.
+ */
+mode?: ("real" | "demo")
 links?: {
 lobby?: HttpsUrl
 deposit?: HttpsUrl

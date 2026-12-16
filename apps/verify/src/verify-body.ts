@@ -130,6 +130,7 @@ export const ROUND_VERIFICATION_FIELDS = {
   startRule: (v: unknown) => optional(v, x => text(x)),
   playerSeed: (v: unknown) => optional(v, playerSeed),
   settledOffChain: (v: unknown) => optional(v, bool),
+  demo: (v: unknown) => optional(v, bool),
 };
 
 /** The body as evidence, or `undefined` when it does not validate. */
@@ -238,6 +239,7 @@ export const parseEvidence = (body: unknown): RoundEvidence | undefined => {
     ...(top.startRule === undefined ? {} : { startRule: top.startRule }),
     ...(top.playerSeed === undefined ? {} : { playerSeed: top.playerSeed }),
     ...(top.settledOffChain === true ? { settledOffChain: true } : {}),
+    ...(top.demo === true ? { demo: true as const } : {}),
     ...(top.reveal === undefined ? {} : { reveal: top.reveal }),
     gameId: top.game.gameId,
     gameVersion: top.game.gameVersion,

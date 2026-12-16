@@ -2,6 +2,7 @@
 // no receipt is sent again with its stored bytes and no credentials, a config
 // start or a start that has its receipt is not.
 
+import { createSigner } from "@intraverse/se-client-signing";
 import { describe, expect, it } from "vitest";
 
 import type { EvidenceStore } from "./evidence-store.ts";
@@ -9,6 +10,7 @@ import { runClock } from "./fixtures/clock-run.ts";
 import { lost } from "./fixtures/fake-play.ts";
 import { settleMany } from "./fixtures/play-session.ts";
 import { BET, seededSession } from "./fixtures/seeded-session.ts";
+import { recordingRandom } from "./fixtures/seeded.ts";
 import { signedStartConfig } from "./fixtures/signed-start.ts";
 import { resendKeptStarts } from "./kept-starts.ts";
 
@@ -54,6 +56,44 @@ const resend = (ctx: Awaited<ReturnType<typeof abandoned>>): Promise<void> =>
   );
 
 describe("kept starts (W-89, W-90)", () => {
+  it("sends a demo book start again, checked against the demo key and domain (F15)", async () => {
+    const demo = createSigner({ random: recordingRandom(9) });
+    const ctx = await seededSession({
+      kind: "book",
+      engine: { deadlineIn: 10_000, demo },
+      session: { config: signedStartConfig({ demoSigner: demo.address }) },
+    });
+    const { opened, session, engine } = ctx;
+    opened.play.answer("startRound", engine.start);
+    for (let i = 0; i < 50; i += 1)
+      opened.play.answer("submitPlayerStart", lost);
+    const pending = session.start(BET);
+    for (let i = 0; i < 4; i += 1) {
+      // oxlint-disable-next-line no-await-in-loop -- one turn of the clock at a time
+      await settleMany();
+      opened.clock.advance(250);
+    }
+    session.end();
+    for (let i = 0; i < 4; i += 1) {
+      // oxlint-disable-next-line no-await-in-loop -- one turn of the clock at a time
+      await settleMany();
+      opened.clock.advance(250);
+    }
+    await pending;
+    opened.play.answer("submitPlayerStart", engine.receive());
+    const config = signedStartConfig({ demoSigner: demo.address });
+    await runClock(
+      opened.clock,
+      resendKeptStarts({
+        store: ctx.store,
+        transport: opened.play.transport,
+        config,
+        clock: opened.clock,
+      }),
+    );
+    expect(ctx.store.get(engine.roundId)?.receipt?.message.result).toBe(1);
+  });
+
   it("sends a book start that has no receipt again with the same bytes, no token, and keeps the receipt", async () => {
     const ctx = await abandoned("book");
     const before = ctx.opened.play.sent("submitPlayerStart");

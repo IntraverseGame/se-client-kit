@@ -6,6 +6,7 @@
 
 export type BarMessageKey =
   | "bar.label"
+  | "demo.badge"
   | "bet.lower"
   | "bet.raise"
   | "bet.min"
@@ -85,6 +86,7 @@ export type BarMessages = Readonly<Record<BarMessageKey, string>>;
 
 export const EN_BAR: BarMessages = {
   "bar.label": "Game controls",
+  "demo.badge": "Demo Play",
   "bet.lower": "Lower bet",
   "bet.raise": "Raise bet",
   "bet.min": "Min",

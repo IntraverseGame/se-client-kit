@@ -94,6 +94,7 @@ export type MessageKey =
   | "error.heading"
   | "error.generic"
   | "error.insufficientFunds"
+  | "error.insufficientFundsDemo"
   | "error.gameIncompatible"
   | "error.INSUFFICIENT_FUNDS"
   | "error.LIMIT_EXCEEDED"
@@ -214,6 +215,7 @@ const EN: Messages = {
   "error.generic": "The request could not be completed.",
   "error.gameIncompatible": "This game is not compatible with the player.",
   "error.insufficientFunds": "Balance too low",
+  "error.insufficientFundsDemo": "Lower your bet.",
   "error.INSUFFICIENT_FUNDS": "Add funds or lower your bet.",
   "error.LIMIT_EXCEEDED": "This bet is over your limit.",
   "error.PLAYER_RESTRICTED": "Play is not available for your account.",

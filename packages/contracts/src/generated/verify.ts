@@ -147,6 +147,12 @@ export type components = {
       startRule?: "block" | "player-seed";
       playerSeed?: components["schemas"]["PlayerSeedEvidence"];
       /**
+       * @description Set (true) for a demo round: play money, signed by the demo key
+       * under the demo domain, and never recorded on chain. Absent for a
+       * real round.
+       */
+      demo?: boolean;
+      /**
        * @description Set (true) for a staff-confirmed void (`ROOT_LOST` or
        * `STAFF_CANCELLED`) of a `player-seed` config round whose opening
        * pair has landed: the round is `Ready` on chain, no call cancels

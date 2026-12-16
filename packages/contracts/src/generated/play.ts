@@ -233,9 +233,14 @@ export type components = {
        * @example /coin-flip/
        */
       gamePath?: string;
+      /**
+       * @description Present, as `demo`, only for a demo session (play money); absent for real play.
+       * @enum {string}
+       */
+      mode?: "demo";
       previousRound?: components["schemas"]["PreviousRound"];
     };
-    /** @description The player's latest round of this game from an earlier session of the same operator, as it stood when the code was redeemed: not updated in this session. Present while that round is not final (`starting`, `active`, `resolving`) and for a time after it ended (`won`, `lost`, `canceled`; 24 hours by default). A voided or refused round is never shown, and no older round takes its place. Absent when there is none to show, and when the read failed: the redeem never fails because of it. `GET /play/v1/snapshot` stays the session's own last round. */
+    /** @description The player's latest round of this game from an earlier session of the same operator, as it stood when the code was redeemed: not updated in this session. Present while that round is not final (`starting`, `active`, `resolving`) and for a time after it ended (`won`, `lost`, `canceled`; 24 hours by default). A voided or refused round is never shown, and no older round takes its place. Absent when there is none to show, and when the read failed: the redeem never fails because of it. Absent for a demo session. `GET /play/v1/snapshot` stays the session's own last round. */
     PreviousRound: {
       roundId: components["schemas"]["RoundId"];
       /** @description The round's status at redeem time, as `Snapshot.status`; never `idle`. */
@@ -394,22 +399,6 @@ export type components = {
       decimals?: number;
       unit: components["schemas"]["Unit"];
     };
-    /** @description Launch context. No player ID, no operator token. */
-    SessionContext: {
-      sessionId: string;
-      /** @description Lowercase ISO 639 code. */
-      language: string;
-      /** @description ISO 3166-1 alpha-2. */
-      country?: string;
-      device: string;
-      links?: {
-        lobby?: components["schemas"]["HttpsUrl"];
-        deposit?: components["schemas"]["HttpsUrl"];
-      };
-      theme: components["schemas"]["Theme"];
-      /** @description Personalization filled per the game's developer-defined schema. Opaque to the engine contract, except that no key may name a player identifier or an operator token (the same rule as SessionContext). */
-      view?: Record<string, unknown>;
-    };
     Theme: {
       appearance?: string;
       colorPalette?: Record<string, unknown>;
@@ -422,22 +411,6 @@ export type components = {
       /** @description The bets the player is offered, in ascending order of value: the minimum bet's multiples 1, 2, 5, 10, 20, 50 and 100 that are at most maxBet. Empty when maxBet is below minBet (no bet of the game fits). Each carries the server's formatted text; a client offers these and never builds an amount of its own. */
       suggestedBets: components["schemas"]["Amount"][];
       defaultBet: components["schemas"]["Amount"];
-    };
-    /** @description PUBLIC round configuration. Never contains unresolved outcomes. */
-    GameConfig: components["schemas"]["StepConfig"] | components["schemas"]["BookConfig"];
-    StepConfig: {
-      /** @enum {string} */
-      kind: "steps";
-      steps: components["schemas"]["Step"][];
-    };
-    Step: {
-      index: number;
-      optionCount: number;
-      multiplier: components["schemas"]["Multiplier"];
-      /** @description The player's pick, once they acted. */
-      selectedIndex?: number;
-      /** @description The losing option. Present only after this step (or the whole round) resolved. */
-      losingIndex?: number;
     };
     /** @description playback presentation of a book game: its Stake package and mode, the mode's exact RTP, and, on won and lost only, the draw with the drawn book's events. A book round is idle, starting, then won or lost; never active, resolving or canceled. kind and model are fixed for the session. */
     BookConfig: {
@@ -481,6 +454,7 @@ export type components = {
       /** @enum {string} */
       version: "1";
       chainId: number;
+      /** @description The registry contract address. */
       verifyingContract: components["schemas"]["Address"];
     };
     /** @description EVM address, 20 bytes, 0x-prefixed lowercase hex (no checksum casing; compare as bytes). */
@@ -507,7 +481,7 @@ export type components = {
       presentation: string;
       /** @description Game model behind the round. Informational; the client branches on presentation. */
       model: string;
-      context: components["schemas"]["SessionContext"];
+      context: components["schemas"]["SessionContextV2"];
       status: components["schemas"]["RoundStatus"];
       /** @description Why a terminal round closed, when it did not close by play. Shown next to status, never a status of its own. */
       closeReason?: string;
@@ -517,11 +491,58 @@ export type components = {
       step?: number;
       currentMultiplier?: components["schemas"]["Multiplier"];
       bankedAmount?: components["schemas"]["Amount"];
+      /** @description What the finished round credits the player, in base units: on won and lost only; 0 when nothing is credited. Computed by the server; never derived from a multiplier. */
       payout?: components["schemas"]["Amount"];
+      /** @description What cashing out now credits the player, in base units: on an active steps round after its first step only. It is a quote, not money held: a losing pick takes it away. Computed by the server; never derived from a multiplier. Optional in /1 (added 2026-10-30). */
       cashOutValue?: components["schemas"]["Amount"];
-      config: components["schemas"]["GameConfig"];
+      config: components["schemas"]["GameConfigV2"];
+      /** @description The start state of the round: waiting for the player's signed start, accepted, or refused. Present exactly when proofs is. */
       start?: components["schemas"]["StartState"];
+      /** @description The fairness context: the engine's commitment from the moment it is signed, with the opening record's fields. */
       proofs?: components["schemas"]["FairnessContextV2"];
+    };
+    /** @description Launch context. No player ID, no operator token. */
+    SessionContextV2: {
+      sessionId: string;
+      /** @description Lowercase ISO 639 code. */
+      language: string;
+      /** @description ISO 3166-1 alpha-2. */
+      country?: string;
+      device: string;
+      /** @description Play mode. Present only as "demo" (play money, no wallet, no operator reads); absent in real play. */
+      mode?: string;
+      links?: {
+        lobby?: components["schemas"]["HttpsUrl"];
+        deposit?: components["schemas"]["HttpsUrl"];
+      };
+      theme: components["schemas"]["Theme"];
+      autoplay?: components["schemas"]["AutoplayPolicy"];
+      /** @description Personalization filled per the game's developer-defined schema. Opaque to the engine contract, except that no key may name a player identifier or an operator token (the same rule as SessionContext). */
+      view?: Record<string, unknown>;
+    };
+    /** @description The operator's autoplay rule for this session, present only when the operator turned autoplay on; absent is off. counts are the round counts the player may pick, each one once and in strictly ascending order (a server promise this schema cannot state: a client treats counts that are not strictly ascending as autoplay off). minIntervalMs is the least time between two autoplay rounds, in milliseconds. requireLossLimit is true when the player must set a loss limit before autoplay starts. No member is an amount of money. */
+    AutoplayPolicy: {
+      counts: number[];
+      minIntervalMs: number;
+      requireLossLimit: boolean;
+    };
+    /** @description PUBLIC round configuration. Never contains unresolved outcomes. */
+    GameConfigV2: components["schemas"]["StepConfigV2"] | components["schemas"]["BookConfig"];
+    StepConfigV2: {
+      /** @enum {string} */
+      kind: "steps";
+      steps: components["schemas"]["StepV2"][];
+    };
+    StepV2: {
+      index: number;
+      optionCount: number;
+      multiplier: components["schemas"]["Multiplier"];
+      /** @description The player's pick, once they acted. */
+      selectedIndex?: number;
+      /** @description The losing option, on a step with exactly one loser (see losingIndices). Present only after this step (or the whole round) resolved. */
+      losingIndex?: number;
+      /** @description Every losing option of the step, distinct and ascending: one or several (a Mines board). Present exactly when the step's losers are shown, by the same rule as losingIndex, which a step with several losers does not have. Optional in /2 (added 2026-12-11). */
+      losingIndices?: number[];
     };
     FairnessContextV2: {
       commitment: components["schemas"]["RoundCommitment"];
@@ -533,6 +554,7 @@ export type components = {
     /** @description Config rounds only, once the start is accepted. seedHash is SHA-256 of the round seed, which is never served before the round ends. */
     FairnessProofV2: {
       seedHash: components["schemas"]["Hash32"];
+      /** @description Revealed only after the round ends. */
       seed?: components["schemas"]["Hash32"];
       zkProof?: components["schemas"]["ZKProofRef"];
     };
@@ -540,19 +562,25 @@ export type components = {
     RandomnessProofV2: {
       /** @enum {string} */
       source: "player-seed";
+      /** @description SHA-256 of the round secret; equals the commitment's secretHash. */
       roundSecretHash: components["schemas"]["Hash32"];
+      /** @description The round secret, revealed only after the round ends: the client checks its hash and recomputes the result. */
       roundSecret?: components["schemas"]["Hash32"];
       zkProof?: components["schemas"]["ZKProofRef"];
     };
     /** @description Config rounds started with a key delegation only: the player's wallet's EIP-712 KeyDelegation(string notice,address actionKey,bytes32 sessionId,uint64 expiry) for the round's action key, under the domain {name: SuperEngine KeyDelegation, version: 1}, which names no chain. Absent on a round without one: never null and never empty. Recover the signer from notice, actionKey, sessionId and expiry and compare it with wallet; actionKey is the one the commitment names. */
     KeyDelegationV2: {
+      /** @description The address that signed the delegation. */
       wallet: components["schemas"]["Address"];
+      /** @description The round's action key. */
       actionKey: components["schemas"]["Address"];
+      /** @description The session's bytes32 form: its 16 UUIDv7 bytes left-aligned, zero-padded. */
       sessionId: components["schemas"]["Hash32"];
       /** @description The signed expiry, Unix seconds. */
       expiry: number;
       /** @description The id of the signed notice in the published notice list. */
       noticeId: string;
+      /** @description keccak256 of the notice's text: what the struct hashes for notice. */
       noticeHash: components["schemas"]["Hash32"];
       /** @description The signed consent text, from the published notice list. */
       notice: string;
@@ -565,9 +593,13 @@ export type components = {
     NewRoundV2: {
       /** @enum {string} */
       kind: "newRound";
+      /** @description The bytes32 form of the Snapshot's roundId. */
       roundId: components["schemas"]["RoundIdBytes32"];
+      /** @description The player's own pseudonym, the same in every round of that player. Not the player ID, and not reversible. */
       playerRef: components["schemas"]["Hash32"];
+      /** @description The bet's currency code; as bytes32 it is ASCII, left-aligned, zero-padded. */
       currency: components["schemas"]["Unit"];
+      /** @description The bet in base units (uint128). */
       betAmount: components["schemas"]["Uint128"];
       /** @description uint32. */
       gameId: number;
@@ -575,9 +607,13 @@ export type components = {
       gameVersion: number;
       /** @description uint32. */
       circuitVersion: number;
+      /** @description Equals randomnessProof.roundSecretHash. */
       roundSecretHash: components["schemas"]["Hash32"];
+      /** @description The player seed hash: equals the commitment's playerSeedHash. */
       randomnessTarget: components["schemas"]["Hash32"];
+      /** @description The address the client signs the round's actions with. */
       actionKey: components["schemas"]["Address"];
+      /** @description keccak256(abi.encode(PayoutTerms)) of the game's certified terms. */
       payoutTermsHash: components["schemas"]["Hash32"];
     };
     /** @description Play API error: RFC 9457 problem+json plus a typed code and retryable flag. */
@@ -590,26 +626,37 @@ export type components = {
       requestId?: string;
       code: components["schemas"]["ErrorCode"];
       retryable: boolean;
+      /** @description ROUND_ACTIVE only: the open round, so the client can resume it. */
       snapshot?: components["schemas"]["SnapshotV2"];
     };
     /** @description The engine's signed EIP-712 RoundCommitment, made after the operator confirmed the reserve and before the player reveals anything. domain and signer are the round's own values; a client trusts them only when they equal the values pinned in its own configuration. Recompute the digest from the fields under domain and recover the signer from signature. */
     RoundCommitment: {
+      /** @description The bytes32 form of the Snapshot's roundId. */
       round: components["schemas"]["RoundIdBytes32"];
+      /** @description The created hash of the opening record: keccak256(abi.encode(NewRound)) for a config game, keccak256(abi.encode(NewDrawRound)) for a book game. */
       recordHash: components["schemas"]["Hash32"];
+      /** @description SHA-256 of the round secret. */
       secretHash: components["schemas"]["Hash32"];
+      /** @description The player seed hash the bet carried. */
       playerSeedHash: components["schemas"]["Hash32"];
+      /** @description The key that must sign the start. */
       actionKey: components["schemas"]["Address"];
+      /** @description The bet's currency code; as bytes32 it is ASCII, left-aligned, zero-padded. */
       currency: components["schemas"]["Unit"];
+      /** @description The stake in base units (uint128). */
       stake: components["schemas"]["Uint128"];
       /** @description uint32. */
       gameId: number;
       /** @description uint32. */
       gameVersion: number;
+      /** @description A config game's payoutTermsHash, or a book game's package hash. */
       termsHash: components["schemas"]["Hash32"];
       /** @description The last second, Unix time, at which the engine accepts the start. */
       startDeadline: number;
       domain: components["schemas"]["RegistryDomain"];
+      /** @description The address that signed. */
       signer: components["schemas"]["Address"];
+      /** @description The commitment's EIP-712 digest, which the start names. */
       digest: components["schemas"]["Hash32"];
       signature: components["schemas"]["Signature65"];
     };
@@ -620,12 +667,15 @@ export type components = {
       /** @enum {string} */
       kind: "newDrawRound";
       roundId: components["schemas"]["RoundIdBytes32"];
+      /** @description The player's own pseudonym, the same in every round of that player. Not the player ID, and not reversible. */
       playerRef: components["schemas"]["Hash32"];
       currency: components["schemas"]["Unit"];
+      /** @description The bet in base units (uint128). */
       betAmount: components["schemas"]["Uint128"];
       gameId: number;
       gameVersion: number;
       circuitVersion: number;
+      /** @description Equals randomnessProof.roundSecretHash. */
       roundSecretHash: components["schemas"]["Hash32"];
       randomnessTarget: components["schemas"]["DrawRandomnessTarget"];
       package: components["schemas"]["DrawPackage"];
@@ -641,7 +691,9 @@ export type components = {
     DrawPackage: {
       packageHash: components["schemas"]["Hash32"];
       merkleRoot: components["schemas"]["Hash32"];
+      /** @description uint256, base-10. */
       entryCount: components["schemas"]["BaseUnits"];
+      /** @description uint256, base-10. */
       totalWeight: components["schemas"]["BaseUnits"];
       drawAlgorithmVersion: number;
     };
@@ -864,6 +916,16 @@ export type operations = {
       404: components["responses"]["NotFound"];
       409: components["responses"]["Conflict"];
       422: components["responses"]["Unprocessable"];
+      /** @description A demo session started rounds faster than its demo start rate (`UNAVAILABLE`, retryable). Real sessions never get it. `Retry-After` says when to start again. */
+      429: {
+        headers: {
+          /** @description Seconds to wait. */
+          "Retry-After"?: number;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["PlayProblemV2"];
+        };
+      };
       500: components["responses"]["InternalError"];
       503: components["responses"]["Unavailable"];
     };

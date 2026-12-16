@@ -2,7 +2,7 @@
 // One document per environment, served from the SE origin, holds only public
 // values; the Wrapper refuses to start on an invalid one. The session part
 // (`environment`, `runtimeSigner`, `registryDomain` and the optional
-// `drawRegistryDomain`, W-75, RFC-008) is validated by the shell's
+// `demoSigner` (ADR-021) and `drawRegistryDomain`, W-75, RFC-008) is validated by the shell's
 // `validateSessionConfig`. This module reads the rest and refuses any field
 // the schema does not list, and applies the disjoint-origins rule:
 // `operatorOrigins` and `gameOrigins` share no entry, and neither holds the
@@ -107,6 +107,7 @@ export const ENVIRONMENT_CONFIG_FIELDS: readonly string[] = Object.freeze([
   "verifyBaseUrl",
   "verifyApiBaseUrl",
   "runtimeSigner",
+  "demoSigner",
   "registryDomain",
   "drawRegistryDomain",
   "gameOrigins",

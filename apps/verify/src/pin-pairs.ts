@@ -138,6 +138,8 @@ export const readPins = (
   fields: Fields,
 ): {
   readonly current: PinPair | undefined;
+  /** The optional `demoSigner` (ADR-021); `undefined` when absent or malformed. */
+  readonly demoSigner: `0x${string}` | undefined;
   readonly earlierPins: readonly PinPair[];
   readonly issues: readonly PinIssue[];
 } => {
@@ -147,6 +149,10 @@ export const readPins = (
   const draw = readDraw(fields, false);
   if (runtimeSigner === undefined) {
     issues.push({ code: "invalid-signer", field: "runtimeSigner" });
+  }
+  const demoSigner = readAddress(own(fields, "demoSigner"));
+  if (Object.hasOwn(fields, "demoSigner") && demoSigner === undefined) {
+    issues.push({ code: "invalid-signer", field: "demoSigner" });
   }
   if (registryDomain === undefined) {
     issues.push({ code: "invalid-domain", field: "registryDomain" });
@@ -167,7 +173,30 @@ export const readPins = (
       field,
     })),
   );
-  return { current, earlierPins: earlier.pairs, issues };
+  return { current, demoSigner, earlierPins: earlier.pairs, issues };
+};
+
+/** The zero address: pins built on it match no commitment. */
+const NO_SIGNER = `0x${"0".repeat(40)}` as const;
+
+/** The demo domain's chain id: ASCII "DEMO" (ADR-076), no real network's. */
+export const DEMO_CHAIN_ID = 0x44454d4fn;
+
+/**
+ * The pins a demo round is read under (ADR-021): the demo signer, and the demo
+ * domain (the demo chain id, the demo signer as the contract) for the config
+ * and the draw registry alike. No earlier pair: a demo key is never rotated in.
+ * With no `demoSigner` the pair is built on the zero address, which no key
+ * signs as, so a round marked demo is refused and never read under the real
+ * pins.
+ */
+export const demoPins = (demoSigner?: `0x${string}`): PinPair => {
+  const signer = demoSigner ?? NO_SIGNER;
+  const domain: Domain = Object.freeze({
+    chainId: DEMO_CHAIN_ID,
+    verifyingContract: signer,
+  });
+  return makePair(domain, signer, domain);
 };
 
 /** Whether the round's domain and signer, together, are the pair `pins`. */

@@ -1,0 +1,43 @@
+{
+  "runtimeSigner": "0x2b5ad5c4795c026514f8317c7a215e218dccd6cf",
+  "registry": {
+    "chainId": 1145392463,
+    "verifyingContract": "0x2b5ad5c4795c026514f8317c7a215e218dccd6cf"
+  },
+  "commitment": {
+    "round": "0x0192f0c4a1b27c3d8e9f00112233aabb00000000000000000000000000000000",
+    "recordHash": "0xba743acf1c1c44700672475cf0a1ef2442693362061942c441209b23d3d1be7c",
+    "secretHash": "0x648aa5c579fb30f38af744d97d6ec840c7a91277a499a0d780f3e7314eca090b",
+    "playerSeedHash": "0xee4e343700b5fac8236f23d8c35969ee89e5934cc6b424701cba90634b9eed3d",
+    "actionKey": "0x7e5f4552091a69125d5dfcb7b8c2659029395bdf",
+    "currency": "USD",
+    "stake": "25000000",
+    "gameId": 7,
+    "gameVersion": 2,
+    "termsHash": "0x6161616161616161616161616161616161616161616161616161616161616161",
+    "startDeadline": 1795773610,
+    "domain": {
+      "name": "SuperEngine",
+      "version": "1",
+      "chainId": 1145392463,
+      "verifyingContract": "0x2b5ad5c4795c026514f8317c7a215e218dccd6cf"
+    },
+    "signer": "0x2b5ad5c4795c026514f8317c7a215e218dccd6cf",
+    "digest": "0x0434ed820238c307d300f7a5d81b4bf2b6ce60b17638c3cd1a670549ca9f5bb9",
+    "signature": "0x02d9fb8280838ce10b05af7a1a036ff6c84b6efb4103eb03850bece370c17a507ba4118c69bb3eb186f13aaedbb08974f7dabf7da56a95bece871fa6e86212761c"
+  },
+  "commitmentDigest": "0x0434ed820238c307d300f7a5d81b4bf2b6ce60b17638c3cd1a670549ca9f5bb9",
+  "startDigest": "0xda561d150f5896d9e851119aedf19176b6f8c59994d59161d95a6e049c5c8dfa",
+  "receipts": {
+    "accepted": {
+      "start": "0xda561d150f5896d9e851119aedf19176b6f8c59994d59161d95a6e049c5c8dfa",
+      "standing": "0xda561d150f5896d9e851119aedf19176b6f8c59994d59161d95a6e049c5c8dfa",
+      "result": 1,
+      "receivedAt": 1795773600,
+      "signature": "0xd0e135e9087a21da9e3e1d1733debf9cec6170e5b70aad727b3ad75c29cd5c0823f6d2b815150fae0bb527c6a60ff9e1d488ec6de6509cd0b33d0ac9d9d0a7481b"
+    }
+  },
+  "fresh": "0x5959595959595959595959595959595959595959595959595959595959595959",
+  "typedHex": "0x",
+  "startSignature": "0xbc3987dc238f1124dbfb42a7087625ea7db78018ba470077c6fd3a0ccfbd1f225e79d70cb1f277aadc27dfd08791cc65731b9d46f4d57a2e175475136cdd383c1b"
+}

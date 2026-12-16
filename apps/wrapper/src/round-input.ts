@@ -108,6 +108,7 @@ export type SnapshotInput = {
   readonly context: {
     /** The session's language (W-48). */
     readonly language: string;
+    readonly mode?: "real" | "demo";
     readonly links?: {
       readonly lobby?: string;
       readonly deposit?: string;

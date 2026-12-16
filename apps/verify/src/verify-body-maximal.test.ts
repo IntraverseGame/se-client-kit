@@ -53,6 +53,7 @@ const withOptionals = (body: Json): Json => ({
   ...body,
   startRule: "player-seed",
   settledOffChain: true,
+  demo: true,
   playerSeed: playerSeedOf(),
   closeReason: "expired",
   voidReason: "ROOT_LOST",

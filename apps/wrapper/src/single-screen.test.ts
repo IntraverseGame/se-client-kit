@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 
 import { openReceipt } from "./fixtures/app.ts";
 import { HELD, readOf, screenAfter, shownOf } from "./fixtures/screen.ts";
-import { problemVector } from "./fixtures/vectors.ts";
+import { demoOf, problemVector, snapshotVector } from "./fixtures/vectors.ts";
 import { messagesFor } from "./messages.ts";
 import type { RoundCheck } from "./round-input.ts";
 
@@ -53,6 +53,14 @@ describe("the single screen, a round's rows (T-25)", () => {
     expect(shown.controls).not.toContain(m["action.playAgain"]);
     expect(shown.controls).toContain(m["action.lobby"]);
     expect(shown.balance).toContain(m["label.balance"]);
+  });
+
+  it("demo idle: the badge beside the balance, the rest as idle (W-102)", () => {
+    const snapshot = demoOf(snapshotVector("coinflip-idle"));
+    const shown = shownOf(screenAfter({ kind: "snapshot", snapshot }));
+    expect(shown.balance).toContain(m["demo.badge"]);
+    expect(shown.balance).toContain(m["label.balance"]);
+    expect(shown.controls).toContain(m["action.placeBet"]);
   });
 
   it("idle with a typed error: the alert line owns the alert, the start stays", () => {

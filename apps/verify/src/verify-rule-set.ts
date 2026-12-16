@@ -8,7 +8,7 @@ import type { EvidenceFragment } from "@intraverse/se-client-signing";
 
 import type { ChainReadDeps } from "./chain-read.ts";
 import { compare, settled } from "./check-result.ts";
-import type { VerifyConfig } from "./environment-config.ts";
+import { configFor, type VerifyConfig } from "./environment-config.ts";
 import { factsOf } from "./player-seed-facts.ts";
 import { verifyPlayerSeedRound } from "./player-seed-round.ts";
 import type { RoundEvidence } from "./round-evidence.ts";
@@ -66,12 +66,13 @@ export const verifyByRuleSet = async (
     ];
     return stop(checks, failureVerdict(checks) as Verdict);
   }
+  const pinned = configFor(config, evidence.demo === true);
   const report =
     choice.ruleSet === "player-seed"
       ? await verifyPlayerSeedRound(
           deps,
           factsOf(
-            config,
+            pinned,
             evidence,
             asked,
             link.kind === "evidence" ? link.evidence : undefined,
@@ -79,6 +80,6 @@ export const verifyByRuleSet = async (
           link.kind,
           signal,
         )
-      : await verifyRound(config, evidence, asked, signal);
+      : await verifyRound(pinned, evidence, asked, signal);
   return { ...report, link: link.kind };
 };

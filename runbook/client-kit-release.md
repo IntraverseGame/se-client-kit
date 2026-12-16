@@ -794,12 +794,13 @@ enter this repository, an issue, or a log):
      Never in production: the configuration job refuses it there.
    - **`PAGES_CHAIN_PINS`**: JSON with exactly `environment`, `runtimeSigner`,
      and `registryDomain` ([wrapper.md](../specs/wrapper.md#configuration)), and
-     optionally `drawRegistryDomain`, `earlierPins` (below), and
-     `recordEndpoint` (`{ "url": "<https endpoint>", "chainId": <integer> }`,
-     the contract record's endpoint, V-40; the verifier's document only, and its
-     origin joins the verify page's CSP `connect-src`). Staging is
-     `environment: "preview"`. `registryDomain` is the registry's chain; take
-     the values from the backend for that environment's engine.
+     optionally `demoSigner` (**Setting `demoSigner`**, below),
+     `drawRegistryDomain`, `earlierPins` (below), and `recordEndpoint`
+     (`{ "url": "<https endpoint>", "chainId": <integer> }`, the contract
+     record's endpoint, V-40; the verifier's document only, and its origin joins
+     the verify page's CSP `connect-src`). Staging is `environment: "preview"`.
+     `registryDomain` is the registry's chain; take the values from the backend
+     for that environment's engine.
 
      `drawRegistryDomain` (optional; W-75, RFC-008) is the draw registry's
      EIP-712 domain, `{"chainId":<number>,"verifyingContract":"<address>"}`, the
@@ -1317,6 +1318,30 @@ The release's `config-check` reads the same secrets in production mode, so a
 malformed value stops the release before npm publishes
 (`PAGES_CHAIN_PINS: recordEndpoint is not a { url, chainId }`, or
 `not-https-origin at recordEndpoint.url`).
+
+**Setting `demoSigner`** (ADR-021): demo rounds (Fun Mode) are signed by a demo
+key, and the Wrapper and the verify page accept one only when the document pins
+its address, a field of `PAGES_CHAIN_PINS` written into both documents right
+after `runtimeSigner` (optional; a non-zero address). The backend's demo key
+yields the address; never put the key itself anywhere in the kit. The demo
+domain is derived from the address (chain id `0x44454D4F`, the address as the
+contract), so there is nothing else to set. Until it is set, a demo round fails
+closed in the Wrapper (the round-failed state) and on the verify page (check
+12).
+
+1. Get the address of each environment's demo key from the backend team.
+2. Set `PAGES_CHAIN_PINS` in the environment's secrets (`pages-stage`, and
+   `pages-prod-config` when production wants it) to its current value plus
+   `demoSigner`, and nothing else changed (built as for `earlierPins`, above).
+   Then redeploy (**Redeploy**, below).
+3. Verify both sites' `<site>/environment-config.json` have `demoSigner` and
+   every other value is what it was. Never add it to an `earlierPins` entry: the
+   job refuses one that carries it.
+
+The release's `config-check` reads the same secrets in production mode, so a
+malformed value stops the release before npm publishes
+(`wrapper document: invalid-signer at demoSigner`). A leaked demo key is
+replaced the same way, by pinning the new address.
 
 **The chain fields and secrets** are removed with the kit change that deletes
 the chain reads, in the order of **Removing the chain fields and secrets**

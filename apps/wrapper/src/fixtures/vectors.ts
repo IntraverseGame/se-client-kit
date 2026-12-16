@@ -68,3 +68,7 @@ export const withFields = (
   snapshot: SnapshotInput,
   fields: Partial<SnapshotInput>,
 ): SnapshotInput => ({ ...snapshot, ...fields });
+
+/** The Snapshot of a demo session (W-102): `context.mode` is "demo". */
+export const demoOf = (snapshot: SnapshotInput): SnapshotInput =>
+  withFields(snapshot, { context: { ...snapshot.context, mode: "demo" } });
