@@ -11,23 +11,16 @@
 // (W-69). "My seed" (W-83): the player's typed seed for the next bet, set or
 // cleared, and its state; and "Round rules" (W-99), the start deadline and
 // what a reload does. "Recent rounds" (W-100), for a game that overlaps book
-// rounds: the page's ended rounds the tab keeps evidence of, newest first, each
-// its short id, its copy control, and its verify link; no amount. The popover is not a dialog
-// (popover.ts).
+// rounds, an accordion that is closed whenever the menu opens
+// (recent-rounds-view.ts). The popover is not a dialog (popover.ts).
 
 import { withCount } from "./bar-messages.ts";
-import {
-  button,
-  type Builder,
-  type Child,
-  externalLink,
-  shortRoundId,
-} from "./dom.ts";
+import { button, type Builder, type Child } from "./dom.ts";
 import { glyph } from "./icons.ts";
 import type { Messages } from "./messages.ts";
 import { type LinkPlan, linkView } from "./operator-links.ts";
 import { popover } from "./popover.ts";
-import { copyControl } from "./round-id-view.ts";
+import { createRecentRounds, type RecentRound } from "./recent-rounds-view.ts";
 import type {
   DelegationView,
   SeedView,
@@ -52,12 +45,7 @@ export type MenuShown = {
   readonly announce?: (text: string) => void;
 };
 
-/** One row of the menu's list (W-100): no amount, no result. */
-export type RecentRound = {
-  readonly roundId: string;
-  /** Without a verify page in the environment, none. */
-  readonly verify?: string;
-};
+export type { RecentRound };
 
 export type MenuView = {
   readonly element: HTMLElement;
@@ -68,8 +56,6 @@ export type MenuView = {
 const minutesText = (m: Messages, minutes: number): string =>
   minutes < 1 ? m["menu.underMinute"] : withCount(m["menu.minutes"], minutes);
 
-const noop = (): void => {};
-
 export const createMenuView = (el: Builder, doc: Document): MenuView => {
   let current: MenuShown | undefined;
   let signature = "";
@@ -77,6 +63,14 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
   // updates keep the focus and a value being typed (W-83).
   let seedNow: string | undefined;
   let showSeed: ((seed?: string) => void) | undefined;
+  // What the player typed and has not set, with the seed it was typed over:
+  // the menu built again while it is open (a round ends) hands it to the new
+  // field. Any other state of the field forgets it.
+  let draft:
+    | { readonly text: string; readonly over: string | undefined }
+    | undefined;
+  let rebuilding = false;
+  const recent = createRecentRounds(el);
   const menuButton = el("button", {
     type: "button",
     class: "se-menu-button",
@@ -84,6 +78,11 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
     "data-focus-key": "menu",
   });
   menuButton.append(glyph(doc, "menu"));
+  // Before the popover's own handler builds the panel: a menu that is about to
+  // open starts with the section closed.
+  menuButton.addEventListener("click", () => {
+    if (!pop.open()) recent.close();
+  });
   const content = (): readonly Child[] => {
     if (current === undefined) return [];
     const { m, links } = current;
@@ -104,57 +103,11 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
         ? undefined
         : walletItem(current.delegation, m),
       current.seed !== undefined && seedItem(current.seed, m),
-      current.recent !== undefined && recentItem(current.recent(), m),
+      current.recent !== undefined &&
+        recent.item(current.recent(), m, current.copy, current.announce),
       rulesItem(m),
     ];
   };
-  /** The page's ended rounds (W-100): ids and verify links, no amount. */
-  const recentItem = (
-    rounds: readonly RecentRound[],
-    m: Messages,
-  ): HTMLElement =>
-    el("section", { class: "se-recent" }, [
-      el("h2", { class: "se-popover__title" }, [m["menu.recentRounds"]]),
-      rounds.length === 0
-        ? el("p", {}, [m["menu.recentNone"]])
-        : el(
-            "ul",
-            { class: "se-recent__list" },
-            rounds.map(({ roundId, verify }, index) => {
-              const idText = el(
-                "span",
-                {
-                  class: "se-recent__id",
-                  id: `se-recent-${index}`,
-                  title: roundId,
-                },
-                [shortRoundId(roundId)],
-              );
-              const link =
-                verify === undefined
-                  ? undefined
-                  : externalLink(
-                      el,
-                      m,
-                      verify,
-                      "action.verify",
-                      `recent-${index}`,
-                    );
-              link?.setAttribute("aria-describedby", `se-recent-${index}`);
-              // RFC-011 section H: each row's id has its copy control.
-              const { copy, announce } = current ?? {};
-              const copied =
-                copy === undefined
-                  ? undefined
-                  : copyControl(el, m, roundId, copy, announce ?? noop);
-              if (copied !== undefined) {
-                copied.dataset["focusKey"] = `recent-copy-${index}`;
-              }
-              copied?.setAttribute("aria-describedby", `se-recent-${index}`);
-              return el("li", {}, [idText, copied, link]);
-            }),
-          ),
-    ]);
   /** The round rules, reachable before the first bet (W-99). */
   const rulesItem = (m: Messages): HTMLElement =>
     el("section", { class: "se-rules" }, [
@@ -178,19 +131,28 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
     const note = el("p", { id: "se-seed-note", role: "status" });
     showSeed = (seed): void => {
       seedNow = seed;
+      draft = undefined;
       input.value = seed ?? "";
       input.removeAttribute("aria-invalid");
       note.textContent = m[seed === undefined ? "seed.off" : "seed.on"];
     };
+    const kept = rebuilding ? draft : undefined;
     showSeed(view.pending());
-    input.addEventListener("input", () => {
+    const typed = (): void => {
       input.removeAttribute("aria-invalid");
-      const state =
-        input.value === (seedNow ?? "")
-          ? m[seedNow === undefined ? "seed.off" : "seed.on"]
-          : m["seed.unsaved"];
+      const saved = input.value === (seedNow ?? "");
+      draft = saved ? undefined : { text: input.value, over: seedNow };
+      const state = saved
+        ? m[seedNow === undefined ? "seed.off" : "seed.on"]
+        : m["seed.unsaved"];
       if (note.textContent !== state) note.textContent = state;
-    });
+    };
+    input.addEventListener("input", typed);
+    // Typed over the seed the field shows now: the player keeps typing.
+    if (kept !== undefined && kept.over === seedNow) {
+      input.value = kept.text;
+      typed();
+    }
     const form = el("form", { class: "se-seed" }, [
       el("label", { for: "se-seed" }, [m["seed.label"]]),
       el("p", { id: "se-seed-hint" }, [m["seed.hint"]]),
@@ -283,7 +245,9 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
       ]);
       if (next !== signature) {
         signature = next;
+        rebuilding = true;
         pop.refresh();
+        rebuilding = false;
       }
       // A signed start consumed the seed: the field reads empty again.
       const seed = shown.seed?.pending();

@@ -14,14 +14,14 @@
 // has it, Space starts a round (Q5), never a cash-out.
 
 import { createBarChrome } from "./bar-chrome.ts";
-import { balanceUpdating, barParts } from "./bar-parts.ts";
+import { balanceLook, barParts } from "./bar-parts.ts";
 import { markOverflow, spaceStarts } from "./bar-slots.ts";
 import { waitingDetail } from "./bar-state.ts";
 import { createBetModel } from "./bet-stepper.ts";
 import {
   ALERT_HEADING_ID,
+  balanceField,
   type Builder,
-  field,
   NOTE_ID,
   type Sections,
   STATUS_HEADING_ID,
@@ -241,19 +241,17 @@ export const createBarView = (
       section(roundLine, key, () => shown.round);
       section(kept, key, () => keptView(el, m, state, options, announce));
       section(note, key, () => shown.note.map(line => el("p", {}, [line])));
-      // After a book round's early result the balance is updating until the
-      // Snapshot read lands (W-34, W-86): no balance is derived.
-      section(balance, key, () => [
+      // The balance shows the latest figure read and derives none (W-34). It
+      // beats while a round is in play, and is told as updating, still, after
+      // a book round's early result until the Snapshot read lands (W-86) and
+      // beside a released result of an overlapping round (W-100). Its look is
+      // in its signature: a run of autoplay that starts or ends changes it with
+      // no new Snapshot.
+      const look = balanceLook(state, options);
+      section(balance, `${key}|${look}`, () => [
         showsRound &&
           snapshot !== undefined &&
-          field(
-            el,
-            m["label.balance"],
-            // A released result of an overlapping round, too (W-100).
-            balanceUpdating(state, options)
-              ? m["label.balanceUpdating"]
-              : snapshot.bet.balance.formatted,
-          ),
+          balanceField(el, m, snapshot.bet.balance.formatted, look),
       ]);
     }
     note.toggleAttribute("data-empty", !note.hasChildNodes());

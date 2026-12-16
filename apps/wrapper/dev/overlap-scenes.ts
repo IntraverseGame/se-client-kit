@@ -28,6 +28,13 @@ const RECENT = [
   "01927c61-4d5e-7f6a-9b7c-8d9e0f1a2b42",
 ] as const;
 
+/** More ended rounds, so the open list has more than it shows. */
+const MORE = [
+  "01927c61-4d5e-7f6a-9b7c-8d9e0f1a2b43",
+  "01927c61-4d5e-7f6a-9b7c-8d9e0f1a2b44",
+  "01927c61-4d5e-7f6a-9b7c-8d9e0f1a2b45",
+] as const;
+
 /** The overlap scenes, each with the round's `check` while it plays. */
 export const overlapScenes = (
   check: RoundCheck,
@@ -69,5 +76,15 @@ export const overlapScenes = (
     turbo: "off",
     press: ".se-menu-button",
     overlap: { recent: RECENT },
+  },
+  // The menu's "Recent rounds" accordion, open: its list within a bounded
+  // height, scrolling from four and a half rows.
+  "overlap-menu-open": {
+    title: "Overlap: recent rounds open in the menu",
+    vector: "book-lifecycle-starting-bound",
+    check,
+    turbo: "off",
+    press: [".se-menu-button", ".se-recent__summary"],
+    overlap: { recent: [...RECENT, ...MORE] },
   },
 });

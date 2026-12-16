@@ -61,7 +61,7 @@ export const EN_SEEDED: Readonly<Record<SeededMessageKey, string>> = {
   "round.refusedLate":
     "The start did not arrive in time; the round is cancelled and your stake is returned.",
   "detail.reloadAbandons": "Reloading now abandons this round.",
-  "label.balanceUpdating": "Updating…",
+  "label.balanceUpdating": "updating",
   "error.evidenceFull":
     "This browser has no room to keep the record of another round, so no bet was placed. Relaunch the game to clear it.",
   "error.oldRuleRefused": "This game is not available right now.",

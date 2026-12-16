@@ -133,6 +133,49 @@ export const field = (el: Builder, label: string, value: string): HTMLElement =>
     el("span", { class: "se-field__value" }, [value]),
   ]);
 
+/** How the balance line shows (W-34): plain, updating, or beating. */
+export type BalanceLook = "plain" | "updating" | "beating";
+
+/**
+ * The bar's balance line (W-34, W-57): the latest balance the page has read,
+ * `bet.balance.formatted` of its Snapshot as it is, never one the Wrapper works
+ * out. While it is `updating` (a round's result came from its start's answer,
+ * W-86, or a round ended with no read to show it over, W-100) assistive
+ * technology is told "updating", in text only it reads; the figure stays still.
+ * While it is `beating` (a round is in play) it beats slowly, like a heartbeat,
+ * in colour alone (`.se-beat`, styles.css), and is told the same. Under reduced
+ * motion the beat stops. The figure is the same text in every look, so the line
+ * never changes size.
+ */
+export const balanceField = (
+  el: Builder,
+  m: Messages,
+  formatted: string,
+  look: BalanceLook,
+): HTMLElement =>
+  el(
+    "p",
+    look === "plain"
+      ? { class: "se-field" }
+      : { class: "se-field", "data-updating": "true" },
+    [
+      el("span", { class: "se-field__label" }, [m["label.balance"]]),
+      " ",
+      el(
+        "span",
+        {
+          class:
+            look === "beating" ? "se-field__value se-beat" : "se-field__value",
+        },
+        [formatted],
+      ),
+      look !== "plain" &&
+        el("span", { class: "se-visually-hidden" }, [
+          ` ${m["label.balanceUpdating"]}`,
+        ]),
+    ],
+  );
+
 /** How many characters of a round id the round line shows (W-57). */
 const ROUND_ID_SHOWN = 8;
 
@@ -188,28 +231,42 @@ export const button = (
   return element;
 };
 
-/** Replaces a section's content, keeping the focused control focused. */
+/** The control of `section` with this focus key: compared, not selected. */
+const withFocusKey = (
+  section: HTMLElement,
+  key: string | undefined,
+): HTMLElement | undefined =>
+  key === undefined
+    ? undefined
+    : [...section.querySelectorAll<HTMLElement>("[data-focus-key]")].find(
+        element => element.dataset["focusKey"] === key,
+      );
+
+/**
+ * Replaces a section's content, keeping the focused control focused. A control
+ * that may leave the content (a row of a list that scrolls on) names, in
+ * `data-focus-fallback`, the key of one that stays; the focus goes there when
+ * its own key is gone, instead of falling to the page.
+ */
 export const replace = (
   doc: Document,
   section: HTMLElement,
   children: readonly Child[],
 ): void => {
   const active = doc.activeElement;
-  const focusKey =
+  const held =
     active instanceof HTMLElement && section.contains(active)
-      ? active.dataset["focusKey"]
+      ? active.dataset
       : undefined;
+  const [focusKey, fallbackKey] = [held?.["focusKey"], held?.["focusFallback"]];
   section.replaceChildren(
     ...children.filter(
       (child): child is Node | string => child !== undefined && child !== false,
     ),
   );
-  if (focusKey !== undefined) {
-    const again = section.querySelector<HTMLElement>(
-      `[data-focus-key="${focusKey}"]`,
-    );
-    again?.focus({ preventScroll: true });
-  }
+  (
+    withFocusKey(section, focusKey) ?? withFocusKey(section, fallbackKey)
+  )?.focus({ preventScroll: true });
 };
 
 /** Re-renders a section only when what it shows changed. */

@@ -1,6 +1,6 @@
 ---
 description: Package boundaries, key custody, how contracts and vectors flow, and decisions an agent must not "fix". Read before changing structure or adding packages.
-last-verified: 2026-12-09 (the verify page's designed look, V-25 to V-35, #256 first slice; PR-5: the `block` rule set, the cancel, the chain reads, and the tip checks are gone from the shell and the Wrapper; the player-seed rule set is the only start path; earlier: the verify API document re-vendored with the four book-draw vectors named in the status description, #244; the verify page's book payout and won or lost label in check 8, #291, OQ-B12; the verify page's check 10, items 1 to 10 (`signed-closing.ts`: item 8 checks the closing-rules sentence the vendored document carries and no more; `signed-close-authorization.ts`: item 10 checks the engine's signed close statement, #292); architecture, package map, and contracts sections reviewed against the code)
+last-verified: 2026-12-15 (the W-34 balance paragraph and the W-100 start throttle reviewed against the code; earlier, 2026-12-09: the verify page's designed look, V-25 to V-35, #256 first slice; PR-5: the `block` rule set, the cancel, the chain reads, and the tip checks are gone from the shell and the Wrapper; the player-seed rule set is the only start path; earlier: the verify API document re-vendored with the four book-draw vectors named in the status description, #244; the verify page's book payout and won or lost label in check 8, #291, OQ-B12; the verify page's check 10, items 1 to 10 (`signed-closing.ts`: item 8 checks the closing-rules sentence the vendored document carries and no more; `signed-close-authorization.ts`: item 10 checks the engine's signed close statement, #292); architecture, package map, and contracts sections reviewed against the code)
 ---
 
 # Architecture (agent context)
@@ -169,8 +169,12 @@ structure below.
   start and `validateStartResult` (snapshot) passes its `draw` and `payout`,
   the round's own `over()` is true and `RoundState.result` holds `won`/`lost`
   (payout above 0 as `bigint`) with the answer's payout; no balance is ever
-  derived (the Wrapper shows "Updating…"; decided by the human 2026-12-09: the
-  backend does not promise `bet.balance` at `starting` is net of the stake). `seeded-result.ts` reads the answer
+  derived (the Wrapper shows the latest balance read and tells assistive
+  technology "updating" until the read lands; when the figure beats is W-34's,
+  in [the Snapshot rendering spec](../../specs/wrapper/rendering-from-the-snapshot.md).
+  The backend does not promise
+  `bet.balance` at `starting` is net of the stake, so the figure is provisional
+  until the read lands). `seeded-result.ts` reads the answer
   and compares it with the first `won`/`lost` read (`checkAgreement` in
   `seeded-core.ts`: payout value, currency, draw index; never a status), and
   the session's `follow` (`createFollower` and its loop in `session-follow.ts`,

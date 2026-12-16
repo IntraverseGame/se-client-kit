@@ -176,8 +176,9 @@ test.describe("T-24: a book round", () => {
       await openReceipt(page);
       await expect(page.getByText(round.roundId)).toBeVisible();
       await expect(page.getByRole("link", { name: TEXT.verify })).toBeVisible();
+      // The reference game declares `overlap`: the next bet is "Play" (W-100).
       await expect(
-        page.getByRole("button", { name: TEXT.playAgain }),
+        page.getByRole("button", { name: TEXT.play, exact: true }),
       ).toBeVisible();
 
       // The game plays the draw back from its `playback` copy (W-55).

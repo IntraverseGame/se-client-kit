@@ -495,6 +495,7 @@ dd {
 }
 
 .vp-check__row {
+  --vp-press: 0.985;
   display: grid;
   grid-template-columns: 1.75rem minmax(0, 1fr) auto 1.5rem;
   align-items: center;
@@ -721,6 +722,21 @@ button.vp-check__row {
   .vp-panel {
     padding-left: var(--ds-space-4);
   }
+}
+
+/* Every button presses as the Wrapper's do: the pointer while it can act, the
+   not-allowed cursor while it cannot, and a small sink while it is held. */
+:where(button) {
+  cursor: pointer;
+  transition: transform 90ms ease-out;
+}
+
+:where(button):where(:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
+}
+
+button:active:not(:disabled, [aria-disabled="true"]) {
+  transform: scale(var(--vp-press, 0.97));
 }
 
 @media print {

@@ -345,15 +345,16 @@ will carry the round id, Q8).
   Web Locks) there is no frame, and the stage shows the cover at the same size.
 
   **Labels** (W-48's language rule applies to each): the start control reads
-  "Place bet" at `idle` and "Play again" on a result, for every game, with the
-  stepper preset to `defaultBet` (RFC-004 Q4). The cash-out control reads "Cash
-  out" with the Snapshot's `cashOutValue.formatted` beside it when the Snapshot
-  carries one: the server's quote of what cashing out now credits, which
-  `se.snapshot/2` serves on an `active` steps round after its first step (a
-  value of 0 is shown as served). Without a value the control reads "Cash out"
-  with the Snapshot's `currentMultiplier` beside it as a display value (`×1.94`)
-  and no amount: W-34 forbids computing one from a multiplier (Q3), and the
-  Wrapper never checks the value against the multiplier
+  "Place bet" at `idle` and "Play again" on a result, with the stepper preset to
+  `defaultBet` (RFC-004 Q4); "Play" on a result for a game whose bets overlap
+  (W-100), where the rounds run side by side and none is played again. The
+  cash-out control reads "Cash out" with the Snapshot's `cashOutValue.formatted`
+  beside it when the Snapshot carries one: the server's quote of what cashing
+  out now credits, which `se.snapshot/2` serves on an `active` steps round after
+  its first step (a value of 0 is shown as served). Without a value the control
+  reads "Cash out" with the Snapshot's `currentMultiplier` beside it as a
+  display value (`×1.94`) and no amount: W-34 forbids computing one from a
+  multiplier (Q3), and the Wrapper never checks the value against the multiplier
   ([W-31](./rendering-from-the-snapshot.md) says when an `active` round carries
   none).
 
@@ -361,7 +362,8 @@ will carry the round id, Q8).
   start control stays "Place bet" and open while a book round plays, waiting
   only while every place of the depth is taken; the status slot shows the
   released results one after another; and the menu has a "Recent rounds"
-  section.
+  section, an accordion that is closed whenever the menu opens (one row with the
+  count), so the list takes none of the menu's room until the player opens it.
 
 ### State by state
 

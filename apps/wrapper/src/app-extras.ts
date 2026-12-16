@@ -34,8 +34,13 @@ export type AppExtras = {
     run: { readonly left: number } | undefined,
     limitStop?: AutoplayLimitStop,
   ) => void;
-  /** The player started a round: the last run's limit stop is cleared. */
-  readonly started: () => void;
+  /**
+   * The player pressed "Play": whether the start goes on. With overlapping book
+   * rounds (W-100) a press within `START_THROTTLE_MS` of the last start that
+   * went on is dropped, never queued; otherwise it goes on, and the last run's
+   * limit stop is cleared.
+   */
+  readonly admitStart: () => boolean;
   readonly running: () => boolean;
   /** The policy's interval and loss-limit gate, for a count it offers only. */
   readonly rule: (
@@ -67,6 +72,13 @@ export type AppExtras = {
   >;
 };
 
+/**
+ * With overlapping book rounds, the least time between two starts the player
+ * makes (W-100): a press sooner than this after the last bet that went is
+ * dropped. A rate limit, not a debounce.
+ */
+export const START_THROTTLE_MS = 80;
+
 export const createAppExtras = (
   now: () => number,
   /** The bar shows what changed (the free-bet switch). */
@@ -85,6 +97,7 @@ export const createAppExtras = (
   const played = new Set<string>();
   let evidence: EvidenceView | undefined;
   let overlap: OverlapView | undefined;
+  let lastStartAt: number | undefined;
   const autoplayOf = (): AutoplayView | undefined =>
     rule === undefined
       ? undefined
@@ -114,8 +127,16 @@ export const createAppExtras = (
       // A run that goes clears the last one's stop; a stop names its limit.
       limitStop = next === undefined ? stop : undefined;
     },
-    started: (): void => {
+    admitStart: (): boolean => {
+      if (overlap !== undefined) {
+        const at = now();
+        if (lastStartAt !== undefined && at - lastStartAt < START_THROTTLE_MS) {
+          return false;
+        }
+        lastStartAt = at;
+      }
       limitStop = undefined;
+      return true;
     },
     running: (): boolean => run !== undefined,
     rule: (count: number) =>

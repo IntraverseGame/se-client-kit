@@ -67,6 +67,14 @@ const startedEarly = async (payout = PAYOUT) => {
 const balanceText = (host: HTMLElement): string =>
   host.querySelector(".se-balance")?.textContent ?? "";
 
+/** The balance's figure while it beats, as a round in play shows it. */
+const beating = (host: HTMLElement): Element | null =>
+  host.querySelector(".se-balance .se-beat");
+
+/** The balance's figure, beating or not. */
+const figure = (host: HTMLElement): string | null | undefined =>
+  host.querySelector(".se-balance .se-field__value")?.textContent;
+
 describe("a book round's result from its start's answer (W-86)", () => {
   it("shows the result and enables the next bet before any read", async () => {
     const ui = await startedEarly();
@@ -92,12 +100,19 @@ describe("a book round's result from its start's answer (W-86)", () => {
     expect(statusHeading(ui.host)).toBe(m["status.lost"]);
   });
 
-  it("shows the balance as updating, with no derived amount (W-34)", async () => {
+  it("shows the latest balance read, still and told as updating, with no derived amount (W-34)", async () => {
     const ui = await startedEarly();
-    const balance = balanceText(ui.host);
-    expect(balance).toContain(m["label.balanceUpdating"]);
-    expect(balance).not.toContain(STARTING.bet.balance.formatted);
-    expect(balance).not.toContain(WON.bet.balance.formatted);
+    // The figure is the Snapshot's own, as it was read: the Wrapper works out
+    // none, not the stake taken and not the payout added. No round is in play,
+    // so nothing beats.
+    expect(figure(ui.host)).toBe(STARTING.bet.balance.formatted);
+    expect(beating(ui.host)).toBeNull();
+    expect(balanceText(ui.host)).not.toContain(WON.bet.balance.formatted);
+    // The word is for assistive technology only, in text of its own.
+    expect(
+      ui.host.querySelector(".se-balance .se-visually-hidden")?.textContent,
+    ).toContain(m["label.balanceUpdating"]);
+    expect(balanceText(ui.host)).not.toContain("Updating…");
   });
 
   it("keeps the round id and the verify link back, and the receipt checking (W-39, W-59)", async () => {
@@ -123,7 +138,7 @@ describe("a book round's result from its start's answer (W-86)", () => {
     await ui.settle();
     expect(statusHeading(ui.host)).toBe(m["status.won"]);
     expect(balanceText(ui.host)).toContain(WON.bet.balance.formatted);
-    expect(balanceText(ui.host)).not.toContain(m["label.balanceUpdating"]);
+    expect(beating(ui.host)).toBeNull();
     expect(receiptRoundId(ui.host)).toBe(ROUND_ID);
     // A read moves no focus (W-46): no heading or control takes it. The
     // status heading is redrawn, as on any poll, so the focus it held falls
@@ -146,6 +161,8 @@ describe("a book round's result from its start's answer (W-86)", () => {
     buttonNamed(ui.host, m["action.placeBet"])?.click();
     await ui.settle();
     expect(statusHeading(ui.host)).toBe(m["status.starting"]);
+    // The round is in play: the balance beats.
+    expect(beating(ui.host)?.textContent).toBe(STARTING.bet.balance.formatted);
     // The commitment came late: the shell's result comes with no newer
     // Snapshot, at the version the page already shows.
     ui.fake.setRound(early());
@@ -153,6 +170,9 @@ describe("a book round's result from its start's answer (W-86)", () => {
     await ui.settle();
     expect(statusHeading(ui.host)).toBe(m["status.won"]);
     expect(buttonNamed(ui.host, m["action.playAgain"])?.disabled).toBe(false);
+    // The result is shown: the beat stops, the figure stays, told as updating.
+    expect(beating(ui.host)).toBeNull();
+    expect(figure(ui.host)).toBe(STARTING.bet.balance.formatted);
     expect(balanceText(ui.host)).toContain(m["label.balanceUpdating"]);
     expect(receiptRoundId(ui.host)).toBeUndefined();
   });

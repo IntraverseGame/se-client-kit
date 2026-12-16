@@ -52,6 +52,15 @@ const startingOf = (roundId: string): ValidSnapshotV2 => {
   return { ...rest, status: "starting" } as ValidSnapshotV2;
 };
 
+/** `snapshot` with another balance, so a figure names the Snapshot it came from. */
+const withBalance = (
+  snapshot: ValidSnapshotV2,
+  balance: { readonly value: string; readonly formatted: string },
+): ValidSnapshotV2 => ({
+  ...snapshot,
+  bet: { ...snapshot.bet, balance: { ...snapshot.bet.balance, ...balance } },
+});
+
 const roundOf = (
   roundId: string,
   more: Partial<RoundState> = {},
@@ -127,10 +136,16 @@ describe("a round that ended at its receipt (W-100, RFC-011 section D)", () => {
 
   it('is shown as "Round over" with its note, no amount, the balance updating, and the verify link', async () => {
     const timers = manualTimers();
+    // The newest round's Snapshot has its own balance: the figure shown must be
+    // that one, not the ended round's open Snapshot's.
+    const newest = withBalance(startingOf(ROUND_B), {
+      value: "7700",
+      formatted: "€77.00",
+    });
     const ui = await wired(
       fake => {
         fake.overlap.setDepth(8);
-        fake.reads.push({ kind: "snapshot", snapshot: startingOf(ROUND_B) });
+        fake.reads.push({ kind: "snapshot", snapshot: newest });
         fake.setRound(roundOf(ROUND_B, { over: false }));
       },
       { timers },
@@ -144,11 +159,16 @@ describe("a round that ended at its receipt (W-100, RFC-011 section D)", () => {
     expect(statusHeading(host)).toBe(m["status.endedAtReceipt"]);
     expect(noteText(host)).toContain(m["detail.endedAtReceipt"]);
     expect(host.querySelector(".se-amount")).toBeNull();
-    // Never the open Snapshot's stale figure: the balance is updating.
-    expect(balanceText(host)).toContain(m["label.balanceUpdating"]);
+    // The balance is the latest figure the page read (the newest round's
+    // Snapshot), beating while that round is in play, and told as updating to
+    // assistive technology.
+    expect(host.querySelector(".se-balance .se-beat")?.textContent).toBe(
+      newest.bet.balance.formatted,
+    );
     expect(balanceText(host)).not.toContain(
       startingOf(ROUND_A).bet.balance.formatted,
     );
+    expect(balanceText(host)).toContain(m["label.balanceUpdating"]);
     // Not being checked here: how rounds are checked, with its receipt.
     expect(chipKind(host)).toBe("how");
     expect(receiptRoundId(host)).toBe(ROUND_A);
