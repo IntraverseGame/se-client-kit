@@ -320,8 +320,9 @@ Several agents and people work in one clone at once. Rules:
   measurements, `wrapper output` (every file of `apps/wrapper/dist/`,
   uncompressed, limit 318464, raised by the human on 2026-12-15 and 2026-12-16 for ADR-019, and 2026-12-16 by 2 KiB for the session close, #392)
   and `wrapper page, gzip` (`index.html`, `.js`, `.css`, each gzip at zlib's
-  default level, summed, limit 98304, both raised by the human on 2026-12-14
-  for RFC-011, see the testing spec), decided by
+  default level, summed, limit 99328, both raised by the human on 2026-12-14
+  for RFC-011 and the gzip again on 2026-12-16 for the session close, #392, see
+  the testing spec), decided by
   the human on 2026-10-18, raised on 2026-11-13 for RFC-005, and the output
   raised to 296 KiB by the TPO on 2026-12-02 (RFC-008), and both raised
   temporarily on PLAN decision 5 with the player-seeded start (RFC-009, PR-2)
