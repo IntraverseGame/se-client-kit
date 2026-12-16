@@ -290,7 +290,10 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
     activates, never script on a timer, a poll, a Snapshot, an error by itself,
     or a game message, so the game cannot make the operator page navigate. A
     click is the user activation browsers require before a cross-origin frame
-    may navigate the top-level window.
+    may navigate the top-level window. The lobby's plain click first sends the
+    session's close (W-103) and then clicks the same anchor again, once the
+    close has answered or after 500 ms; the navigation is still the anchor's,
+    and still the player's click.
   - **The URL rule.** The schema's `HttpsUrl` is only a pattern, so the Wrapper
     parses each link with `new URL(link)` before it shows a control. A link that
     fails to parse, whose `protocol` is not `https:`, or that carries a
@@ -314,7 +317,8 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
     forms, and `base-uri` and has no navigation directive; the links are not
     fetched, framed, or posted to.
   - **Leaving ends the session.** A lobby navigation discards the key and the
-    token with the page (OQ-1), hence W-49f.
+    token with the page (OQ-1), hence W-49f; the Wrapper closes the session on
+    the backend before it navigates (W-103).
 
 - **W-49f.** Which Wrapper states offer the controls (decided 2026-10-18,
   RFC-001 Q8). The state names are those of W-44 and the status table of W-31.

@@ -8,9 +8,14 @@ import type { ListedStatus } from "./fixtures/fake-play-server.ts";
 import { CASES, PROBLEMS } from "./fixtures/operation-cases.ts";
 import { PLAY_ROUTES, type PlayOperationId } from "./play-api.ts";
 
-// `submitPlayerStart` is sessionless and repeated without a limit: it has its own
-// tests (operations-submit-player-start.test.ts).
-type TabledId = Exclude<PlayOperationId, "submitPlayerStart">;
+// `submitPlayerStart` is sessionless and repeated without a limit, and
+// `closeSession` answers a typed result and never rejects: each has its own
+// tests (operations-submit-player-start.test.ts, operations-close.test.ts).
+const OWN_TESTS: ReadonlySet<string> = new Set([
+  "submitPlayerStart",
+  "closeSession",
+]);
+type TabledId = Exclude<PlayOperationId, "submitPlayerStart" | "closeSession">;
 
 type TableStatuses = {
   [Id in TabledId]: (typeof PROBLEMS)[Id][number][0];
@@ -28,7 +33,7 @@ describe("the operations' error cases", () => {
   it("cover every operation of the document, with its own problems", () => {
     expect(CASES.map(c => c.id).toSorted()).toEqual(
       Object.keys(PLAY_ROUTES)
-        .filter(id => id !== "submitPlayerStart")
+        .filter(id => !OWN_TESTS.has(id))
         .toSorted(),
     );
     expect(CASES.map(c => c.problems)).toEqual(

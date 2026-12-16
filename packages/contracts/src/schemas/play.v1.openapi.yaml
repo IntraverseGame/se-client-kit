@@ -92,6 +92,46 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "500": { $ref: "#/components/responses/InternalError" }
         "503": { $ref: "#/components/responses/Unavailable" }
+  /play/v1/sessions:close:
+    post:
+      operationId: closeSession
+      summary: Close the session
+      description: |
+        The player leaves: the session of the presented token ends at once as
+        closed, and every play token of it stops resolving. Send no body. A
+        round in flight is not touched: it runs to its time limit and settles
+        as after any other end of the session.
+
+        The session ends once. A repeat with the same token answers
+        `401 SESSION_REVOKED`, because that token no longer resolves; a close
+        of a session that had already expired or been revoked answers `401`
+        with `SESSION_EXPIRED` or `SESSION_REVOKED`. Refresh the token before
+        its `tokenExpiresAt` and send the close with the latest token. Read
+        `200`, and a `401` with either of those codes on the latest token
+        before its `tokenExpiresAt`, as "the session has ended". A token past
+        its `tokenExpiresAt` answers `401 SESSION_EXPIRED` although the
+        session may still be live: that answer does not confirm the end, and
+        the close did not run.
+      tags: [sessions]
+      responses:
+        "200":
+          description: The session is closed.
+          headers:
+            Cache-Control:
+              description: Always `no-store`.
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CloseSessionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "501":
+          description: The engine does not serve the close yet (`UNIMPLEMENTED`).
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/PlayProblemV2" }
+        "503": { $ref: "#/components/responses/Unavailable" }
   /play/v1/rounds:start:
     post:
       operationId: startRound
@@ -552,6 +592,15 @@ components:
         tokenExpiresAt:
           type: string
           format: date-time
+    CloseSessionResponse:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [closed]
+          description: Always `closed`.
     StartRoundRequest:
       type: object
       additionalProperties: false

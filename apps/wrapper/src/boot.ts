@@ -23,6 +23,7 @@ import type {
 } from "@intraverse/se-client-shell";
 
 import { watchBalance } from "./balance-refresh.ts";
+import { closeOnLeave, type LeaveTarget } from "./close-on-leave.ts";
 import type { EnvironmentConfig } from "./environment-config.ts";
 import { keptEvidence, type KeptEvidenceOptions } from "./kept-evidence.ts";
 import {
@@ -62,6 +63,8 @@ export type BootOptions = KeptEvidenceOptions & {
   readonly connectivity?: WrapperAppOptions["connectivity"];
   /** Calls back when the page is visible again (RFC-001 Q16). */
   readonly returns?: (onReturn: () => void) => () => void;
+  /** The page's leave events; without them no close is sent (W-103). */
+  readonly page?: LeaveTarget;
   readonly copyText?: (text: string) => Promise<void>;
   /**
    * Opens the session for the accepted configuration (the shell's
@@ -199,6 +202,10 @@ export const boot = (options: BootOptions): Promise<BootResult> => {
             void kept.resend(config, shown);
           },
         },
+        session,
+      );
+      closeOnLeave(
+        { doc: options.doc, page: options.page, timers: options.timers, app },
         session,
       );
     }

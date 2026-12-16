@@ -316,27 +316,16 @@ Several agents and people work in one clone at once. Rules:
   time zones, and locales); the digests and the package tarballs must match. It
   holds the first copy's Wrapper to its size budget and prints the budget
   table in its summary. Its script has no `files` on purpose (always runs).
-- **Size budget** (`tools/size-budget.ts`, pure, unit-tested): two Wrapper
-  measurements, `wrapper output` (every file of `apps/wrapper/dist/`,
-  uncompressed, limit 316416, raised by the human on 2026-12-15 and 2026-12-16 for ADR-019)
-  and `wrapper page, gzip` (`index.html`, `.js`, `.css`, each gzip at zlib's
-  default level, summed, limit 98304, both raised by the human on 2026-12-14
-  for RFC-011, see the testing spec), decided by
-  the human on 2026-10-18, raised on 2026-11-13 for RFC-005, and the output
-  raised to 296 KiB by the TPO on 2026-12-02 (RFC-008), and both raised
-  temporarily on PLAN decision 5 with the player-seeded start (RFC-009, PR-2)
-  and lowered in PR-5 to 303104 and 92160 (`WRAPPER_BUDGET`), plus two of the verify page's
-  under `verify/` (`verify output`, `verify page, gzip`; `VERIFY_BUDGET`,
-  limits 226304 and 71680, raised on merging the designed look (#256) over the measured 225686 and 70787 from 225280 and 70656, which PR-5 set from 232202 and 73583 (raised temporarily on PLAN decision 5 with the player-seeded start, RFC-009, PR-2), after 204800 and 64512, the output raised to 200 KiB by the TPO on 2026-12-02 with the signed start (RFC-008: the page embeds the vendored Snapshot schema), after 196608 raised to 192 KiB by the TPO on 2026-12-01 with the steps payout (#290), after checks 8, 10 and the book payout used the headroom (gzip 60 to 63 KiB, rounded to a whole KiB); before: 188416 and 61440 raised 2026-11-20 for the Solana read about 25% over 150909 and 48928, first set 2026-10-20 at 150000 and 49152; V-16, D-3), counted apart from the
-  Wrapper's, and two of the signing page's under `signer/` (`signer output`,
-  `signer page, gzip`; `SIGNER_BUDGET`, SP-14: limits 78848 and 29696 set
-  from the first build's 62565 and 23469, approved by the human on
-  2026-11-21), counted apart from both. Enforced by
-  `pnpm check:size-budget` (`tools/check-size-budget.ts`, in `pnpm check` and
-  the `build` CI job), and directly by the release dry run (listed once; the
-  dry run does not run the CLI) and `tools/release-publish.ts`. A test keeps
-  `WRAPPER_BUDGET` equal to the list in `specs/client-kit/testing-and-ci.md`;
-  change both together. Package tarballs have no budget (decided).
+- **Size budget** (`tools/size-budget.ts`, pure, unit-tested): the Wrapper's
+  `wrapper output` (every file of `apps/wrapper/dist/`, uncompressed) and
+  `wrapper page, gzip` (`index.html`, `.js`, `.css`, each gzip at zlib's default
+  level, summed), the verify page's under `verify/`, and the signing page's
+  under `signer/`, each counted apart. The limits are in `tools/size-budget.ts`;
+  their history and who raised them is in
+  [testing-and-ci.md](../../specs/client-kit/testing-and-ci.md). Checked by
+  `pnpm check:size-budget`, the release dry run, and the publish step. A test
+  keeps `WRAPPER_BUDGET` equal to the list in that spec; change both together.
+  Package tarballs have no budget (decided).
 - **tsdown** builds each package into `dist/` (`pnpm build`; shared options in
   `tsdown.base.ts`, entries in the package's `tsdown.config.ts`); `tsc --noEmit`
   only type-checks. **tsx** runs the TypeScript scripts under `tools/`; stylelint lints CSS

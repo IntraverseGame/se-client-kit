@@ -30,7 +30,11 @@ import type { Route } from "@playwright/test";
 
 import { answerPlayer } from "./fake-play-answers.ts";
 import { createFakeGrants } from "./fake-play-grants.ts";
-import { createRedeems, responder } from "./fake-play-responses.ts";
+import {
+  createFakeTokens,
+  createRedeems,
+  responder,
+} from "./fake-play-responses.ts";
 import { createServerTime } from "./fake-play-time.ts";
 import type {
   FakePlayApi,
@@ -65,8 +69,6 @@ export const createFakePlayApi = (options: FakePlayApiOptions): FakePlayApi => {
   const prefix = playApiPrefix(playApiBaseUrl);
   const launchCode = opaque("lc_", seed, "launch-code");
   const sessionId = `ses_${hex32(seed, "session")}`;
-  const issued: string[] = [];
-  const valid = new Set<string>();
   const redeems = createRedeems();
   let isCut = false;
   const time = createServerTime(now);
@@ -79,15 +81,10 @@ export const createFakePlayApi = (options: FakePlayApiOptions): FakePlayApi => {
     ["listGrants", { kind: "grants", grants: [] }],
   ]);
 
-  const issueToken = (): string => {
-    const token = opaque("pt_", seed, `play-token-${issued.length}`);
-    issued.push(token);
-    valid.add(token);
-    return token;
-  };
-
   const responses = responder(time.now);
   const { json, problem } = responses;
+  const tokens = createFakeTokens(seed, responses, time.tokenExpiresAt);
+  const { issued } = tokens;
 
   /**
    * A problem the fake writes itself, only with a status the document lists for
@@ -143,25 +140,13 @@ export const createFakePlayApi = (options: FakePlayApiOptions): FakePlayApi => {
     }
     const response: PlaySuccessBody<"redeemLaunchCode"> = {
       sessionId: redeems.session()?.sessionId ?? sessionId,
-      playToken: issueToken(),
+      playToken: tokens.issue(),
       tokenExpiresAt: time.tokenExpiresAt(),
       sessionExpiresAt:
         redeems.session()?.sessionExpiresAt ?? time.sessionExpiresAt(),
       ...REDEEM_GAME,
     };
     await json(route, 200, redeems.answer(response));
-  };
-
-  const refresh = async (route: Route, presented: string): Promise<void> => {
-    // Every token older than the presented one is revoked; it keeps its own.
-    for (const token of issued.slice(0, issued.indexOf(presented))) {
-      valid.delete(token);
-    }
-    const response: PlaySuccessBody<"refreshPlayToken"> = {
-      playToken: issueToken(),
-      tokenExpiresAt: time.tokenExpiresAt(),
-    };
-    await json(route, 200, response);
   };
 
   const handle = async (route: Route): Promise<void> => {
@@ -180,7 +165,7 @@ export const createFakePlayApi = (options: FakePlayApiOptions): FakePlayApi => {
       method,
       url: `${url.origin}${url.pathname}`,
       query: Object.fromEntries(url.searchParams),
-      authorized: token !== undefined && valid.has(token),
+      authorized: tokens.isValid(token),
       hasAuthorization: authorization !== undefined,
       hasCookie: (await request.headerValue("cookie")) !== null,
       tokenIndex: issueIndex(issued, token),
@@ -200,12 +185,12 @@ export const createFakePlayApi = (options: FakePlayApiOptions): FakePlayApi => {
     if (
       operationId !== "redeemLaunchCode" &&
       operationId !== "submitPlayerStart" &&
-      (token === undefined || !valid.has(token))
+      !tokens.isValid(token)
     ) {
       await own(
         route,
         operationId,
-        ownProblem("UNAUTHENTICATED", 401),
+        ownProblem(tokens.refusal(token), 401),
         "no valid play token",
       );
       return;
@@ -241,8 +226,12 @@ export const createFakePlayApi = (options: FakePlayApiOptions): FakePlayApi => {
       await redeem(route, body);
       return;
     }
+    if (operationId === "closeSession") {
+      await tokens.close(route);
+      return;
+    }
     if (operationId === "refreshPlayToken" && token !== undefined) {
-      await refresh(route, token);
+      await tokens.refresh(route, token);
       return;
     }
     unexpected.push(`${operationId}: no answer scripted`);

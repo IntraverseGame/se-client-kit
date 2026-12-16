@@ -280,15 +280,9 @@ export type PlaySession = {
         };
       }
     | undefined;
-  /**
-   * Mounts the game's controller bridge for D, with the session's pick use
-   * case, allow-list, and own origin (W-37).
-   */
+  /** Mounts the game's controller bridge for D (W-37). */
   readonly mountGame: (options: GameMountOptions) => GameMount;
-  /**
-   * Answers that arrive outside a call of the UI, with where each came from: a
-   * game's pick, or a start of a run of autoplay (W-61).
-   */
+  /** Answers outside a UI call, with their source: a pick or autoplay (W-61). */
   readonly onChange: (
     listener: (read: SessionRead, source: ChangeSource) => void,
   ) => () => void;
@@ -297,4 +291,8 @@ export type PlaySession = {
   readonly ended: () => boolean;
   /** Ends the session: the key is destroyed and the token forgotten (W-11). */
   readonly end: () => void;
+  /** Ends the session and sends its one close (W-103); never rejects. */
+  readonly close: (
+    leaving?: boolean,
+  ) => Promise<"ended" | "unconfirmed" | "failed">;
 };

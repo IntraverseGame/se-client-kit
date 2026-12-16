@@ -69,6 +69,8 @@ type PlayRequestBase = {
   /** Sent as JSON. The same value is sent on every repeat. */
   readonly body?: unknown;
   readonly authorization?: Authorization;
+  /** `fetch`'s `keepalive`: the request outlives the page that sent it. */
+  readonly keepalive?: boolean;
   /**
    * Aborting it ends the request: the in-flight `fetch` is aborted, a backoff
    * wait is cleared, and `send` rejects with a `NetworkError` (`aborted`).
@@ -214,6 +216,7 @@ export const createTransport = (options: TransportOptions): Transport => {
       referrerPolicy: "no-referrer",
       redirect: "error",
       ...(body === undefined ? {} : { body }),
+      ...(request.keepalive === true ? { keepalive: true as const } : {}),
       ...(controller === undefined ? {} : { signal: controller.signal }),
     };
     const { response, text } = await exchange(request, url, init, controller);

@@ -1,10 +1,9 @@
-// The open session's use cases (W-22 to W-24, W-37, W-42, W-83): read, start,
-// cash out, the game's pick and mount, the next seed, the round's state. One
-// start or cash-out at a time (`busy`; a start while the held round is open
-// `round-exists`; nothing sent), or, with overlap (W-100, session-overlap.ts),
-// bets in parallel up to the depth; each runs W-82 to W-88. A Snapshot that
-// changes the session (W-53) is not read in: every use case answers
-// `session-changed`. Nothing returns a key, token, or signature.
+// The open session's use cases (W-22 to W-24, W-37, W-42, W-83, W-103): read,
+// start, cash out, pick, mount, seed, round state, close. One start or cash-out
+// at a time (`busy`; a start while the held round is open `round-exists`;
+// nothing sent), or, with overlap (W-100, session-overlap.ts), bets in parallel
+// up to the depth; each runs W-82 to W-88. A Snapshot that changes the session
+// (W-53) is not read in: every use case answers `session-changed`. No secret.
 
 import { createAutoplayRun } from "./autoplay-run.ts";
 import { redacting } from "./redaction.ts";
@@ -295,6 +294,7 @@ export const createPlaySession = (
     },
     ended,
     end: parts.end,
+    close: parts.close,
   });
   return Object.freeze({ session, notifyEnd, change: reads.change });
 };

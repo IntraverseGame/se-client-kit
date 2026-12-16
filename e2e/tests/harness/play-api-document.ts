@@ -19,6 +19,7 @@ export type PlayOperationId = keyof PlayApiOperationRoutes &
 export const PLAY_ROUTES: PlayApiOperationRoutes = {
   redeemLaunchCode: { path: "/play/v1/sessions:redeem", method: "post" },
   refreshPlayToken: { path: "/play/v1/sessions:refresh", method: "post" },
+  closeSession: { path: "/play/v1/sessions:close", method: "post" },
   startRound: { path: "/play/v1/rounds:start", method: "post" },
   continueRound: { path: "/play/v1/rounds:continue", method: "post" },
   cashOutRound: { path: "/play/v1/rounds:cashOut", method: "post" },
@@ -52,6 +53,7 @@ type ListedStatuses = {
 export const LISTED_STATUSES = {
   redeemLaunchCode: [200, 400, 401, 500, 503],
   refreshPlayToken: [200, 401, 404, 500, 503],
+  closeSession: [200, 401, 404, 500, 501, 503],
   startRound: [200, 400, 401, 404, 409, 422, 429, 500, 503],
   continueRound: [200, 400, 401, 404, 409, 422, 500, 503],
   cashOutRound: [200, 400, 401, 404, 409, 422, 500, 503],
@@ -125,6 +127,7 @@ type RequestShapes = {
 const REQUEST_SHAPES: RequestShapes = {
   redeemLaunchCode: { launchCode: "required" },
   refreshPlayToken: undefined,
+  closeSession: undefined,
   startRound: {
     idempotencyKey: "required",
     bet: "required",
@@ -222,7 +225,7 @@ export const isAcceptedBody = (id: PlayOperationId, body: unknown): boolean => {
 /** The operations whose 200 body is a Snapshot. */
 export type SnapshotOperationId = Exclude<
   PlayOperationId,
-  "redeemLaunchCode" | "refreshPlayToken" | "submitPlayerStart"
+  "redeemLaunchCode" | "refreshPlayToken" | "closeSession" | "submitPlayerStart"
 >;
 
 export const isSnapshotOperation = (
@@ -230,4 +233,5 @@ export const isSnapshotOperation = (
 ): id is SnapshotOperationId =>
   id !== "redeemLaunchCode" &&
   id !== "refreshPlayToken" &&
+  id !== "closeSession" &&
   id !== "submitPlayerStart";

@@ -30,6 +30,8 @@ export type RequestInitLike = {
   readonly referrerPolicy: "no-referrer";
   /** A redirect is refused: the token is never sent to another URL. */
   readonly redirect: "error";
+  /** Set by a request made as the page is left, so it outlives the page. */
+  readonly keepalive?: true;
   readonly signal?: AbortSignalLike;
 };
 
