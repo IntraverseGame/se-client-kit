@@ -290,6 +290,12 @@ h1 {
   background: var(--sp-chip);
 }
 
+/* The Wrapper's press feedback, for a wallet row: a small sink while it is
+   held. The stylesheet holds no transition (T-90), so it is instant. */
+.sp-wallet:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
 @keyframes sp-fade {
   from {
     opacity: 0;

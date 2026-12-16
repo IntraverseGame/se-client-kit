@@ -137,6 +137,19 @@ overlapTest.describe("T-14b: overlapping book rounds (W-100)", () => {
         await expect(page.locator(VERIFY_LINK)).toBeVisible();
         expect(await auditAccessibility(page)).toEqual([]);
         expect(await verifyLinkProblems(page)).toEqual([]);
+
+        // The menu's "Recent rounds" is an accordion (W-100): one closed row
+        // when the menu opens, then open; both pass axe, and the summary is a
+        // target with its ring.
+        await page.getByRole("button", { name: TEXT.menu }).click();
+        const recent = page.locator("details.se-recent");
+        await expect(recent).toBeVisible();
+        await expect(recent).not.toHaveAttribute("open", "");
+        expect(await auditAccessibility(page)).toEqual([]);
+        await recent.locator("summary").click();
+        await expect(recent).toHaveAttribute("open", "");
+        expect(await auditAccessibility(page)).toEqual([]);
+        expect(await scrollsSideways(page)).toBe(false);
       },
     );
   }

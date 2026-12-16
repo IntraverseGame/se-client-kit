@@ -25,7 +25,8 @@ export type BarContext = {
 
 /**
  * The next bet (W-31): the stepper, preset to `defaultBet`, and the start
- * control ("Place bet" at `idle`, "Play again" beside a result, W-57).
+ * control ("Place bet" at `idle`, "Play again" beside a result, W-57; "Play"
+ * beside a result when bets overlap, W-100).
  */
 export const nextBet = (
   el: Builder,
@@ -40,6 +41,12 @@ export const nextBet = (
 ): Pick<BarParts, "bet" | "controls"> => {
   bar.model.sync(snapshot.bet);
   const busy = betBusy(bar.options);
+  // Beside a result "Play again" is "Play" when bets overlap (W-100): the
+  // rounds run side by side, so none is played again.
+  const shown =
+    label === "action.playAgain" && bar.options.overlap !== undefined
+      ? "action.play"
+      : label;
   const free = bar.options.freeBet;
   return {
     // The free-bet switch beside the stepper; on, the grant's stake replaces
@@ -59,7 +66,7 @@ export const nextBet = (
           model: bar.model,
           intents,
           options: bar.options,
-          label,
+          label: shown,
           book: snapshot.presentation === "playback",
         }),
     ],

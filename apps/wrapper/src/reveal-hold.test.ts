@@ -54,7 +54,8 @@ describe("the bar during a reveal (W-38, W-57)", () => {
     expect(allText(ui.host)).toContain(m["detail.revealing"]);
     expect(allText(ui.host)).not.toContain("€1.94");
     expect(allText(ui.host)).not.toContain(WON.bet.balance.formatted);
-    expect(allText(ui.host)).toContain(m["label.balanceUpdating"]);
+    // Said once, as the figure: no second, hidden "Updating…" (W-34, W-101).
+    expect(allText(ui.host).split(m["label.balanceUpdating"])).toHaveLength(2);
     expect(stepper(ui)?.getAttribute("aria-disabled")).toBe("true");
 
     ui.app.gameRevealing([]);

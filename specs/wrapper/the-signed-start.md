@@ -87,7 +87,10 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   the same seed. The optional seed editor stays in the menu. Keep the byte-limit
   guidance and validation error readable beside the field and group its actions
   together. Distinguish the editable draft from the seed actually set for the
-  next bet; editing the field alone does not set it.
+  next bet; editing the field alone does not set it. The menu is built again
+  while it is open when a round ends: the field then keeps the focus, and the
+  draft if the seed set has not changed since it was typed; opening the menu
+  again forgets the draft.
 
 - **W-84. The commitment check.** The Snapshot of the bet's answer carries the
   engine's signed **commitment** for the round, on every game. It names the
@@ -239,30 +242,30 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   without waiting for any read. For a game that declared `reveal` (W-38,
   ADR-019), the Wrapper shows none of this: the bar waits for the read, which
   the game is sent and reveals (W-101), so the bar never shows a result before
-  the game. Until the read lands: the balance shows as updating (W-34), the next
-  bet's limits are the `rounds:start` Snapshot's `bet`, the game plays the draw
-  back and the verify link appears when the read lands (W-55, W-39: both need
-  its reveal), and the shell, not the Wrapper, owns the read (W-35's poll is not
-  started for it). The shell reads the Snapshot through its session in the
-  background (the answer carries no balance and no `roundSecret`) and repeats it
-  with W-35's backoff until it holds a Snapshot of the round whose `status` is
-  `won` or `lost`; it stops on a typed error or when the session ends, with no
-  "taking longer than expected" notice. Once a next bet made another round the
-  session's, it makes no further read of the round (the engine shows the next
-  one); a read already in flight is still checked, is not taken as the session's
-  latest (the next round stays open for `round-exists`), and reaches the UI only
-  if it shows the round over. A result that comes after the start was answered
-  (a commitment that came after the start stopped waiting, W-84) is told to the
-  UI, and to a run of autoplay, at once, as a read of the round, not after the
-  shell's read. If it never lands, W-87's checks do not run and the player is
-  not told; the verify page covers it, as for an ended round with no `s`. A next
-  bet may already be in flight when a check fails (W-88). If the receipt is not
-  accepted or the result does not validate, the round waits for the read as
-  before. For a config game the shell reads `seedHash` from the Snapshot,
-  computes the transcript root `T_0` from the commitment's record hash and
-  `seedHash` (W-15), and plays on with the existing signed-action chain (W-20 to
-  W-24). While a config start has no receipt, the page says that a reload
-  abandons the round. After the deadline with no receipt the shell stops
+  the game. Until the read lands: the balance is told as updating (W-34), the
+  next bet's limits are the `rounds:start` Snapshot's `bet`, the game plays the
+  draw back and the verify link appears when the read lands (W-55, W-39: both
+  need its reveal), and the shell, not the Wrapper, owns the read (W-35's poll
+  is not started for it). The shell reads the Snapshot through its session in
+  the background (the answer carries no balance and no `roundSecret`) and
+  repeats it with W-35's backoff until it holds a Snapshot of the round whose
+  `status` is `won` or `lost`; it stops on a typed error or when the session
+  ends, with no "taking longer than expected" notice. Once a next bet made
+  another round the session's, it makes no further read of the round (the engine
+  shows the next one); a read already in flight is still checked, is not taken
+  as the session's latest (the next round stays open for `round-exists`), and
+  reaches the UI only if it shows the round over. A result that comes after the
+  start was answered (a commitment that came after the start stopped waiting,
+  W-84) is told to the UI, and to a run of autoplay, at once, as a read of the
+  round, not after the shell's read. If it never lands, W-87's checks do not run
+  and the player is not told; the verify page covers it, as for an ended round
+  with no `s`. A next bet may already be in flight when a check fails (W-88). If
+  the receipt is not accepted or the result does not validate, the round waits
+  for the read as before. For a config game the shell reads `seedHash` from the
+  Snapshot, computes the transcript root `T_0` from the commitment's record hash
+  and `seedHash` (W-15), and plays on with the existing signed-action chain
+  (W-20 to W-24). While a config start has no receipt, the page says that a
+  reload abandons the round. After the deadline with no receipt the shell stops
   resending and reads the round before the page shows anything (book and config
   alike). No receipt proves nothing about the outcome: the engine may have
   accepted the start and every answer been lost (RFC-011 decision 21, decided

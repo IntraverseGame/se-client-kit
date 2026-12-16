@@ -117,8 +117,8 @@ game plays back. The player makes no move during the round.
   verify link, a round given up (W-100, part 3) as canceled with its note, and a
   round that ended at its receipt with no result (W-100, parts 3 and 4) as
   "Round over" with its note to open the verify link, no amount, and the balance
-  as updating. The next bet stays offered beside a round at `starting` while a
-  place of the depth is free.
+  told as updating. The next bet stays offered beside a round at `starting`
+  while a place of the depth is free.
 
 - **W-55. The game frame on a book round.** A book round's frame is shown as on
   any round ([W-57](./the-single-screen.md); RFC-004, decided 2026-10-30), inert

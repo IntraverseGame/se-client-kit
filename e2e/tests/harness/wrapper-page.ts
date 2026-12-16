@@ -23,6 +23,11 @@ export const TEXT = {
   placeBet: "Place bet",
   /** The start control beside a result: the next bet (W-57). */
   playAgain: "Play again",
+  /**
+   * The same, when bets overlap (W-100): a book game that declared `overlap`,
+   * as the reference game does, where the rounds run side by side.
+   */
+  play: "Play",
   cashOut: "Cash out",
   sessionEnded: "Your session has ended",
   otherTab: "This session is open in another tab",

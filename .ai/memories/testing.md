@@ -495,9 +495,9 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   `awaitActive` in `preview-support/preview-rounds.ts` (the backend's preview
   job runs it at its pin). A state that stops the round is the stage's cover
   (`coverHeading`), not the status heading; the start control reads "Place
-  bet" at `idle` and "Play again" on a result (`TEXT.placeBet`,
-  `TEXT.playAgain`). The component tests read the screen through
-  `fixtures/screen.ts` (`shownOf`), with a frame in place and the session's
+  bet" at `idle` and "Play again" on a result, "Play" where bets overlap
+  (W-100) (`TEXT.placeBet`, `TEXT.playAgain`, `TEXT.play`). The component tests
+  read the screen through `fixtures/screen.ts` (`shownOf`), with a frame in place and the session's
   intents connected. `t27-filling-the-box.spec.ts` embeds the Wrapper in
   fixed operator boxes (`EmbedOptions.box`; the fake operator page uses
   `resize` as `min-height`) and tries scrolling rather than reading

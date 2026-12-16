@@ -184,3 +184,14 @@ describe("motion (SP-21)", () => {
     expect(rulesOf(reduced).flatMap(rule => rule.selectors)).not.toContain("*");
   });
 });
+
+describe("the press feedback (W-47)", () => {
+  it("sinks a wallet row a little while it is held, and has no transition to ease it", () => {
+    expect(declarationsFor(".sp-wallet:active:not(:disabled)")).toContain(
+      "transform: scale(0.985);",
+    );
+    expect(declarationsFor(".sp-wallet:active:not(:disabled)")).not.toContain(
+      "transition",
+    );
+  });
+});

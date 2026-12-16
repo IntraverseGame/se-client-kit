@@ -54,7 +54,16 @@ applies, and the page plays exactly as before: one round at a time.
      the same rule, read from the shell's own count (`PlaySession.full`), never
      counted by the Wrapper (`full()`, and `full(true)` while the free-bet
      switch is on): it is open while a book round plays and waits only while
-     every place is taken (or a free bet would join a round in flight).
+     every place is taken (or a free bet would join a round in flight). Beside
+     it, the Wrapper throttles the player's own bets: a press of "Play" (a
+     click, or Space on the bar) within 80 ms of the last bet it let go is
+     dropped, never queued, and the window counts from the last bet that went,
+     not from a press dropped, so no two bets leave less than 80 ms apart. It is
+     a rate limit, not a debounce: a slower repeat, as a double click is, still
+     sends its bet (decided by the human, 2026-12-15). The throttle is on the
+     page's clock, injected like every timer; autoplay has its own interval
+     (W-61), and a game that did not declare `overlap` has no throttle, its
+     start control being busy while a bet is in flight (W-31).
   3. **Each round by its id.** The shell holds each round in flight by its round
      id; a Snapshot is observed only by the round it names, and a round's result
      comes from its own start's answer (W-86). **The newest round** is the last
@@ -117,14 +126,15 @@ applies, and the page plays exactly as before: one round at a time.
      marked `endedAtReceipt`. The bar shows the heading "Round over" and the
      detail "Result not shown here — open the verify link to check it.", with
      its round id and verify link in the round receipt and no amount; the
-     balance shows as updating (W-34, as after W-86's early result), never the
-     figure of the round's last open Snapshot; and the fairness chip says how
-     rounds are checked (`how`), never `checking`, as no reveal is awaited for
-     it on the page; a failed check still wins (decided 2026-12-14). **A round
-     refused as late** (W-86: its signed receipt refused the start, `late`, or
-     `not open` after the deadline), the newest or not, shows W-86's refused
-     state when its turn comes in bet order: canceled, with the line "The start
-     did not arrive in time; the round is cancelled and your stake is
+     balance shows as updating (W-34, as after W-86's early result): the latest
+     figure the page read, not a figure the Wrapper works out, still unless a
+     later round of the page is in play, when it beats (W-34); and the fairness
+     chip says how rounds are checked (`how`), never `checking`, as no reveal is
+     awaited for it on the page; a failed check still wins (decided 2026-12-14).
+     **A round refused as late** (W-86: its signed receipt refused the start,
+     `late`, or `not open` after the deadline), the newest or not, shows W-86's
+     refused state when its turn comes in bet order: canceled, with the line
+     "The start did not arrive in time; the round is cancelled and your stake is
      returned.", its round id and verify link, no amount, and the balance as
      updating (RFC-011 section F). **A round whose start deadline passed with no
      receipt** proves nothing about its outcome (the engine may have accepted
@@ -174,10 +184,13 @@ applies, and the page plays exactly as before: one round at a time.
      with no record that may leave, or storage refuses the write (W-85, RFC-011
      section H). Its closed list of keys is unchanged, and nothing new is
      stored. The menu lists the page's ended rounds the tab keeps evidence of,
-     newest first, at most 10: each its short round id, the copy control of its
-     full id (W-39's), and its verify link (with W-98's fragment, as today),
-     never an amount (RFC-011 section H). The port that feeds the list gives
-     round ids and verify links only, no amount and no result. A round still in
-     flight is not listed.
+     newest first, at most 10, in an accordion titled "Recent rounds" with the
+     count, closed whenever the menu opens and kept as the player left it while
+     the menu is built again; open, the list scrolls within a bounded height
+     (about four rows and a half), so it never takes the menu's room: each its
+     short round id, the copy control of its full id (W-39's), and its verify
+     link (with W-98's fragment, as today), never an amount (RFC-011 section H).
+     The port that feeds the list gives round ids and verify links only, no
+     amount and no result. A round still in flight is not listed.
   8. **A reload.** Rounds left open by a reload are left as they are: the new
      page holds none of them (W-40a, W-42), and the engine ends them.

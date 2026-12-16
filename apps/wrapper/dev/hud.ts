@@ -121,8 +121,8 @@ if (host !== null && scene !== undefined) {
     if (scene.turbo === "on") {
       host.querySelector<HTMLElement>('[role="switch"]')?.click();
     }
-    if (scene.press !== undefined) {
-      host.querySelector<HTMLElement>(scene.press)?.click();
+    for (const selector of [scene.press ?? []].flat()) {
+      host.querySelector<HTMLElement>(selector)?.click();
     }
   }, 0);
 }

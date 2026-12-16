@@ -230,8 +230,8 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
           : {
               ...others,
               start: (bet, grantId) => {
+                if (!extras.admitStart()) return;
                 startedFrom = state.endedRound?.roundId;
-                extras.started();
                 focus.started();
                 view.started();
                 start(bet, grantId);

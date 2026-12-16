@@ -84,9 +84,12 @@ test.describe("T-67: a book round, from its receipt to its result", () => {
     // is still unanswered: the page's clock has not moved.
     await expect(statusHeading(page)).toHaveText(TEXT.won);
     await expect(
-      page.getByRole("button", { name: TEXT.playAgain }),
+      page.getByRole("button", { name: TEXT.play, exact: true }),
     ).toBeEnabled();
-    await expect(page.locator(".se-balance")).toContainText("Updating…");
+    // The balance keeps its latest figure, still, and is told as updating until
+    // the read lands: no round is in play, so nothing beats.
+    await expect(page.locator(".se-balance .se-beat")).toHaveCount(0);
+    await expect(page.locator(".se-balance [data-updating]")).toHaveCount(1);
     // The fake records the read once it reached it: wait for that, not the UI.
     await expect
       .poll(() => servedFor(fakePlayApi, "getSnapshot").length)
@@ -100,7 +103,7 @@ test.describe("T-67: a book round, from its receipt to its result", () => {
       async () =>
         (await page.getByRole("link", { name: TEXT.verify }).count()) > 0,
     );
-    await expect(page.locator(".se-balance")).not.toContainText("Updating…");
+    await expect(page.locator(".se-balance [data-updating]")).toHaveCount(0);
     await expect(statusHeading(page)).toHaveText(TEXT.won);
     expect(startCalls(fakePlayApi)).toHaveLength(1);
   });
@@ -117,7 +120,8 @@ test.describe("T-67: a book round, from its receipt to its result", () => {
     const betsBefore = servedFor(fakePlayApi, "startRound").length;
     fakePlayApi.answer("getSnapshot", { kind: "hang" });
     await page.getByRole("button", { name: TEXT.placeBet }).click();
-    const again = page.getByRole("button", { name: TEXT.playAgain });
+    // The reference game declares `overlap`: the next bet is "Play" (W-100).
+    const again = page.getByRole("button", { name: TEXT.play, exact: true });
     await expect(again).toBeEnabled();
     await expect
       .poll(() => servedFor(fakePlayApi, "getSnapshot").length)
@@ -125,12 +129,15 @@ test.describe("T-67: a book round, from its receipt to its result", () => {
     // The vendored engine holds one round only: the next bet is left
     // unanswered, so the test sees it sent and nothing after.
     fakePlayApi.answer("startRound", { kind: "hang" });
+    // Beside a round in flight "Play" drops a press within 80 ms of the last
+    // bet (W-100): the page's clock moves by that, and no more.
+    await page.clock.runFor(80);
     await again.click();
     await expect
       .poll(() => servedFor(fakePlayApi, "startRound").length)
       .toBe(betsBefore + 2);
-    // The page's clock has not moved: the shell's read is still unanswered,
-    // and no other read was made.
+    // The page's clock has moved by the throttle's 80 ms only: the shell's
+    // read is still unanswered, and no other read was made.
     expect(servedFor(fakePlayApi, "getSnapshot")).toHaveLength(readsBefore + 1);
   });
 
