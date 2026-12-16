@@ -1,6 +1,8 @@
 # ADR-018 — The `overlap` capability and the `rounds` message, within `se.controller/1`
 
-- Status: proposed
+- Status: proposed (the message order extended by
+  [ADR-020](./ADR-020-the-sound-capability-and-sound-message.md), proposed:
+  `sound` comes after `settings` and before `rounds`)
 - Date: 2026-12-11 (proposed with RFC-011; the opt-in by a game capability, its
   name `overlap`, the `rounds` message with `depth`, and the fixed depth of 8
   were decided by the human on 2026-12-11; when `rounds` is sent and the depth's
