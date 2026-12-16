@@ -204,12 +204,14 @@ export const validateEnvironmentConfig = (
 /**
  * The configuration a round is read under. A demo round is read under the demo
  * signer and the domain derived from it, with no earlier pair (ADR-021, V-41);
- * with no `demoSigner` pinned it is read under the real pins and fails closed.
+ * with no `demoSigner` pinned, pins no commitment matches stand in, so a round
+ * marked demo is refused at check 12 and never read under the real pins (the
+ * body's `demo` flag is not signed).
  */
 export const configFor = (
   config: VerifyConfig,
   demo: boolean,
 ): VerifyConfig => {
-  const pins = demo ? demoPins(config.demoSigner) : undefined;
-  return pins === undefined ? config : { ...config, ...pins, earlierPins: [] };
+  if (!demo) return config;
+  return { ...config, ...demoPins(config.demoSigner), earlierPins: [] };
 };

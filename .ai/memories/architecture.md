@@ -137,7 +137,7 @@ structure below.
   gates a check, a place of the depth, or money.
   **Demo mode** (W-102, ADR-076, kit ADR-021): `context.mode` is `"demo"` only
   (absent is real) and is read from the Snapshot alone (the redeem's `mode` is
-  dropped by the play client). The Wrapper shows the `demo.badge` text in the bar's
+  dropped by the play client). The Wrapper shows the `demo.badge` text ("Demo Play") in the bar's
   `se-balance` slot (`bar-view.ts`, `demoBadge` in `dom.ts`; on a cover the slot
   stays for the badge), `offerOf` never offers a deposit, and
   `alertContent` words `INSUFFICIENT_FUNDS` as `error.insufficientFundsDemo`.

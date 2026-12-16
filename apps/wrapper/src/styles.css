@@ -382,18 +382,16 @@ body {
 
 /* The play-money badge (W-102): a small outlined pill of text. */
 .se-balance[data-demo] {
-  flex-wrap: wrap;
-  gap: var(--ds-space-1-5) var(--ds-space-2);
+  flex-flow: wrap;
+  gap: var(--ds-space-1-5);
 }
 
 .se-demo-badge {
-  padding: var(--ds-space-0-5, 0.125rem) var(--ds-space-2);
-  border: 0.0625rem solid currentcolor;
-  border-radius: 62rem;
+  padding: 0 var(--ds-space-2);
+  border: 0.0625rem solid;
+  border-radius: 1em;
   font-size: var(--ds-text-xs);
-  font-weight: 600;
-  line-height: 1.4;
-  white-space: nowrap;
+  font-weight: 700;
 }
 
 /* A result is its amount, coloured by outcome. */
@@ -585,6 +583,13 @@ body {
 @media (width < 40rem) {
   .se-bar[data-cover]:not(:has(.se-round:not(:empty))) {
     grid-template-areas: "menu start start start";
+  }
+
+  /* The demo badge keeps its slot on the cover: a row of its own (W-102). */
+  .se-bar[data-cover]:not(:has(.se-round:not(:empty))):has([data-demo]) {
+    grid-template-areas:
+      "balance balance balance balance"
+      "menu start start start";
   }
 }
 

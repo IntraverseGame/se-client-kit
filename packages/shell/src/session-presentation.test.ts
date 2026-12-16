@@ -14,6 +14,7 @@ const BOOK = {
   model: "book",
   configKind: "book",
   configModel: "base",
+  mode: "real",
 } as const;
 
 const STEPS = {
@@ -21,6 +22,7 @@ const STEPS = {
   model: "config",
   configKind: "steps",
   configModel: undefined,
+  mode: "real",
 } as const;
 
 /** A book `idle` Snapshot whose `config.model` is `model`. */
@@ -85,5 +87,36 @@ describe("the session's presentation (W-53)", () => {
     expect(text).not.toContain("ses_");
     expect(text).not.toContain("0x");
     expect(text).not.toContain("€");
+  });
+});
+
+const demo = (
+  input: ReturnType<typeof bookInput>,
+): ReturnType<typeof bookSnapshot> => {
+  (input["context"] as Record<string, unknown>)["mode"] = "demo";
+  return validated(input);
+};
+
+describe("the session's mode (W-102, W-53)", () => {
+  it("a demo Snapshot after a demo one is admitted", () => {
+    const guard = createPresentationGuard();
+    expect(guard.admit(demo(bookInput("idle")))).toBe(true);
+    expect(guard.admit(demo(bookInput("starting")))).toBe(true);
+    expect(guard.change()).toBeUndefined();
+  });
+
+  it("a Snapshot that drops the mode of a demo session changes it", () => {
+    const guard = createPresentationGuard();
+    guard.admit(demo(bookInput("idle")));
+    expect(guard.admit(bookSnapshot("idle"))).toBe(false);
+    expect(guard.change()?.first.mode).toBe("demo");
+    expect(guard.change()?.changed.mode).toBe("real");
+  });
+
+  it("a Snapshot that adds the mode to a real session changes it", () => {
+    const guard = createPresentationGuard();
+    guard.admit(bookSnapshot("idle"));
+    expect(guard.admit(demo(bookInput("idle")))).toBe(false);
+    expect(guard.change()?.changed.mode).toBe("demo");
   });
 });

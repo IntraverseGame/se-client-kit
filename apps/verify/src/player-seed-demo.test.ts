@@ -67,3 +67,23 @@ describe("a demo round (V-41)", () => {
     expect(ui.text()).toContain(M["round.demo"]);
   });
 });
+
+const marked = () =>
+  seededBookBody(body => {
+    body["demo"] = true;
+  });
+
+describe("a real-signed round marked demo (the flag is not signed)", () => {
+  it("is refused with no demoSigner pinned, never a match", async () => {
+    const report = await run(await marked(), {
+      config: seedConfig({ recordEndpoint: undefined }),
+    });
+    expect(report.verdict.kind).not.toBe("matches");
+    expect(failing(report, 12).length).toBeGreaterThan(0);
+  });
+
+  it("is refused with a demoSigner pinned", async () => {
+    const report = await run(await marked(), { config: config() });
+    expect(report.verdict.kind).not.toBe("matches");
+  });
+});

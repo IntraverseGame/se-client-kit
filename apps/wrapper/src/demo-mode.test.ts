@@ -1,5 +1,5 @@
-// W-102: a demo session (`context.mode` is "demo") shows the "Demo · play
-// money" badge in the bar's balance slot in every state that has a Snapshot,
+// W-102: a demo session (`context.mode` is "demo") shows the "Demo Play"
+// badge in the bar's balance slot in every state that has a Snapshot,
 // as text; INSUFFICIENT_FUNDS says only "Lower your bet."; and no deposit
 // control is offered, the lobby untouched. A real session shows none of it.
 
@@ -23,7 +23,7 @@ const demoRead = (vector: string, check?: typeof HELD): SnapshotRead => {
 
 describe("the demo badge (W-102)", () => {
   it("says it in words, once, in the balance slot", () => {
-    expect(BADGE).toBe("Demo · play money");
+    expect(BADGE).toBe("Demo Play");
     const screen = screenAfter(demoRead("coinflip-idle"));
     const slot = screen.host.querySelector(".se-balance");
     expect(slot?.matches("[data-demo]")).toBe(true);

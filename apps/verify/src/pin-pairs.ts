@@ -176,6 +176,9 @@ export const readPins = (
   return { current, demoSigner, earlierPins: earlier.pairs, issues };
 };
 
+/** The zero address: pins built on it match no commitment. */
+const NO_SIGNER = `0x${"0".repeat(40)}` as const;
+
 /** The demo domain's chain id: ASCII "DEMO" (ADR-076), no real network's. */
 export const DEMO_CHAIN_ID = 0x44454d4fn;
 
@@ -183,16 +186,17 @@ export const DEMO_CHAIN_ID = 0x44454d4fn;
  * The pins a demo round is read under (ADR-021): the demo signer, and the demo
  * domain (the demo chain id, the demo signer as the contract) for the config
  * and the draw registry alike. No earlier pair: a demo key is never rotated in.
- * `undefined` with no `demoSigner`, so a demo round is read under the real pins
- * and fails closed.
+ * With no `demoSigner` the pair is built on the zero address, which no key
+ * signs as, so a round marked demo is refused and never read under the real
+ * pins.
  */
-export const demoPins = (demoSigner?: `0x${string}`): PinPair | undefined => {
-  if (demoSigner === undefined) return undefined;
+export const demoPins = (demoSigner?: `0x${string}`): PinPair => {
+  const signer = demoSigner ?? NO_SIGNER;
   const domain: Domain = Object.freeze({
     chainId: DEMO_CHAIN_ID,
-    verifyingContract: demoSigner,
+    verifyingContract: signer,
   });
-  return makePair(domain, demoSigner, domain);
+  return makePair(domain, signer, domain);
 };
 
 /** Whether the round's domain and signer, together, are the pair `pins`. */

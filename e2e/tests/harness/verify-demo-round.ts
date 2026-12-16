@@ -30,6 +30,8 @@ export const demoSeedBody = (): Json =>
     const [entry] = list(player["starts"]);
     if (entry === undefined) throw new Error("the round has no start");
     const start = rec(entry["start"]);
+    // The start names the demo commitment, not the vendored one.
+    start["commitment"] = file["commitmentDigest"];
     start["digest"] = file["startDigest"];
     start["signature"] = file["startSignature"];
     const receipt = rec(entry["receipt"]);

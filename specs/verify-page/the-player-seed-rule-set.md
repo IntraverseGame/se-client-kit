@@ -151,8 +151,9 @@ evidence**, carried in the link (V-36).
     verifying contract is the demo key's address, so the domain is derived and
     never configured);
   - `earlierPins` do not apply: a demo key is never rotated in;
-  - a document with no `demoSigner` does not substitute anything, so the round
-    is read under the real pins and fails check 12 closed;
+  - a document with no `demoSigner` pins a signer nobody can sign as, so a round
+    marked demo is refused at check 12 and never read under the real pins (the
+    body's `demo` flag is not signed);
   - a round the engine does not say is demo is read under the registry pins
     only, so a commitment signed by the demo key fails check 12 on it.
 

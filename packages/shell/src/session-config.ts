@@ -38,7 +38,8 @@ export type SessionConfig = {
   readonly registryDomain: RegistryDomainPins;
   /**
    * The draw registry's domain fields (W-75), when the document pins them:
-   * without them no book round's commitment is accepted.
+   * without them no real book round's commitment is accepted (a demo round's
+   * domain is derived from `demoSigner`).
    */
   readonly drawRegistryDomain?: RegistryDomainPins;
   readonly [VALIDATED]: true;

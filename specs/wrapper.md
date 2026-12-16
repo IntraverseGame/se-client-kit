@@ -596,19 +596,19 @@ level AA**.
   as `"demo"`, and its absence is a real session. The redeem answer's `mode`
   says the same and the play client drops it, so the Snapshot is the only source
   (F16). In a demo session:
-  - The bar's balance slot shows a badge reading "Demo · play money"
-    (`demo.badge`), in every state that has a Snapshot, beside the balance where
-    the balance shows and alone where it does not (a state on the cover). It is
-    text, never colour alone, and it adds no control and no tab stop.
+  - The bar's balance slot shows a badge reading "Demo Play" (`demo.badge`), in
+    every state that has a Snapshot, beside the balance where the balance shows
+    and alone where it does not (a state on the cover). It is text, never colour
+    alone, and it adds no control and no tab stop.
   - `INSUFFICIENT_FUNDS` keeps its heading, "Balance too low", and its line is
     "Lower your bet." (`error.insufficientFundsDemo`).
   - No deposit control is offered in any state, whatever link the Snapshot
     carries (the server strips it); the lobby is offered as in a real session
     (W-49f).
-  - The commitment, the start receipt, and the draws are checked against
-    `demoSigner` and the demo domain, never `runtimeSigner` and the registry
-    domains (W-84; [the signed start](./wrapper/the-signed-start.md)). Without
-    `demoSigner` in the configuration a demo round fails its check.
+  - The commitment and the start receipt are checked against `demoSigner` and
+    the demo domain, never `runtimeSigner` and the registry domains (W-84;
+    [the signed start](./wrapper/the-signed-start.md)). Without `demoSigner` in
+    the configuration a demo round fails its check.
   - A round with `mode` absent is held to the real pins, so a demo round cannot
     pass as a real one, nor a real one as a demo one.
 

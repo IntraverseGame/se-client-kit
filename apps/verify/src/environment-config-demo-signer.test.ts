@@ -60,7 +60,7 @@ describe("the demo pins", () => {
     });
   });
 
-  it("are none without a demo signer", () => {
-    expect(demoPins()).toBeUndefined();
+  it("are built on the zero address without a demo signer, matching nothing", () => {
+    expect(demoPins().runtimeSigner).toBe(`0x${"0".repeat(40)}`);
   });
 });

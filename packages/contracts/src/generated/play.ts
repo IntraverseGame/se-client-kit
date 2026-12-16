@@ -916,6 +916,16 @@ export type operations = {
       404: components["responses"]["NotFound"];
       409: components["responses"]["Conflict"];
       422: components["responses"]["Unprocessable"];
+      /** @description A demo session started rounds faster than its demo start rate (`UNAVAILABLE`, retryable). Real sessions never get it. `Retry-After` says when to start again. */
+      429: {
+        headers: {
+          /** @description Seconds to wait. */
+          "Retry-After"?: number;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["PlayProblemV2"];
+        };
+      };
       500: components["responses"]["InternalError"];
       503: components["responses"]["Unavailable"];
     };

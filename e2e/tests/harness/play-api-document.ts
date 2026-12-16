@@ -52,7 +52,7 @@ type ListedStatuses = {
 export const LISTED_STATUSES = {
   redeemLaunchCode: [200, 400, 401, 500, 503],
   refreshPlayToken: [200, 401, 404, 500, 503],
-  startRound: [200, 400, 401, 404, 409, 422, 500, 503],
+  startRound: [200, 400, 401, 404, 409, 422, 429, 500, 503],
   continueRound: [200, 400, 401, 404, 409, 422, 500, 503],
   cashOutRound: [200, 400, 401, 404, 409, 422, 500, 503],
   cancelRound: [200, 400, 401, 404, 422, 500, 503],

@@ -48,10 +48,10 @@ never told about.
 4. **The verify page substitutes the pins for a demo round**: when the body says
    `demo: true` and the document has a `demoSigner`, the round is read under the
    demo signer and the derived domain, with no `earlierPins`; without a
-   `demoSigner` it is read under the real pins and fails check 12. A round that
-   is not marked demo is never read under the demo pin. Check 20 is not checked
-   for a demo round ("Demo round, not recorded on chain") and does not qualify
-   the verdict.
+   `demoSigner` it is refused at check 12, never read under the real pins. A
+   round that is not marked demo is never read under the demo pin. Check 20 is
+   not checked for a demo round ("Demo round, not recorded on chain") and does
+   not qualify the verdict.
 5. The Wrapper never offers a deposit in a demo session, and a demo session
    never carries one; that is the Wrapper's rule and has no bearing on the pin.
 
@@ -80,7 +80,7 @@ never told about.
 
 ## References
 
-- The backend's `decisions/ADR-076-fun-mode.md` and `DemoChainID`
-  (`internal/engine/modules/decider/domain/custody.go`).
+- The backend's Fun Mode decision (se-backend ADR-076), for the demo key and its
+  signing domain.
 - The runbook's "Setting `demoSigner`"
   ([client-kit-release](../runbook/client-kit-release.md)).

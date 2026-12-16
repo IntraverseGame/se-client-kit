@@ -26,7 +26,7 @@ import {
 } from "./harness/wrapper-page.ts";
 
 const FAILED = "This round failed its check";
-const BADGE = "Demo · play money";
+const BADGE = "Demo Play";
 
 test.describe("T-71: a demo round on the player-seed engine", () => {
   test.use({ seedCaseName: "demo" });

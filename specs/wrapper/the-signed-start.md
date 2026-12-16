@@ -40,10 +40,11 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   configuration's `runtimeSigner` (a demo round's, its `demoSigner`, W-102). The
   domain is never taken from a Snapshot, never derived from `registryDomain`,
   and has no default: a configuration without `drawRegistryDomain` signs no
-  start, and a Snapshot carrying a commitment under it fails the round as W-84's
-  failures do. The field is optional so that documents written before it stay
-  valid. The verifier's `earlierPins` entries may carry it too
-  ([verify page](../verify-page.md), V-3b).
+  start of a real book round (a demo book round is checked against `demoSigner`
+  and the demo domain, W-102), and a Snapshot carrying a commitment under it
+  fails the round as W-84's failures do. The field is optional so that documents
+  written before it stay valid. The verifier's `earlierPins` entries may carry
+  it too ([verify page](../verify-page.md), V-3b).
 
 - **W-81. The backend's refusal, shown as data** (the rule W-86 to W-88 apply).
   A timeout or a network error in the shell is not a void: the round's state is
