@@ -107,7 +107,7 @@ describe("the close", () => {
     const answer = keeper.close(false);
     // Sent at once, and the session ended with it.
     expect(sentWith).toEqual(["Bearer pt_first"]);
-    expect(play.sent("closeSession")[0]?.keepalive).toBeUndefined();
+    expect(play.sent("closeSession")[0]?.keepalive).toBe(true);
     expect(keeper.ended()).toBe(true);
     expect(ends()).toBe(1);
     expect(() => keeper.authorization()).toThrow(ShellError);
@@ -123,7 +123,7 @@ describe("the close", () => {
     expect(play.all()).toHaveLength(1);
   });
 
-  it("is sent with keepalive and no resend when the page is left", async () => {
+  it("is sent with no resend when the page is left", async () => {
     const { keeper, play } = keep();
     queue(play, problem(401, "UNAUTHENTICATED"));
     expect(await keeper.close(true)).toBe("unconfirmed");
@@ -238,21 +238,36 @@ describe("the close", () => {
       expect(sentWith).toEqual(["Bearer pt_first"]);
     });
 
-    it("leaves a 401 on a token the refresh replaced unconfirmed, and resends with the latest", async () => {
+    it("is over at once, though the close waits for the refresh", async () => {
+      const { keeper, play, ends, gate, clock } = refreshing();
+      queue(play, closed);
+      const answer = keeper.close(false);
+      expect(keeper.ended()).toBe(true);
+      expect(ends()).toBe(1);
+      expect(() => keeper.authorization()).toThrow(ShellError);
+      expect(sentWith).toEqual([]);
+      gate.release(refreshed(clock));
+      await answer;
+      // No refresh follows, and the token it made went to the close alone.
+      clock.advance(ms(SECOND_EXPIRES) - clock.now());
+      await settle();
+      expect(play.sent("refreshPlayToken")).toHaveLength(1);
+    });
+
+    it("is hurried by a page leave: keepalive, the held token, no resend, and a 401 on a replaced token is unconfirmed", async () => {
       const { keeper, play, clock, gate } = refreshing();
       const first = deferred();
       queue(play, first.responder, closed);
       const answer = keeper.close(false);
-      // The page is left while the lobby's close waits: it goes at once.
       void keeper.close(true);
       await settle();
       expect(sentWith).toEqual(["Bearer pt_first"]);
+      expect(play.sent("closeSession")[0]?.keepalive).toBe(true);
       gate.release(refreshed(clock));
       await settle();
-      await settle();
       first.release(problem(401, "SESSION_REVOKED"));
-      expect(await answer).toBe("ended");
-      expect(sentWith).toEqual(["Bearer pt_first", "Bearer pt_second"]);
+      expect(await answer).toBe("unconfirmed");
+      expect(sentWith).toEqual(["Bearer pt_first"]);
     });
   });
 });

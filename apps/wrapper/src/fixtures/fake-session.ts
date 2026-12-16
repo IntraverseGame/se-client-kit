@@ -230,7 +230,8 @@ export const createFakeSession = (): FakeSession => {
     },
     close: (leaving = false) => {
       closes.push(leaving);
-      if (!ended) endNow();
+      // A scripted answer stands for a close held by a refresh: not ended yet.
+      if (!ended && closeAnswer === undefined) endNow();
       return closeAnswer ?? Promise.resolve("ended");
     },
     autoplay: request => {

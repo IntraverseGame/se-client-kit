@@ -85,7 +85,10 @@ describe("the lobby control", () => {
     await settle();
     expect(clicks).toEqual([true]);
     timers.advance(1);
+    // The session is not shown ended yet, and the released click goes through.
+    expect(fake.session.ended()).toBe(false);
     expect(clicks).toEqual([true, false]);
+    expect(fake.closes).toEqual([false]);
   });
 
   it("navigates when the close failed, once", async () => {

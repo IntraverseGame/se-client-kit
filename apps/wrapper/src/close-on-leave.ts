@@ -45,15 +45,18 @@ export const closeOnLeave = (
   page.addEventListener("pageshow", event => {
     if (event.persisted && session.ended()) app.block("session-lapsed");
   });
+  // The anchors this module clicked again: their click is the navigation.
+  const released = new WeakSet<Element>();
   options.doc.addEventListener("click", event => {
     const link = (event.target as Element | null)?.closest<HTMLAnchorElement>(
       'a[data-focus-key="lobby"]',
     );
     // An ended session sends nothing, so its click is the anchor's own; so is
-    // the one below, sent after the close, since the session ended by it.
+    // the one released below, whether or not the session shows as ended yet.
     if (
       link === null ||
       link === undefined ||
+      released.delete(link) ||
       session.ended() ||
       event.defaultPrevented ||
       event.button !== 0 ||
@@ -70,6 +73,7 @@ export const closeOnLeave = (
       if (!waiting) return;
       waiting = false;
       timers.clearTimeout(timer);
+      released.add(link);
       link.click();
     };
     const timer = timers.setTimeout(go, LOBBY_CLOSE_WAIT_MS);

@@ -628,9 +628,11 @@ level AA**.
     operator ends a session with its own server-side revoke), and no new
     `se.controller/1` message tells the game: its frame is hidden and torn down
     as on any session end (W-7).
-  - **One close per session.** The session is over as in W-7 the moment the
-    close is sent: signing stops, the token and the action key are discarded,
-    the refresh stops, and no further Play API call is made with that token. The
+  - **One close per session.** The session is over as in W-7 the moment `close`
+    is called, also while the close waits for a refresh (below): signing stops,
+    no round verb is sent, the refresh schedule stops, and the action key is
+    discarded; only the close itself keeps the token, to send it, and drops it
+    once the answer is in. No other Play API call is made with that token. The
     lobby and `pagehide` together send one close, and a session that had already
     ended sends none. (The kit speaks REST only: no socket is open to close.)
   - **The lobby control.** A plain click on it sends the close, and then
@@ -642,29 +644,33 @@ level AA**.
     with no confirmation: the round settles on the backend, and the next launch
     shows it as `previousRound` (W-40a); the lobby is not offered while a start
     or cash-out call is in flight (W-49f), so this is a page leave.
-  - **The page leave.** `fetch` with `keepalive: true` over the configured Play
-    API (HTTPS): `navigator.sendBeacon` cannot send the `Authorization` header.
-    It is sent at once, with the latest token, and never resent.
+  - **The fetch.** Every close, the lobby's too, is a `fetch` with
+    `keepalive: true` over the configured Play API (HTTPS), since the lobby
+    navigates the same tab and its 500 ms bound can cut a plain fetch;
+    `navigator.sendBeacon` cannot send the `Authorization` header.
+  - **The page leave.** It is sent at once, with the latest token held, waits
+    for no refresh, and is never resent.
   - **The answer.** `200`, or `401 SESSION_REVOKED` or `401 SESSION_EXPIRED` on
     the latest token while it is before its `tokenExpiresAt`, mean the session
     ended: success, no error, and no new-launch request. A `401 SESSION_EXPIRED`
     on a token past its `tokenExpiresAt` confirms nothing (the close did not
-    run). A `401 UNAUTHENTICATED` is unconfirmed: one resend with the latest
-    token at most (never on a page leave), and otherwise the session is treated
-    as lost, which it already is. A failure (the network, a `503`, a timeout) is
-    not shown and not retried on a page leave; the session ends by its idle
-    timeout, as before. The latest token is the one the refresh loop keeps
-    current before `tokenExpiresAt` (W-6). A refresh revokes the session's other
-    tokens, so a close never goes while one is turning the token into another:
-    the lobby's close waits for the refresh in flight (inside the same 500 ms
-    bound), and goes with the token it made, or with the held one if it failed;
-    and a `401 SESSION_REVOKED` or `SESSION_EXPIRED` answered for a token that a
-    refresh replaced meanwhile is unconfirmed (it proves nothing), and the one
-    allowed resend goes with the latest token. A page leave never waits: it goes
-    at once with the token held, its answer is never acted on, and a leave that
-    races a refresh may leave the session to its idle timeout. The refresh's
-    answer is kept either way, so the token it made is the only one the close
-    can use.
+    run), so it is `failed`, not unconfirmed, and is not resent. A
+    `401 UNAUTHENTICATED` is unconfirmed: one resend with the latest token at
+    most (never on a page leave), and otherwise the session is treated as lost,
+    which it already is. A failure (the network, a `503`, a timeout) is not
+    shown and not retried on a page leave; the session ends by its idle timeout,
+    as before. The latest token is the one the refresh loop keeps current before
+    `tokenExpiresAt` (W-6). A refresh revokes the session's other tokens, so a
+    close never goes while one is turning the token into another: the lobby's
+    close waits for the refresh in flight (inside the same 500 ms bound), and
+    goes with the token it made, or with the held one if it failed; and a
+    `401 SESSION_REVOKED` or `SESSION_EXPIRED` answered for a token that a
+    refresh replaced meanwhile is unconfirmed (it proves nothing). A page leave
+    never waits, also when it comes while the lobby's close is waiting (the
+    close then goes at once with the token held, as a leave, never resent): its
+    answer is never acted on, and a leave that races a refresh may leave the
+    session to its idle timeout. The refresh's answer is kept either way, so the
+    token it made is the only one the close can use.
   - **No secret.** The close is made by the shell, which holds the token (W-6);
     nothing of the token reaches a log, a message, or an error.
 

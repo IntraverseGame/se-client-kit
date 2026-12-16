@@ -51,9 +51,9 @@ const clickLobby = async (frame: Frame): Promise<void> => {
 
 /**
  * Notes each `sessions:close` fetch the Wrapper makes in its tab's storage:
- * method, `keepalive`, and whether it carries a bearer token. An engine does
- * not always show the server a request that outlives its page (Chromium's is
- * not routed), so the page's own record is what proves the call.
+ * method, `keepalive`, and `Authorization` header. An engine does not always
+ * show the server a request that outlives its page (Chromium's is not routed),
+ * so the page's own record is what proves the call.
  */
 const recordCloseFetches = async (context: BrowserContext): Promise<void> => {
   await context.addInitScript(() => {
@@ -65,9 +65,7 @@ const recordCloseFetches = async (context: BrowserContext): Promise<void> => {
         notes.push({
           method: init?.method,
           keepalive: init?.keepalive,
-          bearer: /^Bearer \S+$/u.test(
-            new Headers(init?.headers).get("authorization") ?? "",
-          ),
+          authorization: new Headers(init?.headers).get("authorization"),
         });
         sessionStorage.setItem("e2e.closes", JSON.stringify(notes));
       }
@@ -76,7 +74,19 @@ const recordCloseFetches = async (context: BrowserContext): Promise<void> => {
   });
 };
 
-const ONE_CLOSE = JSON.stringify([{ method: "POST", bearer: true }]);
+/** The notes, read and cleared, so the token is not left in the storage. */
+const takeCloseNotes = (page: Page | Frame): Promise<unknown> =>
+  page.evaluate(() => {
+    const notes: unknown = JSON.parse(
+      sessionStorage.getItem("e2e.closes") ?? "[]",
+    );
+    sessionStorage.removeItem("e2e.closes");
+    return notes;
+  });
+
+/** The `Authorization` value of the play token the fake issued first. */
+const firstBearer = (fake: FakePlayApi): string =>
+  `Bearer ${fake.secrets().find(secret => secret.label === "play token 0")?.value}`;
 
 /** Every call the fake served after the close: none may use the token. */
 const afterClose = (fake: FakePlayApi): readonly (string | undefined)[] => {
@@ -187,9 +197,13 @@ test.describe("T-94: the session's close when the player leaves (W-103)", () => 
       globalThis.dispatchEvent(new PageTransitionEvent("pagehide"));
     });
     // The Wrapper's own record: the lobby's close, and no second one.
-    expect(
-      await frame.evaluate(() => sessionStorage.getItem("e2e.closes")),
-    ).toBe(ONE_CLOSE);
+    expect(await takeCloseNotes(frame)).toEqual([
+      {
+        method: "POST",
+        keepalive: true,
+        authorization: firstBearer(fakePlayApi),
+      },
+    ]);
     expect(closes(fakePlayApi)).toHaveLength(1);
   });
 
@@ -209,9 +223,13 @@ test.describe("T-94: the session's close when the player leaves (W-103)", () => 
     await launch(page, fakePlayApi);
     await expect(statusHeading(page)).toHaveText(TEXT.idle);
     await page.goto(`${WRAPPER_PAGE}environment-config.json`);
-    expect(
-      await page.evaluate(() => sessionStorage.getItem("e2e.closes")),
-    ).toBe(JSON.stringify([{ method: "POST", keepalive: true, bearer: true }]));
+    expect(await takeCloseNotes(page)).toEqual([
+      {
+        method: "POST",
+        keepalive: true,
+        authorization: firstBearer(fakePlayApi),
+      },
+    ]);
   });
 
   test("a page restored from the cache after a close shows the ended session and calls nothing", async ({

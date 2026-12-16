@@ -138,9 +138,10 @@ one shape (a move at the cash-out route), and a type test keeps it so.
 
 `closeSession(transport, options)` (W-103) is the player's close of the session:
 no body, one attempt, and the transport's `keepalive` when `options.keepalive`
-is set (a close sent as the page is left; `navigator.sendBeacon` cannot carry
-the `Authorization` header). It never rejects, so no error of it holds the
-token. `200`, and `401 SESSION_REVOKED` or `SESSION_EXPIRED` while
+is set (the shell sets it on every close, the lobby's included, so the
+navigation cannot cut it; `navigator.sendBeacon` cannot carry the
+`Authorization` header). It never rejects, so no error of it holds the token.
+`200`, and `401 SESSION_REVOKED` or `SESSION_EXPIRED` while
 `options.tokenLive()` holds when the answer arrives (the presented token is
 before its `tokenExpiresAt`) and `options.superseded()` does not (no refresh
 replaced it meanwhile: it would have revoked it, and that `401` proves nothing,

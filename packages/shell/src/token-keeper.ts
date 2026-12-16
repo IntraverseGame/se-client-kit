@@ -76,11 +76,12 @@ export type TokenKeeper = {
   /** Ends the session: the token is forgotten and no refresh is made. */
   readonly end: () => void;
   /**
-   * Ends the session as `end` does, then sends the one close of it with the
-   * token (W-103). `leaving` sends it as `fetch` with `keepalive`, and no
-   * second attempt. Later calls get the first call's answer; nothing is sent
-   * for a session that had already ended. The token is forgotten once the
-   * answer is in, and no other call can use it.
+   * Ends the session as `end` does at once, then sends the one close of it with
+   * the latest token as `fetch` with `keepalive` (W-103). `leaving` (a page
+   * leave) sends at once, waits for no refresh, and makes no second attempt.
+   * Later calls get the first call's answer; nothing is sent for a session that
+   * had already ended. The token is forgotten once the answer is in, and no
+   * other call can use it.
    */
   readonly close: (leaving?: boolean) => Promise<CloseResult>;
 };
@@ -144,26 +145,36 @@ export const createTokenKeeper = (
   let flight: Promise<void> | undefined;
   let hurry: (() => void) | undefined;
 
-  const close = (leaving = false): Promise<CloseResult> => {
+  // One attempt, with the latest token; a refresh that lands meanwhile has
+  // revoked it, so a 401 on it proves nothing (W-103).
+  const sendClose = (): Promise<CloseResult> => {
+    const used = token;
+    const live = deadline;
+    return closeSession(transport, {
+      authorization: () => bearerAuthorization(revealSecret(used)),
+      keepalive: true,
+      tokenLive: () => !isExpired(live, clock.now()),
+      superseded: () => token !== used,
+    });
+  };
+
+  // Set by the first close; a page leave while it waits makes it a leave too.
+  let leaving = false;
+
+  const close = (leave = false): Promise<CloseResult> => {
     if (closing !== undefined) {
       // A page leave does not wait for the refresh a lobby close waits on.
-      if (leaving) hurry?.();
+      if (leave) {
+        leaving = true;
+        hurry?.();
+      }
       return closing;
     }
     if (ended) return Promise.resolve("ended");
-    // One attempt, with the latest token; a refresh that lands meanwhile has
-    // revoked it, so a 401 on it proves nothing (W-103).
-    const send = (): Promise<CloseResult> => {
-      const used = token;
-      const live = deadline;
-      return closeSession(transport, {
-        authorization: () => bearerAuthorization(revealSecret(used)),
-        keepalive: leaving,
-        tokenLive: () => !isExpired(live, clock.now()),
-        superseded: () => token !== used,
-      });
-    };
+    leaving = leave;
+    // The session is over now (W-7); only the close still holds the token.
     keeping = true;
+    end();
     closing = (async (): Promise<CloseResult> => {
       try {
         // A refresh in flight is turning the token into another: the close
@@ -176,15 +187,13 @@ export const createTokenKeeper = (
             }),
           ]);
         }
-        if (ended) return "ended";
-        end();
-        const answer = await send();
-        return answer === "unconfirmed" && !leaving ? await send() : answer;
+        const answer = await sendClose();
+        return answer === "unconfirmed" && !leaving
+          ? await sendClose()
+          : answer;
       } finally {
         keeping = false;
         disposeSecret(token);
-        // A session the refresh ended on its own had nothing to close.
-        if (!ended) end();
       }
     })();
     return closing;
