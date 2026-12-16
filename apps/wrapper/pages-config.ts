@@ -75,6 +75,7 @@ export type PagesConfigInputs = SignerInputs & {
 export const CHAIN_PIN_FIELDS: readonly string[] = Object.freeze([
   "environment",
   "runtimeSigner",
+  "demoSigner",
   "registryDomain",
   "drawRegistryDomain",
   "earlierPins",

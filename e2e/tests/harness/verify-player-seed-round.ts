@@ -18,18 +18,18 @@ import type { BrowserContext, Route } from "@playwright/test";
 import { WRAPPER_ORIGIN } from "./origins.ts";
 import { playerStartV2File, roundSeedVector } from "./vectors.ts";
 
-type Json = Record<string, unknown>;
+export type Json = Record<string, unknown>;
 
 const isRecord = (value: unknown): value is Json =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-const rec = (value: unknown): Json => {
+export const rec = (value: unknown): Json => {
   if (!isRecord(value))
     throw new TypeError("a vendored vector is not an object");
   return value;
 };
 
-const list = (value: unknown): readonly Json[] =>
+export const list = (value: unknown): readonly Json[] =>
   Array.isArray(value) ? (value as unknown[]).map(item => rec(item)) : [];
 
 export const SEED_ROUND_ID = "0192f0c4-a1b2-7c3d-8e9f-00112233aabb";

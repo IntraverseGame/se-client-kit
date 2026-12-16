@@ -223,3 +223,15 @@ describe("a malformed `keyDelegation` fails the body (V-10)", () => {
     }
   });
 });
+
+describe("demo (ADR-076)", () => {
+  it("is kept when true, and left out when absent or false", () => {
+    expect(parseEvidence(withField("demo", true))?.demo).toBe(true);
+    expect(parseEvidence(wonBody())).not.toHaveProperty("demo");
+    expect(parseEvidence(withField("demo", false))).not.toHaveProperty("demo");
+  });
+
+  it("fails the body when it is not a boolean", () => {
+    expect(parseEvidence(withField("demo", "yes"))).toBeUndefined();
+  });
+});

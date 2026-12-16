@@ -91,11 +91,19 @@ export const registriesOf = (
 export const seededConfig = (
   playApiBaseUrl: string,
   round: SeedCase,
-): Readonly<Record<string, unknown>> => ({
-  ...environmentConfig(playApiBaseUrl),
-  runtimeSigner: round.runtimeSigner,
-  ...registriesOf(round),
-});
+): Readonly<Record<string, unknown>> =>
+  // The vectors' signer is the demo signer; the real one is another address
+  // and the registry domains are not the demo one (ADR-021).
+  round.name === "demo"
+    ? {
+        ...environmentConfig(playApiBaseUrl),
+        demoSigner: round.runtimeSigner,
+      }
+    : {
+        ...environmentConfig(playApiBaseUrl),
+        runtimeSigner: round.runtimeSigner,
+        ...registriesOf(round),
+      };
 
 export const test = base.extend<PlayerSeedOptions & PlayerSeedFixtures>({
   seedCaseName: ["config", { option: true }],
@@ -159,8 +167,15 @@ export const test = base.extend<PlayerSeedOptions & PlayerSeedFixtures>({
       fakePlayApi.redeemAs({
         sessionId: SESSION_ID,
         sessionExpiresAt: new Date(seedNow + 2 * 60 * 60 * 1000).toISOString(),
+        ...(round.name === "demo" ? { mode: "demo" as const } : {}),
       });
       const engine = createSeededEngine(round);
+      // A demo session's Snapshots say so (ADR-076); a test may unsay it.
+      if (round.name === "demo") {
+        engine.shapeSnapshots(document => {
+          (document["context"] as Record<string, unknown>)["mode"] = "demo";
+        });
+      }
       fakePlayApi.answerEvery("getSnapshot", engine.getSnapshot);
       fakePlayApi.answerEvery("startRound", engine.startRound);
       fakePlayApi.answerEvery("submitPlayerStart", engine.submitPlayerStart);

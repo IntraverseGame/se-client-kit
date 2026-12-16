@@ -835,6 +835,12 @@ export const snapshotValidationSchemaV2: Readonly<Record<string, unknown>> = {
             "mobile"
           ]
         },
+        "mode": {
+          "enum": [
+            "real",
+            "demo"
+          ]
+        },
         "links": {
           "type": "object",
           "additionalProperties": false,

@@ -514,11 +514,17 @@ An issue names the input and the field (a list entry by its index) with the
 code, never a value.
 
 - `PAGES_CHAIN_PINS` holds the pins only (`environment`, `runtimeSigner`,
-  `registryDomain`, and the optional `drawRegistryDomain`, `earlierPins`, and
-  `recordEndpoint`; `CHAIN_PIN_FIELDS` in `apps/wrapper/pages-config.ts`). A
-  field of the removed chain reads (`entropyChainKind`, `entropyChainId`,
-  `minRpcQuorum`, `tipLagMargin`) fails the job
-  (`field ... is not a chain pin`).
+  `registryDomain`, and the optional `demoSigner`, `drawRegistryDomain`,
+  `earlierPins`, and `recordEndpoint`; `CHAIN_PIN_FIELDS` in
+  `apps/wrapper/pages-config.ts`). A field of the removed chain reads
+  (`entropyChainKind`, `entropyChainId`, `minRpcQuorum`, `tipLagMargin`) fails
+  the job (`field ... is not a chain pin`).
+- `demoSigner` (ADR-021), when set, goes into both documents right after
+  `runtimeSigner`, under the validators' rule for it (a non-zero address; a
+  malformed one fails the job as `invalid-signer` at `demoSigner`, for each
+  site). It is never a field of an `earlierPins` entry: an entry that carries
+  one is not a pair and fails the job. Unset, the documents are what they are
+  without it.
 - `drawRegistryDomain` (W-75, RFC-008), when set, goes into both documents right
   after `registryDomain`, under the validators' rule for it (`chainId` an
   integer from 1 to 2^53 - 1, `verifyingContract` a non-zero address; a

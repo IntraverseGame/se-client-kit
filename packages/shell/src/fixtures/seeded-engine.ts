@@ -8,7 +8,9 @@
 // is validated, so a test never reads an unvalidated document.
 
 import {
+  type Address,
   type Bytes32,
+  type Domain,
   domainSeparator,
   hashRoundSecret,
   hashRoundSeed,
@@ -54,6 +56,13 @@ export const bookAnswerResult = (): Readonly<Record<string, unknown>> => {
   return { draw: obj(won["config"])["draw"], payout: won["payout"] };
 };
 
+const demoDomain = (key: Address): Domain => ({
+  ...drawDomain,
+  // The demo chain: ASCII "DEMO", written out so the fixture is not the code.
+  chainId: 0x44454d4fn,
+  verifyingContract: key.toLowerCase() as Address,
+});
+
 /** A scripted engine for one round of `options.kind`. */
 export const createEngine = (options: EngineOptions): Engine => {
   const { kind } = options;
@@ -62,7 +71,13 @@ export const createEngine = (options: EngineOptions): Engine => {
   const roundId = options.roundId ?? String(base["roundId"]);
   const round = roundIdBytes32(roundId) as Bytes32;
   const secret = options.secret ?? (`0x${"44".repeat(32)}` as Bytes32);
-  const domain = kind === "book" ? drawDomain : configDomain;
+  const demo = options.demo;
+  const runtimeKey = demo ?? runtime;
+  const domain: Domain = demo
+    ? demoDomain(demo.address)
+    : kind === "book"
+      ? drawDomain
+      : configDomain;
   const deadline = Math.floor(NOW / 1000) + (options.deadlineIn ?? 300);
   let bet: Bet | undefined;
   let commitment: RoundCommitment | undefined;
@@ -100,7 +115,7 @@ export const createEngine = (options: EngineOptions): Engine => {
     commitment = typed;
     const signedUnder = options.signedUnder ?? domain;
     const hash = roundCommitmentDigest(signedUnder, typed);
-    const signer = options.signWith ?? runtime;
+    const signer = options.signWith ?? runtimeKey;
     return {
       ...edited,
       domain: {
@@ -109,7 +124,7 @@ export const createEngine = (options: EngineOptions): Engine => {
         chainId: Number(domain.chainId),
         verifyingContract: domain.verifyingContract,
       },
-      signer: runtime.address.toLowerCase(),
+      signer: runtimeKey.address.toLowerCase(),
       digest: roundCommitmentDigest(domain, typed),
       signature: signer.sign(hash),
     };
@@ -139,6 +154,7 @@ export const createEngine = (options: EngineOptions): Engine => {
               ? TEMPLATES.config.active
               : names.accepted;
     const input = withAutoplay(template(name));
+    if (demo !== undefined) obj(input["context"])["mode"] = "demo";
     input["roundId"] = roundId;
     if (extra.version !== undefined) input["version"] = extra.version;
     if (kind === "config") {
@@ -235,7 +251,7 @@ export const createEngine = (options: EngineOptions): Engine => {
           result,
           receivedAt: String(opts.receivedAt ?? Math.floor(NOW / 1000) + 1),
         };
-        const signature = runtime.sign(
+        const signature = runtimeKey.sign(
           typedDataDigest(domainSeparator(domain), hashStartReceipt(message)),
         );
         receipt = {

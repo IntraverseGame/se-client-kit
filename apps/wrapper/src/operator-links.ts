@@ -62,17 +62,19 @@ export const offerOf = (state: WrapperState): Offer => {
   ) {
     return NONE;
   }
+  // Play money is never topped up through the operator (W-102): no deposit.
+  const both = snapshot.context.mode === "demo" ? LOBBY_ONLY : BOTH;
   switch (snapshot.status) {
     case "idle": {
       // A typed error or the generic one shown at `idle` keeps both (W-42).
-      return BOTH;
+      return both;
     }
     case "won":
     case "lost":
     case "canceled": {
       // The generic error (the shell's `refused`) outside `idle` offers none;
       // a typed error beside the result keeps both (W-49f).
-      return state.refused === true ? NONE : BOTH;
+      return state.refused === true ? NONE : both;
     }
     default: {
       return NONE;

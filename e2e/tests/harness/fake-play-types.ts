@@ -38,6 +38,8 @@ export type FakeSecret = {
 export type RedeemSession = {
   readonly sessionId: string;
   readonly sessionExpiresAt: string;
+  /** The answer's `mode`, sent only as "demo" (ADR-076); the player drops it. */
+  readonly mode?: "demo";
 };
 
 /**

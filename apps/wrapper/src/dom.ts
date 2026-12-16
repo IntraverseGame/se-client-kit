@@ -178,6 +178,10 @@ export const balanceField = (
     ],
   );
 
+/** The badge that tells play money (W-102): visible text, never colour alone. */
+export const demoBadge = (el: Builder, m: Messages): HTMLElement =>
+  el("span", { class: "se-demo-badge" }, [m["demo.badge"]]);
+
 /** How many characters of a round id the round line shows (W-57). */
 const ROUND_ID_SHOWN = 8;
 

@@ -44,8 +44,12 @@ export const playerSeedVerdictOf = (
   }
   // Without the player's evidence, check 14 ran on the engine's copy only.
   const noCopy = status(19) === "not-checked";
+  // A demo round has no record to read: check 20 does not qualify it.
   const unrun = QUALIFYING.filter(
-    id => status(id) === "not-checked" || (id === 14 && noCopy),
+    id =>
+      (status(id) === "not-checked" &&
+        !(id === 20 && evidence.demo === true)) ||
+      (id === 14 && noCopy),
   );
   const qualified = unrun.length === 0 ? {} : { unrun };
   if (evidence.book !== undefined) {

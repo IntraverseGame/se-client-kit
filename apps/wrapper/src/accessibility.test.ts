@@ -21,6 +21,7 @@ import {
   statusHeading,
 } from "./fixtures/app.ts";
 import {
+  demoOf,
   problemVector,
   snapshotVector,
   withFields,
@@ -90,6 +91,19 @@ describe("live regions (W-46)", () => {
     const first = ui.host.querySelector('[role="alert"] h2');
     ui.app.accept({ kind: "network" }, "poll");
     expect(ui.host.querySelector('[role="alert"] h2')).toBe(first);
+  });
+});
+
+describe("the demo badge (W-102)", () => {
+  it("is text in the balance slot, not colour alone", () => {
+    const ui = mount();
+    ui.app.accept(
+      { kind: "snapshot", snapshot: demoOf(snapshotVector("coinflip-idle")) },
+      "poll",
+    );
+    const badge = ui.host.querySelector(".se-balance .se-demo-badge");
+    expect(badge?.textContent).toBe(m["demo.badge"]);
+    expect(badge?.getAttribute("aria-hidden")).toBeNull();
   });
 });
 

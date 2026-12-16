@@ -29,8 +29,9 @@ type Json = Record<string, unknown>;
  */
 export const seededBookBody = async (
   mutate?: (body: Json) => void,
+  signing?: Parameters<typeof seedCase>[1],
 ): Promise<Json> => {
-  const c = seedCase("book");
+  const c = seedCase("book", signing);
   const kernel = kernelFor(1);
   if (kernel === undefined) throw new TypeError("no kernel 1");
   const p = hexOf(c.start, "fresh");

@@ -12,8 +12,8 @@
       "path": "src/schemas/play.v1.openapi.yaml",
       "source": "backend",
       "sourceName": "play/v1 OpenAPI document",
-      "sourceCommit": "3107e333089618bf372022fca710bd760c895e17",
-      "sha256": "0c4da32263f0f017b2677f4fb19714365e072a8fb289db762d5f52e7de082666"
+      "sourceCommit": "d557eb849642a6793b9b99c16ea2226719c2fdf5",
+      "sha256": "ed35d3f2d003ace9bf9465f33dea572ebf2121af66db20951b4bcda24513660d"
     },
     {
       "path": "src/schemas/se.snapshot.v1.schema.json",
@@ -26,15 +26,15 @@
       "path": "src/schemas/se.snapshot.v2.schema.json",
       "source": "backend",
       "sourceName": "se.snapshot/2 schema",
-      "sourceCommit": "2f46fcbb64b8d47bf2bb2fe5fa21469d220503b1",
-      "sha256": "1704f6d73f3a4fef5ec40cba99141b7d7b01a2098e8fa455151152ac0d0e452f"
+      "sourceCommit": "d557eb849642a6793b9b99c16ea2226719c2fdf5",
+      "sha256": "e37201111032009e50c7ef35352e64efb5faa306c20fbd7925951c6da81c7ad6"
     },
     {
       "path": "src/schemas/verify.v1.openapi.yaml",
       "source": "backend",
       "sourceName": "verify/v1 OpenAPI document",
-      "sourceCommit": "42b65916c484227463f70604124478f781e003f9",
-      "sha256": "b501b4841de741dfc8cb422700b33a06cfb44ce0a6884b0a1beed63832c302af"
+      "sourceCommit": "d557eb849642a6793b9b99c16ea2226719c2fdf5",
+      "sha256": "ed4fa9ceb10e77efb3220c66116f35e75daae09e3eabfd327ca3cf56ccddfe70"
     },
     {
       "path": "src/vectors/kernel/v1/book-draw.json",
@@ -289,6 +289,20 @@
       "sha256": "2d46e65ef1f48bc1b1cda012cb69900bf07469937e5272da88a5cc29f4e46162"
     },
     {
+      "path": "src/vectors/snapshot-v2/invalid/context-mode-not-string.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/invalid/context-mode-not-string.json",
+      "sourceCommit": "d557eb849642a6793b9b99c16ea2226719c2fdf5",
+      "sha256": "6da40041ce57dcd2eac3738be28c7ca81c5c983e86f9bac34c77388a373fb799"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/invalid/context-mode-unknown.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/invalid/context-mode-unknown.json",
+      "sourceCommit": "d557eb849642a6793b9b99c16ea2226719c2fdf5",
+      "sha256": "1ea9bb8fa177a29ec45d5bc8d0b7420e0fee9509e19d364c1c1e4e8540f76df4"
+    },
+    {
       "path": "src/vectors/snapshot-v2/invalid/fairness-proof-while-waiting.json",
       "source": "backend",
       "sourceName": "se.snapshot/2 vectors/invalid/fairness-proof-while-waiting.json",
@@ -476,6 +490,13 @@
       "sourceName": "se.snapshot/2 vectors/valid/context-autoplay-on.json",
       "sourceCommit": "c75a8a234519cbfcc07c208f11a3d4a2bd924a36",
       "sha256": "342b86e169cb52b339a59a5d008f96e1cff301fea791575ed90c00783b6dfe25"
+    },
+    {
+      "path": "src/vectors/snapshot-v2/valid/context-mode-demo.json",
+      "source": "backend",
+      "sourceName": "se.snapshot/2 vectors/valid/context-mode-demo.json",
+      "sourceCommit": "d557eb849642a6793b9b99c16ea2226719c2fdf5",
+      "sha256": "2df006212e495dc7669299a3a8732540f4f983e38a016d1b06d790e11e0c427f"
     },
     {
       "path": "src/vectors/snapshot-v2/valid/edge-autoplay-one-count.json",

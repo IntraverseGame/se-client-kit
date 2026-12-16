@@ -92,7 +92,7 @@ export const expectedReceipt = (
     ? undefined
     : {
         domain: c.commitment.domain,
-        signer: c.options.config.runtimeSigner,
+        signer: c.commitment.signer,
         round: c.round,
         startHash: c.startHash,
       };

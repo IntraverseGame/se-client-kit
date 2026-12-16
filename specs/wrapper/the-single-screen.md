@@ -476,6 +476,13 @@ common one), so the stage's ratio follows it.
     controls of its row are centred beside it (decided by the human,
     2026-12-11).
 
+  In a demo session (W-102) the balance slot also holds the badge "Demo · play
+  money", shown in every state that has a Snapshot, on the cover too (where the
+  balance and the bet give way, the badge stays). It is a pill of text with a
+  border, no control, and no tab stop. At 360 CSS pixels it wraps above the
+  balance, so the bar is one badge row taller for the whole session; at every
+  wider width its height is the real session's.
+
 - **The bar floats or docks** (RFC-005 section 1; decided: the bar never covers
   anything the game needs to show, and the game extends behind it). From 62rem,
   and from 40rem over a game whose `hello` declared `inset` (its two-row bar

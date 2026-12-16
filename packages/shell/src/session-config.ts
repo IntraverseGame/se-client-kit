@@ -28,6 +28,12 @@ export type SessionConfig = {
    * W-86), lowercase.
    */
   readonly runtimeSigner: Address;
+  /**
+   * The address that signs a demo round's evidence (Fun Mode, ADR-076),
+   * lowercase, when the document pins it: without it no demo round is accepted.
+   * A demo round's domain is derived from it, never read from the document.
+   */
+  readonly demoSigner?: Address;
   /** The registry's EIP-712 domain fields this environment pins. */
   readonly registryDomain: RegistryDomainPins;
   /**
@@ -42,7 +48,7 @@ export type SessionConfig = {
 export type SessionConfigIssueCode =
   /** `environment` is not `production`, `preview`, or `local`. */
   | "invalid-environment"
-  /** `runtimeSigner` is not a non-zero address. */
+  /** `runtimeSigner`, or a present `demoSigner`, is not a non-zero address. */
   | "invalid-signer"
   /**
    * `registryDomain`, or a present `drawRegistryDomain`, does not hold a chain
@@ -84,9 +90,9 @@ const readDomain = (value: unknown): RegistryDomainPins | undefined => {
  * refuses to start (the configuration-error state, nothing signed) on any
  * issue.
  *
- * Read fields: `environment`, `runtimeSigner`, `registryDomain` (`chainId`,
- * `verifyingContract`), and `drawRegistryDomain` (optional, the same shape,
- * W-75). Other fields are ignored.
+ * Read fields: `environment`, `runtimeSigner`, `demoSigner` (optional),
+ * `registryDomain` (`chainId`, `verifyingContract`), and `drawRegistryDomain`
+ * (optional, the same shape, W-75). Other fields are ignored.
  */
 export const validateSessionConfig = (
   document: unknown,
@@ -102,6 +108,12 @@ export const validateSessionConfig = (
   const runtimeSigner = readAddress(own(fields, "runtimeSigner"));
   if (runtimeSigner === undefined) {
     issues.push({ code: "invalid-signer", field: "runtimeSigner" });
+  }
+  const demoSigner = Object.hasOwn(fields, "demoSigner")
+    ? readAddress(fields["demoSigner"])
+    : null;
+  if (demoSigner === undefined) {
+    issues.push({ code: "invalid-signer", field: "demoSigner" });
   }
   const registryDomain = readDomain(own(fields, "registryDomain"));
   if (registryDomain === undefined) {
@@ -126,6 +138,7 @@ export const validateSessionConfig = (
   const config = {
     environment: environment as Environment,
     runtimeSigner,
+    ...(demoSigner === null || demoSigner === undefined ? {} : { demoSigner }),
     registryDomain,
     ...(drawRegistryDomain === null || drawRegistryDomain === undefined
       ? {}

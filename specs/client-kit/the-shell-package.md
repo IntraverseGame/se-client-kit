@@ -470,12 +470,19 @@ requirements each rule serves are in brackets.
   `validateSessionConfig(document)` reads the part of the parsed environment
   configuration the session needs: `environment` (`production`, `preview`, or
   `local`), `runtimeSigner`, `registryDomain`, and the optional
-  `drawRegistryDomain` (W-75), and returns the frozen `SessionConfig` or every
-  issue found (`invalid-environment`, `invalid-signer`, `invalid-domain`). It is
-  the only trust anchor of the commitment check (OQ-7): a value a response
-  carries is compared with it, never used in its place. The shell reads no
-  chain: no RPC transport, no entropy source, no quorum, and no lag margin exist
-  (W-26, W-26a, and W-26b are withdrawn).
+  `drawRegistryDomain` (W-75) and `demoSigner` (ADR-021), and returns the frozen
+  `SessionConfig` or every issue found (`invalid-environment`, `invalid-signer`,
+  also at `demoSigner`, `invalid-domain`). `checkCommitment` chooses the signer
+  and the registry domain by the Snapshot's `context.mode`: `"demo"` pins
+  `demoSigner` and the demo domain derived from it (`chainId` `0x44454D4F`, the
+  signer as `verifyingContract`), anything else the engine's `runtimeSigner` and
+  the game kind's registry domain; a demo round with no `demoSigner` is refused
+  as `signer`. The checked commitment carries its signer, which the receipt is
+  checked against; a kept book start is resent under the first of the two pins
+  its commitment verifies under. It is the only trust anchor of the commitment
+  check (OQ-7): a value a response carries is compared with it, never used in
+  its place. The shell reads no chain: no RPC transport, no entropy source, no
+  quorum, and no lag margin exist (W-26, W-26a, and W-26b are withdrawn).
 - **The game bridge (W-37, W-38, W-23's pre-check).**
   `createControllerBridge(options)` takes the game origin D, the configuration's
   `gameOrigins` and `environment`, the Wrapper's own origin, the game frame's
@@ -951,96 +958,99 @@ requirements each rule serves are in brackets.
   error, log line, or global, and that no storage beyond W-85's closed list,
   cookie, URL, history, network, or messaging global is read or written. The
   session configuration's tests cover each refusal (`invalid-environment`,
-  `invalid-signer`, and `invalid-domain`, at `registryDomain` and at
-  `drawRegistryDomain`) and the frozen result (T-8a); no test reads a chain,
-  because the shell has none. The game bridge (T-9) runs against a fake frame
-  and listener: a wrong `source` or origin, a bad schema, an unknown `type`, a
-  string, an accessor, and an extra field are ignored; each mount refusal;
-  nothing before `hello`, the first valid one only, and an incompatible one ends
-  the boundary; every post goes to D; each reject reason and `busy` for a
-  repeated id in flight; a seeded property test over recorded sessions of every
-  golden and `signature/` Snapshot, with legal, illegal, malformed, and forged
-  messages, checks that every message the game receives holds only allow-listed
-  fields and no proof, signature, session id, link, or amount; and a session
-  that signs a move through the pick use case shows that the key's bytes, the
-  token, the key's address, the signature, and the digest reach no message and
-  that no messaging, storage, or network global is touched. The round's tests
-  (T-4, T-4b) run against a scripted Play API transport and a round issued for
-  the session's own key (with three steps where a cash-out is needed): the bet
-  sends the key, the seed hash, and the bet and signs nothing; a bet with no
-  response, a 503, or a 500 `INTERNAL` is never sent again and is settled by the
-  poll, and any other failure is thrown with one send; a move is signed at the
-  next sequence with the canonical text and path, and its body carries the
-  encoder's bytes; a second pick for a step already signed (pending, in flight,
-  or shown again by an older Snapshot) is refused; a W-16 resend sends the same
-  body; a 400 `INVALID_ARGUMENT` and a 409 `STALE_ACTION` each adopt and
-  continue from the next sequence, or put the round out of sync, or stay held
-  when the read fails; a failed check signs nothing; a read that causes the W-16
-  resend of a lost move answers with the resend's answer, and the game is sent
-  it, while a read whose resend is lost too answers with the read and gives
-  `RoundState.unconfirmed` `move`, which `checkAgain` (a read only) keeps and a
-  read of the round `won` clears; the same for a lost cash-out of a three-step
-  round; `unconfirmed()` is set once a resend is lost too, never after a first
-  lost send, while the resend is in flight, after an answered resend, or after a
-  503 marked `retryable: false`, and clears on a read that shows the action
-  applied, the step moved on, the round over, and once the session ended; and of
-  two tabs on one lock manager, the one without the lock cannot start or sign,
-  and after a steal neither signs at a sequence already used. A move and a
-  cash-out built by the shell carry exactly the vendored `typed-data/` vectors'
-  base64, with no encoder passed. The Snapshot reader's tests cover each outcome
-  (`snapshot`, `problem`, `rejected`, `network`) and that it prints
-  `[redacted]`. The guards of a new signature are pinned each on its own: with
-  stand-ins for the tracking and the transcript state, a verdict that is not
-  `ready`, a phase that takes no signature, a step already signed with no
-  pending action, and a resendable action that is not the one recorded are each
-  refused alone; `legalMove` refuses a Snapshot off the shell's own progress; a
-  signed message that differs from the encoded one (a cash-out whose path is a
-  prefix of the other included) is never sent and fails the round; `toBase64`
-  matches RFC 4648's values and `typedData` keeps to 1 to 4096 characters; the
-  `failed` phase holds from `open`, `stale`, and `adopted`, even after a
-  Snapshot shows an action applied; and a second refused move after an adopted
-  resync holds the round again. The session's tests (T-4a, T-7, T-17's shell
-  half) run against the scripted Play API and a manual wall clock
-  (`fixtures/wall-clock.ts`): the fragment is removed before the first request;
-  no fragment, an empty one, 129 characters, or a code only in the query string
-  sends nothing, and 128 raw characters pass; a lost, refused, or 503 redeem is
-  not repeated; a second tab on one lock manager opens nothing (no read, no
-  timer); the refresh point comes from the fixture's `tokenExpiresAt` and the
-  offset, nothing is sent before it, the old token is presented and stays in use
-  until the answer, one refresh is in flight, a lost answer is retried with the
-  same token after backoff, the session-ending codes and the deadline end the
-  session, and a refusal that does not end it waits for the deadline; the open
-  session reads with the token, starts a round with the key's address and
-  reports it `ready` once its commitment passed, shows a `ROUND_ACTIVE` round it
-  does not hold (and gives the game none of it, W-38's hold), mounts the game
-  and signs a pick through it, ends on each session-ending code and then sends
-  nothing, prints `[redacted]`; and the public options type carries no
-  `encodeTypedData`. W-38's hold (T-26) runs on the same scripted session: a
-  ready round's `active` Snapshot is given and every Snapshot that is not
-  `active` is given as before; an `active` Snapshot read before the commitment
-  check decides is held until the verdict is `ready` and then given once, and
-  stays held when it decides `failed`; overlapping reads give only the round's
-  latest; an out-of-sync read sends no later `active` Snapshot of the round,
-  while its result still is; a `ROUND_ACTIVE` resume, a round an earlier page
-  left open, and another round's `active` Snapshot are never given; at mount the
-  latest is given only with the verdict `ready` then; the `hello` is answered
-  with the last copy given; a book round's Snapshots reach the game as before;
-  `ControllerBridge["sendSnapshot"]` keeps its type; and over a stand-in round
-  (`game-hold.test.ts`), `givenToGame` holds an `active` Snapshot for
-  `checking`, `failed`, out of sync, no round, and another round, and gives one
-  for `ready` in `open`, `adopted`, or `unopened`, and gives every other status
-  whatever the verdict. The `inset` capability (T-33's shell half,
-  `controller-layout.test.ts`): the `hello`'s capabilities parsed from a closed
-  list (unknown, repeated, empty, malformed, or accessor-built lists ignored);
-  `layout` acknowledged right after a capable `hello`, after the `snapshot` due,
-  at 0 with no value, then sent only on a change, rounded up, and never before
-  the `hello`, to a game without the capability, to an incompatible game, or
-  once closed. The `turbo` capability (T-70's shell half,
-  `controller-settings.test.ts`): `turbo` accepted alone or with `inset`, an
-  unknown, repeated, or miscased capability refused; `settings` with exactly its
-  one field right after a `turbo` `hello`, after the `snapshot` and the
-  `layout`, off with no value, then only on a change, a malformed value dropped,
-  and never before the `hello`, to a game without the capability, to an
+  `invalid-signer`, at `runtimeSigner` and at `demoSigner`, and
+  `invalid-domain`, at `registryDomain` and at `drawRegistryDomain`) and the
+  frozen result (T-8a); the commitment check's four demo cases (a demo round
+  signed by the demo key passes, one signed by the real key is refused, a real
+  round signed by the demo key is refused, a demo round with no `demoSigner` is
+  refused); no test reads a chain, because the shell has none. The game bridge
+  (T-9) runs against a fake frame and listener: a wrong `source` or origin, a
+  bad schema, an unknown `type`, a string, an accessor, and an extra field are
+  ignored; each mount refusal; nothing before `hello`, the first valid one only,
+  and an incompatible one ends the boundary; every post goes to D; each reject
+  reason and `busy` for a repeated id in flight; a seeded property test over
+  recorded sessions of every golden and `signature/` Snapshot, with legal,
+  illegal, malformed, and forged messages, checks that every message the game
+  receives holds only allow-listed fields and no proof, signature, session id,
+  link, or amount; and a session that signs a move through the pick use case
+  shows that the key's bytes, the token, the key's address, the signature, and
+  the digest reach no message and that no messaging, storage, or network global
+  is touched. The round's tests (T-4, T-4b) run against a scripted Play API
+  transport and a round issued for the session's own key (with three steps where
+  a cash-out is needed): the bet sends the key, the seed hash, and the bet and
+  signs nothing; a bet with no response, a 503, or a 500 `INTERNAL` is never
+  sent again and is settled by the poll, and any other failure is thrown with
+  one send; a move is signed at the next sequence with the canonical text and
+  path, and its body carries the encoder's bytes; a second pick for a step
+  already signed (pending, in flight, or shown again by an older Snapshot) is
+  refused; a W-16 resend sends the same body; a 400 `INVALID_ARGUMENT` and a 409
+  `STALE_ACTION` each adopt and continue from the next sequence, or put the
+  round out of sync, or stay held when the read fails; a failed check signs
+  nothing; a read that causes the W-16 resend of a lost move answers with the
+  resend's answer, and the game is sent it, while a read whose resend is lost
+  too answers with the read and gives `RoundState.unconfirmed` `move`, which
+  `checkAgain` (a read only) keeps and a read of the round `won` clears; the
+  same for a lost cash-out of a three-step round; `unconfirmed()` is set once a
+  resend is lost too, never after a first lost send, while the resend is in
+  flight, after an answered resend, or after a 503 marked `retryable: false`,
+  and clears on a read that shows the action applied, the step moved on, the
+  round over, and once the session ended; and of two tabs on one lock manager,
+  the one without the lock cannot start or sign, and after a steal neither signs
+  at a sequence already used. A move and a cash-out built by the shell carry
+  exactly the vendored `typed-data/` vectors' base64, with no encoder passed.
+  The Snapshot reader's tests cover each outcome (`snapshot`, `problem`,
+  `rejected`, `network`) and that it prints `[redacted]`. The guards of a new
+  signature are pinned each on its own: with stand-ins for the tracking and the
+  transcript state, a verdict that is not `ready`, a phase that takes no
+  signature, a step already signed with no pending action, and a resendable
+  action that is not the one recorded are each refused alone; `legalMove`
+  refuses a Snapshot off the shell's own progress; a signed message that differs
+  from the encoded one (a cash-out whose path is a prefix of the other included)
+  is never sent and fails the round; `toBase64` matches RFC 4648's values and
+  `typedData` keeps to 1 to 4096 characters; the `failed` phase holds from
+  `open`, `stale`, and `adopted`, even after a Snapshot shows an action applied;
+  and a second refused move after an adopted resync holds the round again. The
+  session's tests (T-4a, T-7, T-17's shell half) run against the scripted Play
+  API and a manual wall clock (`fixtures/wall-clock.ts`): the fragment is
+  removed before the first request; no fragment, an empty one, 129 characters,
+  or a code only in the query string sends nothing, and 128 raw characters pass;
+  a lost, refused, or 503 redeem is not repeated; a second tab on one lock
+  manager opens nothing (no read, no timer); the refresh point comes from the
+  fixture's `tokenExpiresAt` and the offset, nothing is sent before it, the old
+  token is presented and stays in use until the answer, one refresh is in
+  flight, a lost answer is retried with the same token after backoff, the
+  session-ending codes and the deadline end the session, and a refusal that does
+  not end it waits for the deadline; the open session reads with the token,
+  starts a round with the key's address and reports it `ready` once its
+  commitment passed, shows a `ROUND_ACTIVE` round it does not hold (and gives
+  the game none of it, W-38's hold), mounts the game and signs a pick through
+  it, ends on each session-ending code and then sends nothing, prints
+  `[redacted]`; and the public options type carries no `encodeTypedData`. W-38's
+  hold (T-26) runs on the same scripted session: a ready round's `active`
+  Snapshot is given and every Snapshot that is not `active` is given as before;
+  an `active` Snapshot read before the commitment check decides is held until
+  the verdict is `ready` and then given once, and stays held when it decides
+  `failed`; overlapping reads give only the round's latest; an out-of-sync read
+  sends no later `active` Snapshot of the round, while its result still is; a
+  `ROUND_ACTIVE` resume, a round an earlier page left open, and another round's
+  `active` Snapshot are never given; at mount the latest is given only with the
+  verdict `ready` then; the `hello` is answered with the last copy given; a book
+  round's Snapshots reach the game as before; `ControllerBridge["sendSnapshot"]`
+  keeps its type; and over a stand-in round (`game-hold.test.ts`), `givenToGame`
+  holds an `active` Snapshot for `checking`, `failed`, out of sync, no round,
+  and another round, and gives one for `ready` in `open`, `adopted`, or
+  `unopened`, and gives every other status whatever the verdict. The `inset`
+  capability (T-33's shell half, `controller-layout.test.ts`): the `hello`'s
+  capabilities parsed from a closed list (unknown, repeated, empty, malformed,
+  or accessor-built lists ignored); `layout` acknowledged right after a capable
+  `hello`, after the `snapshot` due, at 0 with no value, then sent only on a
+  change, rounded up, and never before the `hello`, to a game without the
+  capability, to an incompatible game, or once closed. The `turbo` capability
+  (T-70's shell half, `controller-settings.test.ts`): `turbo` accepted alone or
+  with `inset`, an unknown, repeated, or miscased capability refused; `settings`
+  with exactly its one field right after a `turbo` `hello`, after the `snapshot`
+  and the `layout`, off with no value, then only on a change, a malformed value
+  dropped, and never before the `hello`, to a game without the capability, to an
   incompatible game, or once closed. The `reveal` capability (T-71's shell half,
   `controller-reveal.test.ts`, `reveal-hold.test.ts`, `autoplay-reveal.test.ts`,
   `seeded-reveal-session.test.ts`, `seeded-reveal-autoplay.test.ts`): `reveal`
@@ -1146,7 +1156,9 @@ and RFC-009 give the decision. The shell reads no chain.
   ask it for the kept evidence (W-89) and to resend a kept book start (W-86,
   W-89, W-90); the resend uses no session and no key.
 - **Configuration.** The session configuration's `registryDomain` and
-  `drawRegistryDomain` anchor the commitment, the start, and the receipt (W-84).
+  `drawRegistryDomain` anchor the commitment, the start, and the receipt (W-84);
+  a demo round's anchor is its `demoSigner` and the domain derived from it
+  (ADR-021).
 - **Tests** drive each step and each refusal from the vendored vectors; the
   tests that forbid storage allow exactly W-85's named keys and still fail on a
   token or a key (T-64).

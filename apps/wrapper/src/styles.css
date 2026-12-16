@@ -376,8 +376,24 @@ body {
 
 /* A state on the cover has no round: no balance, no stepper, and no line
    between slots that hold nothing. */
-.se-bar[data-cover] :is(.se-balance, .se-bet-slot) {
+.se-bar[data-cover] :is(.se-balance:not([data-demo]), .se-bet-slot) {
   display: none;
+}
+
+/* The play-money badge (W-102): a small outlined pill of text. */
+.se-balance[data-demo] {
+  flex-wrap: wrap;
+  gap: var(--ds-space-1-5) var(--ds-space-2);
+}
+
+.se-demo-badge {
+  padding: var(--ds-space-0-5, 0.125rem) var(--ds-space-2);
+  border: 0.0625rem solid currentcolor;
+  border-radius: 62rem;
+  font-size: var(--ds-text-xs);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
 }
 
 /* A result is its amount, coloured by outcome. */

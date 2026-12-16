@@ -331,6 +331,10 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
   | connection problem (W-43), "game not compatible" (W-38), the generic error (W-42) outside `idle`                                                                | no                                      | no      |
   | "this browser cannot keep your session safe" (W-14), and any other state, including one a later spec adds                                                       | no                                      | no      |
 
+  In a demo session (`context.mode` is `"demo"`, W-102) the Deposit column is
+  "no" in every row, whatever link the Snapshot carries; the Lobby column is
+  unchanged.
+
   **The generic error** is the shell's `refused` answer (it did not act on the
   player's request, or the use case failed), shown as "Something went wrong"; a
   typed error is a Play API problem with its `code`. **A call in flight**: from

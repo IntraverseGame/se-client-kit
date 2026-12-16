@@ -42,6 +42,8 @@
 // here is secret: every value is public, and the action key is public by
 // construction.
 
+import { readFileSync } from "node:fs";
+
 import {
   type Json,
   asciiOf,
@@ -60,6 +62,7 @@ import {
 import { playerStartV2File } from "./vectors.ts";
 
 export type SeedCaseName =
+  | "demo"
   | "config"
   | "config-typed"
   | "book"
@@ -125,8 +128,37 @@ export type SeedCase = {
   };
 };
 
+/**
+ * `demo`: the config round re-signed by the vectors' runtime key under the demo
+ * domain (demo-round.json; packages/shell/src/demo-round-fixture.test.ts holds
+ * the file to it). Its `runtimeSigner` is the demo signer.
+ */
+const demoCase = (): SeedCase => {
+  const file = JSON.parse(
+    readFileSync(`${import.meta.dirname}/demo-round.json`, "utf8"),
+  ) as Pick<
+    SeedCase,
+    | "registry"
+    | "runtimeSigner"
+    | "commitment"
+    | "commitmentDigest"
+    | "startDigest"
+  > & { readonly receipts: { readonly accepted: ReceiptWire } };
+  return {
+    ...seedCase("config"),
+    name: "demo",
+    registry: file.registry,
+    runtimeSigner: file.runtimeSigner,
+    commitment: file.commitment,
+    commitmentDigest: file.commitmentDigest,
+    startDigest: file.startDigest,
+    receipts: { accepted: file.receipts.accepted },
+  };
+};
+
 /** The vendored round `name`. */
 export const seedCase = (name: SeedCaseName): SeedCase => {
+  if (name === "demo") return demoCase();
   const source = sourceOf(name);
   const message = at(source.commitment, "message", name);
   const { domain } = source;

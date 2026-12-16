@@ -489,6 +489,12 @@ components:
             not a trust boundary: exchange messages by `gameOrigin` only. This
             server always sends it; read it as `/` when it is absent.
           example: /coin-flip/
+        mode:
+          type: string
+          enum: [demo]
+          description: >-
+            Present, as `demo`, only for a demo session (play money); absent
+            for real play.
         previousRound:
           $ref: "#/components/schemas/PreviousRound"
     PreviousRound:
@@ -500,7 +506,7 @@ components:
         `canceled`; 24 hours by default).
         A voided or refused round is never shown, and no older round takes its
         place. Absent when there is none to show, and when the read failed: the
-        redeem never fails because of it. `GET /play/v1/snapshot` stays the
+        redeem never fails because of it. Absent for a demo session. `GET /play/v1/snapshot` stays the
         session's own last round.
       type: object
       additionalProperties: false
@@ -789,39 +795,6 @@ components:
           maximum: 77
         unit:
           $ref: "#/components/schemas/Unit"
-    SessionContext:
-      description: "Launch context. No player ID, no operator token."
-      type: object
-      required: [sessionId, language, device, theme]
-      additionalProperties: false
-      properties:
-        sessionId:
-          type: string
-          pattern: "^ses_[0-9A-Za-z]{1,64}$"
-        language:
-          description: "Lowercase ISO 639 code."
-          type: string
-          pattern: "^[a-z]{2,3}$"
-        country:
-          description: "ISO 3166-1 alpha-2."
-          type: string
-          pattern: "^[A-Z]{2}$"
-        device:
-          type: string
-          x-extensible-enum: [desktop, mobile]
-        links:
-          type: object
-          additionalProperties: false
-          properties:
-            lobby:
-              $ref: "#/components/schemas/HttpsUrl"
-            deposit:
-              $ref: "#/components/schemas/HttpsUrl"
-        theme:
-          $ref: "#/components/schemas/Theme"
-        view:
-          description: "Personalization filled per the game's developer-defined schema. Opaque to the engine contract, except that no key may name a player identifier or an operator token (the same rule as SessionContext)."
-          type: object
     Theme:
       type: object
       additionalProperties: false
@@ -852,46 +825,6 @@ components:
             $ref: "#/components/schemas/Amount"
         defaultBet:
           $ref: "#/components/schemas/Amount"
-    GameConfig:
-      description: "PUBLIC round configuration. Never contains unresolved outcomes."
-      oneOf:
-        - $ref: "#/components/schemas/StepConfig"
-        - $ref: "#/components/schemas/BookConfig"
-    StepConfig:
-      type: object
-      required: [kind, steps]
-      additionalProperties: false
-      properties:
-        kind:
-          type: string
-          enum: [steps]
-        steps:
-          type: array
-          minItems: 1
-          maxItems: 256
-          items:
-            $ref: "#/components/schemas/Step"
-    Step:
-      type: object
-      required: [index, optionCount, multiplier]
-      additionalProperties: false
-      properties:
-        index:
-          type: integer
-          minimum: 0
-        optionCount:
-          type: integer
-          minimum: 2
-        multiplier:
-          $ref: "#/components/schemas/Multiplier"
-        selectedIndex:
-          description: "The player's pick, once they acted."
-          type: integer
-          minimum: 0
-        losingIndex:
-          description: "The losing option. Present only after this step (or the whole round) resolved."
-          type: integer
-          minimum: 0
     BookConfig:
       description: "playback presentation of a book game: its Stake package and mode, the mode's exact RTP, and, on won and lost only, the draw with the drawn book's events. A book round is idle, starting, then won or lost; never active, resolving or canceled. kind and model are fixed for the session."
       type: object
@@ -984,7 +917,8 @@ components:
           minimum: 1
           maximum: 9007199254740991
         verifyingContract:
-          $ref: "#/components/schemas/Address"
+          description: "The registry contract address."
+          allOf: [{ $ref: "#/components/schemas/Address" }]
     Address:
       description: "EVM address, 20 bytes, 0x-prefixed lowercase hex (no checksum casing; compare as bytes)."
       type: string
@@ -1040,7 +974,7 @@ components:
           type: string
           x-extensible-enum: [config, book]
         context:
-          $ref: "#/components/schemas/SessionContext"
+          $ref: "#/components/schemas/SessionContextV2"
         status:
           $ref: "#/components/schemas/RoundStatus"
         closeReason:
@@ -1060,15 +994,125 @@ components:
         bankedAmount:
           $ref: "#/components/schemas/Amount"
         payout:
-          $ref: "#/components/schemas/Amount"
+          description: "What the finished round credits the player, in base units: on won and lost only; 0 when nothing is credited. Computed by the server; never derived from a multiplier."
+          allOf: [{ $ref: "#/components/schemas/Amount" }]
         cashOutValue:
-          $ref: "#/components/schemas/Amount"
+          description: "What cashing out now credits the player, in base units: on an active steps round after its first step only. It is a quote, not money held: a losing pick takes it away. Computed by the server; never derived from a multiplier. Optional in /1 (added 2026-10-30)."
+          allOf: [{ $ref: "#/components/schemas/Amount" }]
         config:
-          $ref: "#/components/schemas/GameConfig"
+          $ref: "#/components/schemas/GameConfigV2"
         start:
-          $ref: "#/components/schemas/StartState"
+          description: "The start state of the round: waiting for the player's signed start, accepted, or refused. Present exactly when proofs is."
+          allOf: [{ $ref: "#/components/schemas/StartState" }]
         proofs:
-          $ref: "#/components/schemas/FairnessContextV2"
+          description: "The fairness context: the engine's commitment from the moment it is signed, with the opening record's fields."
+          allOf: [{ $ref: "#/components/schemas/FairnessContextV2" }]
+    SessionContextV2:
+      description: "Launch context. No player ID, no operator token."
+      type: object
+      required: [sessionId, language, device, theme]
+      additionalProperties: false
+      properties:
+        sessionId:
+          type: string
+          pattern: "^ses_[0-9A-Za-z]{1,64}$"
+        language:
+          description: "Lowercase ISO 639 code."
+          type: string
+          pattern: "^[a-z]{2,3}$"
+        country:
+          description: "ISO 3166-1 alpha-2."
+          type: string
+          pattern: "^[A-Z]{2}$"
+        device:
+          type: string
+          x-extensible-enum: [desktop, mobile]
+        mode:
+          description: "Play mode. Present only as \"demo\" (play money, no wallet, no operator reads); absent in real play."
+          type: string
+          x-extensible-enum: [real, demo]
+        links:
+          type: object
+          additionalProperties: false
+          properties:
+            lobby:
+              $ref: "#/components/schemas/HttpsUrl"
+            deposit:
+              $ref: "#/components/schemas/HttpsUrl"
+        theme:
+          $ref: "#/components/schemas/Theme"
+        autoplay:
+          $ref: "#/components/schemas/AutoplayPolicy"
+        view:
+          description: "Personalization filled per the game's developer-defined schema. Opaque to the engine contract, except that no key may name a player identifier or an operator token (the same rule as SessionContext)."
+          type: object
+    AutoplayPolicy:
+      description: "The operator's autoplay rule for this session, present only when the operator turned autoplay on; absent is off. counts are the round counts the player may pick, each one once and in strictly ascending order (a server promise this schema cannot state: a client treats counts that are not strictly ascending as autoplay off). minIntervalMs is the least time between two autoplay rounds, in milliseconds. requireLossLimit is true when the player must set a loss limit before autoplay starts. No member is an amount of money."
+      type: object
+      required: [counts, minIntervalMs, requireLossLimit]
+      additionalProperties: false
+      properties:
+        counts:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items:
+            type: integer
+            minimum: 1
+            maximum: 1000
+        minIntervalMs:
+          type: integer
+          minimum: 0
+          maximum: 600000
+        requireLossLimit:
+          type: boolean
+    GameConfigV2:
+      description: "PUBLIC round configuration. Never contains unresolved outcomes."
+      oneOf:
+        - $ref: "#/components/schemas/StepConfigV2"
+        - $ref: "#/components/schemas/BookConfig"
+    StepConfigV2:
+      type: object
+      required: [kind, steps]
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum: [steps]
+        steps:
+          type: array
+          minItems: 1
+          maxItems: 256
+          items:
+            $ref: "#/components/schemas/StepV2"
+    StepV2:
+      type: object
+      required: [index, optionCount, multiplier]
+      additionalProperties: false
+      properties:
+        index:
+          type: integer
+          minimum: 0
+        optionCount:
+          type: integer
+          minimum: 2
+        multiplier:
+          $ref: "#/components/schemas/Multiplier"
+        selectedIndex:
+          description: "The player's pick, once they acted."
+          type: integer
+          minimum: 0
+        losingIndex:
+          description: "The losing option, on a step with exactly one loser (see losingIndices). Present only after this step (or the whole round) resolved."
+          type: integer
+          minimum: 0
+        losingIndices:
+          description: "Every losing option of the step, distinct and ascending: one or several (a Mines board). Present exactly when the step's losers are shown, by the same rule as losingIndex, which a step with several losers does not have. Optional in /2 (added 2026-12-11)."
+          type: array
+          minItems: 1
+          items:
+            type: integer
+            minimum: 0
     FairnessContextV2:
       type: object
       required: [commitment, openingRecord, randomnessProof]
@@ -1093,7 +1137,8 @@ components:
         seedHash:
           $ref: "#/components/schemas/Hash32"
         seed:
-          $ref: "#/components/schemas/Hash32"
+          description: "Revealed only after the round ends."
+          allOf: [{ $ref: "#/components/schemas/Hash32" }]
         zkProof:
           $ref: "#/components/schemas/ZKProofRef"
     RandomnessProofV2:
@@ -1106,9 +1151,11 @@ components:
           type: string
           enum: [player-seed]
         roundSecretHash:
-          $ref: "#/components/schemas/Hash32"
+          description: "SHA-256 of the round secret; equals the commitment's secretHash."
+          allOf: [{ $ref: "#/components/schemas/Hash32" }]
         roundSecret:
-          $ref: "#/components/schemas/Hash32"
+          description: "The round secret, revealed only after the round ends: the client checks its hash and recomputes the result."
+          allOf: [{ $ref: "#/components/schemas/Hash32" }]
         zkProof:
           $ref: "#/components/schemas/ZKProofRef"
     KeyDelegationV2:
@@ -1118,11 +1165,14 @@ components:
       additionalProperties: false
       properties:
         wallet:
-          $ref: "#/components/schemas/Address"
+          description: "The address that signed the delegation."
+          allOf: [{ $ref: "#/components/schemas/Address" }]
         actionKey:
-          $ref: "#/components/schemas/Address"
+          description: "The round's action key."
+          allOf: [{ $ref: "#/components/schemas/Address" }]
         sessionId:
-          $ref: "#/components/schemas/Hash32"
+          description: "The session's bytes32 form: its 16 UUIDv7 bytes left-aligned, zero-padded."
+          allOf: [{ $ref: "#/components/schemas/Hash32" }]
         expiry:
           description: "The signed expiry, Unix seconds."
           type: integer
@@ -1133,7 +1183,8 @@ components:
           type: string
           pattern: "^[a-z0-9-]{1,64}$"
         noticeHash:
-          $ref: "#/components/schemas/Hash32"
+          description: "keccak256 of the notice's text: what the struct hashes for notice."
+          allOf: [{ $ref: "#/components/schemas/Hash32" }]
         notice:
           description: "The signed consent text, from the published notice list."
           type: string
@@ -1158,13 +1209,17 @@ components:
           type: string
           enum: [newRound]
         roundId:
-          $ref: "#/components/schemas/RoundIdBytes32"
+          description: "The bytes32 form of the Snapshot's roundId."
+          allOf: [{ $ref: "#/components/schemas/RoundIdBytes32" }]
         playerRef:
-          $ref: "#/components/schemas/Hash32"
+          description: "The player's own pseudonym, the same in every round of that player. Not the player ID, and not reversible."
+          allOf: [{ $ref: "#/components/schemas/Hash32" }]
         currency:
-          $ref: "#/components/schemas/Unit"
+          description: "The bet's currency code; as bytes32 it is ASCII, left-aligned, zero-padded."
+          allOf: [{ $ref: "#/components/schemas/Unit" }]
         betAmount:
-          $ref: "#/components/schemas/Uint128"
+          description: "The bet in base units (uint128)."
+          allOf: [{ $ref: "#/components/schemas/Uint128" }]
         gameId:
           description: "uint32."
           type: integer
@@ -1181,13 +1236,17 @@ components:
           minimum: 0
           maximum: 4294967295
         roundSecretHash:
-          $ref: "#/components/schemas/Hash32"
+          description: "Equals randomnessProof.roundSecretHash."
+          allOf: [{ $ref: "#/components/schemas/Hash32" }]
         randomnessTarget:
-          $ref: "#/components/schemas/Hash32"
+          description: "The player seed hash: equals the commitment's playerSeedHash."
+          allOf: [{ $ref: "#/components/schemas/Hash32" }]
         actionKey:
-          $ref: "#/components/schemas/Address"
+          description: "The address the client signs the round's actions with."
+          allOf: [{ $ref: "#/components/schemas/Address" }]
         payoutTermsHash:
-          $ref: "#/components/schemas/Hash32"
+          description: "keccak256(abi.encode(PayoutTerms)) of the game's certified terms."
+          allOf: [{ $ref: "#/components/schemas/Hash32" }]
     PlayProblemV2:
       description: "Play API error: RFC 9457 problem+json plus a typed code and retryable flag."
       type: object
@@ -1215,7 +1274,8 @@ components:
         retryable:
           type: boolean
         snapshot:
-          $ref: "#/components/schemas/SnapshotV2"
+          description: "ROUND_ACTIVE only: the open round, so the client can resume it."
+          allOf: [{ $ref: "#/components/schemas/SnapshotV2" }]
     RoundCommitment:
       description: "The engine's signed EIP-712 RoundCommitment, made after the operator confirmed the reserve and before the player reveals anything. domain and signer are the round's own values; a client trusts them only when they equal the values pinned in its own configuration. Recompute the digest from the fields under domain and recover the signer from signature."
       type: object
@@ -1223,19 +1283,26 @@ components:
       additionalProperties: false
       properties:
         round:
-          $ref: "#/components/schemas/RoundIdBytes32"
+          description: "The bytes32 form of the Snapshot's roundId."
+          allOf: [{ $ref: "#/components/schemas/RoundIdBytes32" }]
         recordHash:
-          $ref: "#/components/schemas/Hash32"
+          description: "The created hash of the opening record: keccak256(abi.encode(NewRound)) for a config game, keccak256(abi.encode(NewDrawRound)) for a book game."
+          allOf: [{ $ref: "#/components/schemas/Hash32" }]
         secretHash:
-          $ref: "#/components/schemas/Hash32"
+          description: "SHA-256 of the round secret."
+          allOf: [{ $ref: "#/components/schemas/Hash32" }]
         playerSeedHash:
-          $ref: "#/components/schemas/Hash32"
+          description: "The player seed hash the bet carried."
+          allOf: [{ $ref: "#/components/schemas/Hash32" }]
         actionKey:
-          $ref: "#/components/schemas/Address"
+          description: "The key that must sign the start."
+          allOf: [{ $ref: "#/components/schemas/Address" }]
         currency:
-          $ref: "#/components/schemas/Unit"
+          description: "The bet's currency code; as bytes32 it is ASCII, left-aligned, zero-padded."
+          allOf: [{ $ref: "#/components/schemas/Unit" }]
         stake:
-          $ref: "#/components/schemas/Uint128"
+          description: "The stake in base units (uint128)."
+          allOf: [{ $ref: "#/components/schemas/Uint128" }]
         gameId:
           description: "uint32."
           type: integer
@@ -1247,7 +1314,8 @@ components:
           minimum: 0
           maximum: 4294967295
         termsHash:
-          $ref: "#/components/schemas/Hash32"
+          description: "A config game's payoutTermsHash, or a book game's package hash."
+          allOf: [{ $ref: "#/components/schemas/Hash32" }]
         startDeadline:
           description: "The last second, Unix time, at which the engine accepts the start."
           type: integer
@@ -1256,9 +1324,11 @@ components:
         domain:
           $ref: "#/components/schemas/RegistryDomain"
         signer:
-          $ref: "#/components/schemas/Address"
+          description: "The address that signed."
+          allOf: [{ $ref: "#/components/schemas/Address" }]
         digest:
-          $ref: "#/components/schemas/Hash32"
+          description: "The commitment's EIP-712 digest, which the start names."
+          allOf: [{ $ref: "#/components/schemas/Hash32" }]
         signature:
           $ref: "#/components/schemas/Signature65"
     OpeningRecord:
@@ -1278,11 +1348,13 @@ components:
         roundId:
           $ref: "#/components/schemas/RoundIdBytes32"
         playerRef:
-          $ref: "#/components/schemas/Hash32"
+          description: "The player's own pseudonym, the same in every round of that player. Not the player ID, and not reversible."
+          allOf: [{ $ref: "#/components/schemas/Hash32" }]
         currency:
           $ref: "#/components/schemas/Unit"
         betAmount:
-          $ref: "#/components/schemas/Uint128"
+          description: "The bet in base units (uint128)."
+          allOf: [{ $ref: "#/components/schemas/Uint128" }]
         gameId:
           type: integer
           minimum: 0
@@ -1296,7 +1368,8 @@ components:
           minimum: 0
           maximum: 4294967295
         roundSecretHash:
-          $ref: "#/components/schemas/Hash32"
+          description: "Equals randomnessProof.roundSecretHash."
+          allOf: [{ $ref: "#/components/schemas/Hash32" }]
         randomnessTarget:
           $ref: "#/components/schemas/DrawRandomnessTarget"
         package:
@@ -1329,9 +1402,11 @@ components:
         merkleRoot:
           $ref: "#/components/schemas/Hash32"
         entryCount:
-          $ref: "#/components/schemas/BaseUnits"
+          description: "uint256, base-10."
+          allOf: [{ $ref: "#/components/schemas/BaseUnits" }]
         totalWeight:
-          $ref: "#/components/schemas/BaseUnits"
+          description: "uint256, base-10."
+          allOf: [{ $ref: "#/components/schemas/BaseUnits" }]
         drawAlgorithmVersion:
           type: integer
           minimum: 0

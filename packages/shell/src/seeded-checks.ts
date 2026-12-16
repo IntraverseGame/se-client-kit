@@ -26,10 +26,7 @@ import {
 } from "@intraverse/se-client-snapshot";
 
 import { asciiBytes32, roundIdBytes32 } from "./bytes32-text.ts";
-import {
-  REGISTRY_DOMAIN_NAME,
-  REGISTRY_DOMAIN_VERSION,
-} from "./round-types.ts";
+import { commitmentPin } from "./commitment-pin.ts";
 import type { SessionConfig } from "./session-config.ts";
 
 const SEED_BYTES = 32;
@@ -98,29 +95,15 @@ export type ExpectedGame = {
 /** Which kind of game: it decides the registry domain and the terms (W-84). */
 export type GameKind = "book" | "config";
 
-/** The registry domain the round is recorded in, pinned in the configuration. */
-export const pinnedDomain = (
-  config: SessionConfig,
-  kind: GameKind,
-): Domain | undefined => {
-  const pins =
-    kind === "book" ? config.drawRegistryDomain : config.registryDomain;
-  return pins === undefined
-    ? undefined
-    : Object.freeze({
-        name: REGISTRY_DOMAIN_NAME,
-        version: REGISTRY_DOMAIN_VERSION,
-        chainId: pins.chainId,
-        verifyingContract: pins.verifyingContract,
-      });
-};
-
 /** Why a commitment is refused (W-84): `signing`'s reasons and the shell's. */
 export type CommitmentFailure =
   | CommitmentRefusal
   /** The commitment's fields are not of their types. */
   | "malformed"
-  /** No registry domain is pinned for the game kind (`drawRegistryDomain`). */
+  /**
+   * No registry domain is pinned for the game kind (`drawRegistryDomain`), or a
+   * demo round has no `demoSigner` to derive its domain from.
+   */
   | "no-domain"
   /** The commitment names a domain other than the pinned one. */
   | "domain"
@@ -162,6 +145,8 @@ export type CommitmentAsk = {
 /** A commitment that passed: the typed message, its signature, and its digest. */
 export type CheckedCommitment = {
   readonly domain: Domain;
+  /** The key the commitment was checked against: the engine's, or the demo's. */
+  readonly signer: Address;
   readonly message: RoundCommitment;
   readonly signature: Hex;
   readonly digest: Bytes32;
@@ -240,10 +225,13 @@ export const checkCommitment = (
   const record = openingRecordOf(snapshot);
   if (proofs === undefined || record === undefined) return "record";
   const commitment = proofs.commitment;
-  const domain = pinnedDomain(config, ask.kind);
-  if (domain === undefined) return "no-domain";
+  const demo = snapshot.context.mode === "demo";
+  const pin = commitmentPin(config, ask.kind, demo ? "demo" : "real");
+  // A demo round with no `demoSigner` is refused as a signer nobody pinned.
+  if (pin === undefined) return demo ? "signer" : "no-domain";
+  const { domain, signer } = pin;
   if (!sameDomain(commitment.domain, domain)) return "domain";
-  if (!sameHex(commitment.signer, config.runtimeSigner)) return "signer";
+  if (!sameHex(commitment.signer, signer)) return "signer";
   // shortcut: with no game pinned yet (the embedder gave none and this is the
   // session's first round), the record's own game is trusted as signed; the
   // caller pins it for the rest of the session. Upgrade when the launch carries
@@ -270,7 +258,7 @@ export const checkCommitment = (
       message,
       commitment.signature,
       {
-        signer: config.runtimeSigner,
+        signer,
         round,
         stake: ask.stake,
         currency,
@@ -286,6 +274,7 @@ export const checkCommitment = (
     if (!beforeDeadline(commitment.startDeadline, nowMs)) return "deadline";
     return Object.freeze({
       domain,
+      signer,
       message,
       signature: commitment.signature as Hex,
       digest,

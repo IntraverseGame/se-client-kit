@@ -170,7 +170,10 @@ export const alertContent = (
           ? m["freeBet.unusable"]
           : isRoundsFull(problem)
             ? m["error.roundsFull"]
-            : problemMessage(m, problem.code),
+            : problem.code === "INSUFFICIENT_FUNDS" &&
+                state.snapshot?.context.mode === "demo"
+              ? m["error.insufficientFundsDemo"]
+              : problemMessage(m, problem.code),
       ],
       ...(problem.requestId === undefined
         ? {}

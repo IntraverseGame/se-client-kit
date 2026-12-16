@@ -60,6 +60,15 @@ const fromKey = (n: bigint): Signer =>
 
 const ACTION_KEY = fromKey(1n);
 const RUNTIME_KEY = fromKey(2n);
+/** The demo key (private key 3), the demo signer's (ADR-021). */
+export const DEMO_KEY = fromKey(3n);
+/** The demo domain a demo round signs under: the demo chain, the demo key. */
+export const demoDomain: Domain = {
+  name: "SuperEngine",
+  version: "1",
+  chainId: 0x44454d4fn,
+  verifyingContract: DEMO_KEY.address.toLowerCase() as never,
+};
 
 const commitmentVectors = (): readonly Json[] =>
   rec(roundCommitmentVectors.v1["vectors"])["positive"] as readonly Json[];
@@ -101,12 +110,17 @@ const receiptOf = (
  * the book case signs the vendored `round-commitment/v1` book commitment's
  * start and receipt here, under the draw registry domain.
  */
-export const seedCase = (kind: "config" | "book" = "config") => {
+export const seedCase = (
+  kind: "config" | "book" = "config",
+  /** A book round signed by another key under another domain (a demo round). */
+  signing?: { readonly domain: Domain; readonly key: Signer },
+) => {
   const book = kind === "book";
+  const key = signing?.key ?? RUNTIME_KEY;
   const vector = book
     ? named(commitmentVectors(), "book")
     : named(startVectors(), "typed-0-bytes");
-  const domain: Domain = {
+  const domain: Domain = signing?.domain ?? {
     name: "SuperEngine",
     version: "1",
     chainId: 31337n,
@@ -114,7 +128,7 @@ export const seedCase = (kind: "config" | "book" = "config") => {
   };
   const base = book ? vector : rec(vector["commitment"]);
   const source = book
-    ? rebuiltBook(base, domain, digest => RUNTIME_KEY.sign(digest))
+    ? rebuiltBook(base, domain, digest => key.sign(digest))
     : base;
   const message = rec(source["message"]);
   const commitment: Json = {
@@ -152,7 +166,7 @@ export const seedCase = (kind: "config" | "book" = "config") => {
         1,
         Number(message["startDeadline"]) - 10,
         domain,
-        RUNTIME_KEY,
+        key,
       )
     : (() => {
         const r = named(receiptVectors(), "accepted");
@@ -183,7 +197,7 @@ export const seedCase = (kind: "config" | "book" = "config") => {
         result,
         receivedAt,
         domain,
-        RUNTIME_KEY,
+        key,
       ),
   };
 };

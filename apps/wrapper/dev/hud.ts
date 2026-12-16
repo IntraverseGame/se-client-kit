@@ -7,7 +7,11 @@
 import { validateEnvironmentConfig } from "../src/environment-config.ts";
 import { bookRead } from "../src/fixtures/autoplay-reads.ts";
 import { environmentDocument, SE_ORIGIN } from "../src/fixtures/environment.ts";
-import { problemVector, snapshotVector } from "../src/fixtures/vectors.ts";
+import {
+  demoOf,
+  problemVector,
+  snapshotVector,
+} from "../src/fixtures/vectors.ts";
 import type { SnapshotRead } from "../src/round-input.ts";
 import { markRoundsFull } from "../src/rounds-full.ts";
 import { platformTimers } from "../src/timers.ts";
@@ -60,7 +64,8 @@ const name = new URLSearchParams(location.search).get("state") ?? "idle";
 const scene = SCENES[name];
 
 if (host !== null && scene !== undefined) {
-  const snapshot = snapshotVector(scene.vector);
+  const vector = snapshotVector(scene.vector);
+  const snapshot = scene.demo === true ? demoOf(vector) : vector;
   const plain: SnapshotRead =
     scene.check === undefined
       ? { kind: "snapshot", snapshot }

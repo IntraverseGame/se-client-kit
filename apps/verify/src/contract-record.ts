@@ -52,6 +52,10 @@ export const checkRecord = async (
   seedHash?: string,
   signal?: AbortSignal,
 ): Promise<CheckResult> => {
+  // A demo round is signed by the demo key and never written to a registry.
+  if (f.evidence.demo === true) {
+    return notChecked(20, "Demo round, not recorded on chain");
+  }
   const c = f.commitment;
   if (c === undefined || f.pair === undefined) {
     return notRun("it needs the commitment and its domain (check 12).");

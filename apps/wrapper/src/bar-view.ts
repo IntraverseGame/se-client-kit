@@ -21,6 +21,7 @@ import { createBetModel } from "./bet-stepper.ts";
 import {
   ALERT_HEADING_ID,
   balanceField,
+  demoBadge,
   type Builder,
   NOTE_ID,
   type Sections,
@@ -244,16 +245,17 @@ export const createBarView = (
       section(note, key, () => shown.note.map(line => el("p", {}, [line])));
       // The balance shows the latest figure read and derives none (W-34). It
       // beats while a round is in play, and is told as updating, still, after
-      // a book round's early result until the Snapshot read lands (W-86) and
-      // beside a released result of an overlapping round (W-100). While the
-      // game reveals a result it shows no figure, which would tell it (W-101).
-      // Its look is in its signature: a run of autoplay that starts or ends
-      // changes it with no new Snapshot.
+      // a book round's early result (W-86) and beside a released result of an
+      // overlapping round (W-100); a held result shows no figure (W-101). Its
+      // look is in its signature: autoplay starting or ending changes it.
       const look = balanceLook(state, options);
       const figure = balanceHeld(state, options)
         ? m["label.balanceUpdating"]
         : snapshot?.bet.balance.formatted;
-      section(balance, `${key}|${look}|${figure ?? ""}`, () => [
+      const demo = snapshot?.context.mode === "demo";
+      balance.toggleAttribute("data-demo", demo);
+      section(balance, `${key}|${look}|${figure ?? ""}|${String(demo)}`, () => [
+        demo && demoBadge(el, m),
         showsRound &&
           snapshot !== undefined &&
           balanceField(el, m, figure ?? "", look),

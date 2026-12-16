@@ -36,6 +36,19 @@ describe("validateSessionConfig", () => {
     expect(config.registryDomain.verifyingContract).toBe(REGISTRY);
   });
 
+  it("reads an optional demoSigner, lowercased, and refuses a malformed one", () => {
+    const DEMO = "0xDe5ADe5ADe5ADe5ADe5ADe5ADe5ADe5ADe5ADe5A";
+    expect(accepted(configDocument()).demoSigner).toBeUndefined();
+    expect(accepted(configDocument({ demoSigner: DEMO })).demoSigner).toBe(
+      DEMO.toLowerCase(),
+    );
+    for (const demoSigner of ["0x1234", `0x${"0".repeat(40)}`, 7, undefined]) {
+      expect(issuesOf(configDocument({ demoSigner }))).toEqual([
+        { code: "invalid-signer", field: "demoSigner" },
+      ]);
+    }
+  });
+
   it("ignores the fields of the document it does not read", () => {
     expect(issueCodes(configDocument({ gameOrigins: "anything" }))).toEqual([]);
   });

@@ -1,4 +1,4 @@
-# The player-seed rule set (V-36 to V-40)
+# The player-seed rule set (V-36 to V-41)
 
 Part of the [Verify page spec](../verify-page.md), section
 [Contract](../verify-page.md#contract).
@@ -81,7 +81,7 @@ evidence**, carried in the link (V-36).
   | 17    | Result        | the round seed is recomputed from the round id, `s`, and the player's seed, and the result from it: the whole board for a config game (the kernel's derivation, V-12a), the outcome and payout for a book game (V-19)                                                                                                         |
   | 18    | Refused round | for a refused or cancelled book round, what the round would have paid, computed from `s` (V-6a's wording), so that a refusal by outcome can be seen                                                                                                                                                                           |
   | 19    | Evidence      | every field the player's evidence and the engine's data both carry is equal, and the engine's data carries what the evidence implies; **any difference fails the round**. With no evidence the row says which of checks 12 to 18 could not be run from the player's side, by name, and the verdict is qualified (V-6a's form) |
-  | 20    | Record        | V-39                                                                                                                                                                                                                                                                                                                          |
+  | 20    | Record        | V-39 (a demo round: not checked, V-41)                                                                                                                                                                                                                                                                                        |
 
   **Sources.** The engine's verify data serves the commitment, the signed
   start(s) (which carry `fresh` and the typed text), the receipts, the revealed
@@ -139,6 +139,28 @@ evidence**, carried in the link (V-36).
   closed field lists.
 
 ## Decisions
+
+- **V-41. A demo round** (Fun Mode, ADR-076; the pin is ADR-021). The body's
+  `demo` is `true` only for a demo round (absent otherwise: the backend never
+  sends `false`). The page reads such a round under the demo rule set, which
+  replaces the pins and nothing else:
+  - the signer is the document's **`demoSigner`** (V-3d) and the registry
+    domain, for a config and a draw round alike, is
+    `{ chainId: 0x44454D4F, verifyingContract: demoSigner }`, the demo domain
+    the backend signs under (the chain id is ASCII "DEMO", no network's; the
+    verifying contract is the demo key's address, so the domain is derived and
+    never configured);
+  - `earlierPins` do not apply: a demo key is never rotated in;
+  - a document with no `demoSigner` does not substitute anything, so the round
+    is read under the real pins and fails check 12 closed;
+  - a round the engine does not say is demo is read under the registry pins
+    only, so a commitment signed by the demo key fails check 12 on it.
+
+  Check 20 is **not checked**, with the note "Demo round, not recorded on
+  chain": a demo round is never written to a registry. It does not qualify the
+  verdict (V-38's list of unrun checks leaves it out for a demo round). The
+  summary carries a "Mode" row saying "Demo round (play money, not recorded on
+  chain)".
 
 - **D-11. One `eth_call`, hand-written encoding, no library** (V-39, ADR-001).
   The page needs one read of one registry method. Hand-written ABI encoding over

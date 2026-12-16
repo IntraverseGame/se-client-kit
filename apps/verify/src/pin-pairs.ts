@@ -138,6 +138,8 @@ export const readPins = (
   fields: Fields,
 ): {
   readonly current: PinPair | undefined;
+  /** The optional `demoSigner` (ADR-021); `undefined` when absent or malformed. */
+  readonly demoSigner: `0x${string}` | undefined;
   readonly earlierPins: readonly PinPair[];
   readonly issues: readonly PinIssue[];
 } => {
@@ -147,6 +149,10 @@ export const readPins = (
   const draw = readDraw(fields, false);
   if (runtimeSigner === undefined) {
     issues.push({ code: "invalid-signer", field: "runtimeSigner" });
+  }
+  const demoSigner = readAddress(own(fields, "demoSigner"));
+  if (Object.hasOwn(fields, "demoSigner") && demoSigner === undefined) {
+    issues.push({ code: "invalid-signer", field: "demoSigner" });
   }
   if (registryDomain === undefined) {
     issues.push({ code: "invalid-domain", field: "registryDomain" });
@@ -167,7 +173,26 @@ export const readPins = (
       field,
     })),
   );
-  return { current, earlierPins: earlier.pairs, issues };
+  return { current, demoSigner, earlierPins: earlier.pairs, issues };
+};
+
+/** The demo domain's chain id: ASCII "DEMO" (ADR-076), no real network's. */
+export const DEMO_CHAIN_ID = 0x44454d4fn;
+
+/**
+ * The pins a demo round is read under (ADR-021): the demo signer, and the demo
+ * domain (the demo chain id, the demo signer as the contract) for the config
+ * and the draw registry alike. No earlier pair: a demo key is never rotated in.
+ * `undefined` with no `demoSigner`, so a demo round is read under the real pins
+ * and fails closed.
+ */
+export const demoPins = (demoSigner?: `0x${string}`): PinPair | undefined => {
+  if (demoSigner === undefined) return undefined;
+  const domain: Domain = Object.freeze({
+    chainId: DEMO_CHAIN_ID,
+    verifyingContract: demoSigner,
+  });
+  return makePair(domain, demoSigner, domain);
 };
 
 /** Whether the round's domain and signer, together, are the pair `pins`. */

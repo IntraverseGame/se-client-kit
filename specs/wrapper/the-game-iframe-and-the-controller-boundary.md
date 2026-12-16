@@ -386,13 +386,13 @@ Part of the [Wrapper spec](../wrapper.md), section
   | `config.kind`, `config.steps[]` (`index`, `optionCount`, `multiplier`, `selectedIndex`, `losingIndex`) | the steps, the options to pick from, and what was revealed |
 
   Left out: all of `proofs` (so no commitment, signature, signer, or action key
-  address), `context.sessionId`, `context.links`, `context.country`,
-  `context.view` (personalization), `context.theme.colorPalette` and
-  `tileStyles`, `bet`, `bankedAmount`, `schema`, and `model`. The game gets no
-  amount: the Wrapper shows money (W-32, W-34). A step's `losingIndices` (every
-  loser of a played step, synced 2026-12-14) is not on the list yet: a game sees
-  a step's loser through `losingIndex` alone, which a step with several losers
-  does not have.
+  address), `context.sessionId`, `context.links`, `context.mode` (a demo session
+  is the Wrapper's to show, W-102), `context.country`, `context.view`
+  (personalization), `context.theme.colorPalette` and `tileStyles`, `bet`,
+  `bankedAmount`, `schema`, and `model`. The game gets no amount: the Wrapper
+  shows money (W-32, W-34). A step's `losingIndices` (every loser of a played
+  step, synced 2026-12-14) is not on the list yet: a game sees a step's loser
+  through `losingIndex` alone, which a step with several losers does not have.
 
   **The `playback` copy (decided by the human, 2026-10-28; RFC-003, issue
   #146).** Built the same way, field by field, from a validated `playback`
@@ -518,6 +518,8 @@ Part of the [Wrapper spec](../wrapper.md), section
     can check the engine's data against the player's own copy. The path, `rel`,
     and new-context rules above are unchanged; the fragment is built from the
     evidence store, holds no token or key, and is never sent to a server.
+  - **Demo rounds (W-102).** A demo round's link is built the same way; the
+    verify page labels the round as a demo and runs no registry check for it.
 
   With overlapping book rounds (W-100), each released result shows its own
   round's id and verify link, and the menu lists the page's ended rounds with

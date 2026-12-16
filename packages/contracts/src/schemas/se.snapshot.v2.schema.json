@@ -872,6 +872,13 @@
             "mobile"
           ]
         },
+        "mode": {
+          "description": "Play mode. Present only as \"demo\" (play money, no wallet, no operator reads); absent in real play.",
+          "enum": [
+            "real",
+            "demo"
+          ]
+        },
         "links": {
           "type": "object",
           "additionalProperties": false,

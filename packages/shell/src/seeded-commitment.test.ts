@@ -8,9 +8,11 @@ import { runClock } from "./fixtures/clock-run.ts";
 import { createEngine } from "./fixtures/seeded-engine.ts";
 import { BET, seededSession } from "./fixtures/seeded-session.ts";
 import { recordingRandom } from "./fixtures/seeded.ts";
-import { signedStartConfig } from "./fixtures/signed-start.ts";
+import { runtime, signedStartConfig } from "./fixtures/signed-start.ts";
 
 const STRANGER = createSigner({ random: recordingRandom(5) });
+const DEMO = createSigner({ random: recordingRandom(9) });
+const demoConfig = signedStartConfig({ demoSigner: DEMO.address });
 type EngineEdit = NonNullable<
   NonNullable<Parameters<typeof seededSession>[0]>["engine"]
 >;
@@ -183,5 +185,62 @@ describe("the game and version are the session's own (W-84)", () => {
       check: "commitment",
       reason: "game-version",
     });
+  });
+});
+
+const runDemo = async (
+  kind: "book" | "config",
+  engine: EngineEdit,
+  config = demoConfig,
+) => {
+  const ctx = await seededSession({ kind, engine, session: { config } });
+  ctx.opened.play.answer("startRound", ctx.engine.start);
+  await runClock(ctx.opened.clock, ctx.session.start(BET));
+  return ctx;
+};
+
+describe("a demo round's commitment (ADR-076): the demo key under the demo domain", () => {
+  it.each(["book", "config"] as const)(
+    "accepts a %s round signed by the demo key and checks its start receipt against it",
+    async kind => {
+      const { session, store, engine, opened } = await runDemo(kind, {
+        demo: DEMO,
+      });
+      expect(session.round()?.seededFailure).toBeUndefined();
+      expect(store.get(engine.roundId)?.commitment).toBeDefined();
+      expect(opened.play.sent("submitPlayerStart")).toHaveLength(1);
+    },
+  );
+
+  it("refuses a demo round signed by the real key", async () => {
+    const { session } = await runDemo("book", {
+      demo: DEMO,
+      signWith: runtime,
+    });
+    expect(session.round()?.seededFailure).toEqual({
+      check: "commitment",
+      reason: "signature",
+    });
+  });
+
+  it("refuses a real round signed by the demo key", async () => {
+    const { session } = await runDemo("config", { signWith: DEMO });
+    expect(session.round()?.seededFailure).toEqual({
+      check: "commitment",
+      reason: "signature",
+    });
+  });
+
+  it("refuses a demo round when no demoSigner is pinned", async () => {
+    const { session, opened } = await runDemo(
+      "book",
+      { demo: DEMO },
+      signedStartConfig(),
+    );
+    expect(session.round()?.seededFailure).toEqual({
+      check: "commitment",
+      reason: "signer",
+    });
+    expect(opened.play.sent("submitPlayerStart")).toEqual([]);
   });
 });

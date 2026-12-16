@@ -2,6 +2,7 @@
 // (seeded-engine.ts).
 
 import type {
+  Address,
   Bytes32,
   Domain,
   Hex,
@@ -32,6 +33,14 @@ export type EngineOptions = {
   readonly signWith?: { readonly sign: (digest: Bytes32) => Hex };
   /** The domain the commitment is signed under (the pinned one by default). */
   readonly signedUnder?: Domain;
+  /**
+   * A demo round (ADR-076): the Snapshots say `context.mode: "demo"` and the
+   * round is signed by this key under the demo domain.
+   */
+  readonly demo?: {
+    readonly sign: (digest: Bytes32) => Hex;
+    readonly address: Address;
+  };
   /** The steps of a config round (the template's one step by default). */
   readonly steps?: readonly {
     readonly index: number;
