@@ -105,15 +105,19 @@ Part of the [Wrapper spec](../wrapper.md), section
   capability, one value the Wrapper derives: the band its bar covers (`layout`,
   below; RFC-005), and, to a game that declared the `turbo` capability, the
   player's turbo setting (`settings`, below; RFC-010): one value the player
-  chose with the Wrapper's Turbo button.
+  chose with the Wrapper's Turbo button. A game that declared the `reveal`
+  capability may also tell the Wrapper that its reveal of a result is done
+  (`revealed`, below); that message carries at most a round id the game was
+  sent, and nothing else.
 - **`se.controller/1`, the first-release minimum.** Messages are JSON objects
   with `schema: "se.controller/1"` and a `type`. Controller variations come in
   later increments.
 
   | Direction       | `type`     | Fields                                                 | Meaning                                                                                                                                                                                                                        |
   | --------------- | ---------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-  | game to Wrapper | `hello`    | `presentations`, `statuses`, `capabilities` (optional) | The game's capabilities. The Wrapper sends no variant the game did not declare. `capabilities` (RFC-005, RFC-010, RFC-011): `inset`, `turbo`, and `overlap`.                                                                   |
+  | game to Wrapper | `hello`    | `presentations`, `statuses`, `capabilities` (optional) | The game's capabilities. The Wrapper sends no variant the game did not declare. `capabilities` (RFC-005, RFC-010, RFC-011, ADR-019): `inset`, `turbo`, `overlap`, and `reveal`.                                                |
   | game to Wrapper | `action`   | `id`, `verb` (`pick`), `args` (`step`, `option`)       | A pick request. It is not an action: the Wrapper validates it (W-23) and builds the signed action.                                                                                                                             |
+  | game to Wrapper | `revealed` | `roundId` (optional)                                   | Only from a game whose accepted `hello` declared `reveal` (ADR-019): its reveal of that round's result is done, so the Wrapper's bar may show it; with no `roundId`, every result the Wrapper holds is released.               |
   | Wrapper to game | `snapshot` | `snapshot`                                             | A Snapshot that passed W-28, sent on every accepted change the hold does not keep: its `steps` copy, or (#146) its `playback` copy.                                                                                            |
   | Wrapper to game | `reject`   | `id`, `reason`                                         | An `action` request that was not accepted. `reason` is a closed list (`not_legal`, `not_active`, `busy`, `invalid`), never a server message.                                                                                   |
   | Wrapper to game | `layout`   | `insetBottom`                                          | Only to a game whose accepted `hello` declared `inset` (RFC-005): the band the Wrapper's bar covers from the frame's bottom, in whole CSS pixels.                                                                              |
@@ -213,10 +217,11 @@ Part of the [Wrapper spec](../wrapper.md), section
     non-empty array, with no repeats, of its seven `RoundStatus` values;
     `capabilities` (optional; RFC-005, decided 2026-11-30, ADR-014:
     `se.controller/1` with an optional field) is a non-empty array, with no
-    repeats, of capabilities from a closed list, `inset` and `turbo` (RFC-010,
-    ADR-017), in any order; a game writes them in the order `inset`, `turbo`. An
-    unknown capability fails the `hello` as any extra field does, so the list
-    grows only with the spec.
+    repeats, of capabilities from a closed list, `inset`, `turbo` (RFC-010,
+    ADR-017), `overlap` (RFC-011, ADR-018), and `reveal` (ADR-019), in any
+    order; a game writes them in the order `inset`, `turbo`, `overlap`,
+    `reveal`. An unknown capability fails the `hello` as any extra field does,
+    so the list grows only with the spec.
   - **The `inset` capability and `layout` (RFC-005 section 1).** A game that
     declares `inset` draws its scene under the Wrapper's bar and keeps its
     framing and every piece of its own interface above the band the bar covers.
@@ -257,6 +262,51 @@ Part of the [Wrapper spec](../wrapper.md), section
     a game that plays a round faster still receives each Snapshot when the
     Wrapper gives it. The bridge takes the first setting from the Wrapper (an
     option) and later ones through a method of the bridge.
+  - **The `reveal` capability and `revealed` (decided by the human, 2026-12-11;
+    the optional `roundId` and rounds in flight together decided by the TPO,
+    2026-12-15, ADR-019).** A game that declares `reveal` plays a reveal of each
+    result it is shown and tells the Wrapper when it is done, so the Wrapper's
+    bar does not give the outcome away before the game shows it. The bridge
+    **begins a reveal** when it sends such a game a Snapshot whose `status` is
+    `won`, `lost`, or `canceled` and that carries a `roundId`, once per round:
+    never for the Snapshot that answers the `hello` (the game did not see that
+    round play), nor for a later Snapshot of that round. The game ends it with
+    `{ schema: "se.controller/1", type: "revealed", roundId }`, where `roundId`
+    is optional: with it (the Snapshot schema's `RoundId`, a lowercase UUIDv7,
+    the id of a round being revealed), that round's reveal ends; without it
+    (`{ schema: "se.controller/1", type: "revealed" }`), every reveal the
+    Wrapper holds ends. No other field is allowed. Several rounds may be
+    revealed at once: a game that declared `overlap` is given results of rounds
+    in flight together (ADR-018), and each is held to its own release. For a
+    game that did not declare `overlap`, a reveal also **ends** on a Snapshot of
+    another round sent to it (it plays one round at a time). Every reveal ends
+    when the bridge closes or finds the game not compatible, and each ends at
+    its own **deadline**: 10 s (`REVEAL_HOLD_CAP_MS`) on the session's clock
+    after it began, so a game that never says `revealed` stalls nothing for
+    longer. A `revealed` naming a round not being revealed, one said twice, one
+    from a game without the capability, and one whose fields do not match are
+    ignored; one from another source or origin is never read (above). While a
+    reveal holds a result, the Wrapper's bar holds it
+    ([W-101](./the-single-screen.md)): it reads "Revealing", with no result, no
+    payout, and no balance, its next bet in place (busy, unless the game
+    declared `overlap`). For such a game the Wrapper does not show a book
+    round's result from its start's answer ([W-86](./the-signed-start.md)): the
+    bar waits for the Snapshot the game is sent, so it never shows a result the
+    game has not yet been given. A run of autoplay sends its next start only
+    once the reveal of its own round ended (W-61), even when that reveal has not
+    begun yet: the read that sends the game the result may land after the
+    interval; a reveal that never begins stops the wait at the deadline, counted
+    from the wait. The hold is the shell's (`reveal-hold.ts`, in memory only);
+    the UI hears the held rounds through the mount's `onReveal`, before the read
+    that carries the result reaches it. It is a courtesy to the game and never a
+    gate: the round's checks (W-84, W-87), its money, the evidence (W-85), a
+    place of the depth (W-100), and the hold of an `active` Snapshot (above)
+    neither wait on it nor change for it, and a blocking state shows over a held
+    result. `reveal` has no acknowledgement message of its own, so a game that
+    declares it falls back with `inset`, `turbo`, or `overlap` (below); a game
+    that declared only `reveal` on an older Wrapper would get no answer, and
+    SHOULD declare one of those beside it (ADR-014's decision 3 holds for
+    those).
   - **Compatibility runs one way.** A game without a capability on this Wrapper
     gets no `layout` and the apron (W-57), and no `settings` and no Turbo button
     in the bar. A game that declares a capability on an older Wrapper has its

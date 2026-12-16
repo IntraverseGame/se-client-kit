@@ -10,6 +10,7 @@ import type {
   Pick,
   RejectReason,
 } from "./controller-protocol.ts";
+import type { RevealOptions } from "./controller-reveal.ts";
 import type { PlaySettings } from "./play-settings.ts";
 import type { Environment } from "./session-config.ts";
 
@@ -31,7 +32,7 @@ export type PickOutcome =
  */
 export type PickUseCase = (pick: Pick) => Promise<PickOutcome>;
 
-export type ControllerBridgeOptions = {
+export type ControllerBridgeOptions = RevealOptions & {
   /** The game origin D, the `sessions:redeem` answer's `gameOrigin` (W-37). */
   readonly gameOrigin: string;
   /** The configuration's allow-list of game origins (`gameOrigins`). */

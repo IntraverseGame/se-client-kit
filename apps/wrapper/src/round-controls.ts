@@ -16,6 +16,11 @@ import { betBusy, type Intents, type ViewOptions } from "./view-options.ts";
 export type BarContext = {
   readonly model: BetModel;
   readonly options: ViewOptions;
+  /**
+   * The game is revealing the shown result (W-38, the `reveal` capability): the
+   * bar holds the result until the reveal ends, its next bet busy (W-101).
+   */
+  readonly revealing?: boolean;
 };
 
 /**

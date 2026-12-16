@@ -24,27 +24,18 @@ import {
   optionOf,
   type Side,
 } from "./coin-flip.ts";
+import type {
+  IncomingMessage,
+  ListenForMessages,
+  MessageTarget,
+} from "./game-frame.ts";
 import { type GameTimers, sayHello } from "./inset.ts";
 import { actionMessage, parseWrapperMessage } from "./protocol.ts";
+import { createReveal } from "./reveal.ts";
 import { createVersions } from "./round-versions.ts";
 import { type StepsRound, stepsRound } from "./steps-round.ts";
 
-/** A window the game can post to (`window.parent`): only `postMessage`. */
-export type MessageTarget = {
-  readonly postMessage: (message: unknown, targetOrigin: string) => void;
-};
-
-/** The parts of a `MessageEvent` the game reads. */
-export type IncomingMessage = {
-  readonly source: unknown;
-  readonly origin: string;
-  readonly data: unknown;
-};
-
-/** Subscribes to the page's `message` events and returns the unsubscribe. */
-export type ListenForMessages = (
-  handler: (event: IncomingMessage) => void,
-) => () => void;
+export type { IncomingMessage, ListenForMessages, MessageTarget };
 
 /** What the game shows. */
 export type GameView =
@@ -154,6 +145,11 @@ export const createGame = (options: GameOptions): Game => {
   let rejected: RejectReason | undefined;
   let picks = 0;
   let closed = false;
+  // `reveal` (reveal.ts): `revealed` once the result's reveal is played.
+  const reveal = createReveal({
+    post: message => parent.postMessage(message, parentOrigin),
+    timers: options.timers,
+  });
 
   const view = (): GameView => {
     if (unsupported) return freeze({ kind: "unsupported" });
@@ -213,6 +209,7 @@ export const createGame = (options: GameOptions): Game => {
     if (answered || rows === undefined) pendingTile = undefined;
     if (admitted.advanced) rejected = undefined;
     emit(answered ? "answered" : "update");
+    reveal.shown(snapshot);
   };
 
   const onReject = (id: string, reason: RejectReason): void => {
@@ -244,7 +241,10 @@ export const createGame = (options: GameOptions): Game => {
     },
     timers: options.timers,
     onLayout: insetBottom => options.onLayout?.(insetBottom),
-    onSettings: settings => options.onSettings?.(settings),
+    onSettings: settings => {
+      reveal.settings(settings);
+      options.onSettings?.(settings);
+    },
   });
   emit("update");
 
@@ -292,6 +292,7 @@ export const createGame = (options: GameOptions): Game => {
     close: (): void => {
       if (closed) return;
       closed = true;
+      reveal.close();
       inset.close();
       unlisten();
     },

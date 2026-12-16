@@ -106,16 +106,21 @@ describe("a steps round", () => {
     expect(parent.posted).toHaveLength(1);
   });
 
-  it.each(["idle", "resolving", "lost", "wonByCashOut"] as const)(
-    "sends nothing while the round is %s",
-    name => {
-      const { parent, game } = start();
-      parent.send(snapshotMessage(CASH_OR_CRASH[name]));
-      game.pickTile(1, 0);
-      game.pickTile(2, 0);
-      expect(parent.posted).toHaveLength(1);
-    },
-  );
+  it.each([
+    ["idle", ["hello"]],
+    ["resolving", ["hello"]],
+    ["lost", ["hello", "revealed"]],
+    ["wonByCashOut", ["hello", "revealed"]],
+  ] as const)("sends nothing while the round is %s", (name, sent) => {
+    const { parent, game } = start();
+    parent.send(snapshotMessage(CASH_OR_CRASH[name]));
+    game.pickTile(1, 0);
+    game.pickTile(2, 0);
+    // The hello, and the end of a result's reveal: never an action.
+    expect(
+      parent.posted.map(({ message }) => (message as { type: string }).type),
+    ).toEqual(sent);
+  });
 
   it("never goes back to an older Snapshot", () => {
     const { parent, game } = start();

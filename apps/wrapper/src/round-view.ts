@@ -158,6 +158,42 @@ export const roundView = (
   detail?: string,
 ): BarParts => {
   const m = localized.messages;
+  // A result the game is still revealing is held (W-101, ADR-019): no result
+  // and no payout until the reveal ends. The next bet keeps its place, busy
+  // (RFC-005), and a run's stop segment still stops the run (W-61); with
+  // overlapping book rounds it stays open, as it is while a round plays
+  // (W-100).
+  if (bar.revealing === true && roundIsOver(snapshot)) {
+    const overlapping =
+      bar.options.overlap !== undefined && snapshot.presentation === "playback";
+    const next = nextBet(
+      el,
+      doc,
+      m,
+      snapshot,
+      intents,
+      overlapping
+        ? bar
+        : { ...bar, options: { ...bar.options, calling: true } },
+    );
+    return {
+      status: [
+        heading(
+          el,
+          doc,
+          "h1",
+          STATUS_HEADING_ID,
+          m["status.revealing"],
+          "progress",
+          m[ICON_LABEL.progress],
+        ),
+      ],
+      note: [detail ?? m["detail.revealing"]],
+      bet: next.bet,
+      controls: next.controls,
+      round: [],
+    };
+  }
   // An `active` round the shell has not passed is not shown as ready (W-84):
   // it reads as being prepared, under the stage's scrim (W-57).
   const verifying =

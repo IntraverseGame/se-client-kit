@@ -13,7 +13,7 @@
 // amount stays inside the control, within its height at idle. Every browser
 // project.
 
-import type { Frame, Page } from "@playwright/test";
+import type { Frame, Locator, Page } from "@playwright/test";
 
 import { auditAccessibility } from "./harness/accessibility.ts";
 import { statingPolicy } from "./harness/autoplay-policy.ts";
@@ -94,25 +94,48 @@ test.beforeEach(async ({ context, playApiBaseUrl, round, engine: _engine }) => {
   await serveListing(context, seededConfig(playApiBaseUrl, round));
 });
 
+/**
+ * The bar's Turbo switch on the Wrapper's own page, not embedded: Firefox's
+ * page crashed when axe finished an audit of the operator page, with the
+ * Wrapper and the game nested in it as cross-origin frames.
+ */
+const ownPageTurbo = async (
+  page: Page,
+  fakePlayApi: Parameters<typeof launch>[1],
+): Promise<Locator> => {
+  await launch(page, fakePlayApi);
+  const frame = page.mainFrame();
+  await expect(frame.locator(".se-status h1")).toHaveText(TEXT.idle);
+  const turbo = frame.getByRole("switch", { name: "Turbo", exact: true });
+  await expect(turbo).toBeVisible();
+  return turbo;
+};
+
 test("the bar's Turbo button for a game that declared turbo, and the game takes each press", async ({
   page,
   fakePlayApi,
 }) => {
-  // The Wrapper's own page, not embedded: Firefox's page crashed when axe
-  // opened its blank page to finish an audit of the operator page, with the
-  // Wrapper and the game nested in it as cross-origin frames. The other
-  // audits load the Wrapper the same way; the embedded layout tests below
-  // keep the operator page.
-  await launch(page, fakePlayApi);
-  const frame = page.mainFrame();
-  await expect(frame.locator(".se-status h1")).toHaveText(TEXT.idle);
-  // The button shows only after the game's `hello`, so the game's page has
-  // loaded before its frame is read; the idle status can come before it.
-  const turbo = frame.getByRole("switch", { name: "Turbo", exact: true });
-  await expect(turbo).toBeVisible();
+  // The switch shows after the game's `hello`, so its page loaded before a read.
+  const turbo = await ownPageTurbo(page, fakePlayApi);
   // The first `settings`, right after the `hello`: turbo off.
   await expectApplied(page, false, "150ms");
 
+  await turbo.click();
+  await expect(turbo).toHaveAttribute("aria-checked", "true");
+  await expectApplied(page, true, "0ms");
+
+  await turbo.click();
+  await expect(turbo).toHaveAttribute("aria-checked", "false");
+  await expectApplied(page, false, "150ms");
+});
+
+test("the bar's Turbo button, off and on, passes the accessibility audit as a 44 px target", async ({
+  page,
+  fakePlayApi,
+}) => {
+  // Never reads the game's frame: in Firefox, axe's audit of the frames after
+  // a read there crashed the page; the test above reads it, with no audit.
+  const turbo = await ownPageTurbo(page, fakePlayApi);
   await expect(turbo).toHaveAttribute("aria-checked", "false");
   const box = await turbo.boundingBox();
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
@@ -120,12 +143,7 @@ test("the bar's Turbo button for a game that declared turbo, and the game takes 
 
   await turbo.click();
   await expect(turbo).toHaveAttribute("aria-checked", "true");
-  await expectApplied(page, true, "0ms");
   expect(await auditAccessibility(page)).toEqual([]);
-
-  await turbo.click();
-  await expect(turbo).toHaveAttribute("aria-checked", "false");
-  await expectApplied(page, false, "150ms");
 });
 
 // The cash-out's label wraps inside the narrower control from 40rem (W-57).

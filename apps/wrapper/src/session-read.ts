@@ -90,10 +90,15 @@ const withResult = (
   };
 };
 
-/** A session's answer, as the UI's read port gives it. */
+/**
+ * A session's answer, as the UI's read port gives it. For a game that declared
+ * `reveal` (W-38, W-101), a book round's early result is not shown: the bar
+ * waits for the Snapshot that the game is sent and reveals.
+ */
 export const uiReadOf = (
   session: PlaySession,
   read: SessionRead,
+  reveals = false,
 ): SnapshotRead => {
   switch (read.kind) {
     case "snapshot": {
@@ -101,7 +106,9 @@ export const uiReadOf = (
       if (round === undefined || round.roundId !== read.snapshot.roundId) {
         return { kind: "snapshot", snapshot: read.snapshot };
       }
-      const shown = withResult(read.snapshot, round);
+      const shown = reveals
+        ? { snapshot: read.snapshot, early: false }
+        : withResult(read.snapshot, round);
       return {
         kind: "snapshot",
         snapshot: shown.snapshot,

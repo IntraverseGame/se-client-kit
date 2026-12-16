@@ -51,6 +51,7 @@ export {
   type ControllerMountRefusal,
   type PickOutcome,
   type PickUseCase,
+  type RevealMountOptions,
 } from "./controller-bridge.ts";
 export type {
   GameFrame,
@@ -76,6 +77,7 @@ export {
   type Presentation,
   type RejectMessage,
   type RejectReason,
+  type RevealedMessage,
   type RoundStatus,
   type RoundsMessage,
   type SettingsMessage,
@@ -83,6 +85,7 @@ export {
   type WrapperMessage,
 } from "./controller-protocol.ts";
 export { DEFAULT_PLAY_SETTINGS, type PlaySettings } from "./play-settings.ts";
+export { REVEAL_HOLD_CAP_MS } from "./reveal-hold.ts";
 export { ShellError, type ShellErrorCode } from "./errors.ts";
 export type { DelegationNotice } from "./delegation-notice.ts";
 export {

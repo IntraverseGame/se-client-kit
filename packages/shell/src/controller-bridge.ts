@@ -8,8 +8,10 @@
 // message (the band the Wrapper's bar covers, RFC-005), and, to a game that
 // declared the `turbo` capability, the `settings` message (the player's play
 // settings, RFC-010), to a game that declared `overlap`, the `rounds` message
-// (RFC-011), always with `targetOrigin = D`, and hands an accepted pick to the
-// use case. It touches no global: the window and the listener are injected.
+// (RFC-011), and tells the session when a `reveal` game's reveal of a result
+// begins and ends (controller-reveal.ts, ADR-019), always with
+// `targetOrigin = D`, and hands an accepted pick to the use case. It touches
+// no global: the window and the listener are injected.
 
 import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
@@ -38,6 +40,10 @@ import {
   type RejectReason,
   type WrapperMessage,
 } from "./controller-protocol.ts";
+import {
+  createRevealFollower,
+  type RevealMountOptions,
+} from "./controller-reveal.ts";
 import { createSettingsSender } from "./controller-settings.ts";
 import { isCompatible, parseGameMessage } from "./game-message.ts";
 
@@ -49,7 +55,7 @@ export type {
   PickUseCase,
 };
 
-export type { ControllerMountRefusal };
+export type { ControllerMountRefusal, RevealMountOptions };
 
 export type ControllerBridgeResult =
   | { readonly ok: true; readonly bridge: ControllerBridge }
@@ -84,6 +90,7 @@ export const createControllerBridge = (
   let sent: ValidSnapshotV2 | undefined;
   let declared: readonly HelloMessage["presentations"][number][] = [];
   let inFlight = false;
+  const reveal = createRevealFollower(options);
 
   const post = (message: WrapperMessage): void => {
     try {
@@ -95,6 +102,7 @@ export const createControllerBridge = (
 
   const incompatible = (): void => {
     state = "incompatible";
+    reveal.end();
     onIncompatible();
   };
 
@@ -116,6 +124,7 @@ export const createControllerBridge = (
       }),
     );
     rounds.presented();
+    reveal.sent(snapshot);
   };
 
   const reject = (id: string, reason: RejectReason): void => {
@@ -164,6 +173,7 @@ export const createControllerBridge = (
     forward();
     if (state !== "ready") return;
     const capabilities = hello.capabilities ?? [];
+    reveal.accepted(capabilities, sent);
     if (capabilities.includes("overlap")) versions.perRound();
     onCapabilities?.(capabilities);
     layout.acknowledge(capabilities, insetBottom);
@@ -194,6 +204,8 @@ export const createControllerBridge = (
       onHello(parsed.message);
     } else if (parsed.kind === "action") {
       onAction(parsed.message);
+    } else if (parsed.kind === "revealed") {
+      if (state === "ready") reveal.revealed(parsed.message.roundId);
     } else if (parsed.kind === "invalid-action") {
       reject(parsed.id, "invalid");
     }
@@ -223,6 +235,7 @@ export const createControllerBridge = (
     close: (): void => {
       if (state === "closed") return;
       state = "closed";
+      reveal.end();
       unsubscribe();
     },
   });

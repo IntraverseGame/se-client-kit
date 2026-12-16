@@ -46,6 +46,19 @@ export type RoundProgress = {
 export const roundIsOver = (snapshot: RoundProgress): boolean =>
   isRoundOver(snapshot);
 
+/** Whether the bar holds `shown`, a held round's result, over (W-101). */
+export const resultHeld = (
+  view: {
+    readonly blocking?: unknown;
+    readonly revealing?: readonly string[];
+  },
+  shown: (RoundProgress & { readonly roundId?: string }) | undefined,
+): boolean =>
+  view.blocking === undefined &&
+  shown?.roundId !== undefined &&
+  view.revealing?.includes(shown.roundId) === true &&
+  roundIsOver(shown);
+
 /**
  * How the Wrapper reads the Snapshot again (W-35): `fast`, with bounded backoff
  * and the slow rate; or `background`, one read every 30 s, while a move or

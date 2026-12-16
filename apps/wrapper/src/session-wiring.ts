@@ -106,6 +106,8 @@ export const wireSession = (
       app.callInFlight(inFlight);
     },
   });
+  // Whether the mounted game declared `reveal`: its early result is not shown.
+  let reveals = false;
   const show = (
     read: SessionRead,
     cause: Parameters<GameMountWiring["app"]["accept"]>[1],
@@ -116,7 +118,7 @@ export const wireSession = (
       app.block("other-tab", cause);
       return;
     }
-    const shown = overlap.notice(uiReadOf(session, read));
+    const shown = overlap.notice(uiReadOf(session, read, reveals));
     // A free-bet start's typed error is marked, so the alert can word a grant
     // that can no longer be used (W-74).
     // The problem object is kept as it is: other rules match it by identity.
@@ -189,7 +191,7 @@ export const wireSession = (
   if (earlier !== undefined) app.earlierRound(earlier);
   app.connect({
     readSnapshot: async (): Promise<SnapshotRead> =>
-      uiReadOf(session, await session.read()),
+      uiReadOf(session, await session.read(), reveals),
     readGrants: (): Promise<readonly FreeBetGrant[]> => session.grants(),
     intents: {
       start: (bet: ShownAmount, grantId?: string): void => {
@@ -221,5 +223,7 @@ export const wireSession = (
       seed: seedViewOf(session),
     },
   });
-  mountGame(options, session);
+  mountGame(options, session, on => {
+    reveals = on;
+  });
 };

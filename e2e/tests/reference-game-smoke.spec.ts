@@ -82,10 +82,11 @@ test.describe("the reference game", () => {
           type: "hello",
           // Both presentations since the book-slot page (#146).
           presentations: ["steps", "playback"],
-          // It draws under the Wrapper's bar (RFC-005, W-38) and honours
-          // the player's turbo switch (RFC-010), and plays book rounds back
-          // to back (RFC-011).
-          capabilities: ["inset", "turbo", "overlap"],
+          // It draws under the Wrapper's bar (RFC-005, W-38), honours the
+          // player's turbo switch (RFC-010), plays book rounds back to back
+          // (RFC-011), and says when its reveal of a result is done (W-38,
+          // W-101).
+          capabilities: ["inset", "turbo", "overlap", "reveal"],
           statuses: [
             "idle",
             "starting",

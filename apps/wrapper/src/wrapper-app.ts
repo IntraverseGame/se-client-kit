@@ -9,7 +9,7 @@
 
 import { createAppExtras } from "./app-extras.ts";
 import { createPlaySettings } from "./play-settings.ts";
-import { createResultFocus, followed } from "./poll-follow.ts";
+import { createResultFocus, followed, revealing } from "./poll-follow.ts";
 import { createView } from "./render.ts";
 import type { SnapshotRead } from "./round-input.ts";
 import { createSnapshotPoller } from "./snapshot-poller.ts";
@@ -255,9 +255,9 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
       playSettings.capable(false);
       apply({ ...state, gameIncompatible: true }, "poll");
     },
-    gameCopied: (copied: boolean): void => {
-      apply(gameCopied(state, copied), "poll");
-    },
+    gameRevealing: revealing(() => state, apply, focus),
+    gameCopied: (copied: boolean): void =>
+      apply(gameCopied(state, copied), "poll"),
     gameHost: (): HTMLElement => view.gameHost,
     state: (): WrapperState => state,
     calling: (): boolean => calling || extras.running(),

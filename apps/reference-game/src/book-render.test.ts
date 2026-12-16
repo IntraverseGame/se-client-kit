@@ -192,9 +192,14 @@ describe("no pick on a book round", () => {
     expect(hello.statuses).toHaveLength(7);
   });
 
-  it.each(Object.keys(BOOK) as (keyof typeof BOOK)[])(
+  it.each([
+    ["idle", ["hello"]],
+    ["starting", ["hello"]],
+    ["won", ["hello", "revealed"]],
+    ["lost", ["hello", "revealed"]],
+  ] as const)(
     "sends no action on %s, whatever is clicked or asked",
-    name => {
+    (name, sent) => {
       const { parent, host, game } = mount();
       parent.send(snapshotMessage(BOOK[name]));
       for (const element of host.querySelectorAll<HTMLElement>("*")) {
@@ -202,8 +207,10 @@ describe("no pick on a book round", () => {
       }
       game.pick("heads");
       game.pickTile(0, 0);
-      expect(parent.posted).toHaveLength(1);
-      expect(parent.posted[0]?.message).toMatchObject({ type: "hello" });
+      // The hello, and the end of a result's reveal: never an action.
+      expect(
+        parent.posted.map(({ message }) => (message as { type: string }).type),
+      ).toEqual(sent);
     },
   );
 });

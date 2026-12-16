@@ -12,6 +12,7 @@ import {
   type Pick,
   type Presentation,
   PRESENTATIONS,
+  type RevealedMessage,
   ROUND_STATUSES,
   type RoundStatus,
   STATUSES,
@@ -22,6 +23,7 @@ import { type Fields, hasExactly, plainFields } from "./plain-fields.ts";
 export type ParsedGameMessage =
   | { readonly kind: "hello"; readonly message: HelloMessage }
   | { readonly kind: "action"; readonly message: ActionMessage }
+  | { readonly kind: "revealed"; readonly message: RevealedMessage }
   /** A well-formed `action` whose `verb` or `args` are bad: `reject: invalid`. */
   | { readonly kind: "invalid-action"; readonly id: string }
   /** Anything else: ignored. */
@@ -30,6 +32,10 @@ export type ParsedGameMessage =
 const IGNORED: ParsedGameMessage = Object.freeze({ kind: "ignored" });
 
 const ACTION_ID = /^[A-Za-z0-9_-]{1,64}$/u;
+
+/** A round id as the Snapshot schema gives it: a lowercase UUIDv7. */
+const ROUND_ID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
 
 /** A non-empty array with no repeats, every item from `allowed`. */
 const readList = <T extends string>(
@@ -134,11 +140,32 @@ const parseAction = (fields: Fields): ParsedGameMessage => {
   return Object.freeze({ kind: "action", message });
 };
 
+const parseRevealed = (fields: Fields): ParsedGameMessage => {
+  // `roundId` is optional (ADR-019): without it, every held result goes.
+  if (hasExactly(fields, ["schema", "type"])) {
+    const message: RevealedMessage = Object.freeze({
+      schema: CONTROLLER_SCHEMA,
+      type: "revealed",
+    });
+    return Object.freeze({ kind: "revealed", message });
+  }
+  if (!hasExactly(fields, ["schema", "type", "roundId"])) return IGNORED;
+  const roundId = fields.get("roundId");
+  if (typeof roundId !== "string" || !ROUND_ID.test(roundId)) return IGNORED;
+  const message: RevealedMessage = Object.freeze({
+    schema: CONTROLLER_SCHEMA,
+    type: "revealed",
+    roundId,
+  });
+  return Object.freeze({ kind: "revealed", message });
+};
+
 /**
- * Parses a message from the game against `se.controller/1`. A `hello` or an
- * `action` with exactly its fields, each well formed, is returned typed; a
- * well-formed `action` envelope (its fields, the schema, and a valid `id`) with
- * a bad `verb` or `args` is `invalid-action`; anything else is ignored.
+ * Parses a message from the game against `se.controller/1`. A `hello`, a
+ * `revealed`, or an `action` with exactly its fields, each well formed, is
+ * returned typed; a well-formed `action` envelope (its fields, the schema, and
+ * a valid `id`) with a bad `verb` or `args` is `invalid-action`; anything else
+ * is ignored.
  */
 export const parseGameMessage = (data: unknown): ParsedGameMessage => {
   const fields = plainFields(data);
@@ -151,6 +178,9 @@ export const parseGameMessage = (data: unknown): ParsedGameMessage => {
     }
     case "action": {
       return parseAction(fields);
+    }
+    case "revealed": {
+      return parseRevealed(fields);
     }
     default: {
       return IGNORED;

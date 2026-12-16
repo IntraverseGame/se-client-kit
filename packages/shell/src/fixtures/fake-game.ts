@@ -173,6 +173,8 @@ export const mountOf = (game: FakeGame): GameMountOptions => {
     ownOrigin: _own,
     environment: _environment,
     pick: _pick,
+    onRevealing: _revealing,
+    onRevealed: _revealed,
     ...frame
   } = game.options;
   return frame;

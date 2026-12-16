@@ -195,7 +195,8 @@ else showGenericError(); // rejected: not rendered
     or is not a serialized origin (`ControllerMountRefusal`). It accepts a
     message only from the frame's window and the game origin, parses it against
     the closed message set (`hello`, with an optional `capabilities` list from a
-    closed list, `inset` and `turbo`; `action` with the `pick` verb), and
+    closed list, `inset`, `turbo`, and `reveal`; `action` with the `pick` verb;
+    and, from a game that declared `reveal`, `revealed` with a round id), and
     ignores anything else. It sends the game nothing before its `hello`, then
     the allow-listed copy of each validated Snapshot (no proofs, session id,
     links, or amounts), `reject` messages (`not_legal`, `not_active`, `busy`,
@@ -206,21 +207,25 @@ else showGenericError(); // rejected: not rendered
     (`{ turbo }`, a boolean; right after the `hello` and any `layout`, then on
     each change, via `bridge.settings`; `playSettings` is its option, and
     `DEFAULT_PLAY_SETTINGS`, turbo off, is what it sends without one), always
-    with the game origin as `targetOrigin`. A pick that passes its early
-    pre-check goes to the pick use case you pass, which is the gate: it must
-    re-check the pick against the shell's own latest Snapshot and refuse a step
-    it already signed. A book round's copy is a `GamePlaybackSnapshot`.
-    `onIncompatible` is called once when the game's first valid `hello` does not
-    declare all seven statuses, or when a Snapshot has a presentation the game
-    did not declare; the bridge then sends and accepts nothing more. The
-    optional `onCopy(copied)` is called with each Snapshot given that is not
-    stale: `false` when its `playback` copy failed closed and it is not
-    forwarded, `true` when its copy was built. The bridge never holds a key, a
-    token, or a signed action. `CONTROLLER_SCHEMA`, `ROUND_STATUSES`, and the
-    message types (`HelloMessage`, `ActionMessage`, `SnapshotMessage`,
-    `RejectMessage`, `GameSnapshot`, `GamePlaybackSnapshot`, `GameBookDraw`,
-    `GameBookEvent`, `GameEventData`, `GameJsonValue`, `GameStep`, `Pick`,
-    `RejectReason`, and the unions) describe the protocol.
+    with the game origin as `targetOrigin`. To a game that declared `reveal`, a
+    result it is sent (`won`, `lost`, `canceled`) begins a reveal, once per
+    round, which its `revealed` for that round ends (`onRevealing` and
+    `onRevealed` are its options); the session holds that result meanwhile, up
+    to `REVEAL_HOLD_CAP_MS` (10 s). A pick that passes its early pre-check goes
+    to the pick use case you pass, which is the gate: it must re-check the pick
+    against the shell's own latest Snapshot and refuse a step it already signed.
+    A book round's copy is a `GamePlaybackSnapshot`. `onIncompatible` is called
+    once when the game's first valid `hello` does not declare all seven
+    statuses, or when a Snapshot has a presentation the game did not declare;
+    the bridge then sends and accepts nothing more. The optional
+    `onCopy(copied)` is called with each Snapshot given that is not stale:
+    `false` when its `playback` copy failed closed and it is not forwarded,
+    `true` when its copy was built. The bridge never holds a key, a token, or a
+    signed action. `CONTROLLER_SCHEMA`, `ROUND_STATUSES`, and the message types
+    (`HelloMessage`, `ActionMessage`, `SnapshotMessage`, `RejectMessage`,
+    `GameSnapshot`, `GamePlaybackSnapshot`, `GameBookDraw`, `GameBookEvent`,
+    `GameEventData`, `GameJsonValue`, `GameStep`, `Pick`, `RejectReason`, and
+    the unions) describe the protocol.
   - `createOperatorChannel({ parent })` gates the session on the `se.operator/1`
     handshake with the page that embeds the Wrapper. Route the `message` events
     whose `source` is the parent to `receive`; until `check` it records the
@@ -311,16 +316,19 @@ else showGenericError(); // rejected: not rendered
       `unconfirmed` (a lost resend, settled only by a read) and `pending` (the
       move or cash-out signed and not yet seen applied, with no signature, key,
       or bytes in it).
-    - `mountGame({ frame, listen, onIncompatible, onCopy?, onCapabilities?, insetBottom?, playSettings? })`
+    - `mountGame({ frame, listen, onIncompatible, onCopy?, onCapabilities?, insetBottom?, playSettings?, onReveal? })`
       mounts the bridge with the session's own game origin, allow-list,
       environment, and pick use case. It answers
       `{ ok: true, gameOrigin, gamePath, layout, settings }` or
       `{ ok: false, refusal }`, a `ControllerMountRefusal` or `session-ended`;
       `layout(insetBottom)` sends a new band to a game that declared the `inset`
       capability, and `settings(playSettings)` the turbo setting to a game that
-      declared `turbo`. Frame `gameOrigin` followed by `gamePath`, with the
-      page's own origin as the query parameter `parentOrigin`, built with the
-      `URL` API.
+      declared `turbo`. `onReveal` hears the round whose result a `reveal` game
+      is revealing, before the read that carries it, and `undefined` when the
+      hold ends (the game's `revealed`, the cap, another round, or the close); a
+      run of autoplay waits for the reveal of its own round, even one not begun
+      yet. Frame `gameOrigin` followed by `gamePath`, with the page's own origin
+      as the query parameter `parentOrigin`, built with the `URL` API.
     - `isRoundOver` tells whether a Snapshot's round is over.
       `PlaySessionOptions`, `SessionParts`, `GameMount`, `GameMountOptions`, and
       `Bet` type the rest.

@@ -718,6 +718,39 @@ second action is signed at the sequence.
 - **W-60.** Withdrawn on 2026-12-11 by the human: the 2 px line along the bar's
   top was decoration only. The status line, the start control's spinner, and the
   alert line carry the state.
+- **W-101. The result held while the game reveals it** (W-38's `reveal`
+  capability; decided by the human, 2026-12-11; rounds in flight together and
+  the optional `roundId` decided by the TPO, 2026-12-15, ADR-019). While the
+  shell's reveal hold names the round whose result the bar shows (`won`, `lost`,
+  or `canceled`: the session's latest, or an overlapping round's released
+  result, W-100), and no blocking state shows, the bar holds that result: the
+  status line reads "Revealing" (`status.revealing`) with the progress icon, and
+  the note line "The game is showing the result." (`detail.revealing`), or the
+  detail that replaces a state's own (W-61's "Autoplay · n left"); there is no
+  result amount and no payout; the next bet keeps its place (the stepper and
+  "Play again", or the start control with its autoplay segment), busy as while a
+  call is in flight, so the bar's layout does not change (RFC-005), and during a
+  run of autoplay its stop segment still stops the run (W-61); for a game that
+  declared `overlap` the next bet stays open, as it is while a round plays
+  (W-100); the balance reads "Updating…" (`label.balanceUpdating`), since the
+  new balance would tell the outcome. The round receipt (W-59) stays. Several
+  rounds may be held at once, each until its own release or its own 10 s
+  deadline (W-38); a result of a round that is not held, a round that is not
+  over, and a blocking state are shown as without the hold. When the hold of the
+  shown result's round ends (the game's `revealed` naming it or naming no round,
+  its deadline, another round for a game without `overlap`, the bridge's close,
+  or an incompatible game, after which a result from a start's answer shows
+  again, W-86; W-38), the bar shows the result as W-31 gives it. The frame is
+  inert at a result anyway (W-58). Focus (W-46): a change the player's own
+  action caused (their start's result, the answer to their pick, or the book
+  round's result W-46 treats as theirs) moves no focus while the result is held,
+  and moves it to the result's status heading when the hold ends; a change of
+  the hold itself is otherwise a poll. The polite live region announces
+  "Revealing", then the result's heading. For a game that declared `reveal`, a
+  book round's result from its start's answer is not shown (W-86): the bar shows
+  the round as the Snapshot does until the read that the game is sent lands, and
+  that result is then held. The hold is the shell's, in memory only; the Wrapper
+  only shows it.
 
 ## Autoplay
 
@@ -782,11 +815,17 @@ second action is signed at the sequence.
     names, never on a read that lands while the start is in flight (the previous
     round's result, say), and arms one timer per result: the next start is sent
     only after that round's result (`won` or `lost`) was read and
-    `minIntervalMs` passed on the session's clock. A start whose use case failed
-    with no answer stops the run and is shown as the generic error (the shell's
-    `refused` with `use-case-failed`). The run credits a round's result to its
-    net at most once per start, and checks the limits at once after crediting
-    it, not at the next timer.
+    `minIntervalMs` passed on the session's clock, and then, for a game that
+    declared `reveal`, only once the game's reveal of that round's result ended
+    (its `revealed`, or its 10 s deadline; W-38, W-101), waiting for that reveal
+    to begin when the read that sends the game the result lands after the
+    interval (a book round's result from its start's answer, W-86; at most the
+    deadline from the wait). A stop while it waits on the reveal sends nothing
+    when the reveal ends. A start whose use case failed with no answer stops the
+    run and is shown as the generic error (the shell's `refused` with
+    `use-case-failed`). The run credits a round's result to its net at most once
+    per start, and checks the limits at once after crediting it, not at the next
+    timer.
   - **It stops**, before the next start, on any of: the player's stop (the round
     in flight finishes); the count reached; the balance below the bet (a
     `bigint` comparison, W-34); the policy no longer allowing the run (`policy`:

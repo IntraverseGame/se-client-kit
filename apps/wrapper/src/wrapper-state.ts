@@ -76,6 +76,8 @@ export type WrapperState = {
   readonly gameIncompatible?: true;
   /** The game declared `inset`: it draws under the bar (RFC-005, W-38). */
   readonly gameInset?: true;
+  /** The rounds whose result the game reveals (W-101; poll-follow.ts). */
+  readonly revealing?: readonly string[];
   /** The latest `playback` copy failed closed (W-38, W-55; stage-plan.ts). */
   readonly gameCopyFailed?: true;
   readonly endedRound?: EndedRound;

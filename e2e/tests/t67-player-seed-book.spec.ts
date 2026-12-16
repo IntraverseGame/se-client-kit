@@ -7,7 +7,9 @@
 //   registry's domain pinned to that round's, played to its result: the
 //   result is in the start's answer and the Snapshot (no move), the revealed
 //   `s` passes W-87 (and a wrong one fails it); the next bet unlocks on the
-//   start's answer, before the Snapshot read answers (W-86).
+//   start's answer, before the Snapshot read answers (W-86), for a game that
+//   declares no `reveal` (game-without-reveal.ts; a `reveal` game is shown no
+//   early result, W-101, T-71).
 // - `book`: the book commitment (the draw registry's own domain, 0x2222...)
 //   passes W-84, the start goes out (the same bytes at every resend, with no
 //   receipt to stop them) until the deadline; the read after it shows the
@@ -15,6 +17,7 @@
 //   the verify link (RFC-011 decision 21).
 
 import { auditAccessibility } from "./harness/accessibility.ts";
+import { gameWithoutReveal } from "./harness/game-without-reveal.ts";
 import { expect, test } from "./harness/player-seed-play.ts";
 import { evidenceOf, startCalls } from "./harness/player-seed-ui.ts";
 import { advanceUntil, shows } from "./harness/round-play.ts";
@@ -65,10 +68,12 @@ test.describe("T-67: a book round, from its receipt to its result", () => {
   });
 
   test("unlocks the next bet on the start's answer, before the Snapshot read answers", async ({
+    context,
     page,
     fakePlayApi,
     round,
   }) => {
+    await gameWithoutReveal(context);
     await launch(page, fakePlayApi);
     await expect(statusHeading(page)).toHaveText(TEXT.idle);
     // The shell's read after the start (W-86) gets no answer for now.
@@ -104,9 +109,11 @@ test.describe("T-67: a book round, from its receipt to its result", () => {
   });
 
   test("sends the next bet while the Snapshot read is still unanswered", async ({
+    context,
     page,
     fakePlayApi,
   }) => {
+    await gameWithoutReveal(context);
     await launch(page, fakePlayApi);
     await expect(statusHeading(page)).toHaveText(TEXT.idle);
     const readsBefore = servedFor(fakePlayApi, "getSnapshot").length;

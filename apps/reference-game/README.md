@@ -32,7 +32,7 @@ How a game talks to the Wrapper through the controller protocol
 - Its page carries a Content Security Policy that allows only its own scripts
   and stylesheets.
 - On load it sends `hello`, declaring the `steps` and `playback` presentations,
-  all seven round statuses, and the `inset` and `turbo` capabilities.
+  all seven round statuses, and the `inset`, `turbo`, and `reveal` capabilities.
 - It accepts a message only from its parent window, at its parent's origin, and
   only when the message matches the protocol exactly: a `snapshot` with the
   game's copy of the round, a `reject` for its own pick, a `layout` (the band
@@ -44,6 +44,10 @@ How a game talks to the Wrapper through the controller protocol
   the bar.
 - It declares the `turbo` capability too: with turbo on its transitions last 0
   ms, and with it off 150 ms.
+- It declares the `reveal` capability too: after it shows a round's result, it
+  plays its reveal (its transition) and then tells the Wrapper `revealed` with
+  that round's id, once per round, so the Wrapper's bar shows the result no
+  sooner than the game does.
 - Fallback: once, if an expected `layout` or `settings` is missing after 2
   seconds (a Wrapper that does not know a capability ignores such a `hello`), it
   says a plain `hello` and defaults only what did not arrive (no band, turbo

@@ -17,6 +17,8 @@ export const TEXT = {
   starting: "Preparing the round",
   active: "Your round is in play",
   resolving: "Settling the result",
+  /** A result the game is still revealing (W-101). */
+  revealing: "Revealing",
   /** The start control at `idle` (W-57). */
   placeBet: "Place bet",
   /** The start control beside a result: the next bet (W-57). */

@@ -89,7 +89,7 @@ structure below.
   forwarding the Snapshot. The bridge's pick pre-check is an early filter, not
   the gate: the pick use case must re-check W-23 against the shell's own latest
   Snapshot and refuse a step already signed (W-15). The `hello`'s optional
-  `capabilities` is a closed list (`inset`, `turbo`, and `overlap`; an unknown
+  `capabilities` is a closed list (`inset`, `turbo`, `overlap`, and `reveal`; an unknown
   one fails the `hello`), and `layout` goes only to a game that declared
   `inset`, first
   right after its `hello` (after the `snapshot` due), then on a change
@@ -120,6 +120,21 @@ structure below.
   so. The Wrapper's side is
   `apps/wrapper/src/overlap-wiring.ts` (the paced result queue, the parallel
   start calls, the rounds-full notice) and the bar's `betBusy` rule.
+  `reveal` (W-38, W-101, ADR-019): the bridge begins a reveal when it sends
+  a `reveal` game a result (never the `hello`'s answer), once per round, and
+  the game's `revealed` ends it (with a `roundId`, that round; with none,
+  every round held). Rounds in flight together (`overlap`) are held at once,
+  each to its own 10 s deadline on the session clock
+  (`packages/shell/src/reveal-hold.ts`); for a game without `overlap` a
+  Snapshot of another round ends the earlier hold. The hold tells the Wrapper
+  the held rounds through `onReveal` before the read lands; the bar shows
+  "Revealing" with no result or balance for a held round's result, the
+  latest or an overlapping round's released one
+  (`apps/wrapper/src/poll-follow.ts`'s `revealHeld`), its next bet busy in
+  place (open with `overlap`); the Wrapper shows no early result (W-86) for
+  such a game (`session-read.ts`); autoplay's next start waits on
+  `afterReveal` for its own round's reveal, even one not begun yet. It never
+  gates a check, a place of the depth, or money.
   **Autoplay's run lives in the shell** (RFC-005 Q10,
   decided 2026-11-30; `autoplay-run.ts` over the session's own start use
   case, wired in `session-play.ts`, which taps every answer for it): the
@@ -137,7 +152,8 @@ structure below.
   waits only on the round its start's own answer names and arms one timer
   per result; its answers reach the UI marked `autoplay` (`ChangeSource`),
   which the Wrapper shows with cause `poll`. The reference game declares
-  `inset`, `turbo`, and `overlap` (`apps/reference-game/src/inset.ts`), with
+  `inset`, `turbo`, `overlap`, and `reveal` (`apps/reference-game/src/inset.ts`;
+  it says `revealed` per round after its motion, `reveal.ts`), with
   its plain-`hello` fallback once after 2 s when a `layout`, a `settings`, or a
   `rounds` is missing, and its per-round version rule
   (`round-versions.ts`). The protocol types are on

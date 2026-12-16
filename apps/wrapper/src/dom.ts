@@ -169,7 +169,9 @@ export const balanceField = (
         },
         [formatted],
       ),
+      // A held balance's figure already says it is updating (W-101).
       look !== "plain" &&
+        formatted !== m["label.balanceUpdating"] &&
         el("span", { class: "se-visually-hidden" }, [
           ` ${m["label.balanceUpdating"]}`,
         ]),

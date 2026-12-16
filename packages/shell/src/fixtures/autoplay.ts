@@ -7,7 +7,11 @@ import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
 import type { Amount } from "../autoplay-bet.ts";
 import type { AutoplayPolicy } from "../autoplay-policy.ts";
-import { type AutoplayRun, createAutoplayRun } from "../autoplay-run.ts";
+import {
+  type AutoplayPorts,
+  type AutoplayRun,
+  createAutoplayRun,
+} from "../autoplay-run.ts";
 import type { AutoplayRequest, AutoplayStop } from "../autoplay-types.ts";
 import type { Bet } from "../round-types.ts";
 import type { SessionRead } from "../session-types.ts";
@@ -96,7 +100,10 @@ export type Harness = {
   readonly close: () => void;
 };
 
-export const harness = (latest: ValidSnapshotV2 = book("idle", 1)): Harness => {
+export const harness = (
+  latest: ValidSnapshotV2 = book("idle", 1),
+  ports: Pick<AutoplayPorts, "afterReveal"> = {},
+): Harness => {
   const starts: Bet[] = [];
   const answers: SessionRead[] = [];
   const timers: Timer[] = [];
@@ -131,6 +138,7 @@ export const harness = (latest: ValidSnapshotV2 = book("idle", 1)): Harness => {
       const at = timers.indexOf(handle as (typeof timers)[number]);
       if (at !== -1) timers.splice(at, 1);
     },
+    ...ports,
   });
   /** Answers the start in flight and lets the run see it. */
   const inFlight = () => {
