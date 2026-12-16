@@ -1,5 +1,23 @@
 # @intraverse/se-client-play-client
 
+## 0.2.0
+
+### Minor Changes
+
+- [#410](https://github.com/IntraverseGame/se-client-kit/pull/410) [`a9714b5`](https://github.com/IntraverseGame/se-client-kit/commit/a9714b5d6a9d27f483b0532108030c2b01b171c6) Thanks [@mimshins](https://github.com/mimshins)! - `closeSession(transport, options)`: `POST /sessions:close` with the play token
+  as the bearer and no body, sent once. It never rejects, so no error carries the
+  token: `ended` for `200` and for `401 SESSION_REVOKED` or `SESSION_EXPIRED`
+  while `options.tokenLive()` holds (a `401` on a token past its deadline
+  confirms nothing), `unconfirmed` for `401 UNAUTHENTICATED`, and `failed` for
+  anything else. `PlayRequest` gains `keepalive` and `RequestInitLike` gains
+  `keepalive`, for a close sent as the page is left. `PLAY_ROUTES` gains
+  `closeSession`.
+
+### Patch Changes
+
+- Updated dependencies [[`a9714b5`](https://github.com/IntraverseGame/se-client-kit/commit/a9714b5d6a9d27f483b0532108030c2b01b171c6), [`c14e16a`](https://github.com/IntraverseGame/se-client-kit/commit/c14e16a42781d50ce50c14828038dd4f086d3e2b)]:
+  - @intraverse/se-client-contracts@0.4.0
+
 ## 0.1.4
 
 ### Patch Changes

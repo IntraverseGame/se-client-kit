@@ -1,5 +1,12 @@
 # @intraverse/se-client-snapshot
 
+## 0.3.1
+
+### Patch Changes
+
+- Updated dependencies [[`a9714b5`](https://github.com/IntraverseGame/se-client-kit/commit/a9714b5d6a9d27f483b0532108030c2b01b171c6), [`c14e16a`](https://github.com/IntraverseGame/se-client-kit/commit/c14e16a42781d50ce50c14828038dd4f086d3e2b)]:
+  - @intraverse/se-client-contracts@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes

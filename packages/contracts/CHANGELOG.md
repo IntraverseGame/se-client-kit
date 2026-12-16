@@ -1,5 +1,27 @@
 # @intraverse/se-client-contracts
 
+## 0.4.0
+
+### Minor Changes
+
+- [#410](https://github.com/IntraverseGame/se-client-kit/pull/410) [`a9714b5`](https://github.com/IntraverseGame/se-client-kit/commit/a9714b5d6a9d27f483b0532108030c2b01b171c6) Thanks [@mimshins](https://github.com/mimshins)! - Synced from the backend's `main` after Fun Mode: the Play API document gains
+  `closeSession` (`POST /play/v1/sessions:close`, `200` `{"status":"closed"}`,
+  `CloseSessionResponse`; `401`, `404`, `500`, `501`, `503`) and the wording of an
+  expired token (a token past its `tokenExpiresAt` answers `SESSION_EXPIRED`
+  although its session may be live). No vector changed.
+
+- [#409](https://github.com/IntraverseGame/se-client-kit/pull/409) [`c14e16a`](https://github.com/IntraverseGame/se-client-kit/commit/c14e16a42781d50ce50c14828038dd4f086d3e2b) Thanks [@mimshins](https://github.com/mimshins)! - Synced from the backend's Fun Mode (demo play): `SnapshotV2` `context.mode`
+  (`"real"` or `"demo"`; the backend sends only `"demo"`), `RedeemResponse.mode`
+  (`"demo"` only), and `RoundVerification.demo` (`true` only for a demo round),
+  with the `context-mode-*` Snapshot vectors (one valid, two invalid).
+  
+  The Play document is synced at the backend's commit, so it also brings the
+  backend's other changes since the last sync: `SessionContextV2`,
+  `GameConfigV2` and `StepV2` (`losingIndices`), `AutoplayPolicy`, and
+  descriptions on `allOf` references.
+  
+  `startRound` also documents a `429` answer (rate limited).
+
 ## 0.3.0
 
 ### Minor Changes
