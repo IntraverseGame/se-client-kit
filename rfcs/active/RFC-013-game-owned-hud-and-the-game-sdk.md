@@ -2,10 +2,10 @@
 
 - Status: draft (proposed 2026-12-17; decisions 1 to 38 taken by the human on
   2026-12-17; decisions 39 to 56, the correction of decision 16, and decisions
-  57 to 76 (from the two reviews of 2026-12-17) chosen under the human's
-  delegation on 2026-12-17, to be confirmed in review; human decisions the
-  review challenged are listed under "Challenged in review (2026-12-17)" and
-  stand until the human confirms; all recorded below; not yet accepted)
+  57 to 78 (from the reviews of 2026-12-17) chosen under the human's delegation
+  on 2026-12-17, to be confirmed in review; human decisions the review
+  challenged are listed under "Challenged in review (2026-12-17)" and stand
+  until the human confirms; all recorded below; not yet accepted)
 - Author: se-client-kit maintainers
 - Created: 2026-12-17
 - Relates to: W-37 and W-38 of
@@ -45,8 +45,12 @@
   message order (a granted game gets `controls` and `money` first, section B);
   W-49f's states now also gate a game's `navigate` (decision 61); the single
   screen's "Game not compatible" row (bar empty, no cash-out) for a granted game
-  whose bridge closes with a round open: the menu's "Cash out" stays
-  (decision 62)
+  whose bridge closes with a round open: the menu's "Cash out" stays (decision
+  62); and [ADR-001](../../decisions/ADR-001-toolchain-and-signing.md)'s package
+  naming rule (`@intraverse/se-client-<name>`) and the packages spec's README
+  install line (`pnpm add @intraverse/se-client-<name>`), which the SDK's name
+  departs from (decision 25,
+  [ADR-024](../../decisions/ADR-024-the-game-sdk-package.md))
 
 ## Summary
 
@@ -94,10 +98,12 @@ delegation ("choose the best options on your own"), each the draft's recommended
 option unless it says otherwise; decisions 57 to 70, and the amendments to
 decisions 41, 42, 43, and 46, answer the first review of 2026-12-17, and
 decisions 71 to 76, and the amendments to decisions 47, 57, 58, and 69, the
-second, under the same delegation. All of these are to be confirmed by the human
-in review. Where the review challenged a human decision, the decision stands and
-the challenge is listed under "Challenged in review (2026-12-17)". How each
-lands in the specs is the proposed solution below.
+second; decisions 77 and 78, and the amendments to decisions 57 and 71 and to
+section G's reading of decision 19, the pull request's review, all under the
+same delegation. All of these are to be confirmed by the human in review. Where
+the review challenged a human decision, the decision stands and the challenge is
+listed under "Challenged in review (2026-12-17)". How each lands in the specs is
+the proposed solution below.
 
 1. **Users and trust.** The HUD is for third-party studios, and the kit treats
    them as hostile code: it stays safe if a studio, or an attacker who
@@ -332,25 +338,30 @@ draft flagged.
     `stale`, `no_activation`, `too_soon`, `not_on_ladder`, `insufficient`,
     `not_granted`, `not_now`, `cancelled`, and `failed`.
 
-Decisions 57 to 70 below answer the first review of 2026-12-17, and decisions 71
-to 76 the second. They were chosen under the human's delegation on 2026-12-17
-and are to be confirmed in review. Decision 68 moves how H decision 36's target
-is measured, and decision 64 narrows H decision 15; both are listed under
-"Challenged in review" and need the human's confirmation. No other changes a
-human decision.
+Decisions 57 to 70 below answer the first review of 2026-12-17, decisions 71 to
+76 the second, and decisions 77 and 78 the pull request's review. They were
+chosen under the human's delegation on 2026-12-17 and are to be confirmed in
+review. These change or constrain a human decision, and each is listed under
+"Challenged in review" for the human's confirmation: decision 52 rewrites H
+decision 16 (the Wrapper has no sound of its own to turn off); decision 64
+narrows H decision 15; decision 68 moves how H decision 36's target is measured;
+decisions 71 and 77 space a granted game's starts by a whole idle activation
+window, which overrides the gap of H decision 20 and the starts in flight of
+decision 45, and through it H decision 2's overlapping rounds. No other changes
+a human decision.
 
-57. **Activation, hardened** (review finding 1; amended in review, decision 71).
-    The Wrapper accepts a game's `start`, `cashout`, or `navigate` only when all
-    hold: (a) `navigator.userActivation.isActive` in the Wrapper's document; (b)
-    the game iframe is the Wrapper's `document.activeElement`; (c) no trusted
-    `pointerdown` or `keydown` reached the Wrapper's own document within the
-    engine's measured activation window, whatever the focus order (a game can
-    take focus by script after a Wrapper press); (d) at most one such command
-    per activation: after one is accepted, the next needs a fresh press, and the
-    only fresh-press signal is decision 71's. Focus leaving and re-entering the
-    frame proves nothing: the game can call `parent.focus()` and then
-    `self.focus()`. Else `no_activation`. With `overlap`, each start needs its
-    own activation. What the Wrapper can observe cross-origin: its own
+57. **Activation, hardened** (review finding 1; amended in review, decisions 71
+    and 77). The Wrapper accepts a game's `start`, `cashout`, or `navigate` only
+    when all hold: (a) `navigator.userActivation.isActive` in the Wrapper's
+    document; (b) the game iframe is the Wrapper's `document.activeElement`; (c)
+    no trusted `pointerdown` or `keydown` reached the Wrapper's own document
+    within the engine's measured activation window, whatever the focus order (a
+    game can take focus by script after a Wrapper press); (d) at most one such
+    command per activation: after one is accepted, the next needs a fresh press,
+    and the only fresh-press signal is decision 71's. Focus leaving and
+    re-entering the frame proves nothing: the game can call `parent.focus()` and
+    then `self.focus()`. Else `no_activation`. With `overlap`, each start needs
+    its own activation. What the Wrapper can observe cross-origin: its own
     `document.activeElement` and `focus`/`blur` on its window, trusted events in
     its own document, and `navigator.userActivation.isActive` and
     `hasBeenActive`. What it cannot: any event inside the frame, the time of the
@@ -415,12 +426,13 @@ human decision.
 Decisions 71 to 76 answer the second review of 2026-12-17 (its items C1 to C7
 and O1 to O9).
 
-71. **The only fresh-press signal** (C2). After an accepted `start`, `cashout`,
-    or `navigate`, the Wrapper polls `navigator.userActivation.isActive` on a
-    timer driven by the injected clock; the next such command is accepted only
-    once the Wrapper has seen `isActive === false` since the last accepted one
-    and decision 57's (a) to (c) hold again. So one command per activation
-    window, at most; focus re-entry is not a signal.
+71. **The only fresh-press signal** (C2; amended in review, decision 77). After
+    an accepted `start`, `cashout`, or `navigate`, the Wrapper polls
+    `navigator.userActivation.isActive` on a timer driven by the injected clock;
+    the next such command is accepted only once the Wrapper has seen
+    `isActive === false` since the last accepted one and decision 57's (a) to
+    (c) hold again. So one command per activation window, at most; focus
+    re-entry is not a signal.
 72. **The walkthrough's install** (C3; amends decision 47). The walkthrough job
     installs with the repository's pnpm under its policy: lifecycle scripts
     denied through `allowBuilds` (`strictDepBuilds` on), the minimum release
@@ -452,6 +464,44 @@ and O1 to O9).
     `parent.focus()`/`self.focus()` attack and the stolen-focus order (a Wrapper
     press, then the game taking focus by script), both answered `no_activation`.
 
+Decisions 77 and 78 answer the pull request's review of 2026-12-17.
+
+77. **What decision 71 costs, and which commands it counts** (amends decisions
+    57 and 71). `isActive` turns false only once a whole activation window
+    passed with no press anywhere in the page: every press renews it. So under
+    decision 71, two game `start`s are at least one idle window apart (about 5 s
+    in Chromium, other engines measured in slice 0) counted from the player's
+    last press, whatever decision 20's gap says; a granted `overlap` game gets
+    one start per idle window, not `rounds.depth` in flight (decision 45); and a
+    player who keeps pressing never frees the next `start`. The count applies to
+    `start` and `navigate` only. `cashout` still needs decision 57's (a) to (c)
+    but is not counted: a cash-out only settles a round already at stake, and a
+    script can already end a round early through picks, so a player who keeps
+    tapping can always cash out with the game's own button. Slice 0 also looks
+    for a fresh-press signal that does not need the player to stop, so that
+    decisions 20 and 45 hold as the human decided wherever one works: the
+    Wrapper consuming the activation itself, after it has checked decision 57's
+    (a) to (c) and accepted a `start`, through an activation-consuming API with
+    no visible effect, if any exists. A capability-delegating `postMessage`
+    (WICG Capability Delegation) cannot serve: it consumes the sender's
+    activation across the frame tree inside the send, so the Wrapper's handler
+    reads `isActive === false` and decision 57 (a) refuses the very `start` it
+    carries; it also names only `payment`, `fullscreen`, or `display-capture`,
+    and the receiver cannot tell a delegated message apart. Not verified here;
+    slice 0 tests it. An engine with such a signal counts one `start` per press
+    and keeps the gap of decision 20 and the depth of decision 45; an engine
+    without one keeps the idle-window rule. Listed under "Challenged in review".
+78. **The reveal hold and the Wrapper's checks** (corrects section G's earlier
+    reading, a D choice). For a granted game the reveal hold (ADR-019, W-101)
+    does not apply to the menu's balance or to the receipt's result: the bar the
+    hold was made for is hidden, and the menu and the receipt open only on the
+    player's own press, so a player who opens them chooses to see the result
+    before the game shows it. The hold still paces autoplay (W-61) and the
+    game's own reveal. So the true balance and the checked result are one press
+    away at every moment, a reveal included. ADR-019 already limits the hold to
+    the bar, which a granted game does not have; this decision states it for the
+    menu and the receipt.
+
 ## Proposed solution
 
 ### A. The threat model
@@ -460,19 +510,19 @@ Studios are hostile (decision 1). The table names each threat, what the kit
 does, and what remains. "The gate" is `shell`'s parser of game messages (W-38's
 source, origin, and closed-schema checks), which stays in `shell` (decision 24).
 
-| Threat                                                                          | Mitigation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Residual risk                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bets without the player's intent (a script loop calling `start`)                | Transient user activation in the Wrapper's document when it accepts a `start` (decision 9c), with the game frame focused, no press in the Wrapper's own document within the activation window, and at most one start, cash-out, or navigation per activation window (decisions 57, 71); one start in flight; a minimum gap between starts (decision 20); the frame inert in every state of decision 14's list; the grant only for a game the backend approved (decision 3). Autoplay is never started by a message: only the Wrapper's own dialog button starts a run (decision 15), and the dialog resists a timed press (decision 58). | Activation proves a recent real press somewhere in the page's frames (the frame included), not what was pressed: a game may turn any press inside its frame (a "close" or "spin" art) into a bet at the stake the player armed. With decisions 57 and 71, that is at most one bet per activation window; without it, one press would allow a bet every gap for the whole activation window (about 5 s in Chromium, so about 10 starts at a 500 ms gap, or up to `rounds.depth` at once with `overlap`; other engines' windows are measured in slice 0). Whether decision 71's fresh-press signal is observable in every engine, and that scripted focus moves do not pass, is slice 0's gate (decisions 69, 76). An engine that does not propagate activation from a cross-origin frame gets no grant (decision 41). |
-| Stake swap (the game shows €1 and sends €100)                                   | `start` must echo the armed stake exactly, else `stale` (decision 9b); the stake must be on the ladder the Wrapper sent and at most the balance, re-checked by the shell's start use case (decision 9e); the menu shows the true balance (decision 7); the receipt names the stake.                                                                                                                                                                                                                                                                                                                                                      | The game draws the stake it likes in its own frame; it can arm €100 and draw €1. The player has no Wrapper-side check before a bet: the menu, the receipt, and the operator's own history all show the stake only after it is placed (a Wrapper-owned check is proposed under "Challenged in review"). Stated in the security guide; a certification checklist item.                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Swallowing or delaying a cash-out (Cash or Crash)                               | A "Cash out" item in the burger menu while a cash-out is open (decision 8); the menu cannot be hidden or covered (decision 4); `cashOut` is checked by the shell as any cash-out is; the menu's "Cash out" stays after the bridge closes, flood or not (decision 62).                                                                                                                                                                                                                                                                                                                                                                    | A player who trusts only the game's button may cash out late if the game delays it; the menu is the safety net, not a guard. The game cannot cash out without the player's activation either (decision 42).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| Lying about results or balance (the game becomes the main screen)               | The receipt and its check state, the verify link, the burger menu with the true balance, and every blocking cover stay the Wrapper's (decisions 4, 6, 7); the result is checked by the shell before the game is sent it (W-84, the hold), and the reveal cap bounds a delay (decision 19).                                                                                                                                                                                                                                                                                                                                               | The game can draw any number inside its frame. The receipt and menu are always one press away, never covered. Stated in the security guide.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| Amounts and balance reaching a third-party origin (reverses W-38's "no amount") | Only to a granted game, only the five values of decision 11, sent only to D after an accepted `hello` declaring `controls` and a granted answer (ADR-022); never a JavaScript `number`; never the key, token, signature, commitment, header, player id, or grant id.                                                                                                                                                                                                                                                                                                                                                                     | A granted studio learns the player's balance and stakes for the session. That is the price of the HUD, accepted in ADR-022; the backend's approval of each game and the operator's contract with the studio govern it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| Picks by script (a loop calling `action` in Cash or Crash)                      | W-38's pick checks (W-23); the round's own rules; the menu's "Cash out" while a cash-out is open (decision 8).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | A pick needs no activation (decision 42), so a script can keep picking until the round crashes and the cash-out is gone; true for every game under W-38 today. Requiring activation for a granted game's `action` is proposed under "Challenged in review".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| Spoofing the Wrapper's trusted UI with game-supplied text                       | No message carries text from the game to the Wrapper (decision 5): statuses are a closed list of codes, reasons are a closed list, `navigate` names a destination, not a URL. The Wrapper's own parts (receipt, menu, badge, covers, autoplay dialog) sit in the Wrapper's document, outside the frame.                                                                                                                                                                                                                                                                                                                                  | Inside its own frame the game can fake a copy of the receipt, the menu, or a cover (decision 4). The real ones stay visible and on top; the security guide tells players where they are.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Spoofed messages and message floods                                             | W-38's checks are unchanged (`event.source` is the frame's `contentWindow`, `event.origin` is D, a closed schema); every new message is exact, with bounds on every field; a rate bound counted before parsing on every message from the frame's source, and the bridge closed after a sustained flood (section B, the message rules; decisions 43, 62). `controls.sdk` is declared by the game: the oldest-version refusal and the status gating it drives are advisory, not security (decision 67).                                                                                                                                    | A flood within the bound costs the page parsing time; the bound sizes it. A game can trip the flood close on purpose; an open round stays cash-out-able from the menu (decision 62). A game can claim any SDK version.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| Open redirect or phishing through navigation                                    | `navigate` carries only `"lobby"` or `"deposit"`, never a URL; the Wrapper uses its own URLs and honours it only in the states W-49f allows, never deposit in demo (decision 61); the frame's sandbox is unchanged (no top navigation, no popups).                                                                                                                                                                                                                                                                                                                                                                                       | A game can still send the player to the lobby or the deposit page at a moment W-49f allows; both need activation (decisions 42, 57). Dropping `navigate` is proposed under "Challenged in review".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| The SDK as a supply-chain vector inside studios' builds                         | No runtime dependencies; npm provenance (ADR-005); release through changesets on `main` only (ADR-009); no network access of its own, no CDN build (decision 26); the allow-list and lifecycle-scripts rule for the examples (ADR-025).                                                                                                                                                                                                                                                                                                                                                                                                  | A compromised release of the SDK would run in every studio's game. Provenance lets a studio check what it installs; the kit's own release controls are the guard.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| The SDK accepting forged parent messages                                        | The SDK takes the parent origin from the frame URL's `parentOrigin` parameter (W-37); where `location.ancestorOrigins` exists, it must equal `ancestorOrigins[0]`, else the SDK talks to nobody; it takes a message only when `event.source === window.parent` and `event.origin === parentOrigin`; it posts only with that `targetOrigin`; it parses every Wrapper message against the same closed schema (decision 49).                                                                                                                                                                                                                | Where `ancestorOrigins` is missing (Firefox), the `parentOrigin` parameter is trusted as given: a page that frames the game with a forged parameter naming itself can lie to the game about its own HUD state, but nothing the game sends is acted on by anyone but that page, which holds no key or token. A stray frame cannot win the origin.                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Threat                                                                          | Mitigation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Residual risk                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bets without the player's intent (a script loop calling `start`)                | Transient user activation in the Wrapper's document when it accepts a `start` (decision 9c), with the game frame focused, no press in the Wrapper's own document within the activation window, and at most one start or navigation per activation window, a cash-out not counted (decisions 57, 71, 77); one start in flight; a minimum gap between starts (decision 20); the frame inert in every state of decision 14's list; the grant only for a game the backend approved (decision 3). Autoplay is never started by a message: only the Wrapper's own dialog button starts a run (decision 15), and the dialog resists a timed press (decision 58). | Activation proves a recent real press somewhere in the page's frames (the frame included), not what was pressed: a game may turn any press inside its frame (a "close" or "spin" art) into a bet at the stake the player armed. With decisions 57, 71, and 77, that is at most one bet per idle activation window in an engine with no fresh-press signal, and one bet per press (each meeting decision 20's gap, up to decision 45's depth with `overlap`) in an engine with one, so there a game can turn every tap in its frame into a bet (10 taps in 5 s, 10 bets at a 500 ms gap); without decision 71, one press would allow a bet every gap for the whole activation window (about 5 s in Chromium, so about 10 starts at a 500 ms gap, or up to `rounds.depth` at once with `overlap`; other engines' windows are measured in slice 0). Whether decision 71's fresh-press signal is observable in every engine, and that scripted focus moves do not pass, is slice 0's gate (decisions 69, 76). An engine that does not propagate activation from a cross-origin frame gets no grant (decision 41). |
+| Stake swap (the game shows €1 and sends €100)                                   | `start` must echo the armed stake exactly, else `stale` (decision 9b); the stake must be on the ladder the Wrapper sent and at most the balance, re-checked by the shell's start use case (decision 9e); the menu shows the true balance (decision 7); the receipt names the stake.                                                                                                                                                                                                                                                                                                                                                                       | The game draws the stake it likes in its own frame; it can arm €100 and draw €1. The player has no Wrapper-side check before a bet: the menu, the receipt, and the operator's own history all show the stake only after it is placed (a Wrapper-owned check is proposed under "Challenged in review"). Stated in the security guide; a certification checklist item.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Swallowing or delaying a cash-out (Cash or Crash)                               | A "Cash out" item in the burger menu while a cash-out is open (decision 8); the menu cannot be hidden or covered (decision 4); `cashOut` is checked by the shell as any cash-out is; the menu's "Cash out" stays after the bridge closes, flood or not (decision 62).                                                                                                                                                                                                                                                                                                                                                                                     | A player who trusts only the game's button may cash out late if the game delays it; the menu is the safety net, not a guard. The game cannot cash out without the player's activation either (decision 42).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Lying about results or balance (the game becomes the main screen)               | The receipt and its check state, the verify link, the burger menu with the true balance, and every blocking cover stay the Wrapper's (decisions 4, 6, 7), never held by a reveal for a granted game (decision 78); the result is checked by the shell before the game is sent it (W-84, the hold), and the reveal cap bounds a delay (decision 19).                                                                                                                                                                                                                                                                                                       | The game can draw any number inside its frame. The receipt and menu are always one press away, never covered. Stated in the security guide.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Amounts and balance reaching a third-party origin (reverses W-38's "no amount") | Only to a granted game, only the five values of decision 11, sent only to D after an accepted `hello` declaring `controls` and a granted answer (ADR-022); never a JavaScript `number`; never the key, token, signature, commitment, header, player id, or grant id.                                                                                                                                                                                                                                                                                                                                                                                      | A granted studio learns the player's balance and stakes for the session. That is the price of the HUD, accepted in ADR-022; the backend's approval of each game and the operator's contract with the studio govern it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Picks by script (a loop calling `action` in Cash or Crash)                      | W-38's pick checks (W-23); the round's own rules; the menu's "Cash out" while a cash-out is open (decision 8).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | A pick needs no activation (decision 42), so a script can keep picking until the round crashes and the cash-out is gone; true for every game under W-38 today. Requiring activation for a granted game's `action` is proposed under "Challenged in review".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Spoofing the Wrapper's trusted UI with game-supplied text                       | No message carries text from the game to the Wrapper (decision 5): statuses are a closed list of codes, reasons are a closed list, `navigate` names a destination, not a URL. The Wrapper's own parts (receipt, menu, badge, covers, autoplay dialog) sit in the Wrapper's document, outside the frame.                                                                                                                                                                                                                                                                                                                                                   | Inside its own frame the game can fake a copy of the receipt, the menu, or a cover (decision 4). The real ones stay visible and on top; the security guide tells players where they are.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Spoofed messages and message floods                                             | W-38's checks are unchanged (`event.source` is the frame's `contentWindow`, `event.origin` is D, a closed schema); every new message is exact, with bounds on every field; a rate bound counted before parsing on every message from the frame's source, and the bridge closed after a sustained flood (section B, the message rules; decisions 43, 62). `controls.sdk` is declared by the game: the oldest-version refusal and the status gating it drives are advisory, not security (decision 67).                                                                                                                                                     | A flood within the bound costs the page parsing time; the bound sizes it. A game can trip the flood close on purpose; an open round stays cash-out-able from the menu (decision 62). A game can claim any SDK version.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Open redirect or phishing through navigation                                    | `navigate` carries only `"lobby"` or `"deposit"`, never a URL; the Wrapper uses its own URLs and honours it only in the states W-49f allows, never deposit in demo (decision 61); the frame's sandbox is unchanged (no top navigation, no popups).                                                                                                                                                                                                                                                                                                                                                                                                        | A game can still send the player to the lobby or the deposit page at a moment W-49f allows; both need activation (decisions 42, 57). Dropping `navigate` is proposed under "Challenged in review".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| The SDK as a supply-chain vector inside studios' builds                         | No runtime dependencies; npm provenance (ADR-005); release through changesets on `main` only (ADR-009); no network access of its own, no CDN build (decision 26); the allow-list and lifecycle-scripts rule for the examples (ADR-025).                                                                                                                                                                                                                                                                                                                                                                                                                   | A compromised release of the SDK would run in every studio's game. Provenance lets a studio check what it installs; the kit's own release controls are the guard.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| The SDK accepting forged parent messages                                        | The SDK takes the parent origin from the frame URL's `parentOrigin` parameter (W-37); where `location.ancestorOrigins` exists, it must equal `ancestorOrigins[0]`, else the SDK talks to nobody; it takes a message only when `event.source === window.parent` and `event.origin === parentOrigin`; it posts only with that `targetOrigin`; it parses every Wrapper message against the same closed schema (decision 49).                                                                                                                                                                                                                                 | Where `ancestorOrigins` is missing (Firefox), the `parentOrigin` parameter is trusted as given: a page that frames the game with a forged parameter naming itself can lie to the game about its own HUD state, but nothing the game sends is acted on by anyone but that page, which holds no key or token. A stray frame cannot win the origin.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 **What activation proves.** Under the HTML standard's user activation model
 (User Activation v2), a real press inside the game frame gives transient
@@ -485,13 +535,14 @@ bet; reading it does not consume it. In Chromium the window is about 5 s; other
 engines' windows are not verified here and are measured in slice 0. Decision 57
 narrows it: the frame must hold focus, no press may have reached the Wrapper's
 own document within the activation window, and one activation window allows one
-command (decision 71). The propagation across origins, and whether decision 71's
-fresh-press signal is observable, must be proven in Chromium, Firefox, and
-WebKit by e2e tests (Playwright's clicks are trusted input) in slice 0, before
-any other slice (decision 69); an engine that fails gets no grant (decision 41).
-Context: WebKit bug 318749 (activation leaking to unrelated same-origin frames)
-is fixed; it affects WebKit builds before the fix, where it widens, not narrows,
-what activation accepts.
+`start` or `navigate` (decision 71), a cash-out not counted, or one per press
+where slice 0 finds a fresh-press signal (decision 77). The propagation across
+origins, and whether decision 71's fresh-press signal is observable, must be
+proven in Chromium, Firefox, and WebKit by e2e tests (Playwright's clicks are
+trusted input) in slice 0, before any other slice (decision 69); an engine that
+fails gets no grant (decision 41). Context: WebKit bug 318749 (activation
+leaking to unrelated same-origin frames) is fixed; it affects WebKit builds
+before the fix, where it widens, not narrows, what activation accepts.
 
 **Unchanged invariants.** The key and the play token never cross the boundary;
 only the shell builds and signs; every intent is re-checked by the shell's use
@@ -792,9 +843,13 @@ Snapshots, and records commands, for a studio's Vitest or Jest tests (decision
   every round of the run is the Wrapper's own start, not the game's.
 - **`overlap` (RFC-011, ADR-018).** A granted book game may declare it; the "one
   start in flight" of decision 9d becomes "the depth of `rounds`", and the gap
-  of decision 20 and activation still apply to each start (decision 45).
-- **`reveal` (ADR-019).** Required (decision 19); the 10 s cap stays. Since the
-  bar is hidden, the hold governs the menu's balance and the receipt's result.
+  of decision 20 and activation still apply to each start (decision 45). In an
+  engine without a fresh-press signal, decision 77 limits it to one start per
+  idle activation window.
+- **`reveal` (ADR-019).** Required (decision 19); the 10 s cap stays. The bar is
+  hidden, and the hold does not govern the menu's balance or the receipt's
+  result, which open only on the player's press (decision 78); it still paces
+  autoplay and the game's reveal.
 - **`sound` (RFC-012, ADR-020).** The Wrapper makes no sound of its own; the
   game owns sound entirely, and the menu's Sound switch is hidden for a granted
   game (decisions 16, 52). A granted game may still declare `sound` for the
@@ -861,8 +916,10 @@ slice 0, and the Wrapper's grant waits on the vendored Play API document
    document and moves `document.activeElement` to the frame; decision 71's
    fresh-press signal is observable; the scripted `parent.focus()`/
    `self.focus()` attack and the stolen-focus order are answered
-   `no_activation`; each engine's activation window, measured. Its result is the
-   engine list of decision 41.
+   `no_activation`; each engine's activation window, measured; and, per engine,
+   whether a fresh-press signal that does not need the player to stop works
+   (decision 77). Its result is the engine list of decision 41 and, per engine,
+   which start rule of decision 77 applies.
 1. **Protocol and the shell's gate.** W-38's amendments in the spec; the
    `controls` capability and the messages of section B in `shell`'s parser and
    bridge; the rate bound and the flood close (decision 43); unit tests of every
@@ -913,11 +970,14 @@ slice 0, and the Wrapper's grant waits on the vendored Play API document
 - A game can fake the Wrapper's UI inside its own frame; the real one is always
   on top and reachable (decision 4).
 - Activation proves a press, not intent: a game can make any press inside its
-  frame a bet at the armed stake. Bounded to one bet per activation window
-  (decisions 57, 71), not prevented.
-- Decision 71's one-command-per-activation-window rule refuses a quick second
-  press (a cash-out right after a start) until `isActive` has gone false; the
-  menu's "Cash out" is the fallback.
+  frame a bet at the armed stake. Bounded, not prevented: one bet per idle
+  activation window where no fresh-press signal works, one bet per press (with
+  the gap and the depth) where one does (decisions 57, 71, 77).
+- Without a fresh-press signal (decision 77), a granted game's next `start` or
+  `navigate` waits until the player has stopped pressing for a whole activation
+  window (about 5 s in Chromium), which overrides the gap of decision 20 and the
+  depth of decision 45; a player who keeps tapping never frees it. `cashout` is
+  not counted, so the game's own cash-out button answers a tapping player.
 - Decision 57 (c) means any press on a Wrapper control (picking a free bet in
   the menu, closing the receipt, "Stop autoplay") blocks the game's `start`,
   `cashout`, and `navigate` for one activation window.
@@ -979,6 +1039,39 @@ The reviews challenged these decisions (human ones, and the D decisions marked
 so). Each stands as recorded until the human confirms or amends it; the
 recommendation is ours, chosen under the human's delegation, and is not applied.
 
+- **Decisions 2 and 20 (and 45, D), through decisions 71 and 77 (D), the pace of
+  starts** (pull request review). Risk: with decision 71's only fresh-press
+  signal, a granted game's starts are a whole idle activation window apart
+  (about 5 s in Chromium), so the 500 ms gap of decision 20 never applies, an
+  `overlap` game gets one start per idle window instead of the depth (decision
+  45, and through it decision 2's overlapping rounds), and a tapping player
+  never frees the next start. Proposed: decision 77 (count `start` and
+  `navigate` only; slice 0 looks for a fresh-press signal that keeps decisions
+  20 and 45 where it works; the idle-window rule elsewhere). The alternative is
+  a looser bound (several starts per window, so one press could place up to that
+  many bets). Recommended: decision 77. **Needs the human's confirmation**;
+  decisions 2, 20, and 45 stand as written until then.
+- **Decision 16, through decision 52 (D), sound** (pull request review). Risk:
+  decision 16 says the Wrapper's own sounds are off, but the Wrapper makes none;
+  decision 52 reads it as hiding the menu's Sound switch for a granted game.
+  Proposed: decision 52. Recommended. **Needs the human's confirmation.**
+- **Section G's reading of decision 19 (D), through decision 78 (D), the reveal
+  hold** (pull request review). Risk: as section G first read it, a hostile game
+  decides when the menu's balance and the receipt's result appear, up to 10 s
+  per round and back to back while the player keeps betting, exactly while it
+  draws its own numbers. Proposed: decision 78 (the hold does not govern the
+  menu or the receipt for a granted game, as ADR-019 limits it to the bar).
+  Recommended.
+- **Decision 25, the package name** (pull request review; low). Risk:
+  `@intraverse/se-game-sdk-ts` departs from ADR-001's naming rule
+  (`@intraverse/se-client-<name>`), which the release tooling builds in
+  (`tools/package-tarball.ts`'s `PUBLISHED_PACKAGES` and `packageNameOf`, and
+  the type-only build-output check in `tools/build-output-type-only.ts`, which
+  looks only for `@intraverse/se-client-`), and from the packages spec's install
+  line; ADR-024 records the departure as an amendment. Proposed: keep the name
+  and amend the rule (ADR-024), or follow the rule with
+  `@intraverse/se-client-game-sdk`. Recommended: the human's name, with the
+  amendment recorded. **Needs the human's confirmation.**
 - **Decision 20, the minimum gap** (finding 6). Risk: W-61's `minIntervalMs` has
   no floor above 0, so a policy of 0 removes the gap for game starts, and an
   autoplay setting governs manual starts. Proposed: the gap for game starts is
@@ -1016,9 +1109,9 @@ recommendation is ours, chosen under the human's delegation, and is not applied.
   `action` (a pick) needs no activation, so in Cash or Crash a script can keep
   picking until the round crashes and take the cash-out away; the same holds for
   every game under W-38 today (the threat table lists it as a residual risk).
-  Proposed: require activation (decisions 57 and 71) for `action` from a granted
-  game, subject to slice 0 showing it does not refuse a real player's quick
-  picks. Recommended.
+  Proposed: require decision 57's (a) to (c) for `action` from a granted game,
+  not counted by decision 71 (as `cashout`, decision 77), so a real player's
+  quick picks pass while a script with no press is refused. Recommended.
 - **Decision 14, frame input** (finding 28). Risk: a live frame while a start is
   in flight gives a hostile game more presses to turn into commands. Proposed:
   the frame inert while a start is in flight. Recommended.

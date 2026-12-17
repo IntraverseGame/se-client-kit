@@ -2,14 +2,15 @@
 
 - Status: proposed (decisions 24 to 27, 32, and 34 of
   [RFC-013](../rfcs/active/RFC-013-game-owned-hud-and-the-game-sdk.md), taken by
-  the human on 2026-12-17, and decisions 48, 49, 54, 66, and 67, chosen under
+  the human on 2026-12-17 (decision 25, the name, is listed under RFC-013's
+  "Challenged in review"), and decisions 48, 49, 54, 66, and 67, chosen under
   the human's delegation on 2026-12-17, to be confirmed in review; not yet
   accepted)
 - Date: 2026-12-17
 - Relates to: [the packages](../specs/client-kit/packages.md);
   [the reference game](../specs/client-kit/the-reference-game.md) ("Split
   later"); [ADR-001](./ADR-001-toolchain-and-signing.md) (the dependency
-  allow-list and direction);
+  allow-list and direction; its package naming rule, which this ADR amends);
   [ADR-005](./ADR-005-release-attestation-and-artifact-upload.md) (provenance)
 
 ## Context
@@ -23,7 +24,20 @@ and its place in the dependency order are hard to change once published.
 ## Decision
 
 1. A new public package, `@intraverse/se-game-sdk-ts`, under `packages/`: a leaf
-   with no kit dependency and no runtime dependency at all.
+   with no kit dependency and no runtime dependency at all. Its name (RFC-013
+   decision 25, the human's) departs from ADR-001's rule that package names are
+   `@intraverse/se-client-<name>` and from the packages spec's README install
+   line (`pnpm add @intraverse/se-client-<name>`): this ADR amends that rule for
+   this one package (the `-ts` suffix names the implementation of
+   `se.controller/1`, so SDKs in other languages can follow). The implementation
+   teaches the exception to the places that build the prefix in:
+   `tools/package-tarball.ts` (`PUBLISHED_PACKAGES`, `packageNameOf`, used by
+   the release dry run, `tools/release-consumer.ts`, and
+   `tools/changeset-config.test.ts`) and the type-only build-output check
+   (`tools/build-output-type-only.ts`, which looks only for
+   `@intraverse/se-client-`, so an SDK import would slip past it). The rule's
+   alternative, `@intraverse/se-client-game-sdk`, is listed under RFC-013's
+   "Challenged in review" for the human's confirmation.
 2. The protocol's types move into it from `shell`'s `./controller` subpath,
    which is removed in a clean cutover: every importer moves to the SDK's types,
    no re-export shim, and `shell` takes a major changeset (RFC-013 decision 54).
