@@ -1,5 +1,12 @@
 # @intraverse/se-client-wrapper
 
+## 0.4.2
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @intraverse/se-client-shell@0.4.2
+
 ## 0.4.1
 
 ### Patch Changes

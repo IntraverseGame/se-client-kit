@@ -1,5 +1,11 @@
 # @intraverse/se-client-signing
 
+## 0.1.6
+
+### Patch Changes
+
+- [#419](https://github.com/IntraverseGame/se-client-kit/pull/419) [`641e252`](https://github.com/IntraverseGame/se-client-kit/commit/641e252bd84bf80484e9b70cf0446022243b59d6) Thanks [@mimshins](https://github.com/mimshins)! - The packed manifest no longer lists development dependencies.
+
 ## 0.1.5
 
 ### Patch Changes
