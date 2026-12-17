@@ -488,13 +488,14 @@ needs no credential and no network, and publishes nothing:
    packs the five libraries (`pnpm pack`), and checks each tarball
    (`tools/package-tarball.ts`): only `package.json`, `README.md`, `LICENSE`,
    and the `dist/` files `files` selects; the right name and version; exact
-   dependency versions (no `workspace:` left); no lifecycle script; every
-   `exports` target present except the `contracts` test-only entry, which must
-   be absent along with any `testing` or `vectors` path; the build-output checks
-   and the vector canary over every packed file. It then unpacks the tarballs
-   into a consumer `node_modules`, imports every runtime `exports` entry of
-   every package in Node, requires of each type-only entry (a `types` condition
-   and nothing else, such as `@intraverse/se-client-shell/controller`) that its
+   dependency versions (no `workspace:` left); no `devDependencies` (the pack
+   strips them and restores the file); no lifecycle script; every `exports`
+   target present except the `contracts` test-only entry, which must be absent
+   along with any `testing` or `vectors` path; the build-output checks and the
+   vector canary over every packed file. It then unpacks the tarballs into a
+   consumer `node_modules`, imports every runtime `exports` entry of every
+   package in Node, requires of each type-only entry (a `types` condition and
+   nothing else, such as `@intraverse/se-client-shell/controller`) that its
    `.d.ts` target is in the tarball and that importing it fails with
    `ERR_PACKAGE_PATH_NOT_EXPORTED`, and requires
    `@intraverse/se-client-contracts/testing` not to resolve. Last, it runs
@@ -1486,7 +1487,9 @@ token:
 - **The `publish` job says "The registry disagrees".** A version being released
   is already on npm with other bytes. Never overwrite it: bump the version with
   a changeset and release again; if the published bytes are not ours, treat it
-  as a security incident (Escalation).
+  as a security incident (Escalation). The pack leaves `devDependencies` out of
+  the packed manifest, so a bump of `contracts` alone no longer changes
+  `signing`'s bytes.
 - **The `attest` or `wrapper-assets` job failed.** The packages are on npm and
   tagged, and the Wrapper's release has no files, so production is unchanged (a
   deploy refuses a release without an attested tar). Re-run the failed jobs of

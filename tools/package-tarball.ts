@@ -9,7 +9,8 @@
 //     files the manifest's `files` selects;
 //   - the manifest: the expected name and version, no `workspace:` or
 //     `catalog:` specifier left in a dependency field, every dependency an
-//     exact version, and no lifecycle script (no install, prepare, pack, or
+//     exact version, no `devDependencies` (the release pack strips them, so a
+//     sibling's bump cannot change this tarball), and no lifecycle script (no install, prepare, pack, or
 //     publish hook runs, for a consumer or for the publish job);
 //   - every `exports` target in the tarball, except the `contracts` test-only
 //     entry (`./testing`), which the manifest keeps for the kit's own tests and
@@ -17,6 +18,8 @@
 //   - the build-output checks (file types, declaration maps, the `contracts`
 //     runtime graph, no mention of the test-only entry elsewhere) and the
 //     output canary (no vector content), over every file of the tarball.
+
+import { readFileSync, writeFileSync } from "node:fs";
 
 import { findCanaryProblems, type Vector } from "./build-output-canary.ts";
 import { findBuildOutputProblems } from "./build-output.ts";
@@ -64,6 +67,30 @@ const DEPENDENCY_FIELDS = [
 /** A registry version, written exactly (no range, tag, or protocol). */
 const EXACT_VERSION =
   /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/u;
+
+/** `manifest` text without `devDependencies`, otherwise unchanged. */
+export const withoutDevDependencies = (manifest: string): string => {
+  const parsed = JSON.parse(manifest) as Record<string, unknown>;
+  if (!("devDependencies" in parsed)) return manifest;
+  delete parsed["devDependencies"];
+  const indent = /^\{\r?\n([ \t]+)/u.exec(manifest)?.[1] ?? 2;
+  const ending = manifest.endsWith("\n") ? "\n" : "";
+  return `${JSON.stringify(parsed, null, indent)}${ending}`;
+};
+
+/** Runs `action` with the manifest file at `path` stripped; restores it after. */
+export const whileWithoutDevDependencies = <T>(
+  path: string,
+  action: () => T,
+): T => {
+  const original = readFileSync(path, "utf8");
+  try {
+    writeFileSync(path, withoutDevDependencies(original));
+    return action();
+  } finally {
+    writeFileSync(path, original);
+  }
+};
 
 const ALWAYS_PACKED: ReadonlySet<string> = new Set([
   "package.json",
@@ -144,6 +171,9 @@ const manifestProblems = (
     if (LIFECYCLE_SCRIPTS.includes(script)) {
       problems.push(`${where} has the lifecycle script ${script}`);
     }
+  }
+  if ("devDependencies" in manifest) {
+    problems.push(`${where} has devDependencies`);
   }
   for (const field of DEPENDENCY_FIELDS) {
     const dependencies = manifest[field];

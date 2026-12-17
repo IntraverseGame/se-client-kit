@@ -5,6 +5,7 @@ import {
   findTarballProblems,
   LIFECYCLE_SCRIPTS,
   type PackedPackage,
+  withoutDevDependencies,
 } from "./package-tarball.ts";
 import { readTar, writeTar } from "./tar.ts";
 
@@ -265,6 +266,19 @@ describe("findTarballProblems", () => {
     ).toEqual([]);
   });
 
+  it("refuses a devDependencies field", () => {
+    expect(
+      findTarballProblems(
+        library(
+          "signing",
+          {},
+          { devDependencies: { "@intraverse/se-client-contracts": "1.2.3" } },
+        ),
+        vectors,
+      ),
+    ).toContain("signing: package.json has devDependencies");
+  });
+
   it.each(LIFECYCLE_SCRIPTS)("refuses the lifecycle script %s", script => {
     expect(
       findTarballProblems(
@@ -272,5 +286,15 @@ describe("findTarballProblems", () => {
         vectors,
       ),
     ).toContain(`shell: package.json has the lifecycle script ${script}`);
+  });
+});
+
+describe("withoutDevDependencies", () => {
+  it("drops the field and keeps the indentation and the ending", () => {
+    expect(
+      withoutDevDependencies(
+        '{\n\t"name": "a",\n\t"devDependencies": {\n\t\t"b": "workspace:*"\n\t},\n\t"files": []\n}\n',
+      ),
+    ).toBe('{\n\t"name": "a",\n\t"files": []\n}\n');
   });
 });

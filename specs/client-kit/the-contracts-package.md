@@ -335,10 +335,12 @@ logic packages read it and never write to it.
      (`tools/package-tarball.ts`, on the `pnpm pack` output) reads what npm
      would serve: each published package contains its `package.json`,
      `README.md`, and `LICENSE` and otherwise only `dist/` files its `files`
-     selects; every `exports` target is present except `./testing`, which must
-     be absent, as must any `testing` or `vectors` path; the build-output checks
-     and the output canary pass over every packed file; and the packed packages
-     import in Node while `./testing` does not resolve.
+     selects; the manifest has no `devDependencies` (the release pack strips
+     them, so a bump of a sibling cannot change a tarball); every `exports`
+     target is present except `./testing`, which must be absent, as must any
+     `testing` or `vectors` path; the build-output checks and the output canary
+     pass over every packed file; and the packed packages import in Node while
+     `./testing` does not resolve.
 - **Dependencies.** `contracts` depends on no other kit package and has no
   runtime dependency. `snapshot`, `play-client`, and `shell` (for the
   key-delegation notices alone) depend on its runtime entry, and so do the
