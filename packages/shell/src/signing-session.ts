@@ -42,12 +42,6 @@ export type SigningSessionOptions = {
   readonly random?: RandomSource;
   /** `crypto.randomUUID`: one idempotency key per intent (W-36). */
   readonly randomUuid: RandomUuid;
-  /**
-   * The EIP-712 domain of the player's messages. PROVISIONAL: the Wrapper spec
-   * assumes it comes from the environment configuration until the Play API or
-   * the signed-action spec says where the shell learns it.
-   */
-  readonly domain: Domain;
 };
 
 /** What this page may do for the session. */
@@ -79,6 +73,11 @@ export type RoundOptions = {
    * value: a round's transcript state is never opened with an unchecked one.
    */
   readonly initial: SettledInitial;
+  /**
+   * The EIP-712 domain the round's actions are signed under: the one its
+   * commitment was checked under (W-84), so a demo round's is the demo domain.
+   */
+  readonly domain: Domain;
 };
 
 export type SigningSession = {
@@ -133,7 +132,6 @@ export const openSigningSession = async (
 ): Promise<SigningSession> => {
   const name = signerLockName(options.sessionId);
   if (name === undefined) throw new ShellError("invalid-input");
-  const separator = separatorOf(options.domain);
   if (typeof options.randomUuid !== "function") {
     throw new ShellError("invalid-input");
   }
@@ -188,7 +186,7 @@ export const openSigningSession = async (
       }
       if (rounds.has(round.roundId)) throw new ShellError("round-exists");
       const opened = createRoundSigner({
-        domainSeparator: separator,
+        domainSeparator: separatorOf(round.domain),
         roundId: round.roundId,
         round: round.round,
         initial: round.initial,

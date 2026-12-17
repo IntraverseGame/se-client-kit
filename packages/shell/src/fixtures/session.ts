@@ -26,7 +26,6 @@ export const openTestSession = (
     locks: createFakeLockManager(),
     random: recordingRandom(1),
     randomUuid: seededUuids(2),
-    domain,
     ...overrides,
   });
 
@@ -44,6 +43,7 @@ export const openWorkedRound = (session: SigningSession): RoundSigner =>
     roundId: ROUND_ID,
     round: workedRound,
     initial: settledForTest(workedInitial),
+    domain,
   });
 
 /** The `code` of the `ShellError` that `run` throws, or undefined. */

@@ -119,6 +119,7 @@ describe("the lock gates every use of the key (W-13, W-14)", () => {
           roundId: ROUND_ID,
           round: `0x${"11".repeat(32)}`,
           initial: settledForTest(`0x${"22".repeat(32)}`),
+          domain,
         }),
       ),
     ).toBe("lock-not-held");
@@ -178,10 +179,18 @@ describe("its inputs", () => {
     });
   });
 
-  it("refuses a domain signing cannot encode", async () => {
-    await expect(
-      openTestSession({ domain: { ...domain, verifyingContract: "0x12" } }),
-    ).rejects.toMatchObject({ code: "invalid-input" });
+  it("refuses a round domain signing cannot encode", async () => {
+    const session = await openTestSession();
+    expect(
+      shellCodeOf(() =>
+        session.openRound({
+          roundId: ROUND_ID,
+          round: `0x${"11".repeat(32)}`,
+          initial: settledForTest(`0x${"22".repeat(32)}`),
+          domain: { ...domain, verifyingContract: "0x12" },
+        }),
+      ),
+    ).toBe("invalid-input");
   });
 
   it("refuses a round id that is not a UUIDv7", async () => {
@@ -192,6 +201,7 @@ describe("its inputs", () => {
           roundId: "not-a-round",
           round: `0x${"11".repeat(32)}`,
           initial: settledForTest(`0x${"22".repeat(32)}`),
+          domain,
         }),
       ),
     ).toBe("invalid-input");
@@ -205,6 +215,7 @@ describe("its inputs", () => {
           roundId: ROUND_ID,
           round: "0x11",
           initial: settledForTest(`0x${"22".repeat(32)}`),
+          domain,
         }),
       ),
     ).toBe("invalid-input");
@@ -214,6 +225,7 @@ describe("its inputs", () => {
           roundId: ROUND_ID,
           round: `0x${"11".repeat(32)}`,
           initial: settledForTest("0x22"),
+          domain,
         }),
       ),
     ).toBe("invalid-input");
