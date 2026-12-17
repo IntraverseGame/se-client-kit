@@ -1,5 +1,12 @@
 # @intraverse/se-client-wrapper
 
+## 0.4.3
+
+### Patch Changes
+
+- Updated dependencies [[`883fa3d`](https://github.com/IntraverseGame/se-client-kit/commit/883fa3d67e7a0b9505b60cad843e4966742f1402)]:
+  - @intraverse/se-client-shell@0.4.3
+
 ## 0.4.2
 
 ### Patch Changes
