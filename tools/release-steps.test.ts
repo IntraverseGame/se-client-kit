@@ -1,11 +1,20 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, sep } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { installStub } from "./fixtures/stub-bin.ts";
+import { PUBLISHED_PACKAGES } from "./package-tarball.ts";
 import {
   checkReleaseSize,
+  packLibraries,
   prepareOut,
   scratchEnvironment,
 } from "./release-steps.ts";
@@ -215,5 +224,65 @@ describe("checkReleaseSize", () => {
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe("packLibraries", () => {
+  // A stub `pnpm pack` that copies the manifest it is run on to
+  // <destination>/<package>.seen, writes a tarball, and fails in the package
+  // named by PACK_FAIL.
+  const PNPM = `#!/bin/sh
+name=$(basename "$PWD")
+cp package.json "$3/$name.seen"
+[ "$name" = "$PACK_FAIL" ] && exit 1
+printf x > "$3/$name.tgz"
+printf '{"filename":"%s/%s.tgz"}' "$3" "$name"
+`;
+  const MANIFEST =
+    '{\n  "name": "x",\n  "version": "1.0.0",\n  "devDependencies": {\n    "y": "workspace:*"\n  }\n}\n';
+
+  const setup = (): {
+    root: string;
+    destination: string;
+    env: NodeJS.ProcessEnv;
+  } => {
+    const root = mkdtempSync(join(tmpdir(), "se-client-kit-pack-"));
+    const bin = join(root, "bin");
+    mkdirSync(bin);
+    installStub(bin, "pnpm", PNPM);
+    for (const name of PUBLISHED_PACKAGES) {
+      mkdirSync(join(root, "packages", name), { recursive: true });
+      writeFileSync(join(root, "packages", name, "package.json"), MANIFEST);
+    }
+    return {
+      root,
+      destination: join(root, "out"),
+      env: { ...process.env, PATH: `${bin}:${process.env["PATH"] ?? ""}` },
+    };
+  };
+
+  it("packs a manifest without devDependencies and restores the original", () => {
+    const { root, destination, env } = setup();
+    packLibraries(root, destination, { ...env, PACK_FAIL: "" });
+    for (const name of PUBLISHED_PACKAGES) {
+      expect(
+        readFileSync(join(destination, `${name}.seen`), "utf8"),
+      ).not.toContain("devDependencies");
+      expect(
+        readFileSync(join(root, "packages", name, "package.json"), "utf8"),
+      ).toBe(MANIFEST);
+    }
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  it("restores the manifest when the pack fails", () => {
+    const { root, destination, env } = setup();
+    expect(() =>
+      packLibraries(root, destination, { ...env, PACK_FAIL: "signing" }),
+    ).toThrow(/pnpm pack/u);
+    expect(
+      readFileSync(join(root, "packages", "signing", "package.json"), "utf8"),
+    ).toBe(MANIFEST);
+    rmSync(root, { recursive: true, force: true });
   });
 });

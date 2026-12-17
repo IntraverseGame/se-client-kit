@@ -1,10 +1,10 @@
 // The steps the release dry run and the release workflow's publish command
 // share (tools/release-dry-run.ts, tools/release-publish.ts; the procedure is
 // in runbook/client-kit-release.md): running a command with a clean
-// environment, copying the working tree, packing and checking the five
-// libraries, and building the Wrapper's release artifact and holding it to its
-// size budget (tools/size-budget.ts; the consumer import check is in
-// tools/release-consumer.ts; the store lookup and the publish dry run in
+// environment, copying the working tree, packing (without `devDependencies`)
+// and checking the five libraries, and building the Wrapper's release artifact
+// and holding it to its size budget (tools/size-budget.ts; the consumer check
+// is in tools/release-consumer.ts, the store lookup and publish dry run in
 // tools/release-pnpm.ts). Nothing here reads or writes a credential.
 //
 // The scratch commands get an environment without token-like variables
@@ -33,7 +33,11 @@ import { delimiter, dirname, join, relative, resolve, sep } from "node:path";
 import { gunzipSync } from "node:zlib";
 
 import type { Vector } from "./build-output-canary.ts";
-import { findTarballProblems, PUBLISHED_PACKAGES } from "./package-tarball.ts";
+import {
+  findTarballProblems,
+  PUBLISHED_PACKAGES,
+  whileWithoutDevDependencies,
+} from "./package-tarball.ts";
 import { type ReleaseSizeReport, releaseSizeReport } from "./size-budget.ts";
 import { readTar } from "./tar.ts";
 import { type WrapperArtifact, wrapperArtifact } from "./wrapper-artifact.ts";
@@ -226,13 +230,14 @@ export const packLibraries = (
   mkdirSync(destination, { recursive: true });
   return PUBLISHED_PACKAGES.map(name => {
     const directory = join(root, "packages", name);
-    const output = run(
-      "pnpm",
-      ["pack", "--pack-destination", destination, "--json"],
-      { cwd: directory, env },
+    const manifest = join(directory, "package.json");
+    const output = whileWithoutDevDependencies(manifest, () =>
+      run("pnpm", ["pack", "--pack-destination", destination, "--json"], {
+        cwd: directory,
+        env,
+      }),
     );
-    const start = output.indexOf("{");
-    const { filename } = JSON.parse(output.slice(start)) as {
+    const { filename } = JSON.parse(output.slice(output.indexOf("{"))) as {
       filename?: unknown;
     };
     if (typeof filename !== "string") {
