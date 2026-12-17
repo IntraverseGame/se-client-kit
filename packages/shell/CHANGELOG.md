@@ -1,5 +1,12 @@
 # @intraverse/se-client-shell
 
+## 0.4.1
+
+### Patch Changes
+
+- Updated dependencies [[`4c95789`](https://github.com/IntraverseGame/se-client-kit/commit/4c957899d67b6af49284accf38a7c0f6ceac454a)]:
+  - @intraverse/se-client-signing@0.1.5
+
 ## 0.4.0
 
 ### Minor Changes

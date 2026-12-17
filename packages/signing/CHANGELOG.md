@@ -1,5 +1,12 @@
 # @intraverse/se-client-signing
 
+## 0.1.5
+
+### Patch Changes
+
+- [#417](https://github.com/IntraverseGame/se-client-kit/pull/417) [`4c95789`](https://github.com/IntraverseGame/se-client-kit/commit/4c957899d67b6af49284accf38a7c0f6ceac454a) Thanks [@mimshins](https://github.com/mimshins)! - No code change. The packed manifest names `@intraverse/se-client-contracts` 0.4.0 as
+  a development dependency, so 0.1.4's bytes on npm no longer match the release build.
+
 ## 0.1.4
 
 ### Patch Changes
