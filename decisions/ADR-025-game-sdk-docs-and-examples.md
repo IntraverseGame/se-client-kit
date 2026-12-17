@@ -5,12 +5,14 @@
   the human on 2026-12-17, and decisions 46, 47, 68, and 70, chosen under the
   human's delegation on 2026-12-17, to be confirmed in review; decisions 46 and
   47 as amended in review, with decisions 72 and 75; decision 68 needs the
-  human's confirmation, as it moves how decision 36 is measured; not yet
-  accepted; the playground's use of `contracts`' test-only entry waits on the
-  human)
+  human's confirmation, as it moves how decision 36 is measured; it amends
+  ADR-001's dependency allow-list with an example-only scope (decision 3); not
+  yet accepted; the playground's use of `contracts`' test-only entry waits on
+  the human)
 - Date: 2026-12-17
 - Relates to: [ADR-001](./ADR-001-toolchain-and-signing.md) (the dependency
-  allow-list); [ADR-024](./ADR-024-the-game-sdk-package.md) (proposed);
+  allow-list, which this ADR amends with an example-only scope);
+  [ADR-024](./ADR-024-the-game-sdk-package.md) (proposed);
   [ADR-026](./ADR-026-the-game-sdk-version-gate.md) (proposed, the SDK version
   gate)
 

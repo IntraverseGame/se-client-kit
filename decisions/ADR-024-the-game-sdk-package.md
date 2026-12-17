@@ -3,11 +3,12 @@
 - Status: proposed (decisions 24 to 27, 32, and 34 of
   [RFC-013](../rfcs/active/RFC-013-game-owned-hud-and-the-game-sdk.md), taken by
   the human on 2026-12-17 (decision 25, the name, is listed under RFC-013's
-  "Challenged in review"), and decisions 48, 49, 54, 66, and 67, chosen under
-  the human's delegation on 2026-12-17, to be confirmed in review; decision 34's
-  update notice and the floor of decision 48 replaced by decisions 79 to 87,
-  taken by the human on 2026-12-17 and recorded in
-  [ADR-026](./ADR-026-the-game-sdk-version-gate.md); not yet accepted)
+  "Challenged in review"), and decisions 48, 49, 54, 66, and 67, as amended by
+  decisions 88, 89, and 93, chosen under the human's delegation on 2026-12-17,
+  to be confirmed in review; decision 34's update notice and the floor of
+  decision 48 replaced by decisions 79 to 87, taken by the human on 2026-12-17
+  and recorded in [ADR-026](./ADR-026-the-game-sdk-version-gate.md); not yet
+  accepted)
 - Date: 2026-12-17
 - Relates to: [the packages](../specs/client-kit/packages.md);
   [the reference game](../specs/client-kit/the-reference-game.md) ("Split
@@ -45,25 +46,50 @@ and its place in the dependency order are hard to change once published.
 2. The protocol's types move into it from `shell`'s `./controller` subpath,
    which is removed in a clean cutover: every importer moves to the SDK's types,
    no re-export shim, and `shell` takes a major changeset (RFC-013 decision 54).
-   `shell` imports them as types only. The Wrapper's parser of game messages
-   stays in `shell`, as the security gate.
+   `shell` imports them as types only. If slice 2 of RFC-013 section J proves it
+   (decision 93; unproven until then), `shell` takes the SDK as a
+   **development** dependency only: its declaration build inlines the protocol's
+   types through tsdown's `deps.dts.alwaysBundle`, which needs an exception, for
+   `shell`'s declarations alone, to `tsdown.base.ts`'s
+   `deps: { neverBundle: [/^@intraverse\//u], onlyBundle: [] }` (a kit package
+   is never bundled; a devDependency that would be inlined fails the build), so
+   `shell`'s published `.d.ts` imports nothing from the SDK and `shell` gains no
+   published dependency; the type-only build-output check asserts it. If the
+   inlining cannot be done, the alternative, the SDK in `shell`'s `dependencies`
+   and named in ADR-001's list, goes to the human. The Wrapper's parser of game
+   messages stays in `shell`, as the security gate.
 3. It holds the game-side client (`connect`) and a `/testing` subpath with a
    fake parent Wrapper, kept out of production bundles by a build-output check.
 4. It ships tree-shakeable ESM and `.d.ts` on npm with provenance (ADR-005); no
    CDN or UMD build; it never contacts any origin.
-5. The client takes the parent origin from the frame URL's `parentOrigin`
-   parameter (W-37), requires it to equal `location.ancestorOrigins[0]` where
-   that exists (else it talks to nobody), accepts a message only from
-   `window.parent` at that origin, and posts only to it (RFC-013 decision 49).
-   Its `hello` names it as `controls.sdk = { name, version }` (decision 48),
-   which the Wrapper's SDK version gate checks (ADR-026); the game declares
-   this, so the gate is a compatibility and hygiene control, not security
-   (decision 67). On a `controls` answer whose `sdk.status` is `deprecated`, it
-   prints one console warning per page, production included, naming the
-   `requiredFrom` date; on `blocked`, one console error, and it does not fall
-   back; it never says that a later SDK version exists (decision 83). On a
-   Wrapper that does not answer `controls`, it falls back to the same `hello`
-   minus `controls` (decision 66).
+5. The client requires the frame URL's `parentOrigin` parameter (W-37) and takes
+   the parent origin from it; where the browser has `location.ancestorOrigins`,
+   its first entry must equal it, except that exactly `"null"` (a masked report,
+   for example under the Wrapper's `no-referrer` policy) counts as no report;
+   any other value that is not a serialized origin, or that differs, leaves it
+   talking to nobody. It accepts a message only from `window.parent` at that
+   origin, and posts only to it (RFC-013 decisions 49 and 88). The `"null"` rule
+   matches the reference game's accepted rule; requiring the parameter is a D
+   choice, stricter than the reference game, which uses the report when the
+   parameter is absent (W-37's mount always appends it). Its `hello` names it as
+   `controls.sdk = { name, version }` (decision 48), which the Wrapper's SDK
+   version gate checks (ADR-026); the game declares this, so the gate is a
+   compatibility and hygiene control, not security (decision 67). On a
+   `controls` answer whose `sdk.status` is `deprecated`, it prints one console
+   warning per page, production included, naming the `requiredFrom` date; on
+   `blocked`, one console error, and it does not fall back; it never says that a
+   later SDK version exists (decision 83). On a Wrapper that does not answer
+   `controls`, it falls back in tiers, each after its own timeout: (1) the full
+   `hello`; (2) the same minus `controls` and minus every capability not in the
+   closed list of a released Wrapper the SDK knows (today `inset`, `turbo`,
+   `overlap`, and `reveal`; `sound` is not built, RFC-012); (3) a plain `hello`.
+   Any message from the Wrapper after a `hello`, a `snapshot` included, stops
+   the chain, as does a `blocked` answer. A later tier never undoes an earlier
+   `hello` the Wrapper may have accepted (W-38: it counts only the first valid
+   `hello`, and an ignored `hello` is not the first one): the SDK keeps
+   honouring the capabilities of every fallback `hello` it sent, so it keeps
+   posting `revealed` and still takes a late `layout`, `settings`, or `rounds`
+   (decisions 66 and 89, ADR-026).
 6. The `-ts` suffix leaves room for SDKs in other languages or engines; the
    protocol document (W-38) is the shared contract, this package one
    implementation.
@@ -85,7 +111,10 @@ and its place in the dependency order are hard to change once published.
 ## Consequences / tradeoffs
 
 - A new published surface to keep compatible.
-- `shell` gains a type-only dependency on a leaf, which keeps the order acyclic.
+- `shell` gains a dependency on a leaf, which keeps the order acyclic: a
+  development-only one that adds nothing to its published dependencies if slice
+  2 proves decision 93's inlining, else a published one, which the human
+  decides.
 - Removing `./controller` is a breaking change to `shell`'s public surface.
 
 ## References

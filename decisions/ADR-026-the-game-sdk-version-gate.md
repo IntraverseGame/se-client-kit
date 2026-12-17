@@ -3,8 +3,11 @@
 - Status: proposed (decisions 79 to 87 of
   [RFC-013](../rfcs/active/RFC-013-game-owned-hud-and-the-game-sdk.md), taken by
   the human on 2026-12-17; they replace decision 34's update notice and the
-  floor of decision 48; not yet accepted; the configuration's exact shape and
-  the other points under RFC-013's "Unresolved questions" stay open)
+  floor of decision 48; and decisions 90, 94, and 95, chosen under the human's
+  delegation on 2026-12-17, to be confirmed in review (90, 94, and 95 are listed
+  under RFC-013's "Challenged in review"); not yet accepted; the configuration's
+  exact shape and the other points under RFC-013's "Unresolved questions" stay
+  open)
 - Date: 2026-12-17
 - Relates to: [ADR-024](./ADR-024-the-game-sdk-package.md) (proposed, the SDK
   and its `controls.sdk`); [ADR-025](./ADR-025-game-sdk-docs-and-examples.md)
@@ -37,7 +40,12 @@ game's `hello` (RFC-013 decision 48), which the game declares itself (decision
    Wrapper's code can still speak to. A **policy floor and a list of known-bad
    SDK versions**, in the Wrapper's environment configuration beside
    `gameOrigins`, raised by a configuration deploy with no release, per
-   environment. The effective floor is the higher of the two.
+   environment. The effective floor is the higher of the two. Both floors and
+   the blocked and deprecated lists are keyed by `controls.sdk.name` (decision
+   90, D): an SDK name the Wrapper has no entry for, compiled or configured,
+   gets `ok`. The status-code gating of RFC-013 decision 51 is keyed by name
+   from the Wrapper's compiled table alone: a game whose name and version that
+   table does not list as knowing a code gets only the first release's codes.
 2. **Below the floor or on a blocked version, the game does not launch**
    (decision 80). The Wrapper checks the gate when it accepts the `hello`,
    before the grant. It answers `controls` with `sdk.status: "blocked"`, so the
@@ -45,11 +53,17 @@ game's `hello` (RFC-013 decision 48), which the game declares itself (decision
    else from the frame; and it shows its own cover, "This game needs an update",
    with no detail. Derived (D), not the human's words, from "nothing else
    accepted": the answer says `granted: false`, and the SDK does not fall back
-   to the `hello` without `controls` on `blocked`.
+   to the `hello` without `controls` on `blocked`. A round left open (from an
+   earlier load) stays cash-out-able from the Wrapper's menu, as RFC-013
+   decision 62 rules for a closed bridge, and the cover says so (decision 94,
+   D).
 3. **Scope** (decision 81). The gate applies only to a game that sends
    `controls.sdk`, an SDK or HUD game. A game that speaks the plain protocol
    without the SDK (the reference game today) is governed by the protocol's
-   rules alone.
+   rules alone. A `controls.sdk.version` that is not semver fails the `hello`'s
+   schema, so the SDK lands on its fallback, never on the gate (decision 95, D):
+   a careless game can skip the gate this way, acceptable for a hygiene control
+   (9 below).
 4. **When a floor may rise or a version be blocked** (decision 82). Only for (a)
    a **security fix** in the SDK that protects the player or the protocol's
    integrity, or (b) a **protocol change** the Wrapper can no longer support.
@@ -116,10 +130,16 @@ game's `hello` (RFC-013 decision 48), which the game declares itself (decision
   security.
 - The configuration document grows an optional field (recommended: `gameSdk`),
   validated with the rest at boot with issue codes that name the field, never
-  the value. Absent, it means the compiled floor only, nothing blocked or
-  deprecated, so documents written before it stay valid. The verify page reads
-  the same document, so it validates the field by the same rule and does not use
-  it (V-3); `tools/config-parity.test.ts` and the Pages configuration job change
+  the value. Its shape is open; recommended:
+  `gameSdk: { [sdkName]: { minimum?: string, blocked?: { range, advisory? }[], deprecated?: { range, requiredFrom, advisory? }[] } }`,
+  keyed by SDK name (decision 90), versions written as semver ranges (`minimum`
+  a range or a floor per major allowed) and matched by semver precedence, build
+  metadata ignored; with ranges, decision 1's "the higher of the two" becomes: a
+  version must satisfy both the compiled floor and the configured `minimum`.
+  Absent, it means the compiled floor only, nothing blocked or deprecated, so
+  documents written before it stay valid. The verify page reads the same
+  document, so it validates the field by the same rule and does not use it
+  (V-3); `tools/config-parity.test.ts` and the Pages configuration job change
   with it.
 - How `requiredFrom` is compared is open; recommended: the Wrapper's injected
   clock corrected by W-6's server offset, as a UTC date. On the raw device
@@ -133,5 +153,5 @@ game's `hello` (RFC-013 decision 48), which the game declares itself (decision
 ## References
 
 - [RFC-013](../rfcs/active/RFC-013-game-owned-hud-and-the-game-sdk.md),
-  decisions 79 to 87, sections A to D, I, and J
+  decisions 79 to 87, 90, 94, and 95, sections A to D, I, and J
 - [ADR-024](./ADR-024-the-game-sdk-package.md)

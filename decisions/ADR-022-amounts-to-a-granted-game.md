@@ -2,7 +2,9 @@
 
 - Status: proposed (decisions 11 and 12 of
   [RFC-013](../rfcs/active/RFC-013-game-owned-hud-and-the-game-sdk.md), taken by
-  the human on 2026-12-17; not yet accepted)
+  the human on 2026-12-17; its decisions 3 and 4 from RFC-013's section B rules
+  and decision 50, and its decision 5 from decision 92, chosen under the human's
+  delegation on 2026-12-17, to be confirmed in review; not yet accepted)
 - Date: 2026-12-17
 - Relates to:
   [W-38](../specs/wrapper/the-game-iframe-and-the-controller-boundary.md) (the
@@ -32,10 +34,16 @@ games.
 2. Each amount is `{ value, formatted }`: `value` base units as a decimal string
    (in the `unit` and `decimals` of the `controls` answer), `formatted` the
    Wrapper's own text. Never a JavaScript `number`.
-3. Nothing else of the session is added: no key, token, signature, commitment,
-   header, player id, grant id, or free-bet detail.
+3. Nothing else of the session is added but decision 5: no key, token,
+   signature, commitment, header, player id, grant id, or free-bet detail.
 4. The values are sent only to D after an accepted `hello`, after `controls`,
    and on each change, never twice with the same values.
+5. Beside `money`, a granted game gets one more piece of session data, which is
+   not an amount: `autoplayPolicy` (RFC-013 decision 92), the session policy's
+   round `counts` (whole numbers, never money), or `null` when autoplay is off
+   in this session, and its `requireLossLimit`; sent after the first validated
+   Snapshot and again only on a change, with exactly the values the shell
+   enforces (W-61). It carries no amount and no `minIntervalMs`.
 
 ## Alternatives considered
 

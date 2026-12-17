@@ -3,7 +3,8 @@
 - Status: draft (proposed 2026-12-15; decisions 1 to 4 taken by the human on
   2026-12-15; Q1 to Q4 answered 2026-12-17 under the human's delegation, to be
   confirmed in review (decisions 5 to 8), with Q1's browser test and its
-  book-game fallback still open; all recorded below; not yet accepted or built)
+  fallback for a book game without RFC-013's HUD still open; all recorded below;
+  not yet accepted or built)
 - Author: se-client-kit maintainers
 - Created: 2026-12-15
 - Relates to: W-37 and W-38 of
@@ -103,9 +104,13 @@ stays proposed until Q1's browser test has run.
    the game resumes its audio on its first press inside its own frame, which is
    possible only while W-58 leaves the frame without `inert` (a steps round's
    playable state). A book game's frame never takes input (W-58), so that
-   fallback cannot reach it, and its fallback stays open (Q1). The recommended
-   answer: a book game stays silent where the permission does not reach, and the
-   Wrapper's menu says that sound is unavailable in this browser.
+   fallback cannot reach it, and its fallback stays open (Q1). A book game
+   granted [RFC-013](./RFC-013-game-owned-hud-and-the-game-sdk.md)'s HUD (a
+   draft) has a live frame in `idle` and during playback (RFC-013 section E), so
+   the first-press fallback reaches it; only a book game without that grant
+   keeps the open question. The recommended answer: such a book game stays
+   silent where the permission does not reach, and the Wrapper's menu says that
+   sound is unavailable in this browser.
 6. **Q2, covers.** "Audible now" is also false while a Wrapper cover hides the
    frame.
 7. **Q3, the operator.** No operator mute through `se.operator/1` in this RFC;
