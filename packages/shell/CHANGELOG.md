@@ -1,5 +1,11 @@
 # @intraverse/se-client-shell
 
+## 0.4.3
+
+### Patch Changes
+
+- [#421](https://github.com/IntraverseGame/se-client-kit/pull/421) [`883fa3d`](https://github.com/IntraverseGame/se-client-kit/commit/883fa3d67e7a0b9505b60cad843e4966742f1402) Thanks [@mimshins](https://github.com/mimshins)! - A demo round's actions are signed under the demo domain its commitment was checked under, so a demo config round (Coin Flip) can move and cash out.
+
 ## 0.4.2
 
 ### Patch Changes
