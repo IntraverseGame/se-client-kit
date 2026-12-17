@@ -1,0 +1,1038 @@
+# RFC-013 — A game-owned HUD and the TypeScript game SDK
+
+- Status: draft (proposed 2026-12-17; decisions 1 to 38 taken by the human on
+  2026-12-17; decisions 39 to 56, the correction of decision 16, and decisions
+  57 to 76 (from the two reviews of 2026-12-17) chosen under the human's
+  delegation on 2026-12-17, to be confirmed in review; human decisions the
+  review challenged are listed under "Challenged in review (2026-12-17)" and
+  stand until the human confirms; all recorded below; not yet accepted)
+- Author: se-client-kit maintainers
+- Created: 2026-12-17
+- Relates to: W-37 and W-38 of
+  [the controller boundary](../../specs/wrapper/the-game-iframe-and-the-controller-boundary.md)
+  (`se.controller/1`, its closed schema, the Snapshot allow-list, the hold);
+  W-23 (the pick checks); W-31 (the stepper's stakes); W-57 (the bar and the
+  menu), W-58 (when the frame takes input), W-59 (the receipt), W-61 (autoplay),
+  W-74 (the free-bet picker), and W-101 (the reveal hold in the bar) of
+  [the single screen](../../specs/wrapper/the-single-screen.md); W-102 (demo) of
+  [the Wrapper](../../specs/wrapper.md);
+  [the reference game](../../specs/client-kit/the-reference-game.md) ("Split
+  later"); [the packages](../../specs/client-kit/packages.md);
+  [ADR-001](../../decisions/ADR-001-toolchain-and-signing.md) (the allow-list),
+  [ADR-005](../../decisions/ADR-005-release-attestation-and-artifact-upload.md)
+  (provenance),
+  [ADR-014](../../decisions/ADR-014-controller-capabilities-and-layout.md),
+  whose pattern it follows, and ADR-017 to ADR-020 (`turbo`, `overlap`,
+  `reveal`, `sound`); [RFC-010](./RFC-010-play-controls-part-2.md),
+  [RFC-011](../archived/RFC-011-overlapping-book-rounds.md), and
+  [RFC-012](./RFC-012-sound.md), on which it builds as they stand;
+  [ADR-022](../../decisions/ADR-022-amounts-to-a-granted-game.md),
+  [ADR-023](../../decisions/ADR-023-the-hud-grant-in-the-redeem-answer.md),
+  [ADR-024](../../decisions/ADR-024-the-game-sdk-package.md), and
+  [ADR-025](../../decisions/ADR-025-game-sdk-docs-and-examples.md) (all
+  proposed), which record its hard-to-reverse choices
+- Amends, once accepted: W-38 (the capability list, the message table, the
+  message rules, and what of the session reaches a granted game), W-57 (the bar
+  hidden for a granted game; the menu's new items), W-58 (when a granted game's
+  frame takes input), W-61 (autoplay asked by the game), W-74 (the free-bet
+  picker moves to the menu for a granted game), the reference game's spec (its
+  run-time dependency and its custom-HUD mode), the packages' spec and
+  AGENTS.md's architecture rules (a new leaf package), and the e2e suite (the
+  playground and the walkthrough). Also amended: W-38's "plain `hello`, once"
+  (the fallback `hello` is the same `hello` minus `controls`, decision 66);
+  W-38's "when the `hello` arrives, the latest Snapshot is sent" and
+  [ADR-018](../../decisions/ADR-018-the-overlap-capability-and-rounds-message.md)'s
+  message order (a granted game gets `controls` and `money` first, section B);
+  W-49f's states now also gate a game's `navigate` (decision 61); the single
+  screen's "Game not compatible" row (bar empty, no cash-out) for a granted game
+  whose bridge closes with a round open: the menu's "Cash out" stays
+  (decision 62)
+
+## Summary
+
+A game studio may ask for its own HUD: its own stake control, bet button,
+cash-out, autoplay settings, and balance, in its own art, with the Wrapper's
+control bar switched off. The backend grants it per game in the
+`sessions:redeem` answer. A granted game sends **intents** over
+`se.controller/1` (a new `controls` capability and new messages); the Wrapper
+checks each intent, applies the shell's own use cases, and answers. The Wrapper
+keeps every part that fairness, evidence, and errors need: the receipt and its
+check, the burger menu, the demo badge, every blocking cover, and its own
+autoplay dialog. A public TypeScript package, `@intraverse/se-game-sdk-ts`,
+holds the protocol's types and a game-side client, with docs, a playground, and
+examples in PixiJS, Phaser, React, and plain TypeScript.
+
+## Problem
+
+Today the Wrapper owns every control (W-57). A game's frame is inert outside an
+`active`, checked round (W-58); a book game never takes input; a game learns no
+amount at all (W-38's allow-list carries none). A studio cannot ship its own
+stake picker, bet button, or balance: it would have nothing to show and no way
+to ask. Studios that brought games from other hosts already have that HUD and
+art, and the bar sits over it.
+
+## Motivation
+
+- **Studios want their own look.** A HUD in the game's art is a large part of
+  what makes the game theirs; the bar makes every game look alike.
+- **Security first.** Studios are third parties (decision 1). Handing them the
+  bet button must not let a game, or whoever compromised its origin, bet without
+  the player, change a stake, hide a cash-out, or pass itself off as the
+  Wrapper. The existing invariants hold: the key and the play token never cross
+  the boundary; only the shell builds and signs; the game sends intents, never
+  actions; every intent is re-checked by the shell's use cases.
+- **Developer experience is half the work.** A protocol nobody can use safely is
+  no gain. The SDK, its public docs, a local playground, and examples come with
+  the feature, not after it (decisions 27 to 36).
+
+## Decisions
+
+Decisions 1 to 38 were taken by the human on 2026-12-17, in a structured
+question and answer on a draft of this proposal. Decisions 39 to 56, and the
+correction of decision 16, were chosen on 2026-12-17 under the human's
+delegation ("choose the best options on your own"), each the draft's recommended
+option unless it says otherwise; decisions 57 to 70, and the amendments to
+decisions 41, 42, 43, and 46, answer the first review of 2026-12-17, and
+decisions 71 to 76, and the amendments to decisions 47, 57, 58, and 69, the
+second, under the same delegation. All of these are to be confirmed by the human
+in review. Where the review challenged a human decision, the decision stands and
+the challenge is listed under "Challenged in review (2026-12-17)". How each
+lands in the specs is the proposed solution below.
+
+1. **Users and trust.** The HUD is for third-party studios, and the kit treats
+   them as hostile code: it stays safe if a studio, or an attacker who
+   compromised a studio's origin, is malicious.
+2. **Game kinds.** Both `steps` and `book` (playback) games, overlapping book
+   rounds included.
+3. **Who grants the HUD.** The backend, in the `sessions:redeem` answer, as it
+   does `gameOrigin`; the backend approves each game; the operator cannot set
+   it. This is a Play API contract change the backend owns: this RFC proposes it
+   by contract name only, and the kit's side is blocked until the vendored
+   document carries it. A game that asks in its `hello` without a grant gets
+   nothing.
+4. **The hide.** The whole bar is hidden for a granted game. What stays the
+   Wrapper's, and cannot be hidden or covered: the receipt or verify button with
+   its check state (checking, checked, and the rest), the burger menu,
+   everything fairness, the checks, and evidence need, and every error cover.
+   The game cannot paint over the Wrapper's document; it can only fake a copy
+   inside its own frame (a residual risk, stated in the threat model).
+5. **Status toasts.** The game picks one mode when it asks for the grant:
+   **game-rendered** (the Wrapper sends typed status events, such as preparing,
+   settling, move not confirmed, offline, and the game draws them) or
+   **wrapper-rendered** (the Wrapper keeps its own toasts over the frame). The
+   game can never send text for the Wrapper to show.
+6. **Blocking covers** (verification failed, out of sync, Snapshot rejected,
+   session ended, changed, or lapsed, other tab, round cannot be played here,
+   game not compatible, the check scrim) are always the Wrapper's; only
+   non-blocking statuses go to the game.
+7. **Balance.** The game shows it from values the Wrapper sends; the burger menu
+   also shows the true balance.
+8. **Cash-out safety net.** A "Cash out" item in the burger menu while a
+   cash-out is open.
+9. **Bet consent, in layers.** (a) `setStake` arms a stake; (b) `start` must
+   echo the armed stake exactly, else it is rejected as `stale`; (c) the Wrapper
+   requires transient user activation at the moment it accepts the game's
+   `start`; (d) one start in flight, and a minimum gap between starts; (e) the
+   stake must be on the allowed ladder and at most the balance, re-checked by
+   the shell. What (c) proves, and its browser support, are stated plainly in
+   the threat model.
+10. **Stake source.** The same source the bar's stepper uses today (W-31); the
+    Wrapper sends the allowed stakes and accepts only those.
+11. **Money to a granted game.** Balance, the allowed stakes, the armed stake,
+    the payout, and `bankedAmount` reach a granted game (an ADR reversing part
+    of W-38, for granted games only: ADR-022). Never a JavaScript `number`.
+12. **Amount format.** Each amount is sent both as base units (a decimal string,
+    with its unit and decimals) and as the Wrapper's `formatted` text.
+13. **Free bets.** Not offered through the HUD in v1. While a free-bet grant is
+    on offer, the player picks it in the Wrapper's menu, and the game's `start`
+    spends it as the armed stake.
+14. **Frame input (W-58)** for a granted game: live in every state **except**
+    the blocking covers, the check scrim, a failed or out-of-sync round, an
+    unconfirmed move, and a cash-out in flight.
+15. **Autoplay** is in v1, configured by the game: the game sends an autoplay
+    request (count, stops, limits); the Wrapper runs it under the server's
+    policy (W-61) and shows its own dialog over the frame with the rounds, the
+    stake, the stops, and the loss limit (`requireLossLimit` from the policy
+    decides whether one is required); the run starts only from the Wrapper's
+    button; stop stays in the Wrapper's menu.
+16. **Turbo and sound.** The game owns both in its own HUD, with no protocol
+    message; for a granted game the menu's Sound switch (RFC-012) is hidden and
+    the game owns sound entirely. (Corrected under the human's delegation,
+    2026-12-17, to be confirmed in review, decision 52: the draft said "the
+    Wrapper's own sound is off", but the Wrapper makes no sound of its own.)
+17. **Lobby and deposit** stay in the menu; the game may also ask
+    `navigate: "lobby" | "deposit"`, with no URL; the Wrapper uses its own URLs.
+18. **Demo.** A Wrapper-owned demo badge the game cannot hide, and `mode` sent
+    to a granted game for its own badge.
+19. **Reveal.** A granted game must declare `reveal` and send `revealed`; the 10
+    s cap stays (ADR-019).
+20. **The minimum gap between game-sent starts** is the server's autoplay
+    `minIntervalMs` when the Snapshot carries one, else a fixed floor of 500 ms.
+21. **Outside a round**, the earlier-round note (W-40a), the session-ended page
+    with its evidence (W-89), wallet delegation and consent (the signing page),
+    and the receipt popover all stay the Wrapper's, unchanged, and the game is
+    not told of them.
+22. **Accessibility** of the game's HUD is the studio's responsibility; the SDK
+    docs carry a checklist (labels, keyboard, focus, target size, reduced
+    motion); the Wrapper's own parts still pass `pnpm check:a11y`.
+23. **Protocol.** Stay on `se.controller/1` with a new `controls` capability and
+    new messages (ADR-014's pattern, compatible one way). The grant's answer is
+    one `controls` message: granted or not, with the stakes, the money, the
+    toast mode, and the SDK version information (decision 34).
+24. **Package shape.** One new public leaf package with no kit dependency. The
+    protocol's types move into it from `shell`'s `./controller` subpath (the
+    reference game's "split later"); `shell` imports them as types only. It
+    holds the game-side client. The Wrapper's parser of game messages stays in
+    `shell`, as the security gate. The dependency direction in AGENTS.md's
+    architecture rules, the packages' spec, and the lint rules change with it
+    (in this RFC's plan; the RFC edits no code).
+25. **Name:** `@intraverse/se-game-sdk-ts`. The `-ts` suffix leaves room for
+    SDKs in other languages or engines, all speaking `se.controller/1`; the
+    protocol document is the shared contract, this package one implementation.
+26. **Distribution.** No runtime dependencies; tree-shakeable ESM and `.d.ts` on
+    npm with provenance (ADR-005); no CDN or UMD build.
+27. **API style.** `const sdk = await connect({ capabilities, debug? })`;
+    commands return promises that settle on the Wrapper's answer: `setStake`,
+    `start`, `cashOut`, `pick`, `revealed`, `autoplay`, `navigate`; a refusal
+    rejects with a typed error whose reason is from a closed list; typed
+    subscriptions, `sdk.on("snapshot" | "money" | "status" | "layout" | …)`,
+    return an unsubscribe. No framework adapters in v1. Commands carry a
+    correlation `id`, and the Wrapper answers each one (designed in section B).
+28. **Docs** live in this repository: the package README is a five-minute quick
+    start; `docs/game-sdk/` holds the guides (concepts, the HUD lifecycle, the
+    security model and threats, "what we enforce, what you must do", money
+    rules, autoplay, fallback, the accessibility checklist, the certification
+    checklist, troubleshooting). Plain Markdown on GitHub; no docs-site tooling
+    in v1.
+29. **API reference.** Thorough TSDoc on every export, and a hand-written
+    reference page that CI checks against the exports. No TypeDoc.
+30. **Examples.** `examples/vanilla-ts` (a minimal HUD, about 150 lines, Vite);
+    the reference game moved onto the SDK, with a custom-HUD mode the e2e suite
+    drives; and examples in PixiJS, Phaser, and React. They live under
+    `examples/` as private workspace apps, never published; an ADR adds
+    `pixi.js`, `phaser`, `react`, and `react-dom` to the allow-list as
+    example-only development dependencies, lifecycle scripts off; CI builds each
+    example and runs one e2e smoke per example (grant, stake, bet) in the
+    playground. The reference game's rule "depends on no package at run time"
+    becomes "only the SDK".
+31. **Local dev loop: the SDK playground.** A development Wrapper with the
+    in-repo fake Play API that a studio points at its own `localhost` game URL;
+    a panel shows every message both ways; it can force states (grant refused,
+    offline, verification failed, reveal timeout) and step a round. Serve-only,
+    never shipped, like `pnpm dev:design`.
+32. **Testing helpers.** A `/testing` subpath with a fake parent Wrapper for
+    studios' unit tests (Vitest or Jest), kept out of production bundles by a
+    build-output check (like `contracts`' test-only entry).
+33. **Errors during development.** `debug: true` on `connect` logs every message
+    both ways and explains each refusal (for example, "start rejected: stake
+    2.00 is not the armed stake 1.00; call setStake first"); off by default;
+    every rejection reason has a documented code with a docs anchor.
+34. **Versioning.** Semver; a published compatibility table (which Wrapper
+    releases support which SDK features); a changesets changelog; a migration
+    guide per major. The SDK detects an older Wrapper (no `controls` answer
+    before its timeout) and falls back. **An update notice without the
+    network:** the Wrapper's `controls` answer carries the newest SDK version it
+    knows and the oldest it still supports; the SDK prints one console warning
+    per page when it is older than the newest (in production too), and a louder
+    error below the oldest supported (the Wrapper may then refuse the grant, and
+    the game falls back to the bar); the playground shows a banner. The SDK
+    never contacts npm or any other origin.
+35. **Fallback.** A game not granted (or on an older Wrapper) gets the normal
+    bar; the SDK reports "controls not granted"; every SDK game must support
+    that mode (hide its HUD, play as an ordinary game).
+36. **Onboarding target.** A studio developer gets from `npm i` to a bet placed
+    with their own button in the playground in 30 minutes or less, measured by a
+    written walkthrough that CI runs as an e2e test.
+37. **RFC-010, RFC-011, RFC-012.** RFC-013 builds on them as they stand
+    (`turbo`, `overlap`, `reveal`, `sound`) and states how each behaves for a
+    granted game (section G).
+38. **Priority.** Top priority: built as soon as this RFC is accepted, in
+    PR-sized slices (section J).
+
+Decisions 39 to 56 below were chosen under the human's delegation on 2026-12-17
+and are to be confirmed in review. Decisions 39 to 51 answer the draft's open
+questions Q1 to Q13 in order; 52 to 56 settle the conflicts and additions the
+draft flagged.
+
+39. **The grant's place in the redeem answer** (was Q1). An optional object
+    beside `gameOrigin` in the `sessions:redeem` answer; absent means no grant.
+    Whether it also names the allowed toast modes or an SDK floor is the
+    backend's call. Its contract name and shape stay open (Unresolved
+    questions); the kit's side is blocked on them (decision 3).
+40. **The answer to each command** (was Q2). A generic `ok` or `reject` with the
+    command's `id` for every command; the state follows in `snapshot` and
+    `money`. No typed answer per command.
+41. **An engine that does not propagate activation** from a cross-origin frame
+    (was Q3). Propagation cannot be feature-detected at run time, so the rule
+    is: no grant where `navigator.userActivation` is missing, and no grant on an
+    engine outside the list the slice-0 e2e matrix (Chromium, Firefox, WebKit)
+    proves (decision 69; amended in review); the game falls back to the bar. A
+    start is never accepted without activation.
+42. **Activation on other commands** (was Q4). Required for `cashout`,
+    `navigate`, and (amended in review, decision 58) `autoplay`, which is also
+    guarded by the Wrapper's own dialog; not for `stake`, `action` (a pick), or
+    `revealed`.
+43. **The rate bound** (was Q5). At most 20 game messages a second and 8 pending
+    commands; the excess is ignored. After 5 seconds of sustained flooding over
+    the bound, the bridge closes as "not compatible". The rate is counted before
+    parsing, on every message from the frame's source (amended in review,
+    decision 62).
+44. **`inset`, `turbo`, and `sound` beside `controls`** (was Q6). They may be
+    declared in the same `hello`, so one build serves the fallback. While
+    granted, no `settings` and no `sound` is sent, and `layout` is
+    `insetBottom: 0` (there is no bar); they take effect only when the grant is
+    refused.
+45. **`overlap` and the start rules** (was Q7). A granted `overlap` game may
+    have up to `rounds.depth` starts in flight, each still meeting the minimum
+    gap (decision 20) and activation.
+46. **The playground's packaging** (was Q8; amended in review: the draft's
+    `apps/game-sdk-playground` would have been an app-to-app edge, and the e2e
+    fake Play API is Playwright route code). A serve-only entry inside
+    `apps/wrapper`, like `apps/wrapper/dev/`: `pnpm dev:playground`, a Vite
+    config that refuses a build, so nothing of it ships and no new app-to-app
+    edge exists. Its fake Play API runs in the browser as a `fetch` stub, not as
+    Playwright routes. For its rounds to pass the commitment checks (W-84) it
+    needs the vectors of `contracts`' test-only entry, exactly as the design
+    page does; whether a second serve-only entry may reach the test-only entry
+    is **the human's decision**, not taken here (Unresolved questions;
+    "Challenged in review").
+47. **The walkthrough in CI** (was Q9). A Playwright project packs the SDK,
+    scaffolds the walkthrough's game from the Markdown's code blocks in a
+    temporary folder, installs the tarball, serves it, and places a bet in the
+    playground; it fails past a time budget. It runs as its own CI job, not part
+    of `pnpm check`. (Amended in review, decision 72: how it installs.)
+48. **The SDK's identity in `hello`** (was Q10). `hello`'s `controls.sdk` is
+    `{ name, version }`; the Wrapper may refuse the grant below the oldest
+    version it supports. An SDK in another language sends its own name and
+    version under the same rule.
+49. **How the SDK learns the parent origin** (was Q11; this **replaces** the
+    draft's recommendation, which trusted the first parsing message and could be
+    won by a stray frame). The SDK takes the parent origin from the frame URL's
+    `parentOrigin` parameter (W-37). Where `location.ancestorOrigins` exists, it
+    must equal `ancestorOrigins[0]`, else the SDK talks to nobody. Every message
+    is accepted only when `event.source === window.parent` and
+    `event.origin === parentOrigin`; the SDK posts only with
+    `targetOrigin = parentOrigin`. This is what the reference game does today.
+50. **Free bets later** (was Q12). Free bets stay in the Wrapper's menu
+    (decision 13); a `freeBet` flag on `money` is added only when a studio asks.
+51. **New status codes** (was Q13). A new code is a spec change, sent only to a
+    game whose `controls.sdk` version knows it; both sides keep a closed schema.
+52. **No Wrapper sound** (conflict C1). The Wrapper makes no sound of its own;
+    for a granted game the menu's Sound switch (RFC-012) is hidden and the game
+    owns sound entirely. Decision 16 is reworded to say so.
+53. **The free-bet picker** (conflict C2). W-74's picker moves into the menu for
+    granted games only; unchanged for every other game.
+54. **The `./controller` cutover** (conflict C3). Clean cutover: `shell`'s
+    `./controller` type subpath is removed and every importer moves to the SDK's
+    types; no re-export shim; `shell` takes a major changeset when this is
+    built.
+55. **Autoplay dialog and input** (addition). The frame is inert while the
+    Wrapper's autoplay dialog is open.
+56. **The reject list** (addition). The closed list of reject reasons gains
+    `stale`, `no_activation`, `too_soon`, `not_on_ladder`, `insufficient`,
+    `not_granted`, `not_now`, `cancelled`, and `failed`.
+
+Decisions 57 to 70 below answer the first review of 2026-12-17, and decisions 71
+to 76 the second. They were chosen under the human's delegation on 2026-12-17
+and are to be confirmed in review. Decision 68 moves how H decision 36's target
+is measured, and decision 64 narrows H decision 15; both are listed under
+"Challenged in review" and need the human's confirmation. No other changes a
+human decision.
+
+57. **Activation, hardened** (review finding 1; amended in review, decision 71).
+    The Wrapper accepts a game's `start`, `cashout`, or `navigate` only when all
+    hold: (a) `navigator.userActivation.isActive` in the Wrapper's document; (b)
+    the game iframe is the Wrapper's `document.activeElement`; (c) no trusted
+    `pointerdown` or `keydown` reached the Wrapper's own document within the
+    engine's measured activation window, whatever the focus order (a game can
+    take focus by script after a Wrapper press); (d) at most one such command
+    per activation: after one is accepted, the next needs a fresh press, and the
+    only fresh-press signal is decision 71's. Focus leaving and re-entering the
+    frame proves nothing: the game can call `parent.focus()` and then
+    `self.focus()`. Else `no_activation`. With `overlap`, each start needs its
+    own activation. What the Wrapper can observe cross-origin: its own
+    `document.activeElement` and `focus`/`blur` on its window, trusted events in
+    its own document, and `navigator.userActivation.isActive` and
+    `hasBeenActive`. What it cannot: any event inside the frame, the time of the
+    press, and a second press inside a frame that keeps focus while the first
+    activation is still live (`isActive` stays true), and whether focus moved by
+    a press or by script. So (d) is strict: a second command within one
+    activation window, whatever the focus does, is answered `no_activation` (the
+    menu's own controls are unaffected). Whether (d) can be observed reliably in
+    each engine, or needs another fresh-press signal, is a gate of the slice-0
+    proof (decision 69); an engine where it cannot gets no grant.
+58. **The autoplay dialog resists clickjacking** (finding 2; amends decision 42;
+    amended in review, decision 73). `autoplay` needs activation (decision 57's
+    (a) to (c)); the dialog's Start ignores input under decision 73's guard;
+    focus starts on Cancel; at most one dialog request per 10 s, else
+    `too_soon`; `not_now` while a dialog or a run is open. The game's values are
+    suggestions the player confirms: a loss limit is never preselected above the
+    dialog's own default.
+59. **What needs the grant** (finding 3). Only the new messages `stake`,
+    `start`, `cashout`, `autoplay`, and `navigate` need a granted game; `action`
+    stays as W-38 defines it for every game, and `hello` and `revealed` as
+    today.
+60. **`not_granted`** (finding 4). One of decision 59's messages from a game
+    without a grant, if it is a well-formed envelope with a valid `id`, is
+    answered `reject` with `not_granted`; anything else is ignored, as W-38
+    says.
+61. **`navigate` and W-49f** (finding 5). `navigate` is honoured only in the
+    states [W-49f](../../specs/wrapper/operator-embedding.md) allows for the
+    menu's lobby and deposit (never while a start or cash-out is in flight,
+    during an autoplay run, or in `starting`, `active`, or `resolving`), and
+    `deposit` never in demo; else `not_now`.
+62. **Floods and the close** (finding 9). The rate of decision 43 is counted
+    before parsing, on every message from the frame's source. After the bridge
+    closes on a flood, or for any other incompatibility, an open round stays
+    cash-out-able from the Wrapper: the menu's "Cash out" stays, and the cover
+    says the game was closed.
+63. **One `id` rule** (finding 15). `id` is 1 to 64 characters from
+    `[A-Za-z0-9_-]`, W-38's rule for `action`, for every command.
+64. **`autoplay`'s fields and the run** (finding 16). `rounds` is one of the
+    policy's `counts`; `lossLimit` and `winLimit` are amounts' base-unit strings
+    (section B); `stopOnWin` is a boolean. A steps game, or a session whose
+    policy has autoplay off, gets `not_now` (until RFC-010's steps autoplay
+    lands). `start`, `stake`, and `autoplay` during a Wrapper run get `not_now`.
+65. **`controls` without `reveal`** (finding 18). A `hello` declaring `controls`
+    but not `reveal` is answered `controls` with `granted: false`.
+66. **The fallback `hello`** (finding 19). On an older Wrapper, the SDK's
+    fallback is the same `hello` minus `controls` (so `inset`, `turbo`, and the
+    rest stay), amending W-38's "plain `hello`, once".
+67. **`controls.sdk` is advisory** (finding 22). The game declares it, so a
+    hostile game can claim any version: the oldest-version refusal and the
+    status gating of decision 51 help honest studios and are not security.
+68. **The walkthrough's time budget** (finding 27). The scripted CI run must
+    finish in under 5 minutes; the 30-minute human target is checked by a person
+    following the walkthrough before each SDK minor release.
+69. **Slice 0: the activation proof** (finding 30; amended in review, decision
+    76). The cross-engine activation e2e proof (propagation, decision 57's
+    observability, each engine's window) is slice 0, before any other slice;
+    decision 38's priority holds for the rest.
+70. **The example dependencies** (finding 26). Exact pinned versions in
+    ADR-001's version table when added, and their lifecycle scripts denied
+    through `allowBuilds` in `pnpm-workspace.yaml`, as ADR-001 does today.
+
+Decisions 71 to 76 answer the second review of 2026-12-17 (its items C1 to C7
+and O1 to O9).
+
+71. **The only fresh-press signal** (C2). After an accepted `start`, `cashout`,
+    or `navigate`, the Wrapper polls `navigator.userActivation.isActive` on a
+    timer driven by the injected clock; the next such command is accepted only
+    once the Wrapper has seen `isActive === false` since the last accepted one
+    and decision 57's (a) to (c) hold again. So one command per activation
+    window, at most; focus re-entry is not a signal.
+72. **The walkthrough's install** (C3; amends decision 47). The walkthrough job
+    installs with the repository's pnpm under its policy: lifecycle scripts
+    denied through `allowBuilds` (`strictDepBuilds` on), the minimum release
+    age, and the walkthrough's dependencies pinned to exact versions. It
+    installs offline from the workspace store where it can (the SDK tarball and
+    the dependencies the workspace already holds); any package it fetches is
+    named, with its network use stated, as `contracts:drift`'s job states its
+    own (its own CI job, not part of `pnpm check`). Never `npm i`: where the
+    walkthrough's text says `npm i` (decision 36), CI substitutes the
+    repository's pnpm. The scaffold is a temporary workspace member, so
+    `pnpm-workspace.yaml`'s policy applies to it, and the walkthrough uses only
+    packages ADR-001 allows everywhere (not decision 70's example-only ones).
+73. **The autoplay dialog's guard** (C7; amends decision 58). Start ignores any
+    press whose `pointerdown` began before the guard ends, and every press
+    inside the dialog restarts the 1 s guard: only a press after a 1 s pause
+    counts. A fast tapper on the game's art never lands on Start.
+74. **Autoplay and an armed free bet** (O5). `autoplay` gets `not_now` while a
+    free bet is armed in the menu (as W-61 turns autoplay off while W-74's
+    free-bet switch is on). Once the player picks a free bet, `money.armed`
+    holds the grant's stake (the free bet's stake), and the game's `start` must
+    echo it; that is the behaviour challenged under decision 13.
+75. **The playground's frame allow-list** (O6). The playground frames a studio's
+    `localhost` URL from its own dev-only frame and CSP allow-list, in its
+    serve-only Vite config; the production Wrapper's allow-list is unchanged.
+76. **Slice 0's reach** (O2, C2; amends decision 69). Slice 0 also runs with
+    touch emulation and on a real iOS Safari 18 device (Playwright's WebKit is
+    not iOS Safari; RFC-012 names Safari 18 and iOS 18), tests that a tap moves
+    `document.activeElement` to the frame, and tests the scripted
+    `parent.focus()`/`self.focus()` attack and the stolen-focus order (a Wrapper
+    press, then the game taking focus by script), both answered `no_activation`.
+
+## Proposed solution
+
+### A. The threat model
+
+Studios are hostile (decision 1). The table names each threat, what the kit
+does, and what remains. "The gate" is `shell`'s parser of game messages (W-38's
+source, origin, and closed-schema checks), which stays in `shell` (decision 24).
+
+| Threat                                                                          | Mitigation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Residual risk                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bets without the player's intent (a script loop calling `start`)                | Transient user activation in the Wrapper's document when it accepts a `start` (decision 9c), with the game frame focused, no press in the Wrapper's own document within the activation window, and at most one start, cash-out, or navigation per activation window (decisions 57, 71); one start in flight; a minimum gap between starts (decision 20); the frame inert in every state of decision 14's list; the grant only for a game the backend approved (decision 3). Autoplay is never started by a message: only the Wrapper's own dialog button starts a run (decision 15), and the dialog resists a timed press (decision 58). | Activation proves a recent real press somewhere in the page's frames (the frame included), not what was pressed: a game may turn any press inside its frame (a "close" or "spin" art) into a bet at the stake the player armed. With decisions 57 and 71, that is at most one bet per activation window; without it, one press would allow a bet every gap for the whole activation window (about 5 s in Chromium, so about 10 starts at a 500 ms gap, or up to `rounds.depth` at once with `overlap`; other engines' windows are measured in slice 0). Whether decision 71's fresh-press signal is observable in every engine, and that scripted focus moves do not pass, is slice 0's gate (decisions 69, 76). An engine that does not propagate activation from a cross-origin frame gets no grant (decision 41). |
+| Stake swap (the game shows €1 and sends €100)                                   | `start` must echo the armed stake exactly, else `stale` (decision 9b); the stake must be on the ladder the Wrapper sent and at most the balance, re-checked by the shell's start use case (decision 9e); the menu shows the true balance (decision 7); the receipt names the stake.                                                                                                                                                                                                                                                                                                                                                      | The game draws the stake it likes in its own frame; it can arm €100 and draw €1. The player has no Wrapper-side check before a bet: the menu, the receipt, and the operator's own history all show the stake only after it is placed (a Wrapper-owned check is proposed under "Challenged in review"). Stated in the security guide; a certification checklist item.                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Swallowing or delaying a cash-out (Cash or Crash)                               | A "Cash out" item in the burger menu while a cash-out is open (decision 8); the menu cannot be hidden or covered (decision 4); `cashOut` is checked by the shell as any cash-out is; the menu's "Cash out" stays after the bridge closes, flood or not (decision 62).                                                                                                                                                                                                                                                                                                                                                                    | A player who trusts only the game's button may cash out late if the game delays it; the menu is the safety net, not a guard. The game cannot cash out without the player's activation either (decision 42).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Lying about results or balance (the game becomes the main screen)               | The receipt and its check state, the verify link, the burger menu with the true balance, and every blocking cover stay the Wrapper's (decisions 4, 6, 7); the result is checked by the shell before the game is sent it (W-84, the hold), and the reveal cap bounds a delay (decision 19).                                                                                                                                                                                                                                                                                                                                               | The game can draw any number inside its frame. The receipt and menu are always one press away, never covered. Stated in the security guide.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Amounts and balance reaching a third-party origin (reverses W-38's "no amount") | Only to a granted game, only the five values of decision 11, sent only to D after an accepted `hello` declaring `controls` and a granted answer (ADR-022); never a JavaScript `number`; never the key, token, signature, commitment, header, player id, or grant id.                                                                                                                                                                                                                                                                                                                                                                     | A granted studio learns the player's balance and stakes for the session. That is the price of the HUD, accepted in ADR-022; the backend's approval of each game and the operator's contract with the studio govern it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Picks by script (a loop calling `action` in Cash or Crash)                      | W-38's pick checks (W-23); the round's own rules; the menu's "Cash out" while a cash-out is open (decision 8).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | A pick needs no activation (decision 42), so a script can keep picking until the round crashes and the cash-out is gone; true for every game under W-38 today. Requiring activation for a granted game's `action` is proposed under "Challenged in review".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Spoofing the Wrapper's trusted UI with game-supplied text                       | No message carries text from the game to the Wrapper (decision 5): statuses are a closed list of codes, reasons are a closed list, `navigate` names a destination, not a URL. The Wrapper's own parts (receipt, menu, badge, covers, autoplay dialog) sit in the Wrapper's document, outside the frame.                                                                                                                                                                                                                                                                                                                                  | Inside its own frame the game can fake a copy of the receipt, the menu, or a cover (decision 4). The real ones stay visible and on top; the security guide tells players where they are.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Spoofed messages and message floods                                             | W-38's checks are unchanged (`event.source` is the frame's `contentWindow`, `event.origin` is D, a closed schema); every new message is exact, with bounds on every field; a rate bound counted before parsing on every message from the frame's source, and the bridge closed after a sustained flood (section B, the message rules; decisions 43, 62). `controls.sdk` is declared by the game: the oldest-version refusal and the status gating it drives are advisory, not security (decision 67).                                                                                                                                    | A flood within the bound costs the page parsing time; the bound sizes it. A game can trip the flood close on purpose; an open round stays cash-out-able from the menu (decision 62). A game can claim any SDK version.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Open redirect or phishing through navigation                                    | `navigate` carries only `"lobby"` or `"deposit"`, never a URL; the Wrapper uses its own URLs and honours it only in the states W-49f allows, never deposit in demo (decision 61); the frame's sandbox is unchanged (no top navigation, no popups).                                                                                                                                                                                                                                                                                                                                                                                       | A game can still send the player to the lobby or the deposit page at a moment W-49f allows; both need activation (decisions 42, 57). Dropping `navigate` is proposed under "Challenged in review".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| The SDK as a supply-chain vector inside studios' builds                         | No runtime dependencies; npm provenance (ADR-005); release through changesets on `main` only (ADR-009); no network access of its own, no CDN build (decision 26); the allow-list and lifecycle-scripts rule for the examples (ADR-025).                                                                                                                                                                                                                                                                                                                                                                                                  | A compromised release of the SDK would run in every studio's game. Provenance lets a studio check what it installs; the kit's own release controls are the guard.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| The SDK accepting forged parent messages                                        | The SDK takes the parent origin from the frame URL's `parentOrigin` parameter (W-37); where `location.ancestorOrigins` exists, it must equal `ancestorOrigins[0]`, else the SDK talks to nobody; it takes a message only when `event.source === window.parent` and `event.origin === parentOrigin`; it posts only with that `targetOrigin`; it parses every Wrapper message against the same closed schema (decision 49).                                                                                                                                                                                                                | Where `ancestorOrigins` is missing (Firefox), the `parentOrigin` parameter is trusted as given: a page that frames the game with a forged parameter naming itself can lie to the game about its own HUD state, but nothing the game sends is acted on by anyone but that page, which holds no key or token. A stray frame cannot win the origin.                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+
+**What activation proves.** Under the HTML standard's user activation model
+(User Activation v2), a real press inside the game frame gives transient
+activation to that frame and to its ancestors, the Wrapper's document included,
+whatever their origins. The Wrapper reads `navigator.userActivation.isActive`
+when it accepts a `start` (decision 9c). That alone proves a recent real press
+(within the browser's activation window) somewhere in the page, the Wrapper's
+own controls included, not what was pressed, nor that the press was meant as a
+bet; reading it does not consume it. In Chromium the window is about 5 s; other
+engines' windows are not verified here and are measured in slice 0. Decision 57
+narrows it: the frame must hold focus, no press may have reached the Wrapper's
+own document within the activation window, and one activation window allows one
+command (decision 71). The propagation across origins, and whether decision 71's
+fresh-press signal is observable, must be proven in Chromium, Firefox, and
+WebKit by e2e tests (Playwright's clicks are trusted input) in slice 0, before
+any other slice (decision 69); an engine that fails gets no grant (decision 41).
+Context: WebKit bug 318749 (activation leaking to unrelated same-origin frames)
+is fixed; it affects WebKit builds before the fix, where it widens, not narrows,
+what activation accepts.
+
+**Unchanged invariants.** The key and the play token never cross the boundary;
+only the shell builds and signs; every intent is re-checked by the shell's use
+cases (start, move, cash-out, autoplay); the game sends intents, never actions.
+
+### B. The protocol
+
+The addition stays on `se.controller/1` (decision 23). The closed capability
+list grows by `"controls"`:
+`["inset", "turbo", "overlap", "reveal", "sound", "controls"]`. A `hello` that
+declares `controls` must also declare `reveal` (decision 19), else it is
+answered `controls { granted: false }` (decision 65), and carries one new field,
+`controls` (below); a `hello` with `controls` and no grant in the session's
+redeem answer is answered `controls { granted: false }` and played as an
+ordinary game (decisions 3, 35).
+
+**New and changed messages** (a proposal for W-38's table; every message is
+exact, as W-38's message rules say):
+
+| Direction       | `type`     | Fields                                                                                              | Meaning                                                                                                                                                                                                                                                                                                                                      |
+| --------------- | ---------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| game to Wrapper | `hello`    | as today, plus `controls` (only with the `controls` capability): `{ toasts, sdk }`                  | Asks for the HUD grant. `toasts` is `"game"` or `"wrapper"` (decision 5); `sdk` is `{ name, version }`, the SDK's package name and semver version, each at most 32 characters (decision 48).                                                                                                                                                 |
+| game to Wrapper | `stake`    | `id`, `amount`                                                                                      | Arms a stake (decision 9a). `amount` is base units, a decimal string on the ladder last sent.                                                                                                                                                                                                                                                |
+| game to Wrapper | `start`    | `id`, `amount`                                                                                      | Asks to start a round at the armed stake (decision 9). `amount` must equal the armed stake.                                                                                                                                                                                                                                                  |
+| game to Wrapper | `cashout`  | `id`                                                                                                | Asks to cash out the open round (`steps`).                                                                                                                                                                                                                                                                                                   |
+| game to Wrapper | `action`   | as today (`id`, `verb`, `args`)                                                                     | A pick request, unchanged; for a granted game it is answered by `ok` or `reject`.                                                                                                                                                                                                                                                            |
+| game to Wrapper | `revealed` | `roundId` (optional), `id` (optional, only from a granted game)                                     | As ADR-019; with `id`, answered by `ok`.                                                                                                                                                                                                                                                                                                     |
+| game to Wrapper | `autoplay` | `id`, `rounds`, `lossLimit` (optional), `winLimit` (optional), `stopOnWin` (optional)               | Asks the Wrapper to open its autoplay dialog prefilled with these values (decision 15). Limits are base-unit strings.                                                                                                                                                                                                                        |
+| game to Wrapper | `navigate` | `id`, `to`                                                                                          | `to` is `"lobby"` or `"deposit"` (decision 17); no URL.                                                                                                                                                                                                                                                                                      |
+| Wrapper to game | `controls` | `granted`, and when granted: `toasts`, `mode`, `unit`, `decimals`; always `sdk: { newest, oldest }` | The answer to the `hello` (decisions 23, 34): sent once, right after the accepted `hello`, before any other message. `mode` is `"real"` or `"demo"` (decision 18).                                                                                                                                                                           |
+| Wrapper to game | `money`    | `balance`, `stakes`, `armed`, `payout`, `banked`                                                    | Only to a granted game (decision 11): each an amount (below) or `null`; `stakes` a non-empty array of amounts, ascending. Sent after `controls` and on every change, never twice with the same values.                                                                                                                                       |
+| Wrapper to game | `status`   | `status`                                                                                            | Only to a granted game with `toasts: "game"` (decision 5): a closed list, `none`, `preparing`, `settling`, `unconfirmed`, `offline`, `autoplay` (a run in progress). Never text. Blocking states are never sent (decision 6).                                                                                                                |
+| Wrapper to game | `ok`       | `id`                                                                                                | The command with that `id` was accepted (decision 40). For `start` and `cashout`, accepted means the shell's call returned; the round's state comes in the `snapshot` and `money` that follow. For `autoplay`, the player started the run in the Wrapper's dialog.                                                                           |
+| Wrapper to game | `reject`   | `id`, `reason`                                                                                      | As today, for any command. `reason` grows (decision 56): `stale`, `no_activation`, `too_soon`, `not_on_ladder`, `insufficient`, `not_granted`, `not_now` (the frame inert, decisions 14, 55), `cancelled` (the player closed the autoplay dialog), `failed` (the shell's call failed; the Wrapper shows the status). Never a server message. |
+
+**An amount** is `{ value, formatted }`, exactly these fields: `value` a string
+of base units matching `^(0|[1-9][0-9]{0,29})$`, in the unit and decimals of the
+`controls` answer; `formatted` the Wrapper's own text for it (decision 12), at
+most 32 characters. A game computes nothing from `formatted` and shows nothing
+it computed from `value` but that amount.
+
+**The message rules** (proposed, in W-38's style):
+
+- `stake`, `start`, `cashout`, `autoplay`, and `navigate` are accepted only from
+  a game whose accepted `hello` declared `controls` and whose `controls` answer
+  was granted (decision 59); from any other game, a well-formed one with a valid
+  `id` is answered `reject` with `not_granted`, anything else ignored (decision
+  60). `action` stays as W-38 defines it for every game.
+- `id` is a string of 1 to 64 characters from `[A-Za-z0-9_-]`, W-38's rule for
+  `action`, for every command (decision 63). An `id` already pending is a schema
+  failure. At most 8 commands are pending at once; a ninth is ignored and gets
+  no answer, so the SDK rejects it with `"timeout"` (decision 43).
+- `autoplay`: `rounds` is one of the policy's `counts`; `lossLimit` and
+  `winLimit` match an amount's `value`; `stopOnWin` is a boolean; else a schema
+  failure. A steps game, a session whose policy has autoplay off, or a free bet
+  armed in the menu gets `not_now` (decisions 64, 74). It needs activation
+  (decision 58); a second request within 10 s gets `too_soon`; one while a
+  dialog or a run is open, `not_now`.
+- During a Wrapper autoplay run, `start`, `stake`, and `autoplay` get `not_now`
+  (decision 64).
+- Every command gets exactly one `ok` or `reject`, never both, unless the bridge
+  closes first; a command ignored by the schema or the rate bound, or a ninth
+  pending one, gets nothing.
+- `start` is checked in this order, the first failure answering: granted and the
+  frame live (decision 14) else `not_now`; `amount` equals the armed stake else
+  `stale`; on the current ladder else `not_on_ladder`; at most the balance else
+  `insufficient` (a free bet armed in the menu is spent instead, decision 13);
+  no start in flight (up to `rounds.depth` for an `overlap` game, decision 45)
+  and the gap of decision 20 passed else `too_soon`; activation as decision 57
+  defines it ((a) to (d)) else `no_activation`. Only then does the Wrapper call
+  the shell's start, which re-checks the stake against the Snapshot as it does
+  for the bar.
+- `cashout` and `navigate` require activation too, as decision 57 defines it
+  (decision 42); `stake`, `action`, and `revealed` do not. `navigate` is
+  honoured only in the states W-49f allows, and `deposit` never in demo, else
+  `not_now` (decision 61).
+- At most 20 game messages a second, counted by the bridge before parsing, on
+  every message from the frame's source; over it, the excess is ignored. After 5
+  seconds of sustained flooding over the bound, the bridge closes as "not
+  compatible" (decisions 43, 62). After any close, an open round stays
+  cash-out-able from the menu's "Cash out", and the cover says the game was
+  closed (decision 62).
+- While granted, no `settings` and no `sound` is sent, and `layout` carries
+  `insetBottom: 0` (decision 44).
+- A new `status` code is sent only to a game whose `controls.sdk` version knows
+  it (decision 51).
+- The order after an accepted `hello` from a granted game is `controls`,
+  `money`, `snapshot` (if due), `layout` (if `inset`), `status` (if `toasts` is
+  `"game"`), then `rounds` by its own rule. This changes W-38's "when the
+  `hello` arrives, the latest Snapshot is sent" and ADR-018's order, for a
+  granted game only (listed under Amends).
+
+### C. The grant flow
+
+```mermaid
+sequenceDiagram
+  participant Op as Operator page
+  participant W as Wrapper (shell)
+  participant API as Play API
+  participant G as Game frame (SDK)
+  Op->>W: launch
+  W->>API: sessions:redeem
+  API-->>W: gameOrigin, the HUD grant (ADR-023)
+  W->>G: mount frame at D (bar shown until the answer)
+  G->>W: hello { capabilities: [..., reveal, controls], controls: { toasts, sdk } }
+  alt granted and sdk >= oldest
+    W-->>G: controls { granted: true, toasts, mode, unit, decimals, sdk: { newest, oldest } }
+    W-->>G: money { balance, stakes, armed, payout, banked }
+    W-->>G: snapshot (if due)
+    Note over W: bar hidden; receipt, menu, demo badge, covers stay
+  else not granted, or sdk below oldest
+    W-->>G: controls { granted: false, sdk }
+    Note over G: SDK reports "controls not granted"; game hides its HUD
+  end
+  G->>W: stake { id, amount }
+  W-->>G: ok { id } and money { armed }
+  G->>W: start { id, amount } (after a real press)
+  W->>W: checks of section B, then the shell's start
+  W->>API: start (signed by the shell)
+  W-->>G: ok { id }, then snapshot, money
+```
+
+On an older Wrapper, the `hello` with `controls` is ignored (ADR-014 decision
+3); after its timeout the SDK sends the same `hello` minus `controls`
+(decision 66) and reports "controls not granted" (decisions 34, 35).
+
+### D. What the Wrapper shows for a granted game
+
+1. The bar (W-57) is hidden; the frame takes the whole stage. `inset` is
+   meaningless then and is answered `insetBottom: 0` (decision 44).
+2. Always the Wrapper's, over the frame and never covered: the receipt button
+   with its check state (W-59), the burger menu, the demo badge (decision 18),
+   every blocking cover and the check scrim (decision 6), and the autoplay
+   dialog (decision 15). Their place is design work, under
+   [Design work](../../AGENTS.md#design-work).
+3. The menu gains, for a granted game: the balance (decision 7); "Cash out"
+   while a cash-out is open (decision 8); the free-bet picker (decisions 13 and
+   53, moving W-74's picker from the bar for a granted game only); "Stop
+   autoplay" during a run; lobby and deposit as today (decision 17). The menu's
+   Sound switch (RFC-012) is hidden: the Wrapper makes no sound, and the game
+   owns sound entirely (decision 52).
+4. Toasts: with `toasts: "wrapper"`, the Wrapper's non-blocking statuses show
+   over the frame as today; with `"game"`, they go as `status` and the Wrapper
+   shows none.
+
+### E. The W-58 change
+
+For a granted game, W-58's rule turns around: the frame is **live** in every
+state **except** these, where it is `inert` (decision 14):
+
+- a blocking state of the UI (`WrapperState.blocking`, W-58's list);
+- the game not compatible (W-58 lists it apart from `WrapperState.blocking`);
+- the check scrim (a round being checked, W-84);
+- the round's verdict `failed` (W-88) or the round out of sync (W-19);
+- a move or cash-out not confirmed (`RoundState.unconfirmed`, W-16);
+- a cash-out in flight;
+- the Wrapper's autoplay dialog open (decision 55).
+
+So a granted game takes input in `idle`, between rounds, during a book round's
+playback, and in an `active` round. A game that is not granted keeps W-58 as it
+stands.
+
+### F. The SDK
+
+The package `@intraverse/se-game-sdk-ts` (decision 25; ADR-024) holds the
+protocol's types (moved from `shell`'s `./controller` subpath), the game-side
+client, and a `/testing` subpath. A sketch of its signatures:
+
+```ts
+export type Capability =
+  | "inset"
+  | "turbo"
+  | "overlap"
+  | "reveal"
+  | "sound"
+  | "controls";
+
+export type Amount = {
+  readonly value: string; // base units, decimal string
+  readonly formatted: string; // the Wrapper's text
+};
+
+export type Money = {
+  readonly balance: Amount | null;
+  readonly stakes: readonly Amount[];
+  readonly armed: Amount | null;
+  readonly payout: Amount | null;
+  readonly banked: Amount | null;
+};
+
+export type Status =
+  | "none"
+  | "preparing"
+  | "settling"
+  | "unconfirmed"
+  | "offline"
+  | "autoplay";
+
+export type RejectReason =
+  | "not_legal"
+  | "not_active"
+  | "busy"
+  | "invalid"
+  | "stale"
+  | "no_activation"
+  | "too_soon"
+  | "not_on_ladder"
+  | "insufficient"
+  | "not_granted"
+  | "not_now"
+  | "cancelled"
+  | "failed";
+
+export class ControllerError extends Error {
+  readonly reason: RejectReason | "timeout" | "closed";
+  readonly docs: string; // the docs anchor of the reason
+}
+
+export type ConnectOptions = {
+  readonly capabilities: readonly Capability[];
+  readonly presentations: readonly ("steps" | "playback")[];
+  readonly statuses: readonly RoundStatus[];
+  readonly toasts?: "game" | "wrapper"; // with "controls"; default "wrapper"
+  readonly timeoutMs?: number; // the fallback timeout
+  readonly debug?: boolean;
+};
+
+export type Grant = {
+  readonly granted: boolean;
+  readonly mode: "real" | "demo" | null;
+  readonly unit: string | null;
+  readonly decimals: number | null;
+};
+
+export type AutoplayRequest = {
+  readonly rounds: number; // one of the policy's counts
+  readonly lossLimit?: string;
+  readonly winLimit?: string;
+  readonly stopOnWin?: boolean;
+};
+
+export type Events = {
+  readonly snapshot: GameSnapshot;
+  readonly money: Money;
+  readonly status: Status;
+  readonly layout: number; // insetBottom
+  readonly rounds: number; // depth
+};
+
+export type GameSdk = {
+  readonly grant: Grant;
+  readonly setStake: (amount: string) => Promise<void>;
+  readonly start: (amount: string) => Promise<void>;
+  readonly cashOut: () => Promise<void>;
+  readonly pick: (step: number, option: number) => Promise<void>;
+  readonly revealed: (roundId?: RoundId) => Promise<void>;
+  readonly autoplay: (request: AutoplayRequest) => Promise<void>;
+  readonly navigate: (to: "lobby" | "deposit") => Promise<void>;
+  readonly on: <E extends keyof Events>(
+    event: E,
+    listener: (value: Events[E]) => void,
+  ) => () => void;
+  readonly close: () => void;
+};
+
+export const connect = (options: ConnectOptions): Promise<GameSdk> => …;
+```
+
+**The parent origin** (decision 49). `connect` reads the frame URL's
+`parentOrigin` parameter (W-37). Where the parameter is missing, or
+`location.ancestorOrigins` exists and its first entry differs, the SDK talks to
+nobody and `connect` settles with `grant.granted` `false`. Every message is
+accepted only when `event.source === window.parent` and
+`event.origin === parentOrigin`, and every post uses
+`targetOrigin = parentOrigin`. The reference game does this today. `hello`
+carries `controls.sdk = { name, version }` from the package's own name and
+version (decision 48).
+
+`connect` settles once the `controls` answer arrives or the timeout passes (then
+`grant.granted` is `false`, decision 35). Every command rejects with
+`ControllerError` on `reject`, on the bridge's close, or with `"timeout"` when
+no answer arrives. `pick`'s argument names follow `action`'s `args`; the
+snapshot type is the allow-listed copy W-38 defines.
+
+`@intraverse/se-game-sdk-ts/testing` exports a fake parent
+(`createFakeWrapper()`) that answers `hello`, grants or refuses, sends money and
+Snapshots, and records commands, for a studio's Vitest or Jest tests (decision
+32).
+
+### G. Interaction with RFC-010, RFC-011, RFC-012, and ADR-019
+
+- **`turbo` (RFC-010, ADR-017).** The game owns turbo in its HUD (decision 16);
+  the Wrapper shows no Turbo toggle for a granted game. Turbo never shortens the
+  gap of decision 20. A granted game may still declare `turbo` for the fallback;
+  no `settings` is sent while granted (decision 44).
+- **Autoplay (RFC-010).** The request of section B opens the Wrapper's dialog,
+  which applies RFC-010's loss and win limits and the server's policy (W-61);
+  every round of the run is the Wrapper's own start, not the game's.
+- **`overlap` (RFC-011, ADR-018).** A granted book game may declare it; the "one
+  start in flight" of decision 9d becomes "the depth of `rounds`", and the gap
+  of decision 20 and activation still apply to each start (decision 45).
+- **`reveal` (ADR-019).** Required (decision 19); the 10 s cap stays. Since the
+  bar is hidden, the hold governs the menu's balance and the receipt's result.
+- **`sound` (RFC-012, ADR-020).** The Wrapper makes no sound of its own; the
+  game owns sound entirely, and the menu's Sound switch is hidden for a granted
+  game (decisions 16, 52). A granted game may still declare `sound` for the
+  fallback; no `sound` message is sent while granted (decision 44).
+- **Free bets (W-74).** The picker moves into the menu for a granted game only
+  (decision 53).
+
+### H. Developer experience, docs, and examples
+
+- **Docs** (decisions 28, 29, 33; ADR-025): the package README (a five-minute
+  quick start); `docs/game-sdk/` with `concepts.md`, `hud-lifecycle.md`,
+  `security.md` (section A's table, as "what we enforce, what you must do"),
+  `money.md`, `autoplay.md`, `fallback.md`, `accessibility.md`,
+  `certification.md`, `troubleshooting.md`, and `errors.md` (one anchor per
+  reject reason, the anchors `ControllerError.docs` points to);
+  `docs/game-sdk/reference.md`, checked against the package's exports in CI.
+- **The playground** (decision 31): a development Wrapper with a fake Play API,
+  pointed at a studio's `localhost` game URL; a message panel; forced states;
+  round stepping; a banner when the SDK is out of date (decision 34). It frames
+  the studio's URL from its own dev-only frame and CSP allow-list; the
+  production Wrapper's is unchanged (decision 75). It is a serve-only entry
+  inside `apps/wrapper`, like `apps/wrapper/dev/` (`pnpm dev:playground`, a Vite
+  config that refuses a build), with a fake Play API that runs in the browser as
+  a `fetch` stub (decision 46). It needs `contracts`' test-only entry as the
+  design page does, which waits on the human (Unresolved questions).
+- **Examples** (decision 30): `examples/vanilla-ts`, `examples/pixi`,
+  `examples/phaser`, `examples/react`, each a private workspace app with one e2e
+  smoke (grant, stake, bet) in the playground; the reference game moved onto the
+  SDK with a custom-HUD mode.
+- **The walkthrough** (decision 36): `docs/game-sdk/walkthrough.md`, run by CI
+  as an e2e test from install to a bet, in its own CI job outside `pnpm check`
+  (decision 47), installing with the repository's pnpm under its policy
+  (decision 72), failing past 5 minutes; a person follows it before each SDK
+  minor release to check the 30-minute target (decision 68).
+
+### I. Compatibility
+
+- Compatibility runs one way, as in ADR-014: Wrapper releases that accept
+  `controls` ship before any game sends it; an SDK game on an older Wrapper
+  falls back to the same `hello` minus `controls` (decisions 34, 35, 66).
+- The `controls` answer carries `sdk.newest` and `sdk.oldest`; the Wrapper may
+  refuse the grant when `hello`'s `controls.sdk.version` is below `sdk.oldest`
+  (decisions 34, 48). Both values come from the Wrapper's own build, not the
+  network. The game declares its version, so this refusal is advisory, not
+  security (decision 67).
+- A new `status` code is a spec change, sent only to a game whose `controls.sdk`
+  version knows it; both sides keep a closed schema (decision 51).
+- `shell`'s `./controller` subpath is removed with no re-export shim; `shell`
+  takes a major changeset (decision 54).
+- The SDK is versioned by semver with changesets; a compatibility table in
+  `docs/game-sdk/` lists which Wrapper release supports which SDK feature.
+- A protocol change that is not one-way compatible needs `se.controller/2` and a
+  superseding ADR.
+
+### J. Implementation slices
+
+Each a PR, in this order; slices 3 to 7 wait on slice 1, every slice waits on
+slice 0, and the Wrapper's grant waits on the vendored Play API document
+(decision 3).
+
+0. **The activation proof** (decisions 69, 76). E2e tests in Chromium, Firefox,
+   and WebKit, with mouse and with touch emulation, and on a real iOS Safari 18
+   device: a press or tap in a cross-origin frame activates the Wrapper's
+   document and moves `document.activeElement` to the frame; decision 71's
+   fresh-press signal is observable; the scripted `parent.focus()`/
+   `self.focus()` attack and the stolen-focus order are answered
+   `no_activation`; each engine's activation window, measured. Its result is the
+   engine list of decision 41.
+1. **Protocol and the shell's gate.** W-38's amendments in the spec; the
+   `controls` capability and the messages of section B in `shell`'s parser and
+   bridge; the rate bound and the flood close (decision 43); unit tests of every
+   field rule and reject order.
+2. **The SDK package.** `packages/game-sdk-ts` per
+   [add-a-package](../../.ai/skills/add-a-package/SKILL.md): the types moved
+   from `shell`'s `./controller` (shell imports them type-only), `connect`, the
+   `/testing` subpath and its build-output check, TSDoc; every importer of
+   `./controller` moved, no shim, a major changeset for `shell` (decision 54);
+   AGENTS.md's architecture rules, the packages' spec, and the lint import
+   rules.
+3. **The Wrapper's UI.** The grant from the redeem answer; the hidden bar; the
+   menu's items (balance, cash-out, the free-bet picker, no Sound switch); the
+   autoplay dialog for a game's request; the W-58 change, the frame inert while
+   the dialog is open; the demo badge; toasts by mode; `pnpm check:a11y`.
+4. **The playground** (`pnpm dev:playground` inside `apps/wrapper`, decision
+   46), once the human decides its use of `contracts`' test-only entry.
+5. **Docs**, the reference page's CI check, and the walkthrough e2e in its own
+   CI job (decision 47).
+6. **Examples** and ADR-025's allow-list entries (pinned, lifecycle scripts
+   denied through `allowBuilds`, decision 70), with their smoke e2e.
+7. **The reference game** on the SDK, with its custom-HUD mode.
+
+## Alternatives
+
+- **`se.controller/2`.** A clean schema for the HUD, at the cost of a second
+  protocol and a negotiation. ADR-014's pattern carries it one way. Rejected
+  (decision 23).
+- **The operator grants the HUD**, or the game self-declares. Neither is a party
+  the kit can hold to the backend's approval of each game. Rejected (decision
+  3).
+- **Hide only part of the bar.** Leaves two stake controls that can disagree.
+  Rejected (decision 4).
+- **Game-supplied toast text.** A spoofing channel into trusted UI. Rejected
+  (decision 5).
+- **Amounts as `number`.** Loses precision past 2^53 base units and invites
+  arithmetic. Rejected (decision 11).
+- **No activation check, relying on the gap alone.** A loop could bet at the gap
+  rate with no press. Rejected (decision 9c).
+- **Protocol types stay in `shell`.** A studio would install the Wrapper's
+  headless core to get types. Rejected (decision 24).
+- **A docs site or TypeDoc.** More tooling for v1 than plain Markdown and a
+  checked reference page. Deferred (decisions 28, 29).
+
+## Tradeoffs
+
+- A granted studio learns the player's balance and stakes (ADR-022).
+- A game can fake the Wrapper's UI inside its own frame; the real one is always
+  on top and reachable (decision 4).
+- Activation proves a press, not intent: a game can make any press inside its
+  frame a bet at the armed stake. Bounded to one bet per activation window
+  (decisions 57, 71), not prevented.
+- Decision 71's one-command-per-activation-window rule refuses a quick second
+  press (a cash-out right after a start) until `isActive` has gone false; the
+  menu's "Cash out" is the fallback.
+- Decision 57 (c) means any press on a Wrapper control (picking a free bet in
+  the menu, closing the receipt, "Stop autoplay") blocks the game's `start`,
+  `cashout`, and `navigate` for one activation window.
+- The frame is live far more often for a granted game, so a hostile game's own
+  press-handling runs more; every intent still meets the gate.
+- More public surface to keep compatible: the SDK, its docs, its compatibility
+  table, and four examples with their dependencies.
+
+## Impact
+
+- **Specs:** W-38, W-57, W-58, W-61, W-74, the reference game's spec, the
+  packages' spec, the shell package's spec; the e2e suite's spec (the
+  playground, the example smokes, the walkthrough).
+- **Contracts:** the Play API's `sessions:redeem` answer (backend-owned,
+  ADR-023); the kit's side waits on the vendored document.
+- **Packages:** a new leaf, `@intraverse/se-game-sdk-ts`; `shell`'s
+  `./controller` subpath removed in a clean cutover (ADR-024).
+- **Apps:** the Wrapper; the reference game; the playground; `examples/*`, added
+  to `pnpm-workspace.yaml`'s `packages`.
+- **Supply chain:** four example-only development dependencies (ADR-025), with
+  `check:deps` scoped so they are allowed in `examples/*` only; the
+  walkthrough's install under the repository's pnpm policy (decision 72).
+- **Docs:** `docs/game-sdk/`.
+
+## Migration considerations
+
+- Ship the Wrapper and shell that accept `controls` before any SDK release that
+  asks for it (section I).
+- `shell`'s `./controller` subpath goes when the SDK ships, with no re-export
+  shim and a major changeset for `shell` (decision 54); every importer in this
+  repository, the reference game included, moves in the same change.
+- Games that do not use the SDK are unaffected.
+
+## Unresolved questions
+
+The draft's Q1 to Q13 are answered by decisions 39 to 51. What stays open:
+
+- **The grant field's name and shape** (backend). Decision 39 fixes its place
+  (an optional object beside `gameOrigin`); the name, the shape, and whether it
+  names toast modes or an SDK floor are the backend's. The kit's side is blocked
+  on it. <!-- TODO: the backend's contract name and shape. -->
+- **Activation propagation across engines** (slice 0, decision 69). That a press
+  in a cross-origin frame gives the Wrapper's document transient activation,
+  that decision 71's fresh-press signal is observable, that the scripted focus
+  attacks fail, and each engine's window must be proven by e2e tests in
+  Chromium, Firefox, WebKit, touch emulation, and real iOS Safari 18 before any
+  other slice (decision 76); an engine that fails gets no grant (decision 41).
+  <!-- TODO: the e2e proof per engine. -->
+- **The playground and `contracts`' test-only entry** (needs the human). The
+  playground's rounds pass W-84 only with the vectors of the test-only entry.
+  AGENTS.md allows a served page to reach it only through `apps/wrapper/dev/`,
+  the human's exception. Whether `pnpm dev:playground` may do the same is the
+  human's decision (decision 46; "Challenged in review").
+  <!-- TODO: the human's decision on the playground's use of the test-only entry. -->
+
+## Challenged in review (2026-12-17)
+
+The reviews challenged these decisions (human ones, and the D decisions marked
+so). Each stands as recorded until the human confirms or amends it; the
+recommendation is ours, chosen under the human's delegation, and is not applied.
+
+- **Decision 20, the minimum gap** (finding 6). Risk: W-61's `minIntervalMs` has
+  no floor above 0, so a policy of 0 removes the gap for game starts, and an
+  autoplay setting governs manual starts. Proposed: the gap for game starts is
+  `max(minIntervalMs, 500 ms)`. Recommended.
+- **Decisions 4 and 9, the stake swap** (finding 7). Risk: the game can arm €100
+  while drawing €1, and the player has no Wrapper-side check before the bet (the
+  threat table says so). Proposed: a small Wrapper-owned armed-stake chip beside
+  the receipt and the menu, uncoverable (fairness information, in line with
+  decision 4's "everything fairness needs"; it is not the bar), or a Wrapper
+  confirm when the armed stake rises above the last confirmed one. Recommended:
+  the chip.
+- **Decision 5, status toasts** (finding 8). Risk: with `toasts: "game"`, a
+  hostile game can hide `unconfirmed` and `offline`, so the player believes a
+  move or cash-out landed. Proposed: `unconfirmed` and `offline` are always the
+  Wrapper's, whatever the mode. Recommended.
+- **Decision 11, the balance** (finding 13). Risk: the balance goes to a
+  third-party origin for the whole session, while the ladder is already capped
+  to it and `insufficient` comes back as a reject. Proposed: no `balance` to the
+  game (or only an "enough for the armed stake" flag); the menu shows it.
+  Recommended: no `balance`.
+- **Decision 13, free bets** (finding 14). Risk: a game's `start` spends an
+  armed free bet on any press (meanwhile `armed` holds the grant's stake,
+  decision 74). Proposed: a free-bet start only from the Wrapper's own control.
+  Recommended.
+- **Decision 15, autoplay for steps games** (second review, O8; low). Risk:
+  decision 64 makes HUD autoplay book-only, which narrows decision 15 for steps
+  games; it is consistent with W-61 today. Proposed: keep decision 64 until
+  RFC-010's steps autoplay lands. **Needs the human's confirmation.**
+- **Decision 36, the onboarding measure** (second review, C4). Risk: decision 36
+  says the 30 minutes are measured by a walkthrough CI runs; decision 68 moves
+  that check to a person before each SDK minor release and gives CI a 5-minute
+  budget, since a CI run cannot measure a person's time. Proposed: decision 68.
+  **Needs the human's confirmation**; decision 36 stands until then.
+- **Decisions 42 and 57 (both D), picks by script** (second review, O1). Risk:
+  `action` (a pick) needs no activation, so in Cash or Crash a script can keep
+  picking until the round crashes and take the cash-out away; the same holds for
+  every game under W-38 today (the threat table lists it as a residual risk).
+  Proposed: require activation (decisions 57 and 71) for `action` from a granted
+  game, subject to slice 0 showing it does not refuse a real player's quick
+  picks. Recommended.
+- **Decision 14, frame input** (finding 28). Risk: a live frame while a start is
+  in flight gives a hostile game more presses to turn into commands. Proposed:
+  the frame inert while a start is in flight. Recommended.
+- **Decision 17, `navigate`** (finding 5). Risk: an attack surface for no new
+  ability, since the menu already offers lobby and deposit; decision 61 bounds
+  it meanwhile. Proposed: drop `navigate`. Recommended.
+- **Decision 30, the examples** (finding 26). Risk: four engines are four
+  dependency trees to audit and four smokes. Proposed: vanilla plus one engine
+  (PixiJS) in v1. Recommended.
+- **Decision 34, the update notice** (finding 29). Risk: the outdated-SDK
+  console warning shows in players' consoles in production. Proposed: the
+  warning in the playground and with `debug` only. Recommended.
+- **Decision 31, the playground and the test-only entry** (finding 10). Risk:
+  the playground needs `contracts`' test-only entry, which AGENTS.md allows only
+  for `apps/wrapper/dev/`. Proposed: allow `pnpm dev:playground`, serve-only
+  inside `apps/wrapper`, the same exception (decision 46). Recommended; the
+  human decides.

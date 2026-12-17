@@ -4,11 +4,11 @@ Part of the [Wrapper spec](../wrapper.md), section
 [Contract](../wrapper.md#contract).
 
 Status: **built from
-[RFC-011](../../rfcs/active/RFC-011-overlapping-book-rounds.md) and
+[RFC-011](../../rfcs/archived/RFC-011-overlapping-book-rounds.md) and
 [ADR-018](../../decisions/ADR-018-the-overlap-capability-and-rounds-message.md)**,
-for human review. The backend's side (more than one open round per session, and
-`ROUND_ACTIVE` once its slots are full) is its own ADR-075, referenced here by
-name only.
+both accepted by the human on 2026-12-17 (RFC-011 archived). The backend's side
+(more than one open round per session, and `ROUND_ACTIVE` once its slots are
+full) is its own ADR-075, referenced here by name only.
 
 A book round (W-50 to W-56) asks nothing of the player after the bet. A game
 that can play several of them back to back may say so, and the player may then
