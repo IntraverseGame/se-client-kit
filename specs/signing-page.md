@@ -306,8 +306,10 @@ pointer with hover only, W-64); languages other than English. The designed look
     header in the page's rule (T-49).
   - `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, the
     Wrapper's own `Permissions-Policy` (read from its `headers.json` `/*` rule,
-    so the two cannot drift), and the Wrapper's
-    `Strict-Transport-Security: max-age=31536000`.
+    so the two cannot drift) with two differences: `payment=()`, never the
+    Wrapper's `payment=(self)` (RFC-013 decision 97, which the Wrapper's page
+    alone needs), and `web-share=()` added, so the page can use neither API; and
+    the Wrapper's `Strict-Transport-Security: max-age=31536000`.
   - **No API on its site** (ADR-012): the site gets no `_worker.js`,
     `_routes.json`, or `_redirects`, and the deploy refuses an artifact that
     holds one, as it does for the game's site. So `'self'` reaches nothing but

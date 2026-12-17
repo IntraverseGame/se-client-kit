@@ -6,8 +6,10 @@
 
 import type { PlaySession } from "@intraverse/se-client-shell";
 
+import type { HudWiring } from "./hud-wiring.ts";
 import type { MessageDispatch } from "./message-dispatch.ts";
 import { messagesFor } from "./messages.ts";
+import { wireSound } from "./sound-wiring.ts";
 import type { StageLayout } from "./stage-layout.ts";
 import type { WrapperApp } from "./wrapper-app.ts";
 
@@ -56,6 +58,7 @@ export const mountGame = (
   options: GameMountWiring,
   session: PlaySession,
   revealing?: (reveals: boolean) => void,
+  hud?: HudWiring,
 ): void => {
   const { app, doc, messages } = options;
   const frame = doc.createElement("iframe");
@@ -68,6 +71,8 @@ export const mountGame = (
     "label.game"
   ];
   app.gameHost().append(frame);
+  // `sound`: the menu's switch and "audible now" (W-57, RFC-012).
+  const sound = wireSound(app, doc);
   const target = frame.contentWindow;
   if (target === null) {
     frame.remove();
@@ -92,16 +97,22 @@ export const mountGame = (
     onCapabilities: capabilities => {
       revealing?.(capabilities.includes("reveal"));
       app.gameCapable(capabilities);
+      sound.capable(capabilities);
     },
     // `reveal`: the bar holds each result the game is revealing (W-101).
     onReveal: app.gameRevealing,
     insetBottom: () => options.layout?.measure() ?? 0,
     playSettings: app.playSettings,
+    ...sound.options,
+    // The HUD grant's ports and the SDK version gate (W-104 to W-112).
+    ...hud?.options,
   });
   if (!mounted.ok) {
     frame.remove();
     return;
   }
+  hud?.mounted(mounted);
+  sound.mounted(mounted);
   options.layout?.onInset(insetBottom => {
     mounted.layout(insetBottom);
   });

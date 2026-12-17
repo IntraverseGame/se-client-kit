@@ -306,7 +306,7 @@ Several agents and people work in one clone at once. Rules:
   without the variables whose names match a token, secret, key, password, or
   auth pattern (`scratchEnvironment`; a name-pattern filter, hygiene only, **not
   isolation**: a child can still read its parent's environment, on Linux
-  through `/proc/<pid>/environ`). It packs and checks the five tarballs, imports
+  through `/proc/<pid>/environ`). It packs and checks the six tarballs, imports
   every runtime `exports` entry as a consumer (a type-only entry, `types` and
   nothing else, must instead have its `.d.ts` and fail to import with
   `ERR_PACKAGE_PATH_NOT_EXPORTED`), runs `pnpm publish <tarball> --dry-run`
@@ -345,7 +345,7 @@ Several agents and people work in one clone at once. Rules:
   `lint:ts` depends on the five package builds: oxlint's import plugin opens
   kit packages' `dist/` through their `exports`, and a build running beside it
   made it fail ("Failed to open file …/dist/index.js"). So `pnpm lint` and
-  CI's lint job now build (or restore) the five packages first; before, with
+  CI's lint job now build (or restore) the six packages first; before, with
   no `dist/`, `import/no-cycle` silently skipped cross-package edges. The two
   Vite builds declare `NODE_ENV` as `external` `env` (a development build
   otherwise shares the production one's cache key); the tsdown builds do not

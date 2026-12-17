@@ -1,9 +1,8 @@
-// The open session's use cases (W-22 to W-24, W-37, W-42, W-83, W-103): read,
-// start, cash out, pick, mount, seed, round state, close. One start or cash-out
-// at a time (`busy`; a start while the held round is open `round-exists`;
-// nothing sent), or, with overlap (W-100, session-overlap.ts), bets in parallel
-// up to the depth; each runs W-82 to W-88. A Snapshot that changes the session
-// (W-53) is not read in: every use case answers `session-changed`. No secret.
+// The open session's use cases (W-22 to W-24, W-37, W-42, W-61, W-83, W-103):
+// read, start, cash out, pick, autoplay, mount, seed, round state, close. One
+// start or cash-out at a time (`busy`; `round-exists` while the round is open),
+// or, with overlap (W-100), bets in parallel up to the depth; each runs W-82 to
+// W-88. A changed session (W-53) answers `session-changed`.
 
 import { createAutoplayRun } from "./autoplay-run.ts";
 import { redacting } from "./redaction.ts";
@@ -145,24 +144,22 @@ export const createPlaySession = (
         const { status, code } = outcome.problem;
         delegation.startRefused(carried, status, code);
       }
+      // `ROUND_ACTIVE`: the open round is shown; the shell holds no state
+      // for it, so it signs nothing in it (W-42).
       if (
         outcome.kind === "problem" &&
-        outcome.problem.snapshot !== undefined
+        outcome.problem.snapshot !== undefined &&
+        (await see(outcome.problem.snapshot)) === undefined
       ) {
-        // `ROUND_ACTIVE`: the open round is shown; the shell holds no state
-        // for it, so it signs nothing in it (W-42).
-        const seen = await see(outcome.problem.snapshot);
-        if (seen === undefined) return CHANGED;
+        return CHANGED;
       }
       return outcome;
     }
   };
 
   /** The answer of a use case that may not run (ended or changed). */
-  const closed = (): SessionRead | undefined => {
-    if (ended()) return ENDED;
-    return changed() ? CHANGED : undefined;
-  };
+  const closed = (): SessionRead | undefined =>
+    ended() ? ENDED : changed() ? CHANGED : undefined;
 
   const startNow = (bet: Bet, grantId?: string): Promise<SessionRead> => {
     // No start after a delegated refusal (W-71) or a failed round (W-88).
@@ -183,8 +180,7 @@ export const createPlaySession = (
     return startOnce(bet, grantId);
   };
 
-  // Autoplay (RFC-005, W-61): the run starts through `startNow` and sees every
-  // answer; its starts' answers reach the UI through `onChange`.
+  // Autoplay (W-61, ADR-027): starts via `startNow`, sees every answer.
   const autoplay = createAutoplayRun({
     latest,
     early: reads.roundEarly,
@@ -201,6 +197,8 @@ export const createPlaySession = (
     clearTimeout: handle => parts.clock.clearTimeout(handle),
     // A `reveal` game's reveal of the result (W-38), held by the mounting.
     afterReveal: (go, roundId) => mounting.afterReveal(go, roundId),
+    act: action => actions.act(action),
+    random: seededUse.random,
   });
 
   /** Lets the run see an answer before the UI gets it. */
@@ -227,6 +225,7 @@ export const createPlaySession = (
       autoplay.see(answer);
       for (const listener of changeListeners) listener(answer, source);
     },
+    running: autoplay.running,
   });
 
   const mounting = createGameMounting({
@@ -234,7 +233,7 @@ export const createPlaySession = (
     pick: actions.pick,
     changed,
     atMount: reads.atMount,
-    stopAutoplay: autoplay.stop,
+    autoplay,
     capable: overlap.capable,
     depth: overlap.fix,
     roundsSent: overlap.pump,
@@ -272,6 +271,7 @@ export const createPlaySession = (
     resultShown: overlap.shown,
     full: (free = false) => overlap.on() && overlap.full(free),
     gameOrigin: (): string => parts.gameOrigin,
+    controls: parts.controls,
     previousRound: () => parts.previousRound,
     mountGame: mounting.mountGame,
     onChange: (

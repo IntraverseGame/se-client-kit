@@ -34,10 +34,17 @@ structure below.
   nothing imports it; it reads the Snapshot schema's patterns from the runtime
   entry, reads the verify API through `play-client`, and may take `snapshot`; its tests read the
   vectors from the test-only entry);
-  `reference-game` depends on nothing but the controller protocol's types
-  (`import type` from `@intraverse/se-client-shell/controller`, a `types`-only
-  `exports` entry; a Vite guard fails its build on a runtime import of any package, kit or
-  third-party, and the lint bans bare specifiers in its non-test sources);
+  `game-sdk-ts` (`@intraverse/se-client-game-sdk-ts`, `packages/game-sdk-ts`;
+  RFC-013, ADR-024) is a leaf with no kit and no runtime dependency: the
+  `se.controller/1` types, the game-side client (`connect`), and a `/testing`
+  subpath; `shell` takes it as a devDependency for types only (its published
+  `.d.ts` inlines them through tsdown's `deps.dts.alwaysBundle`, and
+  `tools/build-output-type-only.ts` proves no SDK import remains; `shell` has no
+  `./controller` subpath any more); `reference-game` depends on the SDK alone at
+  run time (a Vite guard fails its build on any other runtime import, and the
+  lint bans other bare specifiers in its non-test sources); `examples/*`
+  (vanilla-ts, pixi; private) depend on the SDK and `pixi.js` (example-only,
+  ADR-025);
   `contracts`' runtime entry ← `shell` for the key-delegation notices alone
   (read through `signing`'s `readKeyDelegationNotices`); `signing` and
   `contracts`' runtime entry ← `signing-page` (app, the wallet signing page;
@@ -56,8 +63,10 @@ structure below.
   `tools/fixtures/`), which runs the real config over scratch files; a new
   package updates both. `pnpm check:contracts` is a second,
   independent check that only tests import the test-only entry, directly or
-  through relative imports (the Wrapper's local design system page,
-  `apps/wrapper/dev/`, never built, is the one exception).
+  through relative imports (the Wrapper's serve-only pages are the
+  exceptions: the design system page, `apps/wrapper/dev/`, and the game SDK's
+  playground, `apps/wrapper/playground/`, `pnpm dev:playground`, decided by the
+  human 2026-12-17; neither is ever built).
 - **`contracts` is data only.** No validator, client, encoder, or helper in it.
   Two entry points: runtime (schemas, each Snapshot schema without its
   annotations, generated types) and test-only (vectors). Bundles read the
@@ -160,24 +169,24 @@ structure below.
   `bigint`, `loss-limit` and `win-limit`); the Wrapper only parses the typed
   limits to base units (`autoplay-limits.ts`). **The policy is the Snapshot's**
   (`autoplayPolicyOf`, `autoplay-policy.ts`, from `context.autoplay` of a
-  `se.snapshot/2` book Snapshot; ADR-072 of the backend, by name only): the shell
+  `se.snapshot/2` book or steps Snapshot; ADR-072 of the backend, by name only): the shell
   refuses a run (`policy`) and stops one (`policy`) when it does not allow it,
   and the Wrapper reads the same function; the environment document's `autoplay`
   is deprecated and ignored, and the gate keeps no operator origin for it. The
   run
   waits only on the round its start's own answer names and arms one timer
   per result; its answers reach the UI marked `autoplay` (`ChangeSource`),
-  which the Wrapper shows with cause `poll`. The reference game declares
-  `inset`, `turbo`, `overlap`, and `reveal` (`apps/reference-game/src/inset.ts`;
+  which the Wrapper shows with cause `poll`; a steps run takes the player's
+  strategy (`autoplay-steps.ts`, RFC-010 section D, ADR-027) and signs its
+  moves and cash-out through the round's own pick and cash-out. The reference
+  game connects through the game SDK (`apps/reference-game/src/protocol.ts`)
+  and declares `inset`, `turbo`, `overlap`, `reveal`, and `controls`
+  (`apps/reference-game/src/inset.ts`;
   it says `revealed` per round after its motion, `reveal.ts`), with
   its plain-`hello` fallback once after 2 s when a `layout`, a `settings`, or a
   `rounds` is missing, and its per-round version rule
-  (`round-versions.ts`). The protocol types are on
-  the main entry and, as types only, at the `controller` subpath
-  (`src/controller.ts`: type re-exports, no value; `exports` has `types` only,
-  and `check:build-output` proves the emitted module is empty). That subpath is
-  the working rule until a second consumer appears; then the types split into
-  a `controller` package. Do not add a value to it. The reference game takes its
+  (`round-versions.ts`). The protocol types come from the game SDK; `shell`
+  re-exports nothing at a `controller` subpath. The reference game takes its
   parent's origin from its `parentOrigin` URL parameter (checked against
   `location.ancestorOrigins`): the Wrapper's mount appends it
   (`gameUrlOf(gameOrigin, gamePath, ownOrigin)` in `session-wiring.ts`, which
@@ -574,8 +583,44 @@ unchanged, verifiable for good) is the verify page's alone.
   and the tip checks are deleted (PR-5); `refuseOldRuleStarts` is gone, and so
   are the temporary size-budget raises.
 
+## The game-owned HUD (RFC-013, built)
+
+Rules: `specs/wrapper/the-game-owned-hud.md` (W-104 to W-112).
+
+- **The grant** comes from the redeem answer (`play-client`'s
+  `operations.ts`, `controls` on `PlaySession`; a hand-written type until the
+  backend's contract is vendored, a `TODO(play-api)`). A game asks with the
+  `controls` capability; the shell answers `controls` (granted or not, with
+  `sdk`) and the grant takes effect only on the game's `controlsAck`.
+- **The shell checks every command** (`game-message-hud.ts` parses,
+  `controller-hud.ts` checks: the armed stake, the ladder, the gap, the depth,
+  then W-106's check then consume, then the balance, then the confirm of a
+  raised stake) and calls the session's own start and cash-out; the Wrapper
+  supplies the ports (`apps/wrapper/src/hud-wiring.ts`: its UI state, the
+  activation through the shell's `createDomActivation` (`dom-activation.ts`),
+  the raise confirm and the autoplay dialog in `hud-dialogs.ts` and
+  `hud-autoplay-dialog.ts`, the money and statuses sent in `hud-money.ts`).
+  The game gets amounts as strings and never the balance.
+- **The SDK version gate** (`sdk-gate.ts`, W-110, ADR-026) runs at `hello` for
+  every game whose `controls` names its SDK: a compiled floor
+  (`PROTOCOL_FLOORS`) and the environment's `gameSdk`; blocked gives the
+  Wrapper's "This game needs an update" cover.
+- **While granted** the bar is hidden; the receipt, the menu (balance, "Cash
+  out", free bets, "Stop autoplay"), the armed-stake chip, the demo badge, and
+  every cover stay the Wrapper's (`hud-bar.ts`). The playground
+  (`apps/wrapper/playground/`, `pnpm dev:playground`) runs this UI over a
+  scripted stand-in play session.
+
 ## Things not to "fix"
 
+- **The Wrapper calls `PaymentRequest.show()` and `navigator.share({})` on
+  purpose, expecting them to reject** (W-106, RFC-013 decision 97). They are
+  silent activation consumers: a granted game's `start` is accepted only after
+  one of them clears `navigator.userActivation.isActive` and the Wrapper reads
+  it back as `false`. Do not remove them, log their expected rejection, or check focus
+  instead (focus is forgeable). `payment=(self)` in the Wrapper's
+  `Permissions-Policy` is what lets the Chromium one run; the game's frame never
+  gets `payment` or `web-share`.
 - **Packages build with tsdown, not tsc.** `exports` point at `dist/` (`index.js`
   and `index.d.ts`; `contracts` also `testing.*`), so a package that imports
   another sees its built `dist/`: the wireit `build`, `typecheck`, and `test`

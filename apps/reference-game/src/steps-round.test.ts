@@ -2,7 +2,7 @@
 // Crash `[3,3,4]`, row by row. A round takes a pick only while it is active, on
 // the Snapshot's row, with no tile picked in it.
 
-import type { GameStep } from "@intraverse/se-client-shell/controller";
+import type { GameStep } from "@intraverse/se-client-game-sdk-ts";
 import { describe, expect, it } from "vitest";
 
 import { CASH_OR_CRASH } from "./fixtures/cash-or-crash.ts";

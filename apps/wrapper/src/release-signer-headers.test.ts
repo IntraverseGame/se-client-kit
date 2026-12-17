@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import { HEADERS_FILE } from "../release-files.ts";
 import {
+  embeddedPermissionsPolicy,
   headersFile,
   refuseOpenerPolicy,
   SIGNER_CONTENT_SECURITY_POLICY,
@@ -36,12 +37,14 @@ describe("the signing page's headers (SP-13)", () => {
     );
   });
 
-  it("is the /signer/* rule: the policy, no referrer, nosniff, the Wrapper's Permissions-Policy, HSTS", () => {
+  it("is the /signer/* rule: the policy, no referrer, nosniff, the Wrapper's Permissions-Policy without payment or web-share, HSTS", () => {
+    const wrapperPolicy = String(wrapperHeaders()["Permissions-Policy"]);
+    expect(wrapperPolicy).toContain("payment=(self)");
     expect(headersFile()[SIGNER_HEADERS_PATH]).toEqual({
       "Content-Security-Policy": SIGNER_CONTENT_SECURITY_POLICY,
       "Referrer-Policy": "no-referrer",
       "X-Content-Type-Options": "nosniff",
-      "Permissions-Policy": wrapperHeaders()["Permissions-Policy"],
+      "Permissions-Policy": `${wrapperPolicy.replace("payment=(self)", "payment=()")}, web-share=()`,
       "Strict-Transport-Security": "max-age=31536000",
     });
     expect(signerHeaders()).toEqual(headersFile()[SIGNER_HEADERS_PATH]);
@@ -124,4 +127,18 @@ describe("the refusal of an opener policy (T-49)", () => {
       ).rejects.toThrow(/Cross-Origin-Opener-Policy.*refused/u);
     },
   );
+});
+
+describe("the embedded pages' Permissions-Policy (RFC-013 decision 97)", () => {
+  it("turns payment off and web-share off", () => {
+    expect(embeddedPermissionsPolicy("camera=(), payment=(self)")).toBe(
+      "camera=(), payment=(), web-share=()",
+    );
+  });
+
+  it("refuses a policy with no payment=(self) rather than pass it through", () => {
+    expect(() => embeddedPermissionsPolicy("camera=(), payment=*")).toThrow(
+      "No payment=(self) in the Permissions-Policy.",
+    );
+  });
 });

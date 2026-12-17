@@ -11,7 +11,7 @@ import type {
   GameBookDraw,
   GameBookEvent,
   GameEventData,
-} from "@intraverse/se-client-shell/controller";
+} from "@intraverse/se-client-game-sdk-ts";
 
 import type { ElementBuilder } from "./dom.ts";
 import type { GameView } from "./game.ts";

@@ -16,6 +16,8 @@
     "test:tools": "wireit",
     "test:e2e": "wireit",
     "test:e2e:preview": "wireit",
+    "test:examples": "wireit",
+    "test:walkthrough": "wireit",
     "check:deps": "wireit",
     "check:contracts": "wireit",
     "changeset": "changeset",
@@ -28,7 +30,8 @@
     "check:a11y": "wireit",
     "release:dry-run": "wireit",
     "contracts:drift": "tsx tools/check-contracts-drift.ts",
-    "dev:design": "vite --config apps/wrapper/dev/vite.config.ts"
+    "dev:design": "vite --config apps/wrapper/dev/vite.config.ts",
+    "dev:playground": "vite --config apps/wrapper/playground/vite.config.ts"
   },
   "wireit": {
     "check": {
@@ -47,6 +50,7 @@
     },
     "build": {
       "dependencies": [
+        "./packages/game-sdk-ts:build",
         "./packages/contracts:build",
         "./packages/signing:build",
         "./packages/snapshot:build",
@@ -87,6 +91,7 @@
     },
     "typecheck": {
       "dependencies": [
+        "./packages/game-sdk-ts:typecheck",
         "./packages/contracts:typecheck",
         "./packages/signing:typecheck",
         "./packages/snapshot:typecheck",
@@ -98,6 +103,8 @@
         "./apps/signing-page:typecheck",
         "./apps/pages-proxy:typecheck",
         "./e2e:typecheck",
+        "./examples/vanilla-ts:typecheck",
+        "./examples/pixi:typecheck",
         "typecheck:tools"
       ]
     },
@@ -124,6 +131,7 @@
     },
     "test": {
       "dependencies": [
+        "./packages/game-sdk-ts:test",
         "./packages/signing:test",
         "./apps/wrapper:test",
         "./apps/reference-game:test",
@@ -140,6 +148,7 @@
     "test:tools": {
       "command": "vitest run",
       "dependencies": [
+        "./packages/game-sdk-ts:build",
         "./packages/contracts:build",
         "./packages/signing:build",
         "./packages/shell:build",
@@ -169,6 +178,7 @@
         "CONTRIBUTING.md",
         "README.md",
         "runbook/**",
+        "docs/**",
         "packages/*/**",
         "apps/*/**",
         "e2e/**",
@@ -198,6 +208,16 @@
     "test:e2e:preview": {
       "dependencies": [
         "./e2e:test:preview"
+      ]
+    },
+    "test:examples": {
+      "dependencies": [
+        "./e2e:test:examples"
+      ]
+    },
+    "test:walkthrough": {
+      "dependencies": [
+        "./e2e:test:walkthrough"
       ]
     },
     "check:deps": {
@@ -236,8 +256,9 @@
       ]
     },
     "lint:ts": {
-      "command": "oxlint -c .oxlintrc.json packages apps e2e tools vitest.config.ts vitest.readmes.config.ts",
+      "command": "oxlint -c .oxlintrc.json packages apps examples e2e tools vitest.config.ts vitest.readmes.config.ts",
       "dependencies": [
+        "./packages/game-sdk-ts:build",
         "./packages/contracts:build",
         "./packages/signing:build",
         "./packages/snapshot:build",
@@ -307,6 +328,7 @@
     "check:package-files": {
       "command": "tsx tools/check-package-files.ts",
       "dependencies": [
+        "./packages/game-sdk-ts:build",
         "./packages/contracts:build",
         "./packages/signing:build",
         "./packages/snapshot:build",

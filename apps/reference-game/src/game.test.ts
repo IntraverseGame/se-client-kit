@@ -1,38 +1,45 @@
-// The game's controller: it says `hello` to its parent's origin only, takes a
-// message only from the parent window at that origin and only when it parses,
-// keeps the latest Snapshot (never a lower version), asks for one pick at a
-// time, and handles every reject reason.
+// The game's controller under the SDK's fake Wrapper: it connects with its
+// declaration (CONNECT_OPTIONS), talks to nobody when it is not framed or does
+// not know its parent's origin, takes only a Snapshot whose copy parses, keeps
+// the latest Snapshot (never a lower version), asks for one pick at a time,
+// and handles every reject reason. Where a message comes from is the SDK's
+// rule, tested with the SDK.
 
 import { describe, expect, it } from "vitest";
 
-import { fakeParent, PARENT_ORIGIN } from "./fixtures/parent.ts";
 import {
   rejectMessage,
   SNAPSHOTS,
   snapshotMessage,
   withFields,
 } from "./fixtures/snapshots.ts";
+import {
+  type FakeWrapper,
+  fakeWrapper,
+  PARENT_ORIGIN,
+  send,
+  sentTypes,
+  settle,
+} from "./fixtures/wrapper.ts";
 import { createGame, type GameView, type ViewCause } from "./game.ts";
-import { actionMessage, helloMessage } from "./protocol.ts";
 
-const start = (
+const start = async (
   options: {
     readonly framed?: boolean;
     readonly parentOrigin?: string | undefined;
   } = {},
 ) => {
-  const parent = fakeParent();
+  const wrapper = fakeWrapper();
   const views: [GameView, ViewCause][] = [];
-  const game = createGame({
-    parent: options.framed === false ? undefined : parent.window,
+  const game = await createGame({
+    connect: options.framed === false ? undefined : wrapper.connect,
     parentOrigin:
       "parentOrigin" in options ? options.parentOrigin : PARENT_ORIGIN,
-    listen: parent.listen,
     onView: (view, cause) => {
       views.push([view, cause]);
     },
   });
-  return { parent, game, views };
+  return { wrapper, game, views };
 };
 
 const roundOf = (view: GameView) => {
@@ -40,132 +47,117 @@ const roundOf = (view: GameView) => {
   return view;
 };
 
+/** The action the game sent last. */
+const lastAction = (wrapper: FakeWrapper) => {
+  const action = wrapper.last("action");
+  if (action === undefined) throw new Error("no action");
+  return action;
+};
+
 describe("hello", () => {
-  it("says hello once, to the parent's origin only, and waits", () => {
-    const { parent, game } = start();
-    expect(parent.posted).toEqual([
-      { message: helloMessage(), targetOrigin: PARENT_ORIGIN },
+  it("says hello once, asking for the HUD, and waits", async () => {
+    const { wrapper, game } = await start();
+    expect(wrapper.received).toEqual([
+      expect.objectContaining({
+        type: "hello",
+        presentations: ["steps", "playback"],
+        capabilities: ["inset", "turbo", "overlap", "reveal", "controls"],
+      }),
     ]);
     expect(game.view()).toEqual({ kind: "waiting" });
   });
 
-  it("talks to nobody when it is not framed", () => {
-    const { parent, game } = start({ framed: false });
-    expect(parent.posted).toEqual([]);
-    expect(parent.listeners()).toBe(0);
+  it("talks to nobody when it is not framed", async () => {
+    const { wrapper, game } = await start({ framed: false });
+    expect(wrapper.received).toEqual([]);
     expect(game.view()).toEqual({ kind: "unavailable", reason: "not-framed" });
   });
 
-  it("talks to nobody when it does not know its parent's origin", () => {
-    const { parent, game } = start({ parentOrigin: undefined });
-    expect(parent.posted).toEqual([]);
-    expect(parent.listeners()).toBe(0);
+  it("talks to nobody when it does not know its parent's origin", async () => {
+    const { wrapper, game } = await start({ parentOrigin: undefined });
+    expect(wrapper.received).toEqual([]);
     expect(game.view()).toEqual({
       kind: "unavailable",
       reason: "no-parent-origin",
     });
     game.pick("heads");
-    expect(parent.posted).toEqual([]);
+    expect(wrapper.received).toEqual([]);
   });
 });
 
-describe("origin and source checks (W-38, from the game's side)", () => {
-  it("takes a Snapshot from the parent window at the parent's origin", () => {
-    const { parent, game } = start();
-    parent.send(snapshotMessage(SNAPSHOTS.active));
+describe("what the game takes", () => {
+  it("takes a Snapshot from its parent", async () => {
+    const { wrapper, game } = await start();
+    send(wrapper, snapshotMessage(SNAPSHOTS.active));
     expect(roundOf(game.view()).round.status).toBe("active");
   });
 
-  it.each([
-    ["another origin", { origin: "https://evil.example.test" }],
-    ["the opaque origin", { origin: "null" }],
-    ["the parent's origin with a path", { origin: `${PARENT_ORIGIN}/` }],
-    ["another window", { source: {} }],
-    ["no source", { source: null }],
-    ["another window at the parent's origin", { source: globalThis }],
-  ])("ignores a valid Snapshot from %s", (_name, from) => {
-    const { parent, game, views } = start();
-    parent.send(snapshotMessage(SNAPSHOTS.active), from);
-    expect(game.view()).toEqual({ kind: "waiting" });
-    expect(views).toHaveLength(1);
-  });
-
-  it("ignores a reject from another origin", () => {
-    const { parent, game } = start();
-    parent.send(snapshotMessage(SNAPSHOTS.active));
-    game.pick("heads");
-    parent.send(rejectMessage("pick-1", "busy"), {
-      origin: "https://evil.example.test",
-    });
-    expect(roundOf(game.view()).pending).toBe("heads");
-  });
-
-  it("ignores a message that fails the schema, and keeps the latest Snapshot", () => {
-    const { parent, game, views } = start();
-    parent.send(snapshotMessage(SNAPSHOTS.active));
-    parent.send(snapshotMessage(withFields(SNAPSHOTS.won, { bet: {} })));
-    parent.send({ schema: "se.controller/1", type: "resize", height: 10 });
-    parent.send("not a message");
+  it("ignores a message that fails the schema, and keeps the latest Snapshot", async () => {
+    const { wrapper, game, views } = await start();
+    send(wrapper, snapshotMessage(SNAPSHOTS.active));
+    send(wrapper, snapshotMessage(withFields(SNAPSHOTS.won, { bet: {} })));
+    send(wrapper, { schema: "se.controller/1", type: "resize", height: 10 });
+    send(wrapper, "not a message");
     expect(roundOf(game.view()).round.status).toBe("active");
     expect(views).toHaveLength(2);
   });
 
-  it("stops taking messages once closed", () => {
-    const { parent, game } = start();
+  it("stops taking messages once closed", async () => {
+    const { wrapper, game } = await start();
     game.close();
-    parent.send(snapshotMessage(SNAPSHOTS.active));
+    send(wrapper, snapshotMessage(SNAPSHOTS.active));
     expect(game.view()).toEqual({ kind: "waiting" });
-    expect(parent.listeners()).toBe(0);
   });
 });
 
 describe("Snapshots", () => {
-  it("never goes back to a lower version (W-29)", () => {
-    const { parent, game } = start();
-    parent.send(snapshotMessage(SNAPSHOTS.resolving));
-    parent.send(snapshotMessage(SNAPSHOTS.active));
+  it("never goes back to a lower version (W-29)", async () => {
+    const { wrapper, game } = await start();
+    send(wrapper, snapshotMessage(SNAPSHOTS.resolving));
+    send(wrapper, snapshotMessage(SNAPSHOTS.active));
     expect(roundOf(game.view()).round.status).toBe("resolving");
   });
 
-  it("shows that a Snapshot with no rows has nothing to play", () => {
-    const { parent, game } = start();
+  it("shows that a Snapshot with no rows has nothing to play", async () => {
+    const { wrapper, game } = await start();
     const noRows = withFields(SNAPSHOTS.active, {
       config: { kind: "steps", steps: [] },
     });
-    parent.send(snapshotMessage(noRows));
+    send(wrapper, snapshotMessage(noRows));
     expect(game.view()).toEqual({ kind: "unsupported" });
     game.pick("heads");
-    expect(parent.posted).toHaveLength(1);
+    expect(sentTypes(wrapper)).toEqual(["hello"]);
   });
 
   it.each(Object.entries(SNAPSHOTS))(
     "shows the %s Snapshot",
-    (_name, snapshot) => {
-      const { parent, game } = start();
-      parent.send(snapshotMessage(snapshot));
+    async (_name, snapshot) => {
+      const { wrapper, game } = await start();
+      send(wrapper, snapshotMessage(snapshot));
       expect(roundOf(game.view()).round.status).toBe(snapshot.status);
     },
   );
 });
 
 describe("a pick", () => {
-  it("asks the parent for the pick, to its origin only", () => {
-    const { parent, game } = start();
-    parent.send(snapshotMessage(SNAPSHOTS.active));
+  it("asks the parent for the pick", async () => {
+    const { wrapper, game } = await start();
+    send(wrapper, snapshotMessage(SNAPSHOTS.active));
     game.pick("tails");
-    expect(parent.posted.at(-1)).toEqual({
-      message: actionMessage("pick-1", 0, 1),
-      targetOrigin: PARENT_ORIGIN,
+    expect(lastAction(wrapper)).toMatchObject({
+      type: "action",
+      verb: "pick",
+      args: { step: 0, option: 1 },
     });
     expect(roundOf(game.view()).pending).toBe("tails");
   });
 
-  it("asks for one pick at a time", () => {
-    const { parent, game } = start();
-    parent.send(snapshotMessage(SNAPSHOTS.active));
+  it("asks for one pick at a time", async () => {
+    const { wrapper, game } = await start();
+    send(wrapper, snapshotMessage(SNAPSHOTS.active));
     game.pick("heads");
     game.pick("tails");
-    expect(parent.posted).toHaveLength(2);
+    expect(sentTypes(wrapper)).toEqual(["hello", "action"]);
   });
 
   it.each([
@@ -175,85 +167,110 @@ describe("a pick", () => {
     ["won", ["hello", "revealed"]],
     ["lost", ["hello", "revealed"]],
     ["canceled", ["hello", "revealed"]],
-  ] as const)("asks for nothing while the round is %s", (status, sent) => {
-    const { parent, game } = start();
-    parent.send(snapshotMessage(SNAPSHOTS[status]));
+  ] as const)(
+    "asks for nothing while the round is %s",
+    async (status, sent) => {
+      const { wrapper, game } = await start();
+      send(wrapper, snapshotMessage(SNAPSHOTS[status]));
+      game.pick("heads");
+      // The hello, and the end of a result's reveal: never an action.
+      expect(sentTypes(wrapper)).toEqual(sent);
+    },
+  );
+
+  it("asks for nothing before a Snapshot", async () => {
+    const { wrapper, game } = await start();
     game.pick("heads");
-    // The hello, and the end of a result's reveal: never an action.
-    expect(
-      parent.posted.map(({ message }) => (message as { type: string }).type),
-    ).toEqual(sent);
+    expect(sentTypes(wrapper)).toEqual(["hello"]);
   });
 
-  it("asks for nothing before a Snapshot", () => {
-    const { parent, game } = start();
-    game.pick("heads");
-    expect(parent.posted).toHaveLength(1);
-  });
-
-  it("asks for nothing on an active Snapshot with no current step", () => {
-    const { parent, game } = start();
-    parent.send(
+  it("asks for nothing on an active Snapshot with no current step", async () => {
+    const { wrapper, game } = await start();
+    send(
+      wrapper,
       snapshotMessage(withFields(SNAPSHOTS.active, { step: undefined })),
     );
     game.pick("heads");
-    expect(parent.posted).toHaveLength(1);
+    expect(sentTypes(wrapper)).toEqual(["hello"]);
   });
 
-  it("is answered by the next Snapshot, which shows it", () => {
-    const { parent, game, views } = start();
-    parent.send(snapshotMessage(SNAPSHOTS.active));
+  it("is answered by the next Snapshot, which shows it", async () => {
+    const { wrapper, game, views } = await start();
+    send(wrapper, snapshotMessage(SNAPSHOTS.active));
     game.pick("tails");
-    parent.send(snapshotMessage(SNAPSHOTS.resolving));
+    send(wrapper, snapshotMessage(SNAPSHOTS.resolving));
+    await settle();
     const view = roundOf(game.view());
     expect(view.pending).toBeUndefined();
+    expect(view.rejected).toBeUndefined();
     expect(view.round.call).toBe("tails");
     expect(views.at(-1)?.[1]).toBe("answered");
   });
 
-  it("is not answered by a Snapshot of the same version", () => {
-    const { parent, game } = start();
-    parent.send(snapshotMessage(SNAPSHOTS.active));
+  it("is not answered by a Snapshot of the same version", async () => {
+    const { wrapper, game } = await start();
+    send(wrapper, snapshotMessage(SNAPSHOTS.active));
     game.pick("tails");
-    parent.send(snapshotMessage(SNAPSHOTS.active));
+    send(wrapper, snapshotMessage(SNAPSHOTS.active));
+    await settle();
     expect(roundOf(game.view()).pending).toBe("tails");
   });
 
   it.each(["not_legal", "not_active", "busy", "invalid"] as const)(
     "handles reject: %s, and can pick again",
-    reason => {
-      const { parent, game, views } = start();
-      parent.send(snapshotMessage(SNAPSHOTS.active));
+    async reason => {
+      const { wrapper, game, views } = await start();
+      send(wrapper, snapshotMessage(SNAPSHOTS.active));
       game.pick("heads");
-      parent.send(rejectMessage("pick-1", reason));
+      const first = lastAction(wrapper).id;
+      wrapper.reject(first, reason);
+      await settle();
       const view = roundOf(game.view());
       expect(view.pending).toBeUndefined();
       expect(view.rejected).toBe(reason);
       expect(views.at(-1)?.[1]).toBe("answered");
       game.pick("tails");
-      expect(parent.posted.at(-1)?.message).toEqual(
-        actionMessage("pick-2", 0, 1),
-      );
+      expect(lastAction(wrapper)).toMatchObject({
+        args: { step: 0, option: 1 },
+      });
+      expect(lastAction(wrapper).id).not.toBe(first);
       expect(roundOf(game.view()).rejected).toBeUndefined();
     },
   );
 
-  it("ignores a reject for a pick it did not ask for", () => {
-    const { parent, game } = start();
-    parent.send(snapshotMessage(SNAPSHOTS.active));
-    parent.send(rejectMessage("pick-1", "busy"));
+  it("ignores a reject for a pick it did not ask for", async () => {
+    const { wrapper, game } = await start();
+    send(wrapper, snapshotMessage(SNAPSHOTS.active));
+    send(wrapper, rejectMessage("pick-1", "busy"));
+    await settle();
     expect(roundOf(game.view()).rejected).toBeUndefined();
     game.pick("heads");
-    parent.send(rejectMessage("pick-9", "busy"));
+    send(wrapper, rejectMessage("pick-9", "busy"));
+    await settle();
     expect(roundOf(game.view()).pending).toBe("heads");
   });
 
-  it("forgets a reject once a newer Snapshot arrives", () => {
-    const { parent, game } = start();
-    parent.send(snapshotMessage(SNAPSHOTS.active));
+  it("ignores a reject for a pick a Snapshot already answered", async () => {
+    const { wrapper, game } = await start();
+    send(wrapper, snapshotMessage(SNAPSHOTS.active));
     game.pick("heads");
-    parent.send(rejectMessage("pick-1", "not_active"));
-    parent.send(snapshotMessage(SNAPSHOTS.canceled));
+    const { id } = lastAction(wrapper);
+    send(
+      wrapper,
+      snapshotMessage(withFields(SNAPSHOTS.active, { version: 9 })),
+    );
+    wrapper.reject(id, "busy");
+    await settle();
+    expect(roundOf(game.view()).rejected).toBeUndefined();
+  });
+
+  it("forgets a reject once a newer Snapshot arrives", async () => {
+    const { wrapper, game } = await start();
+    send(wrapper, snapshotMessage(SNAPSHOTS.active));
+    game.pick("heads");
+    wrapper.reject(lastAction(wrapper).id, "not_active");
+    await settle();
+    send(wrapper, snapshotMessage(SNAPSHOTS.canceled));
     expect(roundOf(game.view()).rejected).toBeUndefined();
   });
 });

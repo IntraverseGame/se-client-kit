@@ -244,6 +244,87 @@ jobs:
           }
       - run: pnpm run check:a11y
 
+  # The game SDK's examples (ADR-025): each built, then one smoke each (grant,
+  # stake, bet) in the SDK playground, in Chromium (`pnpm test:examples`). Only
+  # `localhost` resolves in the browser; the playground's Play API runs in the
+  # page.
+  examples:
+    name: examples
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # The same bounded install as e2e-fake's, one retry.
+      - name: Install the browser (bounded, one retry)
+        run: |
+          set -euo pipefail
+          printf '%s\n' \
+            'Acquire::http::Timeout "30";' \
+            'Acquire::https::Timeout "30";' \
+            'Acquire::Retries "3";' \
+            'DPkg::Lock::Timeout "60";' |
+            sudo tee /etc/apt/apt.conf.d/99-ci-timeouts >/dev/null
+          install_browser() {
+            timeout --kill-after=15s 10m \
+              pnpm --filter @intraverse/se-client-e2e exec playwright install \
+              --with-deps chromium
+          }
+          install_browser || {
+            echo "::warning::browser install failed or timed out; retrying once"
+            sudo pkill -x apt-get || true
+            sudo dpkg --configure -a || true
+            install_browser
+          }
+      - run: pnpm run test:examples
+
+  # The walkthrough (docs/game-sdk/walkthrough.md), run as written: the SDK
+  # packed, the game scaffolded from the page's code blocks as a temporary
+  # workspace member, installed with the repository's pnpm under
+  # pnpm-workspace.yaml's policy, and a bet placed in the SDK playground; the
+  # run fails past 5 minutes (RFC-013 decisions 47, 68, 72). Not part of `pnpm
+  # check`. Network: the install runs with `--prefer-offline` from the store the
+  # setup step filled; the walkthrough's packages are the SDK's tarball and
+  # `vite`, which the workspace already holds, so it fetches at most the
+  # registry's metadata for `vite` from registry.npmjs.org.
+  walkthrough:
+    name: walkthrough
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # The same bounded install as e2e-fake's, one retry.
+      - name: Install the browser (bounded, one retry)
+        run: |
+          set -euo pipefail
+          printf '%s\n' \
+            'Acquire::http::Timeout "30";' \
+            'Acquire::https::Timeout "30";' \
+            'Acquire::Retries "3";' \
+            'DPkg::Lock::Timeout "60";' |
+            sudo tee /etc/apt/apt.conf.d/99-ci-timeouts >/dev/null
+          install_browser() {
+            timeout --kill-after=15s 10m \
+              pnpm --filter @intraverse/se-client-e2e exec playwright install \
+              --with-deps chromium
+          }
+          install_browser || {
+            echo "::warning::browser install failed or timed out; retrying once"
+            sudo pkill -x apt-get || true
+            sudo dpkg --configure -a || true
+            install_browser
+          }
+      - run: pnpm run test:walkthrough
+
   audit:
     name: audit
     runs-on: ubuntu-latest
@@ -289,6 +370,8 @@ jobs:
       - release-dry-run
       - e2e-fake
       - a11y
+      - examples
+      - walkthrough
       - audit
       - dependency-review
     runs-on: ubuntu-latest

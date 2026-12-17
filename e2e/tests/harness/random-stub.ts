@@ -1,9 +1,17 @@
 // The seeded random source of the e2e suite (T-13): `crypto.getRandomValues` is
 // replaced in every page and frame with Playwright's `addInitScript`, so the
 // unmodified release bundle runs and the suite still knows every byte it drew,
-// the action key's included. Each draw is reported to the test through a
-// binding and kept in memory only. Every document starts the stream from the
-// seed again, so a reload draws the same bytes as the first load.
+// the action key's included. Every document starts the stream from the seed
+// again, so a reload draws the same bytes as the first load.
+//
+// The page reports each draw by its document, origin, and length only, as a
+// `console.debug` line with a marker (the precedent of csp-violations.ts); the
+// test works the bytes out again from the same seed and script, and keeps them
+// in memory only, so no byte of a draw reaches the console or any other
+// channel. Not a binding: Playwright answers a binding call with an
+// evaluation that carries a user gesture, which would activate the page after
+// every draw and hide what W-106's `navigator.userActivation` checks see
+// (T-96, measured).
 //
 // What the stub does not reach: workers (an init script runs only in pages and
 // frames) and `crypto.randomUUID`, which the test plan leaves unstubbed.
@@ -24,8 +32,8 @@ import type { BrowserContext, Frame } from "@playwright/test";
 
 import type { SecretSource } from "./secret-needles.ts";
 
-/** The binding the stub reports each draw to. */
-const BINDING = "__seE2eRandomDraw";
+/** The marker of the console line that reports a draw. */
+const MARKER = "se-e2e-random-draw";
 
 /** The page's count of its draws, as `[document id, count]`. */
 const COUNT = "__seE2eRandomDrawCount";
@@ -61,14 +69,47 @@ export type ScriptedDraw = {
 
 type StubArgs = {
   readonly seed: number;
-  readonly binding: string;
+  readonly marker: string;
   readonly count: string;
   readonly scripted: ScriptedDraw | null;
 };
 
-// Runs in the page: no reference to anything outside its own body.
-const installStub = ({ seed, binding, count, scripted }: StubArgs): void => {
-  // mulberry32: a small seeded generator, never Math.random.
+/** Mulberry32: a small seeded generator, never Math.random. */
+const seeded = (seed: number): (() => number) => {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d_2b_79_f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return (t ^ (t >>> 14)) >>> 0;
+  };
+};
+
+/**
+ * The draws of one document of `origin`, in order: the script's first, else
+ * seeded. The test's copy of what the page's stub does (`installStub`).
+ */
+const drawer = (
+  seed: number,
+  origin: string,
+  scripted: ScriptedDraw | null,
+): ((length: number) => readonly number[]) => {
+  const next = seeded(seed);
+  const queue =
+    scripted !== null && origin === scripted.origin
+      ? [scripted.bytes, ...(scripted.next ?? [])]
+      : [];
+  return length =>
+    queue[0]?.length === length
+      ? (queue.shift() ?? [])
+      : Array.from({ length }, () => next() & 0xff);
+};
+
+// Runs in the page: no reference to anything outside its own body, so the
+// generator and the script's order are written again here, as `drawer` has
+// them (a page's CSP refuses `eval`).
+const installStub = ({ seed, marker, count, scripted }: StubArgs): void => {
   let state = seed >>> 0;
   const next = (): number => {
     state = (state + 0x6d_2b_79_f5) >>> 0;
@@ -77,15 +118,22 @@ const installStub = ({ seed, binding, count, scripted }: StubArgs): void => {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return (t ^ (t >>> 14)) >>> 0;
   };
-  const documentId = performance.timeOrigin;
-  let drawn = 0;
+  const { origin } = globalThis.location;
   // The scripted draws still to come in this document, in order.
   const queue =
-    scripted !== null && globalThis.location.origin === scripted.origin
+    scripted !== null && origin === scripted.origin
       ? [scripted.bytes, ...(scripted.next ?? [])]
       : [];
+  // Unique per document: `randomUUID` is not stubbed (a secure context has
+  // it; elsewhere the time origin, which no other frame of the test shares).
+  const documentId =
+    typeof globalThis.crypto.randomUUID === "function"
+      ? globalThis.crypto.randomUUID()
+      : String(performance.timeOrigin);
+  const debug = globalThis.console.debug.bind(globalThis.console);
+  let drawn = 0;
   Object.defineProperty(globalThis, count, {
-    value: (): readonly [number, number] => [documentId, drawn],
+    value: (): readonly [string, number] => [documentId, drawn],
   });
   const original = Crypto.prototype.getRandomValues;
   const stub = <T extends ArrayBufferView | null>(array: T): T => {
@@ -105,13 +153,8 @@ const installStub = ({ seed, binding, count, scripted }: StubArgs): void => {
       }
     }
     drawn += 1;
-    const report: unknown = Reflect.get(globalThis, binding);
-    if (typeof report === "function") {
-      void (report as (id: number, values: readonly number[]) => Promise<void>)(
-        documentId,
-        Array.from(bytes),
-      );
-    }
+    // Never a byte: the test draws the same ones from the same seed.
+    debug(marker, documentId, origin, bytes.length);
     return array;
   };
   Object.defineProperty(Crypto.prototype, "getRandomValues", {
@@ -121,12 +164,12 @@ const installStub = ({ seed, binding, count, scripted }: StubArgs): void => {
   });
 };
 
-const countOf = (frame: Frame): Promise<readonly [number, number] | null> =>
+const countOf = (frame: Frame): Promise<readonly [string, number] | null> =>
   frame
     .evaluate(name => {
       const read: unknown = Reflect.get(globalThis, name);
       return typeof read === "function"
-        ? (read as () => readonly [number, number])()
+        ? (read as () => readonly [string, number])()
         : null;
     }, COUNT)
     // A frame that went away has no draws left to wait for.
@@ -142,22 +185,33 @@ export const stubRandomValues = async (
   scripted?: ScriptedDraw,
 ): Promise<RandomDraws> => {
   const draws: Uint8Array[] = [];
-  const received = new Map<Frame, Map<number, number>>();
-  const receivedIn = (frame: Frame, documentId: number): number =>
-    received.get(frame)?.get(documentId) ?? 0;
+  // Each document's drawer and how many of its draws were reported.
+  const documents = new Map<
+    string,
+    { readonly draw: (length: number) => readonly number[]; count: number }
+  >();
 
-  await context.exposeBinding(
-    BINDING,
-    ({ frame }, documentId: number, values: readonly number[]) => {
-      draws.push(Uint8Array.from(values));
-      const counts = received.get(frame) ?? new Map<number, number>();
-      counts.set(documentId, (counts.get(documentId) ?? 0) + 1);
-      received.set(frame, counts);
-    },
-  );
+  context.on("console", message => {
+    const [marker, documentId, origin, length] = message.text().split(" ");
+    if (
+      marker !== MARKER ||
+      documentId === undefined ||
+      origin === undefined ||
+      length === undefined
+    ) {
+      return;
+    }
+    const known = documents.get(documentId) ?? {
+      draw: drawer(seed, origin, scripted ?? null),
+      count: 0,
+    };
+    documents.set(documentId, known);
+    draws.push(Uint8Array.from(known.draw(Number(length))));
+    known.count += 1;
+  });
   await context.addInitScript(installStub, {
     seed,
-    binding: BINDING,
+    marker: MARKER,
     count: COUNT,
     scripted: scripted ?? null,
   });
@@ -166,7 +220,9 @@ export const stubRandomValues = async (
     for (let round = 0; round < SETTLE_ROUNDS; round += 1) {
       // oxlint-disable-next-line no-await-in-loop -- each round trip lets more reports arrive
       const count = await countOf(frame);
-      if (count === null || receivedIn(frame, count[0]) >= count[1]) return;
+      if (count === null || (documents.get(count[0])?.count ?? 0) >= count[1]) {
+        return;
+      }
     }
     throw new Error("a random draw of the page was never reported");
   };

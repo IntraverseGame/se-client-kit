@@ -62,3 +62,27 @@ export const bookRead = (
   policy: AutoplayPolicy | null = AUTOPLAY_POLICY,
   version?: number,
 ): SessionRead => withAutoplay(v2Read(name), policy, version);
+
+/**
+ * The `se.snapshot/2` config vector at idle stating `policy`, its steps given
+ * these option counts (RFC-010 D's strategy picker reads only those).
+ */
+export const configRead = (
+  optionCounts: readonly number[],
+  policy: AutoplayPolicy = AUTOPLAY_POLICY,
+): SessionRead => {
+  const read = withAutoplay(v2Read("config-lifecycle-idle"), policy);
+  if (read.kind !== "snapshot") throw new TypeError("fixture: no Snapshot");
+  const steps = optionCounts.map((optionCount, index) => ({
+    index,
+    optionCount,
+    multiplier: 1.5,
+  }));
+  return {
+    kind: "snapshot",
+    snapshot: {
+      ...read.snapshot,
+      config: { ...read.snapshot.config, steps },
+    } as ValidSnapshotV2,
+  };
+};

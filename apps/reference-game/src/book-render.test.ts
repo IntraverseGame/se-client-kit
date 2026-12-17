@@ -4,7 +4,7 @@
 // as text and never as markup, cut at `EVENT_DATA_TEXT_LIMIT` code points, no
 // `action` ever sent, and the switch between a book round and a `steps` round.
 
-import type { HelloMessage } from "@intraverse/se-client-shell/controller";
+import type { HelloMessage } from "@intraverse/se-client-game-sdk-ts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { EVENT_DATA_TEXT_LIMIT, eventDataText } from "./book.ts";
@@ -21,11 +21,8 @@ import {
   setDocumentFocus,
   tile,
 } from "./fixtures/page.ts";
-import {
-  rejectMessage,
-  SNAPSHOTS,
-  snapshotMessage,
-} from "./fixtures/snapshots.ts";
+import { SNAPSHOTS, snapshotMessage } from "./fixtures/snapshots.ts";
+import { rejectPick, send, sentTypes } from "./fixtures/wrapper.ts";
 import { HEADING_ID } from "./render.ts";
 
 const textOf = (host: HTMLElement, selector: string): string =>
@@ -61,32 +58,35 @@ describe("a book round, per status", () => {
     ["starting", "Starting the round", "The round is being prepared."],
     ["won", "×1.94", "Book 41 was drawn."],
     ["lost", "×0.00", "Book 7 was drawn."],
-  ])("shows %s in the live region, with the mode", (name, title, text) => {
-    const { parent, host } = mount();
-    parent.send(snapshotMessage(BOOK[name]));
-    expect(heading(host)).toBe(title);
-    expect(detail(host)).toBe(text);
-    expect(shown(host, ".rg-book")).toBe(true);
-    expect(textOf(host, ".rg-book-mode")).toBe("Mode: base");
-    expect(callsShown(host)).toBe(false);
-    expect(boardShown(host)).toBe(false);
-    const main = host.querySelector<HTMLElement>(".rg-game");
-    expect(main?.dataset["view"]).toBe("book");
-    expect(main?.dataset["status"]).toBe(name);
-    expect(document.documentElement.dataset["theme"]).toBe("dark");
-    expect(document.documentElement.dataset["device"]).toBe("mobile");
-  });
+  ])(
+    "shows %s in the live region, with the mode",
+    async (name, title, text) => {
+      const { wrapper, host } = await mount();
+      send(wrapper, snapshotMessage(BOOK[name]));
+      expect(heading(host)).toBe(title);
+      expect(detail(host)).toBe(text);
+      expect(shown(host, ".rg-book")).toBe(true);
+      expect(textOf(host, ".rg-book-mode")).toBe("Mode: base");
+      expect(callsShown(host)).toBe(false);
+      expect(boardShown(host)).toBe(false);
+      const main = host.querySelector<HTMLElement>(".rg-game");
+      expect(main?.dataset["view"]).toBe("book");
+      expect(main?.dataset["status"]).toBe(name);
+      expect(document.documentElement.dataset["theme"]).toBe("dark");
+      expect(document.documentElement.dataset["device"]).toBe("mobile");
+    },
+  );
 
-  it.each(["idle", "starting"] as const)("shows no draw on %s", name => {
-    const { parent, host } = mount();
-    parent.send(snapshotMessage(BOOK[name]));
+  it.each(["idle", "starting"] as const)("shows no draw on %s", async name => {
+    const { wrapper, host } = await mount();
+    send(wrapper, snapshotMessage(BOOK[name]));
     expect(shown(host, ".rg-book-draw")).toBe(false);
     expect(eventItems(host)).toEqual([]);
   });
 
-  it("shows the won draw at once: the row, its multiplier, and the events in order", () => {
-    const { parent, host } = mount();
-    parent.send(snapshotMessage(BOOK.won));
+  it("shows the won draw at once: the row, its multiplier, and the events in order", async () => {
+    const { wrapper, host } = await mount();
+    send(wrapper, snapshotMessage(BOOK.won));
     expect(shown(host, ".rg-book-draw")).toBe(true);
     expect(textOf(host, ".rg-book-row")).toBe("Book 41 (×1.94)");
     const list = host.querySelector(".rg-events");
@@ -96,9 +96,9 @@ describe("a book round, per status", () => {
     expect(eventItems(host)).toEqual(['0. reveal {"side":"heads"}', "1. win"]);
   });
 
-  it("shows the lost draw, with its multiplier and never an amount", () => {
-    const { parent, host } = mount();
-    parent.send(snapshotMessage(BOOK.lost));
+  it("shows the lost draw, with its multiplier and never an amount", async () => {
+    const { wrapper, host } = await mount();
+    send(wrapper, snapshotMessage(BOOK.lost));
     expect(textOf(host, ".rg-book-row")).toBe("Book 7 (×0.00)");
     expect(eventItems(host)).toEqual(['0. reveal {"side":"tails"}', "1. lose"]);
     expect(host.textContent).not.toMatch(/€|EUR|payout/u);
@@ -109,9 +109,9 @@ describe("a book round, per status", () => {
     ["lost", "Round over", ""],
   ])(
     "shows a %s copy without a draw with its status, and no draw or events",
-    (name, title, text) => {
-      const { parent, host } = mount();
-      parent.send(snapshotMessage(withoutDraw(BOOK[name])));
+    async (name, title, text) => {
+      const { wrapper, host } = await mount();
+      send(wrapper, snapshotMessage(withoutDraw(BOOK[name])));
       expect(heading(host)).toBe(title);
       expect(detail(host)).toBe(text);
       expect(shown(host, ".rg-book-draw")).toBe(false);
@@ -120,10 +120,10 @@ describe("a book round, per status", () => {
     },
   );
 
-  it("clears the draw when the next round's idle copy comes", () => {
-    const { parent, host } = mount();
-    parent.send(snapshotMessage(BOOK.won));
-    parent.send(snapshotMessage({ ...BOOK.idle, version: 4 }));
+  it("clears the draw when the next round's idle copy comes", async () => {
+    const { wrapper, host } = await mount();
+    send(wrapper, snapshotMessage(BOOK.won));
+    send(wrapper, snapshotMessage({ ...BOOK.idle, version: 4 }));
     expect(heading(host)).toBe("Ready to play");
     expect(shown(host, ".rg-book-draw")).toBe(false);
     expect(eventItems(host)).toEqual([]);
@@ -131,10 +131,11 @@ describe("a book round, per status", () => {
 });
 
 describe("an event's data on the page", () => {
-  it("is text, never markup: no element is made from it", () => {
-    const { parent, host } = mount();
+  it("is text, never markup: no element is made from it", async () => {
+    const { wrapper, host } = await mount();
     const markup = '<img src=x onerror="globalThis.ran=1"><b>bold</b>';
-    parent.send(
+    send(
+      wrapper,
       snapshotMessage(
         withEvents([{ index: 0, type: "<i>type</i>", data: { html: markup } }]),
       ),
@@ -166,7 +167,7 @@ describe("an event's data on the page", () => {
     );
   });
 
-  it("is cut in code points, so a surrogate pair at the cut stays whole", () => {
+  it("is cut in code points, so a surrogate pair at the cut stays whole", async () => {
     // The emoji is the limit-th code point: two UTF-16 code units.
     const prefix = '{"a":"';
     const fill = "x".repeat(EVENT_DATA_TEXT_LIMIT - prefix.length - 1);
@@ -177,17 +178,17 @@ describe("an event's data on the page", () => {
     expect(cut).toHaveLength(EVENT_DATA_TEXT_LIMIT + 2);
     expect(cut).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/u);
 
-    const { parent, host } = mount();
-    parent.send(snapshotMessage(withEvents([{ index: 0, type: "t", data }])));
+    const { wrapper, host } = await mount();
+    send(wrapper, snapshotMessage(withEvents([{ index: 0, type: "t", data }])));
     expect(textOf(host, ".rg-event-data")).toBe(cut);
   });
 });
 
 describe("no pick on a book round", () => {
-  it("says hello with both presentations", () => {
-    const { parent } = mount();
-    expect(parent.posted).toHaveLength(1);
-    const hello = parent.posted[0]?.message as HelloMessage;
+  it("says hello with both presentations", async () => {
+    const { wrapper } = await mount();
+    expect(wrapper.received).toHaveLength(1);
+    const hello = wrapper.received[0] as HelloMessage;
     expect(hello.presentations).toEqual(["steps", "playback"]);
     expect(hello.statuses).toHaveLength(7);
   });
@@ -199,78 +200,77 @@ describe("no pick on a book round", () => {
     ["lost", ["hello", "revealed"]],
   ] as const)(
     "sends no action on %s, whatever is clicked or asked",
-    (name, sent) => {
-      const { parent, host, game } = mount();
-      parent.send(snapshotMessage(BOOK[name]));
+    async (name, sent) => {
+      const { wrapper, host, game } = await mount();
+      send(wrapper, snapshotMessage(BOOK[name]));
       for (const element of host.querySelectorAll<HTMLElement>("*")) {
         element.click();
       }
       game.pick("heads");
       game.pickTile(0, 0);
       // The hello, and the end of a result's reveal: never an action.
-      expect(
-        parent.posted.map(({ message }) => (message as { type: string }).type),
-      ).toEqual(sent);
+      expect(sentTypes(wrapper)).toEqual(sent);
     },
   );
 });
 
 describe("between a steps round and a book round", () => {
-  it("drops a pending pick when a book copy comes, and ignores its late reject", () => {
+  it("drops a pending pick when a book copy comes, and ignores its late reject", async () => {
     restores.push(setDocumentFocus(true));
-    const { parent, host } = mount();
-    parent.send(snapshotMessage(SNAPSHOTS.active));
+    const { wrapper, host } = await mount();
+    send(wrapper, snapshotMessage(SNAPSHOTS.active));
     const heads = callButton(host, "Heads");
     heads.focus();
     heads.click();
-    expect(parent.posted).toHaveLength(2);
-    parent.send(snapshotMessage({ ...BOOK.won, version: 4 }));
+    expect(wrapper.received).toHaveLength(2);
+    send(wrapper, snapshotMessage({ ...BOOK.won, version: 4 }));
     expect(heading(host)).toBe("×1.94");
     expect(callsShown(host)).toBe(false);
     expect(document.activeElement?.id).toBe(HEADING_ID);
-    parent.send(rejectMessage("pick-1", "busy"));
+    await rejectPick(wrapper, "busy");
     expect(alertText(host)).toBe("");
     expect(heading(host)).toBe("×1.94");
   });
 
-  it("moves focus to the heading when the board hides under a focused tile", () => {
+  it("moves focus to the heading when the board hides under a focused tile", async () => {
     restores.push(setDocumentFocus(true));
-    const { parent, host } = mount();
-    parent.send(snapshotMessage(CASH_OR_CRASH.active));
+    const { wrapper, host } = await mount();
+    send(wrapper, snapshotMessage(CASH_OR_CRASH.active));
     tile(host, 1, 0).focus();
-    parent.send(snapshotMessage({ ...BOOK.idle, version: 9 }));
+    send(wrapper, snapshotMessage({ ...BOOK.idle, version: 9 }));
     expect(boardShown(host)).toBe(false);
     expect(document.activeElement?.id).toBe(HEADING_ID);
   });
 
-  it("leaves focus to the Wrapper when the game's document has no focus", () => {
+  it("leaves focus to the Wrapper when the game's document has no focus", async () => {
     restores.push(setDocumentFocus(false));
-    const { parent, host } = mount();
-    parent.send(snapshotMessage(CASH_OR_CRASH.active));
+    const { wrapper, host } = await mount();
+    send(wrapper, snapshotMessage(CASH_OR_CRASH.active));
     tile(host, 1, 0).focus();
-    parent.send(snapshotMessage({ ...BOOK.won, version: 9 }));
+    send(wrapper, snapshotMessage({ ...BOOK.won, version: 9 }));
     expect(document.activeElement?.id).not.toBe(HEADING_ID);
   });
 
-  it("ignores a copy with a lower version, of either presentation", () => {
-    const { parent, host } = mount();
-    parent.send(snapshotMessage(BOOK.won));
-    parent.send(snapshotMessage(SNAPSHOTS.idle));
-    parent.send(snapshotMessage(BOOK.idle));
+  it("ignores a copy with a lower version, of either presentation", async () => {
+    const { wrapper, host } = await mount();
+    send(wrapper, snapshotMessage(BOOK.won));
+    send(wrapper, snapshotMessage(SNAPSHOTS.idle));
+    send(wrapper, snapshotMessage(BOOK.idle));
     expect(heading(host)).toBe("×1.94");
     expect(eventItems(host)).toHaveLength(2);
   });
 
-  it("plays a steps round again after a book round", () => {
-    const { parent, host } = mount();
-    parent.send(snapshotMessage(BOOK.won));
+  it("plays a steps round again after a book round", async () => {
+    const { wrapper, host } = await mount();
+    send(wrapper, snapshotMessage(BOOK.won));
     // Another round than the book round's: a played round is not played again.
     const next = { roundId: NEXT_ROUND };
-    parent.send(snapshotMessage({ ...SNAPSHOTS.won, ...next }));
+    send(wrapper, snapshotMessage({ ...SNAPSHOTS.won, ...next }));
     expect(heading(host)).toBe("×1.94");
     expect(detail(host)).toBe("The coin landed tails. You called tails.");
     expect(shown(host, ".rg-book")).toBe(false);
-    parent.send(
+    send(
+      wrapper,
       snapshotMessage({
         ...SNAPSHOTS.active,
         roundId: LATER_ROUND,
@@ -279,7 +279,7 @@ describe("between a steps round and a book round", () => {
     );
     expect(callsShown(host)).toBe(true);
     callButton(host, "Tails").click();
-    expect(parent.posted.at(-1)?.message).toMatchObject({
+    expect(wrapper.received.at(-1)).toMatchObject({
       type: "action",
       args: { step: 0, option: 1 },
     });

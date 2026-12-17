@@ -52,17 +52,24 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
   let links: ViewOptions["links"];
   let calling = false;
   let delegation: DelegationView | undefined;
-  // The turbo switch (RFC-010): memory only, off on every page.
-  const playSettings = createPlaySettings(() => {
-    view.update(state, "poll");
-  });
-  const extras = createAppExtras(options.timers.now, () => {
-    view.update(state, "poll");
-  });
+  let hud: ViewOptions["hud"];
+  const updated = new Set<(state: WrapperState) => void>();
+  const render = (cause: ChangeCause): void => {
+    view.update(state, cause);
+    for (const listener of updated) listener(state);
+  };
+  const repaint = (): void => render("poll");
+  const then =
+    <T>(set: (value: T) => void) =>
+    (value: T): void => {
+      set(value);
+      repaint();
+    };
+  const playSettings = createPlaySettings(repaint);
+  const extras = createAppExtras(options.timers.now, repaint);
   let readSnapshot: (() => Promise<SnapshotRead>) | undefined;
   let roundIntents: RoundIntents = {};
-  // The ended round the player started another round from (W-40): its panel
-  // goes once a Snapshot of another round is shown.
+  // The ended round the player started from (W-40), left once another shows.
   let startedFrom: string | undefined;
   const focus = createResultFocus();
   // `apply`, `view`, `poller`, and `reread` refer to each other (called later).
@@ -79,7 +86,7 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
       startedFrom = undefined;
     }
     state = extras.follow(state);
-    view.update(state, focus.causeOf(state, cause));
+    render(focus.causeOf(state, cause));
     const { round, unconfirmed } = followed(state);
     poller.follow(round, unconfirmed);
     // A re-read stops the moment one may no longer run (W-35): no timer stays.
@@ -145,6 +152,7 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
       ...extras.viewParts(),
       ...(delegation === undefined ? {} : { delegation }),
       ...(settings === undefined ? {} : { settings }),
+      ...(hud === undefined ? {} : { hud }),
     };
   };
 
@@ -199,27 +207,19 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
     }
   });
 
-  view.update(state, "poll");
+  render("poll");
 
   return Object.freeze({
     configure: (config): void => {
       verifyBaseUrl = config.verifyBaseUrl;
-      apply(
-        {
-          ...state,
-          connectionProblem: false,
-        },
-        "poll",
-      );
+      apply({ ...state, connectionProblem: false }, "poll");
     },
-    allowLinks: (rules): void => {
+    allowLinks: then(rules => {
       links = rules;
-      view.update(state, "poll");
-    },
-    callInFlight: (inFlight): void => {
+    }),
+    callInFlight: then(inFlight => {
       calling = inFlight;
-      view.update(state, "poll");
-    },
+    }),
     connect: (session): void => {
       readSnapshot = session.readSnapshot;
       extras.opened(session.readGrants);
@@ -237,23 +237,29 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
                 start(bet, grantId);
               },
             };
-      view.update(state, "poll");
+      render("poll");
       void readOnce("poll");
     },
-    accept: (read: SnapshotRead, cause: ChangeCause): void => {
-      take(read, cause);
-    },
-    earlierRound: (round): void => {
-      apply({ ...state, earlierRound: round }, "poll");
-    },
-    block: (blocking: BlockingState, cause: ChangeCause = "poll"): void => {
-      apply(block(state, blocking), cause);
-    },
+    accept: (read: SnapshotRead, cause: ChangeCause): void => take(read, cause),
+    earlierRound: (round): void =>
+      apply({ ...state, earlierRound: round }, "poll"),
+    block: (blocking: BlockingState, cause: ChangeCause = "poll"): void =>
+      apply(block(state, blocking), cause),
     roundFailed: (failed): void => apply(failRound(state, failed), "poll"),
     gameIncompatible: (): void => {
       // An incompatible game is sent nothing more: no turbo button.
       playSettings.capable(false);
       apply({ ...state, gameIncompatible: true }, "poll");
+    },
+    gameBlocked: (): void => apply({ ...state, gameBlocked: true }, "poll"),
+    hud: then(next => {
+      hud = next;
+    }),
+    frameLive: view.frameLive,
+    frameCovered: view.frameCovered,
+    freeBet: extras.freeBet,
+    onUpdate: (listener): void => {
+      updated.add(listener);
     },
     gameRevealing: revealing(() => state, apply, focus),
     gameCopied: (copied: boolean): void =>
@@ -264,7 +270,7 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
     autoplayRule: extras.rule,
     autoplayRun: (next, limitStop): void => {
       extras.setRun(next, limitStop);
-      view.update(state, "poll");
+      render("poll");
     },
     gameCapable: (capabilities): void => {
       playSettings.capable(capabilities.includes("turbo"));
@@ -276,19 +282,13 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
     },
     playSettings: playSettings.current,
     onPlaySettings: playSettings.onChange,
-    delegation: (next): void => {
+    delegation: then(next => {
       delegation = next;
-      view.update(state, "poll");
-    },
-    evidence: (next): void => {
-      extras.setEvidence(next);
-      view.update(state, "poll");
-    },
+    }),
+    evidence: then(extras.setEvidence),
     keptEvidence: extras.evidence,
-    overlap: (next): void => {
-      extras.setOverlap(next);
-      view.update(state, "poll");
-    },
+    overlap: then(extras.setOverlap),
+    sound: then(extras.setSound),
     dismissProblem: (): void => apply(clearProblem(state), "poll"),
     readQuiet,
     dispose: (): void => {

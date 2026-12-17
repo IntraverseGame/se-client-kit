@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1"
+    />
+    <title>Vanilla TypeScript example</title>
+    <link
+      rel="stylesheet"
+      href="/src/styles.css"
+    />
+  </head>
+  <body>
+    <main>
+      <p id="round">Waiting for the Wrapper</p>
+      <section
+        id="hud"
+        aria-label="Bet"
+        hidden
+      >
+        <div
+          id="stakes"
+          role="group"
+          aria-label="Stake"
+        ></div>
+        <button
+          id="bet"
+          type="button"
+          disabled
+        >
+          Bet
+        </button>
+      </section>
+      <p
+        id="line"
+        aria-live="polite"
+      ></p>
+    </main>
+    <script
+      type="module"
+      src="/src/main.ts"
+    ></script>
+  </body>
+</html>

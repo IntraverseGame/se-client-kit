@@ -131,6 +131,13 @@ export type FakePlayApi = {
    * document (`PreviousRoundAnswer`).
    */
   readonly redeemNaming: (round: PreviousRoundAnswer | undefined) => void;
+  /**
+   * The next redeems also answer `controls: {}`, the HUD grant (W-104,
+   * RFC-013), until called with `false`: a granted test game. Every game is
+   * ungranted by default. Written outside the vendored document, like
+   * `previousRound`.
+   */
+  readonly redeemGranting: (granted: boolean) => void;
   readonly restore: () => void;
   /**
    * Moves the server's time on by `ms` (0 or more), as the server's clock moves

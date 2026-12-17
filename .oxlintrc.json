@@ -165,7 +165,9 @@
                   "@intraverse/se-client-signing-page",
                   "@intraverse/se-client-signing-page/**",
                   "@intraverse/se-client-pages-proxy",
-                  "@intraverse/se-client-pages-proxy/**"
+                  "@intraverse/se-client-pages-proxy/**",
+                  "@intraverse/se-client-game-sdk-ts",
+                  "@intraverse/se-client-game-sdk-ts/**"
                 ],
                 "message": "dependency direction: contracts <- snapshot, play-client; signing, snapshot, play-client <- shell <- wrapper (specs/client-kit/packages.md)"
               },
@@ -186,7 +188,7 @@
                 "message": "public entry points only (ADR-001)"
               },
               {
-                "regex": "^(\\.\\./)+(signing|snapshot|play-client|shell|wrapper|reference-game|verify|pages-proxy|signing-page|apps|packages)(/|$)",
+                "regex": "^(\\.\\./)+(game-sdk-ts|signing|snapshot|play-client|shell|wrapper|reference-game|verify|pages-proxy|signing-page|apps|packages)(/|$)",
                 "message": "no relative import into another package (ADR-001)"
               },
               {
@@ -231,7 +233,9 @@
                   "@intraverse/se-client-signing-page",
                   "@intraverse/se-client-signing-page/**",
                   "@intraverse/se-client-pages-proxy",
-                  "@intraverse/se-client-pages-proxy/**"
+                  "@intraverse/se-client-pages-proxy/**",
+                  "@intraverse/se-client-game-sdk-ts",
+                  "@intraverse/se-client-game-sdk-ts/**"
                 ],
                 "message": "dependency direction: contracts <- snapshot, play-client; signing, snapshot, play-client <- shell <- wrapper (specs/client-kit/packages.md)"
               },
@@ -252,7 +256,7 @@
                 "message": "public entry points only (ADR-001)"
               },
               {
-                "regex": "^(\\.\\./)+(signing|snapshot|play-client|shell|wrapper|reference-game|verify|pages-proxy|signing-page|apps|packages)(/|$)",
+                "regex": "^(\\.\\./)+(game-sdk-ts|signing|snapshot|play-client|shell|wrapper|reference-game|verify|pages-proxy|signing-page|apps|packages)(/|$)",
                 "message": "no relative import into another package (ADR-001)"
               },
               {
@@ -290,7 +294,9 @@
                   "@intraverse/se-client-signing-page",
                   "@intraverse/se-client-signing-page/**",
                   "@intraverse/se-client-pages-proxy",
-                  "@intraverse/se-client-pages-proxy/**"
+                  "@intraverse/se-client-pages-proxy/**",
+                  "@intraverse/se-client-game-sdk-ts",
+                  "@intraverse/se-client-game-sdk-ts/**"
                 ],
                 "message": "dependency direction: contracts <- snapshot, play-client; signing, snapshot, play-client <- shell <- wrapper (specs/client-kit/packages.md)"
               },
@@ -304,7 +310,7 @@
                 "message": "public entry points only (ADR-001)"
               },
               {
-                "regex": "^(\\.\\./)+(contracts|snapshot|play-client|shell|wrapper|reference-game|verify|pages-proxy|signing-page|apps|packages)(/|$)",
+                "regex": "^(\\.\\./)+(contracts|game-sdk-ts|snapshot|play-client|shell|wrapper|reference-game|verify|pages-proxy|signing-page|apps|packages)(/|$)",
                 "message": "no relative import into another package (ADR-001)"
               },
               {
@@ -347,7 +353,9 @@
                   "@intraverse/se-client-signing-page",
                   "@intraverse/se-client-signing-page/**",
                   "@intraverse/se-client-pages-proxy",
-                  "@intraverse/se-client-pages-proxy/**"
+                  "@intraverse/se-client-pages-proxy/**",
+                  "@intraverse/se-client-game-sdk-ts",
+                  "@intraverse/se-client-game-sdk-ts/**"
                 ],
                 "message": "dependency direction: contracts <- snapshot, play-client; signing, snapshot, play-client <- shell <- wrapper (specs/client-kit/packages.md)"
               },
@@ -361,7 +369,7 @@
                 "message": "public entry points only (ADR-001)"
               },
               {
-                "regex": "^(\\.\\./)+(contracts|snapshot|play-client|shell|wrapper|reference-game|verify|pages-proxy|signing-page|apps|packages)(/|$)",
+                "regex": "^(\\.\\./)+(contracts|game-sdk-ts|snapshot|play-client|shell|wrapper|reference-game|verify|pages-proxy|signing-page|apps|packages)(/|$)",
                 "message": "no relative import into another package (ADR-001)"
               },
               {
@@ -397,7 +405,9 @@
                   "@intraverse/se-client-signing-page",
                   "@intraverse/se-client-signing-page/**",
                   "@intraverse/se-client-pages-proxy",
-                  "@intraverse/se-client-pages-proxy/**"
+                  "@intraverse/se-client-pages-proxy/**",
+                  "@intraverse/se-client-game-sdk-ts",
+                  "@intraverse/se-client-game-sdk-ts/**"
                 ],
                 "message": "dependency direction: contracts <- snapshot, play-client; signing, snapshot, play-client <- shell <- wrapper (specs/client-kit/packages.md)"
               },
@@ -418,7 +428,7 @@
                 "message": "public entry points only (ADR-001)"
               },
               {
-                "regex": "^(\\.\\./)+(contracts|signing|play-client|shell|wrapper|reference-game|verify|pages-proxy|signing-page|apps|packages)(/|$)",
+                "regex": "^(\\.\\./)+(contracts|game-sdk-ts|signing|play-client|shell|wrapper|reference-game|verify|pages-proxy|signing-page|apps|packages)(/|$)",
                 "message": "no relative import into another package (ADR-001)"
               },
               {
@@ -461,7 +471,9 @@
                   "@intraverse/se-client-signing-page",
                   "@intraverse/se-client-signing-page/**",
                   "@intraverse/se-client-pages-proxy",
-                  "@intraverse/se-client-pages-proxy/**"
+                  "@intraverse/se-client-pages-proxy/**",
+                  "@intraverse/se-client-game-sdk-ts",
+                  "@intraverse/se-client-game-sdk-ts/**"
                 ],
                 "message": "dependency direction: contracts <- snapshot, play-client; signing, snapshot, play-client <- shell <- wrapper (specs/client-kit/packages.md)"
               },
@@ -475,7 +487,7 @@
                 "message": "public entry points only (ADR-001)"
               },
               {
-                "regex": "^(\\.\\./)+(contracts|signing|play-client|shell|wrapper|reference-game|verify|pages-proxy|signing-page|apps|packages)(/|$)",
+                "regex": "^(\\.\\./)+(contracts|game-sdk-ts|signing|play-client|shell|wrapper|reference-game|verify|pages-proxy|signing-page|apps|packages)(/|$)",
                 "message": "no relative import into another package (ADR-001)"
               },
               {
@@ -511,7 +523,9 @@
                   "@intraverse/se-client-signing-page",
                   "@intraverse/se-client-signing-page/**",
                   "@intraverse/se-client-pages-proxy",
-                  "@intraverse/se-client-pages-proxy/**"
+                  "@intraverse/se-client-pages-proxy/**",
+                  "@intraverse/se-client-game-sdk-ts",
+                  "@intraverse/se-client-game-sdk-ts/**"
                 ],
                 "message": "dependency direction: contracts <- snapshot, play-client; signing, snapshot, play-client <- shell <- wrapper (specs/client-kit/packages.md)"
               },
@@ -532,7 +546,7 @@
                 "message": "public entry points only (ADR-001)"
               },
               {
-                "regex": "^(\\.\\./)+(contracts|signing|snapshot|shell|wrapper|reference-game|verify|pages-proxy|signing-page|apps|packages)(/|$)",
+                "regex": "^(\\.\\./)+(contracts|game-sdk-ts|signing|snapshot|shell|wrapper|reference-game|verify|pages-proxy|signing-page|apps|packages)(/|$)",
                 "message": "no relative import into another package (ADR-001)"
               },
               {
@@ -575,7 +589,9 @@
                   "@intraverse/se-client-signing-page",
                   "@intraverse/se-client-signing-page/**",
                   "@intraverse/se-client-pages-proxy",
-                  "@intraverse/se-client-pages-proxy/**"
+                  "@intraverse/se-client-pages-proxy/**",
+                  "@intraverse/se-client-game-sdk-ts",
+                  "@intraverse/se-client-game-sdk-ts/**"
                 ],
                 "message": "dependency direction: contracts <- snapshot, play-client; signing, snapshot, play-client <- shell <- wrapper (specs/client-kit/packages.md)"
               },
@@ -596,7 +612,34 @@
                 "message": "public entry points only (ADR-001)"
               },
               {
-                "regex": "^(\\.\\./)+(contracts|signing|snapshot|shell|wrapper|reference-game|verify|pages-proxy|signing-page|apps|packages)(/|$)",
+                "regex": "^(\\.\\./)+(contracts|game-sdk-ts|signing|snapshot|shell|wrapper|reference-game|verify|pages-proxy|signing-page|apps|packages)(/|$)",
+                "message": "no relative import into another package (ADR-001)"
+              },
+              {
+                "group": ["@superengine", "@superengine/**"],
+                "message": "the old working scope; use @intraverse/se-client-* (ADR-001)"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/game-sdk-ts/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@intraverse/se-client-*",
+                  "@intraverse/se-client-*/**"
+                ],
+                "message": "the game SDK is a leaf: it imports no kit package (ADR-024, specs/client-kit/packages.md)"
+              },
+              {
+                "regex": "^(\\.\\./)+(contracts|signing|snapshot|play-client|shell|wrapper|reference-game|verify|pages-proxy|signing-page|apps|packages)(/|$)",
                 "message": "no relative import into another package (ADR-001)"
               },
               {
@@ -619,6 +662,11 @@
                 "name": "@intraverse/se-client-contracts",
                 "allowImportNames": ["keyDelegationNotices"],
                 "message": "the shell takes only keyDelegationNotices from contracts' runtime entry (specs/client-kit/packages.md)"
+              },
+              {
+                "name": "@intraverse/se-client-game-sdk-ts",
+                "allowTypeImports": true,
+                "message": "the shell takes only the game SDK's types, as a devDependency, and inlines them in its declarations (decision 93; specs/client-kit/packages.md)"
               }
             ],
             "patterns": [
@@ -638,6 +686,10 @@
                 "message": "dependency direction: contracts <- snapshot, play-client; signing, snapshot, play-client, and contracts' runtime entry (the key-delegation notices) <- shell <- wrapper (specs/client-kit/packages.md)"
               },
               {
+                "group": ["@intraverse/se-client-game-sdk-ts/**"],
+                "message": "the shell takes only the game SDK's main entry, for its types (specs/client-kit/packages.md)"
+              },
+              {
                 "group": [
                   "@intraverse/se-client-contracts/testing",
                   "@intraverse/se-client-contracts/testing/**"
@@ -654,7 +706,7 @@
                 "message": "public entry points only (ADR-001)"
               },
               {
-                "regex": "^(\\.\\./)+(contracts|signing|snapshot|play-client|wrapper|reference-game|verify|pages-proxy|signing-page|apps|packages)(/|$)",
+                "regex": "^(\\.\\./)+(contracts|game-sdk-ts|signing|snapshot|play-client|wrapper|reference-game|verify|pages-proxy|signing-page|apps|packages)(/|$)",
                 "message": "no relative import into another package (ADR-001)"
               },
               {
@@ -696,6 +748,10 @@
                 "message": "dependency direction: contracts <- snapshot, play-client; signing, snapshot, play-client <- shell <- wrapper (specs/client-kit/packages.md)"
               },
               {
+                "group": ["@intraverse/se-client-game-sdk-ts/**"],
+                "message": "the shell takes only the game SDK's main entry, for its types (specs/client-kit/packages.md)"
+              },
+              {
                 "group": [
                   "@intraverse/se-client-*/src",
                   "@intraverse/se-client-*/src/**",
@@ -705,12 +761,19 @@
                 "message": "public entry points only (ADR-001)"
               },
               {
-                "regex": "^(\\.\\./)+(contracts|signing|snapshot|play-client|wrapper|reference-game|verify|pages-proxy|signing-page|apps|packages)(/|$)",
+                "regex": "^(\\.\\./)+(contracts|game-sdk-ts|signing|snapshot|play-client|wrapper|reference-game|verify|pages-proxy|signing-page|apps|packages)(/|$)",
                 "message": "no relative import into another package (ADR-001)"
               },
               {
                 "group": ["@superengine", "@superengine/**"],
                 "message": "the old working scope; use @intraverse/se-client-* (ADR-001)"
+              }
+            ],
+            "paths": [
+              {
+                "name": "@intraverse/se-client-game-sdk-ts",
+                "allowTypeImports": true,
+                "message": "the shell takes only the game SDK's types, as a devDependency, and inlines them in its declarations (decision 93; specs/client-kit/packages.md)"
               }
             ]
           }
@@ -741,7 +804,9 @@
                   "@intraverse/se-client-signing-page",
                   "@intraverse/se-client-signing-page/**",
                   "@intraverse/se-client-pages-proxy",
-                  "@intraverse/se-client-pages-proxy/**"
+                  "@intraverse/se-client-pages-proxy/**",
+                  "@intraverse/se-client-game-sdk-ts",
+                  "@intraverse/se-client-game-sdk-ts/**"
                 ],
                 "message": "dependency direction: contracts <- snapshot, play-client; signing, snapshot, play-client <- shell <- wrapper (specs/client-kit/packages.md)"
               },
@@ -755,7 +820,7 @@
                 "message": "public entry points only (ADR-001)"
               },
               {
-                "regex": "^(\\.\\./)+(contracts|signing|snapshot|play-client|shell|reference-game|verify|pages-proxy|signing-page|apps|packages)(/|$)",
+                "regex": "^(\\.\\./)+(contracts|game-sdk-ts|signing|snapshot|play-client|shell|reference-game|verify|pages-proxy|signing-page|apps|packages)(/|$)",
                 "message": "no relative import into another package (ADR-001)"
               },
               {
@@ -796,7 +861,9 @@
                   "@intraverse/se-client-signing-page",
                   "@intraverse/se-client-signing-page/**",
                   "@intraverse/se-client-pages-proxy",
-                  "@intraverse/se-client-pages-proxy/**"
+                  "@intraverse/se-client-pages-proxy/**",
+                  "@intraverse/se-client-game-sdk-ts",
+                  "@intraverse/se-client-game-sdk-ts/**"
                 ],
                 "message": "dependency direction: contracts <- snapshot, play-client; signing, snapshot, play-client <- shell <- wrapper (specs/client-kit/packages.md)"
               },
@@ -810,7 +877,7 @@
                 "message": "public entry points only (ADR-001)"
               },
               {
-                "regex": "^(\\.\\./)+(contracts|signing|snapshot|play-client|shell|reference-game|verify|pages-proxy|signing-page|apps|packages)(/|$)",
+                "regex": "^(\\.\\./)+(contracts|game-sdk-ts|signing|snapshot|play-client|shell|reference-game|verify|pages-proxy|signing-page|apps|packages)(/|$)",
                 "message": "no relative import into another package (ADR-001)"
               },
               {
@@ -828,13 +895,6 @@
         "no-restricted-imports": [
           "error",
           {
-            "paths": [
-              {
-                "name": "@intraverse/se-client-shell/controller",
-                "allowTypeImports": true,
-                "message": "only `import type` (or `export type`) from the type-only controller subpath: no runtime code reaches the game (specs/client-kit/packages.md)"
-              }
-            ],
             "patterns": [
               {
                 "group": [
@@ -867,7 +927,7 @@
                 "message": "public entry points only (ADR-001)"
               },
               {
-                "regex": "^(\\.\\./)+(contracts|signing|snapshot|play-client|shell|wrapper|verify|pages-proxy|signing-page|apps|packages)(/|$)",
+                "regex": "^(\\.\\./)+(contracts|game-sdk-ts|signing|snapshot|play-client|shell|wrapper|verify|pages-proxy|signing-page|apps|packages)(/|$)",
                 "message": "no relative import into another package (ADR-001)"
               },
               {
@@ -878,9 +938,9 @@
                 "group": [
                   "@intraverse/se-client-shell",
                   "@intraverse/se-client-shell/**",
-                  "!@intraverse/se-client-shell/controller"
+                  "@intraverse/se-client-game-sdk-ts/**"
                 ],
-                "message": "reference-game takes only the controller protocol's types: `import type` from @intraverse/se-client-shell/controller (specs/client-kit/packages.md)"
+                "message": "reference-game takes only the game SDK's main entry, @intraverse/se-client-game-sdk-ts (specs/client-kit/the-reference-game.md)"
               }
             ]
           }
@@ -893,13 +953,6 @@
         "no-restricted-imports": [
           "error",
           {
-            "paths": [
-              {
-                "name": "@intraverse/se-client-shell/controller",
-                "allowTypeImports": true,
-                "message": "only `import type` (or `export type`) from the type-only controller subpath: no runtime code reaches the game (specs/client-kit/packages.md)"
-              }
-            ],
             "patterns": [
               {
                 "group": [
@@ -932,7 +985,7 @@
                 "message": "public entry points only (ADR-001)"
               },
               {
-                "regex": "^(\\.\\./)+(contracts|signing|snapshot|play-client|shell|wrapper|verify|pages-proxy|signing-page|apps|packages)(/|$)",
+                "regex": "^(\\.\\./)+(contracts|game-sdk-ts|signing|snapshot|play-client|shell|wrapper|verify|pages-proxy|signing-page|apps|packages)(/|$)",
                 "message": "no relative import into another package (ADR-001)"
               },
               {
@@ -945,9 +998,9 @@
                   "**",
                   "!./**",
                   "!../**",
-                  "!@intraverse/se-client-shell/controller"
+                  "!@intraverse/se-client-game-sdk-ts"
                 ],
-                "message": "reference-game's sources import no package at run time: relative modules, and `import type` from @intraverse/se-client-shell/controller only (specs/client-kit/the-reference-game.md)"
+                "message": "reference-game's sources import relative modules and the game SDK's main entry, @intraverse/se-client-game-sdk-ts, only (specs/client-kit/the-reference-game.md)"
               }
             ]
           }
@@ -967,13 +1020,6 @@
         "no-restricted-imports": [
           "error",
           {
-            "paths": [
-              {
-                "name": "@intraverse/se-client-shell/controller",
-                "allowTypeImports": true,
-                "message": "only `import type` (or `export type`) from the type-only controller subpath: no runtime code reaches the game (specs/client-kit/packages.md)"
-              }
-            ],
             "patterns": [
               {
                 "group": [
@@ -1006,7 +1052,7 @@
                 "message": "public entry points only (ADR-001)"
               },
               {
-                "regex": "^(\\.\\./)+(contracts|signing|snapshot|play-client|shell|wrapper|verify|pages-proxy|signing-page|apps|packages)(/|$)",
+                "regex": "^(\\.\\./)+(contracts|game-sdk-ts|signing|snapshot|play-client|shell|wrapper|verify|pages-proxy|signing-page|apps|packages)(/|$)",
                 "message": "no relative import into another package (ADR-001)"
               },
               {
@@ -1017,9 +1063,10 @@
                 "group": [
                   "@intraverse/se-client-shell",
                   "@intraverse/se-client-shell/**",
-                  "!@intraverse/se-client-shell/controller"
+                  "@intraverse/se-client-game-sdk-ts/**",
+                  "!@intraverse/se-client-game-sdk-ts/testing"
                 ],
-                "message": "reference-game takes only the controller protocol's types: `import type` from @intraverse/se-client-shell/controller (specs/client-kit/packages.md)"
+                "message": "reference-game's tests take only the game SDK's main entry and its test-only entry, @intraverse/se-client-game-sdk-ts/testing (specs/client-kit/the-reference-game.md)"
               }
             ]
           }
@@ -1044,7 +1091,9 @@
                   "@intraverse/se-client-pages-proxy",
                   "@intraverse/se-client-pages-proxy/**",
                   "@intraverse/se-client-signing-page",
-                  "@intraverse/se-client-signing-page/**"
+                  "@intraverse/se-client-signing-page/**",
+                  "@intraverse/se-client-game-sdk-ts",
+                  "@intraverse/se-client-game-sdk-ts/**"
                 ],
                 "message": "dependency direction: verify takes signing, snapshot, play-client, and contracts' runtime entry, never shell or another app (specs/client-kit/packages.md)"
               },
@@ -1065,7 +1114,7 @@
                 "message": "public entry points only (ADR-001)"
               },
               {
-                "regex": "^(\\.\\./)+(contracts|signing|snapshot|play-client|shell|wrapper|reference-game|pages-proxy|signing-page|apps|packages)(/|$)",
+                "regex": "^(\\.\\./)+(contracts|game-sdk-ts|signing|snapshot|play-client|shell|wrapper|reference-game|pages-proxy|signing-page|apps|packages)(/|$)",
                 "message": "no relative import into another package (ADR-001)"
               },
               {
@@ -1102,7 +1151,9 @@
                   "@intraverse/se-client-pages-proxy",
                   "@intraverse/se-client-pages-proxy/**",
                   "@intraverse/se-client-signing-page",
-                  "@intraverse/se-client-signing-page/**"
+                  "@intraverse/se-client-signing-page/**",
+                  "@intraverse/se-client-game-sdk-ts",
+                  "@intraverse/se-client-game-sdk-ts/**"
                 ],
                 "message": "dependency direction: verify takes signing, snapshot, play-client, and contracts' runtime entry, never shell or another app (specs/client-kit/packages.md)"
               },
@@ -1116,7 +1167,7 @@
                 "message": "public entry points only (ADR-001)"
               },
               {
-                "regex": "^(\\.\\./)+(contracts|signing|snapshot|play-client|shell|wrapper|reference-game|pages-proxy|signing-page|apps|packages)(/|$)",
+                "regex": "^(\\.\\./)+(contracts|game-sdk-ts|signing|snapshot|play-client|shell|wrapper|reference-game|pages-proxy|signing-page|apps|packages)(/|$)",
                 "message": "no relative import into another package (ADR-001)"
               },
               {
@@ -1150,7 +1201,9 @@
                   "@intraverse/se-client-verify",
                   "@intraverse/se-client-verify/**",
                   "@intraverse/se-client-pages-proxy",
-                  "@intraverse/se-client-pages-proxy/**"
+                  "@intraverse/se-client-pages-proxy/**",
+                  "@intraverse/se-client-game-sdk-ts",
+                  "@intraverse/se-client-game-sdk-ts/**"
                 ],
                 "message": "dependency direction: signing-page takes signing and contracts' runtime entry only, never shell or another app (specs/signing-page.md, SP-1)"
               },
@@ -1171,7 +1224,7 @@
                 "message": "public entry points only (ADR-001)"
               },
               {
-                "regex": "^(\\.\\./)+(contracts|signing|snapshot|play-client|shell|wrapper|reference-game|verify|pages-proxy|apps|packages)(/|$)",
+                "regex": "^(\\.\\./)+(contracts|game-sdk-ts|signing|snapshot|play-client|shell|wrapper|reference-game|verify|pages-proxy|apps|packages)(/|$)",
                 "message": "no relative import into another package (ADR-001)"
               },
               {
@@ -1212,7 +1265,9 @@
                   "@intraverse/se-client-verify",
                   "@intraverse/se-client-verify/**",
                   "@intraverse/se-client-pages-proxy",
-                  "@intraverse/se-client-pages-proxy/**"
+                  "@intraverse/se-client-pages-proxy/**",
+                  "@intraverse/se-client-game-sdk-ts",
+                  "@intraverse/se-client-game-sdk-ts/**"
                 ],
                 "message": "dependency direction: signing-page takes signing and contracts' runtime entry only, never shell or another app (specs/signing-page.md, SP-1)"
               },
@@ -1226,7 +1281,7 @@
                 "message": "public entry points only (ADR-001)"
               },
               {
-                "regex": "^(\\.\\./)+(contracts|signing|snapshot|play-client|shell|wrapper|reference-game|verify|pages-proxy|apps|packages)(/|$)",
+                "regex": "^(\\.\\./)+(contracts|game-sdk-ts|signing|snapshot|play-client|shell|wrapper|reference-game|verify|pages-proxy|apps|packages)(/|$)",
                 "message": "no relative import into another package (ADR-001)"
               },
               {
@@ -1284,7 +1339,7 @@
                 "message": "public entry points only (ADR-001)"
               },
               {
-                "regex": "^(\\.\\./)+(contracts|signing|snapshot|play-client|shell|wrapper|reference-game|verify|pages-proxy|signing-page|apps|packages)(/|$)",
+                "regex": "^(\\.\\./)+(contracts|game-sdk-ts|signing|snapshot|play-client|shell|wrapper|reference-game|verify|pages-proxy|signing-page|apps|packages)(/|$)",
                 "message": "no relative import into another package (ADR-001)"
               },
               {
@@ -1307,7 +1362,7 @@
       "files": [
         "packages/*/src/index.ts",
         "apps/*/src/index.ts",
-        "packages/shell/src/controller.ts"
+        "packages/game-sdk-ts/src/testing.ts"
       ],
       "rules": {
         "eslint/no-duplicate-imports": [

@@ -1,0 +1,92 @@
+{
+  "name": "@intraverse/se-client-game-sdk-ts",
+  "version": "0.0.0",
+  "description": "The TypeScript game SDK for SuperEngine: the se.controller/1 protocol's types and a game-side client.",
+  "keywords": [
+    "superengine",
+    "game",
+    "sdk",
+    "postmessage"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/IntraverseGame/se-client-kit.git",
+    "directory": "packages/game-sdk-ts"
+  },
+  "bugs": {
+    "url": "https://github.com/IntraverseGame/se-client-kit/issues"
+  },
+  "homepage": "https://github.com/IntraverseGame/se-client-kit/tree/main/packages/game-sdk-ts#readme",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "default": "./dist/testing.js"
+    }
+  },
+  "scripts": {
+    "build": "wireit",
+    "typecheck": "wireit",
+    "test": "wireit"
+  },
+  "wireit": {
+    "build": {
+      "command": "tsdown",
+      "files": [
+        "src/**",
+        "!src/**/*.test.ts",
+        "package.json",
+        "tsconfig.json",
+        "tsconfig.test.json",
+        "tsdown.config.ts",
+        "../../tsdown.base.ts",
+        "../../tsconfig.base.json"
+      ],
+      "output": [
+        "dist/**"
+      ],
+      "packageLocks": [
+        "pnpm-lock.yaml"
+      ]
+    },
+    "typecheck": {
+      "command": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+      "files": [
+        "src/**",
+        "package.json",
+        "tsconfig.json",
+        "tsconfig.test.json",
+        "../../tsconfig.base.json"
+      ],
+      "output": [],
+      "packageLocks": [
+        "pnpm-lock.yaml"
+      ]
+    },
+    "test": {
+      "command": "vitest run",
+      "files": [
+        "src/**",
+        "*.ts",
+        "package.json",
+        "tsconfig.json",
+        "tsconfig.test.json",
+        "../../tsdown.base.ts",
+        "../../tsconfig.base.json"
+      ],
+      "output": [],
+      "packageLocks": [
+        "pnpm-lock.yaml"
+      ]
+    }
+  }
+}

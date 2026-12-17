@@ -14,6 +14,7 @@ import {
   mount,
   statusHeading,
 } from "./fixtures/app.ts";
+import { MOUNT_SENDS } from "./fixtures/fake-mount.ts";
 import {
   createFakeSession,
   FAKE_GAME_ORIGIN,
@@ -94,6 +95,7 @@ describe("the shell's checks of the round (W-31, W-44)", () => {
         ok: true,
         gameOrigin: FAKE_GAME_ORIGIN,
         gamePath: "/",
+        ...MOUNT_SENDS,
         layout: () => {},
         settings: () => {},
       }));

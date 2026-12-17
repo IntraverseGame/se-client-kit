@@ -5,7 +5,7 @@
 // picks the layout. Local only (dev/vite.config.ts).
 
 import { validateEnvironmentConfig } from "../src/environment-config.ts";
-import { bookRead } from "../src/fixtures/autoplay-reads.ts";
+import { bookRead, configRead } from "../src/fixtures/autoplay-reads.ts";
 import { environmentDocument, SE_ORIGIN } from "../src/fixtures/environment.ts";
 import {
   demoOf,
@@ -16,13 +16,13 @@ import type { SnapshotRead } from "../src/round-input.ts";
 import { markRoundsFull } from "../src/rounds-full.ts";
 import { platformTimers } from "../src/timers.ts";
 import { createWrapperApp } from "../src/wrapper-app.ts";
-import type { OverlapScene } from "./overlap-scenes.ts";
-import { RELEASED, SCENES } from "./scenes.ts";
+import { HUD_GRANT, showHud } from "./hud-scenes.ts";
+import { RELEASED, type Scene, SCENES } from "./scenes.ts";
 
 /** Tells the bar of the rounds in flight (W-100), as the wiring would. */
 const showOverlap = (
   app: ReturnType<typeof createWrapperApp>,
-  scene: OverlapScene,
+  scene: NonNullable<Scene["overlap"]>,
 ): void => {
   app.gameCapable(["inset", "turbo", "overlap"]);
   const recent = scene.recent ?? [];
@@ -70,11 +70,15 @@ if (host !== null && scene !== undefined) {
     scene.check === undefined
       ? { kind: "snapshot", snapshot }
       : { kind: "snapshot", snapshot, check: scene.check };
-  // Only a `se.snapshot/2` book Snapshot states an autoplay policy.
-  const read: SnapshotRead =
-    scene.autoplay === undefined
-      ? plain
-      : bookRead("book-lifecycle-idle", scene.autoplay);
+  // Only a `se.snapshot/2` Snapshot states an autoplay policy: a book one, or
+  // a config one with the scene's steps (RFC-010 D).
+  let read: SnapshotRead = plain;
+  if (scene.autoplay !== undefined) {
+    read =
+      scene.steps === undefined
+        ? bookRead("book-lifecycle-idle", scene.autoplay)
+        : configRead(scene.steps, scene.autoplay);
+  }
   const online = scene.offline !== true;
   const app = createWrapperApp({
     doc: document,
@@ -98,6 +102,9 @@ if (host !== null && scene !== undefined) {
       autoplay: () => "begun",
       stopAutoplay: () => false,
     },
+    ...(scene.hud?.freeBet === true
+      ? { readGrants: () => Promise.resolve([HUD_GRANT]) }
+      : {}),
   });
   if (scene.kept !== undefined) {
     const { kept } = scene;
@@ -108,6 +115,9 @@ if (host !== null && scene !== undefined) {
   if (scene.calling === true) app.callInFlight(true);
   if (scene.autoplayLeft !== undefined) {
     app.autoplayRun({ left: scene.autoplayLeft });
+  }
+  if (scene.autoplayStop !== undefined) {
+    app.autoplayRun(undefined, scene.autoplayStop);
   }
   if (scene.overlap === undefined) {
     if (scene.turbo !== undefined) app.gameCapable(["inset", "turbo"]);
@@ -121,6 +131,11 @@ if (host !== null && scene !== undefined) {
     );
   }
   if (scene.blocking !== undefined) app.block(scene.blocking);
+  if (scene.hud !== undefined) showHud(app, scene.hud);
+  if (scene.sound !== undefined) {
+    const notice = scene.sound === "on" ? undefined : scene.sound;
+    app.sound({ on: () => true, notice: () => notice, set: () => {} });
+  }
   // A task, not an animation frame: an offscreen frame gets no frames.
   setTimeout(() => {
     if (scene.turbo === "on") {

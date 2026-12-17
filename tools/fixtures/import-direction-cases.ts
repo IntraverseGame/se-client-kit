@@ -3,6 +3,7 @@
 // and
 // AGENTS.md, not derived from .oxlintrc.json, so a weakened rule fails.
 
+import { gameSdkCases } from "./game-sdk-direction-cases.ts";
 import { shellContractsCases } from "./shell-contracts-cases.ts";
 
 export type Case = {
@@ -38,7 +39,8 @@ const using = (file: string, source: string, fails: boolean): Case => {
   };
 };
 
-const CONTROLLER = JSON.stringify("@intraverse/se-client-shell/controller");
+const SDK = "@intraverse/se-client-game-sdk-ts";
+const CONTROLLER = JSON.stringify(SDK);
 
 const src = (dir: string): string => `${dir}/src/index.ts`;
 const testFile = (dir: string): string => `${dir}/src/index.test.ts`;
@@ -88,6 +90,7 @@ export const cases: readonly Case[] = [
     importing(src("packages/shell"), `@intraverse/se-client-${p}`, false),
   ),
   ...shellContractsCases,
+  ...gameSdkCases,
   ...["contracts/testing", "contracts/testing/vectors"].map(p =>
     importing("packages/shell/src/a.ts", `@intraverse/se-client-${p}`, true),
   ),
@@ -118,34 +121,28 @@ export const cases: readonly Case[] = [
     true,
   ),
 
-  // reference-game imports no kit package at run time.
+  // reference-game imports no kit package at run time but the game SDK.
   ...["contracts", "signing", "snapshot", "play-client", "shell"].map(p =>
     importing(src("apps/reference-game"), `@intraverse/se-client-${p}`, true),
   ),
   importing(src("apps/reference-game"), "@intraverse/se-client-wrapper", true),
 
-  // ...but it takes the controller protocol's types from shell's type-only
-  // subpath, with `import type` or `export type` only, in its sources and its
-  // tests alike. A value import, `export *`, a side-effect import, a dynamic
-  // import, another shell subpath, and shell's internals all fail.
+  // ...it takes the game SDK's main entry, types and values alike, in its
+  // sources and its tests (RFC-013 decision 30); the SDK's test-only entry
+  // only in its tests and fixtures; and never another SDK subpath, the SDK's
+  // internals, or the shell.
   ...[src("apps/reference-game"), testFile("apps/reference-game")].flatMap(
     file => [
       using(file, `import type { HelloMessage } from ${CONTROLLER};`, false),
       using(file, `export type { HelloMessage } from ${CONTROLLER};`, false),
-      using(file, `import { HelloMessage } from ${CONTROLLER};`, true),
-      importing(file, "@intraverse/se-client-shell/controller", true),
-      using(file, `import ${CONTROLLER};`, true),
-      using(file, `const m = await import(${CONTROLLER});`, true),
+      using(file, `import { connect } from ${CONTROLLER};`, false),
+      importing(file, SDK, false),
       using(
         file,
         `import type { Logger } from "@intraverse/se-client-shell";`,
         true,
       ),
-      using(
-        file,
-        `import type { HelloMessage } from "@intraverse/se-client-shell/controller/x";`,
-        true,
-      ),
+      using(file, `import { x } from "${SDK}/other";`, true),
       using(
         file,
         `import type { GameFrame } from "@intraverse/se-client-shell/bridge";`,
@@ -153,17 +150,26 @@ export const cases: readonly Case[] = [
       ),
       using(
         file,
-        `import type { HelloMessage } from "@intraverse/se-client-shell/src/controller.ts";`,
+        `import type { HelloMessage } from "${SDK}/src/index.ts";`,
         true,
       ),
       using(
         file,
-        `import type { HelloMessage } from "@intraverse/se-client-shell/dist/controller.js";`,
+        `import type { HelloMessage } from "@intraverse/se-client-shell/controller";`,
         true,
       ),
     ],
   ),
-  // The game's sources import no package at all at run time, third-party
+  // The fake Wrapper of the SDK's `/testing` stays out of the game's sources.
+  ...(
+    [
+      [src("apps/reference-game"), true],
+      ["apps/reference-game/vite.config.ts", true],
+      [testFile("apps/reference-game"), false],
+      ["apps/reference-game/src/fixtures/a.ts", false],
+    ] as const
+  ).map(([file, fails]) => importing(file, `${SDK}/testing`, fails)),
+  // The game's sources import no other package at run time, third-party
   // ones included; its tests and its build configuration may (Vitest, Vite).
   ...[
     'import { defineConfig } from "vite";',
@@ -198,17 +204,9 @@ export const cases: readonly Case[] = [
     'import { defineConfig } from "vite";',
     false,
   ),
-  // Only the game gets that exception: a library still may not take shell.
-  importing(
-    src("packages/snapshot"),
-    "@intraverse/se-client-shell/controller",
-    true,
-  ),
-  importing(
-    src("packages/signing"),
-    "@intraverse/se-client-shell/controller",
-    true,
-  ),
+  // Only the game and the shell (game-sdk-direction-cases.ts) take the SDK.
+  importing(src("packages/snapshot"), SDK, true),
+  importing(src("packages/signing"), SDK, true),
 
   // Public entry points only, and no relative reach into another package.
   importing(

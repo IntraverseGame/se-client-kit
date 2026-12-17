@@ -4,5 +4,5 @@
     "lib": ["ES2023", "DOM", "DOM.AsyncIterable"],
     "types": ["node"]
   },
-  "include": ["*.ts", "tests"]
+  "include": ["*.ts", "tests", "game-sdk"]
 }

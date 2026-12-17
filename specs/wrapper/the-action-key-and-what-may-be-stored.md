@@ -87,4 +87,10 @@ Part of the [Wrapper spec](../wrapper.md), section
 - **W-13.** The shell MUST serialize the key's use behind its Web Lock (W-14)
   and MUST sign only on a player action (a move or a cash-out) or the round's
   one `PlayerSeedStart` (W-86). It MUST NOT sign in response to a message from
-  the game that is not a validated action request (W-37, W-38).
+  the game that is not a validated action request (W-37, W-38). **Amended
+  2026-12-17 (RFC-010 section D, ADR-027):** inside a run of config rounds that
+  the player started from the Wrapper's own autoplay control, a move and the
+  cash-out the shell signs from the player's strategy count as player actions,
+  each checked as a press is (W-23, W-15)
+  ([W-61](./the-single-screen.md#autoplay), "Config rounds"); a game message
+  never drives one.

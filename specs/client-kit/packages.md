@@ -72,6 +72,7 @@ forbidden contributor terms. Other cross-script lookalikes are left to review.
 | `@intraverse/se-client-snapshot`             | npm                                    | The hand-written validator over the Snapshot schema's keyword profile (the `Snapshot`, `PlayProblem`, and `AmountRequest` validators) and the render helpers (pure functions over a validated Snapshot). It takes the schema and the types from `contracts`, and its tests take the vectors from `contracts`' test entry.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | `contracts`                                                                                                                                                                                                                                                       | none                                |
 | `@intraverse/se-client-play-client`          | npm                                    | A typed `fetch` client for the Play API (and the verify API read, `getRoundVerification`, which the verify page uses), generated from the OpenAPI documents. It takes its types from `contracts`, returns the Snapshot body as `unknown`, and never interprets it. It holds no credential: the shell keeps the play token and runs its refresh, using the client's request layer and schedule functions.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | `contracts`                                                                                                                                                                                                                                                       | none (it uses the platform `fetch`) |
 | `@intraverse/se-client-shell`                | npm                                    | The headless part of the Wrapper: session and token lifecycle, key custody, the transcript, Web Locks, the player-seed commitment check, the controller boundary, the wallet delegation's use case and its check (the Wrapper's side of `se.delegation/1`), the redacting types and logger. It has no DOM dependency beyond the platform APIs it is given.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `signing`, `snapshot`, `play-client`, and `contracts`' runtime entry (the key-delegation notices alone)                                                                                                                                                           | none                                |
+| `@intraverse/se-client-game-sdk-ts`          | npm                                    | The game SDK (RFC-013, ADR-024): the `se.controller/1` protocol's types (moved from `shell`'s former `./controller` subpath), the game-side client (`connect`: the parent-origin rule, the fallback in tiers, the grant in two phases, the commands, the subscriptions), and a `/testing` subpath with a fake parent Wrapper for a studio's unit tests, kept out of production bundles by a build-output check. A leaf: no kit dependency and no runtime dependency at all; it never contacts any origin. Tree-shakeable ESM and `.d.ts` with provenance, no CDN or UMD build. Its README is the five-minute quick start; its guides are `docs/game-sdk/` (ADR-025).                                                                                                                                                                                                                                                                                                                                         |
 | `@intraverse/se-client-wrapper` (app)        | no: a release bundle                   | The UI: rendering, accessibility, the iframe mount, the build. It uses the shell and renders only what the shell hands it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `shell` (and its types)                                                                                                                                                                                                                                           | none                                |
 | `@intraverse/se-client-reference-game` (app) | no                                     | A minimal game for the tests and as a sample for game developers.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | nothing but the type definitions of the controller protocol `se.controller/1`: `import type` from `shell`'s type-only subpath `@intraverse/se-client-shell/controller`, a development dependency (no runtime code; [The reference game](./the-reference-game.md)) | none                                |
 | `@intraverse/se-client-verify` (app)         | no: ships inside the Wrapper's release | The verify page ([Verify page](../verify-page.md)): a round recomputed in the browser from its public evidence. It holds the checks of V-12 (the fairness kernel's derivations, kernelVersion 1, for checks 5 and 7, keyed on the kernel version; checks 1 to 4 with `signing`; check 6's quorum read), the configuration read, and the page's states and view; its HTML, entry, and build. Its verify API request is `play-client`'s `getRoundVerification`; the body it returns as `unknown` is validated by the app's own module (`verify-body.ts`) against the vendored verify API document.                                                                                                                                                                                                                                                                                                                                                                                                             | `signing` (its hashes, recovery, and raw `keccak256`) and `contracts` (runtime entry: the Snapshot schema's patterns); `play-client` (the verify API read); never `shell`                                                                                         | none (Web Crypto for SHA-256)       |
@@ -87,9 +88,12 @@ contracts ──▶ snapshot ────┐
 signing ───────────────────┘
 signing, contracts (runtime) ─▶ verify (app; never shell)
 signing, contracts (runtime) ─▶ signing-page (app; never shell)
+game-sdk-ts ──▶ reference-game (app), examples/* (private apps)
+game-sdk-ts ··▶ shell (devDependency, types only; nothing in its published .d.ts)
 contracts (test-only entry) ──▶ the tests of signing, snapshot, shell, wrapper,
                                 verify, signing-page, and the e2e suite
-                                (devDependencies)
+                                (devDependencies), the design system page
+                                and the SDK playground (serve-only)
 ```
 
 - `contracts` is the only leaf that holds data; `signing` has no kit dependency
@@ -99,20 +103,37 @@ contracts (test-only entry) ──▶ the tests of signing, snapshot, shell, wra
   takes vectors from `contracts`' test-only entry in its tests. No other package
   imports `contracts` directly except in tests, and the `verify` and
   `signing-page` apps, which take the runtime entry (the Snapshot schema's
-  patterns, and the key-delegation notices); only tests (and the Wrapper's local
-  design system page, `apps/wrapper/dev/`, never built) import the test-only
+  patterns, and the key-delegation notices); only tests (and the Wrapper's two
+  serve-only pages, the design system page, `apps/wrapper/dev/`, and the SDK
+  playground, `pnpm dev:playground`, neither ever built) import the test-only
   entry (the consumers are listed in
   [The `contracts` package](./the-contracts-package.md)). No package imports
   another sideways (`snapshot` and `play-client` never import each other), and a
   package never imports an app.
-- `reference-game` imports no kit package at run time. Its sources and tests
-  take the `se.controller/1` types from `shell`'s type-only subpath
-  (`@intraverse/se-client-shell/controller`, a `types` condition only), with
-  `import type` or `export type`; every other import of `shell` fails the lint,
-  a runtime import of any package (kit or third-party) fails its Vite build, the
-  lint refuses any other bare specifier in its non-test sources, and
-  `pnpm check:build-output` proves the subpath has no runtime code
+- **`game-sdk-ts`** (`@intraverse/se-client-game-sdk-ts`, RFC-013, ADR-024; its
+  name follows ADR-001's rule) depends on nothing in the kit and has no runtime
+  dependency. It holds the `se.controller/1` types, the game-side client, and
+  its `/testing` subpath. `shell` takes it as a **devDependency**, for types
+  only (`import type`): `shell`'s declaration build inlines the protocol's
+  types, so its published `.d.ts` imports nothing from the SDK and `shell` gains
+  no published dependency (RFC-013 decision 93, proven in slice 2): tsdown's
+  `deps.dts.alwaysBundle` inlines the SDK's types into `shell`'s declarations
+  alone, an exception in `tsdown.base.ts`, so `dist/index.d.ts` imports nothing
+  from the SDK and `dist/index.js` mentions it only as the `PROTOCOL_FLOORS` key
+  (data); the type-only build-output check (`tools/build-output-type-only.ts`)
+  asserts both, with negative tests. `shell`'s `./controller` subpath is
+  removed, with no re-export shim (a major changeset for `shell`). The Wrapper's
+  parser of game messages stays in `shell`, as the security gate. No package but
+  `shell` (types only) imports the SDK; the lint holds it to that.
+- `reference-game` depends on the SDK alone at run time
+  (`@intraverse/se-client-game-sdk-ts`; RFC-013 decision 30): a runtime import
+  of any other package (kit or third-party) fails its Vite build, and the lint
+  refuses any other bare specifier in its non-test sources
   ([The reference game](./the-reference-game.md)).
+- `examples/*` (`vanilla-ts` and `pixi`; private workspace apps, never
+  published, ADR-025) depend on the SDK and, for `pixi`, on `pixi.js`, an
+  example-only development dependency on ADR-001's allow-list, allowed in
+  `examples/*` only. No package or app imports an example.
 - `verify` (the verify page, an app) takes `signing` at run time for its raw
   `keccak256` (StepsDerive), `play-client` for the verify API read, and
   `contracts`' runtime entry, and may take `snapshot`; it never takes `shell`

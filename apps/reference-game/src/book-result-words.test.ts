@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { BOOK, WON_DRAW, withDraw } from "./fixtures/book-playback.ts";
 import { detail, heading, mount } from "./fixtures/page.ts";
 import { snapshotMessage } from "./fixtures/snapshots.ts";
+import { send } from "./fixtures/wrapper.ts";
 
 describe("a drawn book round's result multiplier", () => {
   it.each<["won" | "lost", number, string, string]>([
@@ -16,9 +17,10 @@ describe("a drawn book round's result multiplier", () => {
     ["lost", 0.5, "×0.50", "loss"],
   ])(
     "shows a %s draw of ×%s as %j",
-    (status, payoutMultiplier, title, tone) => {
-      const { parent, host } = mount();
-      parent.send(
+    async (status, payoutMultiplier, title, tone) => {
+      const { wrapper, host } = await mount();
+      send(
+        wrapper,
         snapshotMessage(
           withDraw(BOOK[status], { ...WON_DRAW, payoutMultiplier }),
         ),

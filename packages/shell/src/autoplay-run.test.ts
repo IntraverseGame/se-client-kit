@@ -104,11 +104,9 @@ describe("autoplay's run (RFC-005, W-61)", () => {
   });
 
   it("refuses to begin, sending nothing, unless it may", () => {
+    // A config session whose Snapshot states no autoplay policy.
     const steps = harness(snapshot("idle"));
-    expect(steps.run.begin(REQUEST)).toEqual({
-      ok: false,
-      refusal: "not-book",
-    });
+    expect(steps.run.begin(REQUEST)).toEqual({ ok: false, refusal: "policy" });
     const open = harness(validated(policyInput("starting")));
     expect(open.run.begin(REQUEST)).toEqual({ ok: false, refusal: "busy" });
     const h = harness();

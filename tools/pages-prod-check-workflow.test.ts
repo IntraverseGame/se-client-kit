@@ -198,7 +198,7 @@ describe("the production check workflow", () => {
     );
   });
 
-  it("reads the eight configuration values in config-check and the deploy settings in deploy-check, and nothing else", () => {
+  it("reads the nine configuration values in config-check and the deploy settings in deploy-check, and nothing else", () => {
     const [configFrom, configTo] = jobRange(prodCheck, "config-check");
     const [deployFrom, deployTo] = jobRange(prodCheck, "deploy-check");
     // Every secret line of the job is the configuration step's (a value the
@@ -210,11 +210,11 @@ describe("the production check workflow", () => {
         prodCheck,
       ).filter(entry => entry.includes("secrets.")),
     );
-    expect(secretsIn(configFrom, configTo)).toHaveLength(8);
+    expect(secretsIn(configFrom, configTo)).toHaveLength(9);
     expect(secretsIn(deployFrom, deployTo)).toEqual(DEPLOY_SECRETS);
     expect(
       prodCheck.filter(line => line.text.includes("secrets.")),
-    ).toHaveLength(14);
+    ).toHaveLength(15);
     expect(prodCheck.filter(line => /\bvars\./u.test(line.text))).toEqual([]);
   });
 

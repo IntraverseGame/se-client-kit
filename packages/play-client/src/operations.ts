@@ -56,16 +56,15 @@ export type Sealed<Answer extends { readonly playToken: string }, S> = Omit<
   "playToken"
 > & { readonly playToken: S };
 
-/**
- * The redeem answer with its `playToken` sealed, and the earlier round the
- * backend named, when it did (`previousRound`, W-40a), as `readPreviousRound`
- * gives it in place of the document's member (see previous-round.ts).
- */
+/** The redeem answer: `playToken` sealed, `previousRound`, `controls`. */
 export type RedeemedSession<S> = Omit<
   Sealed<RedeemLaunchCodeResponse, S>,
   "previousRound"
 > & {
   readonly previousRound?: PreviousRound;
+  // The HUD grant, hand-written until the Play API document carries it
+  // (TODO(play-api) in specs/wrapper/the-game-owned-hud.md, W-104).
+  readonly controls?: true;
 };
 
 export type RedeemCallOptions<S> = CallOptions & {
@@ -114,8 +113,8 @@ const mismatch = (id: PlayOperationId, status: number): ProtocolError =>
  * without `gamePath` is returned without one (the origin's root). The optional
  * `previousRound` is returned when it meets the design (`readPreviousRound`)
  * and dropped when it does not: it never fails a redeem whose code is spent.
- * Any other member is dropped. The token is returned only as `options.seal`
- * made it.
+ * `controls`: `true` for an object, else absent. Any other member is dropped.
+ * The token is returned only as `options.seal` made it.
  */
 export const redeemLaunchCode = async <S>(
   transport: Transport,
@@ -158,6 +157,7 @@ export const redeemLaunchCode = async <S>(
       gameOrigin,
       ...(gamePath === undefined ? {} : { gamePath }),
       ...(previousRound === undefined ? {} : { previousRound }),
+      ...(isRecord(field(answer, "controls")) && { controls: true as const }),
     }),
   );
 };

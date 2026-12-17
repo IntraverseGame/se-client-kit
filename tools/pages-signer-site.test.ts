@@ -54,7 +54,7 @@ const digestOf = (text: string): string =>
   `sha256:${createHash("sha256").update(text).digest("hex")}`;
 
 describe("the configuration jobs' signing page inputs", () => {
-  it("gives each config job the two optional delegation secrets, and never the token", () => {
+  it("gives each config job the two optional delegation secrets and the optional gameSdk, and never the token", () => {
     const env = stepEnv("config-stage", CONFIG, staging);
     expect(env).toEqual([
       "PAGES_WRAPPER_ORIGIN: ${{ secrets.PAGES_WRAPPER_ORIGIN }}",
@@ -62,6 +62,7 @@ describe("the configuration jobs' signing page inputs", () => {
       "PAGES_CHAIN_PINS: ${{ secrets.PAGES_CHAIN_PINS }}",
       "PAGES_GAME_ORIGINS: ${{ secrets.PAGES_GAME_ORIGINS }}",
       "PAGES_OPERATOR_ORIGINS: ${{ secrets.PAGES_OPERATOR_ORIGINS }}",
+      "PAGES_GAME_SDK: ${{ secrets.PAGES_GAME_SDK }}",
       "PAGES_SIGNER_ORIGIN: ${{ secrets.PAGES_SIGNER_ORIGIN }}",
       // Folded by the formatter: the key, then its value.
       "PAGES_ACCEPT_PENDING_NOTICES:",

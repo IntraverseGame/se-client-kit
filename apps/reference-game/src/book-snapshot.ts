@@ -22,7 +22,7 @@ import type {
   GameJsonValue,
   GamePlaybackSnapshot,
   RoundStatus,
-} from "@intraverse/se-client-shell/controller";
+} from "@intraverse/se-client-game-sdk-ts";
 
 import { parseContext } from "./game-snapshot.ts";
 import {

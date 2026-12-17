@@ -8,11 +8,6 @@ import type {
   AutoplayRequest,
   AutoplayState,
 } from "./autoplay-types.ts";
-import type {
-  ControllerBridgeOptions,
-  ControllerMountRefusal,
-  RevealMountOptions,
-} from "./controller-bridge.ts";
 import type { RejectReason } from "./controller-protocol.ts";
 import type {
   DelegationBegin,
@@ -22,7 +17,7 @@ import type {
   DelegationWindow,
 } from "./delegation-types.ts";
 import type { ShellErrorCode } from "./errors.ts";
-import type { PlaySettings } from "./play-settings.ts";
+import type { GameMount, GameMountOptions } from "./game-mount-types.ts";
 import type { Bet } from "./round-types.ts";
 import type { RoundFailedEvent } from "./seeded-types.ts";
 import type { RoundResult, RoundState } from "./session-round.ts";
@@ -54,43 +49,6 @@ export type SessionRead =
  * which moves no focus either.
  */
 export type ChangeSource = "pick" | "autoplay" | "read";
-
-/**
- * The game frame's mount: the frame, its messages, and the incompatible-game
- * notice. The game origin, the allow-list, the Wrapper's own origin, the
- * configuration's `environment`, and the pick use case are the session's own,
- * fixed at open (W-37).
- */
-export type GameMountOptions = Omit<
-  ControllerBridgeOptions,
-  "gameOrigin" | "gameOrigins" | "ownOrigin" | "environment" | "pick" | "depth"
-> &
-  RevealMountOptions;
-
-export type GameMount =
-  | {
-      readonly ok: true;
-      readonly gameOrigin: string;
-      /** The path of the game's page on D, to frame D plus it (W-37). */
-      readonly gamePath: string;
-      /**
-       * The band the Wrapper's bar covers from the frame's bottom changed
-       * (RFC-005): sent as `layout` to a game that declared `inset`, through
-       * the bridge's rules (`ControllerBridge.layout`); nothing otherwise.
-       */
-      readonly layout: (insetBottom: number) => void;
-      /**
-       * The player's play settings changed (RFC-010): sent as `settings` to a
-       * game that declared `turbo`, through the bridge's rules
-       * (`ControllerBridge.settings`); nothing otherwise.
-       */
-      readonly settings: (settings: PlaySettings) => void;
-    }
-  | {
-      readonly ok: false;
-      /** `session-ended`: the session ended, so it mounts no game (W-37). */
-      readonly refusal: ControllerMountRefusal | "session-ended";
-    };
 
 export type PlaySession = {
   /**
@@ -252,6 +210,13 @@ export type PlaySession = {
    * checks it.
    */
   readonly gameOrigin: () => string;
+  /**
+   * Whether the session holds the game-owned HUD grant: the redeem answer's
+   * `controls` (W-104, ADR-023), fixed at open. Without it, `mountGame` drops
+   * the mount's `hud`, so the game is never granted; the UI reads it to know
+   * whether to build the HUD's port and dialogs at all.
+   */
+  readonly controls: boolean;
   /**
    * The player's latest round in the game from an earlier session, as the
    * redeem answer named it, or `undefined` when it named none or a member

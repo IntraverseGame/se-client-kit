@@ -6,7 +6,7 @@ import { findInlineTypeReExports, isSourceFile } from "./type-re-exports.ts";
 import { findFiles, readText } from "./workspace.ts";
 
 const GAME = "apps/reference-game/src/types.ts";
-const CONTROLLER = '"@intraverse/se-client-shell/controller"';
+const CONTROLLER = '"@intraverse/se-client-game-sdk-ts"';
 
 // This check and its test hold the refused form as example text.
 const OWN = new Set([
@@ -43,7 +43,7 @@ describe("inline type re-exports", () => {
 
   it("names the file and the module", () => {
     expect(check(`export { type Pick } from ${CONTROLLER};`)).toEqual([
-      `${GAME}: \`export { type ... } from "@intraverse/se-client-shell/controller"\` re-exports only types; write \`export type { ... }\``,
+      `${GAME}: \`export { type ... } from "@intraverse/se-client-game-sdk-ts"\` re-exports only types; write \`export type { ... }\``,
     ]);
   });
 

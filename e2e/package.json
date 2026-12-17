@@ -8,6 +8,8 @@
     "a11y": "wireit",
     "test": "wireit",
     "test:preview": "wireit",
+    "test:examples": "wireit",
+    "test:walkthrough": "wireit",
     "typecheck": "wireit"
   },
   "wireit": {
@@ -31,7 +33,7 @@
       ]
     },
     "a11y": {
-      "command": "tsx ../tools/check-kit-dist.ts a11y ../apps/wrapper/dist/index.html ../apps/reference-game/dist/index.html && playwright test --project=\"${SE_E2E_PROJECT:-chromium}\" accessibility.spec.ts hud-accessibility.spec.ts hud-accessibility-overlap.spec.ts t14-every-state.spec.ts verify-page-accessibility.spec.ts verify-page-keyboard.spec.ts t50-signing-page.spec.ts",
+      "command": "tsx ../tools/check-kit-dist.ts a11y ../apps/wrapper/dist/index.html ../apps/reference-game/dist/index.html && playwright test --project=\"${SE_E2E_PROJECT:-chromium}\" accessibility.spec.ts hud-accessibility.spec.ts hud-accessibility-overlap.spec.ts t14-every-state.spec.ts verify-page-accessibility.spec.ts verify-page-keyboard.spec.ts t50-signing-page.spec.ts t96-accessibility.spec.ts",
       "env": {
         "SE_E2E_PROJECT": {
           "external": true
@@ -77,11 +79,35 @@
         "../packages/contracts:build"
       ]
     },
+    "test:examples": {
+      "command": "playwright test --config playwright.examples.config.ts",
+      "env": {
+        "CI": {
+          "external": true
+        }
+      },
+      "dependencies": [
+        "../examples/vanilla-ts:build",
+        "../examples/pixi:build"
+      ]
+    },
+    "test:walkthrough": {
+      "command": "playwright test --config playwright.walkthrough.config.ts",
+      "env": {
+        "CI": {
+          "external": true
+        }
+      },
+      "dependencies": [
+        "../packages/game-sdk-ts:build"
+      ]
+    },
     "typecheck": {
       "command": "tsx ../tools/check-kit-dist.ts typecheck && tsc -p tsconfig.json",
       "files": [
         "*.ts",
         "tests/**",
+        "game-sdk/**",
         "package.json",
         "tsconfig.json",
         "../tsconfig.base.json",

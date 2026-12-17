@@ -2,18 +2,22 @@
 // "Stop if down by" and "Stop if up by", side by side, each a labelled field
 // read in display units of the bet's currency (shown in the field) and sent in
 // base units (autoplay-limits.ts), with the loss limit required where the
-// session's rule says so; then the "Rounds" group of the rule's counts, each of
-// which begins a run; the stop note last. A field to fix is marked `aria-invalid`, takes
-// the focus, and the note (a status) says why; nothing is sent. The fields'
-// text is kept in memory for the session only.
+// session's rule says so, and "Stop on any win" under them; for config rounds
+// the strategy (autoplay-strategy.ts, RFC-010 D); then the "Rounds" group of
+// the rule's counts, each of which begins a run; the stop note last. A field to
+// fix is marked `aria-invalid`, takes the focus, and the note (a status) says
+// why; nothing is sent. What the player set is kept in memory for the session
+// only.
 
 import { parseLimit } from "./autoplay-limits.ts";
+import { stopOnWinField, strategyFields } from "./autoplay-strategy.ts";
+import type { AutoplayLimits, AutoplayView } from "./autoplay-view.ts";
 import { withCount } from "./bar-messages.ts";
 import type { BetModel } from "./bet-stepper.ts";
 import type { Builder } from "./dom.ts";
 import type { Messages } from "./messages.ts";
 import type { ShownAmount } from "./round-input.ts";
-import type { AutoplayLimits, AutoplayView, Intents } from "./view-options.ts";
+import type { Intents } from "./view-options.ts";
 
 /** What the popover's content is built from. */
 export type PopoverArgs = {
@@ -160,8 +164,24 @@ export const autoplayContent = (
     unit,
   );
   const keep = (): void => {
-    view.keepDraft({ loss: loss.input.value, win: win.input.value });
+    view.keepDraft({
+      loss: loss.input.value,
+      win: win.input.value,
+      stopOnWin: stopOnWin.input.checked,
+      ...strategy?.draft(),
+    });
   };
+  const stopOnWin = stopOnWinField(
+    el,
+    m,
+    "se-autoplay-win-stop",
+    kept.stopOnWin === true,
+    keep,
+  );
+  const strategy =
+    view.strategy === undefined
+      ? undefined
+      : strategyFields(el, m, view.strategy, "se-autoplay", kept, keep);
   const note = el("p", {
     id: LIMITS_NOTE_ID,
     class: "se-limits__note",
@@ -192,6 +212,8 @@ export const autoplayContent = (
       el("p", { id: LIMITS_HINT_ID, class: "se-limits__hint" }, [hint]),
       note,
     ]),
+    stopOnWin.element,
+    ...(strategy === undefined ? [] : [strategy.element]),
     el(
       "div",
       {
@@ -222,7 +244,11 @@ export const autoplayContent = (
               return;
             }
             keep();
-            const answer = begin(count, bet, read.limits);
+            const answer = begin(count, bet, {
+              ...read.limits,
+              ...(stopOnWin.input.checked ? { stopOnWin: true } : {}),
+              ...(strategy === undefined ? {} : { strategy: strategy.read() }),
+            });
             if (answer === "loss-limit-required") {
               flag(loss, m["autoplay.lossRequired"]);
             } else if (answer === "loss-limit-below-bet") {

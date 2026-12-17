@@ -4,7 +4,13 @@
 // declared `overlap`, RFC-011 section G), and the `rounds` message that
 // acknowledges `overlap` (ADR-018): sent once, after the `hello`, as soon as
 // the session has its first validated Snapshot, with the shell's depth checked
-// against the closed schema. The bridge (controller-bridge.ts) holds the state.
+// against the closed schema; and the rate bound (RFC-013 decisions 43 and 62,
+// W-105): at most 20 game messages a second, counted before parsing on every
+// message from the frame's source, the excess ignored, and the bridge closed
+// as "game not compatible" after 5 s of sustained flooding over the bound.
+// Seconds are counted in windows of 1 s that follow each other from the first
+// message of a burst, so the bound keeps two numbers and a flag, whatever the
+// flood's size. The bridge (controller-bridge.ts) holds the state.
 
 import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
@@ -171,4 +177,42 @@ export const createRoundsSender = (
       send();
     },
   });
+};
+
+/** The most game messages a second the bridge reads. */
+export const RATE_PER_SECOND = 20;
+
+/** How long a flood over the bound lasts before the bridge closes. */
+export const FLOOD_CLOSE_MS = 5000;
+
+const WINDOW_MS = 1000;
+
+/** What to do with a message from the frame's source. */
+export type RateVerdict = "read" | "ignore" | "close";
+
+/** Counts each message from the frame's source at `now`, in milliseconds. */
+export type RateBound = (now: number) => RateVerdict;
+
+export const createRateBound = (): RateBound => {
+  let start = Number.NEGATIVE_INFINITY;
+  let count = 0;
+  let over = false;
+  // The start of the first window over the bound in an unbroken run of them.
+  let floodSince: number | undefined;
+  return (now: number): RateVerdict => {
+    if (now >= start + WINDOW_MS) {
+      // The next window follows on when a message came within it; after a
+      // silence a new run starts at this message.
+      const next = now < start + 2 * WINDOW_MS ? start + WINDOW_MS : now;
+      if (!over || next !== start + WINDOW_MS) floodSince = undefined;
+      start = next;
+      count = 0;
+      over = false;
+    }
+    count += 1;
+    if (count <= RATE_PER_SECOND) return "read";
+    over = true;
+    floodSince ??= start;
+    return now - floodSince >= FLOOD_CLOSE_MS ? "close" : "ignore";
+  };
 };

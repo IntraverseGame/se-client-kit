@@ -121,6 +121,8 @@ if (host !== null) {
     },
     copyText: (text: string): Promise<void> =>
       navigator.clipboard.writeText(text),
+    // W-106's check then consume, for a session granted the HUD only.
+    activation: globalThis.window,
     embedding: embeddingOf(globalThis.window),
     // The operator page, when framed: only `welcome` and `resize` go to it,
     // to the origin its handshake or `location.ancestorOrigins` fixed (W-49b,

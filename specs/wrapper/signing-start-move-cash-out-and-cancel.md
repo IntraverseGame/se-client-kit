@@ -79,7 +79,11 @@ Part of the [Wrapper spec](../wrapper.md), section
   one step was survived), and only then. It never signs a cash-out on its own:
   the backend pays out on the move that survives the last step, so after that
   move the round is `won` and nothing is signed
-  ([OQ-8](../wrapper.md#decided-questions)).
+  ([OQ-8](../wrapper.md#decided-questions)). **Amended 2026-12-17 (RFC-010
+  section D, ADR-027):** inside a run of config rounds the player started, the
+  shell signs the cash-out at the strategy's cash-out step, which the player
+  chose for the run ([W-61](./the-single-screen.md#autoplay), "Config rounds");
+  outside a run nothing changes.
 - **W-25. Withdrawn** with the `block` rule set (RFC-009 step 4, ADR-015
   decision 7): the shell signed `PlayerCancel` only for the required cancel of a
   failed tip check or delegation check, and the player never cancelled on their

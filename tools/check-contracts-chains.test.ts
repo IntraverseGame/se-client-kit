@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { findIllegalChains } from "./check-contracts-chains.ts";
+import { findIllegalChains, isDevPage } from "./check-contracts-chains.ts";
 
 const ENTRY = 'import { v } from "@intraverse/se-client-contracts/testing";\n';
 const files = (entries: Record<string, string>): ReadonlyMap<string, string> =>
@@ -36,16 +36,24 @@ describe("contracts test-only entry, transitive", () => {
     ]);
   });
 
-  it("passes the same chain from a test file or the dev page", () => {
+  it("passes the same chain from a test file, the dev page, or the playground", () => {
     expect(
       findIllegalChains(
         files({
           "apps/wrapper/src/x.test.ts": 'import "./fixtures/v.ts";\n',
           "apps/wrapper/dev/gallery.ts": 'import "../src/fixtures/v.ts";\n',
+          "apps/wrapper/playground/main.ts": 'import "../src/fixtures/v.ts";\n',
           "apps/wrapper/src/fixtures/v.ts": ENTRY,
         }),
       ),
     ).toEqual([]);
+  });
+
+  it("exempts only the two serve-only pages", () => {
+    expect(isDevPage("apps/wrapper/playground/main.ts")).toBe(true);
+    expect(isDevPage("apps/wrapper/dev/gallery.ts")).toBe(true);
+    expect(isDevPage("apps/wrapper/src/main.ts")).toBe(false);
+    expect(isDevPage("apps/wrapper/playgrounds/main.ts")).toBe(false);
   });
 
   it("terminates on a cycle", () => {

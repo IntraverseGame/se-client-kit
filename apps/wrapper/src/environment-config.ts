@@ -11,6 +11,7 @@
 // two optional fields are delegation-config.ts's (W-62, W-63, ADR-012).
 
 import {
+  type GameSdkPolicy,
   type SessionConfig,
   type SessionConfigIssueCode,
   validateSessionConfig,
@@ -29,6 +30,7 @@ import {
   type DelegationConfigIssueCode,
   readDelegationConfig,
 } from "./delegation-config.ts";
+import { readGameSdkConfig } from "./game-sdk-config.ts";
 
 /** A document that passed `validateEnvironmentConfig`, frozen. */
 export type EnvironmentConfig = {
@@ -56,6 +58,8 @@ export type EnvironmentConfig = {
   readonly signingPageOrigin?: string;
   /** Whether a `pending` notice may be offered (W-63); `false` when absent. */
   readonly acceptPendingNotices?: boolean;
+  /** The SDK version gate's policy (W-110); absent: the compiled floor only. */
+  readonly gameSdk?: GameSdkPolicy;
 };
 
 /** Why a document was refused: the shell's session codes, and the Wrapper's. */
@@ -87,6 +91,8 @@ export type EnvironmentConfigIssueCode =
    * validated, so a document that loaded before still loads and no other does.
    */
   | "invalid-autoplay"
+  /** `gameSdk` is present and malformed (W-110, ADR-026). */
+  | "invalid-game-sdk"
   /** One of the wallet delegation's two fields (W-62, W-63). */
   | DelegationConfigIssueCode;
 
@@ -115,6 +121,7 @@ export const ENVIRONMENT_CONFIG_FIELDS: readonly string[] = Object.freeze([
   "autoplay",
   "signingPageOrigin",
   "acceptPendingNotices",
+  "gameSdk",
 ]);
 
 /** The disjoint-origins rule's issues, given both lists as read. */
@@ -198,6 +205,12 @@ export const validateEnvironmentConfig = (
   ) {
     issues.push({ code: "invalid-autoplay", field: "autoplay" });
   }
+  const gameSdk = Object.hasOwn(fields, "gameSdk")
+    ? readGameSdkConfig(fields["gameSdk"])
+    : undefined;
+  if (Object.hasOwn(fields, "gameSdk") && gameSdk === undefined) {
+    issues.push({ code: "invalid-game-sdk", field: "gameSdk" });
+  }
   const { issues: delegationIssues, ...delegation } = readDelegationConfig(
     fields,
     {
@@ -236,6 +249,7 @@ export const validateEnvironmentConfig = (
       gameOrigins,
       operatorOrigins,
       ...delegation,
+      ...(gameSdk === undefined ? {} : { gameSdk }),
     }),
   });
 };

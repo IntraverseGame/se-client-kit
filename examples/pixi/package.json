@@ -1,0 +1,58 @@
+{
+  "name": "@intraverse/se-client-example-pixi",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A minimal game HUD on the game SDK, drawn with PixiJS.",
+  "type": "module",
+  "scripts": {
+    "build": "wireit",
+    "typecheck": "wireit",
+    "dev": "vite",
+    "preview": "vite preview"
+  },
+  "wireit": {
+    "build": {
+      "command": "vite build",
+      "files": [
+        "index.html",
+        "src/**",
+        "*.ts",
+        "package.json",
+        "tsconfig.json",
+        "../../tsconfig.base.json"
+      ],
+      "output": [
+        "dist/**"
+      ],
+      "clean": "if-file-deleted",
+      "packageLocks": [
+        "pnpm-lock.yaml"
+      ],
+      "dependencies": [
+        "../../packages/game-sdk-ts:build"
+      ]
+    },
+    "typecheck": {
+      "command": "tsc -p tsconfig.json",
+      "files": [
+        "src/**",
+        "*.ts",
+        "package.json",
+        "tsconfig.json",
+        "../../tsconfig.base.json"
+      ],
+      "output": [],
+      "packageLocks": [
+        "pnpm-lock.yaml"
+      ],
+      "dependencies": [
+        "../../packages/game-sdk-ts:build"
+      ]
+    }
+  },
+  "devDependencies": {
+    "@intraverse/se-client-game-sdk-ts": "workspace:*",
+    "pixi.js": "8.23.0",
+    "vite": "8.3.8"
+  }
+}

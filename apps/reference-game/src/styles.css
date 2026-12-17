@@ -145,6 +145,41 @@ body {
   display: none;
 }
 
+/*
+ * The game's own HUD, while the Wrapper grants it (W-104): the stake, Bet,
+ * Cash out, and Autoplay, with the calls' button look and 44 px targets.
+ */
+.rg-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1rem;
+}
+
+.rg-hud[hidden],
+.rg-hud .rg-button[hidden] {
+  display: none;
+}
+
+.rg-stake-field {
+  display: flex;
+  flex: 1 1 8rem;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  font-weight: 600;
+}
+
+.rg-stake {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 0.125rem solid var(--rg-muted);
+  border-radius: 0.5rem;
+  background: var(--rg-bg);
+  color: var(--rg-fg);
+  font: inherit;
+}
+
 .rg-board {
   display: flex;
   flex-direction: column;

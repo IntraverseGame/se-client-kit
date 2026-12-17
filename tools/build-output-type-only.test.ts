@@ -2,153 +2,98 @@ import { describe, expect, it } from "vitest";
 
 import {
   findTypeOnlyProblems,
-  typeOnlySubpaths,
+  GAME_SDK,
   type TypeOnlyPackage,
 } from "./build-output-type-only.ts";
 
-// What tsdown emits for shell's type-only `controller` entry: an empty module
-// and a declaration file that re-exports types from a shared declaration chunk.
-const CONTROLLER_DECLARATION =
-  'import { a as GameStep, t as ActionMessage } from "./controller-protocol-AAAA.js";\n' +
-  "export type { ActionMessage, GameStep };";
-
-const SHELL_EXPORTS = {
-  ".": { types: "./dist/index.d.ts", default: "./dist/index.js" },
-  "./controller": { types: "./dist/controller.d.ts" },
-};
-
-const shell = (
-  overrides: Record<string, string | undefined> = {},
-  exportsField: unknown = SHELL_EXPORTS,
-): TypeOnlyPackage => {
-  const files = new Map<string, string>([
-    ["index.js", "export const a = 1;\n"],
-    ["index.js.map", "{}"],
-    ["index.d.ts", "export declare const a = 1;\n"],
-    ["controller.js", ""],
-    ["controller.d.ts", CONTROLLER_DECLARATION],
-    ["controller-protocol-AAAA.d.ts", "type A = 1;\nexport { A as a };\n"],
-  ]);
-  for (const [path, text] of Object.entries(overrides)) {
-    if (text === undefined) files.delete(path);
-    else files.set(path, text);
-  }
-  return { name: "shell", files, exportsField };
-};
-
-const game = (files: Record<string, string>): TypeOnlyPackage => ({
-  name: "reference-game",
+const pkg = (
+  name: string,
+  files: Record<string, string>,
+  published: readonly string[] = [],
+): TypeOnlyPackage => ({
+  name,
   files: new Map(Object.entries(files)),
-  exportsField: undefined,
+  published,
 });
 
-describe("typeOnlySubpaths", () => {
-  it("finds the subpaths with a types condition and nothing else", () => {
-    expect([...typeOnlySubpaths(SHELL_EXPORTS)]).toEqual([
-      ["./controller", "./dist/controller.d.ts"],
-    ]);
-  });
+const game = (files: Record<string, string>): TypeOnlyPackage =>
+  pkg("reference-game", files);
 
-  it.each([
-    ["no exports", undefined],
-    ["a string", "./dist/index.js"],
-    [
-      "a default condition beside types",
-      { "./c": { types: "a", default: "b" } },
-    ],
-    [
-      "an import condition beside types",
-      { "./c": { types: "a", import: "b" } },
-    ],
-    ["a non-string target", { "./c": { types: ["a"] } }],
-  ])("finds none for %s", (_name, exportsField) => {
-    expect(typeOnlySubpaths(exportsField).size).toBe(0);
-  });
-});
+// What tsdown emits for the SDK: two entries over a shared chunk.
+const SDK_FILES = {
+  "index.js":
+    'import { t as connect } from "./connect-AAAA.js";\nexport { connect };\n',
+  "testing.js":
+    'import { n as connectWith } from "./connect-AAAA.js";\nexport const createFakeWrapper = () => connectWith;\n',
+  "connect-AAAA.js": "export const t = 1, n = 2;\n",
+  "index.d.ts":
+    'import { t as GameSdk } from "./game-messages-BBBB.js";\nexport type { GameSdk };\n',
+  "testing.d.ts":
+    'import { t as GameSdk } from "./game-messages-BBBB.js";\nexport declare const createFakeWrapper: () => GameSdk;\n',
+  "game-messages-BBBB.d.ts": "type GameSdk = 1;\nexport { GameSdk as t };\n",
+};
 
-describe("the type-only subpath", () => {
-  it("accepts what tsdown emits for shell's controller entry", () => {
-    expect(findTypeOnlyProblems([shell()])).toEqual([]);
-  });
-
-  it("accepts a module of comments or an empty export, or no module", () => {
-    for (const text of ["//#region\n\n", "export {};\n"]) {
-      expect(findTypeOnlyProblems([shell({ "controller.js": text })])).toEqual(
-        [],
-      );
-    }
+describe("shell and the game SDK (decision 93)", () => {
+  it("accepts declarations that inline the SDK's types, and its name as data", () => {
     expect(
-      findTypeOnlyProblems([shell({ "controller.js": undefined })]),
+      findTypeOnlyProblems([
+        pkg("shell", {
+          "index.js": `const FLOORS = { "${GAME_SDK}": "0.1.0" };\n`,
+          "index.d.ts": 'type HelloMessage = { readonly type: "hello" };\n',
+        }),
+      ]),
     ).toEqual([]);
   });
 
-  it("fails when shell does not declare ./controller type-only", () => {
-    const withDefault = {
-      ...SHELL_EXPORTS,
-      "./controller": {
-        types: "./dist/controller.d.ts",
-        default: "./dist/controller.js",
-      },
-    };
-    expect(findTypeOnlyProblems([shell({}, withDefault)])).toEqual([
-      "shell: exports ./controller must be type-only (a `types` condition and nothing else)",
-    ]);
+  it("fails when shell's output imports the SDK", () => {
     expect(
-      findTypeOnlyProblems([shell({}, { ".": SHELL_EXPORTS["."] })]),
-    ).toHaveLength(1);
-  });
-
-  it.each([
-    ["a value", "const a = 1;\nexport { a };\n"],
-    ["a re-export", 'export * from "./controller-protocol-AAAA.js";\n'],
-    ["a side-effect import", 'import "./x.js";\n'],
-  ])("fails when the module holds %s", (_name, text) => {
-    const problems = findTypeOnlyProblems([shell({ "controller.js": text })]);
-    expect(problems).toEqual([
-      "shell ./controller: controller.js has runtime code; a type-only subpath emits an empty module",
-    ]);
-  });
-
-  it("fails when the module has a source map", () => {
-    expect(
-      findTypeOnlyProblems([shell({ "controller.js.map": "{}" })]),
+      findTypeOnlyProblems([
+        pkg("shell", {
+          "index.d.ts": `import { HelloMessage } from "${GAME_SDK}";\n`,
+          "index.js": `import "${GAME_SDK}";\n`,
+        }),
+      ]),
     ).toEqual([
-      "shell ./controller: controller.js has a source map, so it has runtime code",
+      `shell/dist/index.d.ts: imports ${GAME_SDK}; shell inlines the SDK's types and imports nothing of it (decision 93)`,
+      `shell/dist/index.js: imports ${GAME_SDK}; shell inlines the SDK's types and imports nothing of it (decision 93)`,
     ]);
   });
 
-  it.each([
-    ["a value re-export", 'export { a } from "./controller-protocol-AAAA.js";'],
-    ["a star re-export", 'export * from "./controller-protocol-AAAA.js";'],
-    ["a value declaration", "export declare const CONTROLLER_SCHEMA = 1;"],
-    ["a function", "export declare const f: () => void;"],
-    ["a bare import", 'import { A } from "@intraverse/se-client-snapshot";'],
-    ["a side-effect import", 'import "@intraverse/se-client-snapshot";'],
-    ["a local export", "type A = 1;\nexport { A };"],
-  ])("fails when the declaration holds %s", (_name, statement) => {
-    const text = `${CONTROLLER_DECLARATION}\n${statement}\n`;
-    const problems = findTypeOnlyProblems([shell({ "controller.d.ts": text })]);
-    expect(problems.length).toBeGreaterThan(0);
-    for (const problem of problems) {
-      expect(problem).toContain("holds more than type re-exports");
-    }
-  });
-
-  it("fails on a block comment, which could hide a statement", () => {
-    const text = `${CONTROLLER_DECLARATION}\n/* export { a }; */\n`;
-    expect(findTypeOnlyProblems([shell({ "controller.d.ts": text })])).toEqual([
-      "shell ./controller: controller.d.ts has a block comment, which could hide a statement",
+  it("fails when shell publishes a dependency on the SDK", () => {
+    expect(findTypeOnlyProblems([pkg("shell", {}, [GAME_SDK])])).toEqual([
+      `shell: ${GAME_SDK} is a published dependency; shell takes it as a devDependency only (decision 93)`,
     ]);
   });
+});
 
-  it("fails when the declaration is missing or not under dist", () => {
+describe("the SDK's test-only entry (decision 32)", () => {
+  it("accepts a runtime entry that shares a chunk with it", () => {
+    expect(findTypeOnlyProblems([pkg("game-sdk-ts", SDK_FILES)])).toEqual([]);
+  });
+
+  it("fails when the runtime entry or its declarations load it", () => {
     expect(
-      findTypeOnlyProblems([shell({ "controller.d.ts": undefined })]),
-    ).toEqual(["shell ./controller: controller.d.ts is missing"]);
-    const outside = { "./controller": { types: "./src/controller.ts" } };
-    expect(findTypeOnlyProblems([shell({}, outside)])).toContain(
-      "shell ./controller: its types target ./src/controller.ts is not a ./dist/*.d.ts file",
-    );
+      findTypeOnlyProblems([
+        pkg("game-sdk-ts", {
+          ...SDK_FILES,
+          "index.js": 'export * from "./testing.js";\n',
+          "index.d.ts": 'export * from "./testing.js";\n',
+        }),
+      ]),
+    ).toEqual([
+      "game-sdk-ts/dist/index.js loads the test-only entry testing.js",
+      "game-sdk-ts/dist/index.d.ts loads testing.d.ts",
+    ]);
+  });
+
+  it("fails when another package's output names it", () => {
+    expect(
+      findTypeOnlyProblems([
+        pkg("wrapper", { "assets/a.js": `import "${GAME_SDK}/testing";` }),
+      ]),
+    ).toEqual([
+      "wrapper/dist/assets/a.js: names the game SDK's test-only entry",
+    ]);
   });
 });
 
@@ -173,7 +118,7 @@ describe("the game bundle", () => {
     expect(
       findTypeOnlyProblems([game({ "assets/index-AAAA.js": code })]),
     ).toEqual([
-      `reference-game/dist/assets/index-AAAA.js: imports the package ${specifier}; the game depends on no package at run time`,
+      `reference-game/dist/assets/index-AAAA.js: imports the package ${specifier}; the game's bundle inlines the SDK and imports no package`,
     ]);
   });
 
@@ -188,15 +133,38 @@ describe("the game bundle", () => {
     ).toEqual([]);
   });
 
-  it("fails on a bundle that names one", () => {
+  it("accepts the SDK's own name as data, which the bundled SDK carries", () => {
     expect(
       findTypeOnlyProblems([
         game({
-          "assets/index-AAAA.js": 'const s = "@intraverse/se-client-shell";',
+          "assets/index-AAAA.js": `const n={name:"${GAME_SDK}",version:"1.0.0"},m='${GAME_SDK}';`,
+        }),
+      ]),
+    ).toEqual([]);
+  });
+
+  it.each([
+    ["another kit package", 'const s = "@intraverse/se-client-shell";'],
+    ["the SDK's test-only entry", `const s = "${GAME_SDK}/testing";`],
+    ["a name that only starts as the SDK's", `const s = "${GAME_SDK}-x";`],
+    ["the SDK's name inside other text", `const s = "see ${GAME_SDK}";`],
+  ])("fails on a bundle that names %s", (_name, code) => {
+    expect(
+      findTypeOnlyProblems([game({ "assets/index-AAAA.js": code })]),
+    ).toContainEqual(
+      "reference-game/dist/assets/index-AAAA.js: names a kit package; the game bundles only the game SDK, which names itself and nothing else",
+    );
+  });
+
+  it("fails on an import of the SDK left in the bundle", () => {
+    expect(
+      findTypeOnlyProblems([
+        game({
+          "assets/index-AAAA.js": `import { connect } from "${GAME_SDK}";`,
         }),
       ]),
     ).toEqual([
-      "reference-game/dist/assets/index-AAAA.js: names a kit package; the game takes only the controller types, which leave no trace in its bundle",
+      `reference-game/dist/assets/index-AAAA.js: imports the package ${GAME_SDK}; the game's bundle inlines the SDK and imports no package`,
     ]);
   });
 });

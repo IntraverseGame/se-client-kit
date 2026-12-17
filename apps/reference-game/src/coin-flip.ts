@@ -8,7 +8,7 @@ import type {
   GameSnapshot,
   GameStep,
   RoundStatus,
-} from "@intraverse/se-client-shell/controller";
+} from "@intraverse/se-client-game-sdk-ts";
 
 export type Side = "heads" | "tails";
 

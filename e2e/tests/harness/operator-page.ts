@@ -74,6 +74,8 @@ export const startEmbedding = async (
       const frame = host.createElement("iframe");
       frame.name = "wrapper";
       frame.title = "Wrapper";
+      // The operator guidance's `allow` (W-49h): sound, and W-106's consumption.
+      frame.setAttribute("allow", "autoplay; payment; web-share");
       if (referrerPolicy !== undefined) {
         frame.setAttribute("referrerpolicy", referrerPolicy);
       }

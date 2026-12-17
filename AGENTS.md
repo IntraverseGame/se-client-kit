@@ -100,12 +100,20 @@ equivalent; Node and pnpm are pinned in `.node-version` and `packageManager`.
 - `pnpm dev:design` (the design system page, `apps/wrapper/dev/`, at
   `http://localhost:5180/dev/`: the shared tokens and the HUD in every state,
   mounted from the real UI modules with the contracts' vectors; serve-only, its
-  Vite config refuses a build, so it is never shipped)
+  Vite config refuses a build, so it is never shipped) · `pnpm dev:playground`
+  (the game SDK's playground, `apps/wrapper/playground/`: the real Wrapper UI,
+  shell bridge, and HUD wiring over a scripted stand-in play session of the
+  contracts' vectors (only the Play API and signing faked), framing a studio's
+  `localhost` game; serve-only like `dev:design`, never shipped; RFC-013)
 - `pnpm test` (unit and component) · `pnpm test:e2e` (Playwright, against the
   in-repo fake Play API) · `pnpm test:e2e:preview` (the `preview` project
   against a real stack, for the backend's job; needs the variables of
   [`runbook/preview-e2e.md`](./runbook/preview-e2e.md); never part of
-  `pnpm check`)
+  `pnpm check`) · `pnpm test:examples` (builds the game SDK's examples and runs
+  one smoke each, grant, stake, and bet, in the playground; CI's `examples` job)
+  · `pnpm test:walkthrough` (runs `docs/game-sdk/walkthrough.md` as written in
+  the playground, failing past 5 minutes; CI's `walkthrough` job); both in
+  Chromium, need a Playwright browser, and are never part of `pnpm check`
 - `pnpm lint` (oxlint and stylelint; also `pnpm lint:ts` and `pnpm lint:css`) ·
   `pnpm format` (writes) · `pnpm format:check` · `pnpm typecheck` · `pnpm build`
   (tsdown for packages, Vite for the Wrapper, the reference game, and the verify
@@ -114,11 +122,11 @@ equivalent; Node and pnpm are pinned in `.node-version` and `packageManager`.
   size budget)
 - `pnpm check:deps` (every `package.json` dependency is on the ADR-001
   allow-list) · `pnpm check:readmes` (every package and app README follows the
-  public-README rules) · `pnpm check:contracts` (only tests, and the design
-  system page, reach the `contracts` test-only entry, directly or through
-  relative imports) · `pnpm changeset` (add release notes) ·
+  public-README rules) · `pnpm check:contracts` (only tests, the design system
+  page, and the SDK playground reach the `contracts` test-only entry, directly
+  or through relative imports) · `pnpm changeset` (add release notes) ·
   `pnpm release:dry-run` (the release dry run: changesets on a scratch copy, the
-  five tarballs packed and checked, the Wrapper artifact built twice with one
+  library tarballs packed and checked, the Wrapper artifact built twice with one
   digest; publishes nothing; not part of `pnpm check`) ·
   `pnpm run contracts:drift` (the lock against the manifest each environment
   serves; the scheduled `contracts-drift` job; reaches the network, so never
@@ -137,28 +145,35 @@ Enforced by lint import-direction rules (`.oxlintrc.json`, proven by
 - **Packages** live under `packages/`, apps under `apps/`. Dependency direction
   is one way: `contracts` (data only, no logic) is a leaf; `snapshot` and
   `play-client` depend on it; `signing` has no kit dependency at run time and
-  reads vectors from `contracts` in tests only; `shell` depends on `signing`,
-  `snapshot`, and `play-client`, and on `contracts`' runtime entry for the
-  key-delegation notices alone; the `wrapper` app depends on `shell`;
-  `reference-game` depends on nothing but the controller protocol's types; the
-  `verify` app depends on `signing` (and may take `snapshot`, `play-client`, and
-  `contracts`' runtime entry), never on `shell`; the `signing-page` app (the
-  wallet signing page, on its own origin; ADR-012) depends on nothing but
-  `signing` and `contracts`' runtime entry, never on `shell`, and no package or
-  app imports it; the `pages-proxy` app (the Pages sites' API proxy) imports
-  nothing. No cycles; a package never imports an app. `contracts` has a runtime
-  entry (schemas, generated types, and the key-delegation notices) and a
-  test-only entry (vectors): only tests may import the test-only entry (the
-  consumers are the tests of `signing`, `snapshot`, and `shell`, the Wrapper's
-  component tests, the verify page's and the signing page's unit tests, and the
-  e2e suite: its fake Play API and its replay wallet; all development
-  dependencies; the one consumer that is not a test is the Wrapper's local
-  design system page, `apps/wrapper/dev/`, served by `pnpm dev:design`, whose
-  Vite config refuses a build, so it is never built or shipped; decided by the
-  human, 2026-12-11), and no vector may reach a bundle or a published tarball;
-  `pnpm check:contracts` also fails a non-test source file that reaches the
-  test-only entry through any chain of relative imports. A new package must pass
-  the checks in [`add-a-package`](./.ai/skills/add-a-package/SKILL.md).
+  reads vectors from `contracts` in tests only; `game-sdk-ts` (the game SDK,
+  `@intraverse/se-client-game-sdk-ts`, RFC-013) depends on nothing in the kit
+  and has no runtime dependency; `shell` depends on `signing`, `snapshot`, and
+  `play-client`, on `contracts`' runtime entry for the key-delegation notices
+  alone, and on `game-sdk-ts` as a devDependency for types only (its published
+  `.d.ts` imports nothing from it); the `wrapper` app depends on `shell`;
+  `reference-game` depends on `game-sdk-ts` alone, and the `examples/*` apps
+  (private, never published) on `game-sdk-ts` and, for `pixi`, `pixi.js`
+  (example-only, ADR-025); the `verify` app depends on `signing` (and may take
+  `snapshot`, `play-client`, and `contracts`' runtime entry), never on `shell`;
+  the `signing-page` app (the wallet signing page, on its own origin; ADR-012)
+  depends on nothing but `signing` and `contracts`' runtime entry, never on
+  `shell`, and no package or app imports it; the `pages-proxy` app (the Pages
+  sites' API proxy) imports nothing. No cycles; a package never imports an app.
+  `contracts` has a runtime entry (schemas, generated types, and the
+  key-delegation notices) and a test-only entry (vectors): only tests may import
+  the test-only entry (the consumers are the tests of `signing`, `snapshot`, and
+  `shell`, the Wrapper's component tests, the verify page's and the signing
+  page's unit tests, and the e2e suite: its fake Play API and its replay wallet;
+  all development dependencies; the two consumers that are not tests are the
+  Wrapper's serve-only pages, whose Vite configs refuse a build, so they are
+  never built or shipped: the design system page, `apps/wrapper/dev/`, served by
+  `pnpm dev:design` (decided by the human, 2026-12-11), and the game SDK's
+  playground, `apps/wrapper/playground/`, served by `pnpm dev:playground` (the
+  same exception, decided by the human, 2026-12-17), and no vector may reach a
+  bundle or a published tarball; `pnpm check:contracts` also fails a non-test
+  source file that reaches the test-only entry through any chain of relative
+  imports. A new package must pass the checks in
+  [`add-a-package`](./.ai/skills/add-a-package/SKILL.md).
 - **The signing page is the only code that talks to a wallet**, on its own
   origin, through its wallet port's allow-list; the Wrapper has no wallet code
   and never holds a wallet connection

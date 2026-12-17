@@ -52,8 +52,8 @@ describe("validateEnvironmentConfig", () => {
 
   it("lists every field of the Configuration table", () => {
     // `autoplay` (RFC-005), the wallet delegation's two fields (W-62, W-63),
-    // `drawRegistryDomain` (W-75) and `demoSigner` (ADR-021) are optional: the fixture's document has
-    // none of them.
+    // `drawRegistryDomain` (W-75), `demoSigner` (ADR-021) and `gameSdk` (W-110)
+    // are optional: the fixture's document has none of them.
     expect(new Set(ENVIRONMENT_CONFIG_FIELDS)).toEqual(
       new Set([
         ...Object.keys(environmentDocument()),
@@ -62,6 +62,7 @@ describe("validateEnvironmentConfig", () => {
         "autoplay",
         "signingPageOrigin",
         "acceptPendingNotices",
+        "gameSdk",
       ]),
     );
   });

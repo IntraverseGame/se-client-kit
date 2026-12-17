@@ -32,8 +32,8 @@ logic that holds the player's key and signs every action, without a UI. Most
 integrators use the Wrapper itself rather than this package.
 
 Do not use it for: writing a game (games talk to the Wrapper through the
-controller protocol `se.controller/1`; a game may take that protocol's types
-from the type-only entry below) or any code that should not hold a key.
+controller protocol `se.controller/1`; a game uses the game SDK,
+`@intraverse/se-client-game-sdk-ts`) or any code that should not hold a key.
 
 ## Example
 
@@ -123,6 +123,7 @@ const result = createControllerBridge({
     return () => globalThis.removeEventListener("message", handler);
   },
   pick: pickUseCase, // resolves { accepted: true } or { accepted: false, reason }
+  clock, // the injected clock: now, setTimeout, clearTimeout
   onIncompatible: () => showError("game not compatible"),
 });
 if (!result.ok) {
@@ -228,7 +229,25 @@ else showGenericError(); // rejected: not rendered
     (`HelloMessage`, `ActionMessage`, `SnapshotMessage`, `RejectMessage`,
     `GameSnapshot`, `GamePlaybackSnapshot`, `GameBookDraw`, `GameBookEvent`,
     `GameEventData`, `GameJsonValue`, `GameStep`, `Pick`, `RejectReason`, and
-    the unions) describe the protocol.
+    the unions) describe the protocol. Every message from the frame counts
+    against a rate bound of 20 a second; 5 s of flooding closes the bridge as
+    not compatible.
+  - The bridge's `sound` capability: `audible` gives the first `sound` (on
+    without it), `bridge.sound(on)` sends a change, and `onSound(on)` takes the
+    game's own sound button, returning the resulting state to send back or
+    `undefined` to ignore it.
+  - The game-owned HUD: with `hud` (`HudOptions`: the session's mode, unit, and
+    decimals, read-only state (`HudState`), the use cases, and an
+    `ActivationPort`, `createDomActivation` in a browser), a game that asks for
+    `controls` is granted in two phases, its acknowledgement due within
+    `CONTROLS_ACK_DEADLINE_MS`; the bridge checks each command it sends in the
+    specification's order and answers it, and sends `money`, `autoplayPolicy`,
+    and `status` through `bridge.money`, `bridge.autoplayPolicy`, and
+    `bridge.status`; `bridge.withdrawGrant` withdraws a grant in effect. With
+    `gameSdk` (`SdkGateOptions`: a `GameSdkPolicy` and a corrected clock), the
+    SDK version a game names is gated against `PROTOCOL_FLOORS` and the policy;
+    a blocked one calls `onBlocked`, and the bridge sends and accepts nothing
+    more.
   - `createOperatorChannel({ parent })` gates the session on the `se.operator/1`
     handshake with the page that embeds the Wrapper. Route the `message` events
     whose `source` is the parent to `receive`; until `check` it records the
@@ -359,22 +378,11 @@ else showGenericError(); // rejected: not rendered
   - `ShellError` is the error the package throws, with a stable `code`
     (`ShellErrorCode`) and a fixed message per code that never carries an input
     value.
-- `@intraverse/se-client-shell/controller`: types only, for a game. It
-  re-exports the `se.controller/1` types (`HelloMessage`, `ActionMessage`,
-  `SnapshotMessage`, `RejectMessage`, `GameMessage`, `WrapperMessage`,
-  `GameSnapshot`, `GamePlaybackSnapshot`, `GameBookDraw`, `GameBookEvent`,
-  `GameEventData`, `GameJsonValue`, `GameStep`, `Pick`, `Presentation`,
-  `RoundStatus`, and `RejectReason`) and no value: import it with `import type`.
-  Its `exports` entry has a `types` condition only, so a runtime import of it
-  does not resolve, and none of its types describes a key, a token, or a
-  signature.
-
-  ```ts
-  import type {
-    HelloMessage,
-    WrapperMessage,
-  } from "@intraverse/se-client-shell/controller";
-  ```
+- The `se.controller/1` message types (`HelloMessage`, `WrapperMessage`,
+  `GameSnapshot`, `Money`, `Amount`, and the rest) are the game SDK's,
+  `@intraverse/se-client-game-sdk-ts`; this package's declarations carry them
+  inlined, so it needs nothing of the SDK installed. A game takes them from the
+  SDK.
 
 ## Guarantees and constraints
 

@@ -29,6 +29,9 @@
 // - `signingPageOrigin` and `acceptPendingNotices`: the Wrapper's only, and
 //   only with `PAGES_SIGNER_ORIGIN`, which also builds a third document, the
 //   signing page's (pages-signer-config.ts; specs/signing-page.md, SP-15).
+// - `gameSdk` (W-110): in both, only when `PAGES_GAME_SDK` is set (a JSON
+//   object); none until then. Its content is a public policy, yet it is stored
+//   as a secret, because the workflows take no `vars.`.
 // The pins (the optional `drawRegistryDomain` among them, W-75, written after
 // `registryDomain` when set) and the game and operator origins are the same in
 // both, and the deploy job derives each site's
@@ -69,6 +72,8 @@ export type PagesConfigInputs = SignerInputs & {
   readonly PAGES_GAME_ORIGINS?: string | undefined;
   /** Secret: whitespace-separated operator origins; may be empty. */
   readonly PAGES_OPERATOR_ORIGINS?: string | undefined;
+  /** Variable: JSON of the SDK version gate's policy (W-110); optional. */
+  readonly PAGES_GAME_SDK?: string | undefined;
 };
 
 /** The fields `PAGES_CHAIN_PINS` holds, and no other. */
@@ -148,6 +153,11 @@ export const buildPagesConfigs = (
   } else {
     issues.push("PAGES_CHAIN_PINS: missing or not a JSON object");
   }
+  const gameSdkSet = (inputs.PAGES_GAME_SDK ?? "").trim() !== "";
+  const gameSdk = readJson(inputs.PAGES_GAME_SDK);
+  if (gameSdkSet && gameSdk === undefined) {
+    issues.push("PAGES_GAME_SDK: not JSON");
+  }
   issues.push(
     ...signerInputIssues(inputs, {
       wrapperOrigin: wrapperOrigin ?? "",
@@ -170,6 +180,8 @@ export const buildPagesConfigs = (
     operatorOrigins: readList(inputs.PAGES_OPERATOR_ORIGINS),
     playApiBaseUrl: `${wrapperOrigin}/play/v1`,
     verifyBaseUrl: `${verifierOrigin}/verify`,
+    // The validators judge it with the document (`invalid-game-sdk`).
+    ...(gameSdkSet ? { gameSdk } : {}),
   };
   issues.push(
     ...recordEndpointIssues(recordEndpoint),

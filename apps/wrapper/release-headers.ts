@@ -42,9 +42,8 @@ const FIXED_DIRECTIVES: readonly string[] = [
 
 /**
  * The policy of the built page's `<meta>` element. `frame-ancestors` cannot be
- * set by `<meta>`, and `connect-src` and `frame-src` depend on the environment,
- * so they are left to the header (no `default-src` here, which would block
- * them).
+ * set by `<meta>`, and `connect-src` and `frame-src` depend on the environment:
+ * they are left to the header (no `default-src` here, which would block them).
  */
 const META_DIRECTIVES: readonly string[] = [
   "script-src 'self'",
@@ -70,19 +69,30 @@ export const CONTENT_SECURITY_POLICY_TEMPLATE: string = [
  * Powerful features the Wrapper never uses are off for it and for every frame
  * it embeds. Clipboard write is not listed: it is not a recognised
  * Permissions-Policy feature (the round id's copy control uses the Clipboard
- * API under the browser's own user-activation rule).
+ * API under the browser's own user-activation rule). `payment` is the own
+ * origin's only, W-106's silent consumer of an activation (decision 97).
  */
 export const PERMISSIONS_POLICY: string = [
   "camera=()",
   "microphone=()",
   "geolocation=()",
-  "payment=()",
+  "payment=(self)",
   "usb=()",
   "midi=()",
   "display-capture=()",
   "publickey-credentials-get=()",
   "clipboard-read=()",
 ].join(", ");
+
+/** The signer's and game's: `payment=(self)` (required) off, `web-share=()`. */
+export const embeddedPermissionsPolicy = (policy: string): string => {
+  if (!policy.includes("payment=(self)")) {
+    throw new Error("No payment=(self) in the Permissions-Policy.");
+  }
+  return `${policy.replace("payment=(self)", "payment=()")}, web-share=()`;
+};
+export const EMBEDDED_PERMISSIONS_POLICY =
+  embeddedPermissionsPolicy(PERMISSIONS_POLICY);
 
 /**
  * HSTS for each SuperEngine origin: no `includeSubDomains` and no preload,
@@ -147,10 +157,7 @@ export const VERIFY_CONTENT_SECURITY_POLICY_TEMPLATE: string = [
   "frame-ancestors 'none'",
 ].join("; ");
 
-/**
- * The verify page's response headers: its own policy and opener policy, the
- * Wrapper's rest.
- */
+/** The verify page's headers: its own policies, the rest the Wrapper's. */
 export const verifyHeaders = (): Readonly<Record<string, string>> =>
   Object.freeze({
     ...wrapperHeaders(),
@@ -180,10 +187,7 @@ const SIGNER_DIRECTIVES: readonly string[] = [
 export const SIGNER_CONTENT_SECURITY_POLICY: string =
   SIGNER_DIRECTIVES.join("; ");
 
-/**
- * The signing page's `<meta>` policy: the header's without `frame-ancestors`,
- * which a `<meta>` element cannot carry.
- */
+/** The signing page's `<meta>` policy: the header's, less `frame-ancestors`. */
 export const SIGNER_META_CONTENT_SECURITY_POLICY: string =
   SIGNER_DIRECTIVES.filter(
     directive => !directive.startsWith("frame-ancestors "),
@@ -191,7 +195,7 @@ export const SIGNER_META_CONTENT_SECURITY_POLICY: string =
 
 /**
  * The signing page's response headers (SP-13): its own policy, no referrer, no
- * sniffing, the Wrapper's `Permissions-Policy`, and HSTS. No
+ * sniffing, the embedded `Permissions-Policy`, and HSTS. No
  * `Cross-Origin-Opener-Policy`, on purpose: it would cut the page's opener.
  */
 export const signerHeaders = (): Readonly<Record<string, string>> =>
@@ -199,8 +203,8 @@ export const signerHeaders = (): Readonly<Record<string, string>> =>
     "Content-Security-Policy": SIGNER_CONTENT_SECURITY_POLICY,
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
-    // The `/*` rule's own value, so the two cannot drift.
-    "Permissions-Policy": PERMISSIONS_POLICY,
+    // Derived from the `/*` rule's value, so the two cannot drift.
+    "Permissions-Policy": EMBEDDED_PERMISSIONS_POLICY,
     "Strict-Transport-Security": STRICT_TRANSPORT_SECURITY,
   });
 

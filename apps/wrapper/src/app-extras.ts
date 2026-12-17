@@ -15,15 +15,19 @@ import {
   autoplayPolicyOf,
 } from "@intraverse/se-client-shell";
 
-import { type GrantsPort, createFreeBets } from "./free-bets.ts";
+import { strategyShapeOf } from "./autoplay-strategy.ts";
 import type {
   AutoplayDraft,
   AutoplayLimitStop,
   AutoplayView,
+} from "./autoplay-view.ts";
+import { type GrantsPort, createFreeBets } from "./free-bets.ts";
+import type {
   EvidenceView,
   FreeBetView,
   OverlapView,
   SessionSummary,
+  SoundView,
   ViewOptions,
 } from "./view-options.ts";
 import { leaveEndedRound, type WrapperState } from "./wrapper-state.ts";
@@ -65,10 +69,11 @@ export type AppExtras = {
   readonly evidence: () => EvidenceView | undefined;
   /** Overlapping book rounds (W-100), or none. */
   readonly setOverlap: (view: OverlapView | undefined) => void;
+  readonly setSound: (view: SoundView | undefined) => void;
   /** What the bar shows beside the round, as the view's options hold it. */
   readonly viewParts: () => Pick<
     ViewOptions,
-    "autoplay" | "summary" | "freeBet" | "evidence" | "overlap"
+    "autoplay" | "summary" | "freeBet" | "evidence" | "overlap" | "sound"
   >;
 };
 
@@ -87,16 +92,19 @@ export const createAppExtras = (
   const freeBets = createFreeBets(changed);
   // The policy of the latest Snapshot shown; none before one (fail closed).
   let rule: AutoplayPolicy | undefined;
+  // A config round's run needs a strategy picked from this (RFC-010 D).
+  let strategy: AutoplayView["strategy"];
   let run: { readonly left: number } | undefined;
   let limitStop: AutoplayLimitStop | undefined;
   let draft: AutoplayDraft = Object.freeze({ loss: "", win: "" });
   const keepDraft = (next: AutoplayDraft): void => {
-    draft = Object.freeze({ loss: next.loss, win: next.win });
+    draft = Object.freeze({ ...next });
   };
   let openedAt: number | undefined;
   const played = new Set<string>();
   let evidence: EvidenceView | undefined;
   let overlap: OverlapView | undefined;
+  let sound: SoundView | undefined;
   let lastStartAt: number | undefined;
   const autoplayOf = (): AutoplayView | undefined =>
     rule === undefined
@@ -104,6 +112,7 @@ export const createAppExtras = (
       : {
           counts: rule.counts,
           requireLossLimit: rule.requireLossLimit,
+          ...(strategy === undefined ? {} : { strategy }),
           ...(run === undefined ? {} : { run }),
           ...(limitStop === undefined ? {} : { limitStop }),
           draft: () => draft,
@@ -156,6 +165,7 @@ export const createAppExtras = (
       // changes it takes effect at once (the shell stops a run it no longer
       // allows).
       rule = autoplayPolicyOf(state.snapshot);
+      strategy = strategyShapeOf(state.snapshot);
       freeBets.follow(state);
       const shown = state.snapshot?.roundId;
       const last = state.endedRound?.roundId;
@@ -178,6 +188,9 @@ export const createAppExtras = (
     setOverlap: (view: OverlapView | undefined): void => {
       overlap = view;
     },
+    setSound: (view: SoundView | undefined): void => {
+      sound = view;
+    },
     viewParts: () => {
       const free = freeBets.view();
       const parts = {
@@ -186,6 +199,7 @@ export const createAppExtras = (
         freeBet: free,
         evidence,
         overlap,
+        sound,
       };
       return Object.fromEntries(
         Object.entries(parts).filter(([, value]) => value !== undefined),

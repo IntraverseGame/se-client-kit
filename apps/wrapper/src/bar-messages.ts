@@ -38,6 +38,8 @@ export type BarMessageKey =
   | "autoplay.lossBelowBet"
   | "autoplay.stoppedLoss"
   | "autoplay.stoppedWin"
+  | "autoplay.stoppedOnWin"
+  | "autoplay.stoppedNotLegal"
   | "freeBet.label"
   | "freeBet.status"
   | "freeBet.left"
@@ -80,7 +82,10 @@ export type BarMessageKey =
   | "seed.set"
   | "seed.clear"
   | "turbo.label"
-  | "turbo.hint";
+  | "turbo.hint"
+  | "sound.label"
+  | "sound.blocked"
+  | "sound.unavailable";
 
 export type BarMessages = Readonly<Record<BarMessageKey, string>>;
 
@@ -122,6 +127,9 @@ export const EN_BAR: BarMessages = {
   "autoplay.lossBelowBet": "The loss limit is below the bet.",
   "autoplay.stoppedLoss": "Autoplay stopped: loss limit reached",
   "autoplay.stoppedWin": "Autoplay stopped: win limit reached",
+  // "Stop on any win", and a strategy whose next step was not open (RFC-010).
+  "autoplay.stoppedOnWin": "Autoplay stopped: a round won",
+  "autoplay.stoppedNotLegal": "Autoplay stopped: the next step is not open",
   "freeBet.label": "Free bet",
   "freeBet.status": "Free bet · {n} left",
   "freeBet.left": "{n} left",
@@ -172,6 +180,10 @@ export const EN_BAR: BarMessages = {
   "turbo.label": "Turbo",
   "turbo.hint":
     "Asks the game to play its animations faster. Your bets, their checks, and autoplay's pace do not change.",
+  // The menu's Sound switch, for a game that declared `sound` (RFC-012).
+  "sound.label": "Sound",
+  "sound.blocked": "Sound is blocked in this browser. Tap the game to hear it.",
+  "sound.unavailable": "Sound is unavailable in this browser",
 };
 
 /** A text with its `{n}` replaced by `n`, as text. */

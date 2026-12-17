@@ -2654,3 +2654,351 @@ h2.se-heading {
     animation: none;
   }
 }
+
+/*
+ * A game granted the HUD (W-108): the bar is hidden and the frame takes the
+ * whole stage. What stays the Wrapper's floats over the frame's top edge, on
+ * the floating bar's glass: the menu, the armed-stake chip and the demo badge
+ * beside it, the toast of a status in progress in the middle, and the receipt
+ * at the end. The alert and note lines sit over the frame's bottom edge.
+ * Beside these boxes a press reaches the game.
+ */
+.se-main[data-hud] {
+  grid-template-rows: minmax(var(--se-stage-min), 1fr);
+}
+
+.se-main[data-hud] > .se-bar {
+  --se-muted: var(--se-muted-glass);
+  --se-control: var(--se-glass-control);
+
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: flex-start;
+  gap: var(--ds-space-2);
+  max-height: none;
+  padding: var(--ds-space-2-5);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  pointer-events: none;
+}
+
+.se-main[data-hud] > .se-bar > :not(.se-lines) {
+  pointer-events: auto;
+}
+
+.se-main[data-hud] .se-bar :is(.se-balance, .se-bet-slot, .se-start-slot) {
+  display: none;
+}
+
+.se-main[data-hud] .se-bar :is(.se-menu-button, .se-chip) {
+  border: var(--ds-hairline) solid var(--se-glass-line);
+  background: var(--se-glass);
+  backdrop-filter: blur(var(--se-glass-blur)) saturate(1.6)
+    brightness(var(--se-glass-dim));
+}
+
+.se-hud-slot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-1-5);
+  min-height: var(--ds-control-h);
+}
+
+.se-hud-slot:empty {
+  display: none;
+}
+
+/* The armed-stake chip (decision 101): what the next bet stakes, as text, on
+   the bar's glass. A label, not a control: no hover, no focus. */
+.se-stake-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1-5);
+  margin: 0;
+  min-height: var(--ds-control-h);
+  padding: 0 var(--ds-space-3);
+  border: var(--ds-hairline) solid var(--se-glass-line);
+  border-radius: var(--ds-radius-pill);
+  background: var(--se-glass);
+  backdrop-filter: blur(var(--se-glass-blur)) saturate(1.6)
+    brightness(var(--se-glass-dim));
+  color: var(--se-strong);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.se-stake-chip__label {
+  color: var(--se-muted);
+  font-size: var(--ds-text-xs);
+}
+
+.se-stake-chip__amount {
+  font-size: var(--ds-text-md);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A free bet armed in the menu reads as one (W-112), outlined in the
+   pending colour, never the win's mint. */
+.se-stake-chip[data-free="true"] {
+  border-color: var(--se-pending);
+}
+
+.se-main[data-hud] .se-demo-badge {
+  padding-block: var(--ds-space-1);
+  background: var(--se-glass);
+}
+
+/* The receipt keeps the row's end; the toast takes the middle. */
+.se-main[data-hud] .se-proof-slot {
+  order: 3;
+  min-height: var(--ds-control-h);
+  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+}
+
+.se-main[data-hud] .se-status-slot {
+  order: 2;
+  flex: 0 1 auto;
+  max-width: min(24rem, 100%);
+  height: auto;
+  min-height: var(--ds-control-h);
+  /* Sized by its words, not a size container as the bar's slot is. */
+  container-type: normal;
+  margin-inline: auto;
+  padding: var(--ds-space-1-5) var(--ds-space-3);
+  border: var(--ds-hairline) solid var(--se-glass-line);
+  border-radius: var(--ds-radius-pill);
+  background: var(--se-glass);
+  backdrop-filter: blur(var(--se-glass-blur)) saturate(1.6)
+    brightness(var(--se-glass-dim));
+}
+
+.se-main[data-hud] .se-status-slot[hidden],
+.se-main[data-hud] .se-note[hidden] {
+  display: none;
+}
+
+.se-main[data-hud] .se-status-slot .se-round {
+  display: none;
+}
+
+.se-main[data-hud] .se-popover[popover] {
+  inset: var(--se-pop-top, auto) auto auto var(--se-pop-left, auto);
+  max-height: calc(100vh - var(--se-pop-top, 6rem) - var(--ds-space-4));
+}
+
+.se-main[data-hud] .se-lines {
+  top: auto;
+  bottom: var(--ds-space-3);
+}
+
+/* Under 40rem the toast takes a row of its own under the furniture. */
+@media (width < 40rem) {
+  .se-main[data-hud] .se-status-slot {
+    order: 4;
+    flex-basis: 100%;
+    max-width: none;
+    border-radius: var(--ds-radius-md);
+  }
+}
+
+/* The menu's items for a granted game, first: the balance, then the actions. */
+.se-hud-menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+  padding-bottom: var(--ds-space-3);
+  border-bottom: var(--ds-hairline) solid var(--se-line);
+}
+
+.se-hud-menu:empty {
+  display: none;
+}
+
+.se-hud-menu__free {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-2);
+}
+
+/*
+ * The confirm of a raised stake (W-106): small, and the stake is its one large
+ * thing, so what is about to be bet is read before either button.
+ */
+.se-raise {
+  width: 22rem;
+}
+
+.se-raise__heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-1);
+  margin: 0;
+  font-weight: 400;
+}
+
+.se-raise__label {
+  color: var(--se-muted);
+  font-size: var(--ds-text-md);
+}
+
+.se-raise__amount {
+  color: var(--se-strong);
+  font-size: var(--ds-text-3xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.se-raise__detail {
+  color: var(--se-muted);
+}
+
+.se-dialog__actions--fill > button {
+  flex: 1 1 0;
+  min-height: var(--ds-control-h);
+}
+
+/* The autoplay dialog a game's request opens (W-111). */
+.se-hud-autoplay__counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+  padding: 0;
+  border: 0;
+}
+
+.se-hud-autoplay__counts legend {
+  margin-bottom: var(--ds-space-2);
+  padding: 0;
+  color: var(--se-muted);
+}
+
+.se-hud-autoplay__count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1-5);
+  min-height: var(--ds-control-h);
+  padding: 0 var(--ds-space-3);
+  border: var(--ds-hairline) solid var(--se-line);
+  border-radius: var(--ds-radius-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.se-hud-autoplay__count:has(:checked) {
+  border-color: var(--se-accent);
+}
+
+.se-hud-autoplay__stake {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--ds-space-3);
+  color: var(--se-muted);
+}
+
+.se-hud-autoplay__amount {
+  color: var(--se-strong);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * "Stop on any win" under the limits, and a config round's strategy (W-61,
+ * RFC-010 D): the option at each step and the cash-out step, two native
+ * selects side by side at the control height, laid out as the limit fields.
+ */
+.se-autoplay-check {
+  display: flex;
+  gap: var(--ds-space-2);
+  align-items: center;
+  min-height: var(--ds-control-h);
+  margin-bottom: var(--ds-space-2);
+  cursor: pointer;
+}
+
+.se-autoplay-check input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--se-accent);
+}
+
+.se-strategy {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ds-space-2);
+  margin-bottom: var(--ds-space-4);
+}
+
+.se-strategy__field {
+  display: grid;
+  gap: var(--ds-space-2);
+}
+
+.se-strategy__select {
+  width: 100%;
+  min-width: 0;
+  height: var(--ds-control-h);
+  padding: 0 var(--ds-space-2);
+  border: var(--ds-hairline) solid var(--se-line);
+  border-radius: var(--ds-radius-md);
+  background: var(--se-control);
+  color: var(--se-fg);
+  font: inherit;
+  font-size: var(--ds-text-md);
+  cursor: pointer;
+}
+
+/*
+ * The menu's Sound switch (W-57, RFC-012): a borderless row of the menu's
+ * height, the label at its start and the Turbo switch's track at its end;
+ * "Tap the game" under it, or the plain line that replaces it.
+ */
+.se-menu .se-popover > .se-sound {
+  padding-block: var(--ds-space-1-5);
+  padding-inline: var(--ds-space-2);
+}
+
+.se-menu .se-popover > p.se-sound {
+  padding: var(--ds-space-3-5) var(--ds-space-4);
+  color: var(--se-muted);
+}
+
+.se-sound__switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: var(--ds-control-h);
+  padding: 0 var(--ds-space-2);
+  border: 0;
+  border-radius: var(--ds-radius-md);
+  background: transparent;
+  color: var(--se-fg);
+  font: inherit;
+  font-size: var(--ds-text-base);
+  cursor: pointer;
+}
+
+.se-sound__switch:hover {
+  background: var(--se-control-hover);
+}
+
+.se-sound__note {
+  margin: 0;
+  padding: 0 var(--ds-space-2) var(--ds-space-1-5);
+  color: var(--se-muted);
+  font-size: var(--ds-text-sm);
+}

@@ -18,7 +18,7 @@ import {
   type RejectReason,
   ROUND_STATUSES,
 } from "../controller-protocol.ts";
-import type { GameMountOptions } from "../session-types.ts";
+import type { GameMountOptions } from "../game-mount-types.ts";
 import { snapshot } from "./vectors.ts";
 
 export const GAME_ORIGIN = "https://game.example.net";
@@ -76,6 +76,7 @@ export const createFakeGame = (
   const pending: ((outcome: PickOutcome) => void)[] = [];
   let handler: ((event: GameMessageEvent) => void) | undefined;
   let incompatible = 0;
+  let tick = 0;
   const frame: GameFrame = {
     postMessage: (message: unknown, targetOrigin: string): void => {
       posted.push({ message: structuredClone(message), targetOrigin });
@@ -101,6 +102,13 @@ export const createFakeGame = (
     },
     onIncompatible: (): void => {
       incompatible += 1;
+    },
+    // 100 ms on each read, so a test's messages stay under the rate bound;
+    // its timers never fire. A test of the clock passes its own.
+    clock: {
+      now: (): number => (tick += 100),
+      setTimeout: (): number => 0,
+      clearTimeout: (): void => {},
     },
     ...overrides,
   };
@@ -173,6 +181,7 @@ export const mountOf = (game: FakeGame): GameMountOptions => {
     ownOrigin: _own,
     environment: _environment,
     pick: _pick,
+    clock: _clock,
     onRevealing: _revealing,
     onRevealed: _revealed,
     ...frame

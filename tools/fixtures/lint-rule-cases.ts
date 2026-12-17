@@ -165,10 +165,10 @@ export const ruleCases: readonly Case[] = [
     // The import-direction rule lets an inline `import { type X }` through
     // (every name is a type), but it is a side-effect import once the types are
     // erased, so the game writes `import type` instead.
-    name: "an inline type import from the controller subpath fails",
+    name: "an inline type import from the game SDK fails",
     file: src("apps/reference-game"),
     source:
-      'import { type HelloMessage } from "@intraverse/se-client-shell/controller";\nexport type H = HelloMessage;\n',
+      'import { type HelloMessage } from "@intraverse/se-client-game-sdk-ts";\nexport type H = HelloMessage;\n',
     rule: "typescript(no-import-type-side-effects)",
     fails: true,
   },

@@ -1,21 +1,24 @@
-// The game's controller: it says `hello`, takes the Wrapper's messages, and
-// asks for a pick. It holds no key, token, or amount, and decides nothing: the
-// Wrapper validates and signs a pick, and the next Snapshot shows what
-// happened. The parent window, its origin, and the listener are injected.
-// A message is taken only from the parent window at the parent's origin, and
-// only when it parses against `se.controller/1`; anything else is ignored
-// without a trace. A Snapshot with a lower `version` than the last of its round
-// is ignored, and a round played to its end is not played again
-// (round-versions.ts, ADR-018). It renders by the copy's `presentation`: a
-// `steps` copy is Coin Flip or a board, and a `playback` copy is a book round,
-// which takes no pick: the game sends no `action` on one.
+// The game's controller: it connects through the game SDK, takes the Wrapper's
+// messages, and asks for a pick, and, while the Wrapper grants it the HUD
+// (W-104), for a stake, a bet, a cash-out, and an autoplay run. It holds no
+// key, token, or balance, and decides nothing: the Wrapper checks every
+// command, and the next Snapshot shows what happened. The SDK talks only to the
+// parent window at the parent's origin; the game parses each Snapshot's copy
+// itself (protocol.ts) and ignores one that fails. A Snapshot with a lower
+// `version` than the last of its round is ignored, and a round played to its
+// end is not played again (round-versions.ts, ADR-018). It renders by the
+// copy's `presentation`: a `steps` copy is Coin Flip or a board, and a
+// `playback` copy is a book round, which takes no pick: the game sends no
+// `action` on one.
 
 import type {
+  ConnectOptions,
+  ControllerErrorReason,
   GamePlaybackSnapshot,
+  GameSdk,
   GameSnapshot,
   PlaySettings,
-  RejectReason,
-} from "@intraverse/se-client-shell/controller";
+} from "@intraverse/se-client-game-sdk-ts";
 
 import { type BookRound, bookRound } from "./book-round.ts";
 import {
@@ -24,18 +27,16 @@ import {
   optionOf,
   type Side,
 } from "./coin-flip.ts";
-import type {
-  IncomingMessage,
-  ListenForMessages,
-  MessageTarget,
-} from "./game-frame.ts";
-import { type GameTimers, sayHello } from "./inset.ts";
-import { actionMessage, parseWrapperMessage } from "./protocol.ts";
-import { createReveal } from "./reveal.ts";
+import {
+  createHudController,
+  type Hud,
+  type HudCommands,
+  reasonOf,
+} from "./hud-controller.ts";
+import { CONNECT_OPTIONS, parseSnapshot } from "./protocol.ts";
+import { createReveal, type GameTimers } from "./reveal.ts";
 import { createVersions } from "./round-versions.ts";
 import { type StepsRound, stepsRound } from "./steps-round.ts";
-
-export type { IncomingMessage, ListenForMessages, MessageTarget };
 
 /** What the game shows. */
 export type GameView =
@@ -54,7 +55,7 @@ export type GameView =
       /** The side the player asked for, until a Snapshot or a reject answers. */
       readonly pending: Side | undefined;
       /** Why the Wrapper did not accept the player's last pick. */
-      readonly rejected: RejectReason | undefined;
+      readonly rejected: ControllerErrorReason | undefined;
     }
   /** A `steps` round that is not Coin Flip: rows of tiles. */
   | {
@@ -62,7 +63,7 @@ export type GameView =
       readonly round: StepsRound;
       /** The tile the player asked for, until a Snapshot or a reject answers. */
       readonly pending: TilePick | undefined;
-      readonly rejected: RejectReason | undefined;
+      readonly rejected: ControllerErrorReason | undefined;
     }
   /** A book round (`playback`): the draw, shown at once; it takes no pick. */
   | { readonly kind: "book"; readonly round: BookRound };
@@ -74,22 +75,30 @@ export type TilePick = { readonly step: number; readonly option: number };
 export type ViewCause = "answered" | "update";
 
 export type GameOptions = {
-  /** `window.parent`, or `undefined` when the game is not framed. */
-  readonly parent: MessageTarget | undefined;
-  /** The parent's origin (parent-origin.ts), or `undefined` when unknown. */
+  /**
+   * The SDK's `connect` (or a fake Wrapper's), or `undefined` when the game is
+   * not framed.
+   */
+  readonly connect: ((options: ConnectOptions) => Promise<GameSdk>) | undefined;
+  /**
+   * The parent's origin (parent-origin.ts), the SDK's own rule, or `undefined`
+   * when unknown: the SDK then talks to nobody, so the game does not connect.
+   */
   readonly parentOrigin: string | undefined;
-  readonly listen: ListenForMessages;
   /** Called with every new view. */
   readonly onView: (view: GameView, cause: ViewCause) => void;
   /** The band the Wrapper's bar covers, on each `layout` (RFC-005). */
   readonly onLayout?: (insetBottom: number) => void;
   /** The play settings, on each `settings` (RFC-010). */
   readonly onSettings?: (settings: PlaySettings) => void;
-  /** The capabilities' fallback timers (inset.ts); without them, none. */
+  /** The game's HUD while granted, and `undefined` when it plays with the bar. */
+  readonly onHud?: (hud: Hud | undefined) => void;
+  /** The reveal's timers (reveal.ts); without them, it says `revealed` at once. */
   readonly timers?: GameTimers;
 };
 
-export type Game = {
+/** The game; its HUD's commands do something only while granted. */
+export type Game = HudCommands & {
   readonly view: () => GameView;
   /** Asks the Wrapper for a pick; ignored unless the round takes one now. */
   readonly pick: (side: Side) => void;
@@ -99,38 +108,37 @@ export type Game = {
   readonly close: () => void;
 };
 
-type Pending = {
-  readonly id: string;
-  readonly side: Side;
-  /** The latest Snapshot's version when the pick was asked for. */
-  readonly version: number;
-};
+/** A pick asked for at the latest Snapshot's `version`. */
+type Pending = { readonly side: Side; readonly version: number };
+type PendingTile = TilePick & { readonly version: number };
 
-type PendingTile = TilePick & {
-  readonly id: string;
-  /** The latest Snapshot's version when the pick was asked for. */
-  readonly version: number;
-};
+const freeze = <T extends object>(value: T): T => Object.freeze(value);
 
-const freeze = (view: GameView): GameView => Object.freeze(view);
-
-/** What `pick` and `close` do when the game talks to nobody. */
+/** What a command does when the game talks to nobody. */
 const ignore = (): void => {
   // Nothing to send and nothing to stop.
 };
 
-export const createGame = (options: GameOptions): Game => {
-  const { parent, parentOrigin } = options;
-  if (parent === undefined || parentOrigin === undefined) {
-    const view = freeze({
+/**
+ * Connects and resolves with the game once the SDK settled; the view is
+ * `waiting` meanwhile.
+ */
+export const createGame = async (options: GameOptions): Promise<Game> => {
+  const { connect, parentOrigin } = options;
+  if (connect === undefined || parentOrigin === undefined) {
+    const view = freeze<GameView>({
       kind: "unavailable",
-      reason: parent === undefined ? "not-framed" : "no-parent-origin",
+      reason: connect === undefined ? "not-framed" : "no-parent-origin",
     });
     options.onView(view, "update");
-    return Object.freeze({
+    return freeze({
       view: () => view,
       pick: ignore,
       pickTile: ignore,
+      stake: ignore,
+      bet: ignore,
+      cashOut: ignore,
+      autoplay: ignore,
       close: ignore,
     });
   }
@@ -142,14 +150,8 @@ export const createGame = (options: GameOptions): Game => {
   let unsupported = false;
   let pending: Pending | undefined;
   let pendingTile: PendingTile | undefined;
-  let rejected: RejectReason | undefined;
-  let picks = 0;
+  let rejected: ControllerErrorReason | undefined;
   let closed = false;
-  // `reveal` (reveal.ts): `revealed` once the result's reveal is played.
-  const reveal = createReveal({
-    post: message => parent.postMessage(message, parentOrigin),
-    timers: options.timers,
-  });
 
   const view = (): GameView => {
     if (unsupported) return freeze({ kind: "unsupported" });
@@ -180,7 +182,22 @@ export const createGame = (options: GameOptions): Game => {
     options.onView(view(), cause);
   };
 
-  const onSnapshot = (snapshot: GameSnapshot | GamePlaybackSnapshot): void => {
+  emit("update");
+  const sdk = await connect(CONNECT_OPTIONS);
+
+  // `reveal` (reveal.ts): `revealed` once the result's reveal is played. A
+  // granted `revealed` that is refused changes nothing: the Wrapper holds the
+  // result up to its own deadline.
+  const reveal = createReveal({
+    say: roundId => {
+      sdk.revealed(roundId).catch(ignore);
+    },
+    timers: options.timers,
+  });
+
+  const onSnapshot = (data: GameSnapshot | GamePlaybackSnapshot): void => {
+    const snapshot = parseSnapshot(data);
+    if (snapshot === undefined) return;
     const admitted = versions.admit(
       snapshot.roundId,
       snapshot.version,
@@ -212,55 +229,41 @@ export const createGame = (options: GameOptions): Game => {
     reveal.shown(snapshot);
   };
 
-  const onReject = (id: string, reason: RejectReason): void => {
-    // Only the answer to the game's own outstanding pick counts.
-    if (pending?.id !== id && pendingTile?.id !== id) return;
+  // A pick's refusal counts only while it is still the game's outstanding
+  // pick: one a Snapshot already answered (or superseded) is ignored.
+  const refusedPick = (asked: object) => (error: unknown) => {
+    if (closed || (pending !== asked && pendingTile !== asked)) return;
     pending = undefined;
     pendingTile = undefined;
-    rejected = reason;
+    rejected = reasonOf(error);
     emit("answered");
   };
 
-  const unlisten = options.listen(event => {
-    if (closed || event.source !== parent || event.origin !== parentOrigin) {
-      return;
-    }
-    const message = parseWrapperMessage(event.data);
-    if (message === undefined) return;
-    if (message.type === "snapshot") onSnapshot(message.snapshot);
-    else if (message.type === "reject") onReject(message.id, message.reason);
-    else if (message.type === "layout") inset.layout(message.insetBottom);
-    else if (message.type === "rounds") inset.rounds(message.depth);
-    else inset.settings(message);
-  });
-
-  // The capable `hello`, with its fallback to a plain one (inset.ts).
-  const inset = sayHello({
-    post: message => {
-      parent.postMessage(message, parentOrigin);
-    },
-    timers: options.timers,
-    onLayout: insetBottom => options.onLayout?.(insetBottom),
-    onSettings: settings => {
+  const hud = createHudController(sdk, options.onHud);
+  const unsubscribe = [
+    sdk.on("snapshot", onSnapshot),
+    sdk.on("layout", insetBottom => options.onLayout?.(insetBottom)),
+    sdk.on("settings", turbo => {
+      const settings = freeze({ turbo });
       reveal.settings(settings);
       options.onSettings?.(settings);
-    },
-  });
-  emit("update");
+    }),
+  ];
 
-  return Object.freeze({
+  return freeze({
     view,
+    stake: hud.stake,
+    bet: hud.bet,
+    cashOut: hud.cashOut,
+    autoplay: hud.autoplay,
     pick: (side: Side): void => {
       if (closed || pending !== undefined || latest?.open !== true) return;
       const { step } = latest;
       if (step === undefined) return;
-      picks += 1;
-      pending = { id: `pick-${String(picks)}`, side, version: latest.version };
+      const asked: Pending = { side, version: latest.version };
+      pending = asked;
       rejected = undefined;
-      parent.postMessage(
-        actionMessage(pending.id, step, optionOf(side)),
-        parentOrigin,
-      );
+      sdk.pick(step, optionOf(side)).catch(refusedPick(asked));
       emit("update");
     },
     pickTile: (step: number, option: number): void => {
@@ -275,26 +278,19 @@ export const createGame = (options: GameOptions): Game => {
       ) {
         return;
       }
-      picks += 1;
-      pendingTile = {
-        id: `pick-${String(picks)}`,
-        step,
-        option,
-        version: latestSteps.version,
-      };
+      const asked: PendingTile = { step, option, version: latestSteps.version };
+      pendingTile = asked;
       rejected = undefined;
-      parent.postMessage(
-        actionMessage(pendingTile.id, step, option),
-        parentOrigin,
-      );
+      sdk.pick(step, option).catch(refusedPick(asked));
       emit("update");
     },
     close: (): void => {
       if (closed) return;
       closed = true;
+      for (const stop of unsubscribe) stop();
+      hud.close();
       reveal.close();
-      inset.close();
-      unlisten();
+      sdk.close();
     },
   });
 };

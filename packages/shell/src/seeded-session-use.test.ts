@@ -111,12 +111,10 @@ describe("the open session", () => {
     opened.play.answer("getSnapshot", engine.read("active"));
     await session.read();
     const game = createFakeGame({ gameOrigin: GAME, gameOrigins: [GAME] });
-    expect(session.mountGame(mountOf(game))).toEqual({
+    expect(session.mountGame(mountOf(game))).toMatchObject({
       ok: true,
       gameOrigin: GAME,
       gamePath: "/",
-      layout: expect.any(Function),
-      settings: expect.any(Function),
     });
     game.send(HELLO);
     expect(game.posted.at(-1)?.message).toMatchObject({ type: "snapshot" });

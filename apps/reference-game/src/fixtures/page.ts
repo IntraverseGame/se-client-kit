@@ -1,30 +1,35 @@
-// Test-only: the game's page mounted in jsdom with a fake parent, and the
-// queries the page tests read it with, as a player or assistive technology
+// Test-only: the game's page mounted in jsdom under the SDK's fake Wrapper, and
+// the queries the page tests read it with, as a player or assistive technology
 // would.
+
+import type { FakeWrapperOptions } from "@intraverse/se-client-game-sdk-ts/testing";
 
 import type { Game } from "../game.ts";
 import { mountGame } from "../mount.ts";
 import { HEADING_ID } from "../render.ts";
-import { fakeParent, type FakeParent } from "./parent.ts";
+import { type FakeWrapper, fakeWrapper, PARENT_ORIGIN } from "./wrapper.ts";
 
 export type Mounted = {
-  readonly parent: FakeParent;
+  readonly wrapper: FakeWrapper;
   readonly game: Game;
   readonly host: HTMLElement;
 };
 
-export const mount = (framed = true): Mounted => {
+/** The page, connected: the fake Wrapper refuses the HUD unless told. */
+export const mount = async (
+  framed = true,
+  options: FakeWrapperOptions = {},
+): Promise<Mounted> => {
   const host = document.createElement("div");
   document.body.replaceChildren(host);
-  const parent = fakeParent();
-  const game = mountGame({
+  const wrapper = fakeWrapper(options);
+  const game = await mountGame({
     doc: document,
     host,
-    parent: framed ? parent.window : undefined,
-    parentOrigin: framed ? "https://wrapper.example.test" : undefined,
-    listen: parent.listen,
+    connect: framed ? wrapper.connect : undefined,
+    parentOrigin: framed ? PARENT_ORIGIN : undefined,
   });
-  return { parent, game, host };
+  return { wrapper, game, host };
 };
 
 export const heading = (host: HTMLElement): string =>

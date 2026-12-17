@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "rewriteRelativeImportExtensions": false,
+    // pixi.js's own declarations fail `exactOptionalPropertyTypes`; this
+    // example's sources are still checked with every strict flag.
+    "skipLibCheck": true
+  },
+  "include": ["src", "vite.config.ts"]
+}

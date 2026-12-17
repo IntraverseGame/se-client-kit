@@ -8,6 +8,12 @@ import type {
   PlaySettings,
 } from "@intraverse/se-client-shell";
 
+import type {
+  AutoplayAnswer,
+  AutoplayLimits,
+  AutoplayView,
+} from "./autoplay-view.ts";
+import type { HudView } from "./hud-bar.ts";
 import type { LinkRules } from "./operator-links.ts";
 import type {
   ProblemInput,
@@ -64,6 +70,19 @@ export type SeedView = {
 };
 
 /**
+ * The menu's Sound switch (W-57, RFC-012, ADR-020): the player's choice, on at
+ * every page load and kept in memory only, and what the menu says in its place
+ * or under it: `blocked`, the game reported its audio blocked and its frame
+ * takes a press ("Tap the game"); `unavailable`, no press can unlock it (the
+ * switch is replaced).
+ */
+export type SoundView = {
+  readonly on: () => boolean;
+  readonly notice: () => "blocked" | "unavailable" | undefined;
+  readonly set: (on: boolean) => void;
+};
+
+/**
  * The player's turbo switch as the bar's button shows and sets it (RFC-010):
  * only for a game whose accepted `hello` declared `turbo`. Kept in memory
  * only.
@@ -81,50 +100,6 @@ export type SettingsView = {
 export type EvidenceView = {
   readonly rounds: () => readonly string[];
   readonly fragment: (roundId: string) => string | undefined;
-};
-
-/** The player's run limits, in base units of the bet's currency (W-61). */
-export type AutoplayLimits = {
-  /** "Stop if down by". */
-  readonly lossLimit?: string;
-  /** "Stop if up by": on the run's net profit. */
-  readonly winLimit?: string;
-};
-
-/** What beginning a run answered the popover (W-61). */
-export type AutoplayAnswer =
-  | "begun"
-  /** No loss limit where the rule requires one: nothing was sent. */
-  | "loss-limit-required"
-  /** The loss limit is below the bet: nothing was sent. */
-  | "loss-limit-below-bet"
-  /** Refused otherwise: shown as the generic error. */
-  | "refused";
-
-/** Which of the player's limits stopped the last run (W-61). */
-export type AutoplayLimitStop = "loss-limit" | "win-limit";
-
-/** The limit fields' text, kept in memory while the session lasts. */
-export type AutoplayDraft = {
-  readonly loss: string;
-  readonly win: string;
-};
-
-/**
- * Autoplay as the bar shows it (W-61): the rule's counts, whether it requires a
- * loss limit, the run, and the limit that stopped the last run.
- */
-export type AutoplayView = {
-  readonly counts: readonly number[];
-  /** The run cannot begin without a loss limit. */
-  readonly requireLossLimit: boolean;
-  /** A run goes: `left` starts are still to come. */
-  readonly run?: { readonly left: number };
-  /** The player's limit stopped the last run; cleared by the next start. */
-  readonly limitStop?: AutoplayLimitStop;
-  /** The limit fields' text as the player left it, in memory only. */
-  readonly draft: () => AutoplayDraft;
-  readonly keepDraft: (draft: AutoplayDraft) => void;
 };
 
 /** The session summary of the menu (RFC-005 section 8), kept in memory. */
@@ -243,6 +218,8 @@ export type OverlapView = {
 
 export type ViewOptions = {
   readonly intents: Intents;
+  /** The game granted the HUD, while the grant is in effect (W-108). */
+  readonly hud?: HudView;
   /** The environment's `verifyBaseUrl`; no verify link without it. */
   readonly verifyBaseUrl?: string;
   /**
@@ -267,6 +244,8 @@ export type ViewOptions = {
   readonly evidence?: EvidenceView;
   /** The bar's turbo button, for a game that declared `turbo`. */
   readonly settings?: SettingsView;
+  /** The menu's Sound switch, for a `sound` game (W-57, RFC-012). */
+  readonly sound?: SoundView;
   /** Overlapping book rounds, for a game that declared `overlap` (W-100). */
   readonly overlap?: OverlapView;
 };

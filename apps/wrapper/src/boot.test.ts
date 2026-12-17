@@ -8,7 +8,8 @@
 import { createLogger, type LogRecord } from "@intraverse/se-client-shell";
 import { describe, expect, it } from "vitest";
 
-import { boot, type BootResult } from "./boot.ts";
+import type { BootResult } from "./boot-types.ts";
+import { boot } from "./boot.ts";
 import {
   environmentDocument,
   LOCAL_ORIGIN,

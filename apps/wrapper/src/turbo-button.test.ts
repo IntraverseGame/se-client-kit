@@ -16,6 +16,7 @@ import type {
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AUTOPLAY_POLICY, bookRead } from "./fixtures/autoplay-reads.ts";
+import { MOUNT_SENDS } from "./fixtures/fake-mount.ts";
 import { snapshotRead } from "./fixtures/fake-session.ts";
 import { type Wired, wired } from "./fixtures/wired.ts";
 import { messagesFor } from "./messages.ts";
@@ -41,6 +42,7 @@ const mountedGame = async (
         ok: true,
         gameOrigin: "https://game.example.net",
         gamePath: "/",
+        ...MOUNT_SENDS,
         layout: () => {},
         settings: value => sent.push(value),
       };

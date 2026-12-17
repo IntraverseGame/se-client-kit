@@ -14,6 +14,10 @@ const pkg = (directory: string, json: object): Manifest => ({
   json,
 });
 
+/** A manifest that declares `pixi.js`, an example-only dependency, in `field`. */
+const example = (directory: string, field: string): Manifest =>
+  pkg(directory, { name: directory, [field]: { "pixi.js": "8.23.0" } });
+
 /** The package names in the first column of ADR-001's dependency table. */
 const adrTablePackages = (): string[] => {
   const adr = readFileSync(
@@ -123,6 +127,26 @@ describe("dependency allow-list", () => {
     ]);
   });
 
+  it("allows an example-only dependency in the devDependencies of examples/* only", () => {
+    expect(
+      findViolations([example("examples/pixi", "devDependencies")], allowlist),
+    ).toEqual([]);
+    expect(
+      findViolations(
+        [
+          example("apps/wrapper", "devDependencies"),
+          example("packages/shell", "devDependencies"),
+          example("examples/pixi", "dependencies"),
+        ],
+        allowlist,
+      ),
+    ).toEqual([
+      "apps/wrapper/package.json: devDependencies.pixi.js is allowed in examples/* only (ADR-025)",
+      "packages/shell/package.json: devDependencies.pixi.js is allowed in examples/* only (ADR-025)",
+      "examples/pixi/package.json: dependencies.pixi.js is not an allowed runtime dependency (ADR-001, decision 8)",
+    ]);
+  });
+
   it("fails on bundled dependencies", () => {
     const manifests = [
       pkg("packages/shell", { name: "s", bundledDependencies: ["x"] }),
@@ -134,6 +158,7 @@ describe("dependency allow-list", () => {
     const inJson = new Set([
       ...Object.keys(allowlist.runtime),
       ...allowlist.development,
+      ...allowlist.exampleOnly,
     ]);
     expect(adrTablePackages().toSorted()).toEqual([...inJson].toSorted());
   });

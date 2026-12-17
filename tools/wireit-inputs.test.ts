@@ -32,7 +32,9 @@ const ALWAYS_RUN = [
   "check:readmes",
   "e2e#a11y",
   "e2e#test",
+  "e2e#test:examples",
   "e2e#test:preview",
+  "e2e#test:walkthrough",
   "format",
   "release:dry-run",
 ];

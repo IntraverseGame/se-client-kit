@@ -1,7 +1,8 @@
 // The bar's menu (RFC-005 section 8, W-49e, W-49f): a button at the bar's
 // start whose popover holds "This session" (the time since the session
-// opened and the rounds played, kept in memory only, no amount: Q4), then the
-// lobby and the deposit, each offered exactly when W-49f offers it. In the
+// opened and the rounds played, kept in memory only, no amount: Q4), for a
+// `sound` game not granted the HUD the Sound switch (W-57, menu-sections.ts),
+// then the lobby and the deposit, each offered exactly when W-49f offers it. In the
 // session-ended state the lobby is the only way out, so there it is a visible
 // control on the stage's cover (stage-view.ts), not an item of this menu. Then the wallet
 // delegation's item (W-64): "Link a wallet", which closes the menu and opens
@@ -14,17 +15,21 @@
 // rounds, an accordion that is closed whenever the menu opens
 // (recent-rounds-view.ts). The popover is not a dialog (popover.ts).
 
-import { withCount } from "./bar-messages.ts";
 import { button, type Builder, type Child } from "./dom.ts";
+import { type HudMenu, hudMenuItems, hudMenuKey } from "./hud-bar.ts";
 import { glyph } from "./icons.ts";
+import { rulesItem, sessionItem, soundItem } from "./menu-sections.ts";
 import type { Messages } from "./messages.ts";
 import { type LinkPlan, linkView } from "./operator-links.ts";
 import { popover } from "./popover.ts";
 import { createRecentRounds, type RecentRound } from "./recent-rounds-view.ts";
+import { verifyUrlFor } from "./verify-link.ts";
 import type {
   DelegationView,
   SeedView,
   SessionSummary,
+  SoundView,
+  ViewOptions,
 } from "./view-options.ts";
 
 /** What the menu shows. */
@@ -43,18 +48,36 @@ export type MenuShown = {
   readonly copy?: (text: string) => Promise<void>;
   /** The polite live region, which the copy control speaks through. */
   readonly announce?: (text: string) => void;
+  readonly hud?: HudMenu;
+  /** A `sound` game's switch, never while the game is granted the HUD. */
+  readonly sound?: SoundView;
 };
 
 export type { RecentRound };
+
+/** The menu's list: round ids and verify links only (W-100). */
+export const recentOf =
+  (overlap: NonNullable<ViewOptions["overlap"]>, options: ViewOptions) =>
+  (): readonly RecentRound[] =>
+    overlap.recent().map(roundId =>
+      options.verifyBaseUrl === undefined
+        ? { roundId }
+        : {
+            roundId,
+            // With the tab's kept evidence, when it has some (W-98).
+            verify: verifyUrlFor(
+              options.verifyBaseUrl,
+              roundId,
+              options.evidence?.fragment(roundId),
+            ),
+          },
+    );
 
 export type MenuView = {
   readonly element: HTMLElement;
   /** Shows the menu (or hides it, `undefined`) with the links it offers. */
   readonly show: (shown: MenuShown | undefined) => void;
 };
-
-const minutesText = (m: Messages, minutes: number): string =>
-  minutes < 1 ? m["menu.underMinute"] : withCount(m["menu.minutes"], minutes);
 
 export const createMenuView = (el: Builder, doc: Document): MenuView => {
   let current: MenuShown | undefined;
@@ -88,16 +111,12 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
     const { m, links } = current;
     const summary = current.summary?.();
     return [
-      summary !== undefined &&
-        el("section", { class: "se-session" }, [
-          el("h2", { class: "se-popover__title" }, [m["menu.session"]]),
-          el("p", { class: "se-session__stats" }, [
-            el("span", {}, [
-              `${m["menu.time"]}: ${minutesText(m, summary.minutes)}`,
-            ]),
-            el("span", {}, [`${m["menu.rounds"]}: ${summary.rounds}`]),
-          ]),
-        ]),
+      current.hud !== undefined &&
+        hudMenuItems(el, m, current.hud, () => {
+          pop.close();
+        }),
+      summary !== undefined && sessionItem(el, m, summary),
+      current.sound !== undefined && soundItem(el, m, current.sound),
       el("div", { class: "se-links" }, linkView(el, m, links)),
       current.delegation === undefined
         ? undefined
@@ -105,17 +124,9 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
       current.seed !== undefined && seedItem(current.seed, m),
       current.recent !== undefined &&
         recent.item(current.recent(), m, current.copy, current.announce),
-      rulesItem(m),
+      rulesItem(el, m),
     ];
   };
-  /** The round rules, reachable before the first bet (W-99). */
-  const rulesItem = (m: Messages): HTMLElement =>
-    el("section", { class: "se-rules" }, [
-      el("h2", { class: "se-popover__title" }, [m["rules.title"]]),
-      el("p", {}, [m["rules.start"]]),
-      el("p", {}, [m["rules.reload"]]),
-      el("p", {}, [m["rules.paying"]]),
-    ]);
   /** "My seed" (W-83): the shell's `setPlayerSeed`, never a value logged. */
   const seedItem = (view: SeedView, m: Messages): HTMLElement => {
     const input = el("input", {
@@ -242,6 +253,10 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
         shown.delegation?.key ?? null,
         shown.seed !== undefined,
         shown.recent?.() ?? null,
+        hudMenuKey(shown.hud),
+        shown.sound === undefined
+          ? null
+          : [shown.sound.on(), shown.sound.notice() ?? null],
       ]);
       if (next !== signature) {
         signature = next;

@@ -138,7 +138,7 @@ describe("the Pages headers step", () => {
         "Content-Security-Policy":
           "connect-src 'self' {{connectOrigins}}; frame-src {{gameOrigins}}; frame-ancestors {{operatorOrigins}}",
         // The game's site takes it (tools/pages-game-site.test.ts).
-        "Permissions-Policy": "camera=()",
+        "Permissions-Policy": "camera=(), payment=(self)",
       },
       "/verify/*": {
         "Content-Security-Policy":
@@ -150,7 +150,7 @@ describe("the Pages headers step", () => {
       [
         "/*",
         `  Content-Security-Policy: connect-src 'self' ${WRAPPER_ORIGIN}; frame-src 'none'; frame-ancestors 'none'`,
-        "  Permissions-Policy: camera=()",
+        "  Permissions-Policy: camera=(), payment=(self)",
         "/verify/*",
         "  ! Content-Security-Policy",
         "  ! Permissions-Policy",

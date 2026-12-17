@@ -108,7 +108,9 @@ describe("the game's _headers", () => {
   afterEach(step.cleanup);
   // A Permissions-Policy of its own, so the test sees where the game's
   // comes from.
-  const PERMISSIONS = "camera=(), usb=()";
+  const PERMISSIONS = "camera=(), payment=(self), usb=()";
+  // The game's: no payment, and no web-share (RFC-013 decision 97).
+  const GAME_PERMISSIONS = "camera=(), payment=(), usb=(), web-share=()";
   const HEADERS = {
     "/*": { "Permissions-Policy": PERMISSIONS },
     "/verify/*": {},
@@ -127,7 +129,7 @@ describe("the game's _headers", () => {
       [
         "/*",
         `  Content-Security-Policy: ${GAME_META_CSP}; frame-ancestors ${WRAPPER_ORIGIN} https://op-a.example https://op-b.example`,
-        `  Permissions-Policy: ${PERMISSIONS}`,
+        `  Permissions-Policy: ${GAME_PERMISSIONS}`,
         "  Referrer-Policy: no-referrer",
         "  X-Content-Type-Options: nosniff",
         "",
@@ -161,8 +163,22 @@ describe("the game's _headers", () => {
       ),
     );
     expect(result.status).toBe(0);
-    expect(permissionsLine(result.game)).toBeDefined();
-    expect(permissionsLine(result.game)).toBe(permissionsLine(result.wrapper));
+    const wrapper = String(permissionsLine(result.wrapper));
+    expect(wrapper).toContain("payment=(self)");
+    expect(permissionsLine(result.game)).toBe(
+      `${wrapper.replace("payment=(self)", "payment=()")}, web-share=()`,
+    );
+  });
+
+  it("fails when the rewrite leaves the game no payment=()", () => {
+    const result = step.run({
+      "/*": { "Permissions-Policy": "camera=(), payment=*" },
+      "/verify/*": {},
+    });
+    expect(result.status).not.toBe(0);
+    expect(result.output).toContain(
+      "The game's Permissions-Policy has no payment=().",
+    );
   });
 
   it("refuses a headers.json with no Permissions-Policy in its /* rule", () => {

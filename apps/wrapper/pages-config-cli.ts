@@ -41,6 +41,7 @@ const result = buildPagesConfigs(
     PAGES_CHAIN_PINS: process.env["PAGES_CHAIN_PINS"],
     PAGES_GAME_ORIGINS: process.env["PAGES_GAME_ORIGINS"],
     PAGES_OPERATOR_ORIGINS: process.env["PAGES_OPERATOR_ORIGINS"],
+    PAGES_GAME_SDK: process.env["PAGES_GAME_SDK"],
     PAGES_SIGNER_ORIGIN: process.env["PAGES_SIGNER_ORIGIN"],
     PAGES_ACCEPT_PENDING_NOTICES: process.env["PAGES_ACCEPT_PENDING_NOTICES"],
   },

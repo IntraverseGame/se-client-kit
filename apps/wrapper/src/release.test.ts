@@ -92,6 +92,12 @@ describe("the recommended headers", () => {
     expect(PERMISSIONS_POLICY).not.toContain("clipboard-write");
   });
 
+  it("allows payment to the Wrapper's own origin and the verify page only (W-106)", () => {
+    expect(PERMISSIONS_POLICY).toContain("payment=(self)");
+    expect(PERMISSIONS_POLICY).not.toContain("web-share");
+    expect(verifyHeaders()["Permissions-Policy"]).toBe(PERMISSIONS_POLICY);
+  });
+
   it("sends nosniff on the Wrapper and the verify page", () => {
     for (const headers of [wrapperHeaders(), verifyHeaders()]) {
       expect(headers["X-Content-Type-Options"]).toBe("nosniff");

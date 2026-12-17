@@ -53,13 +53,17 @@ the attack surface a player cannot see. The rules:
 - **Runtime dependencies are an allow-list**: `@noble/curves` and
   `@noble/hashes`, and nothing else
   ([ADR-001](../../decisions/ADR-001-toolchain-and-signing.md)). Anything else
-  needs an ADR first. A CI job (`allow-list`, `pnpm check:deps`) fails if any
-  `package.json` declares a dependency outside the list in
-  `tools/allowed-dependencies.json`, which a test keeps equal to the ADR's
-  table. It checks names and specifiers in `dependencies`, `devDependencies`,
-  `peerDependencies`, and `optionalDependencies`, in `overrides`,
-  `pnpm.overrides`, `resolutions`, `catalog`, and `catalogs` of every
-  `package.json`, and in `overrides`, `catalog`, and `catalogs` of
+  needs an ADR first. `pixi.js` is an **example-only** development dependency
+  ([ADR-025](../../decisions/ADR-025-game-sdk-docs-and-examples.md)): allowed in
+  `examples/*` only, never in a package or a shipped app, pinned to an exact
+  version in ADR-001's table, its lifecycle scripts denied through
+  `allowBuilds`; `check:deps` is scoped so. A CI job (`allow-list`,
+  `pnpm check:deps`) fails if any `package.json` declares a dependency outside
+  the list in `tools/allowed-dependencies.json`, which a test keeps equal to the
+  ADR's table. It checks names and specifiers in `dependencies`,
+  `devDependencies`, `peerDependencies`, and `optionalDependencies`, in
+  `overrides`, `pnpm.overrides`, `resolutions`, `catalog`, and `catalogs` of
+  every `package.json`, and in `overrides`, `catalog`, and `catalogs` of
   `pnpm-workspace.yaml`. A specifier must be an exact registry version (or
   `workspace:` for a kit package, or a `catalog:` reference); git, URL, `file:`,
   `link:`, `npm:` alias, range, and tag specifiers are rejected, as is any
@@ -113,7 +117,7 @@ the attack surface a player cannot see. The rules:
     `GET /repos/{owner}/{repo}/commits/{sha}/pulls`, has head ref
     `changeset-release/main` in this repository, base `main`, was merged, and
     its merge commit is the pushed commit: the repository squash-merges), and at
-    least one of the five libraries and the Wrapper has a version above `0.0.0`
+    least one of the six libraries and the Wrapper has a version above `0.0.0`
     whose tag `<name>@<version>` is missing (`git ls-remote --tags` on the
     public URL; no registry, no token). Otherwise the run ends with a "nothing
     to release" notice, or "publishing was off" for a release candidate while
@@ -166,7 +170,7 @@ the attack surface a player cannot see. The rules:
     npm 11.5.1 or later, runs the release dry run, then the action in publish
     mode (`create-github-releases: false`) with the publish command
     `tools/release-publish.ts --publish`: it builds without the task cache,
-    packs and checks the five libraries, refuses what is not ready (the publish
+    packs and checks the six libraries, refuses what is not ready (the publish
     gate, `tools/release-readiness.ts`: pending changesets, a `private` or 0.0.0
     library, a Wrapper at 0.0.0, a Wrapper digest other than the dry run's; and
     the size budget), skips a version the registry already has only when the
@@ -246,7 +250,7 @@ the attack surface a player cannot see. The rules:
   reviewers, self-review allowed, deployments from `main` only. The `attest`
   environment holds no secret, and its deployments are restricted to `main`
   (ADR-005, decision 2).
-  <!-- TODO(org owners, #154): configure the trusted publisher of each of the five packages on npmjs.com (runbook, Bootstrap step 6). -->
+  <!-- TODO(org owners, #154): configure the trusted publisher of each of the six packages on npmjs.com (runbook, Bootstrap step 6). -->
 - **The Pages deploy**
   ([ADR-008](../../decisions/ADR-008-pages-deploy-with-wrangler.md),
   `.github/workflows/pages.yml`). The Cloudflare API token and the account id

@@ -40,6 +40,9 @@
       "clean": "if-file-deleted",
       "packageLocks": [
         "pnpm-lock.yaml"
+      ],
+      "dependencies": [
+        "../../packages/game-sdk-ts:build"
       ]
     },
     "typecheck": {
@@ -60,7 +63,7 @@
         "pnpm-lock.yaml"
       ],
       "dependencies": [
-        "../../packages/shell:build"
+        "../../packages/game-sdk-ts:build"
       ]
     },
     "test": {
@@ -81,11 +84,14 @@
       "output": [],
       "packageLocks": [
         "pnpm-lock.yaml"
+      ],
+      "dependencies": [
+        "../../packages/game-sdk-ts:build"
       ]
     }
   },
   "devDependencies": {
-    "@intraverse/se-client-shell": "workspace:*",
+    "@intraverse/se-client-game-sdk-ts": "workspace:*",
     "vite": "8.3.8"
   }
 }

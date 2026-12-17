@@ -1,0 +1,75 @@
+/* The SDK playground's own layout (dev only): the Wrapper beside a side panel
+   of options and messages. Everything else is the Wrapper's stylesheet and its
+   tokens. */
+
+body.pg-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 28rem);
+}
+
+.pg-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-3);
+  height: 100%;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: var(--ds-space-4);
+  border-left: var(--ds-hairline) solid var(--se-line);
+  font-size: var(--ds-text-md);
+}
+
+.pg-side h1,
+.pg-side h2,
+.pg-side p {
+  margin: 0;
+}
+
+.pg-side h1 {
+  font-size: var(--ds-text-2xl);
+}
+
+.pg-side h2 {
+  font-size: var(--ds-text-lg);
+}
+
+.pg-banner {
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border: var(--ds-hairline) solid var(--se-problem);
+  border-radius: var(--ds-radius-md);
+  color: var(--se-problem);
+}
+
+.pg-note {
+  color: var(--se-muted);
+}
+
+.pg-options {
+  display: grid;
+  gap: var(--ds-space-2);
+}
+
+.pg-options label {
+  display: grid;
+  gap: var(--ds-space-1);
+}
+
+.pg-messages {
+  display: grid;
+  gap: var(--ds-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: ui-monospace, monospace;
+  font-size: var(--ds-text-xs);
+}
+
+.pg-messages li {
+  padding: var(--ds-space-1) var(--ds-space-2);
+  border-left: var(--ds-space-1) solid var(--se-line);
+  overflow-wrap: anywhere;
+}
+
+.pg-messages li[data-direction="from-game"] {
+  border-left-color: var(--se-accent);
+}

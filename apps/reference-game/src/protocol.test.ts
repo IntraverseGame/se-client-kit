@@ -1,64 +1,42 @@
-// The game's parser of what the Wrapper sends (`se.controller/1`, W-38): the
-// two messages the Wrapper sends are taken with exactly their fields, and every
-// other shape is refused, so the game renders only a well-formed allow-listed
-// copy. And the two messages the game sends are exactly the protocol's.
+// What the game declares when it connects, and its parser of each Snapshot's
+// copy (`se.controller/1`, W-38): a copy is taken with exactly its
+// allow-listed fields, and every other shape is refused, so the game renders
+// only a well-formed copy. The messages' envelopes are the SDK's to parse.
 
-import type {
-  GameSnapshot,
-  SnapshotMessage,
-} from "@intraverse/se-client-shell/controller";
+import type { GameSnapshot } from "@intraverse/se-client-game-sdk-ts";
 import { describe, expect, it } from "vitest";
 
-import {
-  rejectMessage,
-  SNAPSHOTS,
-  snapshotMessage,
-  withFields,
-} from "./fixtures/snapshots.ts";
+import { SNAPSHOTS, withFields } from "./fixtures/snapshots.ts";
+import { fakeWrapper } from "./fixtures/wrapper.ts";
 import { STATUSES } from "./game-snapshot.ts";
-import {
-  actionMessage,
-  helloMessage,
-  parseWrapperMessage,
-} from "./protocol.ts";
+import { CONNECT_OPTIONS, parseSnapshot } from "./protocol.ts";
 
 const active = SNAPSHOTS.active;
 
-describe("what the game sends", () => {
-  it("says hello with both presentations, all seven statuses, inset, turbo, overlap, and reveal", () => {
-    const statuses = [
-      "idle",
-      "starting",
-      "active",
-      "resolving",
-      "won",
-      "lost",
-      "canceled",
-    ];
-    expect(helloMessage()).toEqual({
-      schema: "se.controller/1",
-      type: "hello",
+describe("what the game declares", () => {
+  it("connects with both presentations, all seven statuses, inset, turbo, overlap, reveal, and controls", async () => {
+    expect(CONNECT_OPTIONS).toEqual({
+      capabilities: ["inset", "turbo", "overlap", "reveal", "controls"],
       presentations: ["steps", "playback"],
-      statuses,
-      capabilities: ["inset", "turbo", "overlap", "reveal"],
-    });
-    // The fallback's plain `hello` (RFC-005, RFC-010): no capability.
-    expect(helloMessage(false)).toEqual({
-      schema: "se.controller/1",
-      type: "hello",
-      presentations: ["steps", "playback"],
-      statuses,
+      statuses: STATUSES,
     });
     expect(STATUSES).toHaveLength(7);
-  });
-
-  it("asks for a pick with exactly the action's fields", () => {
-    expect(actionMessage("pick-1", 0, 1)).toEqual({
+    const wrapper = fakeWrapper();
+    await wrapper.connect(CONNECT_OPTIONS);
+    // The SDK's first `hello`: the Wrapper draws the toasts (RFC-013).
+    expect(wrapper.received[0]).toEqual({
       schema: "se.controller/1",
-      type: "action",
-      id: "pick-1",
-      verb: "pick",
-      args: { step: 0, option: 1 },
+      type: "hello",
+      presentations: ["steps", "playback"],
+      statuses: STATUSES,
+      capabilities: ["inset", "turbo", "overlap", "reveal", "controls"],
+      controls: {
+        toasts: "wrapper",
+        sdk: {
+          name: "@intraverse/se-client-game-sdk-ts",
+          version: expect.any(String),
+        },
+      },
     });
   });
 });
@@ -67,23 +45,12 @@ describe("what the game takes", () => {
   it.each(Object.entries(SNAPSHOTS))(
     "takes the %s snapshot as a fresh, frozen copy",
     (_name, snapshot) => {
-      const data = snapshotMessage(structuredClone(snapshot));
-      const message = parseWrapperMessage(data);
-      expect(message).toEqual(data);
-      expect(message).not.toBe(data);
-      expect(Object.isFrozen(message)).toBe(true);
-      const copy = (message as SnapshotMessage).snapshot as GameSnapshot;
+      const data = structuredClone(snapshot);
+      const copy = parseSnapshot(data) as GameSnapshot;
+      expect(copy).toEqual(data);
+      expect(copy).not.toBe(data);
+      expect(Object.isFrozen(copy)).toBe(true);
       expect(Object.isFrozen(copy.config.steps[0])).toBe(true);
-      expect(copy).not.toBe(data["snapshot"]);
-    },
-  );
-
-  it.each(["not_legal", "not_active", "busy", "invalid"] as const)(
-    "takes a reject for %s",
-    reason => {
-      expect(parseWrapperMessage(rejectMessage("pick-1", reason))).toEqual(
-        rejectMessage("pick-1", reason),
-      );
     },
   );
 
@@ -95,27 +62,14 @@ describe("what the game takes", () => {
         theme: { appearance: "dark" },
       },
     });
-    expect(parseWrapperMessage(snapshotMessage(snapshot))).toEqual(
-      snapshotMessage(snapshot),
-    );
+    expect(parseSnapshot(snapshot)).toEqual(snapshot);
   });
 });
 
-class Message {
-  readonly schema = "se.controller/1";
-  readonly type = "reject";
-  readonly id = "pick-1";
-  readonly reason = "busy";
+class Copy {
+  readonly version = 3;
+  readonly presentation = "steps";
 }
-
-const withAccessor = (): object => {
-  const data = rejectMessage("pick-1", "busy");
-  Object.defineProperty(data, "reason", {
-    get: () => "busy",
-    enumerable: true,
-  });
-  return data;
-};
 
 const step = (fields: Record<string, unknown>): Record<string, unknown> =>
   withFields(active, {
@@ -148,44 +102,38 @@ describe("what the game refuses without running a getter", () => {
     const snapshot = changedStep(coin => {
       Object.defineProperty(coin, "selectedIndex", accessor(1));
     });
-    expect(parseWrapperMessage(snapshotMessage(snapshot))).toBeUndefined();
+    expect(parseSnapshot(snapshot)).toBeUndefined();
   });
 
   it("refuses an accessor on an optional Snapshot field", () => {
     const snapshot = withFields(active, {});
     Object.defineProperty(snapshot, "closeReason", accessor("expired"));
-    expect(parseWrapperMessage(snapshotMessage(snapshot))).toBeUndefined();
+    expect(parseSnapshot(snapshot)).toBeUndefined();
   });
 
   it("refuses a step that is an accessor item", () => {
     const steps: unknown[] = [];
     Object.defineProperty(steps, 0, accessor(active.config.steps[0]));
-    expect(
-      parseWrapperMessage(snapshotMessage(withSteps(steps))),
-    ).toBeUndefined();
+    expect(parseSnapshot(withSteps(steps))).toBeUndefined();
   });
 
   it("refuses sparse steps, and steps with an extra property", () => {
     const sparse: unknown[] = [];
     sparse[1] = active.config.steps[0];
-    expect(
-      parseWrapperMessage(snapshotMessage(withSteps(sparse))),
-    ).toBeUndefined();
+    expect(parseSnapshot(withSteps(sparse))).toBeUndefined();
     const extra = Object.assign([active.config.steps[0]], { extra: 1 });
-    expect(
-      parseWrapperMessage(snapshotMessage(withSteps(extra))),
-    ).toBeUndefined();
+    expect(parseSnapshot(withSteps(extra))).toBeUndefined();
   });
 });
 
 describe("what the game refuses (schema refusal)", () => {
   it.each<[string, unknown]>([
-    ["a JSON text", JSON.stringify(rejectMessage("pick-1", "busy"))],
-    ["an array", [rejectMessage("pick-1", "busy")]],
+    ["a JSON text", JSON.stringify(active)],
+    ["an array", [active]],
     ["null", null],
-    ["a class instance", new Message()],
-    ["an accessor property", withAccessor()],
-    ["a symbol key", { ...rejectMessage("pick-1", "busy"), [Symbol("x")]: 1 }],
+    ["a string", "active"],
+    ["a class instance", new Copy()],
+    ["a symbol key", { ...active, [Symbol("x")]: 1 }],
     [
       "a proxy that throws",
       new Proxy(
@@ -197,27 +145,10 @@ describe("what the game refuses (schema refusal)", () => {
         },
       ),
     ],
-    [
-      "another schema",
-      { ...rejectMessage("pick-1", "busy"), schema: "se.controller/2" },
-    ],
-    ["an unknown type", { ...rejectMessage("pick-1", "busy"), type: "resize" }],
-    ["a game message", { ...helloMessage() }],
-    [
-      "a missing field",
-      { schema: "se.controller/1", type: "reject", id: "pick-1" },
-    ],
-    ["an extra field", { ...rejectMessage("pick-1", "busy"), message: "no" }],
-    ["a reason outside the list", rejectMessage("pick-1", "denied" as "busy")],
-    ["an id that is too long", rejectMessage("x".repeat(65), "busy")],
-    ["an id with a bad character", rejectMessage("pick 1", "busy")],
-    [
-      "a snapshot message with an extra field",
-      { ...snapshotMessage(active), id: "x" },
-    ],
-    ["a snapshot that is not an object", snapshotMessage("active")],
+    ["a missing field", withFields(active, { status: undefined })],
+    ["an extra field", withFields(active, { message: "no" })],
   ])("refuses %s", (_name, data) => {
-    expect(parseWrapperMessage(data)).toBeUndefined();
+    expect(parseSnapshot(data)).toBeUndefined();
   });
 
   it.each<[string, unknown]>([
@@ -294,6 +225,6 @@ describe("what the game refuses (schema refusal)", () => {
       step({ multiplier: Number.POSITIVE_INFINITY }),
     ],
   ])("refuses a snapshot with %s", (_name, snapshot) => {
-    expect(parseWrapperMessage(snapshotMessage(snapshot))).toBeUndefined();
+    expect(parseSnapshot(snapshot)).toBeUndefined();
   });
 });

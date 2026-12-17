@@ -25,6 +25,7 @@ import {
   type DelegationConfigIssueCode,
   readDelegationConfig,
 } from "./delegation-config.ts";
+import { isGameSdkConfig } from "./game-sdk-config.ts";
 import { demoPins, type PinPair, readPins } from "./pin-pairs.ts";
 
 export type Environment = "production" | "preview" | "local";
@@ -61,6 +62,7 @@ export type ConfigIssueCode =
   | "overlapping-origins"
   | "invalid-autoplay"
   | "invalid-record-endpoint"
+  | "invalid-game-sdk"
   | DelegationConfigIssueCode;
 
 export type ConfigIssue = {
@@ -90,6 +92,7 @@ export const CONFIG_FIELDS: readonly string[] = Object.freeze([
   "autoplay",
   "signingPageOrigin",
   "acceptPendingNotices",
+  "gameSdk",
 ]);
 
 const ENVIRONMENTS: ReadonlySet<string> = new Set([
@@ -160,6 +163,13 @@ export const validateEnvironmentConfig = (
     readAutoplayConfig(own(fields, "autoplay")) === undefined
   ) {
     issues.push({ code: "invalid-autoplay", field: "autoplay" });
+  }
+  // The SDK version gate's policy (W-110): validated alike, never used (V-3).
+  if (
+    Object.hasOwn(fields, "gameSdk") &&
+    !isGameSdkConfig(own(fields, "gameSdk"))
+  ) {
+    issues.push({ code: "invalid-game-sdk", field: "gameSdk" });
   }
   const recordEndpoint = Object.hasOwn(fields, "recordEndpoint")
     ? readRecordEndpoint(own(fields, "recordEndpoint"), local)

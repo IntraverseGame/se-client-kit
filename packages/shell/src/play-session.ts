@@ -155,6 +155,10 @@ export const openSessionOver = async (
     randomUuid: options.randomUuid,
     gameOrigin,
     gamePath,
+    // The HUD grant comes from this answer only (W-104, ADR-023).
+    controls: redeemed.body.controls === true,
+    serverNow: (): number =>
+      options.clock.now() + (redeemed.clockOffsetMs ?? 0),
     ...(previousRound === undefined ? {} : { previousRound }),
     gameOrigins: options.gameOrigins,
     ownOrigin: options.ownOrigin,

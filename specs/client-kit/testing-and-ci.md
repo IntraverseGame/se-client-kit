@@ -6,13 +6,13 @@ Part of the [Client kit spec](../client-kit.md), section
 The kit's tests are the executable half of
 [wrapper.md's test plan](../wrapper.md#test-plan).
 
-| Level     | Tool                                 | What                                                                                                                                             |
-| --------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Unit      | Vitest                               | per package; the signing, Snapshot, transcript, and fairness kernel vectors (the verify page's); the token schedule; redaction                   |
-| Component | Vitest and jsdom                     | the Wrapper renders every `valid/` Snapshot (the payout ones too); the reference game's message handling and rendering per status                |
-| e2e       | Playwright                           | win, loss, cash-out, offline, typed errors, two tabs, the sandbox, accessibility, the no-secret scan, the token lifecycle, the wallet delegation |
-| Static    | oxlint, stylelint, oxfmt, TypeScript | lint (oxlint for TypeScript, stylelint for CSS), format check (oxfmt, for every file type it supports), `tsc --noEmit`, import-direction rules   |
-| Tooling   | Vitest, tsx                          | `tools/`: the lint fixtures that prove a violation fails (TypeScript and CSS), the allow-list check, the test-only-entry check                   |
+| Level     | Tool                                 | What                                                                                                                                                                                                                                                                         |
+| --------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit      | Vitest                               | per package; the signing, Snapshot, transcript, and fairness kernel vectors (the verify page's); the token schedule; redaction                                                                                                                                               |
+| Component | Vitest and jsdom                     | the Wrapper renders every `valid/` Snapshot (the payout ones too); the reference game's message handling and rendering per status                                                                                                                                            |
+| e2e       | Playwright                           | win, loss, cash-out, offline, typed errors, two tabs, the sandbox, accessibility, the no-secret scan, the token lifecycle, the wallet delegation                                                                                                                             |
+| Static    | oxlint, stylelint, oxfmt, TypeScript | lint (oxlint for TypeScript, stylelint for CSS), format check (oxfmt, for every file type it supports), `tsc --noEmit`, import-direction rules                                                                                                                               |
+| Tooling   | Vitest, tsx                          | `tools/`: the lint fixtures that prove a violation fails (TypeScript and CSS), the allow-list check, the test-only-entry check, the game SDK docs' check (the reference page against the SDK's built exports, an `errors.md` anchor per reason, links inside the repository) |
 
 **CI jobs** (GitHub Actions, one required aggregate job `ci-ok`): `lint` and
 `format`; `typecheck`; `unit` (`pnpm test`); `allow-list` (the dependency
@@ -24,18 +24,25 @@ no vector reaches any bundle or release output); `e2e-fake` (Playwright against
 the in-repo fake Play API, which answers from the contract's vectors, one job
 per browser project: Chromium, Firefox, and WebKit); `audit` (`pnpm audit`,
 every dependency, failing on high and critical advisories only);
-`dependency-review` (pull requests only); `release-dry-run` (the release dry
-run: changesets applied on a scratch copy, the five tarballs packed and checked
-and imported as a consumer would, the Wrapper artifact built twice with one
-digest, and held to the size budget; no token, no network). The release itself
-is a separate workflow, `release` (changesets/action on every push to `main`,
-provenance: `changesets-mode` decides, `version` opens the bump pull request,
-`publish` (in the protected `release` environment) publishes and tags, and
-`wrapper-build`, `attest`, `wrapper-assets`, and `production` attest the
-Wrapper, attach it to its release, and deploy it;
-[release runbook](../../runbook/client-kit-release.md#release)). The contracts
-drift check is a separate workflow too, `contracts-drift` (once a day and on
-demand, never on a pull request, not part of `ci-ok`, and not part of
+`dependency-review` (pull requests only); `examples` (`pnpm test:examples`: each
+game SDK example built, then one smoke each, grant, stake, and bet, in the SDK
+playground, in Chromium; ADR-025); `walkthrough` (`pnpm test:walkthrough`:
+`docs/game-sdk/walkthrough.md` run as written, the SDK packed and the game
+scaffolded from the page's code blocks as a temporary workspace member,
+installed with the repository's pnpm under `pnpm-workspace.yaml`'s policy,
+`--prefer-offline`, and a bet placed in the playground; the run fails past 5
+minutes; not part of `pnpm check`; RFC-013 decisions 47, 68, 72);
+`release-dry-run` (the release dry run: changesets applied on a scratch copy,
+the six tarballs packed and checked and imported as a consumer would, the
+Wrapper artifact built twice with one digest, and held to the size budget; no
+token, no network). The release itself is a separate workflow, `release`
+(changesets/action on every push to `main`, provenance: `changesets-mode`
+decides, `version` opens the bump pull request, `publish` (in the protected
+`release` environment) publishes and tags, and `wrapper-build`, `attest`,
+`wrapper-assets`, and `production` attest the Wrapper, attach it to its release,
+and deploy it; [release runbook](../../runbook/client-kit-release.md#release)).
+The contracts drift check is a separate workflow too, `contracts-drift` (once a
+day and on demand, never on a pull request, not part of `ci-ok`, and not part of
 `pnpm check`, which stays offline): it compares `contracts.lock.json` with the
 manifest each environment serves, and fails on a changed vector, a pinned name
 the manifest no longer lists, a new version of a pinned contract, and an
@@ -158,19 +165,24 @@ output on 2026-12-15 by 1 KiB to 312320 for the reveal hold (ADR-019), over the
 315057 bytes measured with the reveal hold merged on main's heartbeat balance
 (#405), and on 2026-12-16 by 2 KiB to 318464 for the session close (#392,
 W-103), over the bytes measured with it; the same day the gzip limit by 1 KiB to
-99328 for it, over the 98417 bytes CI measured:
+99328 for it, over the 98417 bytes CI measured. The human raised both on
+2026-12-17 for the game-owned HUD, steps autoplay, and sound (RFC-013, RFC-010
+section D, RFC-012), to 360448 and 111616, over the 357053 and 109992 bytes
+measured with them:
 
-- wrapper output: 318464 bytes (311 KiB; 316416 before the session close, 312320
-  before 2026-12-16, 311296 before 2026-12-15, 303104 before 2026-12-14). Every
-  file of `apps/wrapper/dist/`, uncompressed: what the release artifact holds.
-- wrapper page, gzip: 99328 bytes (97 KiB; 98304 before the session close;
-  raised from 92160 to 93184 on 2026-12-09 and to 94208 on 2026-12-10, both by
-  the human, for the early unlock on the start answer, which measured 93448; to
-  98304 on 2026-12-14 by the human for overlapping book rounds, RFC-011 decision
-  11). `index.html` and every `.js` and `.css` file, each compressed on its own
-  with gzip at zlib's default level and summed: about what a player's browser
-  downloads. Another Node's zlib can differ by a few bytes; the measurement CI
-  makes, with the pinned Node, is the one that counts.
+- wrapper output: 360448 bytes (352 KiB; 318464 before the game-owned HUD,
+  316416 before the session close, 312320 before 2026-12-16, 311296 before
+  2026-12-15, 303104 before 2026-12-14). Every file of `apps/wrapper/dist/`,
+  uncompressed: what the release artifact holds.
+- wrapper page, gzip: 111616 bytes (109 KiB; 99328 before the game-owned HUD,
+  98304 before the session close; raised from 92160 to 93184 on 2026-12-09 and
+  to 94208 on 2026-12-10, both by the human, for the early unlock on the start
+  answer, which measured 93448; to 98304 on 2026-12-14 by the human for
+  overlapping book rounds, RFC-011 decision 11). `index.html` and every `.js`
+  and `.css` file, each compressed on its own with gzip at zlib's default level
+  and summed: about what a player's browser downloads. Another Node's zlib can
+  differ by a few bytes; the measurement CI makes, with the pinned Node, is the
+  one that counts.
 
 **The verify page's budget** (V-16, D-3 of [the verify page](../verify-page.md))
 is held apart from the Wrapper's: the files under `verify/` do not count in the
@@ -282,7 +294,7 @@ outputs restored from the cache.
   the build of every kit package: oxlint's import plugin follows an import of a
   kit package through its `exports` into its `dist/` and opens those files, so
   it must not run while a build rewrites them. So `pnpm lint`, and CI's `lint`
-  job, build the five packages first (or restore them from the cache). Before
+  job, build the six packages first (or restore them from the cache). Before
   this edge, a lint with no `dist/` passed without following those imports:
   `import/no-cycle` silently skipped every edge into another package. The two
   Vite builds (the Wrapper's and the reference game's) declare `NODE_ENV` as

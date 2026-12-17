@@ -1,6 +1,6 @@
 // Autoplay's policy (W-61, T-31): read only from a validated `se.snapshot/2`
-// Snapshot's `context.autoplay`, of book rounds, with strictly ascending
-// counts; anything else is autoplay off (fail closed). The Snapshots are the
+// Snapshot's `context.autoplay`, of book or config rounds (ADR-027), with
+// strictly ascending counts; anything else is autoplay off (fail closed). The Snapshots are the
 // vendored `snapshot-v2` vectors (`context-autoplay-book`, `-on`), validated.
 
 import { describe, expect, it } from "vitest";
@@ -34,10 +34,10 @@ describe("autoplay's policy, from the Snapshot only (W-61)", () => {
     expect(autoplayPolicyOf()).toBeUndefined();
   });
 
-  it("is off on a Snapshot of steps rounds, even with the field (book rounds only)", () => {
+  it("is the steps Snapshot's context.autoplay too, and off without it (ADR-027)", () => {
     const steps = validated(vectorInput("context-autoplay-on"));
-    expect(steps.context.autoplay).toBeDefined();
-    expect(autoplayPolicyOf(steps)).toBeUndefined();
+    expect(steps.presentation).toBe("steps");
+    expect(autoplayPolicyOf(steps)).toEqual(steps.context.autoplay);
     expect(autoplayPolicyOf(snapshot("idle"))).toBeUndefined();
   });
 
@@ -47,9 +47,7 @@ describe("autoplay's policy, from the Snapshot only (W-61)", () => {
       autoplayPolicyOf({ ...v2, schema: "se.snapshot/1" }),
     ).toBeUndefined();
     // A document that names no schema is not a `se.snapshot/2` one.
-    expect(
-      autoplayPolicyOf({ presentation: v2.presentation, context: v2.context }),
-    ).toBeUndefined();
+    expect(autoplayPolicyOf({ context: v2.context })).toBeUndefined();
   });
 
   it.each([

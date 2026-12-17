@@ -1,5 +1,6 @@
 // The HUD states the design system page shows (dev/hud.ts mounts one).
 
+import type { AutoplayLimitStop } from "../src/autoplay-view.ts";
 import type { EarlierRound } from "../src/earlier-round-input.ts";
 import type {
   RoundCheck,
@@ -7,6 +8,8 @@ import type {
   SnapshotInput,
 } from "../src/round-input.ts";
 import type { BlockingState } from "../src/wrapper-state.ts";
+import { autoplayScenes, soundScenes } from "./control-scenes.ts";
+import { type HudScene, hudScenes } from "./hud-scenes.ts";
 import { type OverlapScene, overlapScenes } from "./overlap-scenes.ts";
 
 export type Scene = {
@@ -31,19 +34,20 @@ export type Scene = {
   readonly earlier?: EarlierRound;
   /** The operator's autoplay policy, stated in the vector's context (W-61). */
   readonly autoplay?: NonNullable<SnapshotInput["context"]["autoplay"]>;
+  /** A config game's steps by option count: autoplay's strategy (RFC-010 D). */
+  readonly steps?: readonly number[];
   /** A run of autoplay with this many rounds to come (W-61). */
   readonly autoplayLeft?: number;
+  /** What the player set that stopped the last run: its note (W-61). */
+  readonly autoplayStop?: AutoplayLimitStop;
   /** A start call in flight: the start control busy (W-49f). */
   readonly calling?: boolean;
   /** The round ids the tab's evidence store keeps (W-89, W-98). */
   readonly kept?: readonly string[];
-};
-
-/** The operator policy of the autoplay scenes: five counts, no loss limit. */
-const POLICY: NonNullable<Scene["autoplay"]> = {
-  counts: [5, 10, 25, 50, 100],
-  minIntervalMs: 2000,
-  requireLossLimit: false,
+  /** A `sound` game's menu switch: on, or the notice it shows (W-57). */
+  readonly sound?: "on" | "blocked" | "unavailable";
+  /** A game granted the HUD (W-104 to W-112), or the SDK gate's cover. */
+  readonly hud?: HudScene;
 };
 
 const seeded = (revealChecked: boolean): SeededState => ({
@@ -77,6 +81,7 @@ export const SCENES: Readonly<Record<string, Scene>> = {
     turbo: "off",
     press: ".se-menu-button",
   },
+  ...soundScenes(),
   fairness: {
     title: "Fairness popover",
     vector: "coinflip-idle",
@@ -175,27 +180,7 @@ export const SCENES: Readonly<Record<string, Scene>> = {
     },
     kept: ["8d0f6c2e-5b7a-4e19-a3c4-2f7e941b13ac"],
   },
-  // Autoplay (W-61): the start control's split segment, its popover, a run.
-  autoplay: {
-    title: "Autoplay offered",
-    vector: "book-lifecycle-idle",
-    turbo: "off",
-    autoplay: POLICY,
-  },
-  "autoplay-open": {
-    title: "Autoplay popover",
-    vector: "book-lifecycle-idle",
-    turbo: "off",
-    autoplay: POLICY,
-    press: ".se-autoplay",
-  },
-  "autoplay-running": {
-    title: "Autoplay running",
-    vector: "book-lifecycle-idle",
-    turbo: "off",
-    autoplay: POLICY,
-    autoplayLeft: 7,
-  },
+  ...autoplayScenes(),
   // The busy states (W-49f): a start in flight, and the page before its read.
   "start-busy": {
     title: "Start in flight",
@@ -278,6 +263,7 @@ export const SCENES: Readonly<Record<string, Scene>> = {
     blocking: "session-ended",
   },
   ...overlapScenes(PLAYING),
+  ...hudScenes(PLAYING),
   // After a reload of an ended session: the rounds this tab kept (W-89, W-98).
   "session-ended-kept": {
     title: "Session ended, rounds kept",

@@ -1,26 +1,26 @@
-// Autoplay (RFC-005 section 6, W-61): a run of book-round starts the player
-// asked for once, with its stop rules, kept in the shell so no money logic sits
-// outside it (RFC-005 Q10). Each start is W-22's start, unchanged (a fresh
-// `idempotencyKey`, the signer lock, the single resend), through the session's
-// own start use case; a book round takes no input after it (W-50) and has
-// nothing signed (W-51). The bet is the player's, fixed for the run, and each
-// start copies its `AmountRequest` from the latest Snapshot's own `Amount` of
-// that option (W-22, W-31). The next start goes only after the previous
-// round's result was seen at least `minIntervalMs` before, and a `reveal`
-// game's reveal of it ended (autoplay-wait.ts), and only while no
-// stop rule holds, the player's optional loss and win limits on the run's net
-// included (autoplay-net.ts), and only while the latest Snapshot's autoplay
-// policy allows the run (autoplay-policy.ts): a Snapshot that removes the
-// policy, or changes it so it no longer allows the run, stops it at once, the
-// round in flight finishing. Every comparison of amounts is a `bigint`
-// comparison in base units (W-34). The run lives in memory: nothing is stored,
-// logged, or sent but the starts, and a reload never resumes it.
+// Autoplay (RFC-005 section 6, W-61): a run of starts the player asked for
+// once, kept in the shell so no money logic sits outside it (RFC-005 Q10).
+// Each start is W-22's, unchanged, through the session's own start use case; a
+// book round takes no input after it (W-50), and a config round's moves and
+// cash-out come from the player's strategy (autoplay-steps.ts, ADR-027). The
+// bet is fixed for the run, each start copying its `AmountRequest` from the
+// latest Snapshot's own `Amount` (W-22, W-31). The next start goes only after
+// the previous result was seen `minIntervalMs` before and a `reveal` game's
+// reveal of it ended (autoplay-wait.ts), while no stop rule holds (the limits
+// on the run's net included, autoplay-net.ts) and the latest Snapshot's policy
+// allows the run (autoplay-policy.ts). Amounts compare as `bigint` base units
+// (W-34). Nothing is stored, logged, or sent but the run's own actions.
 
 import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
 import { type Amount, covers, offeredAmount } from "./autoplay-bet.ts";
 import { createRunNet, readRequest, roomFor } from "./autoplay-net.ts";
 import { snapshotAllows } from "./autoplay-policy.ts";
+import {
+  createStepDriver,
+  type StepDriverPorts,
+  strategyFor,
+} from "./autoplay-steps.ts";
 import { stopOfRead } from "./autoplay-stops.ts";
 import type {
   AutoplayBegin,
@@ -30,7 +30,6 @@ import type {
   AutoplayStop,
 } from "./autoplay-types.ts";
 import { type AutoplayWaitPorts, createAutoplayWait } from "./autoplay-wait.ts";
-import type { Bet } from "./round-types.ts";
 import type { SessionRead } from "./session-types.ts";
 import { isRoundOver } from "./snapshot-reading.ts";
 
@@ -44,13 +43,14 @@ export type AutoplayPorts = {
   /** The payout a book start's answer gave the held round `roundId` (W-86). */
   readonly early: (roundId: string | undefined) => Amount | undefined;
   /** The session's start use case (W-22). */
-  readonly start: (bet: Bet) => Promise<SessionRead>;
+  readonly start: (bet: AutoplayRequest["bet"]) => Promise<SessionRead>;
   readonly closed: () => boolean;
   /** Rounds in flight (RFC-011 I; a pre-`hello` bet too): a run needs none. */
   readonly inFlight?: () => number;
   /** Hands a start's answer to the UI. */
   readonly answer: (read: SessionRead) => void;
-} & AutoplayWaitPorts;
+} & AutoplayWaitPorts &
+  Pick<StepDriverPorts, "act" | "random">;
 
 export type AutoplayRun = {
   readonly begin: (request: AutoplayRequest) => AutoplayBegin;
@@ -95,35 +95,27 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
     publish({ kind: "stopped", reason, started });
   };
 
+  // A config round's moves and cash-out, from the strategy (ADR-027).
+  const steps = createStepDriver({ ...ports, running, stop });
+
   const next = (): void => {
     if (!running() || request === undefined) return;
-    if (ports.closed()) {
-      stop("session-ended");
-      return;
-    }
-    if (state.kind === "running" && state.left === 0) {
-      stop("count");
-      return;
-    }
     const latest = ports.latest();
     const amount =
       latest === undefined ? undefined : offeredAmount(latest, request.bet);
-    if (latest === undefined || amount === undefined) {
-      stop("bet-not-offered");
-      return;
-    }
-    // The latest Snapshot's policy still allows the run (W-61).
-    if (!snapshotAllows(latest, request)) {
-      stop("policy");
-      return;
-    }
-    const limit = net.stopBefore(amount);
-    if (limit !== undefined) {
-      stop(limit);
-      return;
-    }
-    if (!covers(latest, amount)) {
-      stop("balance");
+    // The stop rules before a start, the latest Snapshot's policy included.
+    const rule: AutoplayStop | undefined = ports.closed()
+      ? "session-ended"
+      : state.kind === "running" && state.left === 0
+        ? "count"
+        : latest === undefined || amount === undefined
+          ? "bet-not-offered"
+          : snapshotAllows(latest, request)
+            ? (net.stopBefore(amount) ??
+              (covers(latest, amount) ? undefined : "balance"))
+            : "policy";
+    if (rule !== undefined || amount === undefined) {
+      stop(rule ?? "bet-not-offered");
       return;
     }
     started += 1;
@@ -136,7 +128,7 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
       left: request.count - started,
     });
     // Each start copies its bet from the latest Snapshot's own `Amount`.
-    const bet: Bet = {
+    const bet: AutoplayRequest["bet"] = {
       value: amount.value,
       unit: amount.unit,
       decimals: amount.decimals,
@@ -191,9 +183,11 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
     const amount = offeredAmount(result, request.bet);
     const limit = net.winReached()
       ? "win-limit"
-      : amount === undefined
-        ? undefined
-        : net.stopBefore(amount);
+      : request.stopOnWin === true && net.won()
+        ? "win"
+        : amount === undefined
+          ? undefined
+          : net.stopBefore(amount);
     if (limit !== undefined) {
       stop(limit);
       return;
@@ -224,7 +218,9 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
       if (creditOf(snapshot)) resulted(snapshot);
     } else if (isRoundOver(snapshot)) {
       stop("round-ended");
-    } else if (early !== undefined && creditOf({ payout: early })) {
+    } else if (early === undefined) {
+      steps.consider(snapshot);
+    } else if (creditOf({ payout: early })) {
       resulted(snapshot);
     }
   };
@@ -260,11 +256,12 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
     // A stopped run's start, or a round of the page, in flight (RFC-011 I).
     if (inFlight || (ports.inFlight?.() ?? 0) > 0) return refuse("busy");
     const latest = ports.latest();
-    if (latest === undefined || latest.presentation !== "playback") {
-      return refuse("not-book");
-    }
     // Only what the latest Snapshot's autoplay policy allows (W-61).
-    if (!snapshotAllows(latest, wanted)) return refuse("policy");
+    if (latest === undefined || !snapshotAllows(latest, wanted)) {
+      return refuse("policy");
+    }
+    const strategy = strategyFor(latest, wanted.strategy);
+    if (strategy === null) return refuse("strategy");
     const over =
       isRoundOver(latest) || ports.early(latest.roundId) !== undefined;
     if (latest.status !== "idle" && !over) {
@@ -275,7 +272,9 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
     // A loss limit below the bet: not even the first round could start.
     if (!roomFor(limits, amount)) return refuse("loss-limit");
     if (!covers(latest, amount)) return refuse("balance");
-    request = Object.freeze({ ...wanted });
+    const { strategy: _named, ...rest } = wanted;
+    request = Object.freeze({ ...rest });
+    steps.use(strategy);
     started = 0;
     net.reset(limits);
     awaited = undefined;

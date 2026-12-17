@@ -1,0 +1,43 @@
+<!doctype html>
+<!--
+  T-96's sound test game (harness/hud-play.ts, `serveSoundGame`), served at the
+  game origin D in place of the reference game: a game with the `sound`
+  capability, connected through the game SDK's build (served at /sdk/), which
+  gives the SDK its Web Audio context as the `audio` option. It resumes the
+  context on `sound` with `on: true` and suspends it on `false`, as a game
+  does; the SDK reports to the Wrapper when the context stays suspended (the
+  browser's autoplay policy) and when it runs again. Test-only.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sound test game</title>
+    <script type="module">
+      import { connect } from "/sdk/index.js";
+
+      const audio = new AudioContext();
+      // The test reads the state once its measurement is over.
+      Object.defineProperty(window, "audioState", { get: () => audio.state });
+      const sdk = await connect({
+        capabilities: ["sound"],
+        presentations: ["steps", "playback"],
+        statuses: [
+          "idle",
+          "starting",
+          "active",
+          "resolving",
+          "won",
+          "lost",
+          "canceled",
+        ],
+        audio,
+      });
+      sdk.on("sound", on => {
+        void (on ? audio.resume() : audio.suspend()).catch(() => {});
+      });
+    </script>
+  </head>
+  <body>
+    <main><p>Sound test game</p></main>
+  </body>
+</html>

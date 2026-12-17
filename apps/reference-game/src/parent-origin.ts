@@ -3,12 +3,13 @@
 // posts only to it (`targetOrigin`), so a page at another origin can neither
 // talk to the game nor read what it sends.
 //
-// The game learns it from its own URL: the `parentOrigin` query parameter. Where
-// the browser reports the embedding origin (`location.ancestorOrigins`, not in
-// every browser), that report is used when the parameter is absent and MUST
-// agree with it when both are there. A masked report (`"null"`) counts as no
-// report; any other report that is not an origin leaves the game talking to
-// nobody. A page that frames the game with a
+// The game learns it from its own URL: the `parentOrigin` query parameter,
+// required, as the game SDK requires it (RFC-013 decision 88), so the game
+// shows that it cannot start exactly when the SDK talks to nobody. Where the
+// browser reports the embedding origin (`location.ancestorOrigins`, not in
+// every browser), that report MUST agree with it. A masked report (`"null"`)
+// counts as no report; any other report that is not an origin leaves the game
+// talking to nobody. A page that frames the game with a
 // parameter naming another origin gains nothing: the browser drops what the
 // game posts to an origin the parent does not have, and the parent's own
 // messages arrive with its real origin, which then does not match.
@@ -40,8 +41,8 @@ export const isSerializedOrigin = (value: string): boolean => {
 
 /**
  * The embedding page's origin, from the game's query string and the browser's
- * `ancestorOrigins` (its first entry is the parent), or `undefined` when there
- * is none or the two disagree: the game then talks to nobody.
+ * `ancestorOrigins` (its first entry is the parent), or `undefined` when the
+ * parameter is missing or the two disagree: the game then talks to nobody.
  */
 export const parentOriginOf = (
   search: string,
@@ -53,12 +54,10 @@ export const parentOriginOf = (
   // not an origin is refused, so the game talks to nobody.
   const reported = first === MASKED ? undefined : first;
   if (reported !== undefined && !isSerializedOrigin(reported)) return undefined;
-  const known = reported;
   const named = new URLSearchParams(search).getAll(PARENT_ORIGIN_PARAMETER);
-  if (named.length > 1) return undefined;
-  const [parameter] = named;
-  if (parameter === undefined) return known;
+  if (named.length !== 1) return undefined;
+  const [parameter = ""] = named;
   if (!isSerializedOrigin(parameter)) return undefined;
-  if (known !== undefined && known !== parameter) return undefined;
+  if (reported !== undefined && reported !== parameter) return undefined;
   return parameter;
 };

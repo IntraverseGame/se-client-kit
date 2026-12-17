@@ -1,182 +1,54 @@
 // The game's side of `se.controller/1` (specs/wrapper/the-game-iframe-and-the-
-// controller-boundary.md, W-38). The types come from shell's type-only subpath,
-// so nothing of the shell runs here; the values the game needs at run time (the
-// schema name, the statuses it declares) are its own.
+// controller-boundary.md, W-38), spoken through the game SDK: what the game
+// declares when it connects, and its own parse of each Snapshot's copy. The SDK
+// takes a message only from the parent window at the parent's origin, checks
+// its envelope, and runs the fallback in tiers; the copy itself is untrusted
+// until the game's parser takes it.
 //
-// What the Wrapper sends is untrusted until it is parsed: a message is read only
-// through the own data properties of a plain object (never a getter), every
-// field is checked, and a message with a missing or extra field, an unknown
-// `type`, or a bad value is refused (`undefined`). A parsed message is a fresh,
-// frozen copy, never the object that arrived.
+// A copy is read only through the own data properties of a plain object (never
+// a getter), every field is checked, and a copy with a missing or extra field
+// or a bad value is refused (`undefined`). A parsed copy is a fresh, frozen
+// copy, never the object that arrived.
 
-import type {
-  ActionMessage,
-  HelloMessage,
-  LayoutMessage,
-  PlaySettings,
-  RejectMessage,
-  RejectReason,
-  RevealedMessage,
-  RoundsMessage,
-  SettingsMessage,
-  SnapshotMessage,
-  WrapperMessage,
-} from "@intraverse/se-client-shell/controller";
+import {
+  type ConnectOptions,
+  type GamePlaybackSnapshot,
+  type GameSnapshot,
+  type PlaySettings,
+  ROUND_STATUSES,
+} from "@intraverse/se-client-game-sdk-ts";
 
 import { parsePlaybackSnapshot } from "./book-snapshot.ts";
-import { parseGameSnapshot, STATUSES } from "./game-snapshot.ts";
-import {
-  type Fields,
-  hasFields,
-  isIndex,
-  oneOf,
-  plainFields,
-} from "./plain-data.ts";
-
-/** The protocol's name and version, carried by every message. */
-export const SCHEMA: HelloMessage["schema"] = "se.controller/1";
-
-const REJECT_REASONS: readonly RejectReason[] = Object.freeze([
-  "not_legal",
-  "not_active",
-  "busy",
-  "invalid",
-]);
+import { parseGameSnapshot } from "./game-snapshot.ts";
 
 /** The settings the game plays with until a `settings` arrives: turbo off. */
 export const DEFAULT_SETTINGS: PlaySettings = Object.freeze({ turbo: false });
 
-/** 1 to 64 characters from `[A-Za-z0-9_-]`, as the protocol says. */
-const ACTION_ID = /^[A-Za-z0-9_-]{1,64}$/u;
-
 /**
- * The game's `hello`: both presentations (the `steps` rounds and the book
+ * What the game declares: both presentations (the `steps` rounds and the book
  * slot's `playback`), all seven statuses, and the `inset` (RFC-005), `turbo`
- * (RFC-010), `overlap` (RFC-011), and `reveal` (ADR-019) capabilities, or,
- * `capable` false, the plain `hello` of its fallback (inset.ts).
+ * (RFC-010), `overlap` (RFC-011), and `reveal` (ADR-019) capabilities, and
+ * `controls`, which asks for the HUD grant (RFC-013). The Wrapper draws the
+ * non-blocking statuses (`toasts: "wrapper"`, the SDK's default).
  */
-export const helloMessage = (capable = true): HelloMessage =>
-  Object.freeze({
-    schema: SCHEMA,
-    type: "hello",
-    presentations: Object.freeze(["steps", "playback"] as const),
-    statuses: STATUSES,
-    ...(capable
-      ? {
-          capabilities: Object.freeze([
-            "inset",
-            "turbo",
-            "overlap",
-            "reveal",
-          ] as const),
-        }
-      : {}),
-  });
-
-/** A pick request for `option` of `step`, under the game's own `id`. */
-export const actionMessage = (
-  id: string,
-  step: number,
-  option: number,
-): ActionMessage =>
-  Object.freeze({
-    schema: SCHEMA,
-    type: "action",
-    id,
-    verb: "pick",
-    args: Object.freeze({ step, option }),
-  });
+export const CONNECT_OPTIONS: ConnectOptions = Object.freeze({
+  capabilities: Object.freeze([
+    "inset",
+    "turbo",
+    "overlap",
+    "reveal",
+    "controls",
+  ] as const),
+  presentations: Object.freeze(["steps", "playback"] as const),
+  statuses: ROUND_STATUSES,
+});
 
 /**
- * The `revealed` message (the `reveal` capability): the game's reveal of the
- * result of `roundId` is done, so the Wrapper may show it in its bar.
+ * Parses a Snapshot's copy against W-38's allow-list: a `steps` copy or a
+ * `playback` copy, with exactly its fields, each well formed, or `undefined`.
  */
-export const revealedMessage = (roundId: string): RevealedMessage =>
-  Object.freeze({ schema: SCHEMA, type: "revealed", roundId });
-
-const parseSnapshotMessage = (fields: Fields): SnapshotMessage | undefined => {
-  if (!hasFields(fields, ["schema", "type", "snapshot"])) return undefined;
-  const data = fields.get("snapshot");
-  // Each parser takes its own presentation only, so at most one succeeds.
-  const snapshot = parseGameSnapshot(data) ?? parsePlaybackSnapshot(data);
-  return snapshot === undefined
-    ? undefined
-    : Object.freeze({ schema: SCHEMA, type: "snapshot", snapshot });
-};
-
-const parseRejectMessage = (fields: Fields): RejectMessage | undefined => {
-  if (!hasFields(fields, ["schema", "type", "id", "reason"])) return undefined;
-  const id = fields.get("id");
-  const reason = fields.get("reason");
-  if (typeof id !== "string" || !ACTION_ID.test(id)) return undefined;
-  if (!oneOf(reason, REJECT_REASONS)) return undefined;
-  return Object.freeze({ schema: SCHEMA, type: "reject", id, reason });
-};
-
-/**
- * The `layout` message (RFC-005): the band the Wrapper's bar covers, a whole
- * number of CSS pixels. The Wrapper sends it only to a game that declared the
- * `inset` capability, as this game does (inset.ts).
- */
-const parseLayoutMessage = (fields: Fields): LayoutMessage | undefined => {
-  if (!hasFields(fields, ["schema", "type", "insetBottom"])) return undefined;
-  const insetBottom = fields.get("insetBottom");
-  if (!isIndex(insetBottom)) return undefined;
-  return Object.freeze({ schema: SCHEMA, type: "layout", insetBottom });
-};
-
-/**
- * The `settings` message (RFC-010): the player's turbo switch. The Wrapper
- * sends it only to a game that declared the `turbo` capability, as this game
- * does (inset.ts).
- */
-const parseSettingsMessage = (fields: Fields): SettingsMessage | undefined => {
-  if (!hasFields(fields, ["schema", "type", "turbo"])) return undefined;
-  const turbo = fields.get("turbo");
-  if (typeof turbo !== "boolean") return undefined;
-  return Object.freeze({ schema: SCHEMA, type: "settings", turbo });
-};
-
-/**
- * The `rounds` message (RFC-011, ADR-018): the depth of overlapping book
- * rounds, a whole number from 1. The Wrapper sends it once, only to a game that
- * declared the `overlap` capability, as this game does (inset.ts).
- */
-const parseRoundsMessage = (fields: Fields): RoundsMessage | undefined => {
-  if (!hasFields(fields, ["schema", "type", "depth"])) return undefined;
-  const depth = fields.get("depth");
-  if (!isIndex(depth) || depth < 1) return undefined;
-  return Object.freeze({ schema: SCHEMA, type: "rounds", depth });
-};
-
-/**
- * Parses a message from the Wrapper against `se.controller/1`: a `snapshot`, a
- * `reject`, a `layout`, a `settings`, or a `rounds` with exactly its fields,
- * each well formed, or `undefined`.
- */
-export const parseWrapperMessage = (
+export const parseSnapshot = (
   data: unknown,
-): WrapperMessage | undefined => {
-  const fields = plainFields(data);
-  if (fields === undefined || fields.get("schema") !== SCHEMA) return undefined;
-  switch (fields.get("type")) {
-    case "snapshot": {
-      return parseSnapshotMessage(fields);
-    }
-    case "reject": {
-      return parseRejectMessage(fields);
-    }
-    case "layout": {
-      return parseLayoutMessage(fields);
-    }
-    case "settings": {
-      return parseSettingsMessage(fields);
-    }
-    case "rounds": {
-      return parseRoundsMessage(fields);
-    }
-    default: {
-      return undefined;
-    }
-  }
-};
+): GameSnapshot | GamePlaybackSnapshot | undefined =>
+  // Each parser takes its own presentation only, so at most one succeeds.
+  parseGameSnapshot(data) ?? parsePlaybackSnapshot(data);

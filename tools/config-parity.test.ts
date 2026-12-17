@@ -28,6 +28,7 @@ import {
   DRAW_DOMAIN_DOCUMENTS,
   DRAW_DOMAIN_EARLIER_PINS_CASES,
 } from "./fixtures/config-draw-documents.ts";
+import { GAME_SDK_DOCUMENTS } from "./fixtures/config-game-sdk-documents.ts";
 
 type Issue = { readonly code: string; readonly field: string };
 type Result =
@@ -86,10 +87,12 @@ const toolInputs = (
 const verifierDocument = (
   earlierPins: unknown,
   recordEndpoint?: unknown,
+  more: Readonly<Record<string, string>> = {},
 ): unknown => {
-  const result = pagesTool.buildPagesConfigs(
-    toolInputs(earlierPins, recordEndpoint),
-  );
+  const result = pagesTool.buildPagesConfigs({
+    ...toolInputs(earlierPins, recordEndpoint),
+    ...more,
+  });
   if (!result.ok) throw new Error(result.issues.join("; "));
   return JSON.parse(result.configs.verifier);
 };
@@ -104,6 +107,7 @@ const DOCUMENTS = [
   ...DELEGATION_DOCUMENTS,
   ...DRAW_DOMAIN_DOCUMENTS,
   ...DEMO_SIGNER_DOCUMENTS,
+  ...GAME_SDK_DOCUMENTS,
 ];
 
 describe("one configuration schema (V-3)", () => {
@@ -168,6 +172,39 @@ describe("earlierPins, the verifier's field (V-3b)", () => {
       expect(fromTool.ok).toBe(fromPage.ok);
     },
   );
+});
+
+describe("gameSdk, both sites' field (W-110)", () => {
+  const gameSdk = { "@intraverse/se-client-game-sdk-ts": { minimum: "1.0.0" } };
+
+  it("the Pages tool writes none until the environment sets one, then both documents carry it", () => {
+    const none = pagesTool.buildPagesConfigs(toolInputs([]));
+    expect(none).toMatchObject({
+      ok: true,
+      configs: {
+        wrapper: expect.not.stringContaining("gameSdk"),
+        verifier: expect.not.stringContaining("gameSdk"),
+      },
+    });
+    const verifier = verifierDocument([], undefined, {
+      PAGES_GAME_SDK: JSON.stringify(gameSdk),
+    });
+    expect(verifier).toMatchObject({ gameSdk });
+    expect(
+      issuesOf(
+        verify.validateEnvironmentConfig(verifier, "https://verifier.example"),
+      ),
+    ).toEqual([]);
+  });
+
+  it("the Pages tool refuses a malformed one, naming the input, not the value", () => {
+    const result = pagesTool.buildPagesConfigs({
+      ...toolInputs([]),
+      PAGES_GAME_SDK: JSON.stringify({ "secret-name": { minimum: "1" } }),
+    });
+    expect(result.ok).toBe(false);
+    expect(JSON.stringify(result)).not.toContain("secret-name");
+  });
 });
 
 describe("recordEndpoint, the verifier's field (V-40)", () => {

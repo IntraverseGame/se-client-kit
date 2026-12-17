@@ -134,19 +134,17 @@ export type SnapshotInput = {
   /** For display only, never for money (W-34). */
   readonly currentMultiplier?: number;
   /**
-   * Of the game's config, only what the Wrapper shows: its kind, and a book
-   * round's `rtp.decimal` (W-56). `rtp.fraction`, the draw, and the
-   * `packageHash` are never read here.
+   * Of the game's config, only what the Wrapper shows: its kind, a book round's
+   * `rtp.decimal` (W-56), and a config round's option counts (W-61).
+   * `rtp.fraction`, the draw, and the `packageHash` are never read here.
    */
   readonly config: {
     readonly kind: "steps" | "book";
     readonly rtp?: { readonly decimal: string };
+    /** A config round's steps: their option counts, for W-61's strategy. */
+    readonly steps?: readonly { readonly optionCount: number }[];
   };
-  /**
-   * What the finished round credits, computed by the server: on `won` and
-   * `lost` only (the schema forbids it on every other status), `0` when nothing
-   * is credited, and optional (W-31, W-34).
-   */
+  /** What a won or lost round credits, by the server; `0` for none (W-31). */
   readonly payout?: ShownAmount;
   /**
    * What cashing out now credits the player, computed by the server: on an
@@ -156,6 +154,8 @@ export type SnapshotInput = {
    * as `formatted`; never derived from `currentMultiplier` (W-31, W-34).
    */
   readonly cashOutValue?: ShownAmount;
+  /** The open round's banked amount, for a granted game's `money` (W-107). */
+  readonly bankedAmount?: ShownAmount;
 };
 
 /** A typed Play API error, validated (`PlayProblem`). */

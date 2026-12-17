@@ -6,29 +6,34 @@
 import { describe, expect, it } from "vitest";
 
 import { CASH_OR_CRASH } from "./fixtures/cash-or-crash.ts";
-import { fakeParent, PARENT_ORIGIN } from "./fixtures/parent.ts";
 import {
   rejectMessage,
   SNAPSHOTS,
   snapshotMessage,
 } from "./fixtures/snapshots.ts";
+import {
+  fakeWrapper,
+  PARENT_ORIGIN,
+  rejectPick,
+  send,
+  sentTypes,
+  settle,
+} from "./fixtures/wrapper.ts";
 import { createGame, type GameView } from "./game.ts";
-import { actionMessage } from "./protocol.ts";
 
 /** The views are not read here: the tests read `game.view()`. */
 const ignoreView = (): void => {
   // Nothing to do.
 };
 
-const start = () => {
-  const parent = fakeParent();
-  const game = createGame({
-    parent: parent.window,
+const start = async () => {
+  const wrapper = fakeWrapper();
+  const game = await createGame({
+    connect: wrapper.connect,
     parentOrigin: PARENT_ORIGIN,
-    listen: parent.listen,
     onView: ignoreView,
   });
-  return { parent, game };
+  return { wrapper, game };
 };
 
 const stepsOf = (view: GameView) => {
@@ -37,61 +42,62 @@ const stepsOf = (view: GameView) => {
 };
 
 describe("a steps round", () => {
-  it("is shown as rows, not as Coin Flip", () => {
-    const { parent, game } = start();
-    parent.send(snapshotMessage(CASH_OR_CRASH.active));
+  it("is shown as rows, not as Coin Flip", async () => {
+    const { wrapper, game } = await start();
+    send(wrapper, snapshotMessage(CASH_OR_CRASH.active));
     expect(stepsOf(game.view()).round.steps).toHaveLength(3);
     expect(stepsOf(game.view()).pending).toBeUndefined();
   });
 
-  it("keeps Coin Flip's one step of two options as Coin Flip", () => {
-    const { parent, game } = start();
-    parent.send(snapshotMessage(SNAPSHOTS.active));
+  it("keeps Coin Flip's one step of two options as Coin Flip", async () => {
+    const { wrapper, game } = await start();
+    send(wrapper, snapshotMessage(SNAPSHOTS.active));
     expect(game.view().kind).toBe("round");
   });
 
-  it("asks for the tile of the row being played and holds further picks", () => {
-    const { parent, game } = start();
-    parent.send(snapshotMessage(CASH_OR_CRASH.active));
+  it("asks for the tile of the row being played and holds further picks", async () => {
+    const { wrapper, game } = await start();
+    send(wrapper, snapshotMessage(CASH_OR_CRASH.active));
     game.pickTile(1, 0);
-    expect(parent.posted.at(-1)).toEqual({
-      message: actionMessage("pick-1", 1, 0),
-      targetOrigin: PARENT_ORIGIN,
+    expect(wrapper.last("action")).toMatchObject({
+      verb: "pick",
+      args: { step: 1, option: 0 },
     });
     expect(stepsOf(game.view()).pending).toEqual({ step: 1, option: 0 });
     game.pickTile(1, 2);
-    expect(parent.posted).toHaveLength(2);
+    expect(wrapper.received).toHaveLength(2);
   });
 
-  it("is answered by a newer Snapshot", () => {
-    const { parent, game } = start();
-    parent.send(snapshotMessage(CASH_OR_CRASH.active));
+  it("is answered by a newer Snapshot", async () => {
+    const { wrapper, game } = await start();
+    send(wrapper, snapshotMessage(CASH_OR_CRASH.active));
     game.pickTile(1, 0);
-    parent.send(snapshotMessage(CASH_OR_CRASH.resolving));
+    send(wrapper, snapshotMessage(CASH_OR_CRASH.resolving));
     expect(stepsOf(game.view()).pending).toBeUndefined();
   });
 
   it.each(["not_legal", "not_active", "busy", "invalid"] as const)(
     "is answered by its own reject: %s",
-    reason => {
-      const { parent, game } = start();
-      parent.send(snapshotMessage(CASH_OR_CRASH.active));
+    async reason => {
+      const { wrapper, game } = await start();
+      send(wrapper, snapshotMessage(CASH_OR_CRASH.active));
       game.pickTile(1, 0);
-      parent.send(rejectMessage("pick-1", reason));
+      await rejectPick(wrapper, reason);
       expect(stepsOf(game.view())).toMatchObject({
         pending: undefined,
         rejected: reason,
       });
       game.pickTile(1, 1);
-      expect(parent.posted).toHaveLength(3);
+      expect(wrapper.received).toHaveLength(3);
     },
   );
 
-  it("ignores a reject for another id", () => {
-    const { parent, game } = start();
-    parent.send(snapshotMessage(CASH_OR_CRASH.active));
+  it("ignores a reject for another id", async () => {
+    const { wrapper, game } = await start();
+    send(wrapper, snapshotMessage(CASH_OR_CRASH.active));
     game.pickTile(1, 0);
-    parent.send(rejectMessage("pick-9", "busy"));
+    send(wrapper, rejectMessage("pick-9", "busy"));
+    await settle();
     expect(stepsOf(game.view()).pending).toEqual({ step: 1, option: 0 });
   });
 
@@ -99,11 +105,11 @@ describe("a steps round", () => {
     ["a row that is not the one being played", 0, 0],
     ["a row it does not have", 7, 0],
     ["a tile the row does not have", 1, 3],
-  ])("sends nothing for %s", (_name, step, option) => {
-    const { parent, game } = start();
-    parent.send(snapshotMessage(CASH_OR_CRASH.active));
+  ])("sends nothing for %s", async (_name, step, option) => {
+    const { wrapper, game } = await start();
+    send(wrapper, snapshotMessage(CASH_OR_CRASH.active));
     game.pickTile(step, option);
-    expect(parent.posted).toHaveLength(1);
+    expect(wrapper.received).toHaveLength(1);
   });
 
   it.each([
@@ -111,39 +117,38 @@ describe("a steps round", () => {
     ["resolving", ["hello"]],
     ["lost", ["hello", "revealed"]],
     ["wonByCashOut", ["hello", "revealed"]],
-  ] as const)("sends nothing while the round is %s", (name, sent) => {
-    const { parent, game } = start();
-    parent.send(snapshotMessage(CASH_OR_CRASH[name]));
+  ] as const)("sends nothing while the round is %s", async (name, sent) => {
+    const { wrapper, game } = await start();
+    send(wrapper, snapshotMessage(CASH_OR_CRASH[name]));
     game.pickTile(1, 0);
     game.pickTile(2, 0);
     // The hello, and the end of a result's reveal: never an action.
-    expect(
-      parent.posted.map(({ message }) => (message as { type: string }).type),
-    ).toEqual(sent);
+    expect(sentTypes(wrapper)).toEqual(sent);
   });
 
-  it("never goes back to an older Snapshot", () => {
-    const { parent, game } = start();
-    parent.send(snapshotMessage(CASH_OR_CRASH.lost));
-    parent.send(snapshotMessage(CASH_OR_CRASH.active));
+  it("never goes back to an older Snapshot", async () => {
+    const { wrapper, game } = await start();
+    send(wrapper, snapshotMessage(CASH_OR_CRASH.lost));
+    send(wrapper, snapshotMessage(CASH_OR_CRASH.active));
     expect(stepsOf(game.view()).round.status).toBe("lost");
   });
 
-  it("drops a pending pick when the Snapshot is Coin Flip again", () => {
-    const { parent, game } = start();
-    parent.send(snapshotMessage(CASH_OR_CRASH.active));
+  it("drops a pending pick when the Snapshot is Coin Flip again", async () => {
+    const { wrapper, game } = await start();
+    send(wrapper, snapshotMessage(CASH_OR_CRASH.active));
     game.pickTile(1, 0);
-    parent.send(snapshotMessage({ ...SNAPSHOTS.active, version: 9 }));
+    send(wrapper, snapshotMessage({ ...SNAPSHOTS.active, version: 9 }));
     expect(game.view().kind).toBe("round");
     game.pick("heads");
-    expect(parent.posted.at(-1)?.message).toMatchObject({
+    expect(wrapper.received.at(-1)).toMatchObject({
       args: { step: 0, option: 0 },
     });
   });
 
-  it("shows a round with no rows as unsupported and takes no pick", () => {
-    const { parent, game } = start();
-    parent.send(
+  it("shows a round with no rows as unsupported and takes no pick", async () => {
+    const { wrapper, game } = await start();
+    send(
+      wrapper,
       snapshotMessage({
         ...CASH_OR_CRASH.active,
         config: { kind: "steps", steps: [] },
@@ -151,6 +156,6 @@ describe("a steps round", () => {
     );
     expect(game.view()).toEqual({ kind: "unsupported" });
     game.pickTile(1, 0);
-    expect(parent.posted).toHaveLength(1);
+    expect(wrapper.received).toHaveLength(1);
   });
 });

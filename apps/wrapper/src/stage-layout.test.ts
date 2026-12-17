@@ -10,6 +10,7 @@
 import type { GameMountOptions } from "@intraverse/se-client-shell";
 import { describe, expect, it } from "vitest";
 
+import { MOUNT_SENDS } from "./fixtures/fake-mount.ts";
 import { type Wired, wired } from "./fixtures/wired.ts";
 import {
   createStageLayout,
@@ -169,6 +170,7 @@ const capable = async (): Promise<
           ok: true,
           gameOrigin: "https://game.example.net",
           gamePath: "/",
+          ...MOUNT_SENDS,
           layout: value => sent.push(value),
           settings: () => {},
         };

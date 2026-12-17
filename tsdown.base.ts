@@ -20,7 +20,9 @@ export const base = {
   // not declared at all) fails the build (`onlyBundle: []`) instead of being
   // inlined. tsdown otherwise inlines anything not listed in `dependencies`,
   // which would copy another package, a dependency the allow-list never saw, or
-  // the `contracts` vectors into this one.
+  // the `contracts` vectors into this one. One exception, in shell's own
+  // configuration: its declarations inline the game SDK's types (RFC-013
+  // decision 93), so shell publishes no dependency on the SDK.
   deps: { neverBundle: [/^@intraverse\//u], onlyBundle: [] },
   plugins: [
     {

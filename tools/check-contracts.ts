@@ -3,7 +3,8 @@
 //
 //   1. no non-test source file imports the `contracts` test-only entry,
 //      directly or through relative imports (the local design system page,
-//      apps/wrapper/dev/, never built, is the one exception);
+//      apps/wrapper/dev/, and the game SDK's playground,
+//      apps/wrapper/playground/, both never built, are the exceptions);
 //   2. every file vendored in `packages/contracts` matches its lock file;
 //   3. the committed generated files equal a regeneration.
 //
@@ -12,10 +13,7 @@
 
 import { join } from "node:path";
 
-import {
-  DEV_PAGE_PREFIX,
-  findIllegalChains,
-} from "./check-contracts-chains.ts";
+import { findIllegalChains, isDevPage } from "./check-contracts-chains.ts";
 import { LOCK_FILE, verifyLock } from "./contracts-lock.ts";
 import { staleGeneratedFiles } from "./generate-contracts.ts";
 import { findIllegalImports, isSourcePath } from "./test-only-entry.ts";
@@ -27,9 +25,7 @@ const files = new Map<string, string>();
 for (const path of findFiles(root, isSourcePath))
   files.set(path, readText(root, path));
 
-const offenders = findIllegalImports(files).filter(
-  path => !path.startsWith(DEV_PAGE_PREFIX),
-);
+const offenders = findIllegalImports(files).filter(path => !isDevPage(path));
 const chains = findIllegalChains(files);
 if (offenders.length > 0 || chains.length > 0) {
   if (offenders.length > 0) {

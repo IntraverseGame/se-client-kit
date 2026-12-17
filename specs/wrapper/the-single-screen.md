@@ -365,6 +365,45 @@ will carry the round id, Q8).
   section, an accordion that is closed whenever the menu opens (one row with the
   count), so the list takes none of the menu's room until the player opens it.
 
+  **The menu's "Sound" switch** (RFC-012, ADR-020, accepted 2026-12-17). For a
+  game whose accepted `hello` declared `sound` (W-38), while it is compatible,
+  the menu gains one switch named "Sound" (`role="switch"`, `aria-checked`)
+  right after "This session". It shows the player's choice (not "audible now"),
+  starts on at every page load, and lives in memory only (W-11, W-12); pressing
+  it flips the choice and the menu stays open. Its look follows the Turbo
+  switch's track and thumb at the menu's scale (design work). The bar's row is
+  unchanged. Where the player's press cannot unlock the game's audio, the switch
+  is replaced by the plain line "Sound is unavailable in this browser" (RFC-012
+  Q1, below). Hidden for a game granted the HUD, which owns sound
+  ([W-108](./the-game-owned-hud.md)).
+  - **Where the press reaches the game** (RFC-012 Q1, measured by T-95's runs,
+    headless). Chromium: a press in the Wrapper unlocks the game's audio only
+    when every frame in the chain carries `allow="autoplay"` (the game's frame,
+    W-37, and an operator's frame, W-49h). Firefox: any press in the tab unlocks
+    every frame's audio. WebKit: a press in the Wrapper never unlocks the game's
+    audio; the game needs a press of its own. So a game resumes its audio on its
+    first press inside its own frame where it can have one (a steps round's
+    playable state, W-58, or any live state of a granted game, W-109). A book
+    game that is not granted takes no press: in WebKit it stays silent, and the
+    menu shows the line above in place of the switch.
+  - **The game's report** (RFC-012 decision 10, the human's, 2026-12-17). The
+    Wrapper learns that the press did not reach the game's audio from the game
+    itself: its `sound` with `blocked` (W-38). While a `sound` game reports its
+    audio blocked, the menu shows, under the switch, "Sound is blocked in this
+    browser. Tap the game to hear it." (D, the integrator's wording: a press in
+    the game's own frame unlocks its audio). For a game whose frame takes no
+    press there (a book game not granted, W-58), the switch is replaced by
+    "Sound is unavailable in this browser" instead, so the menu never asks for a
+    tap the frame cannot take. The notice clears on the game's `blocked: false`
+    or when the Wrapper sends its next `sound`. A game that never reports (an
+    older game, or one that does not pass its audio to the SDK) gets no notice.
+
+  **A game granted the HUD** (RFC-013, accepted 2026-12-17): the bar is hidden
+  once the grant takes effect; the receipt, the menu (with the balance, "Cash
+  out", the free-bet picker, and "Stop autoplay"), the armed-stake chip, the
+  demo badge, and every cover stay the Wrapper's
+  ([W-108](./the-game-owned-hud.md)).
+
 ### State by state
 
 What the stage and the bar show in each state, which controls are enabled, where
@@ -601,8 +640,10 @@ common one), so the stage's ratio follows it.
   replay control, a "click to continue", scrolling) is not available outside a
   playable round, and a screen reader does not read the game's content there;
   the bar carries the state and the result as text (W-31, W-39). Accepted for
-  the first release (RFC-004 Q13).
-  <!-- TODO(later controller increment): Wrapper-side sound and skip controls for a game whose frame is inert outside a playable round (RFC-004 Q13). -->
+  the first release (RFC-004 Q13). Sound is answered by the menu's "Sound"
+  switch (W-57, RFC-012); a game granted the HUD has a live frame
+  ([W-109](./the-game-owned-hud.md)), which replaces this rule for it.
+  <!-- TODO(later controller increment): a Wrapper-side skip control for a game whose frame is inert outside a playable round (RFC-004 Q13). -->
 
   W-58 is defense in depth. The trust measure is W-38's hold: the untrusted game
   is never sent an `active` Snapshot that has no `ready` verdict. Neither
@@ -763,34 +804,36 @@ second action is signed at the sequence.
 
 ## Autoplay
 
-- **W-61.** Autoplay of book rounds (RFC-005 section 6, proposed in full and
-  decided; its switch per deployment (Q2) and its run in the shell (Q10) decided
-  2026-11-30; its rule per operator and the player's run limits decided by the
-  human, 2026-12-08, RFC-010).
-  - **Which rounds.** Book rounds only (W-50, W-51): an autoplay round is W-22's
-    start with a fresh `idempotencyKey`, the same bet, the signer lock (W-14),
-    and W-22's single resend, unchanged, and nothing more. It is never offered
-    for a config round. Autoplay always starts rounds paid from the balance (the
-    run's start is `start(bet)`, never with a `grantId`); a free bet is a single
-    start (#280), and while W-74's free-bet switch is on the autoplay segment is
-    off.
+- **W-61.** Autoplay of book rounds, and of config rounds since ADR-027 (RFC-005
+  section 6, proposed in full and decided; its switch per deployment (Q2) and
+  its run in the shell (Q10) decided 2026-11-30; its rule per operator and the
+  player's run limits decided by the human, 2026-12-08, RFC-010).
+  - **Which rounds.** Book rounds (W-50, W-51), and config (`steps`) rounds
+    under the rules of **Config rounds** below (RFC-010 section D,
+    [ADR-027](../../decisions/ADR-027-autoplay-of-config-rounds.md), accepted
+    2026-12-17). An autoplay round is W-22's start with a fresh
+    `idempotencyKey`, the same bet, the signer lock (W-14), and W-22's single
+    resend, unchanged; for a book round nothing more. Autoplay always starts
+    rounds paid from the balance (the run's start is `start(bet)`, never with a
+    `grantId`); a free bet is a single start (#280), and while W-74's free-bet
+    switch is on the autoplay segment is off.
   - **The policy comes from the Snapshot.** Autoplay's rule (`counts`,
     `minIntervalMs`, `requireLossLimit`) is read only from the latest validated
     Snapshot's `context.autoplay` (`se.snapshot/2`; the backend's operator
     autoplay policy, ADR-072, referenced by name only). The shell's
     `autoplayPolicyOf(snapshot?)` answers a frozen policy only for a `/2`
-    Snapshot of book rounds (`playback`) that states the field with strictly
-    ascending counts; anything else (no Snapshot, another schema, no field,
-    counts not ascending) means autoplay is off, so there is no segment (fail
-    closed). The Wrapper reads the same function for the segment, the counts,
-    the interval, and whether the popover requires a loss limit. The policy is
-    read again from every Snapshot, so one that removes or changes it takes
-    effect at once. The environment configuration's `autoplay` field is
-    deprecated and ignored: the Wrapper and the verify page still validate it in
-    its released shape (`{ counts, minIntervalMs }`, anything else is
-    `invalid-autoplay`; [Configuration](../wrapper.md#configuration)), and never
-    keep it. `minIntervalMs` has no floor above 0 (decided by the human,
-    2026-11-13): the policy decides.
+    Snapshot, book (`playback`) or config (`steps`, ADR-027), that states the
+    field with strictly ascending counts; anything else (no Snapshot, another
+    schema, no field, counts not ascending) means autoplay is off, so there is
+    no segment (fail closed). The Wrapper reads the same function for the
+    segment, the counts, the interval, and whether the popover requires a loss
+    limit. The policy is read again from every Snapshot, so one that removes or
+    changes it takes effect at once. The environment configuration's `autoplay`
+    field is deprecated and ignored: the Wrapper and the verify page still
+    validate it in its released shape (`{ counts, minIntervalMs }`, anything
+    else is `invalid-autoplay`; [Configuration](../wrapper.md#configuration)),
+    and never keep it. `minIntervalMs` has no floor above 0 (decided by the
+    human, 2026-11-13): the policy decides.
   - **Run limits.** Beginning a run, the player may set "Stop if down by" (a
     loss limit) and "Stop if up by" (a win limit on the run's net profit, not
     one round's payout). Both are optional, unless the policy's
@@ -806,18 +849,24 @@ second action is signed at the sequence.
     a control the player's own browser applies; the Play API does not change and
     the server does not enforce them. The policy's `requireLossLimit` makes the
     Wrapper and the shell ask for a limit; it is not a server-side compliance
-    control.
+    control. The player may also tick **"Stop on any win"** (`stopOnWin`,
+    RFC-013 decision 64, as noted there, D): the run stops after a round whose
+    payout is above its bet, compared as `bigint` base units, the win limit's
+    own measure; a round that only pays its bet back goes on. It applies to book
+    and config runs alike, and lives in memory like the limits.
   - **The run lives in the shell** (`PlaySession.autoplay`; Q10, decided
     2026-11-30), so no money logic sits outside it: the Wrapper begins it with a
     count from the policy's `counts`, the chosen bet, and the policy's
     `minIntervalMs`, shows its state (`onAutoplay`), and reports the stops only
     the page sees (the player's stop, the page hidden). The shell refuses to
-    begin, sending nothing, when the session's rounds are not book rounds, a
-    round is open, a run goes, the count or the interval is out of range, the
-    latest Snapshot's policy does not allow the run (`policy`: none, a count it
-    does not offer, an interval shorter than its own, or a required loss limit
-    missing), or the latest Snapshot does not offer or cover the bet. While a
-    run goes the session refuses the player's own start (`busy`).
+    begin, sending nothing, when the request's strategy does not fit the rounds
+    (`strategy`: a config round needs one, a book round takes none; ADR-027), no
+    Snapshot was validated yet (`policy`), a round is open, a run goes, the
+    count or the interval is out of range, the latest Snapshot's policy does not
+    allow the run (`policy`: none, a count it does not offer, an interval
+    shorter than its own, or a required loss limit missing), or the latest
+    Snapshot does not offer or cover the bet. While a run goes the session
+    refuses the player's own start (`busy`).
   - **The run.** The bet is fixed for the run (the stepper is disabled); each
     start copies its `AmountRequest` from the latest Snapshot's own `Amount` of
     that option (W-22, W-31). The run waits on the round its start's own answer
@@ -854,7 +903,8 @@ second action is signed at the sequence.
     cannot be refreshed (W-7); the signer lock lost (W-14); the page hidden (Q3,
     decided 2026-11-30: a run never continues unattended); the player's loss
     limit (the next start could take the net loss past it) or win limit (the net
-    profit reached it). After a result from the start's answer (W-86) the next
+    profit reached it); with "Stop on any win", a round whose payout is above
+    its bet (`win`). After a result from the start's answer (W-86) the next
     start goes after the interval without the Snapshot read: the answer's payout
     counts for the run's net (one in another currency stops the run, `error`; it
     is unsigned and counted once, so if the Snapshot later contradicts it,
@@ -888,12 +938,14 @@ second action is signed at the sequence.
     square, and stops the run, named "Stop autoplay, Autoplay · n left"; the
     start control is busy, and no note repeats the count. After a run the
     player's limit stopped, the note line reads "Autoplay stopped: loss limit
-    reached" (or "win limit") until the next start. The start and the stop of a
-    run are announced politely, the stop with the limit that stopped it, and a
-    single round of it is not (W-46). The run's answers move no focus: the
-    session marks each as the run's (`onChange`'s source `autoplay`), also the
-    one that stops the run, so W-55's focus exception after a book result and
-    W-46's player rules do not fire on them.
+    reached" (or "win limit"); after "Stop on any win" stopped it (`win`),
+    "Autoplay stopped: a round won"; after its strategy's next step was not open
+    (`not-legal`), "Autoplay stopped: the next step is not open"; each until the
+    next start. The start and the stop of a run are announced politely, the stop
+    with what stopped it, and a single round of it is not (W-46). The run's
+    answers move no focus: the session marks each as the run's (`onChange`'s
+    source `autoplay`), also the one that stops the run, so W-55's focus
+    exception after a book result and W-46's player rules do not fire on them.
   - **Operator links.** The whole run counts as a call in flight for W-49f: no
     lobby and no deposit until it stops.
   - **The round receipt.** Under autoplay the player's start of the run is the
@@ -901,17 +953,61 @@ second action is signed at the sequence.
     and link) replaces the last one's without a new act (W-40).
   - **Nothing is stored.** The run, its count, its net, and the limits live in
     memory and are gone on reload; a reload never resumes a run. Nothing is
-    logged or sent but the starts.
+    logged or sent but the starts, and in a config run its moves and cash-outs.
 
   With overlapping book rounds (W-100), a run begins only with no round in
   flight, and stays serial.
 
+  - **Config rounds** (RFC-010 section D, ADR-027, accepted 2026-12-17; amends
+    W-13 and W-24 for the run only). Every rule above applies to a run of config
+    rounds (the policy, the counts, `minIntervalMs`, `requireLossLimit`, the
+    loss and win limits on the run's net, and every stop rule), with these
+    additions:
+    - **The strategy.** Before the run the player chooses, in the Wrapper's own
+      autoplay popover, the option to take at each step (one fixed option, by
+      its index, a whole number from 0, or an option drawn uniformly, by
+      rejection sampling, from the step's legal options with the session's
+      injected `seedRandom` itself, W-83's source: `crypto.getRandomValues` by
+      default, a seeded fake in tests, never `Math.random`, never the game) and
+      the cash-out step (a whole number from 1 the shell compares with the
+      Snapshot's `step`; past the last step, the run plays every step and the
+      last surviving move wins the round). There is no multiplier target: the
+      kit never derives money from a multiplier (W-34). The strategy is closed,
+      the player's, and held by the shell for the run; nothing reads the game's
+      state beyond the validated Snapshot.
+    - **What the shell signs.** Inside a run the player started from the
+      Wrapper's own control, the shell signs each move and the cash-out from the
+      strategy, each checked like a press of the player: W-23's legality against
+      the shell's own latest validated Snapshot, and W-15's refusal of a step
+      already signed. Actions go one at a time, never twice at a step. A step at
+      which the strategy's move or cash-out is not legal stops the run
+      (`not-legal`); nothing is signed for it, and the round waits for the
+      player. A refusal of `busy` or `not_active` makes the run wait for the
+      next read; any other refusal stops it (`error`). Outside a run nothing
+      changes.
+    - **The game.** It neither sees, chooses, nor changes the strategy; it is
+      shown the run's moves as Snapshots. A granted game's `cashout` stays
+      allowed during a run, the player's own press
+      ([W-105, W-106, W-111](./the-game-owned-hud.md)); its `start`, `autoplay`,
+      and `action` get `not_now`, the shell's knowledge of a running run
+      combined with the Wrapper's. Its `action` messages are not taken while a
+      run goes: a game's pick is answered `reject: busy` (W-38), or `not_now`
+      for a game granted the HUD ([W-111](./the-game-owned-hud.md)). A granted
+      game's `autoplay` request opens this popover and never names a strategy.
+    - **One round at a time.** The run starts the next round only after the last
+      one ended (`won`, `lost`, or a cash-out), and `minIntervalMs` passed.
+
+  A game granted the HUD may ask for a run with `autoplay`; the request opens
+  this dialog prefilled, and the run starts only from the dialog's own Start
+  ([W-111](./the-game-owned-hud.md)).
+
 ## Free bets
 
-- **W-74.** The free-bet picker (#280; decided by the human, 2026-11-30): the
-  Wrapper reads the player's usable free-bet grants and offers them in the bar,
-  and a round started with one is a free bet whose result W-31 words from its
-  credit.
+- **W-74.** The free-bet picker (#280; decided by the human, 2026-11-30; for a
+  game granted the HUD it moves into the menu, and a free bet starts only from
+  the Wrapper's own control, [W-112](./the-game-owned-hud.md)): the Wrapper
+  reads the player's usable free-bet grants and offers them in the bar, and a
+  round started with one is a free bet whose result W-31 words from its credit.
   - **The read** (`PlaySession.grants()`,
     [The `shell` package](../client-kit/the-shell-package.md)). The shell reads
     `GET /play/v1/grants` (`listGrants`) a page at a time and validates each

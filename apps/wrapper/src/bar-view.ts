@@ -11,12 +11,12 @@
 // offer it. When a cover state owns the page's alert region, the bar's error
 // is plain text: its icon and styling stay, its `role` and its announcement
 // go. The bar itself takes the focus on a click (`tabindex="-1"`): while it
-// has it, Space starts a round (Q5), never a cash-out.
+// has it, Space starts a round (Q5), never a cash-out (none if granted, W-108).
 
 import { createBarChrome } from "./bar-chrome.ts";
 import { balanceHeld, balanceLook, barParts } from "./bar-parts.ts";
-import { markOverflow, spaceStarts } from "./bar-slots.ts";
-import { waitingDetail } from "./bar-state.ts";
+import { barKeys, labelStatus, markOverflow } from "./bar-slots.ts";
+import { toastShown, waitingDetail } from "./bar-state.ts";
 import { createBetModel } from "./bet-stepper.ts";
 import {
   ALERT_HEADING_ID,
@@ -90,6 +90,10 @@ export const createBarView = (
   const balance = el("div", { class: "se-balance" });
   const betSlot = el("div", { class: "se-bet-slot" });
   const controls = el("div", { class: "se-controls" });
+  const startSlot = el("div", { class: "se-start-slot" }, [
+    chrome.turbo,
+    controls,
+  ]);
   const element = el(
     "div",
     { class: "se-bar", tabindex: "-1", role: "region" },
@@ -99,16 +103,17 @@ export const createBarView = (
       // they are seen first.
       el("div", { class: "se-lines" }, [alert, note]),
       el("div", { class: "se-menu-slot" }, [chrome.menu]),
+      chrome.hud,
       balance,
       betSlot,
       statusSlot,
       // The round receipt (W-59) in a slot of its own: it keeps one place
       // whatever the status line says.
       el("div", { class: "se-proof-slot" }, [chrome.chip]),
-      el("div", { class: "se-start-slot" }, [chrome.turbo, controls]),
+      startSlot,
     ],
   );
-  spaceStarts(element);
+  const grant = barKeys(element);
   // Whether the session's game is a book game with a return to player: kept
   // while no Snapshot shows, so the bar's height never flips mid-session.
   let hasRtp = false;
@@ -183,12 +188,14 @@ export const createBarView = (
       state.blocking === undefined &&
       snapshot !== undefined &&
       state.gameIncompatible !== true &&
+      state.gameBlocked !== true &&
       !(snapshot.status === "active" && state.check === undefined);
     const detail = waitingDetail(m, state, options);
     const key = JSON.stringify([
       language,
       state.blocking ?? null,
       state.gameIncompatible === true,
+      state.gameBlocked === true,
       state.revealing ?? null,
       snapshot?.version ?? null,
       snapshot?.status ?? null,
@@ -261,6 +268,10 @@ export const createBarView = (
           balanceField(el, m, figure ?? "", look),
       ]);
     }
+    grant([balance, betSlot, startSlot], options.hud !== undefined);
+    const toast = toastShown(state, options);
+    statusSlot.hidden = !toast;
+    note.hidden = !toast;
     note.toggleAttribute("data-empty", !note.hasChildNodes());
     chrome.show(state, options, localized);
     // The slots keep their size whatever they hold (W-57: no state makes the
@@ -268,23 +279,12 @@ export const createBarView = (
     markOverflow(statusSlot);
     markOverflow(alert);
 
-    const statusHeading =
-      status.querySelector<HTMLElement>(`#${STATUS_HEADING_ID}`) ?? undefined;
-    if (statusHeading === undefined) {
-      status.removeAttribute("aria-labelledby");
-    } else {
-      status.setAttribute("aria-labelledby", STATUS_HEADING_ID);
-    }
-    // The note line describes the status heading (W-57).
-    if (statusHeading !== undefined && note.hasChildNodes()) {
-      const ids = statusHeading.getAttribute("aria-describedby");
-      if (ids?.split(" ").includes(NOTE_ID) !== true) {
-        statusHeading.setAttribute(
-          "aria-describedby",
-          ids === null ? NOTE_ID : `${ids} ${NOTE_ID}`,
-        );
-      }
-    }
+    const statusHeading = labelStatus(
+      status,
+      note,
+      { heading: STATUS_HEADING_ID, note: NOTE_ID },
+      toast,
+    );
     return {
       error,
       alertChanged,

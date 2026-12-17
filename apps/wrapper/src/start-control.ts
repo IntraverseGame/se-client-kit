@@ -5,11 +5,12 @@
 // a result; "Play" beside a result when bets overlap (W-100), where rounds run
 // side by side and there is no "again". Its tooltip and `aria-keyshortcuts`
 // name the Space shortcut, which works only while the focus is on the bar
-// itself (Q5). Its right end is the autoplay segment when the deployment turns
-// autoplay on and the session's rounds are book rounds (W-61): its popover
-// offers the player's run limits ("Stop if down by", "Stop if up by"; the loss
-// limit required where the rule says so) and the rule's counts; during a run it
-// shows the count left and stops the run. While the player owes the first pick
+// itself (Q5). Its right end is the autoplay segment when the Snapshot's policy
+// turns autoplay on, for book rounds and for config rounds whose steps it can
+// read (W-61, RFC-010 D): its popover offers the player's run limits ("Stop if
+// down by", "Stop if up by"; the loss limit required where the rule says so),
+// "Stop on any win", a config round's strategy, and the rule's counts; during a
+// run it shows the count left and stops the run. While the player owes the first pick
 // of a steps round, the control's place holds "↑ Make your pick", which is not
 // a control and is hidden from assistive technology; the status line says the
 // same.
@@ -41,7 +42,11 @@ const autoplaySegment = (args: StartArgs): HTMLElement | undefined => {
   const { el, doc, m, model, intents, options } = args;
   const view = options.autoplay;
   const begin = intents.autoplay;
-  if (!args.book || view === undefined || begin === undefined) {
+  if (
+    view === undefined ||
+    begin === undefined ||
+    (!args.book && view.strategy === undefined)
+  ) {
     return undefined;
   }
   const button = el(

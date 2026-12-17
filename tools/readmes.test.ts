@@ -5,13 +5,14 @@ import { describe, expect, it } from "vitest";
 
 import { findReadmeProblems } from "./readme-rules.ts";
 
-// Every directory under packages/ and apps/ has a README.md that follows the
-// public-documentation rules (tools/readme-rules.ts). A new package cannot skip
-// it. The rules themselves are exercised by readme-rules.test.ts.
+// Every directory under packages/, apps/, and examples/ has a README.md that
+// follows the public-documentation rules (tools/readme-rules.ts). A new
+// package cannot skip it. The rules themselves are exercised by
+// readme-rules.test.ts.
 
 const root = join(import.meta.dirname, "..");
 
-const workspaces = ["packages", "apps"].flatMap(group =>
+const workspaces = ["packages", "apps", "examples"].flatMap(group =>
   readdirSync(join(root, group), { withFileTypes: true })
     .filter(entry => entry.isDirectory())
     .map(entry => ({

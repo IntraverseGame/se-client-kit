@@ -4,7 +4,7 @@
 // near-instant (no transition at all). Turbo is a hint only: it changes no
 // round, no pick, and nothing the Wrapper checks or holds.
 
-import type { PlaySettings } from "@intraverse/se-client-shell/controller";
+import type { PlaySettings } from "@intraverse/se-client-game-sdk-ts";
 
 /** The length of the game's transitions, in milliseconds, off and on. */
 export const MOTION_MS: Readonly<{ off: number; on: number }> = Object.freeze({

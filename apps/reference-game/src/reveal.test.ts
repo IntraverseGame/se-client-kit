@@ -1,15 +1,20 @@
 // The game's side of the `reveal` capability (W-38): after it shows a result
 // (`won`, `lost`, `canceled`) of a round, it plays its reveal (its motion:
 // 150 ms, none with turbo on) and then says `revealed` with that round's id,
-// once per round, only to the parent's origin; nothing on a round that is not
+// once per round, through the SDK's `revealed`; nothing on a round that is not
 // over, and nothing after the game closed.
 
+import { CONTROLLER_SCHEMA as SCHEMA } from "@intraverse/se-client-game-sdk-ts";
 import { describe, expect, it } from "vitest";
 
-import { fakeParent, PARENT_ORIGIN } from "./fixtures/parent.ts";
 import { SNAPSHOTS, snapshotMessage } from "./fixtures/snapshots.ts";
+import {
+  type FakeWrapper,
+  fakeWrapper,
+  PARENT_ORIGIN,
+  send,
+} from "./fixtures/wrapper.ts";
 import { createGame } from "./game.ts";
-import { SCHEMA } from "./protocol.ts";
 import { createReveal } from "./reveal.ts";
 import { MOTION_MS } from "./turbo.ts";
 
@@ -30,25 +35,20 @@ const manualTimers = () => {
   };
 };
 
-const start = () => {
-  const parent = fakeParent();
+const start = async () => {
+  const wrapper = fakeWrapper();
   const timers = manualTimers();
-  const game = createGame({
-    parent: parent.window,
+  const game = await createGame({
+    connect: wrapper.connect,
     parentOrigin: PARENT_ORIGIN,
-    listen: parent.listen,
     onView: () => {},
     timers,
   });
-  // Only the reveal's timers: the capabilities' fallback timer goes first.
-  timers.armed.length = 0;
-  return { parent, game, timers };
+  return { wrapper, game, timers };
 };
 
-const revealedOf = (parent: ReturnType<typeof fakeParent>) =>
-  parent.posted.filter(
-    ({ message }) => (message as { type: string }).type === "revealed",
-  );
+const revealedOf = (wrapper: FakeWrapper) =>
+  wrapper.received.filter(message => message.type === "revealed");
 
 const roundIdOf = (status: "won" | "lost" | "canceled"): string => {
   const { roundId } = SNAPSHOTS[status];
@@ -59,48 +59,41 @@ const roundIdOf = (status: "won" | "lost" | "canceled"): string => {
 describe("the revealed message (W-38)", () => {
   it.each(["won", "lost", "canceled"] as const)(
     "says revealed after the reveal of a %s round, once",
-    status => {
-      const { parent, timers } = start();
-      parent.send(snapshotMessage(SNAPSHOTS[status]));
-      expect(revealedOf(parent)).toEqual([]);
+    async status => {
+      const { wrapper, timers } = await start();
+      send(wrapper, snapshotMessage(SNAPSHOTS[status]));
+      expect(revealedOf(wrapper)).toEqual([]);
       expect(timers.armed.map(timer => timer.ms)).toEqual([MOTION_MS.off]);
       timers.armed.shift()?.callback();
-      expect(revealedOf(parent)).toEqual([
-        {
-          message: {
-            schema: SCHEMA,
-            type: "revealed",
-            roundId: roundIdOf(status),
-          },
-          targetOrigin: PARENT_ORIGIN,
-        },
+      expect(revealedOf(wrapper)).toEqual([
+        { schema: SCHEMA, type: "revealed", roundId: roundIdOf(status) },
       ]);
       // The same round again reveals nothing more.
-      parent.send(snapshotMessage({ ...SNAPSHOTS[status], version: 99 }));
+      send(wrapper, snapshotMessage({ ...SNAPSHOTS[status], version: 99 }));
       expect(timers.armed).toEqual([]);
     },
   );
 
-  it("reveals at once with turbo on", () => {
-    const { parent, timers } = start();
-    parent.send({ schema: SCHEMA, type: "settings", turbo: true });
-    parent.send(snapshotMessage(SNAPSHOTS.won));
+  it("reveals at once with turbo on", async () => {
+    const { wrapper, timers } = await start();
+    wrapper.send({ type: "settings", turbo: true });
+    send(wrapper, snapshotMessage(SNAPSHOTS.won));
     expect(timers.armed.map(timer => timer.ms)).toEqual([MOTION_MS.on]);
   });
 
-  it("says nothing on a round that is not over", () => {
-    const { parent, timers } = start();
-    parent.send(snapshotMessage(SNAPSHOTS.active));
+  it("says nothing on a round that is not over", async () => {
+    const { wrapper, timers } = await start();
+    send(wrapper, snapshotMessage(SNAPSHOTS.active));
     expect(timers.armed).toEqual([]);
-    expect(revealedOf(parent)).toEqual([]);
+    expect(revealedOf(wrapper)).toEqual([]);
   });
 
-  it("says nothing once the game closed", () => {
-    const { parent, game, timers } = start();
-    parent.send(snapshotMessage(SNAPSHOTS.won));
+  it("says nothing once the game closed", async () => {
+    const { wrapper, game, timers } = await start();
+    send(wrapper, snapshotMessage(SNAPSHOTS.won));
     game.close();
     expect(timers.armed).toEqual([]);
-    expect(revealedOf(parent)).toEqual([]);
+    expect(revealedOf(wrapper)).toEqual([]);
   });
 });
 
@@ -109,7 +102,7 @@ describe("reveals of rounds in flight together (ADR-019)", () => {
     const timers = manualTimers();
     const posted: unknown[] = [];
     const reveal = createReveal({
-      post: message => posted.push(message),
+      say: roundId => posted.push(roundId),
       timers,
     });
     const first = SNAPSHOTS.won;
@@ -123,17 +116,14 @@ describe("reveals of rounds in flight together (ADR-019)", () => {
     reveal.shown(first);
     expect(timers.armed).toHaveLength(2);
     for (const timer of timers.armed) timer.callback();
-    expect(posted).toEqual([
-      { schema: SCHEMA, type: "revealed", roundId: first.roundId },
-      { schema: SCHEMA, type: "revealed", roundId: second.roundId },
-    ]);
+    expect(posted).toEqual([first.roundId, second.roundId]);
   });
 
   it("says nothing more for any round once closed", () => {
     const timers = manualTimers();
     const posted: unknown[] = [];
     const reveal = createReveal({
-      post: message => posted.push(message),
+      say: roundId => posted.push(roundId),
       timers,
     });
     reveal.shown(SNAPSHOTS.won);

@@ -53,7 +53,12 @@ for (const group of ["packages", "apps"]) {
     const directory = join(root, group, name);
     const manifest = JSON.parse(
       readFileSync(join(directory, "package.json"), "utf8"),
-    ) as { exports?: unknown };
+    ) as {
+      exports?: unknown;
+      dependencies?: Record<string, string>;
+      peerDependencies?: Record<string, string>;
+      optionalDependencies?: Record<string, string>;
+    };
     const targets = exportTargets(manifest.exports);
     const dist = join(directory, "dist");
     if (statSync(dist, { throwIfNoEntry: false })?.isDirectory() === true) {
@@ -67,7 +72,11 @@ for (const group of ["packages", "apps"]) {
       typeOnlyPackages.push({
         name,
         files: texts,
-        exportsField: manifest.exports,
+        published: [
+          manifest.dependencies,
+          manifest.peerDependencies,
+          manifest.optionalDependencies,
+        ].flatMap(field => Object.keys(field ?? {})),
       });
       canaryDists.push({
         name,

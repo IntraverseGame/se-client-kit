@@ -4,18 +4,21 @@ import { fileURLToPath } from "node:url";
 
 import type { Plugin } from "vite";
 
-// The reference game depends on no package at run time
-// (specs/client-kit/the-reference-game.md): it takes only the controller
-// protocol's types, with `import type` from
-// `@intraverse/se-client-shell/controller`, and a type import is erased before
-// Vite resolves anything. So, in a build, every bare specifier that reaches
-// Vite's resolver is a runtime import of a package (a kit package, a
-// third-party one, or a development tool such as `vite` itself), and the guard
-// fails the build on it. The bare ids a build may resolve are Vite's own
+// The reference game depends on one package at run time, the game SDK
+// (specs/client-kit/the-reference-game.md, RFC-013 decision 30): its main
+// entry, `@intraverse/se-client-game-sdk-ts`, is the one bare specifier a
+// build may resolve beside Vite's own helpers, and the SDK's built files
+// (`packages/game-sdk-ts/dist/`) the only files under `packages/` it may load.
+// Every other bare specifier that reaches Vite's resolver in a build is a
+// runtime import of a package (another kit package, a third-party one, or a
+// development tool such as `vite` itself), and the guard fails the build on
+// it. The bare ids a build may resolve are the SDK, Vite's own
 // helper ids, exactly those its build emits (`VITE_HELPERS`; any other
 // `vite/...` id, such as `vite/module-runner`, is a package import), and
 // virtual ids (`\0...`). The rule is scoped to the build so the component
-// tests may import `vitest`; a kit package, and a file under the repository's
+// tests may import `vitest`, and the SDK's test-only entry
+// (`@intraverse/se-client-game-sdk-ts/testing`, its fake Wrapper); any other
+// kit package, and any other file under the repository's
 // `packages/` directory (a relative path into a package), are refused in the
 // dev server and the tests too. A file under `packages/` that Vite copies into
 // the build as an asset (a `new URL(..., import.meta.url)`, a CSS `url()`, an
@@ -27,6 +30,10 @@ import type { Plugin } from "vite";
 // is the build-time proof.
 
 const KIT_SCOPE = "@intraverse/";
+/** The game SDK's main entry: the game's one run-time package. */
+export const GAME_SDK = "@intraverse/se-client-game-sdk-ts";
+/** The SDK's test-only entry, for the component tests only. */
+const GAME_SDK_TESTING = `${GAME_SDK}/testing`;
 /**
  * The bare helper ids Vite 8's build emits, found from real builds: the module
  * preload polyfill (injected for an HTML entry). Its other helpers
@@ -47,9 +54,12 @@ export const isBareSpecifier = (source: string): boolean =>
   !isAbsolute(source) &&
   !WINDOWS_PATH.test(source);
 
-/** Whether a build may resolve `source`: a path, a virtual id, or Vite's own. */
+/**
+ * Whether a build may resolve `source`: a path, a virtual id, Vite's own, or
+ * the game SDK's main entry.
+ */
 export const isAllowedInBuild = (source: string): boolean =>
-  !isBareSpecifier(source) || VITE_HELPERS.has(source);
+  !isBareSpecifier(source) || VITE_HELPERS.has(source) || source === GAME_SDK;
 
 /**
  * The repository's `packages/` directory, with a trailing separator, for the
@@ -77,9 +87,11 @@ const fromWhere = (importer: string | undefined): string =>
 
 export const packageImportGuard = (): Plugin => {
   const packagesDir = packagesDirFor(import.meta.url);
+  const sdkDir = `${packagesDir}game-sdk-ts/dist/`;
   let command: "build" | "serve" = "serve";
   let root = process.cwd();
-  const inPackages = (path: string): boolean => isUnder(packagesDir, path);
+  const inPackages = (path: string): boolean =>
+    isUnder(packagesDir, path) && !isUnder(sdkDir, path);
   return {
     name: "se-reference-game-package-import-guard",
     enforce: "pre",
@@ -87,9 +99,12 @@ export const packageImportGuard = (): Plugin => {
       ({ command, root } = config);
     },
     resolveId(source, importer) {
-      if (source.startsWith(KIT_SCOPE)) {
+      const sdk =
+        source === GAME_SDK ||
+        (command !== "build" && source === GAME_SDK_TESTING);
+      if (source.startsWith(KIT_SCOPE) && !sdk) {
         this.error(
-          `reference-game imports ${source} at run time${fromWhere(importer)}; it takes only the controller types, with \`import type\` (specs/client-kit/the-reference-game.md)`,
+          `reference-game imports ${source} at run time${fromWhere(importer)}; it takes only the game SDK, ${GAME_SDK} (specs/client-kit/the-reference-game.md)`,
         );
       }
       if (command === "build" && !isAllowedInBuild(source)) {
@@ -102,7 +117,7 @@ export const packageImportGuard = (): Plugin => {
     load(id) {
       if (inPackages(id)) {
         this.error(
-          `reference-game loads ${id}, a kit package's file; it takes only the controller types, with \`import type\` (specs/client-kit/the-reference-game.md)`,
+          `reference-game loads ${id}, a kit package's file; it takes only the game SDK, ${GAME_SDK} (specs/client-kit/the-reference-game.md)`,
         );
       }
       return null;
@@ -114,7 +129,7 @@ export const packageImportGuard = (): Plugin => {
           const path = resolve(root, original);
           if (inPackages(realPathOf(path))) {
             this.error(
-              `reference-game copies ${original} into its build as ${file.fileName}, a kit package's file; it takes only the controller types, with \`import type\` (specs/client-kit/the-reference-game.md)`,
+              `reference-game copies ${original} into its build as ${file.fileName}, a kit package's file; it takes only the game SDK, ${GAME_SDK} (specs/client-kit/the-reference-game.md)`,
             );
           }
         }

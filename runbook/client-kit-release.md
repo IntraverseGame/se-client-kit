@@ -114,7 +114,7 @@ org owners apply the settings; ask them for each.
    **npm trusted publishing (OIDC)** from `release.yml` in the `release`
    environment (decided by the org owners, 2026-10-27): no npm token is stored
    anywhere. Trusted publishing is configured per package on npmjs.com, for each
-   of the five packages, trusting this repository, the workflow `release.yml`,
+   of the six packages, trusting this repository, the workflow `release.yml`,
    and the environment `release` (the environment is required: ADR-005's
    precondition). The workflow's `publish` job publishes through its publish
    command (`tools/release-publish.ts --publish`, run by `changesets/action`)
@@ -122,7 +122,7 @@ org owners apply the settings; ask them for each.
    2026-10-28), which exchanges the OIDC token itself; trusted publishing needs
    npm 11.5.1 or later. The workflow file keeps its name, `release.yml`: a
    rename changes every trusted publisher and ADR-005's `--signer-workflow`.
-   <!-- TODO(org owners, #154): configure the npm trusted publisher of each of the five packages (repository, `release.yml`, environment `release`). -->
+   <!-- TODO(org owners, #154): configure the npm trusted publisher of each of the six packages (the game SDK, `@intraverse/se-client-game-sdk-ts`, included) (repository, `release.yml`, environment `release`). -->
 7. **The attestation environment `attest` and the OIDC precondition**
    ([ADR-005](../decisions/ADR-005-release-attestation-and-artifact-upload.md),
    decision 2). The environment `attest` exists: there is no secret and no
@@ -138,7 +138,7 @@ org owners apply the settings; ask them for each.
    <!-- TODO(org owners, #154): confirm the precondition. -->
 8. **Turn the publish path on**, only after steps 5 to 7 and the trusted
    publishers exist:
-   - the five libraries' `package.json` have no `"private": true` and their
+   - the six libraries' `package.json` have no `"private": true` and their
      READMEs no "not published to npm yet" line (done: the libraries were made
      publishable in a reviewed pull request, and `pnpm check:readmes` holds the
      README rule; the Wrapper stays `private`, it is never on npm). The publish
@@ -167,7 +167,7 @@ org owners apply the settings; ask them for each.
      variable waits for them too;
    - after the first real publish, the one-time rehearsal in
      [Roll back or deprecate](#roll-back-or-deprecate) (#208).
-   <!-- TODO(org owners, #154): before RELEASE_PUBLISH_ENABLED is set to `true`: the npm trusted publisher of each of the five packages (step 6), the OIDC precondition (step 7), the production Pages projects and the secrets of `pages-prod` and `pages-prod-config` (#133, the production checklist under Deploy to Cloudflare Pages), and production's first chain document (above). The environments `release`, `attest`, `pages-prod` and `pages-prod-config` exist, restricted to `main`; `release` and `pages-prod` have their required reviewers. -->
+   <!-- TODO(org owners, #154): before RELEASE_PUBLISH_ENABLED is set to `true`: the npm trusted publisher of each of the six packages (step 6), the OIDC precondition (step 7), the production Pages projects and the secrets of `pages-prod` and `pages-prod-config` (#133, the production checklist under Deploy to Cloudflare Pages), and production's first chain document (above). The environments `release`, `attest`, `pages-prod` and `pages-prod-config` exist, restricted to `main`; `release` and `pages-prod` have their required reviewers. -->
 
 ### Sync a contract into the kit
 
@@ -298,7 +298,7 @@ with it (`GET /repos/{owner}/{repo}/commits/{sha}/pulls`) has head
 `changeset-release/main` in this repository (a fork's branch of the same name
 never matches), base `main`, was merged, and was merged as this very commit (the
 repository squash-merges). For the bump merge, it reads `name` and `version` of
-the five libraries and the Wrapper and looks up each `<name>@<version>` tag with
+the six libraries and the Wrapper and looks up each `<name>@<version>` tag with
 `git ls-remote --tags` on the public URL (no registry, no token; a version
 `0.0.0` never counts). The run is a **release candidate** when at least one of
 those versions has no tag. Otherwise the run ends there with a "nothing to
@@ -388,7 +388,7 @@ past both.
      with one digest);
    - it runs the action in publish mode with the publish command
      `tools/release-publish.ts --publish`, which builds from the lockfile
-     without the task cache, packs the five libraries, runs the same tarball and
+     without the task cache, packs the six libraries, runs the same tarball and
      consumer checks as the dry run, and refuses to go on
      (`tools/release-readiness.ts`) while a changeset is pending, a library is
      still `private` or at `0.0.0`, the Wrapper is at `0.0.0`, or the Wrapper
@@ -485,7 +485,7 @@ needs no credential and no network, and publishes nothing:
 2. In each copy it runs `changeset version` (with the changelog generator off,
    since that one calls the GitHub API) and `pnpm build` without the task cache.
 3. In the first copy it runs `check:build-output` and `check:package-files`,
-   packs the five libraries (`pnpm pack`), and checks each tarball
+   packs the six libraries (`pnpm pack`), and checks each tarball
    (`tools/package-tarball.ts`): only `package.json`, `README.md`, `LICENSE`,
    and the `dist/` files `files` selects; the right name and version; exact
    dependency versions (no `workspace:` left); no `devDependencies` (the pack
@@ -519,7 +519,7 @@ needs no credential and no network, and publishes nothing:
    to its own, measured apart (specs/verify-page.md, V-16); a measurement over
    its limit is a problem, listed once. (`pnpm check:size-budget` applies the
    same check in `pnpm check` and the `build` CI job.)
-6. It writes to `--out` the artifact and its `.sha256`, the five tarballs, and
+6. It writes to `--out` the artifact and its `.sha256`, the six tarballs, and
    `release-dry-run.json` (source commit, versions, tarball hashes, digests, the
    size budget, problems), and prints the same summary (in CI, also to the job
    summary).
@@ -793,6 +793,14 @@ enter this repository, an issue, or a log):
      environment's backend accepts pending notices (ask the backend team);
      otherwise every delegated start is refused `KEY_DELEGATION_NOTICE_UNKNOWN`.
      Never in production: the configuration job refuses it there.
+   - **`PAGES_GAME_SDK`** (optional): a JSON object, the game SDK version gate's
+     policy by SDK name (`minimum`, `blocked`, `deprecated` for each), written
+     as the `gameSdk` field of both documents
+     ([wrapper.md](../specs/wrapper.md#configuration), W-110). Unset, the
+     Wrapper applies only its compiled floor: nothing blocked or deprecated. Its
+     content is a public policy; it is stored as a secret only because the
+     workflows take no `vars.`
+     (`gh secret set PAGES_GAME_SDK --env pages-stage`, and so on).
    - **`PAGES_CHAIN_PINS`**: JSON with exactly `environment`, `runtimeSigner`,
      and `registryDomain` ([wrapper.md](../specs/wrapper.md#configuration)), and
      optionally `demoSigner` (**Setting `demoSigner`**, below),

@@ -26,8 +26,9 @@ import { findBuildOutputProblems } from "./build-output.ts";
 import { selectsPath } from "./package-files.ts";
 import type { TarEntry } from "./tar.ts";
 
-/** The five published libraries, by directory name under `packages/`. */
+/** The six published libraries, by directory name under `packages/`. */
 export const PUBLISHED_PACKAGES: readonly string[] = [
+  "game-sdk-ts",
   "contracts",
   "signing",
   "snapshot",

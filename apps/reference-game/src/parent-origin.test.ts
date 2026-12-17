@@ -1,5 +1,6 @@
-// How the game learns its parent's origin: the `parentOrigin` parameter, the
-// browser's `ancestorOrigins`, both when they agree, and nobody otherwise.
+// How the game learns its parent's origin, by the SDK's rule (RFC-013 decision
+// 88): the `parentOrigin` parameter, required, checked against the browser's
+// `ancestorOrigins` where it reports one, and nobody otherwise.
 
 import { describe, expect, it } from "vitest";
 
@@ -42,10 +43,10 @@ describe("parentOriginOf", () => {
     expect(parentOriginOf(query(WRAPPER), [])).toBe(WRAPPER);
   });
 
-  it("takes the browser's report when there is no parameter", () => {
-    expect(parentOriginOf("", [WRAPPER, "https://casino.example.test"])).toBe(
-      WRAPPER,
-    );
+  it("talks to nobody without the parameter, whatever the browser reports", () => {
+    expect(
+      parentOriginOf("", [WRAPPER, "https://casino.example.test"]),
+    ).toBeUndefined();
   });
 
   it("takes the two when they agree", () => {

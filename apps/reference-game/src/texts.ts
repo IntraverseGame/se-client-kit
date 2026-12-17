@@ -1,8 +1,9 @@
 // What the game's page says: the heading and the line of detail of each view,
-// and the explanation of each reject. English only: this is a sample, and the
-// Snapshot's `context.language` is not used. Text only; no markup.
+// and the explanation of each refusal. English only: this is a sample, and the
+// Snapshot's `context.language` is not used. Text only; no markup. With its
+// own HUD (`hud`), the player bets and cashes out in the game, not the Wrapper.
 
-import type { RejectReason } from "@intraverse/se-client-shell/controller";
+import type { ControllerErrorReason } from "@intraverse/se-client-game-sdk-ts";
 
 import type { BookRound } from "./book-round.ts";
 import type { CoinFlipRound, Side } from "./coin-flip.ts";
@@ -14,12 +15,31 @@ const SIDE_NAME: Readonly<Record<Side, string>> = Object.freeze({
   tails: "tails",
 });
 
-export const REJECTED: Readonly<Record<RejectReason, string>> = Object.freeze({
-  not_legal: "That call is not allowed now. Try again.",
-  not_active: "The round is not taking a call right now.",
-  busy: "Your last call is still on its way. Wait a moment, then try again.",
-  invalid: "The game sent a call the Wrapper could not read.",
-});
+// Why a pick or a HUD command did not succeed: the Wrapper's reasons (W-38's
+// four for a pick; W-105's for a granted game) and the SDK's own.
+export const REJECTED: Readonly<Record<ControllerErrorReason, string>> =
+  Object.freeze({
+    not_legal: "That call is not allowed now. Try again.",
+    not_active: "The round is not taking a call right now.",
+    busy: "Your last call is still on its way. Wait a moment, then try again.",
+    invalid: "The game sent a call the Wrapper could not read.",
+    stale: "That stake is no longer the one set. Choose it again.",
+    no_activation: "Press the button again to place it yourself.",
+    too_soon: "Wait a moment before the next bet.",
+    not_on_ladder: "That stake is not offered now. Choose another.",
+    insufficient: "Your balance does not cover that stake. Choose a lower one.",
+    not_granted: "The game's own controls are off. Use the Wrapper's bar.",
+    not_now: "The Wrapper cannot take that right now.",
+    cancelled: "You cancelled it in the Wrapper.",
+    failed: "The Wrapper could not do that. It shows why.",
+    timeout: "No answer came in time. The next update shows what happened.",
+    closed: "The game stopped talking to the Wrapper.",
+    superseded: "Your call did not land: the round moved on.",
+  });
+
+/** Where the player bets: the game's own Bet button, or the Wrapper's bar. */
+const placeBet = (hud: boolean): string =>
+  hud ? "Place a bet" : "Place a bet in the Wrapper";
 
 /** A display multiplier (`×1.94`): a ratio, never an amount of money. */
 const times = (multiplier: number): string => `×${multiplier.toFixed(2)}`;
@@ -64,12 +84,16 @@ const activeText = (round: CoinFlipRound, pending: Side | undefined): Text => {
   };
 };
 
-const roundText = (round: CoinFlipRound, pending: Side | undefined): Text => {
+const roundText = (
+  round: CoinFlipRound,
+  pending: Side | undefined,
+  hud: boolean,
+): Text => {
   switch (round.status) {
     case "idle": {
       return {
         heading: "Ready to flip",
-        detail: `Place a bet in the Wrapper to start a round. A win pays ${times(round.multiplier)}.`,
+        detail: `${placeBet(hud)} to start a round. A win pays ${times(round.multiplier)}.`,
       };
     }
     case "starting": {
@@ -116,6 +140,7 @@ const rowNumber = (round: StepsRound, step: number): number =>
 const stepsActiveText = (
   round: StepsRound,
   pending: TilePick | undefined,
+  hud: boolean,
 ): Text => {
   if (pending !== undefined) {
     return {
@@ -130,7 +155,7 @@ const stepsActiveText = (
   if (round.open && row !== undefined && round.step !== undefined) {
     return {
       heading: `Pick a tile in row ${String(rowNumber(round, round.step))}`,
-      detail: `Row ${String(rowNumber(round, round.step))} of ${String(round.steps.length)} pays ×${row.multiplier.toFixed(2)}. Cash out in the Wrapper to keep what you have.`,
+      detail: `Row ${String(rowNumber(round, round.step))} of ${String(round.steps.length)} pays ×${row.multiplier.toFixed(2)}. Cash out${hud ? "" : " in the Wrapper"} to keep what you have.`,
     };
   }
   return { heading: "Waiting for the next row", detail: "" };
@@ -146,12 +171,16 @@ const stepsResultText = (round: StepsRound): Text => {
   return resultText(paid, reason);
 };
 
-const stepsText = (round: StepsRound, pending: TilePick | undefined): Text => {
+const stepsText = (
+  round: StepsRound,
+  pending: TilePick | undefined,
+  hud: boolean,
+): Text => {
   switch (round.status) {
     case "idle": {
       return {
         heading: "Ready to play",
-        detail: `Place a bet in the Wrapper to start a round of ${String(round.steps.length)} rows.`,
+        detail: `${placeBet(hud)} to start a round of ${String(round.steps.length)} rows.`,
       };
     }
     case "starting": {
@@ -161,7 +190,7 @@ const stepsText = (round: StepsRound, pending: TilePick | undefined): Text => {
       };
     }
     case "active": {
-      return stepsActiveText(round, pending);
+      return stepsActiveText(round, pending, hud);
     }
     case "resolving": {
       return {
@@ -188,12 +217,12 @@ const stepsText = (round: StepsRound, pending: TilePick | undefined): Text => {
   }
 };
 
-const bookText = (round: BookRound): Text => {
+const bookText = (round: BookRound, hud: boolean): Text => {
   switch (round.status) {
     case "idle": {
       return {
         heading: "Ready to play",
-        detail: "Place a bet in the Wrapper to start a round.",
+        detail: `${placeBet(hud)} to start a round.`,
       };
     }
     case "starting": {
@@ -217,8 +246,8 @@ const bookText = (round: BookRound): Text => {
   }
 };
 
-/** The heading and detail of `view`. */
-export const textOf = (view: GameView): Text => {
+/** The heading and detail of `view`, with the game's own HUD or without. */
+export const textOf = (view: GameView, hud = false): Text => {
   switch (view.kind) {
     case "unavailable": {
       return view.reason === "not-framed"
@@ -246,13 +275,13 @@ export const textOf = (view: GameView): Text => {
       };
     }
     case "round": {
-      return roundText(view.round, view.pending);
+      return roundText(view.round, view.pending, hud);
     }
     case "steps": {
-      return stepsText(view.round, view.pending);
+      return stepsText(view.round, view.pending, hud);
     }
     case "book": {
-      return bookText(view.round);
+      return bookText(view.round, hud);
     }
     default: {
       return { heading: "", detail: "" };

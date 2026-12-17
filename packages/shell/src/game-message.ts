@@ -1,4 +1,5 @@
-// The parser of what the game sends under `se.controller/1` (W-38). The game is
+// The parser of what the game sends under `se.controller/1` (W-38, and RFC-013's
+// `controls` request, `controlsAck` and HUD commands, W-104, W-105). The game is
 // untrusted: a message is read only through the own data properties of a
 // plain object (never a getter, so no game code runs), every field is checked,
 // and a message with a field outside its set is ignored.
@@ -17,6 +18,12 @@ import {
   type RoundStatus,
   STATUSES,
 } from "./controller-protocol.ts";
+import {
+  COMMAND_ID,
+  type ParsedCommand,
+  parseCommand,
+  readControls,
+} from "./game-message-hud.ts";
 import { type Fields, hasExactly, plainFields } from "./plain-fields.ts";
 
 /** What the parser makes of a message from the game. */
@@ -24,14 +31,24 @@ export type ParsedGameMessage =
   | { readonly kind: "hello"; readonly message: HelloMessage }
   | { readonly kind: "action"; readonly message: ActionMessage }
   | { readonly kind: "revealed"; readonly message: RevealedMessage }
+  /** `controlsAck` (W-104). */
+  | { readonly kind: "controlsAck" }
+  /** The game's sound button: set the player's Sound switch (RFC-012). */
+  | { readonly kind: "sound"; readonly on: boolean }
+  /**
+   * The game's audio stayed blocked after "audible now" (`blocked: true`), or
+   * plays again (`false`): `sound` with `blocked` in place of `on` (RFC-012).
+   */
+  | { readonly kind: "sound-blocked"; readonly blocked: boolean }
+  /** A HUD command's envelope (W-105). */
+  | ParsedCommand
   /** A well-formed `action` whose `verb` or `args` are bad: `reject: invalid`. */
   | { readonly kind: "invalid-action"; readonly id: string }
   /** Anything else: ignored. */
   | { readonly kind: "ignored" };
 
 const IGNORED: ParsedGameMessage = Object.freeze({ kind: "ignored" });
-
-const ACTION_ID = /^[A-Za-z0-9_-]{1,64}$/u;
+const CONTROLS_ACK: ParsedGameMessage = Object.freeze({ kind: "controlsAck" });
 
 /** A round id as the Snapshot schema gives it: a lowercase UUIDv7. */
 const ROUND_ID =
@@ -83,16 +100,16 @@ const readPick = (value: unknown): Pick | undefined => {
 const HELLO_FIELDS = ["schema", "type", "presentations", "statuses"];
 
 const parseHello = (fields: Fields): ParsedGameMessage => {
-  // `capabilities` is optional (RFC-005): with it, exactly five fields.
+  // `capabilities` is optional (RFC-005), and `controls` is present exactly
+  // when the capabilities hold `controls` (RFC-013, W-38).
   const declares = fields.has("capabilities");
-  if (
-    !hasExactly(
-      fields,
-      declares ? [...HELLO_FIELDS, "capabilities"] : HELLO_FIELDS,
-    )
-  ) {
-    return IGNORED;
-  }
+  const asks = fields.has("controls");
+  const names = [
+    ...HELLO_FIELDS,
+    ...(declares ? ["capabilities"] : []),
+    ...(asks ? ["controls"] : []),
+  ];
+  if (!hasExactly(fields, names)) return IGNORED;
   const presentations = readList<Presentation>(
     fields.get("presentations"),
     PRESENTATIONS,
@@ -103,10 +120,13 @@ const parseHello = (fields: Fields): ParsedGameMessage => {
   const capabilities = declares
     ? readList<GameCapability>(fields.get("capabilities"), CAPABILITIES)
     : undefined;
+  const controls = asks ? readControls(fields.get("controls")) : undefined;
   if (
     presentations === undefined ||
     statuses === undefined ||
-    (declares && capabilities === undefined)
+    (declares && capabilities === undefined) ||
+    asks !== (capabilities?.includes("controls") === true) ||
+    (asks && controls === undefined)
   ) {
     return IGNORED;
   }
@@ -116,6 +136,7 @@ const parseHello = (fields: Fields): ParsedGameMessage => {
     presentations,
     statuses,
     ...(capabilities === undefined ? {} : { capabilities }),
+    ...(controls === undefined ? {} : { controls }),
   });
   return Object.freeze({ kind: "hello", message });
 };
@@ -125,7 +146,7 @@ const parseAction = (fields: Fields): ParsedGameMessage => {
     return IGNORED;
   }
   const id = fields.get("id");
-  if (typeof id !== "string" || !ACTION_ID.test(id)) return IGNORED;
+  if (typeof id !== "string" || !COMMAND_ID.test(id)) return IGNORED;
   const args = readPick(fields.get("args"));
   if (fields.get("verb") !== "pick" || args === undefined) {
     return Object.freeze({ kind: "invalid-action", id });
@@ -141,38 +162,50 @@ const parseAction = (fields: Fields): ParsedGameMessage => {
 };
 
 const parseRevealed = (fields: Fields): ParsedGameMessage => {
-  // `roundId` is optional (ADR-019): without it, every held result goes.
-  if (hasExactly(fields, ["schema", "type"])) {
-    const message: RevealedMessage = Object.freeze({
-      schema: CONTROLLER_SCHEMA,
-      type: "revealed",
-    });
-    return Object.freeze({ kind: "revealed", message });
-  }
-  if (!hasExactly(fields, ["schema", "type", "roundId"])) return IGNORED;
+  // `roundId` is optional (ADR-019): without it, every held result goes. `id`
+  // is optional too, and the bridge takes it only from a granted game (W-105).
+  const withRound = fields.has("roundId");
+  const withId = fields.has("id");
+  const names = [
+    "schema",
+    "type",
+    ...(withRound ? ["roundId"] : []),
+    ...(withId ? ["id"] : []),
+  ];
+  if (!hasExactly(fields, names)) return IGNORED;
   const roundId = fields.get("roundId");
-  if (typeof roundId !== "string" || !ROUND_ID.test(roundId)) return IGNORED;
+  const id = fields.get("id");
+  if (
+    (withRound && (typeof roundId !== "string" || !ROUND_ID.test(roundId))) ||
+    (withId && (typeof id !== "string" || !COMMAND_ID.test(id)))
+  ) {
+    return IGNORED;
+  }
   const message: RevealedMessage = Object.freeze({
     schema: CONTROLLER_SCHEMA,
     type: "revealed",
-    roundId,
+    ...(typeof roundId === "string" ? { roundId } : {}),
+    ...(typeof id === "string" ? { id } : {}),
   });
   return Object.freeze({ kind: "revealed", message });
 };
 
 /**
  * Parses a message from the game against `se.controller/1`. A `hello`, a
- * `revealed`, or an `action` with exactly its fields, each well formed, is
- * returned typed; a well-formed `action` envelope (its fields, the schema, and
- * a valid `id`) with a bad `verb` or `args` is `invalid-action`; anything else
- * is ignored.
+ * `revealed`, an `action`, a `controlsAck`, or a `sound` (with `on`, or with
+ * `blocked`) with exactly its fields, each well formed, is returned typed; a
+ * well-formed `action` envelope (its fields, the schema, and a valid `id`) with
+ * a bad `verb` or `args` is `invalid-action`; a HUD command with a valid `id`
+ * is a `command`, its content parsed or `undefined` (the bridge answers
+ * `not_granted` or ignores it); anything else is ignored.
  */
 export const parseGameMessage = (data: unknown): ParsedGameMessage => {
   const fields = plainFields(data);
   if (fields === undefined || fields.get("schema") !== CONTROLLER_SCHEMA) {
     return IGNORED;
   }
-  switch (fields.get("type")) {
+  const type = fields.get("type");
+  switch (type) {
     case "hello": {
       return parseHello(fields);
     }
@@ -181,6 +214,28 @@ export const parseGameMessage = (data: unknown): ParsedGameMessage => {
     }
     case "revealed": {
       return parseRevealed(fields);
+    }
+    case "controlsAck": {
+      return hasExactly(fields, ["schema", "type"]) ? CONTROLS_ACK : IGNORED;
+    }
+    case "sound": {
+      const on = fields.get("on");
+      const blocked = fields.get("blocked");
+      if (hasExactly(fields, ["schema", "type", "on"])) {
+        return typeof on === "boolean"
+          ? Object.freeze({ kind: "sound", on })
+          : IGNORED;
+      }
+      return hasExactly(fields, ["schema", "type", "blocked"]) &&
+        typeof blocked === "boolean"
+        ? Object.freeze({ kind: "sound-blocked", blocked })
+        : IGNORED;
+    }
+    case "stake":
+    case "start":
+    case "cashout":
+    case "autoplay": {
+      return parseCommand(type, fields) ?? IGNORED;
     }
     default: {
       return IGNORED;

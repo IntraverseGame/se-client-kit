@@ -51,7 +51,8 @@ requirements each rule serves are in brackets.
   `AutoplayBegin`, with `AUTOPLAY_MAX_COUNT` (1000) and
   `AUTOPLAY_MAX_INTERVAL_MS` (600 000); autoplay's policy (W-61):
   `autoplayPolicyOf` with the types `AutoplayPolicy` and `AutoplayPolicySource`;
-  the wallet delegation's use case types (W-62 to W-71, slice S5):
+  a config run's strategy types `AutoplayStrategy` and `AutoplayOption` (RFC-010
+  section D); the wallet delegation's use case types (W-62 to W-71, slice S5):
   `DelegationState`, `DelegationFailureReason`, `DelegationRefusalCode` (W-71's
   three codes), `DelegationWindow`, `DelegationEvent` (the parts of a `message`
   event it reads), `DelegationNotice`, `DelegationOffer`, and `DelegationBegin`,
@@ -74,11 +75,19 @@ requirements each rule serves are in brackets.
   `GamePlaybackSnapshot`, `GameBookDraw`, `GameBookEvent`, `GameEventData`,
   `GameJsonValue`, `Pick`, `Presentation`, `RoundStatus`, and `RejectReason`,
   for the `reference-game` app ([The reference game](./the-reference-game.md)).
-  Key custody, the signer lock, the transcript state, the round, the pick use
-  case, and the token keeper are internal: the UI gets use cases and read-only
-  state, never a signing capability ([Packages](./packages.md)). The round is
-  reached only through the session's use cases (decided with the session,
-  2026-10-17).
+  **Amended by RFC-013 (accepted 2026-12-17):** the types move to the game SDK,
+  `@intraverse/se-client-game-sdk-ts`, which `shell` takes as a devDependency
+  for types only; the subpath is removed with no re-export shim, in a major
+  changeset for `shell` ([Packages](./packages.md)). The bridge gains the
+  `controls` and `sound` capabilities and the messages of W-38, the rate bound,
+  and the SDK version gate's check at `hello`, with the compiled protocol floor
+  ([the game-owned HUD](../wrapper/the-game-owned-hud.md)); it still knows no
+  round, and the Wrapper decides what needs the UI's state (the frame's `inert`,
+  W-106's activation check). Key custody, the signer lock, the transcript state,
+  the round, the pick use case, and the token keeper are internal: the UI gets
+  use cases and read-only state, never a signing capability
+  ([Packages](./packages.md)). The round is reached only through the session's
+  use cases (decided with the session, 2026-10-17).
 - **The launch code (W-1, W-1a).** `takeLaunchCode(location, history)` reads
   `location.hash` and `location.href` once, removes the fragment with
   `history.replaceState(null, "", <href without the fragment>)` whenever the URL
@@ -313,65 +322,83 @@ requirements each rule serves are in brackets.
     `RoundState` and no round flow reads it;
   - **autoplay** (RFC-005, W-61; the run lives in the shell, decided
     2026-11-30):
-    `autoplay({ count, bet, minIntervalMs, lossLimit?, winLimit? })` begins a
-    run of book rounds (`autoplay-run.ts`, its bet rules `autoplay-bet.ts`, its
-    limits `autoplay-net.ts`) and answers `{ ok: true }` or
-    `{ ok: false, refusal }` with nothing sent: `invalid-request` (a count
-    outside 1 to 1000 or an interval outside 0 to 600 000 ms, not whole, or a
-    limit that is not a base-units decimal string above 0), `loss-limit` (the
-    loss limit is below the bet, so no round could start), `not-book` (the
-    latest Snapshot is not `playback`), `policy` (the latest Snapshot's autoplay
-    policy does not allow the run: it states none, or it does not offer the
-    count, asks a longer interval than the request's, or requires a loss limit
-    the request lacks), `busy` (a run goes or a round is open; with overlap, any
-    round in flight, W-100), `bet-not-offered`, `balance`, or `closed`. Each
-    start is the session's own start use case (W-22: a fresh `idempotencyKey`,
-    the signer lock, the single resend), its bet copied from the latest
-    Snapshot's own `Amount` of that option. The run waits on the round the
-    start's own answer names: a Snapshot read that lands while a start is in
-    flight (the previous round's result, say) names nothing and arms nothing;
-    each result arms one timer at most, and the next start is sent only after
-    that round's `won` or `lost` was seen (or a book start's answer gave the
-    result, W-86: the answer's payout is the one credited) and `minIntervalMs`
-    passed on the session's clock (no floor above 0: decided by the human,
-    2026-11-13). A start whose use case rejects stops the run (`error`) and is
-    answered `refused` `use-case-failed`, the generic error. The run sees every
-    answer the session gives (`read`, `checkAgain`, `start`, `cashOut`, a
-    pick's) and stops before the next start on the stop rules of W-61
-    (`AutoplayStop`): `player`, `count`, `balance` (a `bigint` comparison),
-    `bet-not-offered`, `error` (a typed error, a refusal, a failed start),
-    `connection`, `rejected`, `round-ended` (ended other than `won` or `lost`,
-    or back to `idle`), `incompatible` and `playback-failed` (the bridge's
-    notices), `session-changed`, `session-ended` (also the session's end),
-    `lock-lost`, `hidden`, `policy` (a later Snapshot's policy no longer allows
-    the running run: removed, the count no longer offered, a longer interval, or
-    a loss limit required that the run lacks; the round in flight finishes, and
-    restoring the policy resumes nothing), and the player's limits (W-61): the
-    run keeps its net, the sum of its rounds' payouts less the sum of their
-    bets, as a `bigint` in base units from the Snapshots' own `Amount`s (a
-    result without a `payout` credits 0; a payout in another currency stops the
-    run, `error`), and before each next start stops `win-limit` when the net is
-    at or above `winLimit` (the net profit, never one round's payout) and
-    `loss-limit` when `-net` plus the next bet would exceed `lossLimit` (never
-    an overshoot; reaching the limit exactly is allowed). The net and the limits
-    live with the run in memory and are never logged. A bet that does not parse
-    never counts as 0: the run stops (`error`) rather than go on. The limits are
-    a control the player's own browser applies; the Play API does not change and
-    the server does not enforce them. The policy's `requireLossLimit` makes the
-    Wrapper and the shell ask for a limit (the shell refuses a run without one,
-    `policy`); it is not a server-side compliance control. The run credits a
-    round's result to its net at most once per start and checks the limits at
-    once after crediting it, not at the next timer.
-    **`autoplayPolicyOf(snapshot?)`** answers the operator's policy,
-    `{ counts, minIntervalMs, requireLossLimit }` (`AutoplayPolicy`, frozen, no
-    member an amount of money), read only from a validated Snapshot's
-    `context.autoplay` (`se.snapshot/2`; the backend's operator autoplay policy,
-    ADR-072, by name only); it is `undefined`, and autoplay off (fail closed),
-    with no Snapshot, a Snapshot of another schema, one whose rounds are not
-    book rounds, one without the field, and counts that are not strictly
-    ascending (a promise the schema cannot state). The shell's `autoplay()` and
-    its run read it from the latest Snapshot, and the Wrapper calls the same
-    function for its segment, counts, interval, and loss-limit requirement.
+    `autoplay({ count, bet, minIntervalMs, lossLimit?, winLimit?, stopOnWin?, strategy? })`
+    begins a run of book rounds, or of config rounds (RFC-010 section D,
+    ADR-027) (`autoplay-run.ts`, its bet rules `autoplay-bet.ts`, its limits
+    `autoplay-net.ts`) and answers `{ ok: true }` or `{ ok: false, refusal }`
+    with nothing sent: `invalid-request` (a count outside 1 to 1000 or an
+    interval outside 0 to 600 000 ms, not whole, or a limit that is not a
+    base-units decimal string above 0, or a `stopOnWin` that is not a boolean),
+    `loss-limit` (the loss limit is below the bet, so no round could start),
+    `strategy` (a config round's run without a `strategy`, a book round's run
+    with one, or a `strategy` out of shape), `policy` (no Snapshot validated
+    yet, or the latest Snapshot's autoplay policy does not allow the run: it
+    states none, or it does not offer the count, asks a longer interval than the
+    request's, or requires a loss limit the request lacks), `busy` (a run goes
+    or a round is open; with overlap, any round in flight, W-100),
+    `bet-not-offered`, `balance`, or `closed`. Each start is the session's own
+    start use case (W-22: a fresh `idempotencyKey`, the signer lock, the single
+    resend), its bet copied from the latest Snapshot's own `Amount` of that
+    option. The run waits on the round the start's own answer names: a Snapshot
+    read that lands while a start is in flight (the previous round's result,
+    say) names nothing and arms nothing; each result arms one timer at most, and
+    the next start is sent only after that round's `won` or `lost` was seen (or
+    a book start's answer gave the result, W-86: the answer's payout is the one
+    credited) and `minIntervalMs` passed on the session's clock (no floor above
+    0: decided by the human, 2026-11-13). A start whose use case rejects stops
+    the run (`error`) and is answered `refused` `use-case-failed`, the generic
+    error. The run sees every answer the session gives (`read`, `checkAgain`,
+    `start`, `cashOut`, a pick's) and stops before the next start on the stop
+    rules of W-61 (`AutoplayStop`): `player`, `count`, `balance` (a `bigint`
+    comparison), `bet-not-offered`, `error` (a typed error, a refusal, a failed
+    start), `connection`, `rejected`, `round-ended` (ended other than `won` or
+    `lost`, or back to `idle`), `incompatible` and `playback-failed` (the
+    bridge's notices), `session-changed`, `session-ended` (also the session's
+    end), `lock-lost`, `hidden`, `win` (`stopOnWin` and a round whose payout is
+    above its bet, a `bigint` comparison; a round that only pays its bet back
+    goes on), `not-legal` (a config run's move or cash-out not legal at that
+    step: nothing is signed for it and the round waits for the player), `policy`
+    (a later Snapshot's policy no longer allows the running run: removed, the
+    count no longer offered, a longer interval, or a loss limit required that
+    the run lacks; the round in flight finishes, and restoring the policy
+    resumes nothing), and the player's limits (W-61): the run keeps its net, the
+    sum of its rounds' payouts less the sum of their bets, as a `bigint` in base
+    units from the Snapshots' own `Amount`s (a result without a `payout` credits
+    0; a payout in another currency stops the run, `error`), and before each
+    next start stops `win-limit` when the net is at or above `winLimit` (the net
+    profit, never one round's payout) and `loss-limit` when `-net` plus the next
+    bet would exceed `lossLimit` (never an overshoot; reaching the limit exactly
+    is allowed). The net and the limits live with the run in memory and are
+    never logged. A bet that does not parse never counts as 0: the run stops
+    (`error`) rather than go on. The limits are a control the player's own
+    browser applies; the Play API does not change and the server does not
+    enforce them. The policy's `requireLossLimit` makes the Wrapper and the
+    shell ask for a limit (the shell refuses a run without one, `policy`); it is
+    not a server-side compliance control. The run credits a round's result to
+    its net at most once per start and checks the limits at once after crediting
+    it, not at the next timer. **A config run** (`AutoplayStrategy`,
+    `{ option, cashOutStep }`, exported from the index): `option` is
+    `AutoplayOption`, `{ kind: "fixed", option }` (the option's index, a whole
+    number from 0) or `{ kind: "random" }`, drawn uniformly by rejection
+    sampling from the step's legal options with the session's `seedRandom`
+    (W-83's source, the platform's by default); `cashOutStep` is a whole number
+    from 1 compared with the Snapshot's `step` (past the last step, the run
+    plays every step and the last surviving move wins). Each move and the
+    cash-out go through the round's own pick and cash-out, so W-23's legality
+    and W-15's refusal of a step already signed apply; one at a time, never
+    twice at a step; their answers reach `onChange` with the source `autoplay`.
+    A refusal of `busy` or `not_active` makes the run wait for the next read;
+    any other stops it (`error`). While a run goes the game's pick is refused
+    `busy` (W-61, "Config rounds"). **`autoplayPolicyOf(snapshot?)`** answers
+    the operator's policy, `{ counts, minIntervalMs, requireLossLimit }`
+    (`AutoplayPolicy`, frozen, no member an amount of money), read only from a
+    validated Snapshot's `context.autoplay` (`se.snapshot/2`; the backend's
+    operator autoplay policy, ADR-072, by name only); it is `undefined`, and
+    autoplay off (fail closed), with no Snapshot, a Snapshot of another schema,
+    one without the field, and counts that are not strictly ascending (a promise
+    the schema cannot state). The shell's `autoplay()` and its run read it from
+    the latest Snapshot, and the Wrapper calls the same function for its
+    segment, counts, interval, and loss-limit requirement.
     `stopAutoplay(reason)` takes the stops only the page sees (`player`,
     `hidden`; the round in flight finishes); `autoplayState()` is `idle`,
     `running` with the count and the starts `left`, or `stopped` with the reason
@@ -381,7 +408,8 @@ requirements each rule serves are in brackets.
     book round's early result is `read`, W-86), so the UI moves no focus for
     them, also for the answer that stopped the run (W-61). While a run goes
     `start` answers `refused` `busy`. The run lives in memory; nothing is
-    stored, logged, or sent but the starts;
+    stored, logged, or sent but the starts, and in a config run its moves and
+    cash-outs;
   - **the wallet delegation** (W-62 to W-71, slice S5; below): `delegation()` is
     the read-only `DelegationState`; `delegationOffer()` answers whether the
     shell offers the menu item (W-64's first two conditions) and, when it does,

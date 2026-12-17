@@ -406,6 +406,31 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
   refuses `same-origin` there
   ([client-kit.md](../client-kit.md#how-the-wrapper-reaches-the-superengine-origin)).
 
+## The embedding iframe's `allow` attribute
+
+- **W-49h.** (RFC-012 item 8, ADR-020; RFC-013 decision 97; accepted
+  2026-12-17.) The operator's iframe that embeds the Wrapper SHOULD carry
+  `allow="autoplay; payment; web-share"`, beside anything else it already
+  allows. A feature's default allowlist is `'self'`, so a Wrapper framed from
+  another origin has none of the three unless the operator's iframe delegates
+  it:
+  - without `autoplay`, the Wrapper has no `autoplay` to delegate to the game's
+    frame (W-37), and in Chromium the game's sound needs a press of its own
+    ([W-57](./the-single-screen.md), the menu's "Sound" switch);
+  - without `payment` (Chromium) or `web-share` (WebKit), the Wrapper's silent
+    consumers cannot clear its activation ([W-106](./the-game-owned-hud.md)): a
+    granted game's first `start` fails the self-check, is answered
+    `no_activation` (that press places no bet), and the grant is withdrawn, so
+    the game plays with the bar for the rest of the session.
+
+  Each is a degradation, never a failure. The Wrapper cannot read the operator's
+  iframe, so it does not check this in advance; it handles the result (W-106's
+  self-check). The Wrapper's own `Permissions-Policy` allows `payment` to itself
+  only, `payment=(self)`, and leaves `web-share` and `autoplay` at their
+  default, `'self'`
+  ([client-kit.md](../client-kit.md#how-the-wrapper-reaches-the-superengine-origin));
+  the game's frame is never delegated `payment` or `web-share` (W-37).
+
 ## What is logged
 
 Through the shell's redacting logger, at `warn`, once per page: one event,
@@ -504,7 +529,20 @@ script of its own, so an origin that serves user content or could take injected
 HTML must not be listed. On that iframe set no `sandbox` attribute, no
 `referrerpolicy` of `no-referrer` or `same-origin` (some browsers then hide your
 origin from the Wrapper, which refuses), and no `allow` feature the Wrapper's
-`Permissions-Policy` turns off.
+`Permissions-Policy` turns off. Do set `allow="autoplay; payment; web-share"`,
+beside anything else you allow: `autoplay` lets the game's sound play after the
+player's press, and `payment` and `web-share` let the Wrapper check that a bet
+placed from a game's own buttons follows a real press (the Wrapper opens no
+payment sheet and no share sheet). Without them the game still plays, with the
+Wrapper's own controls and possibly without sound (W-49h).
+
+```html
+<iframe
+  id="se-wrapper"
+  title="Game"
+  allow="autoplay; payment; web-share"
+></iframe>
+```
 
 **Linking a wallet.** A player may link a browser wallet to the session: the
 Wrapper opens a window on a separate SuperEngine page, where the player's wallet

@@ -5,30 +5,27 @@
 // keys its playback by `roundId`, so a round played to its end is never played
 // again, a late copy of it ignored. Whether or not a `rounds` came.
 
-import type { GamePlaybackSnapshot } from "@intraverse/se-client-shell/controller";
+import type { GamePlaybackSnapshot } from "@intraverse/se-client-game-sdk-ts";
 import { describe, expect, it } from "vitest";
 
 import { BOOK } from "./fixtures/book-playback.ts";
-import { fakeParent, PARENT_ORIGIN } from "./fixtures/parent.ts";
 import { snapshotMessage } from "./fixtures/snapshots.ts";
-import { createGame } from "./game.ts";
-import { SCHEMA } from "./protocol.ts";
+import { fakeWrapper, PARENT_ORIGIN, send } from "./fixtures/wrapper.ts";
+import { createGame, type Game } from "./game.ts";
 import { createVersions, ROUNDS_KEPT } from "./round-versions.ts";
 
 const OTHER_ROUND = "01927c61-4d5e-7f6a-9b7c-8d9e0f1a2b3d";
 
 /** The game, framed, after the Wrapper's `rounds` of `depth` if given. */
-const started = (depth?: number) => {
-  const parent = fakeParent();
-  const game = createGame({
-    parent: parent.window,
+const started = async (depth?: number) => {
+  const wrapper = fakeWrapper();
+  const game = await createGame({
+    connect: wrapper.connect,
     parentOrigin: PARENT_ORIGIN,
-    listen: parent.listen,
     onView: () => {},
   });
-  if (depth !== undefined)
-    parent.send({ schema: SCHEMA, type: "rounds", depth });
-  return { parent, game };
+  if (depth !== undefined) wrapper.send({ type: "rounds", depth });
+  return { wrapper, game };
 };
 
 /** The round id of the `n`th round. */
@@ -43,54 +40,55 @@ const copyOf = (
 ): GamePlaybackSnapshot => ({ ...snapshot, roundId, version });
 
 /** The status of the book round the game shows. */
-const shownStatus = (game: ReturnType<typeof createGame>): string => {
+const shownStatus = (game: Game): string => {
   const view = game.view();
   return view.kind === "book" ? view.round.status : view.kind;
 };
 
 describe("overlapping book rounds in the game (RFC-011, ADR-018)", () => {
-  it("shows a later round's copy at a lower version", () => {
-    const { parent, game } = started(8);
-    parent.send(snapshotMessage(copyOf(BOOK.won, "round-a", 9)));
+  it("shows a later round's copy at a lower version", async () => {
+    const { wrapper, game } = await started(8);
+    send(wrapper, snapshotMessage(copyOf(BOOK.won, "round-a", 9)));
     expect(shownStatus(game)).toBe("won");
-    parent.send(snapshotMessage(copyOf(BOOK.lost, OTHER_ROUND, 5)));
+    send(wrapper, snapshotMessage(copyOf(BOOK.lost, OTHER_ROUND, 5)));
     expect(shownStatus(game)).toBe("lost");
   });
 
-  it("still ignores a lower version within one round", () => {
-    const { parent, game } = started(8);
-    parent.send(snapshotMessage(copyOf(BOOK.won, "round-a", 9)));
-    parent.send(snapshotMessage(copyOf(BOOK.starting, "round-a", 4)));
-    expect(shownStatus(game)).toBe("won");
-  });
-
-  it("rules each round by its own last version: A, then B, then a lower A is ignored", () => {
-    const { parent, game } = started(8);
-    parent.send(snapshotMessage(copyOf(BOOK.starting, "round-a", 9)));
-    parent.send(snapshotMessage(copyOf(BOOK.lost, OTHER_ROUND, 5)));
-    expect(shownStatus(game)).toBe("lost");
-    parent.send(snapshotMessage(copyOf(BOOK.starting, "round-a", 7)));
-    expect(shownStatus(game)).toBe("lost");
-    parent.send(snapshotMessage(copyOf(BOOK.won, "round-a", 10)));
+  it("still ignores a lower version within one round", async () => {
+    const { wrapper, game } = await started(8);
+    send(wrapper, snapshotMessage(copyOf(BOOK.won, "round-a", 9)));
+    send(wrapper, snapshotMessage(copyOf(BOOK.starting, "round-a", 4)));
     expect(shownStatus(game)).toBe("won");
   });
 
-  it("never plays a round again: a late read that shows a played round over is ignored", () => {
-    const { parent, game } = started(8);
-    parent.send(snapshotMessage(copyOf(BOOK.won, "round-a", 10)));
-    parent.send(snapshotMessage(copyOf(BOOK.lost, OTHER_ROUND, 5)));
-    parent.send(snapshotMessage(copyOf(BOOK.won, "round-a", 12)));
+  it("rules each round by its own last version: A, then B, then a lower A is ignored", async () => {
+    const { wrapper, game } = await started(8);
+    send(wrapper, snapshotMessage(copyOf(BOOK.starting, "round-a", 9)));
+    send(wrapper, snapshotMessage(copyOf(BOOK.lost, OTHER_ROUND, 5)));
+    expect(shownStatus(game)).toBe("lost");
+    send(wrapper, snapshotMessage(copyOf(BOOK.starting, "round-a", 7)));
+    expect(shownStatus(game)).toBe("lost");
+    send(wrapper, snapshotMessage(copyOf(BOOK.won, "round-a", 10)));
+    expect(shownStatus(game)).toBe("won");
+  });
+
+  it("never plays a round again: a late read that shows a played round over is ignored", async () => {
+    const { wrapper, game } = await started(8);
+    send(wrapper, snapshotMessage(copyOf(BOOK.won, "round-a", 10)));
+    send(wrapper, snapshotMessage(copyOf(BOOK.lost, OTHER_ROUND, 5)));
+    send(wrapper, snapshotMessage(copyOf(BOOK.won, "round-a", 12)));
     expect(shownStatus(game)).toBe("lost");
   });
 
-  it("keeps the promises from its hello, with no rounds message or a depth of 1", () => {
-    for (const depth of [undefined, 1]) {
-      const { parent, game } = started(depth);
-      parent.send(snapshotMessage(copyOf(BOOK.won, "round-a", 9)));
-      parent.send(snapshotMessage(copyOf(BOOK.lost, OTHER_ROUND, 5)));
+  it.each([undefined, 1])(
+    "keeps the promises from its hello, with no rounds message or a depth of 1 (%s)",
+    async depth => {
+      const { wrapper, game } = await started(depth);
+      send(wrapper, snapshotMessage(copyOf(BOOK.won, "round-a", 9)));
+      send(wrapper, snapshotMessage(copyOf(BOOK.lost, OTHER_ROUND, 5)));
       expect(shownStatus(game)).toBe("lost");
-    }
-  });
+    },
+  );
 });
 
 describe("the version rule (round-versions.ts)", () => {

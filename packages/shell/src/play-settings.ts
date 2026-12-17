@@ -2,14 +2,9 @@
 // the `settings` message carries to a game that declared `turbo`. A hint the
 // game honours in its own animations only.
 
-/**
- * The player's play settings, as the `settings` message carries them: turbo on
- * or off. A hint the game honours in its own animations, never a change to a
- * round, a check, or autoplay's pace.
- */
-export type PlaySettings = {
-  readonly turbo: boolean;
-};
+import type { PlaySettings } from "@intraverse/se-client-game-sdk-ts";
+
+export type { PlaySettings };
 
 /** The settings before the player changes any: turbo off. */
 export const DEFAULT_PLAY_SETTINGS: PlaySettings = Object.freeze({

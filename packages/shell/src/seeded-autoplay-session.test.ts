@@ -135,13 +135,16 @@ describe("autoplay through the session (RFC-005, W-61)", () => {
     });
   });
 
-  it("refuses a run on a session of config rounds", async () => {
-    const { opened, session, engine } = await seededSession({ kind: "config" });
+  it("refuses a run of config rounds without a strategy (ADR-027)", async () => {
+    const { opened, session, engine } = await seededSession({
+      kind: "config",
+      engine: { autoplay: POLICY },
+    });
     opened.play.answer("getSnapshot", engine.idle);
     await session.read();
     expect(session.autoplay(REQUEST)).toEqual({
       ok: false,
-      refusal: "not-book",
+      refusal: "strategy",
     });
     expect(opened.play.sent("startRound")).toHaveLength(0);
   });

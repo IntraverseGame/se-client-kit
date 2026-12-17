@@ -18,6 +18,15 @@
 // state, the round flows, and the pick use case stay internal:
 // the UI gets use cases, never a signing capability, and no public type
 // carries the round flows' test-only typedData encoder.
+//
+// A game built on the game SDK may draw the HUD (RFC-013): the bridge answers
+// its `controls` request, gates its SDK version (`PROTOCOL_FLOORS` and the
+// operator's policy), and checks every command it sends against the Wrapper's
+// `HudOptions`: read-only state, the use cases, and the activation port
+// (`createDomActivation` in a browser), which checks the player's press and
+// consumes it. The protocol's types come from the SDK's package and are
+// inlined in this package's declarations; nothing of it is imported at run
+// time (decision 93).
 
 export {
   validateSessionConfig,
@@ -31,11 +40,13 @@ export {
   AUTOPLAY_MAX_COUNT,
   AUTOPLAY_MAX_INTERVAL_MS,
   type AutoplayBegin,
+  type AutoplayOption,
   type AutoplayOutsideStop,
   type AutoplayRefusal,
   type AutoplayRequest,
   type AutoplayState,
   type AutoplayStop,
+  type AutoplayStrategy,
 } from "./autoplay-types.ts";
 export {
   autoplayPolicyOf,
@@ -58,10 +69,19 @@ export type {
   GameMessageEvent,
   ListenForMessages,
 } from "./controller-frame.ts";
+export type {
+  ActivationPort,
+  HudAutoplayRequest,
+  HudOptions,
+  HudState,
+} from "./controller-hud-types.ts";
+export { CONTROLS_ACK_DEADLINE_MS } from "./controller-hud.ts";
 export {
   CONTROLLER_SCHEMA,
   ROUND_STATUSES,
   type ActionMessage,
+  type Amount,
+  type GameAutoplayPolicy,
   type GameBookDraw,
   type GameCapability,
   type GameBookEvent,
@@ -73,6 +93,7 @@ export {
   type GameStep,
   type HelloMessage,
   type LayoutMessage,
+  type Money,
   type Pick,
   type Presentation,
   type RejectMessage,
@@ -80,10 +101,28 @@ export {
   type RevealedMessage,
   type RoundStatus,
   type RoundsMessage,
+  type SdkAnswer,
   type SettingsMessage,
   type SnapshotMessage,
+  type SoundMessage,
+  type Status,
+  type Toasts,
   type WrapperMessage,
 } from "./controller-protocol.ts";
+export {
+  createDomActivation,
+  type ActivationEvent,
+  type ActivationWindow,
+  type DomActivation,
+  type DomActivationOptions,
+} from "./dom-activation.ts";
+export {
+  PROTOCOL_FLOORS,
+  type GameSdkEntry,
+  type GameSdkPolicy,
+  type GameSdkRange,
+  type SdkGateOptions,
+} from "./sdk-gate.ts";
 export { DEFAULT_PLAY_SETTINGS, type PlaySettings } from "./play-settings.ts";
 export { REVEAL_HOLD_CAP_MS } from "./reveal-hold.ts";
 export { ShellError, type ShellErrorCode } from "./errors.ts";
@@ -137,10 +176,9 @@ export {
 } from "./launch-code.ts";
 export { openPlaySession } from "./play-session.ts";
 export type { PlaySessionOptions, SessionParts } from "./session-options.ts";
+export type { GameMount, GameMountOptions } from "./game-mount-types.ts";
 export type {
   ChangeSource,
-  GameMount,
-  GameMountOptions,
   PlaySession,
   SessionRead,
 } from "./session-types.ts";

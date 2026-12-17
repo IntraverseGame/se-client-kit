@@ -19,6 +19,7 @@ import {
 } from "./delegation-wiring.ts";
 import { markFreeBetStart } from "./free-bets.ts";
 import { type GameMountWiring, mountGame } from "./game-mount.ts";
+import { type HudWiringOptions, wireHud } from "./hud-wiring.ts";
 import { type OverlapTimers, wireOverlap } from "./overlap-wiring.ts";
 import type { ShownAmount, SnapshotRead } from "./round-input.ts";
 import { isRoundsFull } from "./rounds-full.ts";
@@ -34,6 +35,12 @@ export type SessionWiringOptions = GameMountWiring & {
   readonly ended?: () => void;
   /** The timers that pace overlapping rounds' results (W-100). */
   readonly timers?: OverlapTimers;
+  /**
+   * The platform a game-owned HUD needs (W-104 to W-112): the window for
+   * W-106's activation, the dialogs' timers, and the configuration's `gameSdk`
+   * (W-110). Without it no game is granted and no policy applies.
+   */
+  readonly hud?: Pick<HudWiringOptions, "window" | "timers" | "gameSdk">;
 };
 
 /**
@@ -132,29 +139,26 @@ export const wireSession = (
   // A use case that rejects acted on nothing the UI can show: the generic error.
   // While a start or cash-out call (`call`, not "check again") is in flight,
   // no lobby or deposit is offered (W-49f).
-  const run = (
+  // It answers the read shown, or none when it did nothing or rejected.
+  const run = async (
     call: () => Promise<SessionRead>,
     isCall = false,
     freeBet = false,
-  ): void => {
-    if (acting) return;
+  ): Promise<SessionRead | undefined> => {
+    if (acting) return undefined;
     acting = true;
     if (isCall) app.callInFlight(true);
-    call()
-      .then(
-        read => {
-          show(read, "player", freeBet);
-          return null;
-        },
-        () => {
-          app.accept({ kind: "refused" }, "player");
-          return null;
-        },
-      )
-      .finally(() => {
-        acting = false;
-        if (isCall) app.callInFlight(false);
-      });
+    try {
+      const read = await call();
+      show(read, "player", freeBet);
+      return read;
+    } catch {
+      app.accept({ kind: "refused" }, "player");
+      return undefined;
+    } finally {
+      acting = false;
+      if (isCall) app.callInFlight(false);
+    }
   };
   session.onEnd(() => {
     app.block("session-lapsed");
@@ -189,6 +193,7 @@ export const wireSession = (
   // `idle` until a round of this page shows (W-40a, #247).
   const earlier = session.previousRound();
   if (earlier !== undefined) app.earlierRound(earlier);
+  const begin = autoplayIntent(app, session, betOf);
   app.connect({
     readSnapshot: async (): Promise<SnapshotRead> =>
       uiReadOf(session, await session.read(), reveals),
@@ -206,16 +211,16 @@ export const wireSession = (
           );
           return;
         }
-        run(call, true, free);
+        void run(call, true, free);
       },
       cashOut: (): void => {
-        run(() => session.cashOut(), true);
+        void run(() => session.cashOut(), true);
       },
       checkAgain: (): void => {
-        run(() => session.checkAgain());
+        void run(() => session.checkAgain());
       },
       // A run of autoplay of book rounds (W-61): the shell sends its starts.
-      autoplay: autoplayIntent(app, session, betOf),
+      autoplay: begin,
       stopAutoplay: (): void => {
         session.stopAutoplay("player");
       },
@@ -223,7 +228,44 @@ export const wireSession = (
       seed: seedViewOf(session),
     },
   });
-  mountGame(options, session, on => {
-    reveals = on;
+  const returned = async (call: () => Promise<SessionRead>): Promise<boolean> =>
+    (await run(call, true))?.kind === "snapshot";
+  const hud =
+    options.hud === undefined
+      ? undefined
+      : wireHud(
+          {
+            ...options.hud,
+            app,
+            doc: options.doc,
+            // A granted game's start and cash-out are the bar's (W-105).
+            start: bet =>
+              returned(() => guard(() => session.start(betOf(bet)))),
+            cashOut: () => returned(() => session.cashOut()),
+            autoplay: begin,
+          },
+          session,
+        );
+  const mount = (): void => {
+    mountGame(
+      options,
+      session,
+      on => {
+        reveals = on;
+      },
+      hud,
+    );
+  };
+  // A granted session mounts its game once the first Snapshot gave the
+  // `controls` answer its mode, unit, and decimals (W-104).
+  if (!session.controls || options.hud === undefined) {
+    mount();
+    return;
+  }
+  let mounted = false;
+  app.onUpdate(state => {
+    if (mounted || state.snapshot === undefined) return;
+    mounted = true;
+    mount();
   });
 };

@@ -49,12 +49,18 @@ export type SeededUse = {
   readonly end: () => void;
   /** The store the session writes to (its own memory one when none was given). */
   readonly evidence: EvidenceStore;
+  /**
+   * The session's injected random source (W-83's `seedRandom`, the platform's
+   * by default): the seed's `fresh`, and a run's random option (ADR-027).
+   */
+  readonly random: PlayerSeedStartOptions["seeded"]["random"];
 };
 
 export const createSeededUse = (inputs: SeededInputs): SeededUse => {
   // One store for the session: a store per start would lose the earlier rounds.
   const evidence =
     inputs.evidence ?? createEvidenceStore(createMemoryStorage());
+  const random = inputs.random ?? platformRandom;
   let typed: string | undefined;
   let failed = false;
   // A session plays one game version: the embedder's, or the first round's.
@@ -83,6 +89,7 @@ export const createSeededUse = (inputs: SeededInputs): SeededUse => {
   return {
     evidence,
     failed: () => failed,
+    random,
     start: options => {
       // With overlap, records whose results have shown may leave before this
       // bet's reserve. Without it the latest record stays open until the next
@@ -95,7 +102,7 @@ export const createSeededUse = (inputs: SeededInputs): SeededUse => {
         typed: text,
         seeded: {
           evidence,
-          random: inputs.random ?? platformRandom,
+          random,
           modeCost: inputs.modeCost ?? BASE_MODE_COST,
           game: () => pinned,
           pinGame: game => {

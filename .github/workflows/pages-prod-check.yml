@@ -16,8 +16,9 @@ name: Pages production check
 #     shell build, validation, and encryption steps, word for word, so the two sites'
 #     configuration documents (and, with `PAGES_SIGNER_ORIGIN`, the signing
 #     page's, checked by the page's own validator) are built from that
-#     environment's seven secrets (the last two optional), and encrypted with
-#     its `PAGES_CONFIG_KEY`, an eighth, in production mode
+#     environment's eight secrets (the last three optional, `PAGES_GAME_SDK` among
+#     them, W-110), and encrypted with
+#     its `PAGES_CONFIG_KEY`, a ninth, in production mode
 #     (`pages-config-cli.ts --production`: `environment` must be `production`,
 #     and every origin must be one the deploy's
 #     headers step accepts); then the Wrapper's build, for its `headers.json`,
@@ -87,6 +88,7 @@ jobs:
           PAGES_CHAIN_PINS: ${{ secrets.PAGES_CHAIN_PINS }}
           PAGES_GAME_ORIGINS: ${{ secrets.PAGES_GAME_ORIGINS }}
           PAGES_OPERATOR_ORIGINS: ${{ secrets.PAGES_OPERATOR_ORIGINS }}
+          PAGES_GAME_SDK: ${{ secrets.PAGES_GAME_SDK }}
           PAGES_SIGNER_ORIGIN: ${{ secrets.PAGES_SIGNER_ORIGIN }}
           PAGES_ACCEPT_PENDING_NOTICES:
             ${{ secrets.PAGES_ACCEPT_PENDING_NOTICES }}
@@ -302,7 +304,8 @@ jobs:
           # The game's site, where there is one (staging; production serves
           # no game, and pages-prod.yml runs this same script). The game's
           # `Permissions-Policy` is the Wrapper's own, from its `/*` rule, so
-          # the two cannot drift.
+          # the two cannot drift, with `payment=()` in place of `payment=(self)` and
+          # `web-share=()` added (RFC-013 decision 97: the game gets neither API).
           if [ -d "$SITES/game" ]; then
             if ! jq --exit-status '.["/*"]["Permissions-Policy"] | type == "string"' \
               "$headers_json" > /dev/null; then
@@ -311,10 +314,17 @@ jobs:
             fi
             write_headers '{"/*": {
                 "Content-Security-Policy": $gameCsp,
-                "Permissions-Policy": .["/*"]["Permissions-Policy"],
+                "Permissions-Policy": ((.["/*"]["Permissions-Policy"]
+                  | sub("payment=\\(self\\)"; "payment=()")) + ", web-share=()"),
                 "Referrer-Policy": "no-referrer",
                 "X-Content-Type-Options": "nosniff"
               }}' "$SITES/game/_headers"
+            # The rewrite must have taken: a game with `payment=(self)` could
+            # spend a press of the player (W-106), so fail rather than ship it.
+            if ! grep --quiet "^  Permissions-Policy: .*payment=()" "$SITES/game/_headers"; then
+              echo "::error::The game's Permissions-Policy has no payment=()."
+              exit 1
+            fi
           fi
           # The signing page's site, where there is one (with
           # PAGES_SIGNER_ORIGIN): the `/signer/*` rule's headers on `/*`

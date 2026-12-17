@@ -8,7 +8,7 @@ import type {
   GameStep,
   RejectReason,
   RoundStatus,
-} from "@intraverse/se-client-shell/controller";
+} from "@intraverse/se-client-game-sdk-ts";
 
 const ROUND_ID = "01927c5e-8b3a-7f21-9c4d-5e6f7a8b9c0d";
 

@@ -4,10 +4,7 @@
 // JSON data; and every other shape is refused, so the game renders only a
 // well-formed copy.
 
-import type {
-  GamePlaybackSnapshot,
-  SnapshotMessage,
-} from "@intraverse/se-client-shell/controller";
+import type { GamePlaybackSnapshot } from "@intraverse/se-client-game-sdk-ts";
 import { describe, expect, it } from "vitest";
 
 import { parsePlaybackSnapshot } from "./book-snapshot.ts";
@@ -18,22 +15,14 @@ import {
   withEvents,
   withoutDraw,
 } from "./fixtures/book-playback.ts";
-import {
-  SNAPSHOTS,
-  snapshotMessage,
-  withFields,
-} from "./fixtures/snapshots.ts";
-import { parseWrapperMessage } from "./protocol.ts";
+import { SNAPSHOTS, withFields } from "./fixtures/snapshots.ts";
+import { parseSnapshot } from "./protocol.ts";
 
 const won = BOOK.won;
 
 /** The copy of `snapshot`, as the game takes it from a `snapshot` message. */
-const parsed = (snapshot: unknown): GamePlaybackSnapshot | undefined => {
-  const message = parseWrapperMessage(snapshotMessage(snapshot));
-  return (message as SnapshotMessage | undefined)?.snapshot as
-    | GamePlaybackSnapshot
-    | undefined;
-};
+const parsed = (snapshot: unknown): GamePlaybackSnapshot | undefined =>
+  parseSnapshot(snapshot) as GamePlaybackSnapshot | undefined;
 
 /** `data` nested `levels` deep: `{ a: { a: ... { a: 1 } } }`. */
 const nested = (levels: number): unknown => {
@@ -262,7 +251,7 @@ describe("what the game refuses on a book round", () => {
     ["data with a symbol key", event({ data: { [Symbol("s")]: 1 } })],
   ])("refuses a playback copy with %s", (_name, snapshot) => {
     expect(parsePlaybackSnapshot(snapshot)).toBeUndefined();
-    expect(parseWrapperMessage(snapshotMessage(snapshot))).toBeUndefined();
+    expect(parseSnapshot(snapshot)).toBeUndefined();
   });
 
   it("refuses a steps copy that says it is playback", () => {

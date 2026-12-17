@@ -7,8 +7,15 @@ import { posix } from "node:path";
 
 import { isTestPath } from "./test-only-entry.ts";
 
-/** The local design system page: served by `pnpm dev:design`, never built. */
-export const DEV_PAGE_PREFIX = "apps/wrapper/dev/";
+/**
+ * The two serve-only pages that may reach the test-only entry, never built: the
+ * local design system page (`pnpm dev:design`) and the game SDK's playground
+ * (`pnpm dev:playground`, RFC-013 decision 111).
+ */
+const DEV_PAGE_PREFIXES = ["apps/wrapper/dev/", "apps/wrapper/playground/"];
+
+export const isDevPage = (path: string): boolean =>
+  DEV_PAGE_PREFIXES.some(prefix => path.startsWith(prefix));
 
 const ENTRY = /@intraverse\/se-client-contracts\/testing(?:\/[^"'`]*)?["'`]/u;
 const RELATIVE_SPECIFIER =
@@ -41,7 +48,7 @@ const resolve = (
 };
 
 /**
- * For each non-test source file (outside the dev page) that reaches a file
+ * For each non-test source file (outside the dev pages) that reaches a file
  * naming the test-only entry through two or more relative-import hops, the
  * chain from the file to that file. Cycles terminate.
  */
@@ -60,7 +67,7 @@ export const findIllegalChains = (
 
   const chains: string[][] = [];
   for (const root of files.keys()) {
-    if (isTestPath(root) || root.startsWith(DEV_PAGE_PREFIX)) continue;
+    if (isTestPath(root) || isDevPage(root)) continue;
     const seen = new Set([root]);
     const queue: string[][] = [[root]];
     for (let chain = queue.shift(); chain; chain = queue.shift()) {

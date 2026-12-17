@@ -2,6 +2,11 @@ packages:
   - packages/*
   - apps/*
   - e2e
+  # The game SDK's examples: private, never published (ADR-025).
+  - examples/*
+  # The walkthrough's game, scaffolded by its e2e run and removed after it, so
+  # this file's policy applies to its install (RFC-013 decision 72).
+  - .walkthrough
 
 # Supply chain (specs/client-kit/supply-chain.md; ADR-001 decision 7).
 # A version must have been published for at least 7 days (in minutes).
@@ -19,6 +24,10 @@ allowBuilds:
   # wrangler only for `wrangler pages deploy` of static files, which never
   # starts workerd (ADR-008). Denied explicitly so `strictDepBuilds` stays on.
   workerd: false
+  # pixi.js, an example-only development dependency of `examples/pixi`
+  # (ADR-025, RFC-013 decision 70), has no install script today; denied
+  # explicitly so one added later never runs.
+  pixi.js: false
 strictDepBuilds: true
 # Refuse a version whose trust evidence is weaker than an earlier one's.
 trustPolicy: no-downgrade

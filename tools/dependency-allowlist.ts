@@ -4,7 +4,9 @@
 // A kit package may depend on another through the workspace protocol; every
 // other specifier must be an exact registry version (see
 // dependency-specifiers.ts). Overrides and catalogs, in package.json and in
-// pnpm-workspace.yaml, are held to the same names and specifiers.
+// pnpm-workspace.yaml, are held to the same names and specifiers. An
+// example-only dependency (ADR-025) is allowed in the `devDependencies` of
+// `examples/*` only.
 
 import {
   checkCatalog,
@@ -19,6 +21,8 @@ export type Allowlist = {
   /** Runtime dependency name -> the package directories allowed to use it. */
   readonly runtime: Readonly<Record<string, readonly string[]>>;
   readonly development: readonly string[];
+  /** Development dependencies allowed in `examples/*` only (ADR-025). */
+  readonly exampleOnly: readonly string[];
 };
 
 export type Manifest = {
@@ -86,6 +90,10 @@ const checkSection = (
         );
       } else if (!allowedIn.includes(manifest.directory)) {
         problems.push(`${where} is allowed in ${allowedIn.join(", ")} only`);
+      }
+    } else if (context.allowlist.exampleOnly.includes(name)) {
+      if (!manifest.directory.startsWith("examples/")) {
+        problems.push(`${where} is allowed in examples/* only (ADR-025)`);
       }
     } else if (!context.allowlist.development.includes(name)) {
       problems.push(`${where} is not on the ADR-001 allow-list`);
@@ -167,6 +175,7 @@ const contextFor = (
   const allowedNames = new Set([
     ...Object.keys(allowlist.runtime),
     ...allowlist.development,
+    ...allowlist.exampleOnly,
   ]);
   return { allowlist, allowedNames, workspaceNames };
 };

@@ -26,8 +26,6 @@ const workspaces = workspacesOf(root);
 const READS_NO_KIT_DIST: Readonly<Record<string, string>> = {
   "packages/play-client#build":
     "tsdown keeps kit packages external and writes declarations with oxc",
-  "packages/shell#build":
-    "tsdown keeps kit packages external and writes declarations with oxc",
   "packages/signing#build": "no kit dependency at run time",
   "packages/snapshot#build":
     "tsdown keeps kit packages external and writes declarations with oxc",
@@ -174,6 +172,7 @@ describe("the scripts that read a kit package's dist", () => {
       "e2e#typecheck",
       "packages/play-client#test",
       "packages/play-client#typecheck",
+      "packages/shell#build",
       "packages/shell#test",
       "packages/shell#typecheck",
       "packages/signing#test",

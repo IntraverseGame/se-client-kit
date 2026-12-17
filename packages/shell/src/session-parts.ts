@@ -22,6 +22,13 @@ export type PlaySessionParts = {
    * matched by D only.
    */
   readonly gamePath: string;
+  /** The game-owned HUD grant of the redeem answer (W-104, ADR-023). */
+  readonly controls: boolean;
+  /**
+   * The session's clock corrected by the redeem answer's server offset (W-6):
+   * the SDK version gate's `now` (W-110, RFC-013 decision 112).
+   */
+  readonly serverNow: () => number;
   /**
    * The player's latest earlier round as the redeem answer named it (W-40a,
    * #247), fixed at open; none when it named none or a dropped member.
@@ -36,8 +43,8 @@ export type PlaySessionParts = {
   readonly ended: () => boolean;
   readonly end: () => void;
   readonly close: PlaySession["close"];
-  /** The session's clock: autoplay's interval between rounds (RFC-005). */
-  readonly clock: Pick<Clock, "setTimeout" | "clearTimeout">;
+  /** The session's clock: autoplay's interval, the game bridge's bounds. */
+  readonly clock: Clock;
   /** The wallet delegation's inputs, fixed at open (W-62 to W-67). */
   readonly delegation: DelegationInputs;
   /** The player-seed rule set's parts (W-82 to W-85). */

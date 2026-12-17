@@ -10,7 +10,7 @@ import type {
   GameSnapshot,
   GameStep,
   RoundStatus,
-} from "@intraverse/se-client-shell/controller";
+} from "@intraverse/se-client-game-sdk-ts";
 
 /** The round as the game shows it, row by row. */
 export type StepsRound = {

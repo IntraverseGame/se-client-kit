@@ -1,7 +1,7 @@
 // T-31's Wrapper half for the operator's autoplay policy (W-61): the latest
 // validated Snapshot's `context.autoplay` (`se.snapshot/2`, book rounds, its
 // counts strictly ascending) is the only source of autoplay. Without it, on a
-// `se.snapshot/1` Snapshot, on a steps game, or with counts out of order, no
+// `se.snapshot/1` Snapshot, or with counts out of order, no
 // segment (fail closed), whatever the environment document's deprecated
 // `autoplay` field says; the popover offers the policy's counts, its interval,
 // and its loss-limit gate; and a later Snapshot that changes or removes the
@@ -129,9 +129,15 @@ describe("autoplay off, fail closed (W-61)", () => {
     expect(segment(await at(v1))).toBeNull();
   });
 
-  it("offers none on a steps game whose Snapshot states a policy", async () => {
-    // `context-autoplay-on`: a steps game with the operator's policy.
-    expect(segment(await at(v2Read("context-autoplay-on")))).toBeNull();
+  it("offers it on a steps game whose Snapshot states a policy (RFC-010 D)", async () => {
+    // `context-autoplay-on`: a steps game with the operator's policy; its
+    // strategy is autoplay-strategy-bar.test.ts's.
+    expect(offered(await at(v2Read("context-autoplay-on")))).toEqual([
+      "10",
+      "25",
+      "50",
+      "100",
+    ]);
   });
 
   it.each([

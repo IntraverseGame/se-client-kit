@@ -1,10 +1,11 @@
 // Autoplay's policy (W-61; the backend's ADR-072): the operator's rule for the
 // session, read only from the latest validated Snapshot's `context.autoplay`
 // (`se.snapshot/2`). It is the one source of autoplay: the environment
-// document's `autoplay` field is deprecated and ignored. Fail closed: no
-// Snapshot, a Snapshot of another schema, one without the field, one whose
-// rounds are not book rounds (`playback`), or counts that are not strictly
-// ascending (a server promise the schema cannot state) all mean autoplay off.
+// document's `autoplay` field is deprecated and ignored. Book (`playback`) and
+// config (`steps`) rounds both take it (ADR-027). Fail closed: no Snapshot, a
+// Snapshot of another schema, one without the field, or counts that are not
+// strictly ascending (a server promise the schema cannot state) all mean
+// autoplay off.
 // The policy is read again from every Snapshot, so a later Snapshot that
 // removes or changes it takes effect at once (autoplay-run.ts stops a run it
 // no longer allows). No member is an amount of money.
@@ -27,7 +28,6 @@ export type AutoplayPolicy = {
  */
 export type AutoplayPolicySource = {
   readonly schema?: string;
-  readonly presentation: string;
   readonly context: { readonly autoplay?: AutoplayPolicy };
 };
 
@@ -41,17 +41,13 @@ const strictlyAscending = (counts: readonly number[]): boolean =>
 
 /**
  * The policy `snapshot` states, frozen, or `undefined` (autoplay off): only a
- * `se.snapshot/2` Snapshot of book rounds (`playback`) whose `context.autoplay`
- * lists strictly ascending counts offers autoplay.
+ * `se.snapshot/2` Snapshot, of book (`playback`) or config (`steps`) rounds,
+ * whose `context.autoplay` lists strictly ascending counts offers autoplay.
  */
 export const autoplayPolicyOf = (
   snapshot?: AutoplayPolicySource,
 ): AutoplayPolicy | undefined => {
-  if (
-    snapshot === undefined ||
-    snapshot.schema !== SNAPSHOT_V2 ||
-    snapshot.presentation !== "playback"
-  ) {
+  if (snapshot === undefined || snapshot.schema !== SNAPSHOT_V2) {
     return undefined;
   }
   const policy = snapshot.context.autoplay;

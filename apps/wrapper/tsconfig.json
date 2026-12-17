@@ -9,6 +9,7 @@
   "include": [
     "src",
     "dev",
+    "playground",
     "vite.config.ts",
     "../../tools/test-only-entry-guard.ts",
     "../../tools/guard-text.ts",

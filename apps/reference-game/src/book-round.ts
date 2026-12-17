@@ -7,7 +7,7 @@
 import type {
   GameBookDraw,
   GamePlaybackSnapshot,
-} from "@intraverse/se-client-shell/controller";
+} from "@intraverse/se-client-game-sdk-ts";
 
 import { BOOK_STATUSES, type BookStatus } from "./book-snapshot.ts";
 import { oneOf } from "./plain-data.ts";

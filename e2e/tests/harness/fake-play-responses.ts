@@ -1,8 +1,9 @@
 // How the fake Play API writes a response: JSON or problem+json, always
 // `Cache-Control: no-store`, and `Date` from the fake's server time; and what it
 // holds of the launch-code redeem: how many redeems are left, the session it
-// answers instead of the seeded one, and the earlier round it names (W-40a), the
-// one member it writes from outside the vendored document.
+// answers instead of the seeded one, the earlier round it names (W-40a), and
+// the HUD grant (`controls: {}`, W-104), the two members it writes from outside
+// the vendored document.
 
 import type { Route } from "@playwright/test";
 
@@ -45,12 +46,16 @@ export type Redeems = {
   /** Takes the redeem that is left; `false` when the code is spent. */
   readonly take: () => boolean;
   readonly session: () => RedeemSession | undefined;
-  /** The redeem answer, with `previousRound` when a test named one. */
+  /**
+   * The redeem answer, with `previousRound` when a test named one and
+   * `controls: {}` when a test granted the HUD.
+   */
   readonly answer: <Body extends object>(body: Body) => Body;
   readonly controls: {
     readonly redeemAgain: () => void;
     readonly redeemAs: (session: RedeemSession) => void;
     readonly redeemNaming: (round: PreviousRoundAnswer | undefined) => void;
+    readonly redeemGranting: (granted: boolean) => void;
   };
 };
 
@@ -59,6 +64,8 @@ export const createRedeems = (): Redeems => {
   let left = 1;
   let session: RedeemSession | undefined;
   let named: PreviousRoundAnswer | undefined;
+  // Every game is ungranted unless a test grants the HUD.
+  let granted = false;
   return {
     take: () => {
       if (left === 0) return false;
@@ -70,6 +77,7 @@ export const createRedeems = (): Redeems => {
       ...body,
       ...(session?.mode === undefined ? {} : { mode: session.mode }),
       ...(named === undefined ? {} : { previousRound: named }),
+      ...(granted ? { controls: {} } : {}),
     }),
     controls: {
       redeemAgain: () => {
@@ -80,6 +88,9 @@ export const createRedeems = (): Redeems => {
       },
       redeemNaming: round => {
         named = round;
+      },
+      redeemGranting: next => {
+        granted = next;
       },
     },
   };

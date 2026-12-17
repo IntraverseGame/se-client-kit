@@ -21,7 +21,7 @@ import { prodCheck, stepRun } from "./release-workflow-lines.ts";
 // SP-13's policy, exactly.
 const SIGNER_CSP =
   "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types 'none'";
-const PERMISSIONS = "camera=(), microphone=()";
+const PERMISSIONS = "camera=(), microphone=(), payment=(self)";
 
 const SIGNER_RULE = {
   "Content-Security-Policy": SIGNER_CSP,

@@ -50,11 +50,18 @@ const READABLE: ReadonlySet<string> = new Set([
   "config",
 ]);
 
-/** Of `config`, the UI reads only a book round's `rtp.decimal` (W-56). */
+/**
+ * Of `config`, the UI reads only a book round's `rtp.decimal` (W-56) and a
+ * config round's option counts, for autoplay's strategy (W-61, RFC-010 D).
+ */
 const CONFIG_READABLE: ReadonlySet<string> = new Set([
   "config",
   "config.rtp",
   "config.rtp.decimal",
+  "config.steps",
+  "config.steps.length",
+  "config.steps.[]",
+  "config.steps.[].optionCount",
 ]);
 
 /**

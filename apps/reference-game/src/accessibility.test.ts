@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 import { CASH_OR_CRASH } from "./fixtures/cash-or-crash.ts";
 import { mount } from "./fixtures/page.ts";
 import { SNAPSHOTS, snapshotMessage } from "./fixtures/snapshots.ts";
+import { send } from "./fixtures/wrapper.ts";
 import { HEADING_ID } from "./render.ts";
 
 /**
@@ -53,8 +54,8 @@ const labelTextOf = (host: HTMLElement, element: Element): string | null =>
 describe("accessibility", () => {
   const stylesheet = readFileSync(`${import.meta.dirname}/styles.css`, "utf8");
 
-  it("has one polite, atomic live region with the heading, and one alert", () => {
-    const { host } = mount();
+  it("has one polite, atomic live region with the heading, and one alert", async () => {
+    const { host } = await mount();
     const live = host.querySelectorAll('[aria-live="polite"]');
     expect(live).toHaveLength(1);
     expect(live[0]?.getAttribute("aria-atomic")).toBe("true");
@@ -62,23 +63,23 @@ describe("accessibility", () => {
     expect(host.querySelectorAll('[role="alert"]')).toHaveLength(1);
   });
 
-  it("labels every control with text, and the calls as a group", () => {
-    const { parent, host } = mount();
-    parent.send(snapshotMessage(SNAPSHOTS.active));
+  it("labels every control with text, and the calls as a group", async () => {
+    const { wrapper, host } = await mount();
+    send(wrapper, snapshotMessage(SNAPSHOTS.active));
     for (const button of host.querySelectorAll("button")) {
       expect(button.textContent?.trim()).not.toBe("");
       expect(button.getAttribute("type")).toBe("button");
     }
-    const group = host.querySelector('[role="group"]');
+    const group = host.querySelector('.rg-calls[role="group"]');
     expect(group?.getAttribute("aria-labelledby")).toBe("rg-calls-label");
     expect(host.querySelector("#rg-calls-label")?.textContent).toBe(
       "Your call",
     );
   });
 
-  it("labels every row of a steps round as a group, and every tile with its text", () => {
-    const { parent, host } = mount();
-    parent.send(snapshotMessage(CASH_OR_CRASH.active));
+  it("labels every row of a steps round as a group, and every tile with its text", async () => {
+    const { wrapper, host } = await mount();
+    send(wrapper, snapshotMessage(CASH_OR_CRASH.active));
     const groups = host.querySelectorAll('.rg-row[role="group"]');
     expect(groups).toHaveLength(3);
     for (const group of groups) {

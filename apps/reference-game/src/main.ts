@@ -1,7 +1,10 @@
-// The browser entry: the one place that reads globals. The parent window is
-// `window.parent` only when the game is framed (a top-level page is its own
-// parent), and its origin comes from the game's URL and the browser
-// (parent-origin.ts). The stylesheet is linked from index.html.
+// The browser entry: the one place that reads globals. The game is framed only
+// when `window.parent` is another window (a top-level page is its own parent),
+// and it connects through the SDK only when its URL names the parent's origin
+// as the SDK requires (parent-origin.ts). The stylesheet is linked from
+// index.html.
+
+import { connect } from "@intraverse/se-client-game-sdk-ts";
 
 import { mountGame } from "./mount.ts";
 import { parentOriginOf } from "./parent-origin.ts";
@@ -9,10 +12,10 @@ import { parentOriginOf } from "./parent-origin.ts";
 const host = document.querySelector<HTMLElement>("#game");
 if (host !== null) {
   const framed = window.parent !== window;
-  mountGame({
+  void mountGame({
     doc: document,
     host,
-    parent: framed ? window.parent : undefined,
+    connect: framed ? connect : undefined,
     parentOrigin: framed
       ? parentOriginOf(location.search, [...(location.ancestorOrigins ?? [])])
       : undefined,
@@ -21,19 +24,6 @@ if (host !== null) {
       clearTimeout: handle => {
         if (typeof handle === "number") window.clearTimeout(handle);
       },
-    },
-    listen: handler => {
-      const listener = (event: MessageEvent): void => {
-        handler({
-          source: event.source,
-          origin: event.origin,
-          data: event.data,
-        });
-      };
-      window.addEventListener("message", listener);
-      return () => {
-        window.removeEventListener("message", listener);
-      };
     },
   });
 }

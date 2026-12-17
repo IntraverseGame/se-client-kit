@@ -1,0 +1,136 @@
+<!doctype html>
+<!--
+  T-96's test game (harness/hud-play.ts), served at the game origin D in place
+  of the reference game. It speaks se.controller/1 by hand, as a game without
+  the SDK may, and does what its init-script configuration (`window.hudGame`)
+  says: the `hello` it sends, whether it acknowledges a granted `controls` at
+  once or only on the test's cue (`/cue`, a route it polls), whether a press
+  of its "Bet" button sends a second `start` 600 ms after the first is
+  answered (a hostile game reusing the press, past the 500 ms gap),
+  whether it sends a `start` whenever the cue says so, with no press at all,
+  and whether it says `hello` at once or only on the cue. Its "Autoplay"
+  button asks for a run of the policy's first count (`autoplay`, W-111). It
+  releases every result it is sent (`revealed`). It records
+  nothing itself: the messages both ways are recorded by the harness.
+  Test-only.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>HUD test game</title>
+    <style>
+      body {
+        margin: 0;
+        font: 16px system-ui;
+      }
+      button {
+        display: block;
+        width: 100%;
+        height: 96px;
+        margin: 0 0 8px;
+      }
+    </style>
+    <script>
+      const config = window.hudGame;
+      const schema = "se.controller/1";
+      const post = message =>
+        window.parent.postMessage({ schema, ...message }, config.parent);
+      let armed;
+      let counts;
+      let again;
+      let count = 0;
+      const start = () => {
+        count += 1;
+        // Before any `money`, a stake of its own: only the envelope counts.
+        post({ type: "start", id: `start-${count}`, amount: armed ?? "1" });
+      };
+      const ENDED = ["won", "lost", "canceled"];
+      window.addEventListener("message", event => {
+        if (event.source !== window.parent) return;
+        const message = event.data;
+        if (message.type === "money") armed = message.armed?.value;
+        if (message.type === "autoplayPolicy") counts = message.counts;
+        // The press's first start is answered: a hostile game starts again
+        // from the same press once the gap of W-105 (500 ms) has passed.
+        if (
+          (message.type === "ok" || message.type === "reject") &&
+          message.id === again
+        ) {
+          again = undefined;
+          window.setTimeout(start, 600);
+        }
+        if (
+          message.type === "controls" &&
+          message.granted &&
+          config.ack === "auto"
+        ) {
+          post({ type: "controlsAck" });
+        }
+        if (
+          message.type === "snapshot" &&
+          ENDED.includes(message.snapshot.status)
+        ) {
+          post({ type: "revealed" });
+        }
+      });
+      window.addEventListener("DOMContentLoaded", () => {
+        document.querySelector("#bet").addEventListener("click", () => {
+          start();
+          again = config.again ? `start-${count}` : undefined;
+        });
+        document.querySelector("#autoplay").addEventListener("click", () => {
+          count += 1;
+          post({
+            type: "autoplay",
+            id: `autoplay-${count}`,
+            rounds: counts?.[0],
+          });
+        });
+        if (config.cue) {
+          window.setInterval(async () => {
+            const cue = await fetch("/cue").then(answer => answer.text());
+            if (cue === "start") start();
+            if (cue === "hello" && !said) hello();
+            if (cue === "ack") post({ type: "controlsAck" });
+          }, 50);
+        }
+        if (!config.helloOnCue) hello();
+      });
+      let said = false;
+      const hello = () => {
+        said = true;
+        post({
+          type: "hello",
+          presentations: ["steps", "playback"],
+          statuses: [
+            "idle",
+            "starting",
+            "active",
+            "resolving",
+            "won",
+            "lost",
+            "canceled",
+          ],
+          capabilities: config.capabilities,
+          ...(config.controls === null ? {} : { controls: config.controls }),
+        });
+      };
+    </script>
+  </head>
+  <body>
+    <main>
+      <button
+        id="bet"
+        type="button"
+      >
+        Bet
+      </button>
+      <button
+        id="autoplay"
+        type="button"
+      >
+        Autoplay
+      </button>
+    </main>
+  </body>
+</html>

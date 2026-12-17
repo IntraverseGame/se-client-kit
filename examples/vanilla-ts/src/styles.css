@@ -1,0 +1,68 @@
+:root {
+  color: #f2f4f8;
+  background: #10141c;
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
+}
+
+main {
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+  padding: 2rem 1rem;
+}
+
+#round {
+  font-size: 2rem;
+  margin: 0;
+}
+
+#hud {
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+}
+
+#hud[hidden] {
+  display: none;
+}
+
+#stakes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+button {
+  min-width: 3rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 2px solid #8a94a6;
+  border-radius: 0.5rem;
+  color: inherit;
+  background: #1c2230;
+  font: inherit;
+  cursor: pointer;
+}
+
+button[aria-pressed="true"] {
+  border-color: #f2c14e;
+  outline: 2px solid #f2c14e;
+}
+
+button:focus-visible {
+  outline: 3px solid #6cb4ff;
+  outline-offset: 2px;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+#bet {
+  min-width: 12rem;
+  font-weight: 700;
+}

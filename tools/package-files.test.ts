@@ -71,9 +71,10 @@ describe("the files matcher", () => {
 });
 
 describe("every library declares files", () => {
-  it("finds the five libraries", () => {
+  it("finds the six libraries", () => {
     expect(libraries.map(library => library.name).toSorted()).toEqual([
       "contracts",
+      "game-sdk-ts",
       "play-client",
       "shell",
       "signing",

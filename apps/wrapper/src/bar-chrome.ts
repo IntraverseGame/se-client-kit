@@ -9,38 +9,21 @@
 // not in the page at all. A run of autoplay counts as a call in flight for
 // W-49f: no lobby and no deposit until it stops.
 
-import { createMenuView, type RecentRound } from "./bar-menu.ts";
+import { createMenuView, recentOf } from "./bar-menu.ts";
 import type { Builder, Sections } from "./dom.ts";
 import { createChipView } from "./fairness-view.ts";
 import { chipOf, releasedChipOf } from "./fairness.ts";
+import { createHudSlot, hudMenuOf } from "./hud-bar.ts";
 import { glyph } from "./icons.ts";
 import type { Localized } from "./messages.ts";
 import { linkPlan, linkView } from "./operator-links.ts";
-import { verifyUrlFor } from "./verify-link.ts";
 import type { ViewOptions } from "./view-options.ts";
 import type { WrapperState } from "./wrapper-state.ts";
 
-/** A round's verify link, with its kept evidence when the tab has some. */
-const verifyOf =
-  (base: string, options: ViewOptions) =>
-  (roundId: string): string =>
-    verifyUrlFor(base, roundId, options.evidence?.fragment(roundId));
-
-/** The menu's list: round ids and verify links only (W-100). */
-const recentOf =
-  (overlap: NonNullable<ViewOptions["overlap"]>, options: ViewOptions) =>
-  (): readonly RecentRound[] =>
-    overlap.recent().map(roundId =>
-      options.verifyBaseUrl === undefined
-        ? { roundId }
-        : {
-            roundId,
-            verify: verifyOf(options.verifyBaseUrl, options)(roundId),
-          },
-    );
-
 export type BarChrome = {
   readonly menu: HTMLElement;
+  /** A granted game's chip and badge, beside the menu (W-108). */
+  readonly hud: HTMLElement;
   readonly chip: HTMLElement;
   readonly relaunch: HTMLElement;
   /** Where the Turbo button goes: empty unless the game declared `turbo`. */
@@ -67,6 +50,7 @@ export const createBarChrome = (
 ): BarChrome => {
   const chip = createChipView(el, doc);
   const menu = createMenuView(el, doc);
+  const hud = createHudSlot(el, section);
   const relaunch = el("div", { class: "se-links se-relaunch" });
   // The Turbo switch (RFC-010): its label is its accessible name,
   // `aria-checked` its state. Under 66rem the bolt over the switch's track, its
@@ -114,6 +98,8 @@ export const createBarChrome = (
     const offer = linkPlan(state, options.links, busy);
     const { lobby, ...others } = offer;
     const leaving = lobby?.label === "action.relaunch";
+    const hudMenu = hudMenuOf(state, options);
+    hud.show(state, options, localized);
     section(
       relaunch,
       JSON.stringify([localized.language, leaving, offer]),
@@ -129,6 +115,11 @@ export const createBarChrome = (
             ...(options.delegation === undefined
               ? {}
               : { delegation: options.delegation }),
+            ...(hudMenu === undefined ? {} : { hud: hudMenu }),
+            // A game granted the HUD owns its sound (W-108).
+            ...(options.sound === undefined || options.hud !== undefined
+              ? {}
+              : { sound: options.sound }),
             // Every game takes a typed seed for the next bet (W-83).
             ...(options.intents.seed === undefined
               ? {}
@@ -158,6 +149,7 @@ export const createBarChrome = (
   };
   return Object.freeze({
     menu: menu.element,
+    hud: hud.element,
     chip: chip.element,
     relaunch,
     turbo: turboSlot,

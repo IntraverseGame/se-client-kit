@@ -50,29 +50,59 @@ the bar and is told the band the bar covers (`layout`); any other game keeps its
 frame above a neutral band. A game that declares `turbo` gets a Turbo switch in
 the bar (a bolt over a track, with the word "Turbo" where the bar has room;
 neutral when off, its track and bolt filled when on; kept in memory only, and
-never changing a round, a check, or autoplay's pace). Autoplay of book rounds is
-offered only when the latest Snapshot states a policy (`context.autoplay`,
-`se.snapshot/2`; the operator's rule: the counts, the least interval, and
-whether a loss limit is required); the environment configuration's `autoplay`
-field is deprecated and ignored. The player may set "Stop if down by" and "Stop
-if up by" limits on the run's net, the first required where the policy says so.
-It stops on those limits, on any error, a connection problem, a changed round, a
-balance below the bet, or when the page is hidden, and keeps nothing past the
-page. The limits are a control the player's own browser applies; the Play API
-does not change and the server does not enforce them. The policy's
-`requireLossLimit` makes the Wrapper ask for a limit; it is not a server-side
-compliance control. When the player has a usable free-bet grant, a "Free bet"
-switch sits beside the bet: on, the bet is the grant's stake (shown as "Free bet
-· n left"), and a select appears for two or more grants; autoplay stays paid
-from the balance, so the switch turns it off. Every page of the grants is read,
-up to 1000 grants, soonest to expire first. The grants are read when the session
-opens, after each round, and after a refused free-bet start, never polled.
-Linking a wallet to the session is offered only when the environment
-configuration names a signing page (`signingPageOrigin`) and the build holds a
-notice it may offer: the menu's "Link a wallet" opens a consent dialog that
-shows the exact text the wallet signs, then a window on the signing page, where
-the wallet is reached; the Wrapper itself holds no wallet code, and nothing
-about the link is stored.
+never changing a round, a check, or autoplay's pace). A game that declares
+`sound` gets a Sound switch in the menu (on at every page load, in memory only),
+or the line "Sound is unavailable in this browser" where a press cannot unlock
+its audio; when the game reports its audio blocked, the menu asks the player to
+tap the game. Autoplay is offered only when the latest Snapshot states a policy
+(`context.autoplay`, `se.snapshot/2`; the operator's rule: the counts, the least
+interval, and whether a loss limit is required); the environment configuration's
+`autoplay` field is deprecated and ignored. The player may set "Stop if down by"
+and "Stop if up by" limits on the run's net, the first required where the policy
+says so, and "Stop on any win"; for a steps game, which option to take at each
+step ("Random" or "Always option n") and when to cash out ("After step k" or
+"Never"), which the shell signs from. It stops on those limits, on any error, a
+connection problem, a changed round, a step its strategy cannot take, a balance
+below the bet, or when the page is hidden, and keeps nothing past the page. The
+limits are a control the player's own browser applies; the Play API does not
+change and the server does not enforce them. The policy's `requireLossLimit`
+makes the Wrapper ask for a limit; it is not a server-side compliance control.
+When the player has a usable free-bet grant, a "Free bet" switch sits beside the
+bet: on, the bet is the grant's stake (shown as "Free bet · n left"), and a
+select appears for two or more grants; autoplay stays paid from the balance, so
+the switch turns it off. Every page of the grants is read, up to 1000 grants,
+soonest to expire first. The grants are read when the session opens, after each
+round, and after a refused free-bet start, never polled. Linking a wallet to the
+session is offered only when the environment configuration names a signing page
+(`signingPageOrigin`) and the build holds a notice it may offer: the menu's
+"Link a wallet" opens a consent dialog that shows the exact text the wallet
+signs, then a window on the signing page, where the wallet is reached; the
+Wrapper itself holds no wallet code, and nothing about the link is stored.
+
+A game whose session's redeem answer grants it the HUD (`controls`) draws its
+own bet controls: the bar is hidden while the grant is in effect, and only the
+menu, a "Stake" chip with the armed amount (or "Free bet"), the demo badge, and
+the receipt stay over the top of the frame. The menu holds the balance, "Cash
+out" while the round offers it, "Stop autoplay" during a run, and the free-bet
+picker with "Place free bet"; a free-bet round starts only from there. The game
+asks for a start, a stake, a cash-out, or a run of autoplay; the shell checks
+each request and the player's own press in the frame. A stake above the last one
+bet opens a "Bet" confirm with the focus on Cancel, and a request for autoplay
+opens the Wrapper's autoplay dialog, prefilled as the game suggested. The
+statuses in progress show as a toast unless the game asked to show them itself;
+a move not confirmed and a connection problem are always the Wrapper's. The
+environment configuration's optional `gameSdk` field sets the game SDK version
+gate's policy; a game whose SDK it blocks is covered with "This game needs an
+update.", and a round still open can be cashed out from the menu.
+
+An operator page embeds the Wrapper in an `iframe` whose `src` is the launch
+URL, with this `allow` list, so a game it frames may play sound, and the Wrapper
+can check a player's press (the `payment` permission, which the Wrapper's own
+headers keep to its own origin) and share:
+
+```html
+<iframe allow="autoplay; payment; web-share"></iframe>
+```
 
 ## What it guarantees
 

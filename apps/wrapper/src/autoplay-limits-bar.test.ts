@@ -201,6 +201,9 @@ describe("the limit that stopped a run (W-61)", () => {
   it.each([
     ["loss-limit", m["autoplay.stoppedLoss"]],
     ["win-limit", m["autoplay.stoppedWin"]],
+    // "Stop on any win", and a strategy whose next step was not open (RFC-010).
+    ["win", m["autoplay.stoppedOnWin"]],
+    ["not-legal", m["autoplay.stoppedNotLegal"]],
   ] as const)(
     "names the %s on the note line and in the announcement",
     async (reason, words) => {

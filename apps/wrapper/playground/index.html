@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1"
+    />
+    <title>SDK playground</title>
+    <link
+      rel="stylesheet"
+      href="/src/styles.css"
+    />
+    <link
+      rel="stylesheet"
+      href="./playground.css"
+    />
+  </head>
+  <body class="pg-page">
+    <div id="app"></div>
+    <aside
+      class="pg-side"
+      aria-labelledby="pg-title"
+    >
+      <h1 id="pg-title">SDK playground</h1>
+      <p>
+        The real Wrapper UI, the shell's real game bridge, and the real HUD
+        wiring, around your game. Only these are simulated, by a scripted
+        stand-in play session: the Play API, signing, a run of autoplay, and the
+        reveal hold (its 10 s cap). Its rounds are the contracts' test vectors.
+        No account, no money, nothing leaves this machine.
+      </p>
+      <p
+        id="pg-banner"
+        class="pg-banner"
+        role="alert"
+        hidden
+      ></p>
+      <p
+        id="pg-note"
+        class="pg-note"
+        hidden
+      ></p>
+      <form
+        class="pg-options"
+        method="get"
+      >
+        <label>
+          Game address
+          <input
+            name="game"
+            type="url"
+            placeholder="http://localhost:5173/"
+            required
+          />
+        </label>
+        <label>
+          HUD grant
+          <select name="grant">
+            <option value="1">Granted</option>
+            <option value="0">Refused</option>
+            <option value="silent">No answer (an older Wrapper)</option>
+          </select>
+        </label>
+        <label>
+          Rounds
+          <select name="rounds">
+            <option value="book">Book</option>
+            <option value="steps">Steps</option>
+          </select>
+        </label>
+        <label>
+          Session
+          <select name="mode">
+            <option value="real">Real money</option>
+            <option value="demo">Demo</option>
+          </select>
+        </label>
+        <label>
+          SDK version gate
+          <select name="sdk">
+            <option value="ok">Supported</option>
+            <option value="deprecated">Deprecated</option>
+            <option value="blocked">Blocked</option>
+          </select>
+        </label>
+        <button type="submit">Reload the game</button>
+      </form>
+      <button
+        id="pg-withdraw"
+        type="button"
+        disabled
+      >
+        Withdraw the grant
+      </button>
+      <h2>Messages</h2>
+      <ol
+        class="pg-messages"
+        aria-label="Messages"
+      ></ol>
+    </aside>
+    <script
+      type="module"
+      src="./main.ts"
+    ></script>
+  </body>
+</html>

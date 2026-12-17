@@ -7,6 +7,7 @@ import type {
   PlaySettings,
 } from "@intraverse/se-client-shell";
 
+import type { AutoplayLimitStop } from "./autoplay-view.ts";
 import type { Connectivity } from "./connectivity.ts";
 import type { EarlierRound } from "./earlier-round-input.ts";
 import type { EnvironmentConfig } from "./environment-config.ts";
@@ -14,10 +15,10 @@ import type { SnapshotRead } from "./round-input.ts";
 import type { PollConfig } from "./snapshot-poller.ts";
 import type { Timers } from "./timers.ts";
 import type {
-  AutoplayLimitStop,
   ChangeCause,
   DelegationView,
   EvidenceView,
+  FreeBetView,
   Intents,
   OverlapView,
   ShownGrant,
@@ -81,6 +82,21 @@ export type WrapperApp = {
   readonly roundFailed: (failed: FailedRound) => void;
   /** The game's `hello` did not declare what the Wrapper sends (W-38). */
   readonly gameIncompatible: () => void;
+  /** The SDK version gate blocked the game (W-110): "needs an update". */
+  readonly gameBlocked: () => void;
+  /**
+   * A game granted the HUD, while the grant is in effect: the bar hidden, its
+   * furniture over the frame (W-108); `undefined` shows the bar again.
+   */
+  readonly hud: (view: ViewOptions["hud"]) => void;
+  /** Whether the frame took input at the last update (W-58, W-109). */
+  readonly frameLive: () => boolean;
+  /** Whether a cover hid the frame at the last update (RFC-012). */
+  readonly frameCovered: () => boolean;
+  /** The free-bet switch, while the player has a usable grant (W-74). */
+  readonly freeBet: () => FreeBetView | undefined;
+  /** Called after every update of the UI, with its state. */
+  readonly onUpdate: (listener: (state: WrapperState) => void) => void;
   /**
    * The rounds whose result a `reveal` game is revealing, or an empty list when
    * the shell's reveal hold ends them all (W-38, ADR-019; `onReveal`): the bar
@@ -126,6 +142,8 @@ export type WrapperApp = {
   readonly keptEvidence: () => EvidenceView | undefined;
   /** Overlapping book rounds (W-100): the bar's view of them, or none. */
   readonly overlap: (view: OverlapView | undefined) => void;
+  /** The menu's Sound switch of a `sound` game (W-57), or none. */
+  readonly sound: (view: ViewOptions["sound"]) => void;
   /** Clears the typed error the player set aside ("Continue without", W-71). */
   readonly dismissProblem: () => void;
   /** One quiet read of the session's Snapshot (RFC-001 Q16); see `readQuiet`. */

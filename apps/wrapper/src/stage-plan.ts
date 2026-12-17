@@ -8,8 +8,10 @@
 // measure; `inert` is defense in depth, and the shell's gate still decides
 // every pick.
 
+import type { HudView } from "./hud-bar.ts";
 import type { IconName } from "./icons.ts";
 import type { Messages } from "./messages.ts";
+import { roundIsOver } from "./round-input.ts";
 import { failureData } from "./seeded-failure.ts";
 import { BLOCKING_COVERS, roundFailedOf, type Texts } from "./stage-covers.ts";
 import { failureOf, isFinal, type WrapperState } from "./wrapper-state.ts";
@@ -51,6 +53,18 @@ const INCOMPATIBLE: Texts = {
   heading: "error.heading",
   detail: "error.gameIncompatible",
   icon: "error",
+  alert: true,
+  focusOnPlayer: false,
+};
+
+/**
+ * "This game needs an update" (W-110): the SDK version gate blocked the game.
+ * One alert; it follows the game's `hello`, not the player.
+ */
+const GAME_BLOCKED: Texts = {
+  heading: "state.gameUpdate",
+  detail: "state.gameUpdateDetail",
+  icon: "info",
   alert: true,
   focusOnPlayer: false,
 };
@@ -118,6 +132,33 @@ const showsPlayback = (state: WrapperState): boolean => {
 /** The overlay the state calls for (W-57's table). */
 const overlayOf = (m: Messages, state: WrapperState): Overlay => {
   const { blocking, snapshot, check } = state;
+  // The gate's cover, like "game not compatible", follows the `hello`; while a
+  // round is open it says where the cash-out is while one is offered, or that
+  // the round ends by its rules (a game blocked at `hello` picked nothing, so
+  // its round is at step 0, with no cash-out; W-110, decision 94).
+  if (
+    state.gameBlocked === true &&
+    (blocking === undefined || blocking === "loading")
+  ) {
+    const open =
+      snapshot !== undefined &&
+      snapshot.status !== "idle" &&
+      !roundIsOver(snapshot);
+    return coverOf(
+      m,
+      open ? "game-blocked-open" : "game-blocked",
+      GAME_BLOCKED,
+      open
+        ? [
+            m[
+              check?.cashOutOffered === true
+                ? "state.gameUpdateCashOut"
+                : "state.gameUpdateOpen"
+            ],
+          ]
+        : [],
+    );
+  }
   // "Game not compatible" follows the game's `hello`, which may come before
   // the session's first Snapshot: it replaces the loading cover.
   if (
@@ -174,6 +215,7 @@ export const playable = (state: WrapperState, calling: boolean): boolean => {
   return (
     state.blocking === undefined &&
     state.gameIncompatible !== true &&
+    state.gameBlocked !== true &&
     !calling &&
     snapshot?.status === "active" &&
     check !== undefined &&
@@ -183,14 +225,48 @@ export const playable = (state: WrapperState, calling: boolean): boolean => {
   );
 };
 
-/** The stage for `state` (W-57, W-58). */
+/**
+ * Whether a granted game's frame takes input (W-109, W-58's rule turned
+ * around): in every state but a blocking one, "game not compatible", the gate's
+ * cover, any other cover or the check scrim, a failed verdict, out of sync, a
+ * move or cash-out not confirmed, a start or cash-out in flight, and the
+ * Wrapper's autoplay dialog or confirm open.
+ */
+export const hudLive = (
+  state: WrapperState,
+  calling: boolean,
+  hud: Pick<HudView, "dialogOpen">,
+  overlay: Overlay,
+): boolean => {
+  const { check } = state;
+  return (
+    overlay.form === "none" &&
+    state.blocking === undefined &&
+    state.gameIncompatible !== true &&
+    state.gameBlocked !== true &&
+    !calling &&
+    !hud.dialogOpen &&
+    check?.verdict !== "verification-failed" &&
+    check?.outOfSync !== true &&
+    check?.unconfirmed === undefined
+  );
+};
+
+/** The stage for `state` (W-57, W-58, and W-109 for a granted game). */
 export const stagePlan = (
   m: Messages,
   state: WrapperState,
   calling: boolean,
-): StagePlan => ({
-  // A final state shows nothing more of the game (W-53, W-7, W-14).
-  frameShown: !isFinal(state),
-  inert: !playable(state, calling),
-  overlay: overlayOf(m, state),
-});
+  hud?: HudView,
+): StagePlan => {
+  const overlay = overlayOf(m, state);
+  return {
+    // A final state shows nothing more of the game (W-53, W-7, W-14).
+    frameShown: !isFinal(state),
+    inert:
+      hud === undefined
+        ? !playable(state, calling)
+        : !hudLive(state, calling, hud, overlay),
+    overlay,
+  };
+};

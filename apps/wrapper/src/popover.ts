@@ -89,6 +89,11 @@ export const popover = (
       "--se-pop-bottom",
       `${String(Math.round(view.innerHeight - anchor.top + GAP))}px`,
     );
+    // Below its button where the bar sits at the top (a granted game, W-108).
+    panel.style.setProperty(
+      "--se-pop-top",
+      `${String(Math.round(anchor.bottom + GAP))}px`,
+    );
   };
   const onViewport = (): void => {
     close();

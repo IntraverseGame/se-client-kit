@@ -94,8 +94,10 @@ try {
     present; type `PreviousRound`, answer type `RedeemedSession`): optional,
     checked, and dropped (the redeem still succeeds) when it does not meet the
     design, and `verifyPath` is checked, not passed on; the vendored document
-    does not carry it yet. A Snapshot answer, and the grants answer, is
-    `unknown`.
+    does not carry it yet. When the backend approved the game's own HUD, it
+    holds `controls: true` (W-104), read as present (an object) or absent and
+    never failing the redeem; the vendored document does not carry it yet. A
+    Snapshot answer, and the grants answer, is `unknown`.
     - `getRoundVerification(transport, roundId, { signal? })` reads
       `GET /verify/v1/rounds/{roundId}` (no credential, a read, repeated as one
       is). Make its transport with `verifyApiBaseUrl` as the `baseUrl`; the

@@ -48,6 +48,10 @@ export type View = {
   readonly update: (state: WrapperState, cause: ChangeCause) => void;
   /** The player started a round: the frame takes the focus once it is ready. */
   readonly started: () => void;
+  /** Whether the frame took input at the last update (W-58, W-109). */
+  readonly frameLive: () => boolean;
+  /** Whether a cover hid the frame at the last update (RFC-012's audible). */
+  readonly frameCovered: () => boolean;
 };
 
 const languageOf = (state: WrapperState): Localized =>
@@ -101,10 +105,10 @@ export const createView = (
   };
   const bar = createBarView(doc, el, section, announce);
   const stage = createStageView(doc, el, section, bar.relaunch, bar.kept);
-  const root = el("div", { class: "se-wrapper" }, [
-    el("main", { class: "se-main" }, [stage.element, bar.element]),
-    live,
-  ]);
+  const main = el("main", { class: "se-main" }, [stage.element, bar.element]);
+  const root = el("div", { class: "se-wrapper" }, [main, live]);
+  let frameLive = false;
+  let frameCovered = true;
   host.replaceChildren(root);
   const intoGame = createIntoGame();
   // Whether a run of autoplay went at the last update (W-46, W-61).
@@ -130,7 +134,11 @@ export const createView = (
         ? before
         : undefined;
     const calling = options.calling === true;
-    const plan = stagePlan(m, state, calling);
+    const plan = stagePlan(m, state, calling, options.hud);
+    frameLive = !plan.inert;
+    frameCovered = !plan.frameShown || plan.overlay.form === "cover";
+    // A granted game's HUD: the bar is hidden, its furniture over the frame.
+    main.toggleAttribute("data-hud", options.hud !== undefined);
     const cover =
       plan.overlay.form === "cover" ? plan.overlay.cover : undefined;
     const coverChanged = stage.show(plan, m, localized.language);
@@ -144,7 +152,7 @@ export const createView = (
 
     // A frame of a game that draws under the bar spans the stage (RFC-005).
     stage.element.dataset["frame"] =
-      state.gameInset === true ? "inset" : "apron";
+      state.gameInset === true || options.hud !== undefined ? "inset" : "apron";
 
     // The polite announcement: the status line's heading, the slow notice, or
     // the heading of a cover that is not the alert. A run of autoplay is
@@ -217,5 +225,7 @@ export const createView = (
     stage: stage.element,
     update,
     started: intoGame.started,
+    frameLive: (): boolean => frameLive,
+    frameCovered: (): boolean => frameCovered,
   });
 };

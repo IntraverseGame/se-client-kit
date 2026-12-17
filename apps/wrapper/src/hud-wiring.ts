@@ -1,0 +1,246 @@
+// The Wrapper's side of a game-owned HUD (W-104 to W-112, RFC-013): for a
+// session whose redeem answer holds the grant (`PlaySession.controls`), the
+// ports the shell's bridge checks a granted game's commands through (its state
+// at the moment of each check, W-106's activation, the confirm of a raised
+// stake, the autoplay dialog, and the session's own start and cash-out), and
+// what the game is sent of the money, the policy, and the statuses as the UI's
+// state changes (W-107). The SDK version gate's policy and its cover apply to
+// every game (W-110). Only the shell builds and signs; nothing here holds a
+// key, a token, or the balance the game is never sent.
+
+import {
+  type ActivationWindow,
+  autoplayPolicyOf,
+  createDomActivation,
+  type GameMount,
+  type GameMountOptions,
+  type GameSdkPolicy,
+  type HudOptions,
+  type PlaySession,
+} from "@intraverse/se-client-shell";
+
+import { strategyShapeOf } from "./autoplay-strategy.ts";
+import { createAutoplayDialog } from "./hud-autoplay-dialog.ts";
+import { createRaiseConfirm } from "./hud-dialogs.ts";
+import { ladderAmount, moneyOf, policyOf, statusOf } from "./hud-money.ts";
+import { messagesFor } from "./messages.ts";
+import type { ShownAmount } from "./round-input.ts";
+import { stagePlan } from "./stage-plan.ts";
+import type { Intents, ViewOptions } from "./view-options.ts";
+import type { WrapperApp, WrapperAppOptions } from "./wrapper-app.ts";
+
+type Mounted = Extract<GameMount, { readonly ok: true }>;
+
+export type HudWiringOptions = {
+  readonly app: WrapperApp;
+  readonly doc: Document;
+  /** The Wrapper's window, for W-106's activation (`createDomActivation`). */
+  readonly window: ActivationWindow;
+  readonly timers: WrapperAppOptions["timers"];
+  /** The configuration's `gameSdk` (W-110), when it sets one. */
+  readonly gameSdk?: GameSdkPolicy;
+  /** The session's start at `bet`, as the bar's: `true` when it returned. */
+  readonly start: (bet: ShownAmount) => Promise<boolean>;
+  readonly cashOut: () => Promise<boolean>;
+  /** The bar's begin of a run (autoplay-wiring.ts). */
+  readonly autoplay: NonNullable<Intents["autoplay"]>;
+};
+
+export type HudWiring = {
+  /** The mount's options of the HUD and the gate (W-104, W-110). */
+  readonly options: Pick<GameMountOptions, "hud" | "gameSdk" | "onBlocked">;
+  /** The mount accepted: what the game is sent goes through it. */
+  readonly mounted: (mount: Mounted) => void;
+};
+
+export const wireHud = (
+  options: HudWiringOptions,
+  session: PlaySession,
+): HudWiring => {
+  const { app, doc, timers } = options;
+  const gate = {
+    ...(options.gameSdk === undefined
+      ? {}
+      : { gameSdk: { policy: options.gameSdk } }),
+    // The gate blocked the game's SDK: the "needs an update" cover (W-110).
+    onBlocked: app.gameBlocked,
+  };
+  if (!session.controls) {
+    return { options: gate, mounted: () => {} };
+  }
+  let mount: Mounted | undefined;
+  // The stake the game armed (base units), and the last one the player bet
+  // with (W-106's baseline): `bet.defaultBet` until a start is accepted.
+  let armed: string | undefined;
+  let baseline: string | undefined;
+  let grant: Pick<NonNullable<ViewOptions["hud"]>, "toasts"> | undefined;
+  const raise = createRaiseConfirm(doc, timers);
+  const autoplayDialog = createAutoplayDialog(doc, timers);
+  doc.body.append(raise.element, autoplayDialog.element);
+  // Installed only for a granted session: it marks and consumes the Wrapper's
+  // own presses (W-106); a consumption that fails the self-check withdraws.
+  const activation = createDomActivation({
+    window: options.window,
+    // The mark's 5 s expiry reads the injected clock (W-106).
+    now: timers.now,
+    onSelfCheckFailed: () => mount?.withdrawGrant(),
+  });
+  const snapshot = () => app.state().snapshot;
+  const language = () => messagesFor(snapshot()?.context.language);
+  const armedText = (): string | undefined => {
+    const shown = snapshot();
+    return shown === undefined
+      ? undefined
+      : moneyOf(shown, armed).armed?.formatted;
+  };
+  const showView = (): void => {
+    const text = armedText();
+    app.hud(
+      grant === undefined
+        ? undefined
+        : {
+            toasts: grant.toasts,
+            ...(text === undefined ? {} : { armed: text }),
+            dialogOpen: raise.isOpen() || autoplayDialog.isOpen(),
+          },
+    );
+  };
+  const running = (): boolean => session.autoplayState().kind === "running";
+  // What the game is sent, on every update; the bridge sends only a change.
+  const send = (): void => {
+    const shown = snapshot();
+    if (mount === undefined || shown === undefined) return;
+    mount.money(moneyOf(shown, armed));
+    mount.autoplayPolicy(policyOf(shown, app.freeBet()?.on === true));
+    mount.status(statusOf(app.state(), running()));
+  };
+  app.onUpdate(state => {
+    send();
+    // A confirm closes as a cancel once the frame turns inert for another
+    // reason (W-106); so does the autoplay dialog.
+    if (!raise.isOpen() && !autoplayDialog.isOpen()) return;
+    const inert = stagePlan(language().messages, state, app.calling(), {
+      toasts: "wrapper",
+      dialogOpen: false,
+    }).inert;
+    if (inert) {
+      raise.close();
+      autoplayDialog.close();
+    }
+  });
+  // A dialog shown or gone makes the frame inert or live (W-109).
+  const whileOpen = async <Result>(
+    ask: () => Promise<Result>,
+  ): Promise<Result> => {
+    const asked = ask();
+    showView();
+    try {
+      return await asked;
+    } finally {
+      showView();
+    }
+  };
+
+  const hud: HudOptions = {
+    get mode() {
+      return snapshot()?.context.mode ?? "real";
+    },
+    get unit() {
+      return snapshot()?.bet.balance.unit ?? "";
+    },
+    get decimals() {
+      return snapshot()?.bet.balance.decimals ?? -1;
+    },
+    activation,
+    state: () => {
+      const shown = snapshot();
+      return {
+        live: app.frameLive(),
+        freeBetArmed: app.freeBet()?.on === true,
+        autoplayRunning: running(),
+        autoplayDialogOpen: autoplayDialog.isOpen(),
+        cashOutOpen: app.state().check?.cashOutOffered === true,
+        balance: shown?.bet.balance.value ?? "0",
+        baseline: baseline ?? shown?.bet.defaultBet.value ?? "0",
+        minIntervalMs: autoplayPolicyOf(shown)?.minIntervalMs ?? 0,
+      };
+    },
+    arm: amount => {
+      armed = amount;
+      // The game's next `money` carries it before the `ok` (W-107).
+      send();
+      showView();
+    },
+    confirm: stake => {
+      const { messages, language: lang } = language();
+      return whileOpen(() => raise.ask(messages, lang, stake.formatted));
+    },
+    start: async amount => {
+      const shown = snapshot();
+      const bet = shown === undefined ? undefined : ladderAmount(shown, amount);
+      if (bet === undefined) return false;
+      const done = await options.start(bet);
+      // The stake of an accepted start, confirmed or not (W-106).
+      if (done) baseline = amount;
+      return done;
+    },
+    cashOut: options.cashOut,
+    autoplay: request => {
+      const shown = snapshot();
+      const policy = autoplayPolicyOf(shown);
+      const value = armed ?? shown?.bet.defaultBet.value;
+      const bet =
+        shown === undefined || value === undefined
+          ? undefined
+          : ladderAmount(shown, value);
+      if (policy === undefined || bet === undefined) {
+        return Promise.resolve("cancelled");
+      }
+      // A config round's run takes the strategy the player picks (RFC-010 D).
+      const strategy = strategyShapeOf(shown);
+      const { messages, language: lang } = language();
+      return whileOpen(() =>
+        autoplayDialog.ask(
+          messages,
+          lang,
+          {
+            counts: policy.counts,
+            rounds: request.rounds,
+            requireLossLimit: policy.requireLossLimit,
+            stake: { formatted: bet.formatted, decimals: bet.decimals },
+            ...(request.lossLimit === undefined
+              ? {}
+              : { lossLimit: request.lossLimit }),
+            ...(request.winLimit === undefined
+              ? {}
+              : { winLimit: request.winLimit }),
+            stopOnWin: request.stopOnWin === true,
+            ...(strategy === undefined ? {} : { strategy }),
+          },
+          (count, limits) => {
+            const answer = options.autoplay(count, bet, limits);
+            // The run's stake becomes the baseline (W-111).
+            if (answer === "begun") baseline = bet.value;
+            return answer;
+          },
+        ),
+      );
+    },
+    onGrant: (state, toasts) => {
+      grant = state === "effective" ? { toasts } : undefined;
+      if (grant === undefined) {
+        raise.close();
+        autoplayDialog.close();
+      }
+      showView();
+      send();
+    },
+  };
+
+  return {
+    options: { ...gate, hud },
+    mounted: next => {
+      mount = next;
+    },
+  };
+};

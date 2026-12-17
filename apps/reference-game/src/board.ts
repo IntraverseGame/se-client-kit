@@ -5,7 +5,7 @@
 // answer; the other tiles are held (`aria-disabled`). A picked tile is
 // `aria-pressed`, and the tile that ended a revealed row says so in its text.
 
-import type { GameStep } from "@intraverse/se-client-shell/controller";
+import type { GameStep } from "@intraverse/se-client-game-sdk-ts";
 
 import type { ElementBuilder } from "./dom.ts";
 import type { GameView } from "./game.ts";

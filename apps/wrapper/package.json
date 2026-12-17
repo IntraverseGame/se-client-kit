@@ -7,7 +7,8 @@
   "scripts": {
     "build": "wireit",
     "typecheck": "wireit",
-    "test": "wireit"
+    "test": "wireit",
+    "dev:playground": "vite --config playground/vite.config.ts"
   },
   "wireit": {
     "build": {
@@ -59,6 +60,7 @@
         "index.html",
         "src/**",
         "dev/**",
+        "playground/**",
         "*.ts",
         "package.json",
         "tsconfig.json",
@@ -86,6 +88,7 @@
         "index.html",
         "public/**",
         "src/**",
+        "playground/**",
         "*.ts",
         "package.json",
         "tsconfig.json",

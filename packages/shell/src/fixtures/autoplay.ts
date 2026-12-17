@@ -1,7 +1,9 @@
 // Test-only: autoplay's run (autoplay-run.ts) over fake ports: a manual
 // timer, starts the test answers, and the session's latest Snapshot the test
-// sets. Book Snapshots from fixtures/book.ts, each with the operator's autoplay
-// policy (`context.autoplay`, W-61) that allows the test's runs, validated.
+// sets, and a config round's actions (ADR-027) the test answers. Book
+// Snapshots from fixtures/book.ts and config ones from fixtures/vectors.ts,
+// each with the operator's autoplay policy (`context.autoplay`, W-61) that
+// allows the test's runs, validated.
 
 import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
@@ -16,6 +18,8 @@ import type { AutoplayRequest, AutoplayStop } from "../autoplay-types.ts";
 import type { Bet } from "../round-types.ts";
 import type { SessionRead } from "../session-types.ts";
 import { type BookStatus, bookInput, versioned } from "./book.ts";
+import { recordingRandom } from "./seeded.ts";
+import { snapshot, type Status } from "./vectors.ts";
 
 export const BET: Bet = { value: "100", unit: "EUR", decimals: 2 };
 
@@ -71,11 +75,43 @@ export const book = (
   return versioned(input, version);
 };
 
+/**
+ * A config (`steps`) Snapshot of `status` at `version`, at `step` when given,
+ * with the fixture's policy and, for a result, a `payout` of `cents` base units
+ * of EUR: the vectors' round, three steps of 3, 3, and 4 options once
+ * `active`.
+ */
+export const steps = (
+  status: Status,
+  version: number,
+  step?: number,
+  cents?: string,
+): ValidSnapshotV2 => {
+  const input: Record<string, unknown> = withPolicy(
+    structuredClone(snapshot(status, step === undefined ? {} : { step })),
+    POLICY,
+  );
+  if (cents !== undefined) {
+    input["payout"] = {
+      value: cents,
+      decimals: 2,
+      unit: "EUR",
+      normalized: 0,
+      formatted: `€${cents}`,
+    };
+  }
+  return versioned(input, version);
+};
+
 /** Lets a settled start's `then` run. */
 const settled = async (): Promise<void> => {
   await Promise.resolve();
   await Promise.resolve();
 };
+
+/** A config round's action of the run (autoplay-steps.ts). */
+type StepAction = Parameters<AutoplayPorts["act"]>[0];
+type PickOutcome = Awaited<ReturnType<AutoplayPorts["act"]>>;
 
 type Timer = { readonly callback: () => void; readonly ms: number };
 
@@ -98,13 +134,25 @@ export type Harness = {
   /** Fires the oldest timer. */
   readonly fire: () => void;
   readonly close: () => void;
+  /** The actions the run took in config rounds, in order. */
+  readonly acts: StepAction[];
+  /**
+   * Answers the action in flight with `outcome`; an accepted one's answer,
+   * `after`, is seen first, as the session settles it before it returns.
+   */
+  readonly settleAct: (
+    outcome: PickOutcome,
+    after?: ValidSnapshotV2,
+  ) => Promise<void>;
 };
 
 export const harness = (
   latest: ValidSnapshotV2 = book("idle", 1),
-  ports: Pick<AutoplayPorts, "afterReveal"> = {},
+  ports: Partial<Pick<AutoplayPorts, "afterReveal" | "random">> = {},
 ): Harness => {
   const starts: Bet[] = [];
+  const acts: StepAction[] = [];
+  let acting: ((outcome: PickOutcome) => void) | undefined;
   const answers: SessionRead[] = [];
   const timers: Timer[] = [];
   let pending:
@@ -138,6 +186,13 @@ export const harness = (
       const at = timers.indexOf(handle as (typeof timers)[number]);
       if (at !== -1) timers.splice(at, 1);
     },
+    act: action => {
+      acts.push(action);
+      return new Promise(resolve => {
+        acting = resolve;
+      });
+    },
+    random: recordingRandom(5),
     ...ports,
   });
   /** Answers the start in flight and lets the run see it. */
@@ -181,6 +236,15 @@ export const harness = (
     fire,
     close: (): void => {
       closed = true;
+    },
+    acts,
+    settleAct: async (outcome, after) => {
+      const resolve = acting;
+      acting = undefined;
+      if (resolve === undefined) throw new Error("no action in flight");
+      if (after !== undefined) see(after);
+      resolve(outcome);
+      await settled();
     },
   };
 };

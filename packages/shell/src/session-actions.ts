@@ -1,9 +1,14 @@
 // The open session's use cases besides the start (W-23, W-24, W-74): the
-// player's free-bet grants, the cash-out of the session's round, and the game's
-// pick through the round flow. Every answer is a validated Snapshot, a typed
-// error, or a closed code; nothing returns a key, token, or signature.
+// player's free-bet grants, the cash-out of the session's round, the game's
+// pick through the round flow, and a run of autoplay's moves and cash-out in a
+// config round (ADR-027), each through the same round flow. While a run goes
+// the game's pick is refused `busy` (W-61's "Config rounds"; a granted game's
+// bridge answers `not_now` first, W-111). Every answer is a validated
+// Snapshot, a typed error, or a closed code; nothing returns a key, token, or
+// signature.
 
-import type { PickUseCase } from "./controller-bridge.ts";
+import type { StepAction } from "./autoplay-steps.ts";
+import type { PickOutcome, PickUseCase } from "./controller-bridge.ts";
 import { createPickUseCase } from "./pick-use-case.ts";
 import { beforeOf, type Before, refused } from "./session-answers.ts";
 import type { SessionRound } from "./session-round.ts";
@@ -25,13 +30,27 @@ export type SessionActionsHost = {
   ) => Promise<SessionRead>;
   /** Hands an answer outside a call of the UI to the run and the UI. */
   readonly answer: (read: SessionRead, source: ChangeSource) => void;
+  /** A run of autoplay goes: the game's pick is refused `busy`. */
+  readonly running: () => boolean;
 };
 
 export type SessionActions = {
   readonly grants: () => Promise<readonly FreeBetGrant[]>;
   readonly cashOut: () => Promise<SessionRead>;
   readonly pick: PickUseCase;
+  /**
+   * A run's move or cash-out in a config round (ADR-027): the round's own use
+   * case, checked as a press is (W-23, W-15); its answer is the run's.
+   */
+  readonly act: (action: StepAction) => Promise<PickOutcome>;
 };
+
+const BUSY: PickOutcome = Object.freeze({ accepted: false, reason: "busy" });
+
+const NOT_ACTIVE: PickOutcome = Object.freeze({
+  accepted: false,
+  reason: "not_active",
+});
 
 export const createSessionActions = (
   host: SessionActionsHost,
@@ -71,17 +90,32 @@ export const createSessionActions = (
   const flowPick = createPickUseCase(() =>
     host.changed() ? undefined : current(),
   );
-  // The game's pick, through the round flow (the gate, W-23); its answer
-  // reaches the UI through `onChange`.
-  const pick: PickUseCase = async value => {
-    const flow = current();
+  // An action through the round flow (the gate, W-23); its answer reaches the
+  // run and the UI through `onChange`, as `source`'s.
+  const through = async (
+    action: (flow: SessionRound | undefined) => Promise<PickOutcome>,
+    source: ChangeSource,
+  ): Promise<PickOutcome> => {
+    const flow = host.changed() ? undefined : current();
     const before = beforeOf(flow);
-    const outcome = await flowPick(value);
+    const outcome = await action(flow);
     if (outcome.accepted && flow !== undefined) {
-      host.answer(settle(flow, before), "pick");
+      host.answer(settle(flow, before), source);
     }
     return outcome;
   };
 
-  return Object.freeze({ grants, cashOut, pick });
+  // The game's pick: never while a run goes, whose moves are the strategy's.
+  const pick: PickUseCase = value =>
+    host.running()
+      ? Promise.resolve(BUSY)
+      : through(() => flowPick(value), "pick");
+
+  const act = (action: StepAction): Promise<PickOutcome> =>
+    through(flow => {
+      if (flow === undefined) return Promise.resolve(NOT_ACTIVE);
+      return action.kind === "move" ? flow.pick(action.pick) : flow.cashOut();
+    }, "autoplay");
+
+  return Object.freeze({ grants, cashOut, pick, act });
 };

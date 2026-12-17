@@ -123,6 +123,12 @@ the specs' headings.
   - [Overlapping book rounds](./wrapper/overlapping-book-rounds.md) — W-100
     (RFC-011, ADR-018): the `overlap` capability and the `rounds` message,
     manual bets beside the rounds in flight, results in bet order
+  - [The game-owned HUD](./wrapper/the-game-owned-hud.md) — W-104 to W-112
+    (RFC-013, accepted 2026-12-17; ADR-022 to ADR-026): the grant from the
+    redeem answer in two phases, the commands and their checks, check then
+    consume, what a granted game is sent, the armed-stake chip and the menu, a
+    granted game's frame input, the SDK version gate, autoplay asked by the
+    game, free bets
   - [The single screen](./wrapper/the-single-screen.md) — W-57 to W-61, W-74,
     and W-101 (RFC-004, decided 2026-10-30; RFC-005's control bar, version 2,
     decided 2026-11-30; ADR-019): the stage over one control bar, every state's
@@ -132,10 +138,11 @@ the specs' headings.
   - [Error and degraded states](./wrapper.md#error-and-degraded-states) — W-41
     to W-44
   - [Accessibility](./wrapper.md#accessibility) — W-45 to W-48
-  - [Operator embedding](./wrapper/operator-embedding.md) — W-49 to W-49g: the
+  - [Operator embedding](./wrapper/operator-embedding.md) — W-49 to W-49h: the
     framing check, the `se.operator/1` handshake, `resize`, the lobby and
     deposit navigations, the embedding page's opener policy (W-49g), the
-    operator guidance, and T-9a's test plan
+    embedding iframe's `allow` attribute (W-49h), the operator guidance, and
+    T-9a's test plan
   - [The wallet delegation](./wrapper/the-wallet-delegation.md) — W-62 to W-73
     (#220, RFC-006, accepted 2026-11-20): the opt-in and production's gating,
     the notice, the menu entry and the consent dialog, the signing window,

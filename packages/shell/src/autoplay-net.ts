@@ -48,7 +48,8 @@ const isWhole = (value: number, low: number, high: number): boolean =>
  */
 export const readRequest = (request: AutoplayRequest): RunLimits | undefined =>
   isWhole(request.count, 1, AUTOPLAY_MAX_COUNT) &&
-  isWhole(request.minIntervalMs, 0, AUTOPLAY_MAX_INTERVAL_MS)
+  isWhole(request.minIntervalMs, 0, AUTOPLAY_MAX_INTERVAL_MS) &&
+  (request.stopOnWin === undefined || typeof request.stopOnWin === "boolean")
     ? readLimits(request)
     : undefined;
 
@@ -86,6 +87,11 @@ export type RunNet = {
    * currency (the run fails closed).
    */
   readonly credit: (result: { readonly payout?: Amount }) => boolean;
+  /**
+   * The last round counted was a win by the win limit's measure: its payout
+   * above its bet (`stopOnWin`, W-61).
+   */
+  readonly won: () => boolean;
 };
 
 export const createRunNet = (): RunNet => {
@@ -94,12 +100,14 @@ export const createRunNet = (): RunNet => {
   let last: Amount | undefined;
   // The last start's result was counted: never counted twice.
   let counted = false;
+  let won = false;
   return Object.freeze({
     reset: (next: RunLimits): void => {
       net = 0n;
       limits = next;
       last = undefined;
       counted = false;
+      won = false;
     },
     stopBefore: (amount: Amount) => {
       const need = baseUnits(amount);
@@ -118,15 +126,20 @@ export const createRunNet = (): RunNet => {
       net -= need;
       last = amount;
       counted = false;
+      won = false;
     },
     credit: (result: { readonly payout?: Amount }): boolean => {
       if (counted) return true;
-      const credited =
-        last === undefined ? undefined : payoutUnits(result, last);
-      if (credited === undefined) return false;
+      if (last === undefined) return false;
+      const credited = payoutUnits(result, last);
+      // `staked` counted the bet only when its base units parse.
+      const bet = baseUnits(last);
+      if (credited === undefined || bet === undefined) return false;
       net += credited;
       counted = true;
+      won = credited > bet;
       return true;
     },
+    won: (): boolean => won,
   });
 };

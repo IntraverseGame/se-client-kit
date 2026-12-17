@@ -6,9 +6,21 @@
 
 import type { PlaySession } from "@intraverse/se-client-shell";
 
+import type {
+  AutoplayAnswer,
+  AutoplayLimitStop,
+  AutoplayLimits,
+} from "./autoplay-view.ts";
 import type { ShownAmount } from "./round-input.ts";
-import type { AutoplayAnswer, AutoplayLimits } from "./view-options.ts";
 import type { WrapperApp } from "./wrapper-app.ts";
+
+/** The stops the note line names: what the player set (W-61). */
+const LIMIT_STOPS: Readonly<Record<string, AutoplayLimitStop>> = {
+  "loss-limit": "loss-limit",
+  "win-limit": "win-limit",
+  win: "win",
+  "not-legal": "not-legal",
+};
 
 /** Shows the shell's run, and stops it when the page is hidden. */
 export const followAutoplay = (
@@ -19,10 +31,7 @@ export const followAutoplay = (
   // The run counts as a call in flight for the lobby and the deposit (W-49f).
   session.onAutoplay(state => {
     const limit =
-      state.kind === "stopped" &&
-      (state.reason === "loss-limit" || state.reason === "win-limit")
-        ? state.reason
-        : undefined;
+      state.kind === "stopped" ? LIMIT_STOPS[state.reason] : undefined;
     app.autoplayRun(
       state.kind === "running" ? { left: state.left } : undefined,
       limit,

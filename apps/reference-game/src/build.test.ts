@@ -5,6 +5,7 @@ import { build, createServer, loadConfigFromFile } from "vite";
 import { afterAll, describe, expect, it } from "vitest";
 
 import {
+  GAME_SDK,
   isAllowedInBuild,
   packageImportGuard,
 } from "../package-import-guard.ts";
@@ -16,11 +17,13 @@ import {
 
 // The build of the reference game: the real Vite build of the app passes with
 // the package-import guard on, its page carries the Content Security Policy,
-// and its bundle holds no package code; the guard fails a build whose module
-// graph reaches any package at run time (a kit package, a third-party one, or
-// a development tool such as `vite` or `vitest`), lets a type import through
-// (it is erased before anything resolves), and lets the dev server (and so the
-// component tests) resolve a third-party package but never a kit one. Each case
+// and its bundle holds no package code but the game SDK's; the guard fails a
+// build whose module graph reaches any other package at run time (another kit
+// package, the SDK's test-only entry, a third-party one, or a development tool
+// such as `vite` or `vitest`), lets a type import through (it is erased before
+// anything resolves), and lets the dev server (and so the component tests)
+// resolve a third-party package and the SDK's entries but no other kit one.
+// Each case
 // runs the actual Vite API; nothing is written to disk but the scratch
 // sources. The copied-asset cases are in package-import-guard.test.ts.
 
@@ -73,7 +76,7 @@ describe("the reference game's build", () => {
     );
   });
 
-  it("builds the game into a page with its CSP and no package code", async () => {
+  it("builds the game into a page with its CSP and no package code but the SDK's", async () => {
     const result = await build({
       root: appRoot,
       logLevel: "silent",
@@ -91,9 +94,13 @@ describe("the reference game's build", () => {
     expect(page).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/u);
     expect(page).not.toMatch(/<style\b|\sstyle=/u);
     expect(files.some(file => file.fileName.endsWith(".js"))).toBe(true);
+    // The SDK names itself in its `hello` (decision 48); nothing else of the
+    // kit, and not its test-only fake Wrapper, reaches the bundle.
+    expect(files.some(file => file.text.includes(GAME_SDK))).toBe(true);
     for (const file of files) {
-      expect(file.text).not.toContain("@intraverse/");
+      expect(file.text.replaceAll(GAME_SDK, "")).not.toContain("@intraverse/");
       expect(file.text).not.toContain("createControllerBridge");
+      expect(file.text).not.toContain("createFakeWrapper");
     }
   }, 30_000);
 
@@ -114,10 +121,10 @@ describe("the reference game's build", () => {
 });
 
 describe("the package-import guard", () => {
-  it("lets a type import of the controller subpath through", async () => {
+  it("lets a type import of the game SDK through", async () => {
     const result = await buildScratch(
       "type-import",
-      'import type { HelloMessage } from "@intraverse/se-client-shell/controller";\n' +
+      'import type { HelloMessage } from "@intraverse/se-client-game-sdk-ts";\n' +
         'export const schema: HelloMessage["schema"] = "se.controller/1";\n',
     );
     expect(outputsOf(result).length).toBeGreaterThan(0);
@@ -125,8 +132,8 @@ describe("the package-import guard", () => {
 
   it.each([
     [
-      "a value import of the controller subpath",
-      'import { CONTROLLER_SCHEMA } from "@intraverse/se-client-shell/controller";\nexport const s = CONTROLLER_SCHEMA;\n',
+      "the game SDK's test-only entry",
+      'import { createFakeWrapper } from "@intraverse/se-client-game-sdk-ts/testing";\nexport const f = createFakeWrapper;\n',
     ],
     [
       "the shell's main entry",
@@ -176,6 +183,8 @@ describe("the package-import guard", () => {
 
   it.each([
     ["vite/modulepreload-polyfill", true],
+    ["@intraverse/se-client-game-sdk-ts", true],
+    ["@intraverse/se-client-game-sdk-ts/testing", false],
     ["vite/modulepreload-polyfill.js", false],
     ["vite/module-runner", false],
     ["vite/client", false],
@@ -193,7 +202,7 @@ describe("the package-import guard", () => {
     expect(isAllowedInBuild(source)).toBe(allowed);
   });
 
-  it("lets the dev server and the tests resolve a third-party package, never a kit one", async () => {
+  it("lets the dev server and the tests resolve a third-party package and the SDK, never another kit one", async () => {
     const server = await createServer({
       root: appRoot,
       configFile: false,
@@ -203,9 +212,12 @@ describe("the package-import guard", () => {
     });
     try {
       const importer = join(appRoot, "src", "game.test.ts");
-      await expect(
-        server.pluginContainer.resolveId("vitest", importer),
-      ).resolves.not.toBeNull();
+      const resolved = await Promise.all(
+        ["vitest", GAME_SDK, `${GAME_SDK}/testing`].map(source =>
+          server.pluginContainer.resolveId(source, importer),
+        ),
+      );
+      expect(resolved).not.toContain(null);
       await expect(
         server.pluginContainer.resolveId(
           "@intraverse/se-client-shell",

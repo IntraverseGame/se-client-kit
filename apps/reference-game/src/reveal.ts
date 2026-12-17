@@ -11,12 +11,16 @@ import type {
   GamePlaybackSnapshot,
   GameSnapshot,
   PlaySettings,
-  RevealedMessage,
-} from "@intraverse/se-client-shell/controller";
+} from "@intraverse/se-client-game-sdk-ts";
 
-import type { GameTimers } from "./inset.ts";
-import { DEFAULT_SETTINGS, revealedMessage } from "./protocol.ts";
+import { DEFAULT_SETTINGS } from "./protocol.ts";
 import { motionMs } from "./turbo.ts";
+
+/** The timers the reveal plays on; injected, so tests drive time. */
+export type GameTimers = {
+  readonly setTimeout: (callback: () => void, ms: number) => unknown;
+  readonly clearTimeout: (handle: unknown) => void;
+};
 
 /** The statuses whose result the game reveals. */
 const REVEALED: ReadonlySet<string> = new Set(["won", "lost", "canceled"]);
@@ -35,7 +39,8 @@ export type Reveal = {
 const REMEMBERED = 32;
 
 export const createReveal = (options: {
-  readonly post: (message: RevealedMessage) => void;
+  /** Says `revealed` for `roundId` (the SDK's `revealed`). */
+  readonly say: (roundId: string) => void;
   readonly timers: GameTimers | undefined;
 }): Reveal => {
   let settings: PlaySettings = DEFAULT_SETTINGS;
@@ -56,7 +61,7 @@ export const createReveal = (options: {
       }
       const say = (): void => {
         playing.delete(roundId);
-        if (!closed) options.post(revealedMessage(roundId));
+        if (!closed) options.say(roundId);
       };
       const { timers } = options;
       if (timers === undefined) say();

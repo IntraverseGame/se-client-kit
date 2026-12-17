@@ -10,7 +10,7 @@
   simplified the same day to a single turbo toggle; the button's look noted
   2026-12-09; the control changed to a switch 2026-12-11; accepted by the human
   on 2026-12-17)
-- Relates to: [RFC-010](../rfcs/active/RFC-010-play-controls-part-2.md) (play
+- Relates to: [RFC-010](../rfcs/archived/RFC-010-play-controls-part-2.md) (play
   controls, part 2); [ADR-014](./ADR-014-controller-capabilities-and-layout.md)
   (whose decisions 1 and 3 it extends);
   [RFC-005](../rfcs/archived/RFC-005-control-bar-v2.md) section 10 (which it
@@ -118,7 +118,7 @@ a "skip screens" switch in the menu; the human simplified it to one toggle.)
 
 ## References
 
-- [RFC-010](../rfcs/active/RFC-010-play-controls-part-2.md), section C
+- [RFC-010](../rfcs/archived/RFC-010-play-controls-part-2.md), section C
 - [ADR-014](./ADR-014-controller-capabilities-and-layout.md)
 - [W-38](../specs/wrapper/the-game-iframe-and-the-controller-boundary.md)
 - [the reference game](../specs/client-kit/the-reference-game.md)

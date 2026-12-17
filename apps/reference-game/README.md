@@ -8,8 +8,9 @@ book round (the `playback` presentation).
 game the end-to-end suite loads, and as a sample for game developers who build a
 game for the Wrapper. It has no artwork, no sound, and no translations. It plays
 whatever `steps` configuration the Snapshot carries: Coin Flip's one step of two
-options as heads or tails, and any other as a row of tiles per step. The
-cash-out is the Wrapper's control, not the game's. On a book round it shows the
+options as heads or tails, and any other as a row of tiles per step. Under the
+Wrapper's bar the bet and the cash-out are the Wrapper's controls; when the
+Wrapper grants it the HUD, the game draws its own. On a book round it shows the
 drawn row, its display multiplier, and the round's events as plain text, at once
 and with no animation; it knows nothing of a game's event types, and a book
 round takes no pick.
@@ -20,24 +21,33 @@ published.
 ## What it shows
 
 How a game talks to the Wrapper through the controller protocol
-`se.controller/1`, and nothing more:
+`se.controller/1`, with the game SDK, and nothing more:
 
 - It runs in a sandboxed iframe at its own origin and holds no key, no token,
-  and no amount. The Wrapper shows the bet and the money; the game shows the
-  round and asks for a pick.
-- It takes only the type definitions of the protocol, with `import type` from
-  `@intraverse/se-client-shell/controller`. That subpath has types only, and the
-  game's build refuses any package at run time, so no code of the kit or of any
-  other package reaches its bundle.
+  and no balance. Under the Wrapper's bar the Wrapper shows the bet and the
+  money; the game shows the round and asks for a pick.
+- It talks to the Wrapper through the game SDK,
+  `@intraverse/se-client-game-sdk-ts` (`connect` and the client it gives), the
+  one package it takes at run time. The game's build refuses every other
+  package, so no other code of the kit or of any other package reaches its
+  bundle. Its unit tests use the SDK's fake Wrapper,
+  `@intraverse/se-client-game-sdk-ts/testing`.
 - Its page carries a Content Security Policy that allows only its own scripts
   and stylesheets.
-- On load it sends `hello`, declaring the `steps` and `playback` presentations,
-  all seven round statuses, and the `inset`, `turbo`, and `reveal` capabilities.
-- It accepts a message only from its parent window, at its parent's origin, and
-  only when the message matches the protocol exactly: a `snapshot` with the
-  game's copy of the round, a `reject` for its own pick, a `layout` (the band
-  the Wrapper's bar covers), or a `settings` (the player's turbo setting).
-  Anything else is ignored. It posts only to its parent's origin.
+- On load it connects, declaring the `steps` and `playback` presentations, all
+  seven round statuses, the `inset`, `turbo`, `overlap`, and `reveal`
+  capabilities, and `controls`, which asks for the HUD grant.
+- The SDK takes a message only from its parent window, at its parent's origin,
+  and posts only there. The game also checks each Snapshot's copy against the
+  protocol's allow-list exactly, and ignores one that does not match.
+- **Its own HUD.** When the Wrapper grants it the HUD (in two phases: the SDK
+  acknowledges the grant before the game draws anything), it shows a stake
+  selector over the stakes the Wrapper sends (their text, never a number), a Bet
+  button, a Cash out button while a board round is active, and an Autoplay
+  button while the session allows autoplay. It shows no balance: the Wrapper
+  sends none. Each press goes to the Wrapper, which checks it; a refusal shows
+  in the alert. When the grant is refused or withdrawn it draws no HUD and plays
+  with the Wrapper's bar.
 - It declares the `inset` capability in its `hello`: the Wrapper then gives its
   frame the whole stage and tells it the band its control bar covers. The game
   keeps its whole interface above that band, and only its background runs under
@@ -48,21 +58,22 @@ How a game talks to the Wrapper through the controller protocol
   plays its reveal (its transition) and then tells the Wrapper `revealed` with
   that round's id, once per round, so the Wrapper's bar shows the result no
   sooner than the game does.
-- Fallback: once, if an expected `layout` or `settings` is missing after 2
-  seconds (a Wrapper that does not know a capability ignores such a `hello`), it
-  says a plain `hello` and defaults only what did not arrive (no band, turbo
-  off); late messages are still taken.
+- Fallback: when the Wrapper answers nothing within 2 seconds (an older Wrapper
+  ignores a `hello` with something it does not know), the SDK says the `hello`
+  without `controls`, then a plain one. Until a `layout` or a `settings` comes
+  the game plays with no band and turbo off; late messages are still taken.
 - It learns its parent's origin from the `parentOrigin` query parameter of its
-  URL, checked against `location.ancestorOrigins` where the browser has it. When
-  it cannot tell, it talks to nobody.
+  URL, which it requires, as the SDK does, checked against
+  `location.ancestorOrigins` where the browser has it. Without it, it shows that
+  it cannot start and talks to nobody.
 - It builds at most 32 tiles per row and 100 rows; a Snapshot beyond either is
   refused like any other malformed one.
 - It renders every status (`idle`, `starting`, `active`, `resolving`, `won`,
   `lost`, `canceled`, and an expired round; on a book round `idle`, `starting`,
   `won`, and `lost`), asks for a pick (a side, or a tile of the row being
-  played) with an `action` message, holds the calls until a newer Snapshot or a
-  `reject` answers, and explains each reject reason (`not_legal`, `not_active`,
-  `busy`, `invalid`).
+  played) through the SDK, holds the calls until a newer Snapshot or a refusal
+  answers, and explains each reason (`not_legal`, `not_active`, `busy`,
+  `invalid`, and those of a granted game).
 - On a finished round it shows the known multiplier in place of result words.
   The controller supplies no money: the monetary payout belongs to the Wrapper.
 - Its finished heading shows the reported display multiplier, including zero, or

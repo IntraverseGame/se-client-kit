@@ -1,19 +1,18 @@
 # ADR-026 — The game SDK version gate
 
-- Status: proposed (decisions 79 to 87 of
-  [RFC-013](../rfcs/active/RFC-013-game-owned-hud-and-the-game-sdk.md), taken by
-  the human on 2026-12-17; they replace decision 34's update notice and the
-  floor of decision 48; and decisions 90, 94, and 95, chosen under the human's
-  delegation on 2026-12-17, to be confirmed in review (90, 94, and 95 are listed
-  under RFC-013's "Challenged in review"); not yet accepted; the configuration's
-  exact shape and the other points under RFC-013's "Unresolved questions" stay
-  open)
+- Status: accepted (by the human, 2026-12-17, with
+  [RFC-013](../rfcs/archived/RFC-013-game-owned-hud-and-the-game-sdk.md);
+  decisions 79 to 87 the human's, replacing decision 34's update notice and the
+  floor of decision 48; decisions 90, 94, and 95 confirmed by the human
+  (decision 113); the configuration's shape, the clock, the reading of "never
+  forced", the registry, and the cover's words decided by the human, decision
+  112; held by [W-110](../specs/wrapper/the-game-owned-hud.md))
 - Date: 2026-12-17
-- Relates to: [ADR-024](./ADR-024-the-game-sdk-package.md) (proposed, the SDK
-  and its `controls.sdk`); [ADR-025](./ADR-025-game-sdk-docs-and-examples.md)
-  (proposed, the playground);
-  [ADR-014](./ADR-014-controller-capabilities-and-layout.md) (compatibility one
-  way); [the Wrapper's configuration](../specs/wrapper.md#configuration) (beside
+- Relates to: [ADR-024](./ADR-024-the-game-sdk-package.md) (the SDK and its
+  `controls.sdk`); [ADR-025](./ADR-025-game-sdk-docs-and-examples.md) (the
+  playground); [ADR-014](./ADR-014-controller-capabilities-and-layout.md)
+  (compatibility one way);
+  [the Wrapper's configuration](../specs/wrapper.md#configuration) (beside
   `gameOrigins`);
   [W-38](../specs/wrapper/the-game-iframe-and-the-controller-boundary.md)
 
@@ -50,13 +49,14 @@ game's `hello` (RFC-013 decision 48), which the game declares itself (decision
    (decision 80). The Wrapper checks the gate when it accepts the `hello`,
    before the grant. It answers `controls` with `sdk.status: "blocked"`, so the
    studio sees why in its console; it sends nothing else and accepts nothing
-   else from the frame; and it shows its own cover, "This game needs an update",
-   with no detail. Derived (D), not the human's words, from "nothing else
-   accepted": the answer says `granted: false`, and the SDK does not fall back
-   to the `hello` without `controls` on `blocked`. A round left open (from an
-   earlier load) stays cash-out-able from the Wrapper's menu, as RFC-013
-   decision 62 rules for a closed bridge, and the cover says so (decision 94,
-   D).
+   else from the frame; and it shows its own cover, "This game needs an update."
+   and "Its provider has to update it before it can be played here.", one alert,
+   with no detail (decision 112). Derived (D), not the human's words, from
+   "nothing else accepted": the answer says `granted: false`, and the SDK does
+   not fall back to the `hello` without `controls` on `blocked`. A round left
+   open (from an earlier load) stays cash-out-able from the Wrapper's menu, as
+   RFC-013 decision 62 rules for a closed bridge, and the cover says so
+   (decision 94, D).
 3. **Scope** (decision 81). The gate applies only to a game that sends
    `controls.sdk`, an SDK or HUD game. A game that speaks the plain protocol
    without the SDK (the reference game today) is governed by the protocol's
@@ -67,8 +67,9 @@ game's `hello` (RFC-013 decision 48), which the game declares itself (decision
 4. **When a floor may rise or a version be blocked** (decision 82). Only for (a)
    a **security fix** in the SDK that protects the player or the protocol's
    integrity, or (b) a **protocol change** the Wrapper can no longer support.
-   Never for features, performance, or cosmetics. Patch and minor releases are
-   never forced.
+   Never for features, performance, or cosmetics. A release is never forced for
+   anything but (a) or (b): a security fix shipped in a patch may be forced, and
+   a patch or minor release is never forced otherwise (decision 112).
 5. **The announcement** (decision 83). Two steps: the version is first marked
    `deprecated` with a `requiredFrom` date (the SDK prints one console warning
    per page, production included, saying it must be updated by that date; the
@@ -88,11 +89,11 @@ game's `hello` (RFC-013 decision 48), which the game declares itself (decision
    `requiredFrom` is a date in UTC, with `deprecated`; `advisory` is a public
    advisory id or a path on the kit's docs, never free text from the
    configuration: a closed, bounded shape, enforced by the configuration
-   validator and by the SDK's parser (the patterns are open under RFC-013's
-   "Unresolved questions"; recommended: a GHSA id or a path under
-   `/docs/game-sdk/`). A blocked entry may carry an advisory too, so an
-   emergency block can name its own. This replaces the draft's pair of version
-   bounds in the answer, and decision 34's update notice.
+   validator and by the SDK's parser: a GitHub advisory id,
+   `^GHSA(-[23456789cfghjmpqrvwx]{4}){3}$`, or a docs path,
+   `^/docs/game-sdk/[a-z0-9/-]{1,120}$`. A blocked entry may carry an advisory
+   too, so an emergency block can name its own. This replaces the draft's pair
+   of version bounds in the answer, and decision 34's update notice.
 9. **The gate is not a security boundary.** `controls.sdk` is self-declared by
    the game (decision 67): a hostile game can claim any version, or omit the SDK
    and speak the plain protocol. The gate is a compatibility and hygiene
@@ -113,8 +114,8 @@ game's `hello` (RFC-013 decision 48), which the game declares itself (decision
   rejected by the human.
 - **The SDK fetching the floor itself.** The SDK never contacts any origin
   (ADR-024); the Wrapper already holds the answer.
-- **The floor in the backend's registry, per approved game.** Possible later as
-  defense in depth (RFC-013's "Unresolved questions"); not needed for v1.
+- **The floor in the backend's registry, per approved game.** Later, as defense
+  in depth (decision 112); not needed for v1.
 
 ## Consequences / tradeoffs
 
@@ -128,9 +129,9 @@ game's `hello` (RFC-013 decision 48), which the game declares itself (decision
 - The gate stops honest studios, and careless ones, from running a known-bad
   SDK; it cannot stop a hostile one, which is why it is not relied on for
   security.
-- The configuration document grows an optional field (recommended: `gameSdk`),
-  validated with the rest at boot with issue codes that name the field, never
-  the value. Its shape is open; recommended:
+- The configuration document grows an optional field, `gameSdk`, validated with
+  the rest at boot with issue codes that name the field, never the value
+  (`invalid-game-sdk`). Its shape (decision 112):
   `gameSdk: { [sdkName]: { minimum?, blocked?: { range, advisory? }[], deprecated?: { range, requiredFrom, advisory? }[] } }`,
   keyed by SDK name (decision 90), with no range-string grammar: `range` is a
   list of bounds `{ from?: string, below: string }` (semver versions, `from`
@@ -147,17 +148,16 @@ game's `hello` (RFC-013 decision 48), which the game declares itself (decision
   valid. The verify page reads the same document, so it validates the field by
   the same rule and does not use it (V-3); `tools/config-parity.test.ts` and the
   Pages configuration job change with it.
-- How `requiredFrom` is compared is open; recommended: the Wrapper's injected
-  clock corrected by W-6's server offset, as a UTC date. On the raw device
-  clock, a clock set back delays the switch from `deprecated` to `blocked`, and
-  a clock set ahead blocks a compliant game before its date; listing the version
-  as blocked in the configuration on that date makes the block firm.
-- "Patch and minor releases are never forced" is read beside 4(a), whose fix may
-  ship in a patch; how the two combine is listed under RFC-013's "Unresolved
-  questions".
+- `requiredFrom` is compared on the Wrapper's injected clock corrected by W-6's
+  server offset, as a UTC date (decision 112). On the raw device clock, a clock
+  set back would delay the switch from `deprecated` to `blocked`, and a clock
+  set ahead would block a compliant game before its date; listing the version as
+  blocked in the configuration on that date makes the block firm.
+- The support promise of 7 starts at the SDK's `1.0.0`; `0.x` versions carry
+  none (decision 116).
 
 ## References
 
-- [RFC-013](../rfcs/active/RFC-013-game-owned-hud-and-the-game-sdk.md),
+- [RFC-013](../rfcs/archived/RFC-013-game-owned-hud-and-the-game-sdk.md),
   decisions 79 to 87, 90, 94, and 95, sections A to D, I, and J
 - [ADR-024](./ADR-024-the-game-sdk-package.md)

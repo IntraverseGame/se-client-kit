@@ -1,7 +1,7 @@
 // Test-only: the Wrapper's UI wired to a scripted session
 // (fake-session.ts), with a fake window.
 
-import type { RoundState } from "@intraverse/se-client-shell";
+import type { ActivationWindow, RoundState } from "@intraverse/se-client-shell";
 
 import {
   createMessageDispatch,
@@ -53,6 +53,8 @@ export const wired = async (
     readonly roundFailed?: () => void;
     /** The timers that pace overlapping rounds' results (W-100). */
     readonly timers?: SessionWiringOptions["timers"];
+    /** The window of a HUD grant's activation check (W-104, W-106). */
+    readonly activation?: ActivationWindow;
   } = {},
 ): Promise<Wired> => {
   const ui = options.document === undefined ? mount() : mount(options.document);
@@ -72,6 +74,9 @@ export const wired = async (
         ? {}
         : { roundFailed: options.roundFailed }),
       ...(options.timers === undefined ? {} : { timers: options.timers }),
+      ...(options.activation === undefined
+        ? {}
+        : { hud: { window: options.activation, timers: ui.timers } }),
     },
     fake.session,
   );

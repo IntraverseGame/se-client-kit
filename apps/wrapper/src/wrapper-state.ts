@@ -74,6 +74,8 @@ export type WrapperState = {
   readonly refusal?: string | undefined;
   /** The game's `hello` did not declare what the Wrapper sends (W-38). */
   readonly gameIncompatible?: true;
+  /** The SDK version gate blocked the game's SDK (W-110): final cover. */
+  readonly gameBlocked?: true;
   /** The game declared `inset`: it draws under the bar (RFC-005, W-38). */
   readonly gameInset?: true;
   /** The rounds whose result the game reveals (W-101; poll-follow.ts). */
@@ -176,9 +178,8 @@ const withCheck = (
  * Accepts a validated Snapshot, or ignores it when its `version` is lower than
  * the last accepted one, or equal to it (W-29), unless it newly carries the
  * shell's early result of the shown round (W-86); the shell's checks of the
- * round, which may have decided since, are applied either way. A round that
- * ended is kept as `endedRound` and stays until the player starts another round
- * (W-40).
+ * round, which may have decided since, are applied either way. An ended round
+ * is kept as `endedRound` until the player starts another round (W-40).
  */
 export const acceptSnapshot = (
   state: WrapperState,

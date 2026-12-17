@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import { alertText, allText, statusHeading } from "./fixtures/app.ts";
+import { MOUNT_SENDS } from "./fixtures/fake-mount.ts";
 import { FAKE_GAME_ORIGIN, snapshotRead } from "./fixtures/fake-session.ts";
 import { ACTIVE, round, SE_ORIGIN, wired } from "./fixtures/wired.ts";
 import { messagesFor } from "./messages.ts";
@@ -58,6 +59,7 @@ describe("the game iframe (W-37, W-38)", () => {
         ok: true,
         gameOrigin: D,
         gamePath: "/",
+        ...MOUNT_SENDS,
         layout: () => {},
         settings: () => {},
       }));
@@ -72,11 +74,13 @@ describe("the game iframe (W-37, W-38)", () => {
     );
     // The allow-list and the Wrapper's own origin are the session's, fixed
     // at open: the UI gives only the frame, its messages, the notices, and
-    // the inset capability's two hooks (RFC-005).
+    // the inset capability's two hooks (RFC-005), and the sound capability's
+    // three (RFC-012).
     expect(
       ui.fake.mounts.map(options => Object.keys(options).toSorted()),
     ).toEqual([
       [
+        "audible",
         "frame",
         "insetBottom",
         "listen",
@@ -84,6 +88,8 @@ describe("the game iframe (W-37, W-38)", () => {
         "onCopy",
         "onIncompatible",
         "onReveal",
+        "onSound",
+        "onSoundBlocked",
         "playSettings",
       ],
     ]);
@@ -95,6 +101,7 @@ describe("the game iframe (W-37, W-38)", () => {
         ok: true,
         gameOrigin: D,
         gamePath: "/coin-flip/",
+        ...MOUNT_SENDS,
         layout: () => {},
         settings: () => {},
       }));
@@ -140,6 +147,7 @@ describe("the game iframe (W-37, W-38)", () => {
           ok: true,
           gameOrigin: D,
           gamePath: "/",
+          ...MOUNT_SENDS,
           layout: () => {},
           settings: () => {},
         };

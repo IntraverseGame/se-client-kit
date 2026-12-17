@@ -1,9 +1,8 @@
 // Test-only: a scripted stand-in for the shell's `PlaySession`, so the
 // Wrapper's wiring is tested without a key, a token, or a network. Reads,
 // starts, and cash-outs answer from queues; the round's checks, the game
-// origin, and the mount's answer are set by the test; changes and the end are
-// fired by the test. Snapshots are the golden `valid/` vectors, which stand
-// for what the shell validated (T-5).
+// origin, the HUD grant, and the mount's answer are set by the test; changes
+// and the end are fired by it. Snapshots are the golden `valid/` vectors (T-5).
 
 import { snapshotVectors } from "@intraverse/se-client-contracts/testing";
 import type {
@@ -68,7 +67,6 @@ export type FakeSession = {
   readonly cashOuts: () => number;
   /** How many reads the session served (`read`, not "check again"). */
   readonly served: () => number;
-  /** How often the player asked to check again. */
   readonly checks: () => number;
   readonly answerStart: (read: SessionRead) => void;
   readonly answerCashOut: (read: SessionRead) => void;
@@ -87,7 +85,6 @@ export type FakeSession = {
   /** The runs of autoplay asked for, and the stops (W-61). */
   readonly autoplays: AutoplayRequest[];
   readonly stops: string[];
-  /** Reports the shell's run state to the Wrapper. */
   readonly runState: (state: AutoplayState) => void;
   /** What the next `autoplay` answers (`{ ok: true }` by default). */
   readonly answerAutoplay: (begin: AutoplayBegin) => void;
@@ -103,6 +100,7 @@ export type FakeSession = {
   readonly roundFailed: (event: RoundFailedEvent) => void;
   /** Overlapping book rounds (W-100): depth 1 unless a test sets it. */
   readonly overlap: FakeOverlap;
+  readonly setControls: (granted: boolean) => void;
 };
 
 /** The next answer of a queue (the last one repeats). */
@@ -115,11 +113,9 @@ const READ_LIMIT = 1_000;
 /** The D the stand-in's redeem gave it; `setMount` decides the bridge's verdict. */
 export const FAKE_GAME_ORIGIN = "https://game.example.net";
 
+const ENDED_MOUNT = { ok: false, refusal: "session-ended" } as const;
 /** By default the session refuses the mount, as an ended one does. */
-const refuseMount = (_options: GameMountOptions): GameMount => ({
-  ok: false,
-  refusal: "session-ended",
-});
+const refuseMount = (_: GameMountOptions): GameMount => ENDED_MOUNT;
 
 export const createFakeSession = (): FakeSession => {
   const delegation = createFakeDelegation();
@@ -160,7 +156,7 @@ export const createFakeSession = (): FakeSession => {
   const failedListeners = new Set<(event: RoundFailedEvent) => void>();
   const nextRead = (): Promise<SessionRead> =>
     Promise.resolve(ended ? { kind: "session-ended" } : next(reads));
-  const session: PlaySession = {
+  const session: PlaySession & { controls: boolean } = {
     read: () => {
       served += 1;
       // A runaway read loop (a bug) is stopped here: the reads answer at once,
@@ -212,6 +208,7 @@ export const createFakeSession = (): FakeSession => {
     ...overlap.members,
     gameOrigin: () => FAKE_GAME_ORIGIN,
     previousRound: () => previous,
+    controls: false,
     mountGame: options => {
       mounts.push(options);
       return mount(options);
@@ -264,6 +261,9 @@ export const createFakeSession = (): FakeSession => {
     },
     setPreviousRound: value => {
       previous = value;
+    },
+    setControls: granted => {
+      session.controls = granted;
     },
     setMount: answer => {
       mount = answer;

@@ -15,7 +15,8 @@ import {
   type SessionOpening,
 } from "@intraverse/se-client-shell";
 
-import { boot, type BootResult } from "../boot.ts";
+import type { BootResult } from "../boot-types.ts";
+import { boot } from "../boot.ts";
 import type { EmbeddingContext } from "../embedding.ts";
 import { environmentDocument, SE_ORIGIN } from "./environment.ts";
 import { createFakeSession, type FakeSession } from "./fake-session.ts";

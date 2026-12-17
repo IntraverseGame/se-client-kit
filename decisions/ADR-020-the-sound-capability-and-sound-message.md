@@ -1,12 +1,13 @@
 # ADR-020 — The `sound` capability and the `sound` message, within `se.controller/1`
 
-- Status: proposed (not accepted until RFC-012's Q1 browser test has run;
-  RFC-012's Q1 to Q4 were answered on 2026-12-17 under the human's delegation,
-  to be confirmed in review: among them, "audible now" is also false while a
-  Wrapper cover hides the frame, RFC-012 decision 6)
+- Status: accepted (2026-12-17, with
+  [RFC-012](../rfcs/archived/RFC-012-sound.md): its Q1 browser test ran in
+  RFC-013's slice 0 (T-95), and its Q1 to Q4 answers, among them "audible now"
+  also false while a Wrapper cover hides the frame, were confirmed by the human,
+  RFC-012 decision 9)
 - Date: 2026-12-15 (the protocol choice of RFC-012; its decisions 1 to 4 taken
-  by the human on 2026-12-15; accepted when a maintainer accepts this ADR)
-- Relates to: [RFC-012](../rfcs/active/RFC-012-sound.md) (sound over the
+  by the human on 2026-12-15); accepted 2026-12-17
+- Relates to: [RFC-012](../rfcs/archived/RFC-012-sound.md) (sound over the
   controller protocol);
   [ADR-014](./ADR-014-controller-capabilities-and-layout.md) (whose decisions 1
   and 3 it extends);
@@ -102,12 +103,22 @@ it.
   not a secret, and the game could read the visibility itself.
 - Sound in an operator's page needs the operator's iframe to delegate
   `autoplay`; an operator that does not gets a silent game, not a failure.
-- How Firefox, Safari, and iOS treat the delegation, and the two-level case
-  through an operator's frame, is open (RFC-012 Q1).
+- In WebKit the Wrapper's press does not unlock the game frame's audio; the game
+  says so with `sound { blocked: true }` (RFC-012 decision 10, 2026-12-17), and
+  the Wrapper can ask for a tap in the game.
+- How the engines treat the delegation was measured headless (RFC-012 Q1, T-95):
+  in Chromium a press in the Wrapper unlocks the game's audio only when every
+  frame in the chain carries `allow="autoplay"`; in Firefox any press in the tab
+  unlocks every frame's audio; in WebKit a press in the Wrapper never unlocks
+  the game's audio, so the game needs a press of its own. A book game without
+  RFC-013's HUD grant takes no press, so where the press cannot reach it stays
+  silent and the menu says sound is unavailable in this browser.
+- A game granted RFC-013's HUD owns sound: the menu's switch is hidden and no
+  `sound` is sent to it (W-107, W-108).
 
 ## References
 
-- [RFC-012](../rfcs/active/RFC-012-sound.md)
+- [RFC-012](../rfcs/archived/RFC-012-sound.md)
 - [ADR-014](./ADR-014-controller-capabilities-and-layout.md),
   [ADR-017](./ADR-017-the-turbo-capability-and-settings-message.md),
   [ADR-018](./ADR-018-the-overlap-capability-and-rounds-message.md)
