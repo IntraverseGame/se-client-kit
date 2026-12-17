@@ -107,8 +107,9 @@ requirements each rule serves are in brackets.
   - `key-generation` when the action key, drawn at the open (W-9), cannot be
     drawn (Key custody, below): the Wrapper shows the session-ended state, which
     asks for a relaunch, and a relaunch draws again;
-  - `open` with the `PlaySession`. The signing session's domain is the
-    configuration's `registryDomain` with the published name and version. The
+  - `open` with the `PlaySession`. A round's actions are signed under the domain
+    its commitment was checked under (W-84): the configuration's
+    `registryDomain` for a real round, the demo domain for a demo round. The
     token keeper holds the play token sealed and gives the transport its
     `Authorization` per attempt; it refreshes it at play-client's `refreshAtMs`
     over `tokenExpiresAt` and the redeem's `Date` offset, one refresh at a time,
@@ -917,8 +918,6 @@ requirements each rule serves are in brackets.
   - The round opens the transcript state with the `bytes32` form of the round id
     (the 16 UUIDv7 bytes, left-aligned and zero-padded) and the `T_0` the
     commitment check made (W-84).
-  - The EIP-712 domain is built by the session from the validated
-    configuration's `registryDomain` and the published name and version.
   - Reading a Snapshot (`snapshot-reading.ts`): the move at sequence `s` is
     applied exactly when the Snapshot's `step` is `s` and its status is not
     `resolving`, since `step` counts the applied moves and the moves are a

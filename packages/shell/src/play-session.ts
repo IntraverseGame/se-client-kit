@@ -24,10 +24,6 @@ import {
   revealSecret,
   sealSecret,
 } from "./redaction.ts";
-import {
-  REGISTRY_DOMAIN_NAME,
-  REGISTRY_DOMAIN_VERSION,
-} from "./round-types.ts";
 import type { SessionOpening } from "./session-opening.ts";
 import type {
   PlaySessionOptions,
@@ -95,19 +91,12 @@ export const openSessionOver = async (
   // The earlier round the answer named, if it named a valid one (W-40a).
   const { previousRound } = redeemed.body;
 
-  const { registryDomain } = options.config;
   // The key is drawn here, once the lock is held (W-9).
   const signing = await openKeyedSession({
     sessionId,
     locks: options.locks,
     randomUuid: options.randomUuid,
     ...(options.random === undefined ? {} : { random: options.random }),
-    domain: {
-      name: REGISTRY_DOMAIN_NAME,
-      version: REGISTRY_DOMAIN_VERSION,
-      chainId: registryDomain.chainId,
-      verifyingContract: registryDomain.verifyingContract,
-    },
   });
   if (signing === "key-generation") {
     // The lock is released; nothing is read, refreshed, or signed.

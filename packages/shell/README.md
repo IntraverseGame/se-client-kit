@@ -184,12 +184,12 @@ else showGenericError(); // rejected: not rendered
     environment configuration: `environment`, `runtimeSigner`, `registryDomain`
     (`chainId`, `verifyingContract`), the optional `drawRegistryDomain` (the
     draw registry's domain, when it is not the registry domain's), and the
-    optional `demoSigner` (the signer of demo rounds, which are checked under
-    the demo domain: chain id `0x44454D4F`, the demo signer as verifying
-    contract; a demo session without it is refused). It returns the
-    configuration typed and frozen, or every issue found (`invalid-environment`,
-    `invalid-signer`, `invalid-domain`). The pinned signer and domains are the
-    trust anchor of the round's checks.
+    optional `demoSigner` (the signer of demo rounds, which are checked, and
+    whose actions are signed, under the demo domain: chain id `0x44454D4F`, the
+    demo signer as verifying contract; a demo session without it is refused). It
+    returns the configuration typed and frozen, or every issue found
+    (`invalid-environment`, `invalid-signer`, `invalid-domain`). The pinned
+    signer and domains are the trust anchor of the round's checks.
   - `createControllerBridge(options)` mounts the boundary to the game iframe
     (`se.controller/1`). It refuses a game origin that is not on the
     configuration's allow-list, is the Wrapper's own origin, may share the

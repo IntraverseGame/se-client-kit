@@ -12,7 +12,7 @@ import { type Legality, legalCashOut, legalMove } from "../round-legality.ts";
 import type { Sent } from "../round-request.ts";
 import { createFakePlay } from "./fake-play.ts";
 import { openTestSession, settledForTest } from "./session.ts";
-import { hex, record, validated, vectorInput } from "./vectors.ts";
+import { domain, hex, record, validated, vectorInput } from "./vectors.ts";
 
 export type VectorRound = {
   readonly roundId: string;
@@ -43,6 +43,7 @@ export const vectorRound = async (name: string): Promise<VectorRound> => {
     roundId,
     round: roundIdBytes32(roundId) as Bytes32,
     initial: settledForTest(readyHash),
+    domain,
   });
   const delivery = createRoundDelivery(
     {

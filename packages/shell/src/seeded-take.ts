@@ -124,6 +124,7 @@ export const openTranscript = (c: SeededCore): void => {
       roundId: c.roundId,
       round: c.round,
       initial,
+      domain: c.commitment.domain,
     });
     c.transcriptRoot = initial;
   } catch (error) {

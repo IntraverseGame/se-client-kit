@@ -607,8 +607,9 @@ level AA**.
     (W-49f).
   - The commitment and the start receipt are checked against `demoSigner` and
     the demo domain, never `runtimeSigner` and the registry domains (W-84;
-    [the signed start](./wrapper/the-signed-start.md)). Without `demoSigner` in
-    the configuration a demo round fails its check.
+    [the signed start](./wrapper/the-signed-start.md)), and the player's actions
+    are signed under the demo domain, the one the engine sealed the round in.
+    Without `demoSigner` in the configuration a demo round fails its check.
   - A round with `mode` absent is held to the real pins, so a demo round cannot
     pass as a real one, nor a real one as a demo one.
 
@@ -766,11 +767,11 @@ preview document emits it under the same name.
 
 The Wrapper reads no chain: `registryDomain` (config games) and
 `drawRegistryDomain` (book games) pin the domain under which the commitment, the
-start, and the receipt are checked and signed (W-84, W-86), with `runtimeSigner`
-as the engine's signer. The fields that served the `block` rule (`rpcEndpoints`,
-`entropyChainKind`, `entropyChainId`, `minRpcQuorum`, `tipLagMargin`,
-`refuseOldRuleStarts`) are removed, and a document that carries one is refused
-as `unknown-field`.
+start, the receipt, and a config round's actions are checked and signed (W-84,
+W-86), with `runtimeSigner` as the engine's signer. The fields that served the
+`block` rule (`rpcEndpoints`, `entropyChainKind`, `entropyChainId`,
+`minRpcQuorum`, `tipLagMargin`, `refuseOldRuleStarts`) are removed, and a
+document that carries one is refused as `unknown-field`.
 
 Any other top-level field is refused. That includes `earlierPins`, which only
 the verifier site's document carries and only the verify page reads

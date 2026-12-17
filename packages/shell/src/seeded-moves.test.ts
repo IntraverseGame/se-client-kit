@@ -6,6 +6,7 @@
 
 import {
   configTranscriptRoot,
+  createSigner,
   domainSeparator,
   hashPlayerAction,
   type Hex,
@@ -19,6 +20,8 @@ import { deferred, lost } from "./fixtures/fake-play.ts";
 import { GAME, settleMany } from "./fixtures/play-session.ts";
 import { type Playing, playing } from "./fixtures/seeded-play.ts";
 import { seededSession } from "./fixtures/seeded-session.ts";
+import { recordingRandom } from "./fixtures/seeded.ts";
+import { signedStartConfig } from "./fixtures/signed-start.ts";
 import { canonicalTypedData, typedDataOf } from "./typed-data.ts";
 
 const BUSY = { accepted: false, reason: "busy" };
@@ -60,6 +63,35 @@ describe("move (W-20, W-23)", () => {
     const digest = typedDataDigest(
       domainSeparator(engine.domain),
       hashPlayerAction(message),
+    );
+    expect(recoverAddress(digest, body["signature"] as Hex).toLowerCase()).toBe(
+      engine.bet()?.actionKey,
+    );
+  });
+
+  it("signs a demo round's move under the demo domain its commitment was checked under", async () => {
+    const demo = createSigner({ random: recordingRandom(9) });
+    const ctx = await playing({
+      engine: { demo },
+      session: { config: signedStartConfig({ demoSigner: demo.address }) },
+    });
+    const { opened, engine } = ctx;
+    opened.play.answer("continueRound", ctx.at(1));
+    expect(await ctx.pick(0, 2)).toEqual(ACCEPTED);
+    const [sent] = opened.play.sent("continueRound");
+    const body = sent?.body as Record<string, string>;
+    const digest = typedDataDigest(
+      domainSeparator(engine.domain),
+      hashPlayerAction({
+        action: "pick row 0 tile 2",
+        path: [0],
+        sequence: 1,
+        round: engine.round,
+        previous: initialOf(ctx),
+      }),
+    );
+    expect(engine.domain.verifyingContract.toLowerCase()).toBe(
+      demo.address.toLowerCase(),
     );
     expect(recoverAddress(digest, body["signature"] as Hex).toLowerCase()).toBe(
       engine.bet()?.actionKey,
