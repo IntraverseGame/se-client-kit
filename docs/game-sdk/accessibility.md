@@ -25,7 +25,7 @@ accessibility is yours. Check each item with a keyboard, a screen reader, and
       (`aria-live="polite"`), not only drawn.
 - [ ] Each refusal you show ([errors](./errors.md)) is announced the same way.
 - [ ] With `toasts: "game"`, the statuses you show (`preparing`, `settling`,
-      `autoplay`) are announced too.
+      `confirming`, `autoplay`) are announced too.
 - [ ] Text has a contrast of at least 4.5:1 (3:1 for large text and for the
       edges of controls).
 - [ ] Your page has a `lang` attribute, matching the snapshot's

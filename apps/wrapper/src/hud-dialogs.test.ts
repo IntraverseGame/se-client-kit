@@ -63,13 +63,14 @@ const settled = <T>(promise: Promise<T>): Promise<T | "open"> =>
 const openConfirm = () => {
   const confirm = createRaiseConfirm(globalThis.document, timers);
   globalThis.document.body.append(confirm.element);
-  const answer = confirm.ask(m, "en", "5.00 USD");
+  const answer = confirm.ask(m, "en", { kind: "raise", stake: "5.00 USD" });
   return { confirm, answer, dialog: confirm.element };
 };
 
 const openAutoplay = (
   answers: AutoplayAnswer[] = ["begun"],
   strategy?: StrategyShape,
+  requireLossLimit = false,
 ) => {
   const dialog = createAutoplayDialog(globalThis.document, timers);
   globalThis.document.body.append(dialog.element);
@@ -80,7 +81,7 @@ const openAutoplay = (
     {
       counts: [10, 25, 50],
       rounds: 25,
-      requireLossLimit: true,
+      requireLossLimit,
       stake: { formatted: "1.00 USD", decimals: 2 },
       lossLimit: "500",
       stopOnWin: true,
@@ -117,6 +118,16 @@ describe("the confirm of a raised stake (W-106)", () => {
     press(buttonNamed(dialog, m["hud.confirm"]), PRESS_GUARD_MS);
     expect(await answer).toBe(true);
     expect(dialog.open).toBe(false);
+  });
+
+  it("takes a lone click after 1 s, as a screen reader sends it with no pointerdown", async () => {
+    const { answer, dialog } = open();
+    timers.advance(PRESS_GUARD_MS - 1);
+    buttonNamed(dialog, m["hud.confirm"]).click();
+    expect(await settled(answer)).toBe("open");
+    timers.advance(PRESS_GUARD_MS);
+    buttonNamed(dialog, m["hud.confirm"]).click();
+    expect(await answer).toBe(true);
   });
 
   it("answers Cancel at once", async () => {
@@ -175,6 +186,15 @@ describe("the autoplay dialog a game's request opens (W-111)", () => {
     expect(globalThis.document.activeElement?.textContent).toBe(
       m["hud.cancel"],
     );
+  });
+
+  it("leaves a required loss limit empty, as the bar's own popover does, whatever the game suggests", () => {
+    const { element } = open(["begun"], undefined, true);
+    const loss = element.querySelector<HTMLInputElement>(
+      "#se-hud-autoplay-loss",
+    );
+    expect(loss?.value).toBe("");
+    expect(loss?.getAttribute("aria-required")).toBe("true");
   });
 
   it("starts the run only from Start after a 1 s pause, with the player's choices", async () => {

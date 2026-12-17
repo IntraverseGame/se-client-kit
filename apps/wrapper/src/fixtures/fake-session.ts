@@ -4,7 +4,7 @@
 // origin, the HUD grant, and the mount's answer are set by the test; changes
 // and the end are fired by it. Snapshots are the golden `valid/` vectors (T-5).
 
-import { snapshotVectors } from "@intraverse/se-client-contracts/testing";
+import { snapshotValidVectors } from "@intraverse/se-client-contracts/testing";
 import type {
   AutoplayBegin,
   AutoplayRequest,
@@ -30,13 +30,13 @@ import { createFakeOverlap, type FakeOverlap } from "./fake-overlap.ts";
 
 /** A valid Snapshot vector as the shell hands it over, validated by T-5. */
 export const validSnapshot = (name: string): ValidSnapshotV2 => {
-  const file = snapshotVectors.valid[name] as { readonly input: unknown };
+  const file = snapshotValidVectors[name] as { readonly input: unknown };
   return structuredClone(file.input) as ValidSnapshotV2;
 };
 
 /** A valid typed-error vector as the shell hands it over (T-5 validates it). */
 export const problemRead = (name: string): SessionRead => {
-  const file = snapshotVectors.valid[name] as { readonly input: unknown };
+  const file = snapshotValidVectors[name] as { readonly input: unknown };
   return {
     kind: "problem",
     problem: structuredClone(file.input) as ValidPlayProblemV2,

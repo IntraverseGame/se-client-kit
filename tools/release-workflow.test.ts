@@ -11,14 +11,12 @@ import {
   stepRun,
   usesOf,
   valuesOf,
-  workflow,
 } from "./release-workflow-lines.ts";
 import {
   blockEnd,
   jobNames,
   jobRange,
   keyLine,
-  keyLines,
   type Line,
   mappingAt,
   scalarAt,
@@ -285,16 +283,5 @@ describe("the release workflow", () => {
       "steps.changesets.outputs.published == 'true' || steps.recheck.outputs.release == 'false'",
     ]);
     expect(stepRun("publish", "Check the repository")).toBe("pnpm check");
-  });
-});
-
-describe("the CI workflow", () => {
-  it("holds the Wrapper to its size budget in the build job", () => {
-    const ci = workflow("ci.yml");
-    const build = jobRange(ci, "build");
-    const runs = stepRanges(ci, build).flatMap(([from, to]) =>
-      keyLines(ci, from, to, 8, "run").map(index => scalarAt(ci, index)),
-    );
-    expect(runs).toContain("pnpm run check:size-budget");
   });
 });

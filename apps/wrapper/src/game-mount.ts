@@ -4,7 +4,10 @@
 // callbacks wired to the UI. It never sees a key, a token, or a signing
 // capability.
 
-import type { PlaySession } from "@intraverse/se-client-shell";
+import type {
+  GameMountOptions,
+  PlaySession,
+} from "@intraverse/se-client-shell";
 
 import type { HudWiring } from "./hud-wiring.ts";
 import type { MessageDispatch } from "./message-dispatch.ts";
@@ -52,18 +55,23 @@ export const gameUrlOf = (
  * (W-37): sandboxed, titled, and pointed at D only once the shell's bridge
  * accepted it (D a serialized origin, on the `gameOrigins` the session was
  * opened with, and not the Wrapper's own). A refused D is never loaded: the
- * frame is removed without a `src`.
+ * frame is removed without a `src`. Answers the unmount, which removes the
+ * frame before a mount again (D6, hud-mount.ts).
  */
 export const mountGame = (
   options: GameMountWiring,
   session: PlaySession,
   revealing?: (reveals: boolean) => void,
+  gate?: Pick<GameMountOptions, "gameSdk" | "onBlocked">,
   hud?: HudWiring,
-): void => {
+): (() => void) => {
   const { app, doc, messages } = options;
   const frame = doc.createElement("iframe");
   frame.setAttribute("sandbox", "allow-scripts allow-same-origin");
   frame.setAttribute("referrerpolicy", "no-referrer");
+  // The game may play sound (W-37, ADR-020 decision 4); never `payment` or
+  // `web-share`, which are the Wrapper's own (RFC-013 decision 97).
+  frame.setAttribute("allow", "autoplay");
   // Inert from its mount: no round is playable yet (W-58). The UI's next
   // update keeps it so until one is.
   frame.toggleAttribute("inert", true);
@@ -73,10 +81,14 @@ export const mountGame = (
   app.gameHost().append(frame);
   // `sound`: the menu's switch and "audible now" (W-57, RFC-012).
   const sound = wireSound(app, doc);
+  const unmount = (): void => {
+    sound.stop();
+    frame.remove();
+  };
   const target = frame.contentWindow;
   if (target === null) {
-    frame.remove();
-    return;
+    unmount();
+    return unmount;
   }
   const mounted = session.mountGame({
     frame: target,
@@ -104,12 +116,13 @@ export const mountGame = (
     insetBottom: () => options.layout?.measure() ?? 0,
     playSettings: app.playSettings,
     ...sound.options,
-    // The HUD grant's ports and the SDK version gate (W-104 to W-112).
+    // The SDK version gate and the HUD grant's ports (W-104 to W-112).
+    ...gate,
     ...hud?.options,
   });
   if (!mounted.ok) {
-    frame.remove();
-    return;
+    unmount();
+    return unmount;
   }
   hud?.mounted(mounted);
   sound.mounted(mounted);
@@ -122,4 +135,5 @@ export const mountGame = (
     mounted.gamePath,
     options.ownOrigin,
   );
+  return unmount;
 };

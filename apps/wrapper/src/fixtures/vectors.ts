@@ -6,7 +6,7 @@
 // a subset of the contract.
 
 import type { PlayProblem, Snapshot } from "@intraverse/se-client-contracts";
-import { snapshotVectors } from "@intraverse/se-client-contracts/testing";
+import { snapshotValidVectors } from "@intraverse/se-client-contracts/testing";
 
 import type { ProblemInput, SnapshotInput } from "../round-input.ts";
 
@@ -22,7 +22,7 @@ const isVectorFile = (value: unknown): value is VectorFile =>
   Object.hasOwn(value, "input");
 
 const fileOf = (name: string): VectorFile => {
-  const file = snapshotVectors.valid[name];
+  const file = snapshotValidVectors[name];
   if (!isVectorFile(file)) {
     throw new TypeError(`no valid vector ${name}`);
   }
@@ -30,7 +30,7 @@ const fileOf = (name: string): VectorFile => {
 };
 
 const namesOf = (definition: string): readonly string[] =>
-  Object.keys(snapshotVectors.valid).filter(
+  Object.keys(snapshotValidVectors).filter(
     name => fileOf(name).definition === definition,
   );
 

@@ -204,6 +204,32 @@ jobs:
           }
       - run: pnpm run test:e2e
 
+  # WebKit on macOS (RFC-013 D2): the only WebKit build with a silent consumer
+  # (`navigator.share`, Web Share being on for Cocoa ports only), so the only
+  # one where a game is granted the HUD and T-96's grant cases run rather than
+  # their fallback. `pnpm test:e2e:measure`: the T-95 measurement suites, the
+  # T-96 specs, and the focus spec (W-46), in Playwright's own WebKit, which
+  # needs no system packages on macOS. Not yet in ci-ok: it reports, and it
+  # joins the required jobs once it has run green on the hosted runner.
+  e2e-webkit-macos:
+    name: e2e-webkit-macos
+    runs-on: macos-15
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      SE_E2E_PROJECT: webkit
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Install the browser (bounded)
+        timeout-minutes: 10
+        run:
+          pnpm --filter @intraverse/se-client-e2e exec playwright install webkit
+      - run: pnpm run test:e2e:measure
+
   # The accessibility check (`pnpm check:a11y`): axe, keyboard, focus, target
   # size, text spacing, and forced colours over the HUD, the verify page, and
   # the signing page, in Chromium. The same specs also run inside e2e-fake on
@@ -244,14 +270,24 @@ jobs:
           }
       - run: pnpm run check:a11y
 
-  # The game SDK's examples (ADR-025): each built, then one smoke each (grant,
-  # stake, bet) in the SDK playground, in Chromium (`pnpm test:examples`). Only
-  # `localhost` resolves in the browser; the playground's Play API runs in the
-  # page.
-  examples:
-    name: examples
+  # The game SDK's browser runs, sharing one browser install (RFC-013 D13).
+  # The examples (ADR-025): each built, then one smoke each (grant, stake, bet)
+  # in the SDK playground, in Chromium (`pnpm test:examples`). Only `localhost`
+  # resolves in the browser; the playground's Play API runs in the page.
+  # The walkthrough (docs/game-sdk/walkthrough.md), run as written: the SDK
+  # packed, the game scaffolded from the page's code blocks as a temporary
+  # workspace member, installed with the repository's pnpm under
+  # pnpm-workspace.yaml's policy, and a bet placed in the SDK playground; the
+  # run fails past 5 minutes (RFC-013 decisions 47, 68, 72). Network: the
+  # install runs with `--prefer-offline` from the store the setup step filled;
+  # the walkthrough's packages are the SDK's tarball and `vite`, which the
+  # workspace already holds, so it fetches at most the registry's metadata for
+  # `vite` from registry.npmjs.org. Both run even when the other fails. Not
+  # part of `pnpm check`.
+  sdk-e2e:
+    name: sdk-e2e
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     permissions:
       contents: read
     steps:
@@ -281,49 +317,8 @@ jobs:
             install_browser
           }
       - run: pnpm run test:examples
-
-  # The walkthrough (docs/game-sdk/walkthrough.md), run as written: the SDK
-  # packed, the game scaffolded from the page's code blocks as a temporary
-  # workspace member, installed with the repository's pnpm under
-  # pnpm-workspace.yaml's policy, and a bet placed in the SDK playground; the
-  # run fails past 5 minutes (RFC-013 decisions 47, 68, 72). Not part of `pnpm
-  # check`. Network: the install runs with `--prefer-offline` from the store the
-  # setup step filled; the walkthrough's packages are the SDK's tarball and
-  # `vite`, which the workspace already holds, so it fetches at most the
-  # registry's metadata for `vite` from registry.npmjs.org.
-  walkthrough:
-    name: walkthrough
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      # The same bounded install as e2e-fake's, one retry.
-      - name: Install the browser (bounded, one retry)
-        run: |
-          set -euo pipefail
-          printf '%s\n' \
-            'Acquire::http::Timeout "30";' \
-            'Acquire::https::Timeout "30";' \
-            'Acquire::Retries "3";' \
-            'DPkg::Lock::Timeout "60";' |
-            sudo tee /etc/apt/apt.conf.d/99-ci-timeouts >/dev/null
-          install_browser() {
-            timeout --kill-after=15s 10m \
-              pnpm --filter @intraverse/se-client-e2e exec playwright install \
-              --with-deps chromium
-          }
-          install_browser || {
-            echo "::warning::browser install failed or timed out; retrying once"
-            sudo pkill -x apt-get || true
-            sudo dpkg --configure -a || true
-            install_browser
-          }
-      - run: pnpm run test:walkthrough
+      - if: ${{ !cancelled() }}
+        run: pnpm run test:walkthrough
 
   audit:
     name: audit
@@ -370,8 +365,7 @@ jobs:
       - release-dry-run
       - e2e-fake
       - a11y
-      - examples
-      - walkthrough
+      - sdk-e2e
       - audit
       - dependency-review
     runs-on: ubuntu-latest

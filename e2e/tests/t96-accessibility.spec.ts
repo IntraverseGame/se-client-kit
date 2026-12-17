@@ -11,13 +11,13 @@
 //   round whose Snapshots state the operator's policy;
 // - the SDK version gate's cover (W-110), "This game needs an update.", over a
 //   round the player started from the bar, and the menu open over it.
-// Firefox has no silent consumer, so it is never granted (W-104): there only
-// the gate's cover, which needs no grant, is audited.
-
-import type { Page } from "@playwright/test";
+// A build with no silent consumer (detected: Firefox, Linux WebKit) is never
+// granted (W-104): there only the gate's cover, which needs no grant, is
+// audited.
 
 import { auditAccessibility } from "./harness/accessibility.ts";
 import { statingPolicy, vectorPolicy } from "./harness/autoplay-policy.ts";
+import { noGrant, silentConsumer } from "./harness/consumer-probe.ts";
 import { serveEnvironmentConfig } from "./harness/environment-config.ts";
 import {
   centreOf,
@@ -38,14 +38,30 @@ import {
 } from "./harness/wrapper-page.ts";
 
 const NARROW = { width: 320, height: 640 } as const;
-const NO_GRANT = "Firefox has no silent consumer: never granted (W-104)";
 const SDK_NAME = "@intraverse/se-client-game-sdk-ts";
 
+/** Waits until every finite animation of the page has ended (W-95). */
+const arrived = (
+  page: Parameters<typeof auditAccessibility>[0],
+): Promise<unknown> =>
+  page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter(one => one.effect?.getComputedTiming().endTime !== Infinity)
+        .map(one => one.finished),
+    ),
+  );
+
 /** No axe violation at the project's width, then at 320 CSS pixels. */
-const passesAtBothWidths = async (page: Page): Promise<void> => {
+const passesAtBothWidths = async (
+  page: Parameters<typeof auditAccessibility>[0],
+): Promise<void> => {
+  await arrived(page);
   expect(await auditAccessibility(page)).toEqual([]);
   const wide = page.viewportSize();
   await page.setViewportSize(NARROW);
+  await arrived(page);
   expect(await auditAccessibility(page)).toEqual([]);
   if (wide !== null) await page.setViewportSize(wide);
 };
@@ -59,9 +75,10 @@ test.describe("T-96: the HUD screens pass axe", () => {
     context,
     page,
     fakePlayApi,
+    browser,
     browserName,
   }) => {
-    test.skip(browserName === "firefox", NO_GRANT);
+    test.skip((await silentConsumer(browser)) === null, noGrant(browserName));
     await serveHudGame(context, GRANTED_GAME);
     fakePlayApi.redeemGranting(true);
     await launch(page, fakePlayApi);
@@ -77,9 +94,10 @@ test.describe("T-96: the HUD screens pass axe", () => {
     fakePlayApi,
     engine,
     round,
+    browser,
     browserName,
   }) => {
-    test.skip(browserName === "firefox", NO_GRANT);
+    test.skip((await silentConsumer(browser)) === null, noGrant(browserName));
     engine.shapeSnapshots(document => {
       const bet = document["bet"] as Record<string, unknown>;
       bet["suggestedBets"] = ["25000000", "50000000", "100000000"].map(value =>
@@ -105,9 +123,10 @@ test.describe("T-96: the HUD screens pass axe", () => {
     fakePlayApi,
     engine,
     round,
+    browser,
     browserName,
   }) => {
-    test.skip(browserName === "firefox", NO_GRANT);
+    test.skip((await silentConsumer(browser)) === null, noGrant(browserName));
     const policy = statingPolicy(vectorPolicy());
     engine.shapeSnapshots((document, stage) => {
       stepsShape(round, { picks: [] })(document, stage);

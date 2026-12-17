@@ -418,16 +418,22 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
     frame (W-37), and in Chromium the game's sound needs a press of its own
     ([W-57](./the-single-screen.md), the menu's "Sound" switch);
   - without `payment` (Chromium) or `web-share` (WebKit), the Wrapper's silent
-    consumers cannot clear its activation ([W-106](./the-game-owned-hud.md)): a
-    granted game's first `start` fails the self-check, is answered
-    `no_activation` (that press places no bet), and the grant is withdrawn, so
-    the game plays with the bar for the rest of the session.
+    consumers cannot clear its activation ([W-106](./the-game-owned-hud.md)).
+    Where the browser exposes its permissions policy
+    (`document.permissionsPolicy` or `document.featurePolicy`, as Chromium
+    does), the Wrapper sees this before the grant and does not grant the HUD
+    (W-104, RFC-013 decision 123): the game plays with the bar from the start.
+    Elsewhere the game is granted, its first `start` fails the self-check and is
+    answered `no_activation` (that press places no bet), and the grant is
+    withdrawn: the Wrapper reloads the game's frame ungranted, and it plays with
+    the bar for the rest of the session (W-104, decision 125).
 
   Each is a degradation, never a failure. The Wrapper cannot read the operator's
-  iframe, so it does not check this in advance; it handles the result (W-106's
-  self-check). The Wrapper's own `Permissions-Policy` allows `payment` to itself
-  only, `payment=(self)`, and leaves `web-share` and `autoplay` at their
-  default, `'self'`
+  iframe; it reads its own document's permissions policy where the browser
+  exposes it, and otherwise handles the result (W-106's self-check). The
+  Wrapper's own `Permissions-Policy` allows `payment` to itself only,
+  `payment=(self)`, and leaves `web-share` and `autoplay` at their default,
+  `'self'`
   ([client-kit.md](../client-kit.md#how-the-wrapper-reaches-the-superengine-origin));
   the game's frame is never delegated `payment` or `web-share` (W-37).
 

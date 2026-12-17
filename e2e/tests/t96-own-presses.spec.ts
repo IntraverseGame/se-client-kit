@@ -21,6 +21,7 @@
 
 import type { Page } from "@playwright/test";
 
+import { noGrant, silentConsumer } from "./harness/consumer-probe.ts";
 import type { FakePlayApi } from "./harness/fake-play-types.ts";
 import {
   answers,
@@ -36,8 +37,6 @@ import {
 } from "./harness/hud-play.ts";
 import { expect, test } from "./harness/player-seed-play.ts";
 import { launch, servedFor } from "./harness/wrapper-page.ts";
-
-const NO_GRANT = "Firefox has no silent consumer: never granted (W-104)";
 
 type Point = { readonly x: number; readonly y: number };
 
@@ -93,8 +92,8 @@ const startAnswers = async (page: Page): Promise<readonly string[]> => {
 };
 
 test.describe("T-96: the Wrapper's own presses lend the game nothing", () => {
-  test.beforeEach(({ browserName }) => {
-    test.skip(browserName === "firefox", NO_GRANT);
+  test.beforeEach(async ({ browser, browserName }) => {
+    test.skip((await silentConsumer(browser)) === null, noGrant(browserName));
   });
 
   test("a held press, its release, and a Space key press lend no start; the player's press in the frame does", async ({

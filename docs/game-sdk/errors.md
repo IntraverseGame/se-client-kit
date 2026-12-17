@@ -79,7 +79,8 @@ A HUD command (`setStake`, `start`, `cashOut`, `autoplay`) came while the HUD
 grant is not in effect: before the grant, after it was withdrawn, or in a
 session without it. The SDK refuses these itself, without sending them, while
 `sdk.grant.granted` is false. Draw your HUD only while it is true, and hide it
-on `grantWithdrawn`. See [fallback](./fallback.md).
+when `connect` resolves without it. A grant withdrawn later reloads your frame
+ungranted. See [fallback](./fallback.md).
 
 ## `not_now`
 
@@ -92,9 +93,12 @@ player's next press.
 
 ## `cancelled`
 
-The player closed the Wrapper's dialog: the autoplay dialog, or the confirm the
-Wrapper shows for a stake above the last one the player bet with. Nothing was
-started.
+The player closed the Wrapper's dialog: the autoplay dialog, the confirm the
+Wrapper shows for a stake above the last one the player bet with, or its "Keep
+playing" check (answered Stop, or not answered within 30 s). It also comes at
+once, with no dialog, for a start at a stake the player cancelled less than 30 s
+ago, until your game arms another stake. Nothing was started; do not retry the
+same start.
 
 ## `failed`
 

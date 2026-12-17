@@ -3,8 +3,8 @@
 // events, and the commands. It settles on the Wrapper's first message after
 // any `hello`: a `controls` as it says (a granted one after the SDK posted
 // `controlsAck`), any other message as not granted; with nothing by the last
-// tier's timeout, not granted. A later `controls` with `granted: false`
-// withdraws a grant it resolved; any other later `controls` is ignored.
+// tier's timeout, not granted. A later `controls` is ignored: the Wrapper
+// withdraws a grant by reloading the frame (decision 97, D6).
 
 import type {
   ConnectOptions,
@@ -58,8 +58,6 @@ const grantOf = (
 
 type Listener = (value: never) => void;
 
-// The `grantWithdrawn` event carries no value.
-const NOTHING: Events["grantWithdrawn"] = void 0;
 const noop = (): void => {};
 
 /** `connect` over an injected platform; `/testing` uses it. */
@@ -108,11 +106,6 @@ export const connectWith = (
   const route = (message: WrapperMessage): void => {
     switch (message.type) {
       case "controls": {
-        if (!message.granted && grant.granted) {
-          grant = Object.freeze({ ...NOT_GRANTED, sdk: grant.sdk });
-          commands.withdraw();
-          emit("grantWithdrawn", NOTHING);
-        }
         return;
       }
       case "ok":
@@ -200,9 +193,13 @@ export const connectWith = (
   });
 
   if (origin === undefined) {
-    log(
-      "talking to nobody: the frame URL's parentOrigin is missing, repeated, invalid, or not the reported parent",
-    );
+    // Always, once per page: a frame with no parent origin never connects.
+    if (!platform.page.unparented) {
+      platform.page.unparented = true;
+      platform.console.warn(
+        "[se-client-game-sdk] talking to nobody: the frame URL's parentOrigin is missing, repeated, invalid, or not the reported parent",
+      );
+    }
     return Promise.resolve(sdk);
   }
 

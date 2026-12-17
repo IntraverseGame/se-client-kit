@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1"
+    />
+    <title>Steps example</title>
+    <link
+      rel="stylesheet"
+      href="/src/styles.css"
+    />
+  </head>
+  <body>
+    <main>
+      <p id="round">Waiting for the Wrapper</p>
+      <div
+        id="options"
+        role="group"
+        aria-label="Pick"
+      ></div>
+      <section
+        id="hud"
+        aria-label="Bet"
+        hidden
+      >
+        <div
+          id="stakes"
+          role="group"
+          aria-label="Stake"
+        ></div>
+        <button
+          id="bet"
+          type="button"
+          disabled
+        >
+          Bet
+        </button>
+        <button
+          id="cash-out"
+          type="button"
+          disabled
+        >
+          Cash out
+        </button>
+      </section>
+      <p
+        id="line"
+        aria-live="polite"
+      ></p>
+    </main>
+    <script
+      type="module"
+      src="/src/main.ts"
+    ></script>
+  </body>
+</html>

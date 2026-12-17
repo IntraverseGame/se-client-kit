@@ -23,6 +23,7 @@
       aria-labelledby="pg-title"
     >
       <h1 id="pg-title">SDK playground</h1>
+      <p class="pg-vectors"><strong>Test vectors, not real play.</strong></p>
       <p>
         The real Wrapper UI, the shell's real game bridge, and the real HUD
         wiring, around your game. Only these are simulated, by a scripted
@@ -77,6 +78,24 @@
           </select>
         </label>
         <label>
+          Round outcome
+          <select name="outcome">
+            <option value="won">Won</option>
+            <option value="lost">Lost</option>
+            <option value="expired">Expired (stake refunded)</option>
+            <option value="failed">Verification failed</option>
+          </select>
+        </label>
+        <label>
+          Balance at the start, in base units (500 is 5.00)
+          <input
+            name="balance"
+            inputmode="numeric"
+            pattern="0|[1-9][0-9]*"
+            placeholder="9900"
+          />
+        </label>
+        <label>
           SDK version gate
           <select name="sdk">
             <option value="ok">Supported</option>
@@ -92,6 +111,18 @@
         disabled
       >
         Withdraw the grant
+      </button>
+      <button
+        id="pg-offline"
+        type="button"
+      >
+        Go offline
+      </button>
+      <button
+        id="pg-fail"
+        type="button"
+      >
+        Fail verification of this round
       </button>
       <h2>Messages</h2>
       <ol

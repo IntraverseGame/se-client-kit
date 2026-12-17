@@ -104,16 +104,18 @@ equivalent; Node and pnpm are pinned in `.node-version` and `packageManager`.
   (the game SDK's playground, `apps/wrapper/playground/`: the real Wrapper UI,
   shell bridge, and HUD wiring over a scripted stand-in play session of the
   contracts' vectors (only the Play API and signing faked), framing a studio's
-  `localhost` game; serve-only like `dev:design`, never shipped; RFC-013)
+  `localhost` game; RFC-013) · `pnpm build:playground` (its one build, for the
+  hosted playground on its own Pages origin, deployed by
+  `.github/workflows/pages-playground.yml`; ADR-028)
 - `pnpm test` (unit and component) · `pnpm test:e2e` (Playwright, against the
   in-repo fake Play API) · `pnpm test:e2e:preview` (the `preview` project
   against a real stack, for the backend's job; needs the variables of
   [`runbook/preview-e2e.md`](./runbook/preview-e2e.md); never part of
   `pnpm check`) · `pnpm test:examples` (builds the game SDK's examples and runs
-  one smoke each, grant, stake, and bet, in the playground; CI's `examples` job)
+  one smoke each, grant, stake, and bet, in the playground; CI's `sdk-e2e` job)
   · `pnpm test:walkthrough` (runs `docs/game-sdk/walkthrough.md` as written in
-  the playground, failing past 5 minutes; CI's `walkthrough` job); both in
-  Chromium, need a Playwright browser, and are never part of `pnpm check`
+  the playground, failing past 5 minutes; CI's `sdk-e2e` job); both in Chromium,
+  need a Playwright browser, and are never part of `pnpm check`
 - `pnpm lint` (oxlint and stylelint; also `pnpm lint:ts` and `pnpm lint:css`) ·
   `pnpm format` (writes) · `pnpm format:check` · `pnpm typecheck` · `pnpm build`
   (tsdown for packages, Vite for the Wrapper, the reference game, and the verify
@@ -165,14 +167,16 @@ Enforced by lint import-direction rules (`.oxlintrc.json`, proven by
   `shell`, the Wrapper's component tests, the verify page's and the signing
   page's unit tests, and the e2e suite: its fake Play API and its replay wallet;
   all development dependencies; the two consumers that are not tests are the
-  Wrapper's serve-only pages, whose Vite configs refuse a build, so they are
-  never built or shipped: the design system page, `apps/wrapper/dev/`, served by
-  `pnpm dev:design` (decided by the human, 2026-12-11), and the game SDK's
-  playground, `apps/wrapper/playground/`, served by `pnpm dev:playground` (the
-  same exception, decided by the human, 2026-12-17), and no vector may reach a
-  bundle or a published tarball; `pnpm check:contracts` also fails a non-test
-  source file that reaches the test-only entry through any chain of relative
-  imports. A new package must pass the checks in
+  Wrapper's dev pages: the design system page, `apps/wrapper/dev/`, served by
+  `pnpm dev:design` and never built (decided by the human, 2026-12-11), and the
+  game SDK's playground, `apps/wrapper/playground/`, served by
+  `pnpm dev:playground` (decided by the human, 2026-12-17), whose one build,
+  `pnpm build:playground`, writes `apps/wrapper/playground/dist/` for its own
+  Pages origin and is the only output allowed to hold the vectors
+  ([ADR-028](./decisions/ADR-028-the-hosted-sdk-playground.md)); no vector may
+  reach any other bundle or a published tarball; `pnpm check:contracts` also
+  fails a non-test source file that reaches the test-only entry through any
+  chain of relative imports. A new package must pass the checks in
   [`add-a-package`](./.ai/skills/add-a-package/SKILL.md).
 - **The signing page is the only code that talks to a wallet**, on its own
   origin, through its wallet port's allow-list; the Wrapper has no wallet code

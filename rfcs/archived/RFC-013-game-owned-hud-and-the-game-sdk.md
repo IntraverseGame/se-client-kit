@@ -10,10 +10,11 @@
   human on 2026-12-17, as amended by decisions 98 to 118 and 120 (the human's
   answers to the review, 2026-12-17); decisions 97 (slice 0's result) and 119
   (steps autoplay through the HUD) chosen under the human's delegation,
-  2026-12-17. Built in this pull request in slices 0 to 7 (section J). The kit's
-  side of the backend's grant field is decided (decision 118) and built against
-  a hand-written type; replacing it with the vendored contract's type is tracked
-  as a TODO in W-104 and the play client, not here.
+  2026-12-17; decisions 121 to 132, the challenger's answers, 2026-12-18 (H,
+  with D simplifications). Built in this pull request in slices 0 to 7 (section
+  J). The kit's side of the backend's grant field is decided (decision 118) and
+  built against a hand-written type; replacing it with the vendored contract's
+  type is tracked as a TODO in W-104 and the play client, not here.
 - Author: se-client-kit maintainers
 - Created: 2026-12-17
 - Relates to: W-37 and W-38 of
@@ -886,21 +887,22 @@ and the amendments of W-37, W-38, W-49h, W-57, W-58, W-61, and W-74.
 106.  **Onboarding** (H; decisions 36, 68). CI holds the walkthrough to a
       5-minute budget; a person checks the 30-minute target before each SDK
       minor release.
-107.  **Picks by script** (H; decisions 42, 57). A granted game's `action` needs
-      decision 57's activation (as decision 97 restates it), not counted and not
-      consumed. Decision 97 (D) replaces decision 57's (b) and (c), which this H
-      decision names, with the `isActive` read alone and the Wrapper's
-      consumption of its own presses: a D change to an H decision, since focus
-      proved forgeable in slice 0.
+107.  **Picks by script** _(Reversed: decision 122, S6.)_ (H; decisions 42, 57).
+      A granted game's `action` needs decision 57's activation (as decision 97
+      restates it), not counted and not consumed. Decision 97 (D) replaces
+      decision 57's (b) and (c), which this H decision names, with the
+      `isActive` read alone and the Wrapper's consumption of its own presses: a
+      D change to an H decision, since focus proved forgeable in slice 0.
 108.  **Frame input** (H; decision 14). The frame is inert while a start is in
       flight.
 109.  **`navigate` is dropped** (H; decisions 17, 42, 61). The menu's lobby and
       deposit stay; the game has no message for them.
 110.  **Examples** (H; decision 30). `examples/vanilla-ts` and `examples/pixi`
       in v1; `phaser`, `react`, and `react-dom` are not added.
-111.  **The playground** (H; decisions 31, 46). `pnpm dev:playground` may reach
-      `contracts`' test-only entry, serve-only inside `apps/wrapper`, the same
-      exception as `apps/wrapper/dev/`.
+111.  **The playground** _(Amended: decision 121, its hosted build.)_ (H;
+      decisions 31, 46). `pnpm dev:playground` may reach `contracts`' test-only
+      entry, serve-only inside `apps/wrapper`, the same exception as
+      `apps/wrapper/dev/`.
 112.  **The open points, as recommended** (H). The `gameSdk` configuration shape
       (ADR-026); the clock (the injected clock corrected by W-6's server offset,
       compared as a UTC date); a security fix shipped in a patch may be forced
@@ -918,9 +920,9 @@ and the amendments of W-37, W-38, W-49h, W-57, W-58, W-61, and W-74.
       are not needed.
 115.  **iOS** (H; decisions 69, 76). Playwright's WebKit with touch emulation is
       trusted; there is no real-device gate.
-116.  **The SDK's version** (H; decision 34). `0.1.0` until the docs, the
-      examples, and the reference game on the SDK land, then `1.0.0`; the
-      12-month support promise (decision 85) starts at `1.0.0`.
+116.  **The SDK's version** _(Amended: decision 130.)_ (H; decision 34). `0.1.0`
+      until the docs, the examples, and the reference game on the SDK land, then
+      `1.0.0`; the 12-month support promise (decision 85) starts at `1.0.0`.
 117.  **One pull request** (H; decision 38). RFC-013's acceptance and slices 0
       to 7, RFC-012, and RFC-010's section D with its ADR ship in one kit pull
       request, in that order of work; approvals as before.
@@ -957,7 +959,95 @@ and the amendments of W-37, W-38, W-49h, W-57, W-58, W-61, and W-74.
       start waiting on it counts as in flight; the SDK waits at least 35 s for a
       `start`'s answer. The chip stays a display only (W-106, W-108). The
       Wrapper's mark on its own presses also holds off `cashout`, a granted
-      `action`, and `autoplay` (D).
+      `action`, and `autoplay` (D). **Note, 2026-12-18 (D, built):** the 1 s
+      guard on the confirm's Confirm and on the autoplay dialog's Start accepts
+      a lone `click` with no press before it (a screen reader's), timed from the
+      dialog's opening; a `click` after a press is timed from that press. In the
+      autoplay dialog (W-111), when the session requires a loss limit, the
+      loss-limit field starts empty whatever the game suggests and the player
+      types it; an optional loss limit and the win limit still take the game's
+      suggestion.
+
+### Decisions (2026-12-18, the challenger's answers)
+
+The human answered a fresh challenger's findings on 2026-12-18 (S1 to S11, D1 to
+D14, F1 to F4), all in this pull request, the backend's parts in its own; then
+went offline asking for simplicity. The simplifications below are D.
+
+121. **The hosted playground** (H; D3, F1). Besides `pnpm dev:playground`, the
+     playground has one build, `pnpm build:playground`, for its own Pages
+     origin, the only build output allowed to hold `contracts`' vectors; no Play
+     API, no key, a "Test vectors, not real play" banner
+     ([ADR-028](../../decisions/ADR-028-the-hosted-sdk-playground.md); amends
+     decision 111 and ADR-025).
+122. **Security** (H; S1 to S11). S1: the backend can revoke a grant at redeem
+     (D: a flag by game code), and the Wrapper's configuration holds a deny-list
+     of game origins as the emergency switch; a grant trusts the studio's
+     origin, not reviewed code. S2: each approval binds the game's version,
+     code, origin, and path, set by a dedicated admin role (backend). S3: the
+     Wrapper's "Keep playing" check after 25 game starts since the player's last
+     press in the Wrapper's document (D: starts only). S4: above the baseline,
+     the confirm opens before the balance check. S5: after a Cancel, starts at
+     that amount are answered `cancelled` with no dialog until the game arms
+     another stake or 30 s pass, and the confirm shows the last bet. S6: a
+     granted pick consumes the activation, one pick per press (reverses decision
+     107). S7: a thin Wrapper-owned band holds the chip, the menu, and the
+     receipt, and `layout.insetBottom` carries it (amends decision 44). S8: on
+     touch, the Wrapper consumes its own activation at the `click`, or 1 s after
+     the release. S9: Confirm and Start refuse a press while covered
+     (IntersectionObserver v2, Chromium; D: one observer per button). S10 and
+     S11: accepted and documented in the security guide. (W-104 to W-109.)
+123. **The grant needs an allowed consumer** (H; D1). The Wrapper grants only
+     where its permissions policy allows a silent consumer (W-104); the operator
+     quickstart names the `allow` attribute, and the docs have a troubleshooting
+     entry.
+124. **One start in flight for every granted game** (D, 2026-12-18; amends
+     decision 45). Simpler with S3 to S5's dialogs: an `overlap` game granted
+     the HUD starts one round at a time (W-105).
+125. **The withdrawal reloads the frame** (H; D6; amends decision 35). No second
+     `controls` is sent: the Wrapper reloads the frame and mounts it ungranted;
+     the SDK's `grantWithdrawn` is dropped; `controlsAck` stays (W-104).
+126. **SDK defaults** (H; D9). `statuses` defaults to the round statuses;
+     `controls` adds `reveal` to the `hello`; a missing or wrong `parentOrigin`
+     always warns once; `ControllerError.docs` links pin the docs to the
+     version's tag; `layout` carries the band while granted.
+127. **A `confirming` status** (H; D5), sent while the confirm or the "Keep
+     playing" check is open (W-107).
+128. **Two kinds of block** (H; D7; amends ADR-026, decision 80). A block by the
+     compiled `PROTOCOL_FLOORS` falls back to the bar, ungranted; a block by the
+     configuration's `gameSdk` shows the cover (D: no new configuration field)
+     (W-110).
+129. **The verify page's permissions policy** (D, 2026-12-18): the embedded
+     pages' one, `payment=()` and `web-share=()`, since it uses neither API
+     ([the verify page](../../specs/verify-page.md)).
+130. **The SDK stays on `0.x` until a pilot studio ships** (H; D8; amends
+     decision 116). The deprecation policy applies on `0.x`.
+131. **The blast radius** (D, from the human's aim for simplicity; D13 the
+     human's). A session without the grant behaves exactly as before this RFC
+     and runs none of the HUD's code. D13's lazy loading is not built (D): a
+     chunk loaded by `import()` would escape the page's SRI check, which costs
+     more than the 1.7 KB gzip it saves, so the HUD's code stays in the one
+     SRI-checked script. The examples and walkthrough jobs are one CI job,
+     `sdk-e2e`. T-95 leaves the pull-request runs and runs nightly, in
+     `e2e-measure.yml`
+     ([testing and CI](../../specs/client-kit/testing-and-ci.md)).
+132. **The rest** (H). D2: a browser support table
+     (`docs/game-sdk/compatibility.md`), no device check (decision 115 stays); a
+     macOS WebKit CI job, `e2e-webkit-macos`, and a nightly Chrome Beta row in
+     `e2e-measure.yml`. Safari Technology Preview is not run (D): Playwright
+     drives only its own WebKit build. `e2e-webkit-macos` is not in `ci-ok`
+     until it has run green on a hosted macOS runner (D;
+     [testing and CI](../../specs/client-kit/testing-and-ci.md)). D4: a balance
+     chip beside the stake chip, under the reveal hold; nothing goes to the game
+     (W-108). D10: the playground's outcomes
+     (`?outcome=won|lost|expired|failed`), a balance cap (`?balance=`) giving
+     `insufficient`, and "Go offline" and "Fail verification of this round"
+     buttons. D11 and F2: server-set option labels come in the Snapshot, after
+     the backend's new Snapshot version (a follow-up in the kit). D12: the
+     blocked-audio report stays (RFC-012 decision 10). D14 and F3: a steps
+     example (`examples/steps-ts`), and withdrawal and refusal counters in the
+     debug log only, no telemetry (W-108); F4: the studio sandbox and the
+     submission path are dropped for now.
 
 ## Proposed solution
 

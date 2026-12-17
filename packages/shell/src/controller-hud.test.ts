@@ -126,12 +126,15 @@ describe("the grant in two phases (W-104, W-107)", () => {
     ]);
     expect(messages(game)[3]).toMatchObject({ insetBottom: 0 });
     expect(messages(game)[4]).toMatchObject({ status: "none" });
-    // While granted: no settings, the layout stays 0, money only on a change.
+    // While granted: no settings, the Wrapper's band, money only on a change.
     game.posted.length = 0;
     bridge.settings({ turbo: true });
-    bridge.layout(90);
+    bridge.layout(40);
     bridge.money(MONEY);
-    expect(messages(game)).toEqual([]);
+    expect(messages(game)).toEqual([
+      { schema: S, type: "layout", insetBottom: 40 },
+    ]);
+    game.posted.length = 0;
     bridge.money({ ...MONEY, armed: amount("200") });
     expect(types(messages(game))).toEqual(["money"]);
   });
@@ -146,7 +149,19 @@ describe("the grant in two phases (W-104, W-107)", () => {
     expect(game.toasts).toEqual(["wrapper", "wrapper"]);
   });
 
-  it("plays ungranted from the 5 s deadline, and withdraws a late ack once", () => {
+  it("sends the Wrapper's band to a granted game that did not declare inset", () => {
+    const game = createHudGame({ insetBottom: () => 48 });
+    mount(game);
+    game.send(controlsHello(undefined, ["reveal", "controls"]));
+    game.send(ACK);
+    expect(messages(game)).toContainEqual({
+      schema: S,
+      type: "layout",
+      insetBottom: 48,
+    });
+  });
+
+  it("plays ungranted from the 5 s deadline, and withdraws a late ack: the frame reloads", () => {
     const game = createHudGame();
     const bridge = mount(game);
     bridge.sendSnapshot(snapshot("active"));
@@ -158,13 +173,12 @@ describe("the grant in two phases (W-104, W-107)", () => {
     expect(types(messages(game))).toEqual(["snapshot", "layout", "settings"]);
     game.posted.length = 0;
     game.send(ACK);
-    expect(messages(game)).toEqual([
-      { schema: S, type: "controls", granted: false, sdk: OK_SDK },
-    ]);
     game.send(ACK);
     bridge.money(MONEY);
-    expect(messages(game)).toHaveLength(1);
-    expect(game.grants).toEqual([]);
+    expect(messages(game)).toEqual([]);
+    expect(game.grants).toEqual(["withdrawn"]);
+    expect(game.withdrawals).toEqual(["late-ack"]);
+    expect(bridge.state()).toBe("closed");
   });
 
   it("ignores an ack after an accepted one, or with no granted answer", () => {
@@ -205,21 +219,14 @@ describe("the grant in two phases (W-104, W-107)", () => {
     ]);
   });
 
-  it("withdraws a grant in effect once, resuming the layout and settings", () => {
+  it("withdraws a grant in effect once, closing: the game is sent nothing", () => {
     const game = granted({ insetBottom: () => 72 });
     game.bridge.withdrawGrant();
     game.bridge.withdrawGrant();
-    expect(messages(game)).toEqual([
-      { schema: S, type: "controls", granted: false, sdk: OK_SDK },
-      { schema: S, type: "layout", insetBottom: 72 },
-      { schema: S, type: "settings", turbo: false },
-    ]);
-    expect(game.grants).toEqual(["effective", "withdrawn"]);
-    game.posted.length = 0;
     game.send({ schema: S, type: "start", id: "s-1", amount: "100" });
-    expect(messages(game)).toEqual([
-      { schema: S, type: "reject", id: "s-1", reason: "not_granted" },
-    ]);
+    expect(messages(game)).toEqual([]);
+    expect(game.grants).toEqual(["effective", "withdrawn"]);
+    expect(game.withdrawals).toEqual(["self-check"]);
   });
 });
 

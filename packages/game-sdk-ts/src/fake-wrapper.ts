@@ -59,8 +59,6 @@ export type FakeWrapper = {
   readonly ok: (id: string) => void;
   /** Refuses the command with `id`. */
   readonly reject: (id: string, reason: RejectReason) => void;
-  /** Withdraws the grant, as the Wrapper does on a failed self-check. */
-  readonly withdraw: () => void;
   /** Moves the manual clock on, running the SDK's timers that fall due. */
   readonly advance: (ms: number) => void;
   /** The SDK's console lines: its warnings, errors, and debug lines. */
@@ -157,7 +155,7 @@ export const createFakeWrapper = (
         lines.debug.push([...data]);
       },
     },
-    page: { warned: false },
+    page: { warned: false, unparented: false },
   };
 
   return Object.freeze({
@@ -187,9 +185,6 @@ export const createFakeWrapper = (
     },
     reject: (id, reason) => {
       send({ type: "reject", id, reason });
-    },
-    withdraw: () => {
-      send({ type: "controls", granted: false, sdk });
     },
     advance: (ms: number): void => {
       const until = now + ms;

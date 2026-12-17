@@ -18,15 +18,14 @@ import {
   wireDelegation,
 } from "./delegation-wiring.ts";
 import { markFreeBetStart } from "./free-bets.ts";
-import { type GameMountWiring, mountGame } from "./game-mount.ts";
-import { type HudWiringOptions, wireHud } from "./hud-wiring.ts";
+import { type HudMountWiring, mountWithHud } from "./hud-mount.ts";
 import { type OverlapTimers, wireOverlap } from "./overlap-wiring.ts";
 import type { ShownAmount, SnapshotRead } from "./round-input.ts";
 import { isRoundsFull } from "./rounds-full.ts";
 import { seedViewOf, uiReadOf } from "./session-read.ts";
 
 /** The page's app, document, origin, frame route, and layout, and more. */
-export type SessionWiringOptions = GameMountWiring & {
+export type SessionWiringOptions = HudMountWiring & {
   /** The wallet delegation, when the configuration names a signing page. */
   readonly delegation?: DelegationWiringOptions["platform"];
   /** A round of this page failed its check: the operator is told (W-88). */
@@ -35,12 +34,6 @@ export type SessionWiringOptions = GameMountWiring & {
   readonly ended?: () => void;
   /** The timers that pace overlapping rounds' results (W-100). */
   readonly timers?: OverlapTimers;
-  /**
-   * The platform a game-owned HUD needs (W-104 to W-112): the window for
-   * W-106's activation, the dialogs' timers, and the configuration's `gameSdk`
-   * (W-110). Without it no game is granted and no policy applies.
-   */
-  readonly hud?: Pick<HudWiringOptions, "window" | "timers" | "gameSdk">;
 };
 
 /**
@@ -52,7 +45,7 @@ export type SessionWiringOptions = GameMountWiring & {
  * the open (W-9) is the session-ended state too.
  */
 export const showOpening = (
-  app: GameMountWiring["app"],
+  app: HudMountWiring["app"],
   opening: SessionOpening,
 ): PlaySession | undefined => {
   switch (opening.kind) {
@@ -117,7 +110,7 @@ export const wireSession = (
   let reveals = false;
   const show = (
     read: SessionRead,
-    cause: Parameters<GameMountWiring["app"]["accept"]>[1],
+    cause: Parameters<HudMountWiring["app"]["accept"]>[1],
     freeBet = false,
   ): void => {
     if (read.kind === "refused" && read.reason === "lock-not-held") {
@@ -230,42 +223,43 @@ export const wireSession = (
   });
   const returned = async (call: () => Promise<SessionRead>): Promise<boolean> =>
     (await run(call, true))?.kind === "snapshot";
-  const hud =
-    options.hud === undefined
-      ? undefined
-      : wireHud(
-          {
-            ...options.hud,
-            app,
-            doc: options.doc,
-            // A granted game's start and cash-out are the bar's (W-105).
-            start: bet =>
-              returned(() => guard(() => session.start(betOf(bet)))),
-            cashOut: () => returned(() => session.cashOut()),
-            autoplay: begin,
-          },
-          session,
-        );
-  const mount = (): void => {
-    mountGame(
-      options,
-      session,
-      on => {
-        reveals = on;
-      },
-      hud,
-    );
+  // A granted game has one start in flight (D, 2026-12-18), its outcome shown
+  // as the bar's is: with overlap, through the overlap wiring (W-100).
+  let gameStarting = false;
+  const gameStart = (bet: ShownAmount): Promise<boolean> => {
+    const call = () => guard(() => session.start(betOf(bet)));
+    if (!overlap.on()) return returned(call);
+    gameStarting = true;
+    return new Promise<boolean>(resolve => {
+      overlap.start(
+        call,
+        read => {
+          show(read, "player");
+          resolve(read.kind === "snapshot");
+        },
+        () => {
+          app.accept({ kind: "refused" }, "player");
+          resolve(false);
+        },
+      );
+    }).finally(() => {
+      gameStarting = false;
+    });
   };
-  // A granted session mounts its game once the first Snapshot gave the
-  // `controls` answer its mode, unit, and decimals (W-104).
-  if (!session.controls || options.hud === undefined) {
-    mount();
-    return;
-  }
-  let mounted = false;
-  app.onUpdate(state => {
-    if (mounted || state.snapshot === undefined) return;
-    mounted = true;
-    mount();
-  });
+  mountWithHud(
+    options,
+    session,
+    {
+      // A granted game's start and cash-out are the bar's (W-105).
+      start: gameStart,
+      cashOut: () => returned(() => session.cashOut()),
+      // A start, cash-out, or "Check again" in flight, or every place taken
+      // (W-100), as the bar's own controls are held then.
+      busy: () => acting || gameStarting || (overlap.on() && session.full()),
+      autoplay: begin,
+    },
+    on => {
+      reveals = on;
+    },
+  );
 };

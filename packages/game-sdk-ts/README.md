@@ -40,9 +40,6 @@ if (sdk.grant.granted) {
     // Show `formatted`; compare with BigInt(value); never a JavaScript number.
     renderStakes(money.stakes, money.armed);
   });
-  sdk.on("grantWithdrawn", () => {
-    hideHud(); // play as an ordinary game from now on
-  });
 } else {
   hideHud(); // the Wrapper's bar plays the game
 }
@@ -96,8 +93,8 @@ await starting;
     `SdkGate`); the commands `setStake`, `start`, `cashOut`, `pick`, `revealed`,
     and `autoplay` (`AutoplayRequest`); `setSound`, the game's own sound button;
     `on(event, listener)` with the events of `Events` (`snapshot`, `money`,
-    `status`, `layout`, `settings`, `sound`, `rounds`, `autoplayPolicy`,
-    `grantWithdrawn`), each giving its latest value at once; and `close`.
+    `status`, `layout`, `settings`, `sound`, `rounds`, `autoplayPolicy`), each
+    giving its latest value at once; and `close`.
   - `ControllerError`: every refused command rejects with one, its `reason` from
     a closed list (`ControllerErrorReason`) and its `docs` link.
   - The protocol's message types and vocabulary (`HelloMessage`,

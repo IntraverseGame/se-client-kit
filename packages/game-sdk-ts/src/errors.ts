@@ -2,6 +2,7 @@
 // does not succeed rejects with a `ControllerError` whose `reason` is from a
 // closed list and whose `docs` is that reason's anchor in the SDK's guide.
 
+import { SDK_IDENTITY } from "./hello.ts";
 import type { RejectReason } from "./vocabulary.ts";
 
 /**
@@ -16,8 +17,8 @@ export type ControllerErrorReason =
   | "closed"
   | "superseded";
 
-const DOCS =
-  "https://github.com/IntraverseGame/se-client-kit/blob/main/docs/game-sdk/errors.md#";
+// Pinned to this SDK's release tag, so the page matches the code that refused.
+const DOCS = `https://github.com/IntraverseGame/se-client-kit/blob/${SDK_IDENTITY.name}@${SDK_IDENTITY.version}/docs/game-sdk/errors.md#`;
 
 const EXPLAINED: Readonly<Record<ControllerErrorReason, string>> = {
   not_legal: "the option is not a legal move of the current step",

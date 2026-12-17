@@ -11,7 +11,7 @@ import {
 
 // The game SDK examples' smoke (ADR-025): each example's built `dist/`, served
 // by `vite preview`, in the SDK playground, in Chromium. `pnpm test:examples`;
-// CI's `examples` job. Not part of `pnpm check`.
+// CI's `sdk-e2e` job. Not part of `pnpm check`.
 export default defineConfig({
   testDir: join(import.meta.dirname, "game-sdk"),
   testMatch: "examples.spec.ts",
@@ -29,6 +29,11 @@ export default defineConfig({
       "pnpm exec vite preview",
       join(REPO_ROOT, "examples", "pixi"),
       "http://localhost:5191/",
+    ),
+    server(
+      "pnpm exec vite preview",
+      join(REPO_ROOT, "examples", "steps-ts"),
+      "http://localhost:5192/",
     ),
   ],
 });

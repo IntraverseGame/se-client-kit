@@ -77,13 +77,19 @@ export type GameMounting = {
 /**
  * `hud` whose state reads a run as going when the session's own run goes, or
  * the Wrapper says one does: a granted game's commands and picks get `not_now`
- * during the session's run even if the Wrapper's value lags.
+ * during the session's run even if the Wrapper's value lags. A withdrawal is
+ * noted, so no later mount of the session is granted (D6).
  */
 const withSessionRun = (
   hud: HudOptions,
   running: () => boolean,
+  withdrawn: () => void,
 ): HudOptions => ({
   ...hud,
+  onGrant: (grant, toasts, why) => {
+    if (grant === "withdrawn") withdrawn();
+    hud.onGrant?.(grant, toasts, why);
+  },
   state: () => {
     const state = hud.state();
     return state.autoplayRunning || !running()
@@ -96,6 +102,7 @@ export const createGameMounting = (host: GameMountingHost): GameMounting => {
   const gameOrigins: readonly string[] = Object.freeze([...host.gameOrigins]);
   let bridge: ControllerBridge | undefined;
   let unfollow: (() => void) | undefined;
+  let withdrawn = false;
   const reveal = createRevealHold({
     setTimeout: (callback, delayMs) => host.clock.setTimeout(callback, delayMs),
     clearTimeout: handle => host.clock.clearTimeout(handle),
@@ -136,8 +143,12 @@ export const createGameMounting = (host: GameMountingHost): GameMounting => {
         reveal.expect(capabilities.includes("reveal"));
         mount.onCapabilities?.(capabilities);
       },
-      ...(hud !== undefined && host.controls
-        ? { hud: withSessionRun(hud, host.autoplay.running) }
+      ...(hud !== undefined && host.controls && !withdrawn
+        ? {
+            hud: withSessionRun(hud, host.autoplay.running, () => {
+              withdrawn = true;
+            }),
+          }
         : {}),
       gameSdk: { ...gameSdk, now: host.serverNow },
       ...(host.depth === undefined ? {} : { depth: host.depth }),

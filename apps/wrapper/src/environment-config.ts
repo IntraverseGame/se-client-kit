@@ -60,6 +60,11 @@ export type EnvironmentConfig = {
   readonly acceptPendingNotices?: boolean;
   /** The SDK version gate's policy (W-110); absent: the compiled floor only. */
   readonly gameSdk?: GameSdkPolicy;
+  /**
+   * `gameSdk.denyOrigins` (S1, the emergency switch): game origins never
+   * granted the HUD; such a game plays under the bar.
+   */
+  readonly denyOrigins?: readonly string[];
 };
 
 /** Why a document was refused: the shell's session codes, and the Wrapper's. */
@@ -205,10 +210,19 @@ export const validateEnvironmentConfig = (
   ) {
     issues.push({ code: "invalid-autoplay", field: "autoplay" });
   }
-  const gameSdk = Object.hasOwn(fields, "gameSdk")
-    ? readGameSdkConfig(fields["gameSdk"])
+  // `gameSdk` holds the policy per SDK name, and `denyOrigins` (S1).
+  const hasSdk = Object.hasOwn(fields, "gameSdk");
+  const sdk = fields["gameSdk"];
+  const { denyOrigins: deny, ...policy } = isRecord(sdk) ? sdk : {};
+  const gameSdk = hasSdk
+    ? readGameSdkConfig(isRecord(sdk) ? policy : sdk)
     : undefined;
-  if (Object.hasOwn(fields, "gameSdk") && gameSdk === undefined) {
+  const denyOrigins =
+    deny === undefined ? undefined : readOrigins(deny, 0, local);
+  if (
+    hasSdk &&
+    (gameSdk === undefined || (deny !== undefined && denyOrigins === undefined))
+  ) {
     issues.push({ code: "invalid-game-sdk", field: "gameSdk" });
   }
   const { issues: delegationIssues, ...delegation } = readDelegationConfig(
@@ -250,6 +264,7 @@ export const validateEnvironmentConfig = (
       operatorOrigins,
       ...delegation,
       ...(gameSdk === undefined ? {} : { gameSdk }),
+      ...(denyOrigins === undefined ? {} : { denyOrigins }),
     }),
   });
 };

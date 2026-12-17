@@ -100,7 +100,12 @@ describe("wireit edges", () => {
 
   it("e2e's test script declares every environment variable it reads", () => {
     const read = e2eReads();
-    expect(read).toEqual(["CI", "SE_E2E_BROWSER_CHANNEL", "SE_E2E_PROJECT"]);
+    expect(read).toEqual([
+      "CI",
+      "SE_E2E_BROWSER_CHANNEL",
+      "SE_E2E_MEASURE",
+      "SE_E2E_PROJECT",
+    ]);
     expect(declaredEnv(e2eTest())).toEqual(read);
   });
 

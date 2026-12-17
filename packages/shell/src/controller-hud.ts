@@ -2,14 +2,16 @@
 // gate and the `controls` answer to a `hello` that declares `controls`, the
 // grant in two phases (`controlsAck` within 5 s on the injected clock, else
 // the game plays ungranted from that deadline, and a late ack withdraws the
-// grant once), the withdrawal when W-106's self-check fails, and `money`,
-// `autoplayPolicy`, and `status` to a game whose grant took effect. The
-// commands' checks are controller-commands.ts's.
+// grant), the withdrawal when W-106's self-check fails, and `money`,
+// `autoplayPolicy`, and `status` to a game whose grant took effect. A
+// withdrawal sends the game nothing: the bridge closes, and the Wrapper
+// reloads the frame ungranted. The commands' checks are
+// controller-commands.ts's.
 
 import type { Clock } from "@intraverse/se-client-play-client";
 
 import { createCommands } from "./controller-commands.ts";
-import type { HudOptions } from "./controller-hud-types.ts";
+import type { HudOptions, WithdrawalReason } from "./controller-hud-types.ts";
 import {
   sameMessage,
   moneyMessageOf,
@@ -48,13 +50,15 @@ export type HudControllerOptions = {
    * (`money` first, W-107's order) or as an ungranted game.
    */
   readonly begin: (effective: boolean) => void;
-  /** The grant was withdrawn after it took effect: `layout` and `settings`. */
+  /** The grant was withdrawn: the bridge closes (D6). */
   readonly withdrawn: () => void;
-  /** How many starts may be in flight (W-105, step 4). */
-  readonly depth: () => number;
 };
 
-/** How the bridge goes on after the `controls` answer. */
+/**
+ * How the bridge goes on after the `controls` answer: `blocked` only for a
+ * block by the configuration's policy; one by `PROTOCOL_FLOORS` begins as an
+ * ungranted game, under the Wrapper's bar.
+ */
 export type HelloOutcome = "begin" | "wait" | "blocked";
 
 export type HudController = {
@@ -64,8 +68,8 @@ export type HudController = {
   readonly command: (parsed: ParsedCommand) => void;
   /** Whether the grant is in effect (W-104). */
   readonly effective: () => boolean;
-  /** The activation read of a granted `action` (W-105, W-106). */
-  readonly read: () => boolean;
+  /** The activation read and consumption of a granted `action` (W-106). */
+  readonly take: () => boolean;
   /** Takes a granted command in as pending (`false`: ignored). */
   readonly admit: (id: string) => boolean;
   /** Answers a pending command once: `ok`, or `reject` with `reason`. */
@@ -77,12 +81,25 @@ export type HudController = {
   readonly money: (money: Money) => void;
   readonly autoplayPolicy: (policy: GameAutoplayPolicy) => void;
   readonly status: (status: Status) => void;
-  /** Withdraws a grant in effect, once (W-104, W-106). */
+  /** Withdraws a grant in effect, once: the Wrapper's self-check failed. */
   readonly withdraw: () => void;
   readonly close: () => void;
 };
 
-type Phase = "none" | "awaiting-ack" | "effective" | "ungranted";
+type Phase = "none" | "awaiting-ack" | "effective" | "ungranted" | "withdrawn";
+
+/** Whether `hud` can grant the game that sent `hello` (W-104). */
+const grantable = (hud: HudOptions, hello: HelloMessage): boolean => {
+  const { unit, decimals, activation } = hud;
+  return (
+    hello.capabilities?.includes("reveal") === true &&
+    UNIT.test(unit) &&
+    Number.isSafeInteger(decimals) &&
+    decimals >= 0 &&
+    decimals <= 77 &&
+    activation.available()
+  );
+};
 
 export const createHudController = (
   options: HudControllerOptions,
@@ -93,7 +110,6 @@ export const createHudController = (
   let answer: SdkAnswer = Object.freeze({ status: "ok" });
   let deadline: unknown;
   let deadlinePassed = false;
-  let withdrawnOnce = false;
   let money: MoneyMessage | undefined;
   let sentMoney: MoneyMessage | undefined;
   let policy: AutoplayPolicyMessage | undefined;
@@ -101,21 +117,27 @@ export const createHudController = (
   let status: StatusMessage | undefined;
   let sentStatus: StatusMessage | undefined;
 
-  const refuse = (): void => {
-    const message: ControlsMessage = Object.freeze({
-      schema: CONTROLLER_SCHEMA,
-      type: "controls",
-      granted: false,
-      sdk: answer,
-    });
-    post(message);
+  // A command's answer: `ok`, or `reject` with `reason`.
+  const answerTo = (id: string, reason?: RejectReason): void => {
+    post(
+      Object.freeze(
+        reason === undefined
+          ? { schema: CONTROLLER_SCHEMA, type: "ok", id }
+          : { schema: CONTROLLER_SCHEMA, type: "reject", id, reason },
+      ),
+    );
   };
 
   const sendPolicy = (): void => {
-    if (phase !== "effective" || sentMoney === undefined) return;
-    if (policy === undefined || sameMessage(policy, sentPolicy)) return;
-    sentPolicy = policy;
-    post(policy);
+    if (
+      phase === "effective" &&
+      sentMoney !== undefined &&
+      policy !== undefined &&
+      !sameMessage(policy, sentPolicy)
+    ) {
+      sentPolicy = policy;
+      post(policy);
+    }
   };
 
   const sendMoney = (): void => {
@@ -135,12 +157,15 @@ export const createHudController = (
     post(next);
   };
 
-  const withdraw = (): void => {
-    if (phase !== "effective" || withdrawnOnce) return;
-    withdrawnOnce = true;
-    phase = "ungranted";
-    refuse();
-    hud?.onGrant?.("withdrawn", toasts);
+  // No grant from here on: the Wrapper's presses are its own again.
+  const release = (): void => {
+    hud?.activation.dispose();
+  };
+
+  const withdraw = (why: WithdrawalReason): void => {
+    phase = "withdrawn";
+    release();
+    hud?.onGrant?.("withdrawn", toasts, why);
     options.withdrawn();
   };
 
@@ -150,45 +175,38 @@ export const createHudController = (
       : createCommands({
           hud,
           now: clock.now,
-          answer: (id, reason) => {
-            post(
-              reason === undefined
-                ? Object.freeze({ schema: CONTROLLER_SCHEMA, type: "ok", id })
-                : Object.freeze({
-                    schema: CONTROLLER_SCHEMA,
-                    type: "reject",
-                    id,
-                    reason,
-                  }),
-            );
-          },
+          answer: answerTo,
           money: () => sentMoney,
           policy: () => sentPolicy,
-          depth: options.depth,
-          withdraw,
+          withdraw: () => {
+            withdraw("self-check");
+          },
         });
-
-  const grantable = (hello: HelloMessage): boolean => {
-    if (hud === undefined) return false;
-    const { unit, decimals, activation } = hud;
-    return (
-      hello.capabilities?.includes("reveal") === true &&
-      UNIT.test(unit) &&
-      Number.isSafeInteger(decimals) &&
-      decimals >= 0 &&
-      decimals <= 77 &&
-      activation.available()
-    );
-  };
 
   const hello = (message: HelloMessage): HelloOutcome => {
     const { controls } = message;
-    if (controls === undefined) return "begin";
+    if (controls === undefined) {
+      release();
+      return "begin";
+    }
     answer = sdkGate(controls.sdk, options.gate);
-    if (answer.status === "blocked" || !grantable(message)) {
-      refuse();
+    const blocked = answer.status === "blocked";
+    if (hud === undefined || blocked || !grantable(hud, message)) {
+      post(
+        Object.freeze({
+          schema: CONTROLLER_SCHEMA,
+          type: "controls",
+          granted: false,
+          sdk: answer,
+        }),
+      );
       phase = "ungranted";
-      return answer.status === "blocked" ? "blocked" : "begin";
+      release();
+      // Only the configuration's block covers the game (D7).
+      return blocked &&
+        sdkGate(controls.sdk, options.gate, {}).status === "blocked"
+        ? "blocked"
+        : "begin";
     }
     ({ toasts } = controls);
     const granted: ControlsMessage = Object.freeze({
@@ -196,9 +214,9 @@ export const createHudController = (
       type: "controls",
       granted: true,
       toasts,
-      mode: hud?.mode ?? "real",
-      unit: hud?.unit ?? "",
-      decimals: hud?.decimals ?? 0,
+      mode: hud.mode,
+      unit: hud.unit,
+      decimals: hud.decimals,
       sdk: answer,
     });
     post(granted);
@@ -207,6 +225,7 @@ export const createHudController = (
       if (phase !== "awaiting-ack") return;
       deadlinePassed = true;
       phase = "ungranted";
+      release();
       options.begin(false);
     }, CONTROLS_ACK_DEADLINE_MS);
     return "wait";
@@ -220,10 +239,9 @@ export const createHudController = (
         phase = "effective";
         hud?.onGrant?.("effective", toasts);
         options.begin(true);
-      } else if (phase === "ungranted" && deadlinePassed && !withdrawnOnce) {
-        // A late ack: the grant is withdrawn, once; later ones are ignored.
-        withdrawnOnce = true;
-        refuse();
+      } else if (phase === "ungranted" && deadlinePassed) {
+        // A late ack: the game thinks it is granted; the frame reloads.
+        withdraw("late-ack");
       }
     },
     command: (parsed: ParsedCommand): void => {
@@ -232,42 +250,32 @@ export const createHudController = (
         return;
       }
       // From a game whose grant is not in effect: the envelope alone decides.
-      post(
-        Object.freeze({
-          schema: CONTROLLER_SCHEMA,
-          type: "reject",
-          id: parsed.id,
-          reason: "not_granted",
-        }),
-      );
+      answerTo(parsed.id, "not_granted");
     },
     effective: (): boolean => phase === "effective",
-    read: (): boolean => commands?.read() ?? false,
+    take: (): boolean => commands?.take() ?? false,
     admit: (id: string): boolean => commands?.admit(id) ?? false,
     settle: (id: string, reason?: RejectReason): void => {
       commands?.settle(id, reason);
     },
     sendMoney,
     sendStatus,
+    // A value that fails its check leaves the last one, already sent.
     money: (next: Money): void => {
-      const message = moneyMessageOf(next);
-      if (message === undefined) return;
-      money = message;
+      money = moneyMessageOf(next) ?? money;
       sendMoney();
     },
     autoplayPolicy: (next: GameAutoplayPolicy): void => {
-      const message = policyMessageOf(next);
-      if (message === undefined) return;
-      policy = message;
+      policy = policyMessageOf(next) ?? policy;
       sendPolicy();
     },
     status: (next: Status): void => {
-      const message = statusMessageOf(next);
-      if (message === undefined) return;
-      status = message;
+      status = statusMessageOf(next) ?? status;
       sendStatus();
     },
-    withdraw,
+    withdraw: (): void => {
+      if (phase === "effective") withdraw("self-check");
+    },
     close: (): void => {
       clock.clearTimeout(deadline);
     },

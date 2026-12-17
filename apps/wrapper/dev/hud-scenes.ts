@@ -21,7 +21,7 @@ export type HudScene = {
   /** One free-bet grant, its switch on (W-112). */
   readonly freeBet?: true;
   /** The Wrapper's dialog over the frame (W-106, W-111). */
-  readonly dialog?: "raise" | "autoplay";
+  readonly dialog?: "raise" | "keep" | "autoplay";
   /** The SDK gate blocked the game (W-110). */
   readonly blocked?: true;
 };
@@ -56,10 +56,16 @@ export const showHud = (app: WrapperApp, scene: HudScene): void => {
     // The grants read is a promise: the switch goes on once it settled.
     setTimeout(() => app.freeBet()?.toggle(true), 0);
   }
-  if (scene.dialog === "raise") {
+  if (scene.dialog === "raise" || scene.dialog === "keep") {
     const confirm = createRaiseConfirm(document, timers);
     document.body.append(confirm.element);
-    void confirm.ask(m, "en", "€10.00");
+    void confirm.ask(
+      m,
+      "en",
+      scene.dialog === "raise"
+        ? { kind: "raise", stake: "€10.00", last: "€1.00" }
+        : { kind: "keep", stake: "€1.00" },
+    );
   }
   if (scene.dialog === "autoplay") {
     const dialog = createAutoplayDialog(document, timers);
@@ -128,6 +134,11 @@ export const hudScenes = (
     title: "Granted HUD, raised stake",
     vector: "coinflip-idle",
     hud: { toasts: "wrapper", armed: "€10.00", dialog: "raise" },
+  },
+  "hud-keep-playing": {
+    title: "Granted HUD, keep playing?",
+    vector: "coinflip-idle",
+    hud: { toasts: "wrapper", armed: "€1.00", dialog: "keep" },
   },
   "hud-autoplay": {
     title: "Granted HUD, autoplay dialog",

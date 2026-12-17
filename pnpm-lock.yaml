@@ -296,6 +296,15 @@ importers:
         specifier: 8.3.8
         version: 8.3.8(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)
 
+  examples/steps-ts:
+    devDependencies:
+      '@intraverse/se-client-game-sdk-ts':
+        specifier: workspace:*
+        version: link:../../packages/game-sdk-ts
+      vite:
+        specifier: 8.3.8
+        version: 8.3.8(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)
+
   examples/vanilla-ts:
     devDependencies:
       '@intraverse/se-client-game-sdk-ts':

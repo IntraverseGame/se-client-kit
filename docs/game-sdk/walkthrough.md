@@ -5,6 +5,10 @@ button, in the SDK playground, on your machine. It should take you less than 30
 minutes. Our CI runs this page as written, code blocks included, on every
 change.
 
+Use Chrome or Safari for this walkthrough: the HUD grant needs a browser in
+which the Wrapper can prove the player's press, and desktop Firefox is not one
+([browser support](./compatibility.md#browser-support)).
+
 You need Node.js 24 and npm, and, for the playground, a clone of
 [`se-client-kit`](https://github.com/IntraverseGame/se-client-kit/blob/main/README.md)
 with pnpm (the version its `package.json` names).
@@ -55,27 +59,21 @@ Bet button, hidden until the Wrapper grants you the HUD.
 ## 3. The game
 
 ```ts file=src/main.ts
-import {
-  connect,
-  ControllerError,
-  ROUND_STATUSES,
-} from "@intraverse/se-client-game-sdk-ts";
+import { connect, ControllerError } from "@intraverse/se-client-game-sdk-ts";
 
 const bet = document.getElementById("bet") as HTMLButtonElement;
 const result = document.getElementById("result") as HTMLParagraphElement;
 
-// Say hello to the Wrapper and ask for the HUD grant. `connect` never rejects.
+// Say hello to the Wrapper and ask for the HUD grant (`controls` brings
+// `reveal` with it). `connect` never rejects.
 const sdk = await connect({
-  capabilities: ["reveal", "controls"],
+  capabilities: ["controls"],
   presentations: ["playback"],
-  statuses: ROUND_STATUSES,
 });
 
-// Draw your HUD only while the grant holds; otherwise the Wrapper's bar plays.
+// Draw your HUD only when granted; otherwise the Wrapper's bar plays. A grant
+// withdrawn later reloads this page, which then connects ungranted.
 bet.hidden = !sdk.grant.granted;
-sdk.on("grantWithdrawn", () => {
-  bet.hidden = true;
-});
 
 // The armed stake: a string of base units and the Wrapper's own text for it.
 let armed = "";
@@ -117,7 +115,21 @@ npx vite --port 5173 --strictPort
 ## 5. Open it in the playground
 
 The playground is a development Wrapper with a fake Play API that runs in the
-page; no account, no money. In your clone of `se-client-kit`:
+page; no account, no money, nothing leaves your machine but the page itself.
+
+**Without a clone**, open the hosted playground, in Chrome, with your game's
+address:
+
+<!-- TODO(hosted-playground): the hosted playground's public origin (the `PAGES_PLAYGROUND_PROJECT` Pages project), once its first deploy has run. -->
+
+```text
+https://<hosted playground>/playground/?game=http%3A%2F%2Flocalhost%3A5173%2F
+```
+
+If your browser refuses to let a public page frame your `localhost` game, run
+the playground locally instead.
+
+**Locally**, in your clone of `se-client-kit`:
 
 ```sh
 pnpm install
@@ -136,6 +148,10 @@ Your Bet button shows the armed stake, for example "Bet 1.00". Press it. The
 playground's message panel shows your `start`, the Wrapper's `ok`, the
 `snapshot` of the settled round, and your `revealed`; your page shows the
 result.
+
+If your Bet button never shows, the grant was refused: add `debug: true` to the
+`connect` options and read the console, which logs every message both ways and
+explains each refusal ([troubleshooting](./troubleshooting.md)).
 
 That is the whole loop. Next:
 

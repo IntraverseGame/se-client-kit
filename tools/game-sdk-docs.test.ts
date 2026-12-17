@@ -55,9 +55,12 @@ describe("the game SDK's docs", () => {
     const reasons = [...sdk.REJECT_REASONS, ...sdkOwnReasonsOf(index)];
     expect(reasons.length).toBeGreaterThan(sdk.REJECT_REASONS.length);
     expect(errorsProblems(read(join(docs, "errors.md")), reasons)).toEqual([]);
+    const { name, version } = JSON.parse(
+      read(join(dist, "..", "package.json")),
+    ) as { readonly name: string; readonly version: string };
     for (const reason of reasons) {
       expect(new sdk.ControllerError(reason).docs).toBe(
-        `https://github.com/IntraverseGame/se-client-kit/blob/main/docs/game-sdk/errors.md#${reason}`,
+        `https://github.com/IntraverseGame/se-client-kit/blob/${name}@${version}/docs/game-sdk/errors.md#${reason}`,
       );
     }
   });

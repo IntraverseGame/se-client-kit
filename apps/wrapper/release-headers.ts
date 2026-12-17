@@ -120,7 +120,6 @@ export const wrapperHeaders = (): Readonly<Record<string, string>> =>
     "Strict-Transport-Security": STRICT_TRANSPORT_SECURITY,
     "Cross-Origin-Opener-Policy": WRAPPER_OPENER_POLICY,
   });
-
 /** The one placeholder of the verify page's policy (specs/verify-page.md). */
 export const VERIFY_CSP_PLACEHOLDER = "{{verifyConnectOrigins}}";
 
@@ -157,11 +156,12 @@ export const VERIFY_CONTENT_SECURITY_POLICY_TEMPLATE: string = [
   "frame-ancestors 'none'",
 ].join("; ");
 
-/** The verify page's headers: its own policies, the rest the Wrapper's. */
+/** The verify page's: its own policies (no `payment`), the rest the Wrapper's. */
 export const verifyHeaders = (): Readonly<Record<string, string>> =>
   Object.freeze({
     ...wrapperHeaders(),
     "Content-Security-Policy": VERIFY_CONTENT_SECURITY_POLICY_TEMPLATE,
+    "Permissions-Policy": EMBEDDED_PERMISSIONS_POLICY,
     "Cross-Origin-Opener-Policy": VERIFY_OPENER_POLICY,
   });
 

@@ -41,6 +41,28 @@ export const GAME_SDK_DOCUMENTS: readonly ConfigCase[] = (
         },
       }),
     ],
+    [
+      "valid, a deny-list of game origins beside a policy (S1)",
+      withSdk({
+        denyOrigins: ["https://game.example", "https://other.example"],
+        [SDK]: { minimum: "1.0.0" },
+      }),
+    ],
+    ["valid, an empty deny-list", withSdk({ denyOrigins: [] })],
+    ["gameSdk denyOrigins not a list", withSdk({ denyOrigins: "x" })],
+    [
+      "gameSdk denyOrigins a URL with a path",
+      withSdk({ denyOrigins: ["https://game.example/play"] }),
+    ],
+    [
+      "gameSdk denyOrigins plain http",
+      withSdk({ denyOrigins: ["http://game.example"] }),
+    ],
+    [
+      "gameSdk denyOrigins twice the same",
+      withSdk({ denyOrigins: ["https://a.example", "https://a.example"] }),
+    ],
+    ["gameSdk denyOrigins a number", withSdk({ denyOrigins: [1] })],
     ["gameSdk null", withSdk(null)],
     ["gameSdk a list", withSdk([])],
     ["gameSdk an empty name", withSdk({ "": {} })],

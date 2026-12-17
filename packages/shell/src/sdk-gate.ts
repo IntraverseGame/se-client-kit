@@ -3,9 +3,11 @@
 // the SDK's name, the stricter winning: the protocol floor compiled here, the
 // oldest SDK version this release speaks to, and the configuration's `gameSdk`
 // entry (a `minimum`, and `blocked` and `deprecated` ranges), which the
-// Wrapper validates at boot and passes in. A name with no entry gets `ok`. The
-// gate is a compatibility and hygiene control, not security: the game declares
-// its version (RFC-013 decision 67).
+// Wrapper validates at boot and passes in. A name with no entry gets `ok`. A
+// block by the protocol floor is compatibility: the game plays ungranted under
+// the Wrapper's bar. A block by the configuration is the operators' lever: the
+// game is covered (D7). Either way the game declares its version (RFC-013
+// decision 67).
 
 import type { SdkAnswer, SdkIdentity } from "@intraverse/se-client-game-sdk-ts";
 
@@ -91,30 +93,16 @@ const minimumFor = (
 ): string | undefined =>
   typeof minimum === "string" ? minimum : minimum?.[version.core[0]];
 
-/**
- * The gate's answer for the SDK a `hello` declared: `blocked` below a floor,
- * inside a `blocked` range, or inside a `deprecated` range whose date has been
- * reached; `deprecated` inside one whose date has not; else `ok`. Without
- * `sdk`, or for a name with no entry, `ok`.
- */
-export const sdkGate = (
-  sdk: SdkIdentity | undefined,
-  options?: SdkGateOptions,
+/** The configuration's answer alone, without the compiled floor. */
+const policyGate = (
+  version: Semver,
+  name: string,
+  options: SdkGateOptions | undefined,
 ): SdkAnswer => {
-  if (sdk === undefined) return OK;
-  // The parser admits only a semver version (W-110, decision 95).
-  const version = parseSemver(sdk.version);
-  if (version === undefined) return OK;
-  const entry = Object.hasOwn(options?.policy ?? {}, sdk.name)
-    ? options?.policy?.[sdk.name]
+  const entry = Object.hasOwn(options?.policy ?? {}, name)
+    ? options?.policy?.[name]
     : undefined;
-  const compiled = Object.hasOwn(PROTOCOL_FLOORS, sdk.name)
-    ? PROTOCOL_FLOORS[sdk.name]
-    : undefined;
-  if (
-    below(version, compiled) ||
-    below(version, minimumFor(version, entry?.minimum))
-  ) {
+  if (below(version, minimumFor(version, entry?.minimum))) {
     return withAdvisory("blocked");
   }
   const blocked = entry?.blocked?.find(each => inRange(version, each.range));
@@ -127,4 +115,28 @@ export const sdkGate = (
   return deprecated.requiredFrom <= today
     ? withAdvisory("blocked", deprecated.advisory)
     : withAdvisory("deprecated", deprecated.advisory, deprecated.requiredFrom);
+};
+
+/**
+ * The gate's answer for the SDK a `hello` declared: `blocked` below a floor,
+ * inside a `blocked` range, or inside a `deprecated` range whose date has been
+ * reached; `deprecated` inside one whose date has not; else `ok`. Without
+ * `sdk`, or for a name with no entry, `ok`. The configuration's block, with its
+ * advisory, wins over the compiled floor's. With `floors` `{}`, the
+ * configuration's answer alone: the operators' lever, which covers the game
+ * whatever the compiled floor says (D7).
+ */
+export const sdkGate = (
+  sdk: SdkIdentity | undefined,
+  options?: SdkGateOptions,
+  floors: Readonly<Record<string, string>> = PROTOCOL_FLOORS,
+): SdkAnswer => {
+  if (sdk === undefined) return OK;
+  // The parser admits only a semver version (W-110, decision 95).
+  const version = parseSemver(sdk.version);
+  if (version === undefined) return OK;
+  const policy = policyGate(version, sdk.name, options);
+  if (policy.status === "blocked") return policy;
+  const floor = Object.hasOwn(floors, sdk.name) ? floors[sdk.name] : undefined;
+  return below(version, floor) ? withAdvisory("blocked") : policy;
 };

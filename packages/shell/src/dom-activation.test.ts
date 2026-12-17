@@ -1,12 +1,13 @@
 // T-96's shell half, W-106's platform port: the consumers in order, each only
 // where it exists, every synchronous throw and rejection caught, the
 // self-check deciding; the Wrapper's own trusted presses marking the
-// activation, its consumption after its own handling or as a held press
-// leaves onto the game's frame, and the mark's 6 s expiry.
+// activation, its consumption after its own handling (a tap's at its `click`,
+// or after 1 s) or as a held press leaves onto the game's frame, the mark's
+// 6 s expiry, the count of presses, and the permissions policy.
 
 import { describe, expect, it } from "vitest";
 
-import { MARK_EXPIRY_MS } from "./dom-activation.ts";
+import { MARK_EXPIRY_MS, TOUCH_CLICK_WAIT_MS } from "./dom-activation.ts";
 import { createWindow, port } from "./fixtures/activation-window.ts";
 
 describe("available (W-104)", () => {
@@ -18,6 +19,20 @@ describe("available (W-104)", () => {
     missing.user = undefined;
     expect(port(missing).available()).toBe(false);
   });
+
+  it.each([
+    [["payment"], { payment: "consumes" }, true],
+    [["web-share"], { share: "consumes" }, true],
+    [["web-share"], { payment: "consumes" }, false],
+    [["payment"], { share: "consumes" }, false],
+    [[], { payment: "consumes", share: "consumes" }, false],
+  ] as const)(
+    "needs a consumer the permissions policy allows (%j)",
+    (allowed, consumers, available) => {
+      const win = createWindow({ ...consumers, allowed });
+      expect(port(win).available()).toBe(available);
+    },
+  );
 });
 
 describe("consume and the self-check (W-106)", () => {
@@ -60,23 +75,19 @@ describe("the Wrapper's own presses (W-106)", () => {
     },
   );
 
-  it.each([
-    "click",
-    "keydown",
-    "keyup",
-    "pointerup",
-    "pointercancel",
-    "touchend",
-  ])("consumes after the handling of %s", type => {
-    const failed: string[] = [];
-    const win = createWindow({ share: "consumes" });
-    port(win, failed);
-    win.fire(type);
-    expect(win.user?.isActive).toBe(true);
-    win.runTimers();
-    expect(win.user?.isActive).toBe(false);
-    expect(failed).toEqual([]);
-  });
+  it.each(["click", "keydown", "keyup", "pointerup", "pointercancel"])(
+    "consumes after the handling of %s",
+    type => {
+      const failed: string[] = [];
+      const win = createWindow({ share: "consumes" });
+      port(win, failed);
+      win.fire(type);
+      expect(win.user?.isActive).toBe(true);
+      win.runTimers();
+      expect(win.user?.isActive).toBe(false);
+      expect(failed).toEqual([]);
+    },
+  );
 
   it("clears the mark once its own press is consumed, so a game press is the game's", () => {
     const win = createWindow({ share: "consumes" });
@@ -131,6 +142,8 @@ describe("the Wrapper's own presses (W-106)", () => {
     win.runTimers();
     expect(activation.marked()).toBe(false);
     expect(win.user?.isActive).toBe(true);
+    expect(win.calls).toEqual([]);
+    expect(activation.available()).toBe(false);
   });
 });
 
@@ -221,5 +234,48 @@ describe("the mark's expiry (W-106)", () => {
     expect(activation.marked()).toBe(true);
     win.now = 4000 + MARK_EXPIRY_MS;
     expect(activation.marked()).toBe(false);
+  });
+});
+
+describe("a tap's release (S8)", () => {
+  it.each([
+    ["touchend", ["touchend"], {}],
+    ["pointerup", ["pointerdown", "pointerup"], { pointerType: "touch" }],
+  ] as const)(
+    "waits for the click after %s, the mark holding the game off",
+    (_name, fired, event) => {
+      const win = createWindow({ share: "consumes" });
+      const activation = port(win);
+      for (const type of fired) win.fire(type, true, event);
+      win.runTimers();
+      expect(win.user?.isActive).toBe(true);
+      expect(activation.marked()).toBe(true);
+      win.fire("click");
+      win.runTimers();
+      expect(win.user?.isActive).toBe(false);
+      expect(activation.marked()).toBe(false);
+    },
+  );
+
+  it("consumes 1 s after a release with no click, on the clock", () => {
+    const win = createWindow({ share: "consumes" });
+    const activation = port(win);
+    win.fire("touchend");
+    win.now = TOUCH_CLICK_WAIT_MS - 1;
+    win.runTimers();
+    expect(activation.marked()).toBe(true);
+    win.now = TOUCH_CLICK_WAIT_MS;
+    win.runTimers();
+    expect(win.user?.isActive).toBe(false);
+    expect(activation.marked()).toBe(false);
+  });
+
+  it("counts the Wrapper's trusted presses", () => {
+    const win = createWindow({ share: "consumes" });
+    const activation = port(win);
+    win.fire("pointerdown");
+    win.fire("keydown", false);
+    win.fire("keydown");
+    expect(activation.presses()).toBe(2);
   });
 });

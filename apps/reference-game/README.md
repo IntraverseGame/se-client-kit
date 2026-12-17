@@ -46,8 +46,8 @@ How a game talks to the Wrapper through the controller protocol
   button, a Cash out button while a board round is active, and an Autoplay
   button while the session allows autoplay. It shows no balance: the Wrapper
   sends none. Each press goes to the Wrapper, which checks it; a refusal shows
-  in the alert. When the grant is refused or withdrawn it draws no HUD and plays
-  with the Wrapper's bar.
+  in the alert. When the grant is refused it draws no HUD and plays with the
+  Wrapper's bar.
 - It declares the `inset` capability in its `hello`: the Wrapper then gives its
   frame the whole stage and tells it the band its control bar covers. The game
   keeps its whole interface above that band, and only its background runs under

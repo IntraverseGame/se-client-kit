@@ -6,7 +6,9 @@
 // `bet.defaultBet`), so the Wrapper's confirm opens over the frame, named "Bet"
 // and the stake's text, the frame inert and the focus on Cancel. Cancel,
 // Escape, and 30 s with no answer on the page's clock each answer the game's
-// start `cancelled`, and no bet is placed. Confirm ignores a press within 1 s
+// start `cancelled`, and no bet is placed; after a Cancel the same start is
+// answered `cancelled` with no dialog until the game arms another stake (S5).
+// Confirm, which comes before the balance check (S4), ignores a press within 1 s
 // of the last press inside it; after a pause it places the bet at $100 (the
 // fake refuses it, "insufficient funds": the engine's round is $25). $25,
 // below the baseline, then goes straight through, with no confirm, to the
@@ -14,6 +16,7 @@
 
 import type { Page } from "@playwright/test";
 
+import { noGrant, silentConsumer } from "./harness/consumer-probe.ts";
 import { answers, ofType, recordMessages, toGame } from "./harness/hud-play.ts";
 import { expect, test } from "./harness/player-seed-play.ts";
 import { freshBytes, seedCase } from "./harness/player-seed-round.ts";
@@ -50,11 +53,8 @@ test.use({
 });
 
 test.describe("T-96: the confirm of a raised stake", () => {
-  test.beforeEach(async ({ context, fakePlayApi, browserName }) => {
-    test.skip(
-      browserName === "firefox",
-      "Firefox has no silent consumer: never granted (W-104)",
-    );
+  test.beforeEach(async ({ context, fakePlayApi, browser, browserName }) => {
+    test.skip((await silentConsumer(browser)) === null, noGrant(browserName));
     await recordMessages(context);
     fakePlayApi.redeemGranting(true);
   });
@@ -89,6 +89,14 @@ test.describe("T-96: the confirm of a raised stake", () => {
     const dialog = page.getByRole("dialog");
     const cancel = dialog.getByRole("button", { name: "Cancel" });
     const confirm = dialog.getByRole("button", { name: "Confirm" });
+    /** The game arms another stake, then `stake` again: the hold is lifted. */
+    const rearm = async (stake: Amount): Promise<void> => {
+      await game.getByLabel("Stake").selectOption(low.value);
+      await game.getByLabel("Stake").selectOption(stake.value);
+      await expect(page.locator(".se-stake-chip")).toContainText(
+        stake.formatted,
+      );
+    };
     await bet.click();
     await expect(dialog).toBeVisible();
     await expect(dialog).toHaveAccessibleName(`Bet ${high.formatted}`);
@@ -98,25 +106,44 @@ test.describe("T-96: the confirm of a raised stake", () => {
     await expect(dialog).toBeHidden();
     await expect.poll(() => answered(page)).toEqual(["ok", "cancelled"]);
 
+    // The Cancel holds that amount (S5): the same start is cancelled with no
+    // dialog until the game arms another stake.
+    await bet.click();
+    await expect
+      .poll(() => answered(page))
+      .toEqual(["ok", "cancelled", "cancelled"]);
+    await expect(dialog).toBeHidden();
+    await rearm(high);
     await bet.click();
     await expect(dialog).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect
       .poll(() => answered(page))
-      .toEqual(["ok", "cancelled", "cancelled"]);
+      .toEqual(["ok", "cancelled", "cancelled", "ok", "ok", "cancelled"]);
     expect(servedFor(fakePlayApi, "startRound")).toHaveLength(0);
 
-    // A press within 1 s of the confirm's opening counts for nothing.
+    // A press within 1 s of the confirm's opening counts for nothing; after a
+    // pause Confirm places the bet, before the balance check (S4).
+    await rearm(high);
     await bet.click();
     await confirm.click();
     await expect(dialog).toBeVisible();
     await page.waitForTimeout(1100);
     await confirm.click();
     await expect(dialog).toBeHidden();
-    await expect
-      .poll(() => answered(page))
-      .toEqual(["ok", "cancelled", "cancelled", "failed"]);
+    const confirmed = [
+      "ok",
+      "cancelled",
+      "cancelled",
+      "ok",
+      "ok",
+      "cancelled",
+      "ok",
+      "ok",
+      "failed",
+    ];
+    await expect.poll(() => answered(page)).toEqual(confirmed);
     expect(servedFor(fakePlayApi, "startRound")[0]?.body).toMatchObject({
       bet: { value: high.value },
     });
@@ -125,9 +152,7 @@ test.describe("T-96: the confirm of a raised stake", () => {
     await game.getByLabel("Stake").selectOption(low.value);
     await page.waitForTimeout(600);
     await bet.click();
-    await expect
-      .poll(() => answered(page))
-      .toEqual(["ok", "cancelled", "cancelled", "failed", "ok", "ok"]);
+    await expect.poll(() => answered(page)).toEqual([...confirmed, "ok", "ok"]);
     await expect(dialog).toBeHidden();
     expect(servedFor(fakePlayApi, "startRound")[1]?.body).toMatchObject({
       bet: { value: low.value },

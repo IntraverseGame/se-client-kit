@@ -79,3 +79,38 @@ describe("gameSdk (W-110)", () => {
     ).not.toHaveProperty("config.gameSdk");
   });
 });
+
+/** The configuration's answer for a document with `gameSdk`. */
+const withGameSdk = (gameSdk: unknown) =>
+  validateEnvironmentConfig({ ...environmentDocument(), gameSdk }, SE_ORIGIN);
+
+describe("gameSdk.denyOrigins, the emergency switch (S1)", () => {
+  it("keeps the deny-list apart from the policy per SDK name", () => {
+    expect(
+      withGameSdk({
+        denyOrigins: ["https://game.example"],
+        [SDK]: { minimum: "1.4.3" },
+      }),
+    ).toMatchObject({
+      ok: true,
+      config: {
+        gameSdk: { [SDK]: { minimum: "1.4.3" } },
+        denyOrigins: ["https://game.example"],
+      },
+    });
+  });
+
+  it.each([
+    ["not a list", "https://game.example"],
+    ["a URL, not an origin", ["https://game.example/"]],
+    ["a path", ["https://game.example/play"]],
+    ["plain http outside a local document", ["http://game.example"]],
+    ["an origin twice", ["https://a.example", "https://a.example"]],
+    ["a number", [1]],
+  ])("refuses the whole document for %s", (_case, denyOrigins) => {
+    expect(withGameSdk({ denyOrigins })).toEqual({
+      ok: false,
+      issues: [{ code: "invalid-game-sdk", field: "gameSdk" }],
+    });
+  });
+});

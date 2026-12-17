@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "a11y": "wireit",
+    "measure": "wireit",
     "test": "wireit",
     "test:preview": "wireit",
     "test:examples": "wireit",
@@ -15,6 +16,28 @@
   "wireit": {
     "test": {
       "command": "tsx ../tools/check-kit-dist.ts test ../apps/wrapper/dist/index.html ../apps/reference-game/dist/index.html && playwright test --project=\"${SE_E2E_PROJECT:-chromium}\"",
+      "env": {
+        "SE_E2E_PROJECT": {
+          "external": true
+        },
+        "SE_E2E_BROWSER_CHANNEL": {
+          "external": true
+        },
+        "SE_E2E_MEASURE": {
+          "external": true
+        },
+        "CI": {
+          "external": true
+        }
+      },
+      "dependencies": [
+        "../apps/wrapper:build",
+        "../apps/reference-game:build",
+        "../packages/contracts:build"
+      ]
+    },
+    "measure": {
+      "command": "tsx ../tools/check-kit-dist.ts measure ../apps/wrapper/dist/index.html ../apps/reference-game/dist/index.html && SE_E2E_MEASURE=1 playwright test --project=\"${SE_E2E_PROJECT:-chromium}\" t95- t96- focus-from-frame.spec.ts",
       "env": {
         "SE_E2E_PROJECT": {
           "external": true
@@ -39,6 +62,9 @@
           "external": true
         },
         "SE_E2E_BROWSER_CHANNEL": {
+          "external": true
+        },
+        "SE_E2E_MEASURE": {
           "external": true
         },
         "CI": {
@@ -88,7 +114,8 @@
       },
       "dependencies": [
         "../examples/vanilla-ts:build",
-        "../examples/pixi:build"
+        "../examples/pixi:build",
+        "../examples/steps-ts:build"
       ]
     },
     "test:walkthrough": {

@@ -2,11 +2,13 @@
 // session whose redeem answer holds the grant (`PlaySession.controls`), the
 // ports the shell's bridge checks a granted game's commands through (its state
 // at the moment of each check, W-106's activation, the confirm of a raised
-// stake, the autoplay dialog, and the session's own start and cash-out), and
-// what the game is sent of the money, the policy, and the statuses as the UI's
-// state changes (W-107). The SDK version gate's policy and its cover apply to
-// every game (W-110). Only the shell builds and signs; nothing here holds a
-// key, a token, or the balance the game is never sent.
+// stake and S3's "Keep playing at X?", the autoplay dialog, and the session's
+// own start and cash-out), and what the game is sent of the money, the policy,
+// and the statuses as the UI's state changes (W-107; `confirming` while the
+// confirm is open, D5). A withdrawn grant reloads the frame without the HUD
+// (D6). Wired only for a granted session (hud-mount.ts). Only the shell
+// builds and signs; nothing here holds a key, a token, or the balance the game
+// is never sent.
 
 import {
   type ActivationWindow,
@@ -16,39 +18,62 @@ import {
   type GameMountOptions,
   type GameSdkPolicy,
   type HudOptions,
+  type Logger,
   type PlaySession,
 } from "@intraverse/se-client-shell";
 
 import { strategyShapeOf } from "./autoplay-strategy.ts";
 import { createAutoplayDialog } from "./hud-autoplay-dialog.ts";
-import { createRaiseConfirm } from "./hud-dialogs.ts";
+import { type ConfirmQuestion, createRaiseConfirm } from "./hud-dialogs.ts";
+import { createHudLog } from "./hud-log.ts";
 import { ladderAmount, moneyOf, policyOf, statusOf } from "./hud-money.ts";
 import { messagesFor } from "./messages.ts";
-import type { ShownAmount } from "./round-input.ts";
 import { stagePlan } from "./stage-plan.ts";
 import type { Intents, ViewOptions } from "./view-options.ts";
 import type { WrapperApp, WrapperAppOptions } from "./wrapper-app.ts";
 
 type Mounted = Extract<GameMount, { readonly ok: true }>;
 
-export type HudWiringOptions = {
-  readonly app: WrapperApp;
-  readonly doc: Document;
+/** The page's platform for a granted session (boot.ts). */
+export type HudPlatform = {
   /** The Wrapper's window, for W-106's activation (`createDomActivation`). */
   readonly window: ActivationWindow;
   readonly timers: WrapperAppOptions["timers"];
   /** The configuration's `gameSdk` (W-110), when it sets one. */
   readonly gameSdk?: GameSdkPolicy;
+  /** Game origins never granted the HUD (S1, `gameSdk.denyOrigins`). */
+  readonly denyOrigins?: readonly string[];
+  /** The page's log: the grant's counts (D14). */
+  readonly logger: Logger;
+};
+
+/** The session's calls a granted game's commands go to (session-wiring.ts). */
+export type HudPorts = {
   /** The session's start at `bet`, as the bar's: `true` when it returned. */
-  readonly start: (bet: ShownAmount) => Promise<boolean>;
+  readonly start: (
+    bet: Parameters<NonNullable<Intents["start"]>>[0],
+  ) => Promise<boolean>;
   readonly cashOut: () => Promise<boolean>;
+  /**
+   * The bar's controls are held: a call or "Check again" in flight, or every
+   * place taken. The game's `stake`, `start`, and `cashout` get `not_now`.
+   */
+  readonly busy: () => boolean;
   /** The bar's begin of a run (autoplay-wiring.ts). */
   readonly autoplay: NonNullable<Intents["autoplay"]>;
 };
 
+export type HudWiringOptions = HudPlatform &
+  HudPorts & {
+    readonly app: WrapperApp;
+    readonly doc: Document;
+    /** The grant was withdrawn: the frame mounts again without it (D6). */
+    readonly withdrawn: () => void;
+  };
+
 export type HudWiring = {
-  /** The mount's options of the HUD and the gate (W-104, W-110). */
-  readonly options: Pick<GameMountOptions, "hud" | "gameSdk" | "onBlocked">;
+  /** The mount's option of the HUD (W-104). */
+  readonly options: Pick<GameMountOptions, "hud">;
   /** The mount accepted: what the game is sent goes through it. */
   readonly mounted: (mount: Mounted) => void;
 };
@@ -58,22 +83,15 @@ export const wireHud = (
   session: PlaySession,
 ): HudWiring => {
   const { app, doc, timers } = options;
-  const gate = {
-    ...(options.gameSdk === undefined
-      ? {}
-      : { gameSdk: { policy: options.gameSdk } }),
-    // The gate blocked the game's SDK: the "needs an update" cover (W-110).
-    onBlocked: app.gameBlocked,
-  };
-  if (!session.controls) {
-    return { options: gate, mounted: () => {} };
-  }
+  const log = createHudLog(options.logger);
   let mount: Mounted | undefined;
   // The stake the game armed (base units), and the last one the player bet
   // with (W-106's baseline): `bet.defaultBet` until a start is accepted.
   let armed: string | undefined;
   let baseline: string | undefined;
   let grant: Pick<NonNullable<ViewOptions["hud"]>, "toasts"> | undefined;
+  // Their button that goes on counts only while seen uncovered, where the
+  // browser can tell (S9, hud-dialogs.ts).
   const raise = createRaiseConfirm(doc, timers);
   const autoplayDialog = createAutoplayDialog(doc, timers);
   doc.body.append(raise.element, autoplayDialog.element);
@@ -112,7 +130,9 @@ export const wireHud = (
     if (mount === undefined || shown === undefined) return;
     mount.money(moneyOf(shown, armed));
     mount.autoplayPolicy(policyOf(shown, app.freeBet()?.on === true));
-    mount.status(statusOf(app.state(), running()));
+    mount.status(
+      raise.isOpen() ? "confirming" : statusOf(app.state(), running()),
+    );
   };
   app.onUpdate(state => {
     send();
@@ -128,17 +148,31 @@ export const wireHud = (
       autoplayDialog.close();
     }
   });
-  // A dialog shown or gone makes the frame inert or live (W-109).
+  // A dialog shown or gone makes the frame inert or live (W-109), and the
+  // confirm's `confirming` status begins or ends (D5).
   const whileOpen = async <Result>(
     ask: () => Promise<Result>,
   ): Promise<Result> => {
     const asked = ask();
     showView();
+    send();
     try {
       return await asked;
     } finally {
       showView();
+      send();
     }
+  };
+  const confirm = (question: ConfirmQuestion): Promise<boolean> => {
+    const { messages, language: lang } = language();
+    return whileOpen(() => raise.ask(messages, lang, question));
+  };
+  // The player's last bet, as the ladder shows it: none before a first one.
+  const lastBet = (): string | undefined => {
+    const shown = snapshot();
+    return shown === undefined || baseline === undefined
+      ? undefined
+      : ladderAmount(shown, baseline)?.formatted;
   };
 
   const hud: HudOptions = {
@@ -155,7 +189,7 @@ export const wireHud = (
     state: () => {
       const shown = snapshot();
       return {
-        live: app.frameLive(),
+        live: app.frameLive() && !options.busy(),
         freeBetArmed: app.freeBet()?.on === true,
         autoplayRunning: running(),
         autoplayDialogOpen: autoplayDialog.isOpen(),
@@ -172,9 +206,14 @@ export const wireHud = (
       showView();
     },
     confirm: stake => {
-      const { messages, language: lang } = language();
-      return whileOpen(() => raise.ask(messages, lang, stake.formatted));
+      const last = lastBet();
+      return confirm({
+        kind: "raise",
+        stake: stake.formatted,
+        ...(last === undefined ? {} : { last }),
+      });
     },
+    keepPlaying: stake => confirm({ kind: "keep", stake: stake.formatted }),
     start: async amount => {
       const shown = snapshot();
       const bet = shown === undefined ? undefined : ladderAmount(shown, amount);
@@ -204,16 +243,11 @@ export const wireHud = (
           messages,
           lang,
           {
+            // The request's rounds and limits, as the game sent them.
+            ...request,
             counts: policy.counts,
-            rounds: request.rounds,
             requireLossLimit: policy.requireLossLimit,
-            stake: { formatted: bet.formatted, decimals: bet.decimals },
-            ...(request.lossLimit === undefined
-              ? {}
-              : { lossLimit: request.lossLimit }),
-            ...(request.winLimit === undefined
-              ? {}
-              : { winLimit: request.winLimit }),
+            stake: bet,
             stopOnWin: request.stopOnWin === true,
             ...(strategy === undefined ? {} : { strategy }),
           },
@@ -226,7 +260,7 @@ export const wireHud = (
         ),
       );
     },
-    onGrant: (state, toasts) => {
+    onGrant: (state, toasts, why) => {
       grant = state === "effective" ? { toasts } : undefined;
       if (grant === undefined) {
         raise.close();
@@ -234,11 +268,22 @@ export const wireHud = (
       }
       showView();
       send();
+      if (state === "effective") {
+        log("granted", "grant");
+        return;
+      }
+      // The bridge closed: the game plays under the bar from a fresh frame.
+      log("withdrawn", why ?? "withdrawn");
+      mount = undefined;
+      options.withdrawn();
+    },
+    onRefused: reason => {
+      log("refused", reason);
     },
   };
 
   return {
-    options: { ...gate, hud },
+    options: { hud },
     mounted: next => {
       mount = next;
     },

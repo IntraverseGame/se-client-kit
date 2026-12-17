@@ -24,9 +24,15 @@ no vector reaches any bundle or release output); `e2e-fake` (Playwright against
 the in-repo fake Play API, which answers from the contract's vectors, one job
 per browser project: Chromium, Firefox, and WebKit); `audit` (`pnpm audit`,
 every dependency, failing on high and critical advisories only);
-`dependency-review` (pull requests only); `examples` (`pnpm test:examples`: each
-game SDK example built, then one smoke each, grant, stake, and bet, in the SDK
-playground, in Chromium; ADR-025); `walkthrough` (`pnpm test:walkthrough`:
+`dependency-review` (pull requests only); `e2e-webkit-macos` (WebKit on a macOS
+runner, the only WebKit build with a silent consumer, `navigator.share`, so the
+only one where T-96's grant cases run rather than their fallback:
+`pnpm test:e2e:measure`, the T-95 measurement suites, the T-96 specs, and the
+focus spec; RFC-013 decision 132, D2; it reports, and is not in `ci-ok` until it
+has run green on a hosted macOS runner (D)); `sdk-e2e` (one browser install,
+then `pnpm test:examples`: each game SDK example built, then one smoke each,
+grant, stake, and bet, in the SDK playground, in Chromium; ADR-025; and
+`pnpm test:walkthrough`, run even when the examples fail:
 `docs/game-sdk/walkthrough.md` run as written, the SDK packed and the game
 scaffolded from the page's code blocks as a temporary workspace member,
 installed with the repository's pnpm under `pnpm-workspace.yaml`'s policy,
@@ -50,7 +56,22 @@ environment it could not check (a network error or timeout after its retry, a
 4xx or 5xx, a body over its limit, or a manifest it cannot read); a changed
 document or a name the kit does not pin is a warning, and an environment whose
 origin secret is unset is skipped with a notice
-([The contracts drift job](./the-contracts-drift-job.md)).
+([The contracts drift job](./the-contracts-drift-job.md)). The engines are
+measured by a separate workflow too, `e2e-measure` (every night and on demand,
+never on a pull request, not part of `ci-ok`; RFC-013 D2, D13):
+`pnpm test:e2e:measure` on Playwright's Chromium, Firefox, and WebKit on Linux,
+its WebKit on macOS, and Chrome Beta (`SE_E2E_BROWSER_CHANNEL=chrome-beta`).
+That script sets `SE_E2E_MEASURE=1`, without which `e2e/playwright.config.ts`
+leaves the T-95 measurement suites (`t95-*.spec.ts`: what each engine does with
+user activation, its silent consumers, keys, and sound) out of every run, so the
+pull request's `e2e-fake` runs the T-96 product specs but not T-95. Safari
+Technology Preview is not run: Playwright drives its own WebKit build, not
+Safari. Which silent consumer a build has is detected in a page
+(`e2e/tests/harness/consumer-probe.ts`), not assumed from the engine's name:
+Chromium has `PaymentRequest`, WebKit on macOS `navigator.share`, and Firefox
+and Playwright's Linux WebKit neither (WebKit's Web Share setting is on for
+Cocoa ports only); a build with neither asserts the fallback (no grant, the
+self-check's withdrawal, no bet).
 
 Today `contracts` runs the test-only-entry import check, the hash check against
 `contracts.lock.json`, and the generated-files diff (the Snapshot types, the
@@ -754,8 +775,9 @@ development-only, so it may import the test-only entry of `contracts`.
   `SE_E2E_PROJECT` names another (`firefox`, `webkit`, after installing that
   browser). Where Playwright's download is unavailable,
   `SE_E2E_BROWSER_CHANNEL=chrome` runs the Chromium project on an installed
-  Chrome. It is a development-only option: CI does not use it and always runs
-  Playwright's own browsers.
+  Chrome. CI uses it only in `e2e-measure`'s Chrome Beta run; every other run
+  uses Playwright's own browsers. `SE_E2E_MEASURE=1` (or
+  `pnpm test:e2e:measure`) brings the T-95 suites back into a local run.
 - **Browser starts**: every browser the suite starts, each worker's and any a
   test launches of its own (`hermetic-workers.spec.ts`,
   `hermetic-proxy.spec.ts`, and `hermetic-webrtc.spec.ts` launch up to two per

@@ -1,7 +1,6 @@
 // `connect` (RFC-013 section F; decisions 35, 49, 83, 88, 89, 96; ADR-024):
 // the `hello` and its tiers, settling on the first message, the grant in two
-// phases, the withdrawal, the version gate's console lines, and the parent
-// origin. Every timer runs on the fake Wrapper's manual clock.
+// phases, the version gate's console lines, and the parent origin. Every timer runs on the fake Wrapper's manual clock.
 
 import { describe, expect, it } from "vitest";
 
@@ -36,6 +35,18 @@ describe("the hello and the grant in two phases (decision 96)", () => {
       unit: "EUR",
       decimals: 2,
       sdk: { status: "ok", requiredFrom: null, advisory: null },
+    });
+  });
+
+  it("brings reveal with controls, and declares all seven statuses by default", async () => {
+    const wrapper = createFakeWrapper();
+    await wrapper.connect({
+      capabilities: ["controls"],
+      presentations: ["steps"],
+    });
+    expect(wrapper.last("hello")).toMatchObject({
+      statuses: ROUND_STATUSES,
+      capabilities: ["reveal", "controls"],
     });
   });
 
@@ -134,22 +145,6 @@ describe("the fallback in tiers (decision 89)", () => {
   });
 });
 
-describe("the withdrawal (decisions 35, 96, 97)", () => {
-  it("emits grantWithdrawn and refuses pending HUD commands not_granted", async () => {
-    const wrapper = createFakeWrapper();
-    const sdk = await wrapper.connect(HUD_GAME);
-    const withdrawn: unknown[] = [];
-    sdk.on("grantWithdrawn", value => withdrawn.push(value));
-    const starting = sdk.start("100");
-    wrapper.withdraw();
-    await expect(starting).rejects.toMatchObject({ reason: "not_granted" });
-    expect(withdrawn).toEqual([undefined]);
-    expect(sdk.grant.granted).toBe(false);
-    wrapper.withdraw();
-    expect(withdrawn).toHaveLength(1);
-  });
-});
-
 describe("the version gate's lines (decision 83)", () => {
   it("errors once on blocked, acks nothing, and sends no fallback", async () => {
     const wrapper = createFakeWrapper({
@@ -204,7 +199,7 @@ const platformOf = (
     setTimeout: () => 0,
     clearTimeout: () => {},
     console: { warn: () => {}, error: () => {}, debug: () => {} },
-    page: { warned: false },
+    page: { warned: false, unparented: false },
     fire: event => listener?.(event),
   };
 };
@@ -235,6 +230,25 @@ describe("the parent origin (decisions 49, 88)", () => {
     const sdk = await connectWith(platform, PLAIN_GAME);
     expect(platform.posted).toEqual([]);
     expect(sdk.grant.granted).toBe(false);
+  });
+
+  it("warns once per page, without debug, when it talks to nobody", async () => {
+    const warned: unknown[][] = [];
+    const platform = {
+      ...platformOf(""),
+      console: {
+        warn: (...data: unknown[]) => warned.push(data),
+        error: () => {},
+        debug: () => {},
+      },
+    };
+    await connectWith(platform, PLAIN_GAME);
+    await connectWith(platform, PLAIN_GAME);
+    expect(warned).toEqual([
+      [
+        "[se-client-game-sdk] talking to nobody: the frame URL's parentOrigin is missing, repeated, invalid, or not the reported parent",
+      ],
+    ]);
   });
 
   it("takes the parameter with a masked report, and only the parent's messages", async () => {

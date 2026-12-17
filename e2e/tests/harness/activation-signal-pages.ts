@@ -33,6 +33,16 @@ const C = {
   none: { ex: () => true, call: () => "none" },
   share: { ex: () => "share" in navigator, call: () => navigator.share({}) },
   payment: { ex: () => "PaymentRequest" in window, call: () => new PaymentRequest([{ supportedMethods: "basic-card" }], { total: { label: "x", amount: { currency: "EUR", value: "0" } } }).show() },
+  // The Wrapper's own way (W-106): each candidate where it exists, in order,
+  // until one clears the activation; a throw or a rejection is dropped.
+  product: { ex: () => true, call: () => {
+    for (const n of ["payment", "share"]) {
+      if (!C[n].ex()) continue;
+      try { C[n].call().catch(() => {}); } catch (e) {}
+      if (!ua().active) return n;
+    }
+    return "none";
+  } },
 };
 const settle = p => Promise.race([
   Promise.resolve(p).then(v => "resolved " + (v?.constructor?.name ?? String(v)), e => "rejected " + e.name),
@@ -67,7 +77,9 @@ const wrapperHtml = (
 body { margin: 0 } #pb { position: absolute; left: 10px; top: 10px; width: 100px; height: 40px }
 #g { position: absolute; left: 10px; top: 80px; width: 320px; height: 120px; border: 0 }
 </style></head><body>
-<button id="pb" type="button">switch</button>
+<!-- Out of the Tab order: the first Tab reaches the game's button in every
+     WebKit (macOS skips a button by default, Linux does not). -->
+<button id="pb" type="button" tabindex="-1">switch</button>
 <iframe id="g" title="game" src="${GAME}/?${gameQuery}" allow="${gameAllow}"></iframe>
 <script>
 ${COMMON}

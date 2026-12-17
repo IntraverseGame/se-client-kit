@@ -16,6 +16,7 @@
     "test:tools": "wireit",
     "test:e2e": "wireit",
     "test:e2e:preview": "wireit",
+    "test:e2e:measure": "wireit",
     "test:examples": "wireit",
     "test:walkthrough": "wireit",
     "check:deps": "wireit",
@@ -31,7 +32,8 @@
     "release:dry-run": "wireit",
     "contracts:drift": "tsx tools/check-contracts-drift.ts",
     "dev:design": "vite --config apps/wrapper/dev/vite.config.ts",
-    "dev:playground": "vite --config apps/wrapper/playground/vite.config.ts"
+    "dev:playground": "pnpm --filter @intraverse/se-client-wrapper dev:playground",
+    "build:playground": "pnpm --filter @intraverse/se-client-wrapper build:playground"
   },
   "wireit": {
     "check": {
@@ -105,6 +107,7 @@
         "./e2e:typecheck",
         "./examples/vanilla-ts:typecheck",
         "./examples/pixi:typecheck",
+        "./examples/steps-ts:typecheck",
         "typecheck:tools"
       ]
     },
@@ -208,6 +211,11 @@
     "test:e2e:preview": {
       "dependencies": [
         "./e2e:test:preview"
+      ]
+    },
+    "test:e2e:measure": {
+      "dependencies": [
+        "./e2e:measure"
       ]
     },
     "test:examples": {

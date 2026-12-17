@@ -1,13 +1,14 @@
 // Test-only: a fake Wrapper window for W-106's platform port
 // (dom-activation.ts): `userActivation` the test sets, the silent consumers
 // scripted to consume, throw, reject, or keep the activation, the document's
-// listeners the test fires, manual timers, and a clock.
+// listeners the test fires, manual timers on its clock, and an optional
+// permissions policy.
 
+import type { ActivationPort } from "../controller-hud-types.ts";
 import {
   type ActivationEvent,
   type ActivationWindow,
   createDomActivation,
-  type DomActivation,
 } from "../dom-activation.ts";
 
 type Listener = (event: ActivationEvent) => void;
@@ -18,8 +19,9 @@ export type FakeWindow = ActivationWindow & {
   fire: (
     type: string,
     isTrusted?: boolean,
-    event?: Omit<ActivationEvent, "isTrusted">,
+    event?: Omit<ActivationEvent, "isTrusted" | "type">,
   ) => void;
+  /** Runs the timers due at `now`. */
   runTimers: () => void;
   /** The clock the port reads; the test moves it. */
   now: number;
@@ -28,9 +30,13 @@ export type FakeWindow = ActivationWindow & {
 export const createWindow = (consumers: {
   payment?: "consumes" | "throws" | "rejects" | "keeps";
   share?: "consumes" | "throws" | "rejects" | "keeps";
+  /** The features the document's permissions policy allows. */
+  allowed?: readonly string[];
 }): FakeWindow => {
   const listeners = new Map<string, Set<Listener>>();
-  const timers: (() => void)[] = [];
+  const timers = new Map<number, { run: () => void; at: number }>();
+  let handles = 0;
+  const { allowed } = consumers;
   const calls: string[] = [];
   const act = (kind: string | undefined, name: string): unknown => {
     calls.push(name);
@@ -66,6 +72,13 @@ export const createWindow = (consumers: {
           },
         }),
     document: {
+      ...(allowed === undefined
+        ? {}
+        : {
+            permissionsPolicy: {
+              allowsFeature: feature => allowed.includes(feature),
+            },
+          }),
       addEventListener: (type, listener) => {
         listeners.set(type, (listeners.get(type) ?? new Set()).add(listener));
       },
@@ -73,25 +86,33 @@ export const createWindow = (consumers: {
         listeners.get(type)?.delete(listener);
       },
     },
-    setTimeout: callback => {
-      timers.push(callback);
-      return timers.length;
+    setTimeout: (run, delayMs) => {
+      handles += 1;
+      timers.set(handles, { run, at: win.now + delayMs });
+      return handles;
+    },
+    clearTimeout: handle => {
+      if (handle !== undefined) timers.delete(handle);
     },
     fire: (type, isTrusted = true, event = {}) => {
       for (const listener of listeners.get(type) ?? []) {
-        listener({ ...event, isTrusted });
+        listener({ ...event, type, isTrusted });
       }
     },
     now: 0,
     runTimers: () => {
-      for (const timer of timers.splice(0)) timer();
+      for (const [handle, timer] of timers) {
+        if (timer.at > win.now) continue;
+        timers.delete(handle);
+        timer.run();
+      }
     },
   };
   return win;
 };
 
 /** The port over `win`, its self-check failures pushed to `failed`. */
-export const port = (win: FakeWindow, failed: string[] = []): DomActivation =>
+export const port = (win: FakeWindow, failed: string[] = []): ActivationPort =>
   createDomActivation({
     window: win,
     now: () => win.now,

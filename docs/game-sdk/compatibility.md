@@ -3,9 +3,33 @@
 ## Versions
 
 The SDK follows semantic versioning, with a changelog for every release. It is
-`0.x` today: until `1.0.0`, a minor release may change the API, and the support
-promise below does not apply yet. Each major after `1.0.0` comes with a
-migration guide.
+`0.x` today, and stays on `0.x` until a pilot studio ships a game on it: until
+`1.0.0`, a minor release may change the API, and the support promise below
+starts only at `1.0.0`. The [deprecation policy](#the-deprecation-policy), with
+its 60 days' notice, applies on `0.x` already. Each major after `1.0.0` comes
+with a migration guide.
+
+## Browser support
+
+The HUD grant needs a browser in which the Wrapper can check the player's press
+and use it up with an API that shows nothing: `PaymentRequest` (payment) or
+`navigator.share` (share). Where it has neither, every game plays under the
+Wrapper's bar ([fallback](./fallback.md)).
+
+| Browser                                | How the Wrapper uses up a press | The HUD grant |
+| -------------------------------------- | ------------------------------- | ------------- |
+| Chrome and Chromium on desktop         | payment                         | yes           |
+| Chrome on Android                      | payment                         | yes           |
+| Safari on macOS                        | share                           | yes           |
+| Safari on iOS and iPadOS               | share                           | yes           |
+| Firefox on desktop                     | none                            | no            |
+| WebKit on Linux (GTK and WPE builds)   | none                            | no            |
+| In-app webviews (social and messaging) | not measured                    | not known     |
+
+In-app webviews have not been measured: test your game in the ones your players
+use, and expect it may play under the bar there. The operator's iframe must also
+allow `payment` and `web-share`
+([troubleshooting](./troubleshooting.md#the-operators-iframe)).
 
 The SDK and the Wrapper speak one protocol, `se.controller/1`, which changes
 only in ways an older side ignores. An SDK game works on every Wrapper release:
@@ -23,10 +47,10 @@ on one older than the HUD, it falls back to playing under the Wrapper's bar
 | Autoplay asked by the game, `autoplayPolicy`           | no                               | yes                                                              |
 | The version gate (`sdk` in the `controls` answer)      | no                               | yes                                                              |
 
-| SDK major | Released | Supported until                              |
-| --------- | -------- | -------------------------------------------- |
-| `0.x`     | 2026-12  | no promise: pre-release, replaced by `1.0.0` |
-| `1.x`     | not yet  | at least 12 months after `2.0.0` ships       |
+| SDK major | Released | Supported until                               |
+| --------- | -------- | --------------------------------------------- |
+| `0.x`     | 2026-12  | until `1.0.0`; the deprecation policy applies |
+| `1.x`     | not yet  | at least 12 months after `2.0.0` ships        |
 
 ## The version gate
 
@@ -42,8 +66,11 @@ versions. The `controls` answer carries the result, `sdk.grant.sdk`:
   page, in production too, naming the date and the advisory; the playground
   shows a banner.
 - `blocked`: your version is below a floor, on the blocked list, or past its
-  `requiredFrom` date. The game is not launched: the Wrapper shows "This game
-  needs an update", and the SDK prints one console error naming the advisory.
+  `requiredFrom` date. The SDK prints one console error naming the advisory.
+  Below the floor compiled into the Wrapper, your game gets no grant and plays
+  under the Wrapper's bar, as a game always did. Blocked by the configuration
+  (its floor, its list, or a `requiredFrom` date), your game is not launched:
+  the Wrapper shows "This game needs an update".
 
 `advisory`, when present, is a GitHub security advisory id or a path of these
 docs, never free text. Nothing in the SDK or the Wrapper ever tells you that a

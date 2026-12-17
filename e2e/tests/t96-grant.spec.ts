@@ -5,19 +5,24 @@
 //   `unit`, `decimals`, and `sdk: { status: "ok" }`; once the game's SDK
 //   acknowledges, the bar is hidden, the armed-stake chip shows the stake, and
 //   the game is sent `money`, `autoplayPolicy`, `snapshot`, `layout` with
-//   `insetBottom: 0`, and `rounds`, never `settings` or `sound`, and never a
-//   balance; the player's press on the game's own Bet starts a round at the
-//   armed stake. Firefox has no silent consumer: `granted: false` (W-104);
+//   the Wrapper's band height (`insetBottom` above 0, S7), and `rounds`, never
+//   `settings` or `sound`, and never a balance; the player's press on the
+//   game's own Bet starts a round at the armed stake. A build with no silent
+//   consumer (detected: Firefox, Linux WebKit) gets `granted: false`, the bar
+//   plays, and no bet is placed (W-104);
 // - in two phases (the test game, harness/hud-play.ts): until its
 //   `controlsAck` the bar stays and a `start` is answered `not_granted`; the
 //   ack hides the bar and `money` comes first; with no ack within 5 s on the
-//   page's clock the game plays ungranted, and a late ack is answered
-//   `granted: false` once;
+//   page's clock the game plays ungranted, and a late ack withdraws the grant
+//   (D6): nothing is sent back, the frame reloads, and its second `hello` is
+//   answered `granted: false`;
 // - a redeem answer without `controls`: `granted: false`, the game draws no
 //   HUD. The SDK version gate is t96-version-gate.spec.ts's.
 
+import { noGrant, silentConsumer } from "./harness/consumer-probe.ts";
 import {
   answers,
+  fromGame,
   GRANTED_GAME,
   keysOf,
   ofType,
@@ -30,7 +35,6 @@ import { gameFrame } from "./harness/round-play.ts";
 import { launch, servedFor, TEXT } from "./harness/wrapper-page.ts";
 
 const SCHEMA = "se.controller/1";
-const NO_GRANT = "Firefox has no silent consumer: never granted (W-104)";
 const HUD = "main[data-hud]";
 
 test.beforeEach(async ({ context }) => {
@@ -41,6 +45,7 @@ test.describe("T-96: the grant", () => {
   test("the reference game is granted, sent its money and no balance, and bets from its own HUD", async ({
     page,
     fakePlayApi,
+    browser,
     browserName,
   }) => {
     fakePlayApi.redeemGranting(true);
@@ -49,7 +54,12 @@ test.describe("T-96: the grant", () => {
       name: "Bet",
       exact: true,
     });
-    if (browserName === "firefox") {
+    if ((await silentConsumer(browser)) === null) {
+      // The fallback, asserted: no grant, the bar plays the game, no bet.
+      test.info().annotations.push({
+        type: "fallback",
+        description: noGrant(browserName),
+      });
       await expect
         .poll(async () => ofType(await toGame(page), "controls"))
         .toEqual([
@@ -65,6 +75,7 @@ test.describe("T-96: the grant", () => {
       ).toBeVisible();
       await expect(bet).toBeHidden();
       await expect(page.locator(HUD)).toHaveCount(0);
+      expect(servedFor(fakePlayApi, "startRound")).toHaveLength(0);
       return;
     }
     await expect(page.locator(HUD)).toHaveCount(1);
@@ -91,9 +102,15 @@ test.describe("T-96: the grant", () => {
       "layout",
       "rounds",
     ]);
-    expect(ofType(sent, "layout")).toEqual([
-      { schema: SCHEMA, type: "layout", insetBottom: 0 },
+    // The band the Wrapper keeps for the chip, menu, and receipt (S7).
+    const [layout] = ofType(sent, "layout");
+    expect(Object.keys(layout ?? {}).toSorted()).toEqual([
+      "insetBottom",
+      "schema",
+      "type",
     ]);
+    expect(layout?.["insetBottom"]).toBeGreaterThan(0);
+    expect(Number.isInteger(layout?.["insetBottom"])).toBe(true);
     const [money] = ofType(sent, "money");
     const armed = (money?.["armed"] ?? {}) as {
       value?: string;
@@ -140,8 +157,8 @@ test.describe("T-96: the grant", () => {
   });
 
   test.describe("in two phases", () => {
-    test.beforeEach(({ browserName }) => {
-      test.skip(browserName === "firefox", NO_GRANT);
+    test.beforeEach(async ({ browser, browserName }) => {
+      test.skip((await silentConsumer(browser)) === null, noGrant(browserName));
     });
 
     test("the bar stays until the game's controlsAck; a start before it is not granted", async ({
@@ -188,7 +205,7 @@ test.describe("T-96: the grant", () => {
       expect(sent[refused]?.type).toBe("money");
     });
 
-    test("with no ack within 5 s the game plays ungranted, and a late ack is answered granted false once", async ({
+    test("with no ack within 5 s the game plays ungranted, and a late ack withdraws the grant: the frame reloads ungranted", async ({
       context,
       page,
       fakePlayApi,
@@ -207,22 +224,27 @@ test.describe("T-96: the grant", () => {
       await expect
         .poll(async () => ofType(await toGame(page), "snapshot").length)
         .toBeGreaterThan(0);
-      // Acks every 50 ms: the first is answered, every later one ignored.
+      await expect(
+        page.getByRole("button", { name: TEXT.placeBet }),
+      ).toBeVisible();
+      // A late ack (D6): nothing is sent back; the frame reloads, and its
+      // second `hello` is answered with no grant. Later acks change nothing.
       cue.value = "ack";
       await expect
-        .poll(async () => ofType(await toGame(page), "controls").length)
+        .poll(async () => ofType(await fromGame(page), "hello").length)
         .toBe(2);
       await page.waitForTimeout(300);
       cue.value = "idle";
-      const controls = ofType(await toGame(page), "controls");
-      expect(controls[1]).toEqual({
-        schema: SCHEMA,
-        type: "controls",
-        granted: false,
-        sdk: { status: "ok" },
-      });
-      expect(controls).toHaveLength(2);
-      expect(ofType(await toGame(page), "money")).toEqual([]);
+      const sent = await toGame(page);
+      expect(ofType(sent, "controls")).toEqual([
+        {
+          schema: SCHEMA,
+          type: "controls",
+          granted: false,
+          sdk: { status: "ok" },
+        },
+      ]);
+      expect(ofType(sent, "money")).toEqual([]);
       await expect(
         page.getByRole("button", { name: TEXT.placeBet }),
       ).toBeVisible();

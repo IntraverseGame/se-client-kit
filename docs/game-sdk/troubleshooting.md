@@ -11,25 +11,51 @@ ways and explains each refusal in the console. Turn it off for production.
   playground.
 - **The embedding origin disagrees.** The browser reports another embedding
   origin than `parentOrigin`.
-- **`reveal` is missing.** A `hello` with `controls` must declare `reveal`.
 - **The session has no grant** for your game, or the Wrapper refused it: the
   `controls` answer says `granted: false`. In the playground, check for
   `&grant=0` on the address.
 - **The browser cannot prove a press.** The Wrapper grants nothing where it
-  cannot check and use up the player's press (desktop Firefox today).
+  cannot check and use up the player's press (desktop Firefox today; see the
+  [support table](./compatibility.md#browser-support)).
+- **The operator's iframe** does not allow `payment` and `web-share`
+  ([below](#the-operators-iframe)).
 - **The Wrapper is older than the HUD.** No `controls` answer comes; the SDK
   falls back in tiers ([fallback](./fallback.md)).
-- **The version is blocked.** The console shows one error naming the advisory,
-  and the Wrapper shows "This game needs an update"
-  ([compatibility](./compatibility.md)).
+- **The version is below the Wrapper's floor**: the `controls` answer says
+  `sdk.status: "blocked"`, the console shows one error, and your game plays
+  under the bar. If the operator's configuration blocks it, the Wrapper shows
+  "This game needs an update" instead ([compatibility](./compatibility.md)).
+
+## The operator's iframe
+
+When an operator embeds the Wrapper in its own page, its iframe must allow the
+features the Wrapper uses to check and use up the player's press:
+
+```html
+<iframe
+  src="(the Wrapper's launch URL)"
+  allow="autoplay; payment; web-share"
+></iframe>
+```
+
+Without `payment` and `web-share`, the Wrapper cannot prove a press. Where the
+browser lets the Wrapper read its permissions (Chromium), every game in that
+page gets `granted: false` and plays under the Wrapper's bar. Elsewhere your
+game is granted, its first bet press is refused `no_activation`, and the Wrapper
+reloads your frame without the grant ([fallback](./fallback.md)). Without
+`autoplay`, your game's sound may stay blocked until the player taps your frame
+([sound](./sound.md)). The operator sets this, not your game: if your HUD shows
+in the playground but never at an operator, ask the operator to check its
+iframe.
 
 ## The grant was withdrawn
 
-`grantWithdrawn` fires when the Wrapper accepted no acknowledgement within 5 s
-(your page was busy for that long right after `connect`, for example loading
-assets on the main thread), or when the browser turned out unable to use up the
-player's press. Hide your HUD; the Wrapper's bar plays the game for the rest of
-the page's life.
+Your game loads a second time, and the second `connect` resolves not granted.
+The Wrapper withdrew the grant and reloaded your frame: it accepted no
+acknowledgement within 5 s (your page was busy for that long right after
+`connect`, for example loading assets on the main thread), or the browser turned
+out unable to use up the player's press. The Wrapper's bar plays the game for
+the rest of the page's life.
 
 ## `start` is refused
 
@@ -61,3 +87,11 @@ input. It comes back on its own.
 
 With `reveal`, the Wrapper holds a result until your game calls `revealed` for
 it, or for at most 10 s. Call it once your reveal ends.
+
+## The hosted playground does not show your game
+
+The hosted playground is a public page that frames your game on `localhost`. If
+your browser asks whether to allow the site access to local devices or the local
+network, allow it for the playground's site. If the browser blocks the frame
+instead, run the playground locally with `pnpm dev:playground`
+([testing](./testing.md#the-playground)).

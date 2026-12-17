@@ -10,16 +10,8 @@ import { ALL_ALLOW, OPERATOR, WRAPPER } from "./activation-signal-pages.ts";
 export const GAME_BUTTON = { x: 120, y: 120 } as const;
 export const WRAPPER_BUTTON = { x: 60, y: 30 } as const;
 
-/** The consumer each engine has; Firefox has none. */
-export const CONSUMER = {
-  chromium: "payment",
-  firefox: null,
-  webkit: "share",
-} as const;
-
 export type Input = "mouse" | "touch";
-export type Engine = keyof typeof CONSUMER;
-export type Consumer = "payment" | "share";
+export type Engine = "chromium" | "firefox" | "webkit";
 export type Topology = "flat" | "nested-noallow" | "nested-allow";
 export type Transition = [at: number, active: boolean, been: boolean];
 
@@ -98,7 +90,9 @@ export const keyboardSetup = (browserName: string, s: Setup = {}): Setup => ({
 
 /**
  * Puts the keyboard focus on the game's button without leaving an activation
- * behind. WebKit: a Tab activates, so wait the window (about 5 s) out.
+ * behind. WebKit: a Tab activates, so wait the window (about 5 s) out; the
+ * Wrapper's own button is out of the Tab order, so the first Tab lands in the
+ * game on macOS and on Linux alike.
  */
 export const focusGame = async (
   page: Page,
@@ -162,10 +156,6 @@ export const sum = (o: Record<string, number>): number =>
   Object.values(o).reduce((a, b) => a + b, 0);
 
 export const engineOf = (name: string): Engine => name as Engine;
-
-/** The engine's consumer, or null where it has none (Firefox). */
-export const consumerOf = (browserName: string): Consumer | null =>
-  CONSUMER[engineOf(browserName)];
 
 /** A Wrapper that checks then consumes with `sim`, and a game that loops starts. */
 export const simSetup = (sim: string, topology: Topology = "flat"): Setup => ({

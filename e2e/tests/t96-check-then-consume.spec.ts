@@ -7,23 +7,29 @@
 //   presses 1.2 s apart give five starts, each passing every check and
 //   reaching the Play API (answered "insufficient funds", so `failed`), and
 //   five second starts answered `no_activation`. The consumer that cleared
-//   each activation, read right after its call, is the payment in Chromium
-//   and the share in WebKit (harness/hud-consumers.ts); Firefox has neither,
-//   so it is never granted (t96-grant.spec.ts);
+//   each activation, read right after its call, is the one the build has
+//   (detected, harness/consumer-probe.ts: the payment in Chromium, the share
+//   in macOS WebKit; harness/hud-consumers.ts); a build with neither is never
+//   granted (t96-grant.spec.ts);
 // - the same with a stake above the balance: each first start is consumed,
 //   then answered `insufficient` (W-105 step 6 comes after the consumption, so
 //   a script with no press never learns the balance), and each second start
 //   `no_activation`; no round is started;
 // - an engine whose consumer consumes nothing (a stand-in, so the path runs in
 //   all three projects): the reference game's first start fails the
-//   self-check, is answered `no_activation`, and the grant is withdrawn
-//   (`controls`, `granted: false`): the game's HUD goes, the bar comes back,
-//   and no bet is placed.
+//   self-check and the grant is withdrawn (D6): the start gets no answer,
+//   the frame reloads, its second `hello` is answered `granted: false`, the
+//   bar plays the game, and no bet is placed.
 // The presses are raw mouse input at coordinates read before the first one
 // (hud-play.ts says why).
 
 import type { Page } from "@playwright/test";
 
+import {
+  noGrant,
+  silentConsumer,
+  type SilentConsumer,
+} from "./harness/consumer-probe.ts";
 import {
   consumeNothing,
   consumerCalls,
@@ -31,6 +37,7 @@ import {
 } from "./harness/hud-consumers.ts";
 import {
   answers,
+  fromGame,
   centreOf,
   gameFrameOf,
   GRANTED_GAME,
@@ -46,7 +53,6 @@ import { gameFrame } from "./harness/round-play.ts";
 import { launch, servedFor, TEXT } from "./harness/wrapper-page.ts";
 
 const SCHEMA = "se.controller/1";
-const NO_GRANT = "Firefox has no silent consumer: never granted (W-104)";
 const PRESSES = 5;
 
 /** The answers expected to starts 1 to `count`, by id. */
@@ -83,12 +89,11 @@ const pressFive = async (
   }
 };
 
-/** Each press cleared by the engine's consumer, read right after it. */
+/** Each press cleared by the build's consumer, read right after it. */
 const expectConsumed = async (
   page: Page,
-  browserName: string,
+  consumer: SilentConsumer,
 ): Promise<void> => {
-  const consumer = browserName === "webkit" ? "share" : "payment";
   const cleared = (await consumerCalls(page)).filter(call =>
     call.endsWith("false"),
   );
@@ -111,9 +116,12 @@ test.describe("T-96: check then consume", () => {
     context,
     page,
     fakePlayApi,
+    browser,
     browserName,
   }) => {
-    test.skip(browserName === "firefox", NO_GRANT);
+    const consumer = await silentConsumer(browser);
+    test.skip(consumer === null, noGrant(browserName));
+    if (consumer === null) return;
     await watchConsumers(context);
     await pressFive(
       page,
@@ -129,7 +137,7 @@ test.describe("T-96: check then consume", () => {
         ),
       );
     expect(servedFor(fakePlayApi, "startRound")).toHaveLength(PRESSES);
-    await expectConsumed(page, browserName);
+    await expectConsumed(page, consumer);
   });
 
   test("above the balance: each press is consumed, then insufficient; its second start no_activation", async ({
@@ -138,9 +146,12 @@ test.describe("T-96: check then consume", () => {
     fakePlayApi,
     engine,
     round,
+    browser,
     browserName,
   }) => {
-    test.skip(browserName === "firefox", NO_GRANT);
+    const consumer = await silentConsumer(browser);
+    test.skip(consumer === null, noGrant(browserName));
+    if (consumer === null) return;
     // A balance below every stake on the ladder.
     engine.shapeSnapshots(document => {
       const bet = document["bet"] as Record<string, unknown>;
@@ -160,11 +171,11 @@ test.describe("T-96: check then consume", () => {
           at % 2 === 0 ? "insufficient" : "no_activation",
         ),
       );
-    await expectConsumed(page, browserName);
+    await expectConsumed(page, consumer);
     expect(servedFor(fakePlayApi, "startRound")).toHaveLength(0);
   });
 
-  test("a consumer that consumes nothing: the first start withdraws the grant, the bar comes back, and no bet is placed", async ({
+  test("a consumer that consumes nothing: the first start withdraws the grant, the frame reloads ungranted under the bar, and no bet is placed", async ({
     context,
     page,
     fakePlayApi,
@@ -178,15 +189,19 @@ test.describe("T-96: check then consume", () => {
     });
     await bet.click();
 
+    // The withdrawal (D6): the start gets no answer, the frame reloads, and
+    // its second `hello` is answered with no grant.
+    await expect
+      .poll(async () => (await fromGame(page)).map(message => message.type))
+      .toEqual(["hello", "controlsAck", "start", "hello"]);
     await expect(
       page.getByRole("button", { name: TEXT.placeBet }),
     ).toBeVisible();
     await expect(page.locator("main[data-hud]")).toHaveCount(0);
     await expect(bet).toBeHidden();
     const sent = await toGame(page);
-    expect(Object.values(answers(sent))).toEqual(["no_activation"]);
+    expect(answers(sent)).toEqual({});
     expect(ofType(sent, "controls")).toEqual([
-      expect.objectContaining({ granted: true }),
       {
         schema: SCHEMA,
         type: "controls",

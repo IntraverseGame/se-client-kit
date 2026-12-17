@@ -71,6 +71,18 @@ describe("layoutOf (T-33)", () => {
       layoutOf({ ...low, mainHeight: 102 + MIN_VISIBLE_GAME }).floating,
     ).toBe(true);
   });
+
+  it("tells a granted game the band's height, whatever it declared and however wide (S7, D9)", () => {
+    expect(layoutOf({ ...WIDE, barHeight: 48.4, granted: true })).toEqual({
+      floating: false,
+      insetBottom: 49,
+      minimum: 270,
+    });
+    expect(
+      layoutOf({ ...WIDE, frame: "apron", wide: false, granted: true })
+        .insetBottom,
+    ).toBe(88);
+  });
 });
 
 /** A box of `height()`'s height, as `getBoundingClientRect` gives it. */

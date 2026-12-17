@@ -114,11 +114,17 @@ export const REJECT_REASONS: readonly RejectReason[] = Object.freeze([
 /**
  * A non-blocking status the Wrapper sends a granted game that draws its own
  * toasts (`toasts: "game"`): `none`, `preparing` (a start being prepared),
- * `settling` (a round being settled), or `autoplay` (a Wrapper autoplay run in
- * progress). Never text, and never a blocking state: the Wrapper shows those,
- * and the `unconfirmed` and `offline` toasts, itself.
+ * `settling` (a round being settled), `autoplay` (a Wrapper autoplay run in
+ * progress), or `confirming` (the Wrapper's raise confirm or its "Keep playing"
+ * check is open). Never text, and never a blocking state: the Wrapper shows
+ * those, and the `unconfirmed` and `offline` toasts, itself.
  */
-export type Status = "none" | "preparing" | "settling" | "autoplay";
+export type Status =
+  | "none"
+  | "preparing"
+  | "settling"
+  | "autoplay"
+  | "confirming";
 
 /** Every status code of the first release. */
 export const STATUS_CODES: readonly Status[] = Object.freeze([
@@ -126,6 +132,7 @@ export const STATUS_CODES: readonly Status[] = Object.freeze([
   "preparing",
   "settling",
   "autoplay",
+  "confirming",
 ] as const);
 
 /**

@@ -10,6 +10,7 @@ import {
   CONTENT_SECURITY_POLICY_TEMPLATE,
   contentSecurityPolicyFor,
   CSP_PLACEHOLDERS,
+  EMBEDDED_PERMISSIONS_POLICY,
   META_CONTENT_SECURITY_POLICY,
   PERMISSIONS_POLICY,
   VERIFY_CONTENT_SECURITY_POLICY_TEMPLATE,
@@ -92,10 +93,13 @@ describe("the recommended headers", () => {
     expect(PERMISSIONS_POLICY).not.toContain("clipboard-write");
   });
 
-  it("allows payment to the Wrapper's own origin and the verify page only (W-106)", () => {
+  it("allows payment to the Wrapper's own origin only, never the verify page (W-106)", () => {
     expect(PERMISSIONS_POLICY).toContain("payment=(self)");
     expect(PERMISSIONS_POLICY).not.toContain("web-share");
-    expect(verifyHeaders()["Permissions-Policy"]).toBe(PERMISSIONS_POLICY);
+    expect(verifyHeaders()["Permissions-Policy"]).toBe(
+      EMBEDDED_PERMISSIONS_POLICY,
+    );
+    expect(verifyHeaders()["Permissions-Policy"]).toContain("payment=()");
   });
 
   it("sends nosniff on the Wrapper and the verify page", () => {
@@ -236,10 +240,11 @@ describe("the verify page's recommended headers", () => {
     }
   });
 
-  it("keeps the Wrapper's referrer and permissions policy, with its own opener policy", () => {
+  it("keeps the Wrapper's referrer policy, with its own permissions and opener policies", () => {
     expect(verifyHeaders()).toEqual({
       ...wrapperHeaders(),
       "Content-Security-Policy": VERIFY_CONTENT_SECURITY_POLICY_TEMPLATE,
+      "Permissions-Policy": EMBEDDED_PERMISSIONS_POLICY,
       "Cross-Origin-Opener-Policy": "same-origin",
     });
   });

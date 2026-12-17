@@ -1,9 +1,13 @@
 // T-96's shell half, the SDK version gate (W-110, ADR-026): the compiled and
 // configured floors, the ranges, `requiredFrom` on the corrected clock as a
-// UTC date, the advisory's closed shape, and semver precedence.
+// UTC date, the advisory's closed shape, and semver precedence; a block by the
+// protocol floor plays the game ungranted, with no cover (D7).
 
 import { describe, expect, it } from "vitest";
 
+import { mount } from "./fixtures/fake-game.ts";
+import { controlsHello, createHudGame, messages } from "./fixtures/fake-hud.ts";
+import { snapshot } from "./fixtures/vectors.ts";
 import { type GameSdkPolicy, PROTOCOL_FLOORS, sdkGate } from "./sdk-gate.ts";
 import { compareSemver, parseSemver, type Semver } from "./semver.ts";
 
@@ -134,5 +138,43 @@ describe("the gate (W-110)", () => {
         { now: () => DAY, policy: {} },
       ),
     ).toEqual({ status: "ok" });
+  });
+});
+
+const BELOW_FLOOR = {
+  toasts: "game",
+  sdk: { name: NAME, version: "0.0.0-rc.1" },
+};
+
+describe("a block by the protocol floor (D7)", () => {
+  it("still covers a game the configuration blocks too", () => {
+    const game = createHudGame({
+      gameSdk: {
+        now: () => DAY,
+        policy: {
+          [NAME]: { blocked: [{ range: [{ below: "1.0.0" }] }] },
+        },
+      },
+    });
+    const bridge = mount(game);
+    game.send(controlsHello(BELOW_FLOOR));
+    expect(bridge.state()).toBe("blocked");
+    expect(game.blocked()).toBe(1);
+  });
+
+  it("plays the game ungranted under the bar, with no cover", () => {
+    const game = createHudGame();
+    const bridge = mount(game);
+    bridge.sendSnapshot(snapshot("active"));
+    game.send(controlsHello(BELOW_FLOOR));
+    expect(messages(game).map(each => (each as { type: string }).type)).toEqual(
+      ["controls", "snapshot", "layout", "settings"],
+    );
+    expect(messages(game)[0]).toMatchObject({
+      granted: false,
+      sdk: { status: "blocked" },
+    });
+    expect(bridge.state()).toBe("ready");
+    expect(game.blocked()).toBe(0);
   });
 });

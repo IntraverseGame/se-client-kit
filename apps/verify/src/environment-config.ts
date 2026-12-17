@@ -164,10 +164,14 @@ export const validateEnvironmentConfig = (
   ) {
     issues.push({ code: "invalid-autoplay", field: "autoplay" });
   }
-  // The SDK version gate's policy (W-110): validated alike, never used (V-3).
+  // The SDK version gate's policy (W-110) and the deny-list of game origins
+  // (S1, `denyOrigins`): validated alike, never used (V-3).
+  const sdk = own(fields, "gameSdk");
+  const { denyOrigins: deny, ...policy } = isRecord(sdk) ? sdk : {};
   if (
     Object.hasOwn(fields, "gameSdk") &&
-    !isGameSdkConfig(own(fields, "gameSdk"))
+    (!isGameSdkConfig(isRecord(sdk) ? policy : sdk) ||
+      (deny !== undefined && readOrigins(deny, 0, local) === undefined))
   ) {
     issues.push({ code: "invalid-game-sdk", field: "gameSdk" });
   }

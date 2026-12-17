@@ -72,9 +72,12 @@ logic packages read it and never write to it.
     may import it, and the Wrapper's local design system page
     (`apps/wrapper/dev/`, served by `pnpm dev:design`, never built or shipped;
     decided by the human, 2026-12-11), and the game SDK's playground
-    (`apps/wrapper/playground/`, served by `pnpm dev:playground`, never built or
-    shipped; the same exception, decided by the human, 2026-12-17, RFC-013
-    decision 111).
+    (`apps/wrapper/playground/`, served by `pnpm dev:playground`; the same
+    exception, decided by the human, 2026-12-17, RFC-013 decision 111), whose
+    one build, `pnpm build:playground`, writes `apps/wrapper/playground/dist/`
+    for the hosted playground on its own Pages origin, the only build output
+    allowed to hold the vectors (decided by the human, 2026-12-18,
+    [ADR-028](../../decisions/ADR-028-the-hosted-sdk-playground.md)).
 - **Source layout (pinned).** Inside `packages/contracts/src/`, the **runtime
   sources** are `index.ts` (the runtime entry), `schemas/` (the vendored OpenAPI
   documents, `schemas/play.v1.openapi.yaml` for `/play/v1`, the Snapshot schema,
@@ -125,7 +128,12 @@ logic packages read it and never write to it.
   (`v1` from `verify/v1/`, keyed by file name: the five cases above),
   `keyDelegationVectors` (`v1`, the `key-delegation/v1 vectors` file as data of
   unknown shape), and `playerStartVectors` (`v1` from `player-start/v1/`, keyed
-  by file name: `vectors` and `start-receipts`).
+  by file name: `vectors` and `start-receipts`). The valid Snapshots are also
+  their own exports, `snapshotValidVectors` (`snapshotVectors.valid`) and
+  `snapshotV2ValidVectors` (`snapshotV2Vectors.valid`), so a bundle that needs
+  only them tree-shakes every other vector away: the hosted playground (ADR-028)
+  reads only these, and `tools/check-playground-keys.ts` fails its build when
+  its site holds a private key of the vectors.
 
 - **Tarball.** What is published is the allow-list of check 3 below. The
   manifest still exports `./testing` for the kit's own tests; the published
@@ -358,9 +366,11 @@ logic packages read it and never write to it.
   (`apps/wrapper/dev/`, which reads the Snapshot fixtures; its Vite config
   refuses a build), and the game SDK's playground (`apps/wrapper/playground/`,
   whose scripted stand-in play session plays the vectors as its rounds, so they
-  pass W-84, RFC-013 decision 46 as amended; its Vite config refuses a build).
-  It never reaches a published tarball or a browser bundle (the three checks
-  above).
+  pass W-84, RFC-013 decision 46 as amended; its Vite config refuses every build
+  but `pnpm build:playground`'s `hosted` mode, ADR-028). It never reaches a
+  published tarball or any other browser bundle: the release,
+  `check:build-output`, and `check:size-budget` read `apps/*/dist/` only, never
+  `apps/wrapper/playground/dist/` (the three checks above).
 - **Replaceable by design.** The backend publishes the files the kit vendors at
   public locations with a manifest of their hashes, not as a package; that
   publication does not replace the copies (ADR-001 amendment note of 2026-11-17,

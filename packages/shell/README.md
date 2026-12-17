@@ -243,11 +243,13 @@ else showGenericError(); // rejected: not rendered
     `CONTROLS_ACK_DEADLINE_MS`; the bridge checks each command it sends in the
     specification's order and answers it, and sends `money`, `autoplayPolicy`,
     and `status` through `bridge.money`, `bridge.autoplayPolicy`, and
-    `bridge.status`; `bridge.withdrawGrant` withdraws a grant in effect. With
-    `gameSdk` (`SdkGateOptions`: a `GameSdkPolicy` and a corrected clock), the
-    SDK version a game names is gated against `PROTOCOL_FLOORS` and the policy;
-    a blocked one calls `onBlocked`, and the bridge sends and accepts nothing
-    more.
+    `bridge.status`; `bridge.withdrawGrant` withdraws a grant in effect. A
+    withdrawal closes the bridge and calls `onGrant("withdrawn", toasts, why)`:
+    mount the frame again without `hud`. With `gameSdk` (`SdkGateOptions`: a
+    `GameSdkPolicy` and a corrected clock), the SDK version a game names is
+    gated against `PROTOCOL_FLOORS` and the policy; below the compiled floor the
+    game plays ungranted, and one the policy blocks calls `onBlocked`, and the
+    bridge sends and accepts nothing more.
   - `createOperatorChannel({ parent })` gates the session on the `se.operator/1`
     handshake with the page that embeds the Wrapper. Route the `message` events
     whose `source` is the parent to `receive`; until `check` it records the

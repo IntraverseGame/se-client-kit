@@ -26,7 +26,8 @@ allow-list (ADR-001) admits nothing without an ADR.
    reference page that CI checks against the package's exports. No docs-site
    tooling and no TypeDoc in v1.
 2. Examples live under `examples/` as private workspace apps, never published:
-   `vanilla-ts` and `pixi` in v1 (RFC-013 decision 110).
+   `vanilla-ts` and `pixi` in v1 (RFC-013 decision 110), and `steps-ts`, a steps
+   game in plain TypeScript (picks and cash-out; the human, 2026-12-18, D14).
 3. The allow-list gains `pixi.js` as an **example-only development dependency**:
    allowed in `examples/*` only, never in a package or a shipped app. It gets an
    exact pinned version in ADR-001's version table when added, and its lifecycle
@@ -52,7 +53,9 @@ allow-list (ADR-001) admits nothing without an ADR.
    `controls` answer's `sdk.status` is `deprecated` or `blocked`, and only then
    (decision 83, ADR-026). Its rounds need the vectors of `contracts`' test-only
    entry, and it may reach that entry, the same exception the human made for
-   `apps/wrapper/dev/` (decision 111).
+   `apps/wrapper/dev/` (decision 111). Amended 2026-12-18: it is also hosted on
+   its own Pages origin, its one build the only output allowed to hold the
+   vectors ([ADR-028](./ADR-028-the-hosted-sdk-playground.md)).
 5. A written walkthrough, from install to a bet with the studio's own button, is
    run by CI as an e2e test: a Playwright project packs the SDK, scaffolds the
    game from the walkthrough's code blocks as a temporary workspace member,

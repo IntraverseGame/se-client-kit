@@ -82,8 +82,8 @@ export type SdkAnswer = {
 
 /**
  * Wrapper to game: the answer to a `hello` that declared `controls`, before any
- * other message; a second time only to withdraw a grant. A granted answer takes
- * effect only once the game sends `controlsAck`.
+ * other message, and only once: a grant is withdrawn by reloading the frame. A
+ * granted answer takes effect only once the game sends `controlsAck`.
  */
 export type ControlsMessage =
   | {

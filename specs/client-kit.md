@@ -93,7 +93,7 @@ se-client-kit/
     verify/         the verify page (Vite)
     pages-proxy/    the Pages sites' same-origin API proxy (one worker module)
     signing-page/   the wallet signing page, on its own origin (Vite)
-  examples/         the game SDK's examples, private, never published (vanilla-ts, pixi)
+  examples/         the game SDK's examples, private, never published (vanilla-ts, pixi, steps-ts)
   docs/game-sdk/    the game SDK's public guides and reference (Markdown)
   e2e/              Playwright suite and the fake Play API
   tools/            repository checks and their tests (allow-list, test-only entry)
@@ -219,12 +219,12 @@ and for the scheduled comparison with what each environment serves,
   runtime provides to that job with least privilege, never a stored secret and
   never in the repository
   ([release runbook](../runbook/client-kit-release.md#release)).
-- **The game SDK** (`@intraverse/se-client-game-sdk-ts`, RFC-013 decision 116)
-  stays at `0.1.0` until its docs, its examples, and the reference game on the
-  SDK have landed, then goes to `1.0.0`. The support promise (each major
-  supported for at least 12 months after the next major ships, ADR-026) starts
-  at `1.0.0`. Its compatibility with Wrapper releases is published in
-  `docs/game-sdk/`, and its version gate is
+- **The game SDK** (`@intraverse/se-client-game-sdk-ts`, RFC-013 decisions 116
+  and 130) stays on `0.x` until a pilot studio ships a game on it, then goes to
+  `1.0.0`. The support promise (each major supported for at least 12 months
+  after the next major ships, ADR-026) starts at `1.0.0`; the deprecation policy
+  applies on `0.x` already. Its compatibility with Wrapper releases is published
+  in `docs/game-sdk/`, and its version gate is
   [W-110](./wrapper/the-game-owned-hud.md).
 - **Contract compatibility.** A kit built for `/play/v1` and `se.snapshot/2`
   keeps working through every additive change that stays within the schema it
@@ -656,13 +656,11 @@ would need a looser policy:
   the game's frame is never delegated it, W-37). `web-share`, WebKit's silent
   consumer, and `autoplay` are not listed, so their default allowlist, `'self'`,
   applies. `payment=(self)` belongs to the Wrapper's `/*` rule only: every other
-  page that takes the Wrapper's policy (the signing page's `/signer/*` rule and
-  the game's site, below) takes it with `payment=()` and with `web-share=()`
-  added, the rest of the list unchanged, so none of them can use either API. The
-  verify page, served under `verify/` on the Wrapper's origin and covered by the
-  `/*` rule, carries the Wrapper's `payment=(self)` too: it calls no payment
-  API, and as a page of the same origin it gains nothing the origin does not
-  already have; this list is proposed for review;
+  page that takes the Wrapper's policy (the signing page's `/signer/*` rule, the
+  verify page's `/verify/*` rule, and the game's site, below) takes it with
+  `payment=()` and with `web-share=()` added, the rest of the list unchanged, so
+  none of them can use either API (the verify page since RFC-013 decision 129,
+  2026-12-18); this list is proposed for review;
 - the verify page (`apps/verify`, built on its own) is copied into the output
   under `verify/` with the same rules: its own `<meta>` policy (the one above
   with `worker-src 'none'`), SRI on every script and stylesheet, which must lie
@@ -845,9 +843,10 @@ in `apps/signing-page`, built from the same inputs as the Wrapper's
 ([signing-page.md](./signing-page.md), SP-3, SP-15).
 
 The optional `gameSdk` field (the game SDK version gate's policy, W-110,
-ADR-026) is in the Wrapper's validator and the verifier's (validated by the same
-rule, unused there, V-3) and in the config parity test; the Pages configuration
-job writes none until an environment sets one.
+ADR-026, and its `denyOrigins` emergency switch, W-104) is in the Wrapper's
+validator and the verifier's (validated by the same rule, unused there, V-3) and
+in the config parity test; the Pages configuration job writes none until an
+environment sets one.
 
 The verifier's document carries the record endpoint and its chain id (V-40,
 [the player-seed rule set](./verify-page/the-player-seed-rule-set.md)); the

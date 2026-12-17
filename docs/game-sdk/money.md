@@ -39,17 +39,32 @@ the same values.
 
 No balance, no key, no token, no signature, no player identity, and no detail of
 a free bet. A start above the balance is refused `insufficient`, after it used
-the player's press, so a game learns nothing of the balance without a press. The
-Wrapper's menu shows the player the true balance.
+the player's press and after any confirm, so a game learns nothing of the
+balance without a press. The Wrapper's chips show the player the armed stake and
+the true balance.
 
 ## The armed stake and its confirm
 
 `start` must name the armed stake, else `stale`. The Wrapper shows the armed
 stake in its own chip beside its menu. When a start's stake is higher than the
 last stake the player bet with in this session (at first, the session's default
-stake), the Wrapper asks the player to confirm it in its own dialog; a cancelled
-confirm rejects the start `cancelled`. A stake at or below it goes straight
-through.
+stake), the Wrapper asks the player to confirm it in its own dialog, which also
+shows "Your last bet" and its amount once the player has had a bet accepted in
+the session; a cancelled confirm rejects the start `cancelled`. A stake at or
+below it goes straight through.
+
+After a Cancel, a start at that same stake is refused `cancelled` at once, with
+no dialog, until your game arms another stake or 30 s pass: do not retry it.
+
+After 25 starts from your game since the player last pressed the Wrapper's own
+interface, the Wrapper asks "Keep playing at" the stake, for example "Keep
+playing at €1.00?", before any confirm of the stake. Stop, or no answer within
+30 s, rejects the start `cancelled`; Keep playing lets it through and starts the
+count again, as any press on the Wrapper does.
+
+The Wrapper's two chips, side by side, show the armed stake ("Stake") and the
+player's balance ("Balance"); while a result is held for your reveal, the
+balance reads "Updating…".
 
 ## Free bets
 

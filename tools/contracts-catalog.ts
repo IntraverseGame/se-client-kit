@@ -27,7 +27,7 @@ export const catalogSource = (packageDir: string): string => {
   ];
   let counter = 0;
   /** Import every file of a folder under src/vectors/; its members by name. */
-  const folderGroup = (folder: string, key: string): string => {
+  const folderMembers = (folder: string, indent: string): string => {
     const names = findFiles(join(root, folder), () => true);
     const members: string[] = [];
     for (const file of names) {
@@ -36,13 +36,29 @@ export const catalogSource = (packageDir: string): string => {
       lines.push(
         `import ${identifier} from "./${folder}/${file}" with { type: "json" };`,
       );
-      members.push(`    ${JSON.stringify(vectorName(file))}: ${identifier},`);
+      members.push(
+        `${indent}${JSON.stringify(vectorName(file))}: ${identifier},`,
+      );
     }
-    return `  ${key}: {\n${members.join("\n")}\n  },`;
+    return members.join("\n");
   };
+  const folderGroup = (folder: string, key: string): string =>
+    `  ${key}: {\n${folderMembers(folder, "    ")}\n  },`;
+  /**
+   * Import every file of a folder; its members as their own export. The valid
+   * Snapshots stand alone, so a bundle that needs only them (the hosted
+   * playground) tree-shakes every other vector, and the signed actions' test
+   * key, away.
+   */
+  const folderExport = (folder: string, name: string, doc: string): string =>
+    `/** ${doc} */\nexport const ${name}: VectorSet = {\n${folderMembers(folder, "  ")}\n};`;
+  const snapshotValid = folderExport(
+    "snapshot/valid",
+    "snapshotValidVectors",
+    "The valid `se.snapshot/1` vectors and typed errors, by file name.",
+  );
   // Each folder under src/vectors/snapshot/ and the key it is exported under.
   const snapshotFolders = [
-    ["valid", "valid"],
     ["invalid", "invalid"],
     ["signature", "signature"],
     ["typed-data", "typedData"],
@@ -61,10 +77,12 @@ export const catalogSource = (packageDir: string): string => {
     folderGroup("player-start/v2", "v2"),
   ];
   // The `se.snapshot/2` vectors under src/vectors/snapshot-v2/.
-  const snapshotV2Groups = [
-    folderGroup("snapshot-v2/valid", "valid"),
-    folderGroup("snapshot-v2/invalid", "invalid"),
-  ];
+  const snapshotV2Valid = folderExport(
+    "snapshot-v2/valid",
+    "snapshotV2ValidVectors",
+    "The valid `se.snapshot/2` vectors, by file name.",
+  );
+  const snapshotV2Groups = [folderGroup("snapshot-v2/invalid", "invalid")];
   // Each round-commitment version's folder under src/vectors/round-commitment/.
   const roundCommitmentGroups = [folderGroup("round-commitment/v1", "v1")];
   lines.push(
@@ -128,7 +146,9 @@ export const catalogSource = (packageDir: string): string => {
     "",
     "export const signingVectors: unknown = signing;",
     "",
-    `export const snapshotVectors: SnapshotVectors = {\n${snapshotGroups.join("\n")}\n};`,
+    snapshotValid,
+    "",
+    `export const snapshotVectors: SnapshotVectors = {\n  valid: snapshotValidVectors,\n${snapshotGroups.join("\n")}\n};`,
     "",
     `export const kernelVectors: KernelVectors = {\n${kernelGroups.join("\n")}\n};`,
     "",
@@ -136,7 +156,9 @@ export const catalogSource = (packageDir: string): string => {
     "",
     `export const playerStartVectors: PlayerStartVectors = {\n${playerStartGroups.join("\n")}\n};`,
     "",
-    `export const snapshotV2Vectors: SnapshotV2Vectors = {\n${snapshotV2Groups.join("\n")}\n};`,
+    snapshotV2Valid,
+    "",
+    `export const snapshotV2Vectors: SnapshotV2Vectors = {\n  valid: snapshotV2ValidVectors,\n${snapshotV2Groups.join("\n")}\n};`,
     "",
     `export const roundCommitmentVectors: RoundCommitmentVectors = {\n${roundCommitmentGroups.join("\n")}\n};`,
     "",

@@ -26,7 +26,6 @@ export const COMMAND_TIMEOUT_MS = 35_000;
 type Snapshot = Events["snapshot"];
 
 type Pending = {
-  readonly hud: boolean;
   readonly settle: (reason?: ControllerErrorReason, detail?: string) => void;
   /** A start's amount, for `stale`'s explanation (decision 33). */
   readonly amount?: string;
@@ -63,8 +62,6 @@ export type Commands = Pick<
 > & {
   readonly answer: (message: OkMessage | RejectMessage) => void;
   readonly snapshot: (snapshot: Snapshot) => void;
-  /** The grant was withdrawn: pending HUD commands reject `not_granted`. */
-  readonly withdraw: () => void;
   readonly close: () => void;
 };
 
@@ -135,7 +132,6 @@ export const createCommands = (context: CommandsContext): Commands => {
         reject(error);
       };
       pending.set(id, {
-        hud,
         settle,
         ...(extra.amount === undefined ? {} : { amount: extra.amount }),
         ...(extra.pick === undefined ? {} : { pick: extra.pick }),
@@ -239,11 +235,6 @@ export const createCommands = (context: CommandsContext): Commands => {
         const outcome = pickOutcome(snapshot, command.pick);
         if (outcome === "landed") command.settle();
         else if (outcome === "superseded") command.settle("superseded");
-      }
-    },
-    withdraw: (): void => {
-      for (const command of pending.values()) {
-        if (command.hud) command.settle("not_granted");
       }
     },
     close: (): void => {

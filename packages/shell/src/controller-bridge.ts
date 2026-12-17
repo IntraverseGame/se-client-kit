@@ -36,7 +36,6 @@ import { checkMount, type ControllerMountRefusal } from "./controller-mount.ts";
 import { createPicks } from "./controller-picks.ts";
 import {
   CONTROLLER_SCHEMA,
-  type GameCapability,
   type HelloMessage,
   type RejectReason,
   type RevealedMessage,
@@ -90,12 +89,11 @@ export const createControllerBridge = (
   let hello: HelloMessage | undefined;
   const reveal = createRevealFollower(options);
   const rate = createRateBound();
-  const capabilities = (): readonly GameCapability[] =>
-    hello?.capabilities ?? [];
   const open = (): boolean =>
     state !== "closed" && state !== "incompatible" && state !== "blocked";
 
   const post = (message: WrapperMessage): void => {
+    if (state === "closed") return;
     try {
       frame.postMessage(message, gameOrigin);
     } catch {
@@ -146,7 +144,8 @@ export const createControllerBridge = (
 
   // The `snapshot` due now goes first (after `money` and `autoplayPolicy` for a
   // game whose grant took effect, W-107), then the `layout` that acknowledges
-  // `inset` (0 while granted), the `settings` of a `turbo` game and the
+  // `inset` (while granted, the Wrapper's band, `inset` declared or not), the
+  // `settings` of a `turbo` game and the
   // `sound` of a `sound` game (never while granted), the `status` of a
   // granted game, then the `rounds` of an `overlap` game, which waits for the
   // session's first validated Snapshot.
@@ -160,7 +159,7 @@ export const createControllerBridge = (
     reveal.accepted(declared, sent);
     if (declared.includes("overlap")) versions.perRound();
     options.onCapabilities?.(declared);
-    layout.acknowledge(declared, effective ? (): number => 0 : insetBottom);
+    layout.acknowledge(effective ? ["inset"] : declared, insetBottom);
     if (effective) {
       hud.sendStatus();
     } else {
@@ -171,19 +170,22 @@ export const createControllerBridge = (
     rounds.declare(declared);
   };
 
+  const close = (): void => {
+    if (state === "closed") return;
+    state = "closed";
+    reveal.end();
+    hud.close();
+    unsubscribe();
+  };
+
   const hud = createHudController({
     hud: options.hud,
     gate: options.gameSdk,
     clock,
     post,
     begin,
-    withdrawn: () => {
-      layout.send(insetBottom?.() ?? 0);
-      settings.acknowledge(capabilities(), playSettings);
-      sound.acknowledge(capabilities(), options.audible);
-    },
-    depth: () =>
-      capabilities().includes("overlap") ? (options.depth?.() ?? 1) : 1,
+    // The Wrapper reloads the frame ungranted (D6).
+    withdrawn: close,
   });
 
   const onHello = (message: HelloMessage): void => {
@@ -267,10 +269,7 @@ export const createControllerBridge = (
       if (state === "ready" && begun) forward();
     },
     state: (): ControllerBridgeState => state,
-    layout: (value: number): void => {
-      // While granted the band is 0: there is no bar (W-107).
-      if (!hud.effective()) layout.send(value);
-    },
+    layout: layout.send,
     settings: (next): void => {
       if (!hud.effective()) settings.send(next);
     },
@@ -284,13 +283,7 @@ export const createControllerBridge = (
     autoplayPolicy: hud.autoplayPolicy,
     status: hud.status,
     withdrawGrant: hud.withdraw,
-    close: (): void => {
-      if (state === "closed") return;
-      state = "closed";
-      reveal.end();
-      hud.close();
-      unsubscribe();
-    },
+    close,
   });
   return Object.freeze({ ok: true, bridge });
 };

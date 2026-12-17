@@ -2,8 +2,10 @@
 // reject order (`not_now`, `stale`, `not_on_ladder`, `too_soon` with the gap
 // `max(minIntervalMs, 500 ms)`, `no_activation`, `insufficient` only after the
 // consumption, `cancelled` from the confirm), check then consume and the
-// withdrawal on a failed self-check, `stake`, `cashout` and a granted `action`
-// read but not consumed, `autoplay`'s order, and the pending bound.
+// withdrawal on a failed self-check, `cashout` read but not consumed, a
+// granted `action` read and consumed, `autoplay`'s order, and the pending
+// bound. The "Keep playing" check and the Cancel's hold are
+// controller-start.test.ts's.
 
 import { describe, expect, it } from "vitest";
 
@@ -110,13 +112,11 @@ describe("start's reject order (W-105)", () => {
     const game = granted();
     game.activation.consumes = false;
     game.send(start("a"));
-    expect(messages(game)).toEqual([
-      { schema: S, type: "controls", granted: false, sdk: { status: "ok" } },
-      // The band was 0 already: only the settings follow.
-      { schema: S, type: "settings", turbo: false },
-      reject("a", "no_activation"),
-    ]);
+    // The bridge closes: the Wrapper reloads the frame ungranted (D6).
+    expect(messages(game)).toEqual([]);
     expect(game.grants).toEqual(["effective", "withdrawn"]);
+    expect(game.withdrawals).toEqual(["self-check"]);
+    expect(game.bridge.state()).toBe("closed");
   });
 
   it("tells insufficient only after the press was consumed", () => {
@@ -146,11 +146,6 @@ describe("start's reject order (W-105)", () => {
     await flush();
     expect(messages(game).at(-1)).toEqual(reject("a", "cancelled"));
     expect(game.starts).toHaveLength(0);
-    game.activation.active = true;
-    game.send(start("c", "200"));
-    game.confirms[1]?.resolve(true);
-    await flush();
-    expect(game.starts).toHaveLength(1);
   });
 
   it("goes straight through at or below the baseline, and answers failed", async () => {
@@ -163,22 +158,7 @@ describe("start's reject order (W-105)", () => {
   });
 });
 
-describe("stake, cashout, a granted action, revealed (W-105)", () => {
-  it("arms a stake on the ladder, with no activation", () => {
-    const game = granted();
-    game.activation.active = false;
-    game.send({ schema: S, type: "stake", id: "k", amount: "200" });
-    game.send({ schema: S, type: "stake", id: "l", amount: "300" });
-    game.state.live = false;
-    game.send({ schema: S, type: "stake", id: "m", amount: "200" });
-    expect(messages(game)).toEqual([
-      ok("k"),
-      reject("l", "not_on_ladder"),
-      reject("m", "not_now"),
-    ]);
-    expect(game.armed).toEqual(["200"]);
-  });
-
+describe("cashout, a granted action, revealed (W-105)", () => {
   it("cashes out on an activation read, never consumed", async () => {
     const game = granted();
     game.state.cashOutOpen = false;
@@ -198,7 +178,7 @@ describe("stake, cashout, a granted action, revealed (W-105)", () => {
     expect(game.activation.consumed).toBe(0);
   });
 
-  it("answers a granted pick ok or reject, after W-38's checks and a read", async () => {
+  it("answers a granted pick after W-38's checks, consuming the press: one pick per press", async () => {
     const game = granted();
     game.bridge.sendSnapshot(snapshot("active"));
     game.posted.length = 0;
@@ -208,15 +188,17 @@ describe("stake, cashout, a granted action, revealed (W-105)", () => {
     game.send(action("p2", 9, 0));
     game.send(action("p3", 1, 0));
     await game.settle({ accepted: true });
-    game.state.autoplayRunning = true;
     game.send(action("p4", 1, 0));
+    game.state.autoplayRunning = true;
+    game.send(action("p5", 1, 0));
     expect(messages(game)).toEqual([
       reject("p1", "no_activation"),
       reject("p2", "not_legal"),
       ok("p3"),
-      reject("p4", "not_now"),
+      reject("p4", "no_activation"),
+      reject("p5", "not_now"),
     ]);
-    expect(game.activation.consumed).toBe(0);
+    expect(game.activation.consumed).toBe(1);
   });
 
   it("answers revealed with an id ok, and ignores an id from an ungranted game", () => {

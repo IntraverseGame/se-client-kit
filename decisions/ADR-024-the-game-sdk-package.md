@@ -94,11 +94,12 @@ and its place in the dependency order are hard to change once published.
    (no `navigate`, decision 109); typed subscriptions; a refusal rejects with a
    typed error whose reason is from a closed list, with a docs anchor (decisions
    27, 33, 91).
-7. Semver with changesets; `0.1.0` until the docs, the examples, and the
-   reference game on the SDK have landed, then `1.0.0` (decision 116); a
-   compatibility table and a migration guide per major. Each major from `1.0.0`
-   on is supported for at least 12 months after the next major ships, unless a
-   security case forces it out sooner (decision 85, ADR-026).
+7. Semver with changesets; `0.x` until a pilot studio ships a game on it, then
+   `1.0.0` (decision 116, as amended by decision 130, the human's D8,
+   2026-12-18; the deprecation policy applies on `0.x`); a compatibility table
+   and a migration guide per major. Each major from `1.0.0` on is supported for
+   at least 12 months after the next major ships, unless a security case forces
+   it out sooner (decision 85, ADR-026).
 8. AGENTS.md's architecture rules, the packages' spec, and the lint import rules
    gain it: `shell` may import its types only, as a devDependency; the reference
    game depends on it alone at run time, and the examples on it and their

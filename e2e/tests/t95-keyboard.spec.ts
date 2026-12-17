@@ -17,7 +17,6 @@ import { expect, test, type Page } from "@playwright/test";
 import { GAME, WRAPPER, serve } from "./harness/activation-signal-pages.ts";
 import {
   SPACE,
-  consumerOf,
   engineOf,
   focusGame,
   frameOf,
@@ -30,6 +29,7 @@ import {
   type Sim,
   type Transition,
 } from "./harness/activation-signal.ts";
+import { silentConsumer } from "./harness/consumer-probe.ts";
 
 /** Keys that do not activate come first: Firefox has no consumer to clear it. */
 const KEYS = [
@@ -54,9 +54,10 @@ const INERT = {
 const activated = async (
   page: Page,
   browserName: string,
+  consumer: string,
   keys: readonly string[],
 ): Promise<boolean[]> => {
-  const s = simSetup(consumerOf(browserName) ?? "none");
+  const s = simSetup(consumer);
   await open(
     page,
     keyboardSetup(browserName, { ...s, game: { ...s.game, keystart: "1" } }),
@@ -84,18 +85,22 @@ test.describe("keyboard", () => {
 
   test("Enter, Space, a letter and Tab activate every ancestor; Escape never, modifiers alone only in WebKit", async ({
     page,
+    browser,
     browserName,
   }) => {
-    // Without a consumer (Firefox) an activation outlives the next press: a
-    // page per key.
+    // Without a consumer (detected: Firefox, Linux WebKit) an activation
+    // outlives the next press: a page per key.
+    const consumer = await silentConsumer(browser);
     const got: boolean[] = [];
-    if (consumerOf(browserName) === null) {
+    if (consumer === null) {
+      // Nine pages; in WebKit each waits its Tab's activation out (6 s).
+      test.slow();
       for (const key of KEYS) {
         // oxlint-disable-next-line no-await-in-loop -- one page after the other
-        got.push(...(await activated(page, browserName, [key])));
+        got.push(...(await activated(page, browserName, "none", [key])));
       }
     } else {
-      got.push(...(await activated(page, browserName, KEYS)));
+      got.push(...(await activated(page, browserName, consumer, KEYS)));
     }
     const inert: readonly string[] = INERT[engineOf(browserName)];
     expect(got).toEqual(KEYS.map(k => !inert.includes(k)));

@@ -11,9 +11,10 @@ you need.
 ## What it shows
 
 - `connect` with the `reveal` and `controls` capabilities, the `playback`
-  presentation, every round status, and `toasts: "game"`.
-- The HUD drawn only while `sdk.grant.granted` is true, and hidden on
-  `grantWithdrawn`, so the Wrapper's bar plays the game without the grant.
+  presentation, and `toasts: "game"` (every round status by default).
+- The HUD drawn only while `sdk.grant.granted` is true, so the Wrapper's bar
+  plays the game without the grant (a grant withdrawn later reloads the frame,
+  which connects again ungranted).
 - The stake ladder from the `money` event, shown as the Wrapper's `formatted`
   text and armed with `setStake`; the armed stake marked with `aria-pressed`.
 - `start` with the armed stake, called from the Bet button's click: one press,

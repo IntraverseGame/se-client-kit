@@ -40,6 +40,12 @@ body.pg-page {
   color: var(--se-problem);
 }
 
+.pg-vectors {
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border: var(--ds-hairline) solid var(--se-accent);
+  border-radius: var(--ds-radius-md);
+}
+
 .pg-note {
   color: var(--se-muted);
 }

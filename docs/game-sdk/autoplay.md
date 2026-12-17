@@ -35,13 +35,16 @@ within 10 s of the last one gets `too_soon`; and it needs a fresh press, else
 `no_activation`.
 
 Then the Wrapper opens its own dialog with your values as suggestions the player
-confirms. The promise resolves when the player starts the run, and rejects
-`cancelled` when they close the dialog. For a `steps` game, the player also
-chooses the run's strategy in that dialog; your game neither sees nor chooses
-it.
+confirms. Your `winLimit`, and your `lossLimit` while the session does not
+require one, prefill its fields. When `requireLossLimit` is `true`, the
+loss-limit field starts empty whatever you suggest, and the player types it. The
+promise resolves when the player starts the run, and rejects `cancelled` when
+they close the dialog. For a `steps` game, the player also chooses the run's
+strategy in that dialog; your game neither sees nor chooses it.
 
 ## During a run
 
 With `toasts: "game"` you get the `autoplay` status. Your `start`, `setStake`,
-`autoplay`, and picks get `not_now`; show the rounds from their snapshots as
-usual, and call `revealed` for each.
+`autoplay`, and picks get `not_now`, while `cashout` stays allowed (the player's
+own press); show the rounds from their snapshots as usual, and call `revealed`
+for each.

@@ -28,6 +28,9 @@ export type FakeActivation = ActivationPort & {
   consumes: boolean;
   supported: boolean;
   consumed: number;
+  /** The Wrapper's presses so far, as `presses` reads them. */
+  pressed: number;
+  disposed: number;
 };
 
 export const createFakeActivation = (): FakeActivation => {
@@ -37,7 +40,13 @@ export const createFakeActivation = (): FakeActivation => {
     consumes: true,
     supported: true,
     consumed: 0,
+    pressed: 0,
+    disposed: 0,
+    dispose: () => {
+      activation.disposed += 1;
+    },
     available: () => activation.supported,
+    presses: () => activation.pressed,
     isActive: () => activation.active,
     marked: () => activation.wrapperMark,
     consume: () => {
@@ -87,6 +96,7 @@ export type HudGame = FakeGame & {
   readonly state: { -readonly [K in keyof HudState]: HudState[K] };
   readonly armed: string[];
   readonly confirms: Deferred<boolean>[];
+  readonly keepPlays: Deferred<boolean>[];
   readonly starts: Deferred<boolean>[];
   readonly cashOuts: Deferred<boolean>[];
   readonly autoplays: {
@@ -95,7 +105,15 @@ export type HudGame = FakeGame & {
   }[];
   readonly grants: string[];
   readonly toasts: string[];
+  /** Each withdrawal's reason, and each refusal's (D14). */
+  readonly withdrawals: string[];
+  readonly refused: string[];
   readonly blocked: () => number;
+  /**
+   * What the fake Wrapper's `arm` sends, as the Wrapper sends `money` with the
+   * new `armed` before it returns; `granted` sets it to the bridge's.
+   */
+  readonly wiring: { money?: (money: Money) => void };
 };
 
 /** A `hello` that declares `reveal` and `controls`, with an SDK. */
@@ -135,13 +153,17 @@ export const createHudGame = (
   const recorded = {
     armed: [] as string[],
     confirms: [] as Deferred<boolean>[],
+    keepPlays: [] as Deferred<boolean>[],
     starts: [] as Deferred<boolean>[],
     cashOuts: [] as Deferred<boolean>[],
     autoplays: [] as HudGame["autoplays"][number][],
     grants: [] as string[],
     toasts: [] as string[],
+    withdrawals: [] as string[],
+    refused: [] as string[],
   };
   let blocked = 0;
+  const wiring: HudGame["wiring"] = {};
   const hud: HudOptions = {
     mode: "real",
     unit: "EUR",
@@ -150,10 +172,16 @@ export const createHudGame = (
     state: () => ({ ...state }),
     arm: value => {
       recorded.armed.push(value);
+      wiring.money?.({ ...MONEY, armed: amount(value) });
     },
     confirm: () => {
       const answer = deferred<boolean>();
       recorded.confirms.push(answer);
+      return answer.promise;
+    },
+    keepPlaying: () => {
+      const answer = deferred<boolean>();
+      recorded.keepPlays.push(answer);
       return answer.promise;
     },
     start: () => {
@@ -171,9 +199,13 @@ export const createHudGame = (
       recorded.autoplays.push({ request, answer });
       return answer.promise;
     },
-    onGrant: (grant, toasts) => {
+    onGrant: (grant, toasts, why) => {
       recorded.grants.push(grant);
       recorded.toasts.push(toasts);
+      if (why !== undefined) recorded.withdrawals.push(why);
+    },
+    onRefused: reason => {
+      recorded.refused.push(reason);
     },
   };
   const game = createFakeGame({
@@ -191,6 +223,7 @@ export const createHudGame = (
     activation,
     state,
     blocked: () => blocked,
+    wiring,
   };
 };
 
@@ -200,6 +233,7 @@ export const granted = (
 ): HudGame & { readonly bridge: ControllerBridge } => {
   const game = createHudGame(overrides);
   const bridge = mount(game);
+  game.wiring.money = bridge.money;
   bridge.money(MONEY);
   game.send(controlsHello());
   game.send({ schema: CONTROLLER_SCHEMA, type: "controlsAck" });

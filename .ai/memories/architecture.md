@@ -43,7 +43,7 @@ structure below.
   `./controller` subpath any more); `reference-game` depends on the SDK alone at
   run time (a Vite guard fails its build on any other runtime import, and the
   lint bans other bare specifiers in its non-test sources); `examples/*`
-  (vanilla-ts, pixi; private) depend on the SDK and `pixi.js` (example-only,
+  (vanilla-ts, pixi, steps-ts; private) depend on the SDK and `pixi.js` (example-only,
   ADR-025);
   `contracts`' runtime entry ← `shell` for the key-delegation notices alone
   (read through `signing`'s `readKeyDelegationNotices`); `signing` and
@@ -66,7 +66,8 @@ structure below.
   through relative imports (the Wrapper's serve-only pages are the
   exceptions: the design system page, `apps/wrapper/dev/`, and the game SDK's
   playground, `apps/wrapper/playground/`, `pnpm dev:playground`, decided by the
-  human 2026-12-17; neither is ever built).
+  human 2026-12-17; the design page is never built, and the playground's one
+  build, `pnpm build:playground`, is the hosted playground's, ADR-028).
 - **`contracts` is data only.** No validator, client, encoder, or helper in it.
   Two entry points: runtime (schemas, each Snapshot schema without its
   annotations, generated types) and test-only (vectors). Bundles read the

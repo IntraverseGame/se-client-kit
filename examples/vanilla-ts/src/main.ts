@@ -5,7 +5,6 @@
 import {
   connect,
   ControllerError,
-  ROUND_STATUSES,
   type ControllerErrorReason,
   type Events,
   type Money,
@@ -30,6 +29,7 @@ const STATUS_TEXT: Readonly<Record<Status, string>> = {
   preparing: "Placing your bet…",
   settling: "Settling…",
   autoplay: "Autoplay is running.",
+  confirming: "Confirm in the dialog to continue.",
 };
 
 const REFUSAL_TEXT: Partial<Record<ControllerErrorReason, string>> = {
@@ -43,7 +43,6 @@ const REFUSAL_TEXT: Partial<Record<ControllerErrorReason, string>> = {
 const sdk = await connect({
   capabilities: ["reveal", "controls"],
   presentations: ["playback"],
-  statuses: ROUND_STATUSES,
   toasts: "game",
 });
 
@@ -90,7 +89,8 @@ const renderStakes = (next: Money): void => {
   updateBet();
 };
 
-// Without the grant, or once it is withdrawn, the Wrapper's bar plays the game.
+// Without the grant the Wrapper's bar plays the game. A grant withdrawn later
+// reloads this frame, which then connects ungranted.
 const showHud = (shown: boolean): void => {
   hud.hidden = !shown;
   if (!shown) line.textContent = "";
@@ -128,9 +128,6 @@ bet.addEventListener("click", () => {
 });
 
 showHud(sdk.grant.granted);
-sdk.on("grantWithdrawn", () => {
-  showHud(false);
-});
 sdk.on("money", renderStakes);
 sdk.on("status", status => {
   line.textContent = STATUS_TEXT[status];

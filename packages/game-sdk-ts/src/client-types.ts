@@ -33,13 +33,16 @@ export type ConnectOptions = {
   /**
    * The capabilities the game honours, in any order; the SDK sends them in the
    * protocol's order, without repeats. `controls` asks for the HUD grant and
-   * needs `reveal`.
+   * brings `reveal` with it.
    */
   readonly capabilities: readonly GameCapability[];
   /** The presentations the game plays: `steps`, `playback`, or both. */
   readonly presentations: readonly Presentation[];
-  /** The round statuses the game handles: all seven, or no Wrapper plays it. */
-  readonly statuses: readonly RoundStatus[];
+  /**
+   * The round statuses the game handles: all seven, or no Wrapper plays it.
+   * Default all seven (`ROUND_STATUSES`).
+   */
+  readonly statuses?: readonly RoundStatus[];
   /**
    * With `controls`: who draws the Wrapper's non-blocking statuses, the game
    * (from the `status` event) or the Wrapper. Default `"wrapper"`.
@@ -68,7 +71,10 @@ export type SdkGate = {
   readonly advisory: string | null;
 };
 
-/** What `connect` settled with; `granted` turns false if the grant is withdrawn. */
+/**
+ * What `connect` settled with. A grant is never withdrawn in place: the Wrapper
+ * reloads the frame, and the game connects again, not granted.
+ */
 export type Grant = {
   /** Draw your HUD only while true; else play as an ordinary game. */
   readonly granted: boolean;
@@ -102,8 +108,9 @@ export type Events = {
   /** Granted with `toasts: "game"`: a non-blocking status to show. */
   readonly status: Status;
   /**
-   * With `inset`: the band the Wrapper's bar covers, in CSS pixels; 0 while
-   * granted.
+   * The band the Wrapper covers at the bottom, in CSS pixels: with `inset`, its
+   * bar's; while granted (with or without `inset`), its own band holding the
+   * chip, menu and receipt.
    */
   readonly layout: number;
   /** With `turbo`: the player's turbo switch; never while granted. */
@@ -114,8 +121,6 @@ export type Events = {
   readonly rounds: number;
   /** Granted only: the round counts autoplay may run, or `null` when off. */
   readonly autoplayPolicy: AutoplayPolicy;
-  /** The grant was withdrawn: hide your HUD and play as an ordinary game. */
-  readonly grantWithdrawn: undefined;
 };
 
 /** The connected client. Every command rejects with a `ControllerError`. */
@@ -126,9 +131,7 @@ export type GameSdk = {
   readonly setStake: (amount: string) => Promise<void>;
   /**
    * Granted only: starts a round at the armed stake, from the player's press.
-   * If the grant is withdrawn while it is pending, it rejects `not_granted`,
-   * yet the Wrapper may have started the round: the `snapshot` and `money`
-   * events that follow say what is true, never the rejection.
+   * The `snapshot` and `money` events that follow say what is true.
    */
   readonly start: (amount: string) => Promise<void>;
   /** Granted only: cashes out the open round, from the player's press. */

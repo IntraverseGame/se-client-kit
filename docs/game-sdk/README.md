@@ -12,8 +12,8 @@ Start here:
   minutes, in the package's README.
 - [The walkthrough](./walkthrough.md): from an empty folder to a bet with your
   own button, in the SDK playground.
-- [The examples](../../examples/): a DOM HUD in plain TypeScript, and a canvas
-  HUD in PixiJS.
+- [The examples](../../examples/): a DOM HUD in plain TypeScript, a canvas HUD
+  in PixiJS, and a `steps` game with picks and a cash-out.
 
 The guides:
 

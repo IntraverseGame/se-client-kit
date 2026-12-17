@@ -1880,11 +1880,13 @@ The page around them is built too:
   images, and fonts, `connect-src 'self' {{verifyConnectOrigins}}` (the origins
   of `verifyApiBaseUrl` and of `recordEndpoint`), `frame-src 'none'`, and
   `frame-ancestors 'none'` (the page is not embedded), with the Wrapper's
-  `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`,
-  `Permissions-Policy`, and `Strict-Transport-Security`, and its own
-  `Cross-Origin-Opener-Policy: same-origin` (it opens no window). The form is
-  handled by script, so `form-action 'none'` holds. No inline script or style;
-  SRI on every script and stylesheet (V-16).
+  `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, and
+  `Strict-Transport-Security`; the `Permissions-Policy` of the pages the Wrapper
+  embeds, the Wrapper's with `payment=()` in place of `payment=(self)` and
+  `web-share=()` added (RFC-013 decision 129, 2026-12-18: the page uses neither
+  API); and its own `Cross-Origin-Opener-Policy: same-origin` (it opens no
+  window). The form is handled by script, so `form-action 'none'` holds. No
+  inline script or style; SRI on every script and stylesheet (V-16).
 - **No third-party call, no persistence, no telemetry.** The page calls only the
   configuration document, the verify API, and the configured record endpoint. It
   writes nothing to `localStorage`, `sessionStorage`, IndexedDB, or cookies; the

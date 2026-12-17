@@ -33,12 +33,13 @@ pnpm install --frozen-lockfile   # install exactly what the lockfile says
 pnpm check                       # format check, lint, typecheck, unit tests, allow-list, contracts check, build, build-output, package files, size budget, and README checks
 pnpm check:a11y                  # the e2e accessibility specs in Chromium (needs a Playwright browser, as test:e2e does; CI's a11y job runs it; not part of pnpm check)
 pnpm dev:design                  # the design system page at http://localhost:5180/dev/: the tokens and the HUD in every state (local only, never built)
-pnpm dev:playground              # the game SDK's playground: the real Wrapper UI over a scripted play session of test vectors, around your localhost game (local only, never built)
+pnpm dev:playground              # the game SDK's playground: the real Wrapper UI over a scripted play session of test vectors, around your localhost game
+pnpm build:playground            # the hosted playground's one build, apps/wrapper/playground/dist/, for its own Pages origin (ADR-028)
 pnpm test                        # unit and component tests
 pnpm test:e2e                    # Playwright, against the in-repo fake Play API
 pnpm test:e2e:preview            # the preview project, against a real stack (runbook/preview-e2e.md); never part of pnpm check
-pnpm test:examples               # builds the game SDK's examples and runs one smoke each in the playground (Chromium; CI's examples job; not part of pnpm check)
-pnpm test:walkthrough            # runs docs/game-sdk/walkthrough.md as written, in the playground, within 5 minutes (Chromium; CI's walkthrough job; not part of pnpm check)
+pnpm test:examples               # builds the game SDK's examples and runs one smoke each in the playground (Chromium; CI's sdk-e2e job; not part of pnpm check)
+pnpm test:walkthrough            # runs docs/game-sdk/walkthrough.md as written, in the playground, within 5 minutes (Chromium; CI's sdk-e2e job; not part of pnpm check)
 pnpm lint                        # oxlint (with the dependency-direction rules) and stylelint (CSS)
 pnpm format                      # writes: oxfmt formats everything it supports
 pnpm format:check                # the same, read-only
@@ -104,7 +105,7 @@ root script it does not reach Playwright: `pnpm test:e2e --repeat-each=3` and
 ```text
 packages/    contracts (data only), signing, snapshot, play-client, shell, game-sdk-ts (the game SDK)
 apps/        wrapper (the UI), reference-game (Coin Flip), verify (the verify page), signing-page (the wallet signing page), pages-proxy (the Pages API proxy)
-examples/    the game SDK's examples (vanilla-ts, pixi), private
+examples/    the game SDK's examples (vanilla-ts, pixi, steps-ts), private
 docs/        public guides (docs/game-sdk/)
 e2e/         Playwright suite, its T-row specs, and the fake Play API
 tools/       repository checks and their tests (allow-list, contracts entry, lint rules)

@@ -22,7 +22,10 @@ token never cross the boundary; only the shell builds and signs.
 
 A game that is not granted (no grant in the session, a refused grant, an older
 Wrapper, or an engine with no per-click signal) plays as every game does today:
-W-38, W-57, and W-58 unchanged.
+W-38, W-57, and W-58 unchanged. **The blast radius** (RFC-013 decision 131, D,
+2026-12-18): a session without the grant behaves exactly as before RFC-013 and
+runs none of the HUD's code, which stays in the Wrapper's one SRI-checked script
+(a chunk loaded by `import()` would load without SRI).
 
 - **W-104. The grant.**
   - **Where it comes from** (ADR-023). Only from the `sessions:redeem` answer,
@@ -30,12 +33,22 @@ W-38, W-57, and W-58 unchanged.
     from its approval of each game; absent means not granted; today it has no
     members. The operator cannot set it: nothing of `se.operator/1` or the
     launch carries it. `play-client`'s redeem reader reads it as present or
-    absent and gives the shell a boolean, kept for the session's life.
+    absent and gives the shell a boolean, kept for the session's life. A grant
+    trusts the studio's origin, not reviewed code: the backend binds each
+    approval to the game's version, code, origin, and path (S2), and two levers
+    withdraw it (decision 122, S1): the backend's revocation, read at redeem
+    (backend-owned, by name only), and the Wrapper's emergency switch,
+    `gameSdk.denyOrigins` ([Configuration](../wrapper.md#configuration)): when
+    the session's `gameOrigin` is on that list the game is mounted ungranted,
+    its `controls` answered `granted: false` as in any ungranted session (the
+    SDK gate still runs), and it plays under the bar with no cover.
     <!-- TODO(play-api): the redeem answer's `controls` is the backend's proposal, not yet in the vendored Play API document. Built against the in-repo fake Play API from a hand-written type (the `previousRound` precedent, W-40a); replace it with the generated type once the document carries the member. -->
-  - **Where the engine allows it** (RFC-013 decisions 41, 97). The Wrapper
+  - **Where the engine allows it** (RFC-013 decisions 41, 97, 123). The Wrapper
     grants nothing where `navigator.userActivation` is missing, or where its
-    document has neither of W-106's silent consumers (`PaymentRequest` and
-    `navigator.share`; desktop Firefox has neither today). No engine is named:
+    document has no W-106 silent consumer that its permissions policy allows
+    (`PaymentRequest` with `payment`, `navigator.share` with `web-share`, read
+    through `document.permissionsPolicy` or `document.featurePolicy` where one
+    exists; desktop Firefox has neither consumer today). No engine is named:
     everywhere else W-106's self-check decides, start by start, and an engine
     where it fails loses the grant at its first start.
   - **The request.** A game asks in its `hello` with the `controls` capability
@@ -45,10 +58,12 @@ W-38, W-57, and W-58 unchanged.
     of at most 32 characters). `sdk` is optional: a game that speaks the
     protocol without the SDK leaves it out and skips the gate (W-110). A `hello`
     that declares `controls` but not `reveal` is answered `controls` with
-    `granted: false` (decision 65). The SDK version gate (W-110) runs first,
-    then the grant.
-  - **The answer.** The Wrapper answers once, right after the accepted `hello`
-    and before any other message, with `controls`, exactly these fields:
+    `granted: false` (decision 65); the SDK adds `reveal` to its `hello` with
+    `controls` (decision 126). The SDK version gate (W-110) runs first, then the
+    grant.
+  - **The answer.** The Wrapper answers once, and only once, right after the
+    accepted `hello` and before any other message, with `controls`, exactly
+    these fields:
     - `granted`, a boolean: true only when the session holds the grant, the
       engine allows it, and the gate did not block;
     - when `granted` is true, and only then: `toasts`, the `hello`'s value;
@@ -69,14 +84,18 @@ W-38, W-57, and W-58 unchanged.
     gets `not_granted`. With no ack within 5 s on the injected clock, the
     Wrapper keeps its bar for the session and plays the game as not granted,
     W-38's messages starting from that deadline. A `controlsAck` that arrives
-    after that deadline with none accepted is answered once with `controls`,
-    `granted: false`: the grant is withdrawn and the bar stays. Any later
-    `controlsAck` is ignored.
-  - **The withdrawal.** The Wrapper also withdraws a grant that took effect, the
-    same way and once, when W-106's self-check fails; it then shows its bar for
-    the rest of the session, and the game hides its HUD and plays as an
-    ungranted game (decision 35). A withdrawn grant never comes back in that
-    page.
+    after that deadline with none accepted withdraws the grant (below).
+  - **The withdrawal** (RFC-013 decision 125, amending 35). The Wrapper
+    withdraws a grant on a late `controlsAck`, or when W-106's self-check fails.
+    It sends nothing to the game: the bridge closes (nothing more sent or
+    accepted), and the Wrapper reloads the game's frame and mounts it ungranted,
+    with its bar, for the rest of the session; the session grants no later mount
+    once a withdrawal happened. The SDK has no withdrawal event; it ignores a
+    second `controls`.
+  - **When the grant ends or is never taken** (a `hello` without `controls`, a
+    refused or blocked grant, the ack's deadline, a withdrawal), the bridge
+    disposes W-106's activation port: the Wrapper's presses are no longer marked
+    or consumed, and no later grant is offered.
 
 - **W-105. The commands and their checks.**
   - `stake`, `start`, `cashout`, and `autoplay` are accepted only from a game
@@ -95,41 +114,53 @@ W-38, W-57, and W-58 unchanged.
     round stays cash-out-able from the menu's "Cash out" (W-108), and the cover
     says the game was closed.
   - **`stake`** arms a stake: its `amount` is one of the ladder's `value`s last
-    sent in `money` (W-107), else `not_on_ladder`; `not_now` while the frame is
-    inert (W-109) or during a Wrapper autoplay run. It needs no activation.
+    sent in `money` (W-107), else `not_on_ladder`; `not_now` under the
+    conditions of `start`'s step 1. It needs no activation. The Wrapper sends
+    the `money` carrying the new `armed` before it answers, so the game sees it
+    before `ok`; when no such `money` went (it failed its own check), the answer
+    is `failed`. Arming a stake other than one whose confirm was cancelled ends
+    that Cancel's hold (W-106).
   - **`start`** (from a game whose grant took effect, the bullet above) is
     checked in this order, the first failure answering:
-    1. the frame live (W-109), no free bet armed in the menu (W-112), and no
-       Wrapper autoplay run, else `not_now`;
+    1. the frame live (W-109) and the bar's own controls not held (no start,
+       cash-out, or "Check again" in flight, and, for an `overlap` game, a place
+       free, W-100), no free bet armed in the menu (W-112), and no Wrapper
+       autoplay run, else `not_now` (the same for `stake` and `cashout`);
     2. `amount` equals the armed stake, else `stale`;
     3. `amount` on the current ladder, else `not_on_ladder`;
-    4. fewer starts in flight than allowed (one, or `rounds.depth` for an
-       `overlap` game, decision 45; a start waiting on W-106's confirm counts)
-       and, since the last accepted start, a gap of at least
-       `max(minIntervalMs, 500 ms)` on the injected clock, where `minIntervalMs`
-       is the Snapshot policy's (W-61) and 0 without one, else `too_soon`
-       (decisions 20, 100);
-    5. W-106's check then consume, else `no_activation`;
-    6. `amount` at most the balance, else `insufficient`. It comes after the
-       consumption so that no answer tells the game anything about the balance
-       without costing the player a press (decision 103: no balance to the
-       game);
-    7. W-106's confirm of a raised stake, else `cancelled`.
+    4. no Cancel's hold on that amount (W-106), else `cancelled`;
+    5. no start in flight: one at a time for every granted game, `overlap`
+       included (decision 124, amending 45); a start waiting on W-106's confirm
+       or on the "Keep playing" check counts; and, since the last accepted
+       start, a gap of at least `max(minIntervalMs, 500 ms)` on the injected
+       clock, where `minIntervalMs` is the Snapshot policy's (W-61) and 0
+       without one, else `too_soon` (decisions 20, 100);
+    6. W-106's check then consume, else `no_activation`;
+    7. W-106's "Keep playing" check, after 25 starts since the player's last
+       press in the Wrapper's document, else `cancelled`;
+    8. W-106's confirm of a raised stake, else `cancelled`;
+    9. `amount` at most the balance, else `insufficient`. It comes after the
+       consumption and the confirm, so that no answer tells the game anything
+       about the balance without costing the player a press (decision 103: no
+       balance to the game; decision 122, S4).
 
     Only then does the Wrapper call the shell's start, which re-checks the stake
     against the Snapshot as it does for the bar. `ok` means the shell's call
     returned; the round's state follows in `snapshot` and `money`. A call that
     fails is answered `failed`, and the Wrapper shows the status as it does for
-    the bar.
+    the bar, for an `overlap` game through the same overlap wiring (a
+    `ROUND_ACTIVE` while the page's rounds are in flight shows "every place is
+    taken", W-100).
 
-  - **`cashout`** (steps): `not_now` while the frame is inert (a cash-out in
-    flight included) or with no cash-out open; then W-106's activation read
-    (`isActive` true), not consumed, else `no_activation`. Then the shell's
-    cash-out, as for the bar.
-  - **`action`** (a pick) from a granted game: W-38's checks (W-23), and also
-    W-106's activation read, not consumed, else `no_activation` (decision 107).
-    It is answered `ok` once the shell's pick use case accepted it. From an
-    ungranted game it stays W-38's, needing no activation.
+  - **`cashout`** (steps): `not_now` under the conditions of `start`'s step 1 (a
+    free bet or a Wrapper run aside, W-111) or with no cash-out open; then
+    W-106's activation read (`isActive` true), not consumed, else
+    `no_activation`. Then the shell's cash-out, as for the bar.
+  - **`action`** (a pick) from a granted game: W-38's checks (W-23), then
+    W-106's check then consume, as for `start`, else `no_activation`: one pick
+    per press (decision 122, S6, reversing decision 107). It is answered `ok`
+    once the shell's pick use case accepted it. From an ungranted game it stays
+    W-38's, needing no activation.
   - **`revealed`** with an `id`, from a granted game, is answered `ok`; it needs
     no activation.
   - **`autoplay`** is W-111's.
@@ -211,10 +242,22 @@ W-38, W-57, and W-58 unchanged.
     after the Wrapper's last activation-triggering event (the engines' 5 s
     transient activation plus a 1 s margin), after which a live activation can
     only come from a later press; so a press that ends where the Wrapper never
-    sees it delays the game's commands by at most 6 s (D, 2026-12-17). When that
+    sees it delays the game's commands by at most 6 s (D, 2026-12-17). On a
+    touch release (`touchend`, or `pointerup` with `pointerType` `"touch"`) the
+    Wrapper consumes at the `click` that follows, or `TOUCH_CLICK_WAIT_MS` (1 s)
+    later, the mark holding the game off meanwhile (decision 122, S8). When that
     consumption fails the self-check, the Wrapper withdraws the grant (W-104),
     as for a game's `start`. So a held press, a touch, a press off any control,
     and a key press in the Wrapper never lend a start to the game.
+  - **"Keep playing"** (decision 122, S3). After `KEEP_PLAYING_STARTS` (25) game
+    starts since the player's last trusted press in the Wrapper's document, the
+    Wrapper asks before the next one, in the confirm's dialog and before the
+    raise confirm: "Keep playing at" and the stake's `formatted`, and "The game
+    has placed bets since your last press here.", with "Stop" (focus starts
+    here) and "Keep playing". The shell counts and resets the count, on any
+    trusted press in the Wrapper's document and on "Keep playing". Stop, Escape,
+    the backdrop, or 30 s with no answer answer the start `cancelled`; the 1 s
+    guard and the covered check below apply.
   - **A raised stake needs the player's confirm** (RFC-013 decision 120, the
     human's): when a game `start`'s stake is higher than the last stake the
     player bet with in this session, the Wrapper asks the player to confirm it.
@@ -224,36 +267,48 @@ W-38, W-57, and W-58 unchanged.
     game `start`'s `amount` is higher than the baseline (a `bigint` comparison
     of base units in the session's unit, W-34), the Wrapper, after step 6 of
     W-105, opens a small confirm of its own over the frame: "Bet" and the
-    stake's `formatted` text as the bar shows it, with "Confirm" and "Cancel";
-    never a JavaScript `number`. The frame is inert while it is open (W-109).
-    Focus starts on Cancel, and Confirm ignores any press whose `pointerdown`
-    began less than 1 s after the confirm opened or after the last press inside
-    it, as the autoplay dialog's Start does (W-111). Its Confirm press is the
-    Wrapper's own press (the rule above): consumed, never lent to the game. On
-    Confirm the start goes on (the shell's start), and once accepted its stake
-    becomes the baseline. Cancel, Escape, a press outside it, 30 s with no
-    answer on the injected clock, or any state that makes the frame inert for
-    another reason close it and answer the start `cancelled`. A stake at or
+    stake's `formatted` text as the bar shows it, with "Confirm" and "Cancel",
+    and, once the player has had an accepted bet, "Your last bet:" and the
+    baseline's `formatted` (S5); never a JavaScript `number`. It opens before
+    the balance check (S4). The frame is inert while it is open (W-109). Focus
+    starts on Cancel, and Confirm ignores any press whose `pointerdown` began
+    less than 1 s after the confirm opened or after the last press inside it, as
+    the autoplay dialog's Start does (W-111). A lone `click` with no press
+    before it (a screen reader's) is accepted, timed from the confirm's opening;
+    a `click` after a press is timed from that press (D, 2026-12-18). Its
+    Confirm press is the Wrapper's own press (the rule above): consumed, never
+    lent to the game. On Confirm the start goes on (the shell's start), and once
+    accepted its stake becomes the baseline. Cancel, Escape, a press outside it,
+    30 s with no answer on the injected clock, or any state that makes the frame
+    inert for another reason close it and answer the start `cancelled`; then,
+    for `CANCEL_HOLD_MS` (30 s) or until the game arms another stake, a `start`
+    at that amount is answered `cancelled` with no dialog (S5). A stake at or
     below the baseline goes straight through, and once accepted becomes the
     baseline. The SDK waits at least 35 s for the answer to a `start`, so a
     confirm never ends as its `"timeout"`.
+  - **Covered buttons** (decision 122, S9). Where the browser has
+    IntersectionObserver v2 (Chromium, `isVisible` on its entries), each open
+    dialog's going-on button (Confirm, "Keep playing", the autoplay dialog's
+    Start) is watched with `{ trackVisibility: true, delay: 100 }`: a press on
+    it does nothing until the observer has reported it visible, nor while it is
+    reported covered or transformed; the dialog stays open. Elsewhere the 1 s
+    guard alone holds.
   - **Two windows or tabs.** Activation is per page: a press in another tab or
     window never activates this Wrapper's document, and one tab's consumption
     never reaches another, so W-14's other-tab rule needs nothing more here.
-  - **Read, not consumed.** A granted game's `cashout` and `action` need
-    `isActive` true when the Wrapper accepts them, and do not consume it, so a
-    player's quick picks and a cash-out pass while a script with no press is
-    refused. `autoplay` needs it too (W-111). `stake`, `revealed`, and
-    `controlsAck` need none.
+  - **Read, not consumed.** A granted game's `cashout` and `autoplay` (W-111)
+    need `isActive` true when the Wrapper accepts them, and do not consume it; a
+    granted `action` consumes it, as `start` does (W-105). `stake`, `revealed`,
+    and `controlsAck` need none.
   - **What it proves.** A recent real press in the game's frame, not what was
     pressed nor that it was meant as a bet: a game can turn any press in its
     frame into one start at the armed stake. Bounded to one start per press, the
-    gap, and the depth; a stake above the baseline also needs the player's
-    confirm (above), so a game that arms a higher stake and starts in the same
-    handler cannot bet it unseen. A held key counts as one press per auto-repeat
-    (Keys, above): a player holding a key in the game's frame can place one
-    start per gap at a stake no higher than the baseline, a measured bound
-    accepted (D).
+    gap, one start in flight, and the "Keep playing" check every 25 starts; a
+    stake above the baseline also needs the player's confirm (above), so a game
+    that arms a higher stake and starts in the same handler cannot bet it
+    unseen. A held key counts as one press per auto-repeat (Keys, above): a
+    player holding a key in the game's frame can place one start per gap at a
+    stake no higher than the baseline, a measured bound accepted (D).
 
 - **W-107. What a granted game is sent** (ADR-022).
   - **`money`**, exactly `stakes`, `armed`, `payout`, and `banked`, each an
@@ -280,29 +335,38 @@ W-38, W-57, and W-58 unchanged.
     first `money` from the latest validated Snapshot (or after the first one),
     then only on a change, with the values the shell enforces (W-61).
   - **`status`**, only with `toasts: "game"`: a closed list, `none`,
-    `preparing`, `settling`, and `autoplay` (a run in progress). Never text;
-    never a blocking state; never `unconfirmed` or `offline`, which the Wrapper
-    always shows itself (W-108; decision 102). A code added later goes only to a
-    game whose `controls.sdk` name and version the Wrapper's compiled table
-    lists as knowing it; every other game gets this list (decisions 51, 90).
+    `preparing`, `settling`, `autoplay` (a run in progress), and `confirming`
+    (W-106's confirm of a raised stake or its "Keep playing" check is open; the
+    previous status follows it; decision 127, D5). Never text; never a blocking
+    state; never `unconfirmed` or `offline`, which the Wrapper always shows
+    itself (W-108; decision 102). A code added later goes only to a game whose
+    `controls.sdk` name and version the Wrapper's compiled table lists as
+    knowing it; every other game gets this list (decisions 51, 90).
   - **The order** after a granted `controls` and the accepted `controlsAck`:
     `money`, `autoplayPolicy` (when a Snapshot is validated), `snapshot` (if
-    due), `layout` (if `inset`), `status` (if `toasts: "game"`), then `rounds`
-    by its own rule. While granted no `settings` and no `sound` is sent, and
-    `layout` carries `insetBottom: 0` (decision 44): `inset`, `turbo`, and
-    `sound` take effect only for an ungranted game.
+    due), `layout`, `status` (if `toasts: "game"`), then `rounds` by its own
+    rule. While granted, `layout` is sent whether or not the game declared
+    `inset`, and its `insetBottom` (CSS pixels) is the height of the Wrapper's
+    band (W-108; decision 122, S7, amending 44); no `settings` and no `sound` is
+    sent: `turbo` and `sound` take effect only for an ungranted game.
   - **Nothing else.** No balance, key, token, signature, commitment, header,
     player id, grant id, free-bet detail, or strategy of a run.
 
 - **W-108. What the Wrapper shows for a granted game.**
-  - **The bar is hidden** (W-57) once the grant takes effect; the frame takes
-    the whole stage.
-  - **Always the Wrapper's, over the frame, never covered**: the receipt button
-    with its check state (W-59), the burger menu, the **armed-stake chip**, the
-    demo badge (W-102), every blocking cover and the check scrim, the toasts of
-    `unconfirmed` and `offline`, the autoplay dialog (W-111), and the confirm of
-    a raised stake (W-106). The game cannot paint over the Wrapper's document;
-    it can fake a copy inside its own frame, a residual risk.
+  - **The bar becomes a band** (W-57; decision 122, S7) once the grant takes
+    effect: one row along the stage's bottom, opaque, on the bar's own
+    background (`--se-bar`) with a hairline top border, drawn over the frame's
+    bottom edge and never floating (57 px at 320 to 1280 px wide in the design
+    scenes). It holds the menu, the armed-stake chip, the balance chip, the demo
+    badge (W-102), the Wrapper's toast, and the receipt button with its check
+    state (W-59). Under 30rem each chip stacks its label over the amount; under
+    40rem the toast takes a second row, as on the bar. `layout`'s `insetBottom`
+    is the band's height in CSS pixels, rounded up (W-107).
+  - **Always the Wrapper's, over the frame, never covered**: the band, every
+    blocking cover and the check scrim, the toasts of `unconfirmed` and
+    `offline`, the autoplay dialog (W-111), the confirm of a raised stake, and
+    the "Keep playing" check (W-106). The game cannot paint over the Wrapper's
+    document; it can fake a copy inside its own frame, a residual risk.
   - **The armed-stake chip** (decision 101). A small Wrapper-owned label beside
     the receipt and the menu, showing the armed stake's `formatted` (the value
     `money.armed` carries), or "Free bet" with the grant's stake while one is
@@ -314,6 +378,10 @@ W-38, W-57, and W-58 unchanged.
     menu and the receipt carry the outcome). Its look uses the bar's existing
     tokens ([the design tokens](../client-kit/the-design-tokens.md)); its place
     and look are design work ([Design work](../../AGENTS.md#design-work)).
+  - **The balance chip** (decision 132, D4), beside the stake chip: "Balance"
+    and the balance's `formatted`, or "Updating…" while W-101's reveal hold
+    holds the result, as the bar's balance does; the menu's balance line does
+    the same. The balance is never sent to the game.
   - **The menu** gains, for a granted game: the balance (decision 7); "Cash out"
     while a cash-out is open, and under a closed bridge or W-110's cover while a
     round is open (decisions 8, 62, 94); the free-bet picker (W-112); "Stop
@@ -323,9 +391,16 @@ W-38, W-57, and W-58 unchanged.
     show over the frame as they do over the bar. With `"game"`, they go to the
     game as `status` (W-107), except `unconfirmed` and `offline`, which the
     Wrapper shows in either mode.
-  - **The reveal hold** (decision 78). For a granted game the hold of W-101 does
-    not apply to the menu's balance or the receipt's result, which open only on
-    the player's press; it still paces autoplay and the game's reveal.
+  - **The reveal hold** (decision 78, as amended by decision 132's D4). For a
+    granted game the hold of W-101 applies to the balance chip and the menu's
+    balance, which read "Updating…" while it holds; it does not apply to the
+    receipt's result, which opens only on the player's press; it still paces
+    autoplay and the game's reveal.
+  - **Debug counters** (decision 132, D14, F3). Per session, the page's logger
+    gets `hud.granted` (code `grant:<n>`), `hud.withdrawn` (code
+    `<self-check|late-ack>:<n>`), and `hud.refused` (code `<reason>:<n>`), at
+    `warn`, as the Wrapper's other events: never an amount, a key, or a token,
+    and nothing leaves the page.
 
 - **W-109. When a granted game's frame takes input** (W-58's rule turned around;
   decisions 14, 55, 108). The frame is live in every state except these, where
@@ -335,12 +410,16 @@ W-38, W-57, and W-58 unchanged.
   - the round's verdict `failed` (W-88), or the round out of sync (W-19);
   - a move or cash-out not confirmed (`RoundState.unconfirmed`, W-16);
   - a start or a cash-out in flight;
-  - the Wrapper's autoplay dialog open, or its confirm of a raised stake
-    (W-106);
+  - the Wrapper's autoplay dialog open, its confirm of a raised stake, or its
+    "Keep playing" check (W-106);
   - W-110's cover.
 
   So a granted game takes input in `idle`, between rounds, during a book round's
   playback, and in an `active` round.
+
+  The game's `stake`, `start`, and `cashout` are also answered `not_now` while
+  "Check again" is in flight or, for an `overlap` game, while every place is
+  taken (W-100); the frame itself stays live then.
 
 - **W-110. The SDK version gate** (ADR-026).
   - **Scope.** Only a `hello` whose `controls` carries `sdk`; a `hello` without
@@ -360,15 +439,22 @@ W-38, W-57, and W-58 unchanged.
     has been reached; `deprecated` when inside a `deprecated` range whose date
     has not; else `ok`. The date is compared on the injected clock corrected by
     W-6's server offset, as a UTC date.
-  - **Blocked.** The answer is `controls` with `granted: false` and
-    `sdk.status: "blocked"` (with the entry's `advisory`, if any); nothing else
-    is sent and every later message from the frame is ignored. The frame stays
-    inert behind the Wrapper's cover: "This game needs an update." and "Its
-    provider has to update it before it can be played here.", the cover pattern
-    of W-57's other covers, one alert (W-46), no round line. While a round is
-    open the cover adds one line (decision 94): "Your round is still open. Cash
-    out from the menu." only while a cash-out is offered (the menu's "Cash out"
-    stays); otherwise, as for a round at step 0, where the Snapshot carries no
+  - **Blocked by the compiled floor** (`PROTOCOL_FLOORS`; decision 128, D7,
+    amending ADR-026). The answer is `controls` with `granted: false` and
+    `sdk.status: "blocked"`, and the game plays ungranted under the bar, with no
+    cover: a too-old SDK still speaks the base protocol.
+  - **Blocked by the configuration** (the `gameSdk` entry's `minimum`, a
+    `blocked` range, or a `deprecated` range whose date was reached). This wins
+    over the compiled floor: a version the configuration blocks is covered
+    (`onBlocked`) whatever `PROTOCOL_FLOORS` says. The same answer (with the
+    entry's `advisory`, if any); then nothing else is sent and every later
+    message from the frame is ignored. The frame stays inert behind the
+    Wrapper's cover: "This game needs an update." and "Its provider has to
+    update it before it can be played here.", the cover pattern of W-57's other
+    covers, one alert (W-46), no round line. While a round is open the cover
+    adds one line (decision 94): "Your round is still open. Cash out from the
+    menu." only while a cash-out is offered (the menu's "Cash out" stays);
+    otherwise, as for a round at step 0, where the Snapshot carries no
     `cashOutValue` and none is offered (a game blocked at `hello` cannot have
     picked), "Your round is still open. It ends by its rules, and its result
     reaches your balance."
@@ -398,14 +484,18 @@ W-38, W-57, and W-58 unchanged.
     win", which stops the run after a round whose payout is above its bet, a
     `bigint` comparison; a round that only pays its bet back goes on), and the
     loss limit (required when the policy's `requireLossLimit` is); a loss limit
-    is never preselected above the dialog's own default. The game's `lossLimit`
-    and `winLimit` prefill the dialog's fields as given: the dialog's default is
-    no limit, so a suggested limit is always stricter than it, and the rule
-    above holds. Focus starts on Cancel. Its Start ignores any press whose
-    `pointerdown` began less than 1 s after the dialog opened or after the last
-    press inside it, so only a press after a 1 s pause counts. The run starts
-    only from that button: `ok` then; `cancelled` when the player closes the
-    dialog.
+    is never preselected above the dialog's own default. The game's `winLimit`,
+    and its `lossLimit` while a loss limit is optional, prefill the dialog's
+    fields as given: the dialog's default is no limit, so a suggested limit is
+    always stricter than it, and the rule above holds. When the session requires
+    a loss limit (`requireLossLimit`), the loss-limit field starts empty,
+    whatever the game suggests, and the player types it (D, 2026-12-18). Focus
+    starts on Cancel. Its Start ignores any press whose `pointerdown` began less
+    than 1 s after the dialog opened or after the last press inside it, so only
+    a press after a 1 s pause counts; a lone `click` with no press before it (a
+    screen reader's) is accepted, timed from the dialog's opening, and a `click`
+    after a press is timed from that press (D, 2026-12-18). The run starts only
+    from that button: `ok` then; `cancelled` when the player closes the dialog.
   - **The run** is the Wrapper's (W-61): every round is the Wrapper's own start,
     under the server's policy, and for a steps game every move and cash-out
     comes from the strategy the player chose in the dialog (W-61's config

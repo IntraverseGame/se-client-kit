@@ -1,27 +1,31 @@
 // Slice 0 of RFC-013, check then consume: the Wrapper accepts a game `start`
 // only while its own `navigator.userActivation.isActive` is true, consumes it
-// at once through an API with no visible effect (Chromium `PaymentRequest.show()`
-// with the unsupported method "basic-card", WebKit `navigator.share({})`;
-// Firefox has neither), and reads `isActive` again to verify. Pinned, per
-// engine: exactly one accepted start per click and five for five clicks, under
-// 50 ms; the self-check reads false after a consume that worked and true after
+// at once through an API with no visible effect (`PaymentRequest.show()` with
+// the unsupported method "basic-card", else `navigator.share({})`), and reads
+// `isActive` again to verify. Which consumer a build has is detected in a page
+// (consumer-probe.ts), not assumed from the engine: Chromium has the payment,
+// WebKit on macOS the share, Firefox and Playwright's Linux WebKit neither. A
+// build with neither asserts the fallback instead (every self-check reads
+// true: nothing consumed, so a Wrapper accepts no start and withdraws the
+// grant). With a consumer, pinned: exactly one accepted start per click and
+// five for five clicks, under 50 ms; the self-check reads false after a consume that worked and true after
 // one that did not (no `allow` on the Wrapper's frame); the Wrapper's own
 // presses are consumed too; a key press in the game frame is one start, and
 // so is every auto-repeat of a held Enter (each re-activates, so a game cannot
 // be told from a player holding the key); presses closer than the Wrapper's
 // reaction merge into one start, and a consume issued while the one before is
-// still pending works (no throw, `isActive` false). Headless only; no candidate opens native UI.
+// still pending works (no throw, `isActive` false). Headless only; no
+// candidate opens native UI.
 // Playwright's `evaluate` and locator calls grant activation, so the pages
 // drive themselves (see t95-activation-signal.spec.ts).
 
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { GAME, WRAPPER, serve } from "./harness/activation-signal-pages.ts";
 import {
   GAME_BUTTON,
   SPACE,
   WRAPPER_BUTTON,
-  consumerOf,
   focusGame,
   frameOf,
   hold,
@@ -32,12 +36,35 @@ import {
   simSetup,
   sum,
   type Consume,
+  type Input,
   type Sim,
 } from "./harness/activation-signal.ts";
+import { noConsumer, silentConsumer } from "./harness/consumer-probe.ts";
 
 const same = <T>(n: number, v: T): T[] => Array.from({ length: n }, () => v);
 
-const SKIP = "Firefox has neither share nor PaymentRequest";
+/**
+ * A build with no silent consumer (detected, consumer-probe.ts): the Wrapper's
+ * own way, each candidate where it exists, consumes nothing, and every
+ * self-check says so, so a Wrapper accepts none of these starts and withdraws
+ * the grant (W-106). Asserted in place of the case that needs a consumer.
+ */
+const expectNothingConsumed = async (
+  page: Page,
+  input: Input,
+  browserName: string,
+): Promise<void> => {
+  test.info().annotations.push({
+    type: "fallback",
+    description: noConsumer(browserName),
+  });
+  await open(page, simSetup("product"));
+  await press(page, GAME_BUTTON, input);
+  await page.waitForTimeout(700);
+  const sim = await read<Sim>(frameOf(page, WRAPPER), "window.__sim");
+  expect(sim.selfCheck.length).toBeGreaterThan(1);
+  expect(sim.selfCheck.every(Boolean)).toBe(true);
+};
 
 for (const input of ["mouse", "touch"] as const) {
   test.describe(`check then consume (${input})`, () => {
@@ -60,11 +87,14 @@ for (const input of ["mouse", "touch"] as const) {
 
     test("one start per click, five for five clicks", async ({
       page,
+      browser,
       browserName,
     }) => {
-      const consumer = consumerOf(browserName);
-      test.skip(consumer === null, SKIP);
-      if (consumer === null) return;
+      const consumer = await silentConsumer(browser);
+      if (consumer === null) {
+        await expectNothingConsumed(page, input, browserName);
+        return;
+      }
       await open(page, simSetup(consumer));
       await press(page, GAME_BUTTON, input);
       await page.waitForTimeout(700);
@@ -91,11 +121,14 @@ for (const input of ["mouse", "touch"] as const) {
 
     test("two frames deep, the self-check tells a missing allow", async ({
       page,
+      browser,
       browserName,
     }) => {
-      const consumer = consumerOf(browserName);
-      test.skip(consumer === null, SKIP);
-      if (consumer === null) return;
+      const consumer = await silentConsumer(browser);
+      if (consumer === null) {
+        await expectNothingConsumed(page, input, browserName);
+        return;
+      }
       await open(page, simSetup(consumer, "nested-allow"));
       await press(page, GAME_BUTTON, input);
       await page.waitForTimeout(700);
@@ -116,11 +149,14 @@ for (const input of ["mouse", "touch"] as const) {
     for (const on of ["click", "pointerup"] as const) {
       test(`the Wrapper's own press, consumed in its ${on} handler, opens no start`, async ({
         page,
+        browser,
         browserName,
       }) => {
-        const consumer = consumerOf(browserName);
-        test.skip(consumer === null, SKIP);
-        if (consumer === null) return;
+        const consumer = await silentConsumer(browser);
+        if (consumer === null) {
+          await expectNothingConsumed(page, input, browserName);
+          return;
+        }
         // Control: left alone, the Wrapper's own press lets a game start in.
         await open(page, {
           ...simSetup(consumer),
@@ -167,11 +203,14 @@ test.describe("check then consume (keyboard)", () => {
 
   test("one start per keydown: Enter and Space, then each auto-repeat of a held key", async ({
     page,
+    browser,
     browserName,
   }) => {
-    const consumer = consumerOf(browserName);
-    test.skip(consumer === null, SKIP);
-    if (consumer === null) return;
+    const consumer = await silentConsumer(browser);
+    if (consumer === null) {
+      await expectNothingConsumed(page, "mouse", browserName);
+      return;
+    }
     await open(page, keyboardSetup(browserName, simSetup(consumer)));
     await focusGame(page, browserName);
     // Enter clicks the focused button on `keydown`, Space on `keyup`.
@@ -210,11 +249,14 @@ test.describe("check then consume (keyboard)", () => {
 
   test("a burst of presses: every consume works, pending or not, and the next press still starts", async ({
     page,
+    browser,
     browserName,
   }) => {
-    const consumer = consumerOf(browserName);
-    test.skip(consumer === null, SKIP);
-    if (consumer === null) return;
+    const consumer = await silentConsumer(browser);
+    if (consumer === null) {
+      await expectNothingConsumed(page, "mouse", browserName);
+      return;
+    }
     await open(page, simSetup(consumer));
     await page.mouse.move(GAME_BUTTON.x, GAME_BUTTON.y);
     // Eight presses with nothing between: about a millisecond apart, so a

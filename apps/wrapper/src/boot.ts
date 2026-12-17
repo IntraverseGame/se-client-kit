@@ -123,9 +123,13 @@ export const boot = (options: BootOptions): Promise<BootResult> => {
                 hud: {
                   window: options.activation,
                   timers: options.timers,
+                  logger: options.logger,
                   ...(config.gameSdk === undefined
                     ? {}
                     : { gameSdk: config.gameSdk }),
+                  ...(config.denyOrigins === undefined
+                    ? {}
+                    : { denyOrigins: config.denyOrigins }),
                 },
               }),
           ended: () => {

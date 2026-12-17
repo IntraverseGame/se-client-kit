@@ -10,8 +10,11 @@
 // game in view: the inset is then 0. The decision is an attribute on the
 // page's main element (`data-bar`, "float" or "dock"), never a measured value
 // written into a style; the stage's `data-frame` says "inset" or "apron"
-// (render.ts). The frame resizes once after the `hello` and at a layout change,
-// never on a status change. The platform is injected, so tests drive it.
+// (render.ts). A game granted the HUD (the main element's `data-hud`, S7)
+// gets the whole stage under the Wrapper's band, never floating, and is told
+// the band's height whatever it declared (D9). The frame resizes once after
+// the `hello` and at a layout change, never on a status change. The platform
+// is injected, so tests drive it.
 
 /** The least height of the game the bar may leave in view, in CSS pixels. */
 export const MIN_VISIBLE_GAME = 200;
@@ -27,6 +30,8 @@ export type LayoutInput = {
   readonly gap: number;
   /** The stage's minimum `S` (W-57). */
   readonly stageMinimum: number;
+  /** A granted game: the bar is the Wrapper's band over the frame (S7). */
+  readonly granted?: boolean;
 };
 
 export type Layout = {
@@ -40,6 +45,13 @@ export type Layout = {
 /** Where the bar sits, and what that leaves of the game (RFC-005). */
 export const layoutOf = (input: LayoutInput): Layout => {
   const { wide, frame, mainHeight, barHeight, gap, stageMinimum } = input;
+  if (input.granted === true) {
+    return {
+      floating: false,
+      insetBottom: Math.ceil(barHeight),
+      minimum: Math.ceil(stageMinimum),
+    };
+  }
   // The band under the game's view: the bar and its gap below, and, over an
   // apron, its gap above too.
   const band = barHeight + gap * (frame === "apron" ? 2 : 1);
@@ -94,6 +106,7 @@ export const createStageLayout = (platform: LayoutPlatform): StageLayout => {
       barHeight: bar.getBoundingClientRect().height,
       gap: platform.gapOf(bar),
       stageMinimum: platform.minHeightOf(stage),
+      granted: main.dataset["hud"] !== undefined,
     });
     main.dataset["bar"] = layout.floating ? "float" : "dock";
     minimum = layout.minimum;

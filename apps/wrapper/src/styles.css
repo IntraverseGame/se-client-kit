@@ -2656,52 +2656,42 @@ h2.se-heading {
 }
 
 /*
- * A game granted the HUD (W-108): the bar is hidden and the frame takes the
- * whole stage. What stays the Wrapper's floats over the frame's top edge, on
- * the floating bar's glass: the menu, the armed-stake chip and the demo badge
- * beside it, the toast of a status in progress in the middle, and the receipt
- * at the end. The alert and note lines sit over the frame's bottom edge.
- * Beside these boxes a press reaches the game.
+ * A game granted the HUD (W-108, S7): the bar's controls are hidden and the
+ * frame takes the whole stage. What stays the Wrapper's sits in a thin band
+ * along the stage's bottom, on the bar's own opaque background, over the
+ * frame's bottom edge: the menu, the armed-stake and balance chips and the
+ * demo badge beside it, the toast of a status in progress in the middle, and
+ * the receipt at the end. The game is told the band's height (`insetBottom`,
+ * stage-layout.ts) and keeps its own controls above it; nothing of the game
+ * shows through it. The alert and note lines sit just above the band.
  */
 .se-main[data-hud] {
   grid-template-rows: minmax(var(--se-stage-min), 1fr);
 }
 
 .se-main[data-hud] > .se-bar {
-  --se-muted: var(--se-muted-glass);
-  --se-control: var(--se-glass-control);
-
   position: absolute;
-  inset: 0;
+  inset: auto 0 0;
   z-index: 1;
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
-  align-content: flex-start;
+  align-items: center;
   gap: var(--ds-space-2);
   max-height: none;
-  padding: var(--ds-space-2-5);
+  padding: var(--ds-space-1-5) var(--ds-space-2-5);
   border: 0;
+  border-top: var(--ds-hairline) solid var(--se-line);
   border-radius: 0;
-  background: none;
+  /* All but opaque: Chromium culls a frame's WebGL surface under a fully
+     opaque layer with its y axis flipped, leaving a band-high blank strip at
+     the frame's top until the next repaint. */
+  background: color-mix(in srgb, var(--se-bar) 99%, transparent);
   box-shadow: none;
   backdrop-filter: none;
-  pointer-events: none;
-}
-
-.se-main[data-hud] > .se-bar > :not(.se-lines) {
-  pointer-events: auto;
 }
 
 .se-main[data-hud] .se-bar :is(.se-balance, .se-bet-slot, .se-start-slot) {
   display: none;
-}
-
-.se-main[data-hud] .se-bar :is(.se-menu-button, .se-chip) {
-  border: var(--ds-hairline) solid var(--se-glass-line);
-  background: var(--se-glass);
-  backdrop-filter: blur(var(--se-glass-blur)) saturate(1.6)
-    brightness(var(--se-glass-dim));
 }
 
 .se-hud-slot {
@@ -2716,20 +2706,19 @@ h2.se-heading {
   display: none;
 }
 
-/* The armed-stake chip (decision 101): what the next bet stakes, as text, on
-   the bar's glass. A label, not a control: no hover, no focus. */
-.se-stake-chip {
+/* The armed-stake chip (decision 101) and the balance chip (D4): what the
+   next bet stakes and what the player holds, as text, in the band. Labels,
+   not controls: no hover, no focus. */
+.se-stake-chip,
+.se-balance-chip {
   display: inline-flex;
   align-items: center;
   gap: var(--ds-space-1-5);
   margin: 0;
   min-height: var(--ds-control-h);
   padding: 0 var(--ds-space-3);
-  border: var(--ds-hairline) solid var(--se-glass-line);
+  border: var(--ds-hairline) solid var(--se-line);
   border-radius: var(--ds-radius-pill);
-  background: var(--se-glass);
-  backdrop-filter: blur(var(--se-glass-blur)) saturate(1.6)
-    brightness(var(--se-glass-dim));
   color: var(--se-strong);
   line-height: 1.2;
   white-space: nowrap;
@@ -2754,7 +2743,6 @@ h2.se-heading {
 
 .se-main[data-hud] .se-demo-badge {
   padding-block: var(--ds-space-1);
-  background: var(--se-glass);
 }
 
 /* The receipt keeps the row's end; the toast takes the middle. */
@@ -2776,11 +2764,8 @@ h2.se-heading {
   container-type: normal;
   margin-inline: auto;
   padding: var(--ds-space-1-5) var(--ds-space-3);
-  border: var(--ds-hairline) solid var(--se-glass-line);
+  border: var(--ds-hairline) solid var(--se-line);
   border-radius: var(--ds-radius-pill);
-  background: var(--se-glass);
-  backdrop-filter: blur(var(--se-glass-blur)) saturate(1.6)
-    brightness(var(--se-glass-dim));
 }
 
 .se-main[data-hud] .se-status-slot[hidden],
@@ -2792,14 +2777,22 @@ h2.se-heading {
   display: none;
 }
 
-.se-main[data-hud] .se-popover[popover] {
-  inset: var(--se-pop-top, auto) auto auto var(--se-pop-left, auto);
-  max-height: calc(100vh - var(--se-pop-top, 6rem) - var(--ds-space-4));
-}
+/* On a phone the chips stack their label over the amount, so the band keeps
+   one row: the menu, the chips, and the receipt. */
+@media (width < 30rem) {
+  .se-stake-chip,
+  .se-balance-chip {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0;
+    padding: 0 var(--ds-space-2-5);
+    border-radius: var(--ds-radius-md);
+  }
 
-.se-main[data-hud] .se-lines {
-  top: auto;
-  bottom: var(--ds-space-3);
+  .se-stake-chip__amount {
+    font-size: var(--ds-text-sm);
+  }
 }
 
 /* Under 40rem the toast takes a row of its own under the furniture. */

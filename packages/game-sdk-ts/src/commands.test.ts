@@ -76,13 +76,36 @@ describe("HUD commands", () => {
     expect(error).toBeInstanceOf(ControllerError);
     expect(error).toMatchObject({
       reason: "stale",
-      docs: "https://github.com/IntraverseGame/se-client-kit/blob/main/docs/game-sdk/errors.md#stale",
+      docs: "https://github.com/IntraverseGame/se-client-kit/blob/@intraverse/se-client-game-sdk-ts@0.0.0/docs/game-sdk/errors.md#stale",
       message:
         "stale: stake €2.00 is not the armed stake €1.00; call setStake first",
     });
     expect(wrapper.console.debug.flat().join(" ")).toContain(
       "start rejected: stale",
     );
+  });
+
+  it("see the new armed stake once setStake resolves, as the money goes first", async () => {
+    const { wrapper, sdk } = await grantedSdk();
+    wrapper.money(MONEY);
+    let armed: string | undefined;
+    sdk.on("money", money => {
+      armed = money.armed?.value;
+    });
+    const staking = sdk.setStake("200").then(() => armed);
+    // The Wrapper arms first: its `money` with the stake, then the `ok`.
+    wrapper.money({ ...MONEY, armed: { value: "200", formatted: "€2.00" } });
+    wrapper.ok(lastId(wrapper));
+    await expect(staking).resolves.toBe("200");
+  });
+
+  it("ignore a later controls: a grant is withdrawn by reloading the frame", async () => {
+    const { wrapper, sdk } = await grantedSdk();
+    const starting = sdk.start("100");
+    wrapper.send({ type: "controls", granted: false, sdk: { status: "ok" } });
+    wrapper.ok(lastId(wrapper));
+    await expect(starting).resolves.toBeUndefined();
+    expect(sdk.grant.granted).toBe(true);
   });
 
   it("are refused not_granted and not sent without the grant", async () => {

@@ -1,7 +1,11 @@
 // Test-only: the Wrapper's UI wired to a scripted session
 // (fake-session.ts), with a fake window.
 
-import type { ActivationWindow, RoundState } from "@intraverse/se-client-shell";
+import type {
+  ActivationWindow,
+  Logger,
+  RoundState,
+} from "@intraverse/se-client-shell";
 
 import {
   createMessageDispatch,
@@ -18,6 +22,8 @@ import {
 } from "./fake-session.ts";
 
 export const SE_ORIGIN = "https://play.example.com";
+
+const SILENT: Logger = { warn: () => {}, error: () => {} };
 
 export const fakeWindow = (): MessageTarget & {
   readonly listeners: () => number;
@@ -55,6 +61,10 @@ export const wired = async (
     readonly timers?: SessionWiringOptions["timers"];
     /** The window of a HUD grant's activation check (W-104, W-106). */
     readonly activation?: ActivationWindow;
+    /** The page's log of the grant's counts (D14); a silent one by default. */
+    readonly logger?: Logger;
+    /** Game origins never granted the HUD (S1). */
+    readonly denyOrigins?: readonly string[];
   } = {},
 ): Promise<Wired> => {
   const ui = options.document === undefined ? mount() : mount(options.document);
@@ -76,7 +86,16 @@ export const wired = async (
       ...(options.timers === undefined ? {} : { timers: options.timers }),
       ...(options.activation === undefined
         ? {}
-        : { hud: { window: options.activation, timers: ui.timers } }),
+        : {
+            hud: {
+              window: options.activation,
+              timers: ui.timers,
+              logger: options.logger ?? SILENT,
+              ...(options.denyOrigins === undefined
+                ? {}
+                : { denyOrigins: options.denyOrigins }),
+            },
+          }),
     },
     fake.session,
   );

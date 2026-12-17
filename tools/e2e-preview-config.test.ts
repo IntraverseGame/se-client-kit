@@ -2,10 +2,12 @@
 // entry marker the config has no `preview` project, and it throws the refusal
 // when the project is asked for (a bare `--project=preview`, `--project preview`,
 // or `SE_E2E_PROJECT=preview`); with the marker it defines the project, with a
-// global setup and its own bound; the fake projects ignore the preview specs and keep
-// the launch options they had (no `env`, no `EXCLUDE`), marker or not; and the
-// preview browser gets the block, the allow-list's hosts, and a minimal
-// environment.
+// global setup and its own bound; the fake projects ignore the preview specs
+// (and the T-95 suites unless `SE_E2E_MEASURE` is set) and keep the launch
+// options they had (no `env`, no `EXCLUDE`), marker or not; and the preview
+// browser gets the block, the allow-list's hosts, and a minimal environment.
+
+import { join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -134,10 +136,12 @@ describe("the Playwright config with the marker", () => {
       const config = await loadConfig(ENTERED, ["test"]);
       const pattern = previewProject(config)?.testMatch;
       expect(pattern).toBeInstanceOf(RegExp);
+      // And the T-95 measurement suites, outside `SE_E2E_MEASURE` (below).
+      const t95 = join(testsDirectory, "t95-*.spec.ts");
       expect(fakeProjects(config).map(project => project.testIgnore)).toEqual([
-        pattern,
-        pattern,
-        pattern,
+        [pattern, t95],
+        [pattern, t95],
+        [pattern, t95],
       ]);
       expect(previewProject(config)?.testIgnore).toBeUndefined();
       // Anchored to this checkout's tests directory: the preview specs only,
@@ -156,6 +160,23 @@ describe("the Playwright config with the marker", () => {
       expect(selects("/runner/preview/kit/e2e/tests/hermetic.spec.ts")).toBe(
         false,
       );
+    },
+    SPAWN_TIMEOUT_MS,
+  );
+
+  it(
+    "brings the T-95 suites back under SE_E2E_MEASURE, the preview specs still ignored",
+    async () => {
+      const config = await loadConfig({ ...ENTERED, SE_E2E_MEASURE: "1" }, [
+        "test",
+      ]);
+      const pattern = previewProject(config)?.testMatch;
+      expect(pattern).toBeInstanceOf(RegExp);
+      expect(fakeProjects(config).map(project => project.testIgnore)).toEqual([
+        [pattern],
+        [pattern],
+        [pattern],
+      ]);
     },
     SPAWN_TIMEOUT_MS,
   );

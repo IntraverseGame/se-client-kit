@@ -49,7 +49,8 @@ A game declares, in its `hello`, what it honours. The list is closed:
 - `reveal`: your game plays each result's reveal and then calls `revealed`; the
   Wrapper holds that result for at most 10 s until then.
 - `sound`: your game honours the player's sound switch (`sound`).
-- `controls`: your game asks for the HUD grant. It needs `reveal`.
+- `controls`: your game asks for the HUD grant. It needs `reveal`, which the SDK
+  adds for you.
 
 ## The HUD grant
 
@@ -72,7 +73,8 @@ The Wrapper sends your game a copy of the round, the **snapshot**, every time it
 changes: its status (`idle`, `starting`, `active`, `resolving`, `won`, `lost`,
 `canceled`), the steps or the drawn book row, and display multipliers. It never
 carries an amount; amounts come in the `money` event, to a granted game only
-([money](./money.md)). Your game declares all seven statuses.
+([money](./money.md)). Your game handles all seven statuses; the SDK declares
+them by default.
 
 ## Demo mode
 

@@ -31,6 +31,7 @@ const rootManifest = JSON.parse(
 const ALWAYS_RUN = [
   "check:readmes",
   "e2e#a11y",
+  "e2e#measure",
   "e2e#test",
   "e2e#test:examples",
   "e2e#test:preview",

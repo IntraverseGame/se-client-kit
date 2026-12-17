@@ -20,7 +20,6 @@ const audio = new AudioContext();
 const sdk = await connect({
   capabilities: ["inset", "reveal", "sound", "controls"],
   presentations: ["playback"],
-  statuses: ROUND_STATUSES,
   audio,
 });
 

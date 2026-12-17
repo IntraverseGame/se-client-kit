@@ -18,16 +18,20 @@ Amounts are strings of base units, never a JavaScript `number`
 
 Says `hello` to the Wrapper and resolves with the client once the Wrapper's
 first answer comes, or once the last fallback tier's wait ends. It never
-rejects. Call it once per page. See [the HUD lifecycle](./hud-lifecycle.md) and
-[fallback](./fallback.md).
+rejects. Call it once per page. When the frame's URL has no valid
+`parentOrigin`, it prints one console warning per page (debug or not), starting
+`[se-client-game-sdk] talking to nobody`. See
+[the HUD lifecycle](./hud-lifecycle.md) and [fallback](./fallback.md).
 
 ### `ConnectOptions`
 
 - `capabilities`: the [`GameCapability`](#gamecapability) values your game
-  honours, in any order; `controls` asks for the HUD grant and needs `reveal`.
+  honours, in any order; `controls` asks for the HUD grant and brings `reveal`
+  with it (the SDK adds it).
 - `presentations`: the [`Presentation`](#presentation) values your game plays.
-- `statuses`: the round statuses your game handles; pass
-  [`ROUND_STATUSES`](#round_statuses) (all seven), or no Wrapper plays it.
+- `statuses`: optional, the round statuses your game handles; all seven
+  ([`ROUND_STATUSES`](#round_statuses)) by default. With fewer, no Wrapper plays
+  your game.
 - `toasts`: with `controls`, `"game"` (your game shows the [`Status`](#status)
   codes) or `"wrapper"` (default).
 - `timeoutMs`: each fallback tier's wait for the Wrapper's first message, in ms;
@@ -103,21 +107,25 @@ What `on` gives, by event name:
   [`GamePlaybackSnapshot`](#gameplaybacksnapshot).
 - `money`: granted only, the [`Money`](#money).
 - `status`: granted with `toasts: "game"`, a [`Status`](#status) to show.
-- `layout`: with `inset`, the height in CSS pixels of the band the Wrapper's bar
-  covers; 0 while granted.
+- `layout`: the height in CSS pixels of the band the Wrapper covers at the
+  bottom of your frame: with `inset`, its bar's; while granted (with or without
+  `inset`), its own band holding the chip, menu, and receipt, more than 0.
 - `settings`: with `turbo`, the player's turbo switch; never while granted.
 - `sound`: with `sound`, whether your game may make sound now; never while
   granted.
 - `rounds`: with `overlap`, the most book rounds in flight.
 - `autoplayPolicy`: granted only, the [`AutoplayPolicy`](#autoplaypolicy).
-- `grantWithdrawn`: the grant was withdrawn; hide your HUD and play as an
-  ungranted game. It carries no value.
+
+There is no event for a withdrawn grant: the Wrapper reloads your frame, and the
+new page's `connect` resolves not granted.
 
 ### `AutoplayRequest`
 
 - `rounds`: one of the `autoplayPolicy` event's `counts`.
-- `lossLimit`: optional, a loss limit in base units (a decimal string).
-- `winLimit`: optional, a win limit in base units.
+- `lossLimit`: optional, a loss limit in base units (a decimal string),
+  suggested to the player; when the session requires a loss limit, the dialog
+  ignores it and the player types one.
+- `winLimit`: optional, a win limit in base units, suggested to the player.
 - `stopOnWin`: optional, a boolean.
 
 ### `ControllerError`
@@ -125,7 +133,9 @@ What `on` gives, by event name:
 The error every refused command rejects with, a subclass of `Error`.
 
 - `reason`: a [`ControllerErrorReason`](#controllererrorreason).
-- `docs`: the link to that reason in [errors](./errors.md).
+- `docs`: the link to that reason in [errors](./errors.md), as published with
+  the SDK version you run (its release tag, for example
+  `@intraverse/se-client-game-sdk-ts@0.1.0`), so it matches your version.
 - `message`: the reason and what it means.
 
 ### `ControllerErrorReason`
@@ -242,7 +252,8 @@ Every [`RejectReason`](#rejectreason), in that order.
 
 ### `Status`
 
-`none`, `preparing`, `settling`, and `autoplay`: the non-blocking statuses a
+`none`, `preparing`, `settling`, `autoplay`, and `confirming` (the Wrapper's
+stake confirm or its "Keep playing" check is open): the non-blocking statuses a
 granted game with `toasts: "game"` shows.
 
 ### `STATUS_CODES`
@@ -416,7 +427,6 @@ import it from production code.
   `status(status)`: send that message.
 - `ok(id)`: accepts the command with `id`.
 - `reject(id, reason)`: refuses it.
-- `withdraw()`: withdraws the grant.
 - `advance(ms)`: moves the manual clock on, running the SDK's timers that fall
   due.
 - `console`: the SDK's console lines, `warn`, `error`, and `debug`.

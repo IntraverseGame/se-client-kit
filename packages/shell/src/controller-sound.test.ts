@@ -125,8 +125,10 @@ describe("sound and the HUD grant (W-107)", () => {
     );
     expect(asked).toEqual([]);
     game.posted.length = 0;
+    // The frame reloads ungranted: this bridge sends nothing more (D6).
     bridge.withdrawGrant();
-    expect(messages(game).at(-1)).toEqual(sound(false));
+    bridge.sound(true);
+    expect(messages(game)).toEqual([]);
   });
 
   it("goes to a game whose grant never took effect, from the deadline", () => {

@@ -21,6 +21,7 @@
 //   the frame lets it run is not measured (the frame of an ungranted game takes
 //   no input at `idle`, W-58).
 
+import { noGrant, silentConsumer } from "./harness/consumer-probe.ts";
 import {
   fromGame,
   GRANTED_GAME,
@@ -48,12 +49,10 @@ test.describe("T-96: statuses and sound", () => {
     page,
     fakePlayApi,
     network,
+    browser,
     browserName,
   }) => {
-    test.skip(
-      browserName === "firefox",
-      "Firefox has no silent consumer: never granted (W-104)",
-    );
+    test.skip((await silentConsumer(browser)) === null, noGrant(browserName));
     await serveHudGame(context, {
       ...GRANTED_GAME,
       controls: { toasts: "game" },

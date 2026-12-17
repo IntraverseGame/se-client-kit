@@ -27,6 +27,8 @@ export type SoundWiring = {
   readonly capable: (capabilities: readonly GameCapability[]) => void;
   /** The mount's `sound`, once the bridge accepted the frame. */
   readonly mounted: (mount: { readonly sound: (on: boolean) => void }) => void;
+  /** The frame was removed: this mount's wiring follows nothing more. */
+  readonly stop: () => void;
 };
 
 type PolicyDocument = Document & {
@@ -108,6 +110,10 @@ export const wireSound = (app: WrapperApp, doc: Document): SoundWiring => {
     },
     mounted: (mount): void => {
       sound = mount.sound;
+    },
+    stop: (): void => {
+      declared = false;
+      sound = undefined;
     },
   });
 };

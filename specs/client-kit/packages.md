@@ -105,8 +105,8 @@ contracts (test-only entry) ──▶ the tests of signing, snapshot, shell, wra
   `signing-page` apps, which take the runtime entry (the Snapshot schema's
   patterns, and the key-delegation notices); only tests (and the Wrapper's two
   serve-only pages, the design system page, `apps/wrapper/dev/`, and the SDK
-  playground, `pnpm dev:playground`, neither ever built) import the test-only
-  entry (the consumers are listed in
+  playground, `pnpm dev:playground`, built only for its own hosted origin,
+  ADR-028) import the test-only entry (the consumers are listed in
   [The `contracts` package](./the-contracts-package.md)). No package imports
   another sideways (`snapshot` and `play-client` never import each other), and a
   package never imports an app.
@@ -130,8 +130,8 @@ contracts (test-only entry) ──▶ the tests of signing, snapshot, shell, wra
   of any other package (kit or third-party) fails its Vite build, and the lint
   refuses any other bare specifier in its non-test sources
   ([The reference game](./the-reference-game.md)).
-- `examples/*` (`vanilla-ts` and `pixi`; private workspace apps, never
-  published, ADR-025) depend on the SDK and, for `pixi`, on `pixi.js`, an
+- `examples/*` (`vanilla-ts`, `pixi`, and `steps-ts`; private workspace apps,
+  never published, ADR-025) depend on the SDK and, for `pixi`, on `pixi.js`, an
   example-only development dependency on ADR-001's allow-list, allowed in
   `examples/*` only. No package or app imports an example.
 - `verify` (the verify page, an app) takes `signing` at run time for its raw

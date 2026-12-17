@@ -1,12 +1,17 @@
 // The `hello`s of the fallback in tiers (RFC-013 decisions 48, 89; ADR-024):
 // (1) the full `hello`; (2) the same minus `controls` and every capability a
 // released Wrapper older than `controls` does not know; (3) a plain `hello`.
-// A tier identical to the one before it is skipped.
+// A tier identical to the one before it is skipped. `controls` brings `reveal`
+// with it, and `statuses` defaults to all of them.
 
 import packageJson from "../package.json" with { type: "json" };
 import type { ConnectOptions } from "./client-types.ts";
 import type { HelloMessage, SdkIdentity } from "./game-messages.ts";
-import { CONTROLLER_SCHEMA, type GameCapability } from "./vocabulary.ts";
+import {
+  CONTROLLER_SCHEMA,
+  type GameCapability,
+  ROUND_STATUSES,
+} from "./vocabulary.ts";
 
 /** This SDK's name and version, as its `hello` names it (decision 48). */
 export const SDK_IDENTITY: SdkIdentity = Object.freeze({
@@ -39,7 +44,7 @@ const helloOf = (
   schema: CONTROLLER_SCHEMA,
   type: "hello",
   presentations: [...new Set(options.presentations)],
-  statuses: [...new Set(options.statuses)],
+  statuses: [...new Set(options.statuses ?? ROUND_STATUSES)],
   ...(capabilities.length === 0 ? {} : { capabilities }),
   ...(capabilities.includes("controls")
     ? { controls: { toasts: options.toasts ?? "wrapper", sdk: SDK_IDENTITY } }
@@ -50,7 +55,9 @@ const helloOf = (
 export const helloTiers = (
   options: ConnectOptions,
 ): readonly HelloMessage[] => {
-  const declared = ORDER.filter(each => options.capabilities.includes(each));
+  const asked = new Set(options.capabilities);
+  if (asked.has("controls")) asked.add("reveal");
+  const declared = ORDER.filter(each => asked.has(each));
   const tiers = [
     helloOf(options, declared),
     helloOf(

@@ -29,8 +29,11 @@ export type Platform = {
   readonly setTimeout: (callback: () => void, ms: number) => unknown;
   readonly clearTimeout: (handle: unknown) => void;
   readonly console: PlatformConsole;
-  /** Per page: whether the deprecation warning was printed (decision 83). */
-  readonly page: { warned: boolean };
+  /**
+   * Per page: whether the deprecation warning (decision 83), and the missing
+   * parent origin's, was printed.
+   */
+  readonly page: { warned: boolean; unparented: boolean };
 };
 
 // The SDK's lib is ES2023 without the DOM: the window's few members it uses.
@@ -55,7 +58,7 @@ type BrowserWindow = {
   readonly console: PlatformConsole;
 };
 
-const page = { warned: false };
+const page = { warned: false, unparented: false };
 
 /** The page the SDK runs in, from `globalThis` (a browser window). */
 export const browserPlatform = (): Platform => {

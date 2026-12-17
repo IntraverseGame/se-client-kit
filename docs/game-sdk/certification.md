@@ -5,10 +5,9 @@ tried in the playground ([testing](./testing.md#the-playground)).
 
 ## The grant and the fallback
 
-- [ ] The game declares `reveal` with `controls`, all seven round statuses, and
-      the presentations it plays.
-- [ ] It draws its HUD only while `sdk.grant.granted` is true, and hides it on
-      `grantWithdrawn`.
+- [ ] The game declares `controls` (which brings `reveal`), every round status
+      (the default), and the presentations it plays.
+- [ ] It draws its HUD only while `sdk.grant.granted` is true.
 - [ ] It plays a whole round under the Wrapper's bar with the grant refused
       (`&grant=0`), and honours `inset` if it declared it.
 - [ ] It shows a demo session the same way (`&mode=demo`); the Wrapper's own
@@ -42,12 +41,17 @@ tried in the playground ([testing](./testing.md#the-playground)).
 
 - [ ] Nothing in the game imitates the Wrapper's receipt, menu, chip, badge,
       covers, or dialogs.
+- [ ] The game calls `setSound` only from the player's press on its own sound
+      button, and uses nothing it can infer of the Wrapper's state (a free bet
+      armed, a press on the Wrapper, a dialog open;
+      [security](./security.md#what-a-game-can-still-learn-and-change)) to steer
+      the player.
 - [ ] No control of the game sits under the Wrapper's own parts over the frame
-      (in the playground, its menu and armed-stake chip at the top left): they
-      always stay on top, so a control under them cannot be pressed.
+      (while granted, its band at the bottom, `layout` high): they always stay
+      on top, so a control under them cannot be pressed.
 - [ ] The [accessibility checklist](./accessibility.md) passes.
-- [ ] With `toasts: "game"`, the game shows `preparing`, `settling`, and
-      `autoplay`, and clears them on `none`.
+- [ ] With `toasts: "game"`, the game shows `preparing`, `settling`, `autoplay`,
+      and `confirming`, and clears them on `none`.
 
 ## Build
 

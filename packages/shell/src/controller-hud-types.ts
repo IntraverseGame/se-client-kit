@@ -5,7 +5,7 @@
 // needs the UI's or the session's state (the frame's `inert`, W-109; the
 // activation of W-106; the shell's own use cases, which re-check every intent).
 
-import type { Amount, Toasts } from "./controller-protocol.ts";
+import type { Amount, RejectReason, Toasts } from "./controller-protocol.ts";
 
 /**
  * Transient user activation in the Wrapper's document (W-106), behind a port so
@@ -15,7 +15,9 @@ export type ActivationPort = {
   /**
    * Whether the engine allows a grant at all (W-104):
    * `navigator.userActivation` exists, and so does one of W-106's silent
-   * consumers. Read once, at the `hello`.
+   * consumers that the document's permissions policy allows (`payment` for
+   * `PaymentRequest`, `web-share` for `navigator.share`, where the policy API
+   * exists). Read once, at the `hello`.
    */
   readonly available: () => boolean;
   /** `navigator.userActivation.isActive` in the Wrapper's document. */
@@ -30,7 +32,24 @@ export type ActivationPort = {
    * again: `true` only when it now reads `false` (the self-check).
    */
   readonly consume: () => boolean;
+  /**
+   * How many trusted presses the Wrapper's own document has seen: it changes
+   * with each one, so the bridge knows the player pressed the Wrapper since.
+   */
+  readonly presses: () => number;
+  /**
+   * The grant ended or was never taken (W-104): the port stops marking and
+   * consuming the Wrapper's presses, and `available` reads `false` from then
+   * on, so no later grant runs without it. Called by the bridge.
+   */
+  readonly dispose: () => void;
 };
+
+/**
+ * Why a grant was withdrawn: W-106's self-check failed, or the game's
+ * `controlsAck` came after its deadline.
+ */
+export type WithdrawalReason = "self-check" | "late-ack";
 
 /** The Wrapper's state that a command's checks read, at the moment of each. */
 export type HudState = {
@@ -51,9 +70,11 @@ export type HudState = {
   readonly balance: string;
   /**
    * The last stake the player bet with in this session (W-106's baseline), base
-   * units: the session's `bet.defaultBet` at first. The Wrapper updates it
-   * after each accepted start, the bar's and the game's alike, so the next
-   * `start` above it asks the confirm.
+   * units: the session's `bet.defaultBet` at first. The Wrapper sets it to the
+   * stake of each start the game asked for that was accepted (`start` answered
+   * `true`), and to the stake of each autoplay run begun from the dialog the
+   * game's `autoplay` opened (W-111); a free bet (W-112) never changes it. The
+   * next `start` above it asks the confirm.
    */
   readonly baseline: string;
   /** The Snapshot policy's `minIntervalMs` (W-61), 0 without one. */
@@ -88,7 +109,9 @@ export type HudOptions = {
    * shows it. It MUST call `ControllerBridge.money` (or the mount's `money`)
    * with the new `armed` synchronously, before it returns: the bridge checks a
    * `start`'s `stale` against the last `money` it sent, so a start that follows
-   * at once is checked against the stake just armed.
+   * at once is checked against the stake just armed. The game's `stake` is
+   * answered after it returns: `ok` only when that `money` went and carries the
+   * stake, else `failed` (a throw included).
    */
   readonly arm: (amount: string) => void;
   /**
@@ -96,6 +119,12 @@ export type HudOptions = {
    * on the player's Confirm, `false` when the confirm closed otherwise.
    */
   readonly confirm: (stake: Amount) => Promise<boolean>;
+  /**
+   * The Wrapper's "Keep playing at `stake`?" check, asked before a `start` once
+   * the game sent `KEEP_PLAYING_STARTS` starts since the player's last press in
+   * the Wrapper: `true` on the player's Yes (W-106).
+   */
+  readonly keepPlaying: (stake: Amount) => Promise<boolean>;
   /** The shell's start at `amount`: `true` when the call returned (W-105). */
   readonly start: (amount: string) => Promise<boolean>;
   /** The shell's cash-out: `true` when the call returned (W-105). */
@@ -112,9 +141,18 @@ export type HudOptions = {
   ) => Promise<"started" | "cancelled">;
   /**
    * The grant took effect (the Wrapper hides its bar, W-108) or was withdrawn
-   * after it did (it shows its bar for the rest of the session, W-104).
-   * `toasts` is the game's `hello` value: with `"wrapper"`, the Wrapper shows
-   * the non-blocking statuses itself while the grant is in effect (W-108).
+   * (W-104): after the effect, or on a `controlsAck` past its deadline. On
+   * `"withdrawn"` the bridge has closed, and the Wrapper reloads the frame and
+   * mounts it again without `hud`: the game plays under its bar for the rest of
+   * the session. `toasts` is the game's `hello` value: with `"wrapper"`, the
+   * Wrapper shows the non-blocking statuses itself while the grant is in effect
+   * (W-108).
    */
-  readonly onGrant?: (grant: "effective" | "withdrawn", toasts: Toasts) => void;
+  readonly onGrant?: (
+    grant: "effective" | "withdrawn",
+    toasts: Toasts,
+    why?: WithdrawalReason,
+  ) => void;
+  /** A granted command was answered `reject`, with `reason` alone (D14). */
+  readonly onRefused?: (reason: RejectReason) => void;
 };

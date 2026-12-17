@@ -74,8 +74,10 @@ export type {
   HudAutoplayRequest,
   HudOptions,
   HudState,
+  WithdrawalReason,
 } from "./controller-hud-types.ts";
 export { CONTROLS_ACK_DEADLINE_MS } from "./controller-hud.ts";
+export { CANCEL_HOLD_MS, KEEP_PLAYING_STARTS } from "./controller-start.ts";
 export {
   CONTROLLER_SCHEMA,
   ROUND_STATUSES,
@@ -113,7 +115,6 @@ export {
   createDomActivation,
   type ActivationEvent,
   type ActivationWindow,
-  type DomActivation,
   type DomActivationOptions,
 } from "./dom-activation.ts";
 export {

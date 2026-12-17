@@ -4,7 +4,7 @@
 // shape is the vendored schema's, so a Snapshot stays valid (the counts' order
 // is the one rule the schema cannot state).
 
-import { snapshotV2Vectors } from "@intraverse/se-client-contracts/testing";
+import { snapshotV2ValidVectors } from "@intraverse/se-client-contracts/testing";
 import type {
   AutoplayPolicy,
   SessionRead,
@@ -20,7 +20,7 @@ export const AUTOPLAY_POLICY: AutoplayPolicy = Object.freeze({
 
 /** A `se.snapshot/2` vector as the shell hands it over, as it is. */
 export const v2Read = (name: string): SessionRead => {
-  const file = snapshotV2Vectors.valid[name] as { readonly input: unknown };
+  const file = snapshotV2ValidVectors[name] as { readonly input: unknown };
   return {
     kind: "snapshot",
     snapshot: structuredClone(file.input) as ValidSnapshotV2,

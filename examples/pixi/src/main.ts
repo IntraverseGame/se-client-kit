@@ -6,7 +6,6 @@
 import {
   connect,
   ControllerError,
-  ROUND_STATUSES,
   type ControllerErrorReason,
   type Events,
   type Money,
@@ -29,6 +28,7 @@ const STATUS_TEXT: Readonly<Record<Status, string>> = {
   preparing: "Placing your bet…",
   settling: "Settling…",
   autoplay: "Autoplay is running.",
+  confirming: "Confirm in the dialog to continue.",
 };
 
 const REFUSAL_TEXT: Partial<Record<ControllerErrorReason, string>> = {
@@ -83,22 +83,22 @@ const app = new Application();
 await app.init({ background: "#10141c", resizeTo: window, antialias: true });
 document.body.prepend(app.canvas);
 
-// The HUD starts 120 px down: the Wrapper keeps its menu and armed-stake chip
-// over the frame's top-left corner, and nothing of the game may sit under them.
-const hud = new Container({ x: 24, y: 120, visible: false });
+// The HUD and the result sit at the top: while granted, the Wrapper keeps its
+// own band (menu, chips, receipt) over the frame's bottom edge, `layout` high,
+// and nothing of the game may sit under it.
+const hud = new Container({ x: 24, y: 24, visible: false });
 const chips = new Container();
 const round = new Text({
   text: "Waiting for the Wrapper",
   style: { ...TEXT_STYLE, fontSize: 32 },
   x: 24,
-  y: 260,
+  y: 164,
 });
 app.stage.addChild(hud, round);
 
 const sdk = await connect({
   capabilities: ["reveal", "controls"],
   presentations: ["playback"],
-  statuses: ROUND_STATUSES,
   toasts: "game",
 });
 
@@ -175,11 +175,9 @@ const renderRound = (snapshot: Events["snapshot"]): void => {
   }
 };
 
-// Without the grant, or once it is withdrawn, the Wrapper's bar plays the game.
+// Without the grant the Wrapper's bar plays the game. A grant withdrawn later
+// reloads this frame, which then connects ungranted.
 hud.visible = sdk.grant.granted;
-sdk.on("grantWithdrawn", () => {
-  hud.visible = false;
-});
 sdk.on("money", renderStakes);
 sdk.on("status", status => {
   if (status !== "none") announce(STATUS_TEXT[status]);

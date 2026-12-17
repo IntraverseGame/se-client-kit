@@ -22,6 +22,7 @@ const STATUS_CODES: ReadonlySet<string> = new Set<Status>([
   "preparing",
   "settling",
   "autoplay",
+  "confirming",
 ]);
 
 const amountOf = (value: Amount | null): Amount | null | undefined => {

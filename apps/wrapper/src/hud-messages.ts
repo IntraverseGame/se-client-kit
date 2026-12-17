@@ -28,7 +28,12 @@ export type HudMessageKey =
   | "state.gameUpdate"
   | "state.gameUpdateDetail"
   | "state.gameUpdateCashOut"
-  | "state.gameUpdateOpen";
+  | "state.gameUpdateOpen"
+  | "hud.lastBet"
+  | "hud.keepHeading"
+  | "hud.keepDetail"
+  | "hud.keepStop"
+  | "hud.keepGo";
 
 export const EN_HUD: Readonly<Record<HudMessageKey, string>> = {
   "hud.stake": "Stake",
@@ -37,6 +42,12 @@ export const EN_HUD: Readonly<Record<HudMessageKey, string>> = {
   "hud.placeFreeBet": "Place free bet",
   "hud.confirmHeading": "Bet",
   "hud.confirmDetail": "This is more than your last bet.",
+  "hud.lastBet": "Your last bet:",
+  // S3: after many starts with no press of the player on this page.
+  "hud.keepHeading": "Keep playing at",
+  "hud.keepDetail": "The game has placed bets since your last press here.",
+  "hud.keepStop": "Stop",
+  "hud.keepGo": "Keep playing",
   "hud.confirm": "Confirm",
   "hud.cancel": "Cancel",
   "hud.autoplayIntro": "The game suggests this run. Check it before you start.",

@@ -259,9 +259,20 @@ describe("catalogSource", () => {
   it("keeps the other folders under their own names", () => {
     withVectors(packageDir => {
       const source = catalogSource(packageDir);
-      expect(source).toContain('  valid: {\n    "a": vector0,\n  },');
       expect(source).toContain('  invalid: {\n    "b": vector1,\n  },');
       expect(source).toContain('  signature: {\n    "c": vector2,\n  },');
+    });
+  });
+
+  it("exports the valid Snapshots on their own, so a bundle can leave the signed actions out", () => {
+    withVectors(packageDir => {
+      const source = catalogSource(packageDir);
+      expect(source).toContain(
+        'export const snapshotValidVectors: VectorSet = {\n  "a": vector0,\n};',
+      );
+      expect(source).toContain(
+        "export const snapshotVectors: SnapshotVectors = {\n  valid: snapshotValidVectors,\n",
+      );
     });
   });
 

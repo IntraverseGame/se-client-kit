@@ -8,9 +8,17 @@
     "build": "wireit",
     "typecheck": "wireit",
     "test": "wireit",
-    "dev:playground": "vite --config playground/vite.config.ts"
+    "dev:playground": "pnpm run playground:builds && vite --config playground/vite.config.ts",
+    "build:playground": "pnpm run playground:builds && vite build --config playground/vite.config.ts --mode hosted && tsx ../../tools/check-playground-keys.ts",
+    "playground:builds": "wireit"
   },
   "wireit": {
+    "playground:builds": {
+      "dependencies": [
+        "../../packages/shell:build",
+        "../../packages/contracts:build"
+      ]
+    },
     "build": {
       "command": "tsx ../../tools/check-kit-dist.ts build && vite build",
       "env": {
@@ -61,6 +69,7 @@
         "src/**",
         "dev/**",
         "playground/**",
+        "!playground/dist/**",
         "*.ts",
         "package.json",
         "tsconfig.json",
@@ -89,6 +98,7 @@
         "public/**",
         "src/**",
         "playground/**",
+        "!playground/dist/**",
         "*.ts",
         "package.json",
         "tsconfig.json",

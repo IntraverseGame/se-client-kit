@@ -98,7 +98,7 @@ export const createBarChrome = (
     const offer = linkPlan(state, options.links, busy);
     const { lobby, ...others } = offer;
     const leaving = lobby?.label === "action.relaunch";
-    const hudMenu = hudMenuOf(state, options);
+    const hudMenu = hudMenuOf(state, options, m);
     hud.show(state, options, localized);
     section(
       relaunch,

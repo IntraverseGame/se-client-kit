@@ -7,6 +7,7 @@ Every SDK game must play without the HUD grant. Your game is not granted when:
 - the browser cannot prove the player's press (desktop Firefox today, for
   example), or turns out unable to after the grant (the grant is withdrawn);
 - your acknowledgement came too late (the grant is withdrawn);
+- your SDK version is below the Wrapper's own floor (`sdk.status: "blocked"`);
 - the frame's URL has no valid `parentOrigin`, so the SDK talks to nobody.
 
 Then `sdk.grant.granted` is false: hide your HUD. The Wrapper's control bar
@@ -15,10 +16,10 @@ and your game shows the round from its snapshots.
 
 ```ts
 hud.hidden = !sdk.grant.granted;
-sdk.on("grantWithdrawn", () => {
-  hud.hidden = true;
-});
 ```
+
+A withdrawn grant reloads your frame: your game starts again, and `connect`
+resolves not granted. There is no event to handle.
 
 Without the grant, `setStake`, `start`, `cashOut`, and `autoplay` reject
 `not_granted` at once and are never sent.

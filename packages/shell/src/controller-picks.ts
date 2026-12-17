@@ -3,8 +3,8 @@
 // then the pick use case, the security gate. An ungranted game's pick is
 // answered only by a `reject` (W-38). A granted game's pick is a command: it
 // is pending, refused `not_now` during a Wrapper autoplay run, then W-38's
-// checks, then W-106's activation read (never consumed), and is answered `ok`
-// or `reject`.
+// checks, then W-106's activation read and its consumption (one pick per
+// press), and is answered `ok` or `reject`.
 
 import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
@@ -88,7 +88,7 @@ export const createPicks = (options: PicksOptions): Picks => {
       }
       const reason =
         preCheck(options.sent(), message.args) ??
-        (granted && !hud.read() ? "no_activation" : undefined);
+        (granted && !hud.take() ? "no_activation" : undefined);
       if (reason === undefined) run(message, answer);
       else answer(reason);
     },

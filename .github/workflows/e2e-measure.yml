@@ -1,0 +1,77 @@
+name: E2E measure
+
+# The engines, measured nightly (RFC-013 D2, D13): `pnpm test:e2e:measure`,
+# the T-95 measurement suites (what each engine does with user activation,
+# its silent consumers, keys, and sound), the T-96 specs, and the focus spec,
+# on Playwright's three builds on Linux, its WebKit on macOS (the build with
+# `navigator.share`), and Chrome Beta (`chrome-beta`, through
+# SE_E2E_BROWSER_CHANNEL), so a change in an engine shows before it ships.
+# Safari Technology Preview is not run: Playwright drives its own WebKit
+# build, not Safari. The pull request's e2e-fake runs leave the T-95 suites
+# out (e2e/playwright.config.ts). Not part of ci.yml's ci-ok, and never on a
+# pull request; the same hermetic suite as e2e-fake (no network but the
+# browser install).
+on:
+  schedule:
+    - cron: "41 2 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  # No task cache in CI (#53; ci.yml).
+  WIREIT_CACHE: none
+  WIREIT_LOGGER: simple
+
+jobs:
+  measure:
+    name: measure (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: chromium
+            os: ubuntu-latest
+            project: chromium
+            install: chromium
+            channel: ""
+          - name: firefox
+            os: ubuntu-latest
+            project: firefox
+            install: firefox
+            channel: ""
+          - name: webkit
+            os: ubuntu-latest
+            project: webkit
+            install: webkit
+            channel: ""
+          - name: webkit-macos
+            os: macos-15
+            project: webkit
+            install: webkit
+            channel: ""
+          - name: chrome-beta
+            os: ubuntu-latest
+            project: chromium
+            install: chrome-beta
+            channel: chrome-beta
+    env:
+      SE_E2E_PROJECT: ${{ matrix.project }}
+      SE_E2E_BROWSER_CHANNEL: ${{ matrix.channel }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Install the browser (bounded)
+        timeout-minutes: 15
+        env:
+          BROWSER: ${{ matrix.install }}
+        run:
+          pnpm --filter @intraverse/se-client-e2e exec playwright install
+          --with-deps "$BROWSER"
+      - run: pnpm run test:e2e:measure

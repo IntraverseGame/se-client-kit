@@ -3,8 +3,9 @@
 // say, sends the player's stake, bet, cash-out, and autoplay presses as the
 // SDK's commands, one at a time, and keeps why the Wrapper refused the last
 // one. It never holds a balance (decision 103) and decides nothing: the
-// Wrapper checks every command (W-105). Without the grant, or once it is
-// withdrawn, there is no HUD and every press is ignored.
+// Wrapper checks every command (W-105). Without the grant there is no HUD and
+// every press is ignored. A grant is never withdrawn in place: the Wrapper
+// reloads the frame and the game connects again, not granted.
 
 import {
   type AutoplayPolicy,
@@ -91,11 +92,6 @@ export const createHudController = (
     }),
     sdk.on("autoplayPolicy", next => {
       autoplayPolicy = next;
-      show();
-    }),
-    // The grant is gone: the HUD goes, and the Wrapper's bar plays the game.
-    sdk.on("grantWithdrawn", () => {
-      refused = undefined;
       show();
     }),
   ];

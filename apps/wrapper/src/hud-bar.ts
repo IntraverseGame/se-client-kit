@@ -1,11 +1,14 @@
 // What the hidden bar leaves over a granted game's frame (W-108): the
-// armed-stake chip and the demo badge beside the menu, and the menu's own
+// armed-stake chip, the balance chip (D4: under W-101's reveal hold, as the
+// bar's balance; never sent to the game), and the demo badge beside the menu,
+// and the menu's own
 // items, first in it: the balance, then what the bar held (Cash out, Stop
 // autoplay, the free-bet picker and "Place free bet", W-112). "Cash out" also
 // shows under a closed bridge or the SDK gate's cover while a round is open
 // (decisions 62, 94). Which statuses still show is bar-state.ts's `toastShown`;
 // the frame's input rule is stage-plan.ts's (W-109).
 
+import { balanceHeld } from "./bar-parts.ts";
 import {
   button,
   type Builder,
@@ -32,23 +35,30 @@ export type HudView = {
 };
 
 /**
- * The armed-stake chip (W-108, decision 101): a Wrapper-owned label, not a
- * control, with "Stake" (or "Free bet") and the amount as text; its accessible
- * name is that text. A change is not announced.
+ * A chip: the armed stake's (W-108, decision 101; "Stake" or "Free bet") or the
+ * balance's (D4). A Wrapper-owned label, not a control, with the label and the
+ * amount as text; its accessible name is that text. A change is not announced.
  */
-const stakeChip = (
+const chip = (
   el: Builder,
-  m: Messages,
+  attributes: Record<string, string>,
+  label: string,
   amount: string,
-  free: boolean,
 ): HTMLElement =>
-  el("p", { class: "se-stake-chip", "data-free": String(free) }, [
-    el("span", { class: "se-stake-chip__label" }, [
-      m[free ? "hud.freeBetStake" : "hud.stake"],
-    ]),
+  el("p", attributes, [
+    el("span", { class: "se-stake-chip__label" }, [label]),
     " ",
     el("span", { class: "se-stake-chip__amount" }, [amount]),
   ]);
+
+/** The balance `formatted` as the bar would show it: "Updating" while held. */
+const balanceOf = (
+  state: WrapperState,
+  options: ViewOptions,
+  m: Messages,
+  formatted: string,
+): string =>
+  balanceHeld(state, options) ? m["label.balanceUpdating"] : formatted;
 
 export type HudSlot = {
   readonly element: HTMLElement;
@@ -64,20 +74,47 @@ export const createHudSlot = (el: Builder, section: Sections): HudSlot => {
   const element = el("div", { class: "se-hud-slot" });
   return {
     element,
-    show: (state, { hud, freeBet }, { messages: m, language }) => {
+    show: (state, options, { messages: m, language }) => {
+      const { hud, freeBet } = options;
       const free =
         freeBet?.on === true ? freeBet.chosen.stake.formatted : undefined;
       const amount = free ?? hud?.armed;
       const demo = state.snapshot?.context.mode === "demo";
+      const figure = state.snapshot?.bet.balance.formatted;
+      const balance =
+        figure === undefined ? undefined : balanceOf(state, options, m, figure);
       section(
         element,
-        JSON.stringify([language, hud === undefined, amount, free, demo]),
+        JSON.stringify([
+          language,
+          hud === undefined,
+          amount,
+          free,
+          demo,
+          balance,
+        ]),
         () =>
           hud === undefined
             ? []
             : [
                 amount !== undefined &&
-                  stakeChip(el, m, amount, free !== undefined),
+                  chip(
+                    el,
+                    {
+                      class: "se-stake-chip",
+                      "data-free": String(free !== undefined),
+                    },
+                    m[free === undefined ? "hud.stake" : "hud.freeBetStake"],
+                    amount,
+                  ),
+                // The balance chip (D4): the stake chip's look.
+                balance !== undefined &&
+                  chip(
+                    el,
+                    { class: "se-balance-chip" },
+                    m["hud.balance"],
+                    balance,
+                  ),
                 demo && demoBadge(el, m),
               ],
       );
@@ -103,6 +140,7 @@ export type HudMenu = {
 export const hudMenuOf = (
   state: WrapperState,
   options: ViewOptions,
+  m: Messages,
 ): HudMenu | undefined => {
   const { hud, intents, freeBet, autoplay } = options;
   const closed = state.gameIncompatible === true || state.gameBlocked === true;
@@ -112,7 +150,9 @@ export const hudMenuOf = (
   const { cashOut, start, stopAutoplay } = intents;
   return {
     ...(hud !== undefined && snapshot !== undefined
-      ? { balance: snapshot.bet.balance.formatted }
+      ? {
+          balance: balanceOf(state, options, m, snapshot.bet.balance.formatted),
+        }
       : {}),
     ...(state.blocking === undefined &&
     check?.cashOutOffered === true &&

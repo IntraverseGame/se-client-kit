@@ -68,6 +68,8 @@ describe("the game iframe (W-37, W-38)", () => {
     expect(frame?.getAttribute("sandbox")).toBe(
       "allow-scripts allow-same-origin",
     );
+    // Sound may play (W-37, ADR-020 decision 4); never payment or web-share.
+    expect(frame?.getAttribute("allow")).toBe("autoplay");
     expect(frame?.title).toBe(m["label.game"]);
     expect(frame?.getAttribute("src")).toBe(
       `${D}/?parentOrigin=${encodeURIComponent(SE_ORIGIN)}`,

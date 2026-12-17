@@ -139,13 +139,35 @@ describe("the game's mount", () => {
     mounted.status("settling");
     mounted.autoplayPolicy({ counts: [10], requireLossLimit: false });
     mounted.withdrawGrant();
-    // The band was 0 while granted, so no `layout` follows the withdrawal.
+    // The frame reloads ungranted: the game is sent nothing more (D6).
     expect(messages(game)).toEqual([
       expect.objectContaining({ type: "status", status: "settling" }),
       expect.objectContaining({ type: "autoplayPolicy", counts: [10] }),
-      expect.objectContaining({ type: "controls", granted: false }),
-      expect.objectContaining({ type: "settings", turbo: false }),
     ]);
+    expect(game.grants).toEqual(["effective", "withdrawn"]);
+  });
+
+  it("grants no later mount of the session once a grant was withdrawn (D6)", async () => {
+    const session = sessionOf(await open({ redeem: granting }));
+    const first = createHudGame({ gameOrigin: GAME, gameOrigins: [GAME] });
+    mountedOf(session.mountGame(mountOf(first))).money(MONEY);
+    first.send(controlsHello());
+    first.send({ schema: CONTROLLER_SCHEMA, type: "controlsAck" });
+    first.activation.consumes = false;
+    first.send({
+      schema: CONTROLLER_SCHEMA,
+      type: "start",
+      id: "s",
+      amount: "100",
+    });
+    expect(first.withdrawals).toEqual(["self-check"]);
+    const again = createHudGame({ gameOrigin: GAME, gameOrigins: [GAME] });
+    session.mountGame(mountOf(again));
+    again.send(controlsHello());
+    expect(messages(again)[0]).toMatchObject({
+      type: "controls",
+      granted: false,
+    });
   });
 
   it("mounts no game once the session ended (W-37)", async () => {

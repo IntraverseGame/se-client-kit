@@ -59,9 +59,9 @@ export const BROWSER: NonNullable<PlaywrightTestConfig["use"]> = {
   trace: "off",
 };
 
-/** The playground's page framing the game at `gameUrl`. */
-export const playgroundUrl = (gameUrl: string): string =>
-  `${PLAYGROUND}?game=${encodeURIComponent(gameUrl)}`;
+/** The playground's page framing the game at `gameUrl`, with its `options`. */
+export const playgroundUrl = (gameUrl: string, options = ""): string =>
+  `${PLAYGROUND}?game=${encodeURIComponent(gameUrl)}${options}`;
 
 export type Playground = {
   readonly frame: FrameLocator;
@@ -75,8 +75,9 @@ export type Playground = {
 export const openPlayground = async (
   page: Page,
   gameUrl: string,
+  options = "",
 ): Promise<Playground> => {
-  await page.goto(playgroundUrl(gameUrl));
+  await page.goto(playgroundUrl(gameUrl, options));
   const panel = page.getByRole("list", { name: "Messages" });
   const line = (direction: string, type: string): Locator =>
     panel.locator(`li[data-direction="${direction}"][data-type="${type}"]`);

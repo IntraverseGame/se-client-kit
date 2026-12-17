@@ -6,21 +6,24 @@ Call `connect` once, as your page starts:
 
 ```ts
 const sdk = await connect({
-  capabilities: ["inset", "reveal", "controls"],
+  capabilities: ["inset", "controls"],
   presentations: ["playback"],
-  statuses: ROUND_STATUSES,
   toasts: "game",
 });
 ```
 
-The SDK sends `hello` with your capabilities and its own name and version. It
-resolves on the Wrapper's first answer; it never rejects.
+The SDK sends `hello` with your capabilities and its own name and version. With
+`controls` it adds `reveal`, which the grant needs, and by default it declares
+every round status. It resolves on the Wrapper's first answer; it never rejects.
+When the frame's URL has no valid `parentOrigin`, the SDK talks to nobody and
+prints one console warning per page saying so.
 
 ## The grant, in two phases
 
 1. **The version gate.** The Wrapper checks the SDK version your game runs
-   ([compatibility](./compatibility.md)). A blocked version gets no grant, and
-   the game is not launched.
+   ([compatibility](./compatibility.md)). A version below the Wrapper's own
+   floor gets no grant and plays under the bar; a version the operator's
+   configuration blocks is not launched.
 2. **The answer.** The Wrapper answers `controls`: granted or not, and with the
    grant the session's `mode` (`"real"` or `"demo"`), its currency `unit`, its
    `decimals`, and your `toasts` choice.
@@ -28,21 +31,28 @@ resolves on the Wrapper's first answer; it never rejects.
    (`controlsAck`) and only then resolves `connect` with `sdk.grant.granted`
    true. The grant takes effect when the Wrapper accepts the acknowledgement: it
    hides its bar, and sends `money`, then `autoplayPolicy`, the latest
-   `snapshot`, `layout` (0, with `inset`), and `status` (with `toasts: "game"`).
+   `snapshot`, `layout` (the height of its own band), and `status` (with
+   `toasts: "game"`).
 
-If the acknowledgement reaches the Wrapper after its 5 s deadline, the Wrapper
-keeps its bar and withdraws the grant once: the SDK emits `grantWithdrawn` and
-rejects your pending HUD commands with `not_granted`. The Wrapper also withdraws
-a grant when the browser turns out unable to prove a press. A withdrawn grant
-never comes back in that page.
+So decide once, when `connect` resolves:
 
 ```ts
-const showHud = (shown: boolean) => {
-  hud.hidden = !shown;
-};
-showHud(sdk.grant.granted);
-sdk.on("grantWithdrawn", () => showHud(false));
+hud.hidden = !sdk.grant.granted;
 ```
+
+**A withdrawn grant reloads your frame.** If the acknowledgement reaches the
+Wrapper after its 5 s deadline, or the browser turns out unable to prove a
+press, the Wrapper withdraws the grant: it reloads your frame without the grant,
+and your game starts again, `connect` resolving not granted, under the Wrapper's
+bar. A withdrawn grant never comes back in that page.
+
+## The Wrapper's band
+
+While granted, the Wrapper keeps a thin, opaque band of its own along the bottom
+of your frame, on its bar's background, holding its menu, its "Stake" and
+"Balance" chips, its demo badge, its toast, and the receipt. The `layout` event
+gives its height in CSS pixels, whether or not you declared `inset`: keep your
+controls and your text above it. Your game is never sent the balance.
 
 ## The events
 
@@ -55,14 +65,17 @@ value at once if there is one.
 | `money`          | granted: the ladder, the armed stake, payout, or banked |
 | `autoplayPolicy` | granted: the session's autoplay counts, on a change     |
 | `status`         | granted with `toasts: "game"`: a status for you to show |
-| `grantWithdrawn` | the grant was withdrawn                                 |
-| `layout`         | with `inset`: the band the bar covers (0 while granted) |
+| `layout`         | the band the Wrapper covers at the bottom, in CSS px    |
 | `settings`       | with `turbo`, not granted: the player's turbo switch    |
 | `sound`          | with `sound`, not granted: whether your game may sound  |
 | `rounds`         | with `overlap`: the most book rounds in flight          |
 
-With `toasts: "game"`, show `preparing`, `settling`, and `autoplay` in your own
-art and clear them on `none`. The Wrapper always shows blocking states, and the
+`layout` comes with `inset` (the bar's band) and, while granted, always (the
+Wrapper's own band).
+
+With `toasts: "game"`, show `preparing`, `settling`, `autoplay`, and
+`confirming` (the Wrapper is asking the player to confirm) in your own art and
+clear them on `none`. The Wrapper always shows blocking states, and the
 "unconfirmed" and "offline" statuses, itself.
 
 ## The commands
@@ -71,14 +84,14 @@ Each command gets exactly one answer, `ok` or a refusal ([errors](./errors.md)).
 The Wrapper checks every command, whatever your game sends; the SDK is a
 convenience, not the boundary.
 
-| Command        | Needs a press       | What the Wrapper checks                                   |
-| -------------- | ------------------- | --------------------------------------------------------- |
-| `setStake(v)`  | no                  | `v` is on the ladder; your frame is live; no autoplay run |
-| `start(v)`     | yes, and uses it up | in order, below                                           |
-| `cashOut()`    | yes                 | a cash-out is open; your frame is live                    |
-| `pick(s, o)`   | yes, while granted  | the round's own rules                                     |
-| `revealed(id)` | no                  | nothing                                                   |
-| `autoplay(r)`  | yes                 | see [autoplay](./autoplay.md)                             |
+| Command        | Needs a press                      | What the Wrapper checks                                   |
+| -------------- | ---------------------------------- | --------------------------------------------------------- |
+| `setStake(v)`  | no                                 | `v` is on the ladder; your frame is live; no autoplay run |
+| `start(v)`     | yes, and uses it up                | in order, below                                           |
+| `cashOut()`    | yes                                | a cash-out is open; your frame is live                    |
+| `pick(s, o)`   | yes, while granted, and uses it up | the round's own rules                                     |
+| `revealed(id)` | no                                 | nothing                                                   |
+| `autoplay(r)`  | yes                                | see [autoplay](./autoplay.md)                             |
 
 `start` is checked in this order; the first failure answers:
 
@@ -86,17 +99,26 @@ convenience, not the boundary.
    autoplay run is going, else `not_now`.
 2. The amount is the armed stake, else `stale`.
 3. The amount is on the current ladder, else `not_on_ladder`.
-4. No start is in flight (up to the `rounds` depth for an `overlap` game), and
+4. The player did not cancel a confirm of this stake in the last 30 s, else
+   `cancelled` at once, with no dialog. Arming another stake ends this hold.
+5. No start is in flight (up to the `rounds` depth for an `overlap` game), and
    the minimum gap since the last start has passed (the session's minimum
    interval, never less than 500 ms), else `too_soon`.
-5. A real press of the player in your frame, which the Wrapper then uses up,
+6. A real press of the player in your frame, which the Wrapper then uses up,
    else `no_activation`.
-6. The stake is at most the balance, else `insufficient`.
-7. A stake above the last one the player bet with in this session needs the
+7. After 25 starts from your game since the player's last press on the Wrapper's
+   own interface, the Wrapper asks "Keep playing at" the stake; Stop, or no
+   answer within 30 s, answers `cancelled`.
+8. A stake above the last one the player bet with in this session needs the
    player's confirm in the Wrapper's own dialog, else `cancelled`.
+9. The stake is at most the balance, else `insufficient`.
 
 `ok` means the Wrapper's call returned; the round's state follows in `snapshot`
-and `money`.
+and `money`. While a confirm is open your frame is inert, and with
+`toasts: "game"` you get the `confirming` status.
+
+**One press, one pick.** While granted, each `pick` also uses up the player's
+press, as `start` does: one pick per press.
 
 ## When your frame takes input
 

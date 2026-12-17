@@ -8,7 +8,9 @@
 import type {
   ActivationWindow,
   HudOptions,
+  LogFields,
   Money,
+  Status,
 } from "@intraverse/se-client-shell";
 import { beforeEach, describe, expect, it } from "vitest";
 
@@ -33,19 +35,25 @@ const activation: ActivationWindow = {
   navigator: {},
   document: globalThis.document,
   setTimeout: () => 0,
+  clearTimeout: () => {},
 };
 
 type Granted = Wired & {
   readonly hud: () => HudOptions;
   readonly money: Money[];
+  readonly statuses: Status[];
+  readonly logs: [string, LogFields | undefined][];
   readonly blocked: () => void;
 };
 
 const granted = async (
   grant = true,
   prepare: (fake: FakeSession) => void = () => {},
+  denyOrigins?: readonly string[],
 ): Promise<Granted> => {
   const money: Money[] = [];
+  const statuses: Status[] = [];
+  const logs: [string, LogFields | undefined][] = [];
   const ui = await wired(
     fake => {
       fake.reads.push(snapshotRead("coinflip-idle"));
@@ -58,17 +66,31 @@ const granted = async (
         money: next => {
           money.push(next);
         },
+        status: next => {
+          statuses.push(next);
+        },
         layout: () => {},
         settings: () => {},
       }));
       prepare(fake);
     },
-    { activation },
+    {
+      activation,
+      ...(denyOrigins === undefined ? {} : { denyOrigins }),
+      logger: {
+        warn: (event, fields) => {
+          logs.push([event, fields]);
+        },
+        error: () => {},
+      },
+    },
   );
   const options = () => ui.fake.mounts[0];
   return {
     ...ui,
     money,
+    statuses,
+    logs,
     hud: () => options()?.hud ?? expect.fail("no hud"),
     blocked: () => options()?.onBlocked?.(),
   };
@@ -89,6 +111,19 @@ describe("the grant (W-104)", () => {
     expect(ui.fake.mounts[0]?.hud).toBeUndefined();
   });
 
+  it("refuses the grant to a game origin on the deny-list: under the bar, no cover (S1)", async () => {
+    const ui = await granted(true, () => {}, [FAKE_GAME_ORIGIN]);
+    expect(ui.fake.mounts).toHaveLength(1);
+    expect(ui.fake.mounts[0]?.hud).toBeUndefined();
+    expect(ui.fake.mounts[0]?.onBlocked).toBeTypeOf("function");
+    expect(coverHeading(ui.host)).toBe("");
+  });
+
+  it("grants a game whose origin is not on the deny-list", async () => {
+    const ui = await granted(true, () => {}, ["https://other.example"]);
+    expect(ui.hud()).toMatchObject({ mode: "real" });
+  });
+
   it("hides the bar while the grant is in effect, and shows it once withdrawn", async () => {
     const ui = await granted();
     expect(hudShown(ui)).toBe(false);
@@ -96,6 +131,88 @@ describe("the grant (W-104)", () => {
     expect(hudShown(ui)).toBe(true);
     ui.hud().onGrant?.("withdrawn", "wrapper");
     expect(hudShown(ui)).toBe(false);
+  });
+
+  it("reloads the frame without the HUD once the grant is withdrawn, the SDK gate kept (D6)", async () => {
+    const ui = await granted();
+    ui.hud().onGrant?.("effective", "wrapper");
+    ui.hud().onGrant?.("withdrawn", "wrapper", "self-check");
+    expect(ui.fake.mounts).toHaveLength(2);
+    expect(ui.fake.mounts[1]?.hud).toBeUndefined();
+    expect(ui.fake.mounts[1]?.onBlocked).toBeTypeOf("function");
+    expect(ui.host.querySelectorAll("iframe")).toHaveLength(1);
+  });
+
+  it("logs running counts of grants, withdrawals by why, and refusals by reason, never an amount (D14)", async () => {
+    const ui = await granted();
+    ui.hud().onGrant?.("effective", "wrapper");
+    ui.hud().onRefused?.("not_now");
+    ui.hud().onRefused?.("insufficient");
+    ui.hud().onRefused?.("not_now");
+    ui.hud().onGrant?.("withdrawn", "wrapper", "late-ack");
+    expect(ui.logs).toEqual([
+      ["hud.granted", { code: "grant:1" }],
+      ["hud.refused", { code: "not_now:1" }],
+      ["hud.refused", { code: "insufficient:1" }],
+      ["hud.refused", { code: "not_now:2" }],
+      ["hud.withdrawn", { code: "late-ack:1" }],
+    ]);
+  });
+});
+
+/** The open confirm's lines under its heading. */
+const lines = (): (string | null)[] =>
+  [...globalThis.document.querySelectorAll(".se-raise__detail")].map(
+    line => line.textContent,
+  );
+
+/** Cancel, or Stop, in the open confirm. */
+const cancel = (): void => {
+  globalThis.document
+    .querySelector<HTMLButtonElement>(
+      '.se-raise [data-focus-key="raise-cancel"]',
+    )
+    ?.click();
+};
+
+describe("the confirm's questions (S3, S5, D5)", () => {
+  it("shows the player's last bet beside a raised stake, once there is one", async () => {
+    const ui = await granted(true, fake => {
+      fake.answerStart(snapshotRead("coinflip-starting"));
+    });
+    ui.hud().onGrant?.("effective", "wrapper");
+    void ui.hud().confirm({ value: "1000", formatted: "€10.00" });
+    expect(lines()).toEqual([m["hud.confirmDetail"]]);
+    cancel();
+    await ui.hud().start("500");
+    void ui.hud().confirm({ value: "1000", formatted: "€10.00" });
+    expect(lines()).toEqual([
+      m["hud.confirmDetail"],
+      `${m["hud.lastBet"]} €5.00`,
+    ]);
+  });
+
+  it("asks Keep playing at the stake, and answers no on Stop", async () => {
+    const ui = await granted();
+    ui.hud().onGrant?.("effective", "wrapper");
+    const answer = ui.hud().keepPlaying({ value: "100", formatted: "€1.00" });
+    expect(globalThis.document.querySelector(".se-raise h2")?.textContent).toBe(
+      `${m["hud.keepHeading"]} €1.00?`,
+    );
+    expect(gamePlayable(ui)).toBe(false);
+    cancel();
+    await expect(answer).resolves.toBe(false);
+  });
+
+  it("sends confirming while the confirm is open, and the status before it after", async () => {
+    const ui = await granted();
+    ui.hud().onGrant?.("effective", "game");
+    const before = ui.statuses.at(-1);
+    const answer = ui.hud().confirm({ value: "1000", formatted: "€10.00" });
+    expect(ui.statuses.at(-1)).toBe("confirming");
+    cancel();
+    await answer;
+    expect(ui.statuses.at(-1)).toBe(before);
   });
 });
 

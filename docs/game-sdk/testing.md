@@ -24,17 +24,8 @@ export const startGame = async (
   connect: (options: ConnectOptions) => Promise<GameSdk>,
 ): Promise<GameSdk> => {
   const sdk = await connect({
-    capabilities: ["reveal", "controls"],
+    capabilities: ["controls"],
     presentations: ["playback"],
-    statuses: [
-      "idle",
-      "starting",
-      "active",
-      "resolving",
-      "won",
-      "lost",
-      "canceled",
-    ],
   });
   // ...draw the HUD, subscribe to events
   return sdk;
@@ -85,7 +76,6 @@ What else it does:
 - `snapshot`, `money`, `autoplayPolicy`, `status`, and `send`: send any Wrapper
   message.
 - `ok(id)` and `reject(id, reason)`: answer a command.
-- `withdraw()`: withdraw the grant, to test your `grantWithdrawn` handler.
 - `advance(ms)`: run the SDK's timers (the fallback tiers, the commands'
   timeouts).
 - `console`: the SDK's `warn`, `error`, and `debug` lines, for example its
@@ -104,6 +94,13 @@ pnpm install
 pnpm dev:playground
 ```
 
+Or, with no clone, use the hosted playground,
+`https://<hosted playground>/playground/`, with the same address and options; it
+frames only `localhost` and `127.0.0.1` games, and a browser may refuse to let a
+public page frame them, so the local one is the fallback.
+
+<!-- TODO(hosted-playground): the hosted playground's public origin (the `PAGES_PLAYGROUND_PROJECT` Pages project), once its first deploy has run. -->
+
 Open `http://localhost:5181/playground/?game=` followed by your game's address,
 URL-encoded (it must be on `localhost` or `127.0.0.1`). Its message panel shows
 every message both ways. Add to the address:
@@ -115,9 +112,16 @@ every message both ways. Add to the address:
 - `&rounds=steps`: Coin Flip `steps` rounds instead of book rounds (the default,
   `&rounds=book`);
 - `&sdk=deprecated` or `&sdk=blocked`: the version gate's answers, with the
-  playground's banner.
+  playground's banner;
+- `&outcome=lost`, `&outcome=expired`, or `&outcome=failed`: how the next rounds
+  end (an expired round is `canceled` with `closeReason: "expired"`, its stake
+  refunded); they are won by default;
+- `&balance=` and an amount in base units: the player's balance, so a start
+  above it is refused `insufficient`.
 
-Its "Withdraw the grant" button withdraws a grant that took effect, to test your
-`grantWithdrawn` handler.
+Its buttons withdraw a grant that took effect ("Withdraw the grant": your frame
+reloads, ungranted), take the session offline and back ("Go offline"), and fail
+the check of the current round ("Fail verification of this round"), so you can
+see what your game does while the Wrapper covers it.
 
 The [walkthrough](./walkthrough.md) uses it from start to finish.

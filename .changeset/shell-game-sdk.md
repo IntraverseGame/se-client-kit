@@ -14,5 +14,16 @@ compatible), and adds the game-owned HUD: `hud` (`HudOptions`, `HudState`, an
 asks for `controls` in two phases and checks each command it sends; `money`,
 `autoplayPolicy`, `status`, and `withdrawGrant` are new bridge methods; and
 `gameSdk` gates the SDK version a game names (`PROTOCOL_FLOORS`,
-`GameSdkPolicy`, `onBlocked`, and the bridge state `blocked`). The `sound`
-capability is new too: `audible`, `onSound`, and `bridge.sound`.
+`GameSdkPolicy`, `onBlocked`, and the bridge state `blocked`): a game below
+the compiled floor plays ungranted under the bar, and only a block by the
+policy covers it. A granted game gets one start in flight, a "Keep playing"
+check (`HudOptions.keepPlaying`) after `KEEP_PLAYING_STARTS` starts since the
+player's last press in the Wrapper, the raise confirm before the balance
+check, and `cancelled` with no dialog for `CANCEL_HOLD_MS` after a Cancel;
+each of its picks consumes the player's press. A withdrawal closes the
+bridge and calls `onGrant("withdrawn", toasts, why)` (`WithdrawalReason`) so
+the Wrapper reloads the frame ungranted; `onRefused` reports each refusal's
+reason. `createDomActivation` grants only where the permissions policy allows
+a consumer, waits for a tap's `click` (`TOUCH_CLICK_WAIT_MS`), and counts the
+Wrapper's presses (`ActivationPort.presses`). The `sound` capability is new
+too: `audible`, `onSound`, and `bridge.sound`.

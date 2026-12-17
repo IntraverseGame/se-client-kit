@@ -15,9 +15,10 @@ import type {
 } from "./autoplay-view.ts";
 import { withCount } from "./bar-messages.ts";
 import { type Builder, button, elementBuilder } from "./dom.ts";
-import { createModal } from "./hud-dialogs.ts";
+import { createModal, GUARDED } from "./hud-dialogs.ts";
 import type { Messages } from "./messages.ts";
 import type { Timers } from "./timers.ts";
+import type { VisibilityWatch } from "./visibility-watch.ts";
 
 /** A game's request, as the dialog prefills it (W-111). */
 export type AutoplaySuggestion = {
@@ -26,7 +27,13 @@ export type AutoplaySuggestion = {
   readonly requireLossLimit: boolean;
   /** The armed stake: the bet of every round of the run. */
   readonly stake: { readonly formatted: string; readonly decimals: number };
-  /** Base units; never preselected above the dialog's own default. */
+  /**
+   * Base units. A loss limit is never preselected above the default the bar's
+   * own popover would preselect: none while optional, so the game's (any limit
+   * is stricter) fills the field; while required, the bar preselects no value
+   * (the player types one), so the field starts empty and the game's suggestion
+   * cannot meet the rule for the player (W-111).
+   */
   readonly lossLimit?: string;
   readonly winLimit?: string;
   /** The request's `stopOnWin`: "Stop on any win" checked. */
@@ -95,6 +102,7 @@ const limitField = (
 export const createAutoplayDialog = (
   doc: Document,
   timers: Timers,
+  watch?: VisibilityWatch,
 ): AutoplayDialog => {
   const el = elementBuilder(doc);
   const modal = createModal<"started" | "cancelled">(
@@ -102,6 +110,7 @@ export const createAutoplayDialog = (
     timers,
     "se-hud-autoplay",
     AUTOPLAY_HEADING_ID,
+    watch,
   );
   return {
     element: modal.element,
@@ -113,7 +122,7 @@ export const createAutoplayDialog = (
       return modal.open(
         (go, guarded) => {
           const name = "se-hud-autoplay-count";
-          const choices = suggestion.counts.map(count => {
+          const radios = suggestion.counts.map(count => {
             const radio = el("input", {
               type: "radio",
               name,
@@ -121,16 +130,13 @@ export const createAutoplayDialog = (
               value: String(count),
             });
             radio.checked = count === suggestion.rounds;
-            return el("label", { class: "se-hud-autoplay__count" }, [
-              radio,
-              el("span", {}, [String(count)]),
-            ]);
+            return radio;
           });
           const loss = limitField(
             el,
             "se-hud-autoplay-loss",
             m["autoplay.lossLabel"],
-            suggestion.lossLimit === undefined
+            suggestion.lossLimit === undefined || suggestion.requireLossLimit
               ? ""
               : displayOf(suggestion.lossLimit, decimals),
             suggestion.requireLossLimit,
@@ -186,9 +192,7 @@ export const createAutoplayDialog = (
               const lossRead = read(loss.input);
               const winRead = lossRead && read(win.input);
               if (lossRead === undefined || winRead === undefined) return;
-              const checked = choices
-                .map(choice => choice.querySelector("input"))
-                .find(radio => radio?.checked === true);
+              const checked = radios.find(radio => radio.checked);
               const count = Number(checked?.value ?? suggestion.rounds);
               const limits: AutoplayLimits = {
                 ...(lossRead.units === undefined
@@ -212,6 +216,7 @@ export const createAutoplayDialog = (
             },
           );
           start.classList.add("se-button--primary");
+          start.setAttribute(GUARDED, "");
           const stopOnWin = stopOnWinField(
             el,
             m,
@@ -237,7 +242,12 @@ export const createAutoplayDialog = (
             el("p", {}, [m["hud.autoplayIntro"]]),
             el("fieldset", { class: "se-hud-autoplay__counts" }, [
               el("legend", {}, [m["autoplay.rounds"]]),
-              ...choices,
+              ...radios.map(radio =>
+                el("label", { class: "se-hud-autoplay__count" }, [
+                  radio,
+                  el("span", {}, [radio.value]),
+                ]),
+              ),
             ]),
             el("p", { class: "se-hud-autoplay__stake" }, [
               el("span", {}, [m["hud.autoplayStake"]]),

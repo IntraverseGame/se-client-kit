@@ -2,8 +2,8 @@
 // phases, it draws its own stake selector over `money.stakes`, a Bet button, a
 // Cash out button on an active board round, and an Autoplay button while the
 // session allows autoplay, and shows no balance; each press sends its command,
-// and a refusal shows in the alert. Refused, or once the grant is withdrawn,
-// it draws none and plays with the Wrapper's bar.
+// and a refusal shows in the alert. Refused, it draws none and plays with the
+// Wrapper's bar.
 
 import type { Money } from "@intraverse/se-client-game-sdk-ts";
 import { describe, expect, it } from "vitest";
@@ -128,18 +128,6 @@ describe("the custom-HUD mode", () => {
     expect(wrapper.last("action")).toMatchObject({
       args: { step: 0, option: 1 },
     });
-  });
-
-  it("drops its HUD when the grant is withdrawn, and plays with the bar", async () => {
-    const { wrapper, host } = await granted();
-    send(wrapper, snapshotMessage(SNAPSHOTS.idle));
-    wrapper.withdraw();
-    expect(hud(host)?.hidden).toBe(true);
-    expect(detail(host)).toBe(
-      "Place a bet in the Wrapper to start a round. A win pays ×1.94.",
-    );
-    callButton(host, "Bet").click();
-    expect(sentTypes(wrapper)).not.toContain("start");
   });
 
   it("draws no HUD when the grant is refused", async () => {

@@ -56,7 +56,12 @@ game's `hello` (RFC-013 decision 48), which the game declares itself (decision
    not fall back to the `hello` without `controls` on `blocked`. A round left
    open (from an earlier load) stays cash-out-able from the Wrapper's menu, as
    RFC-013 decision 62 rules for a closed bridge, and the cover says so
-   (decision 94, D).
+   (decision 94, D). **Amended 2026-12-18 (RFC-013 decision 128, the human's
+   D7):** only a block by the configuration (`gameSdk`'s `minimum`, a `blocked`
+   range, or a `deprecated` range whose date was reached) keeps the game from
+   launching behind the cover. A block by the compiled protocol floor
+   (`PROTOCOL_FLOORS`) answers the same `controls`, and the game plays ungranted
+   under the bar, with no cover.
 3. **Scope** (decision 81). The gate applies only to a game that sends
    `controls.sdk`, an SDK or HUD game. A game that speaks the plain protocol
    without the SDK (the reference game today) is governed by the protocol's
@@ -154,7 +159,8 @@ game's `hello` (RFC-013 decision 48), which the game declares itself (decision
   set ahead would block a compliant game before its date; listing the version as
   blocked in the configuration on that date makes the block firm.
 - The support promise of 7 starts at the SDK's `1.0.0`; `0.x` versions carry
-  none (decision 116).
+  none (decision 116), but the deprecation policy, with its 60 days' notice,
+  applies on `0.x` already (decision 130, 2026-12-18).
 
 ## References
 

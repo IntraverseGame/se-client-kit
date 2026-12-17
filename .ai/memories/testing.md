@@ -1004,6 +1004,56 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   and T-36's row of [wrapper.md](../../specs/wrapper.md#test-plan).
 - A test never prints or snapshots a key or token.
 
+## The game SDK and the game-owned HUD (RFC-013)
+
+- **T-95, the activation proof** (slice 0, `e2e/tests/t95-*.spec.ts`, in
+  `pnpm test:e2e`): pages of three fake HTTPS sites
+  (`harness/activation-signal-pages.ts`, driven by
+  `harness/activation-signal.ts`) measure `navigator.userActivation` across the
+  cross-origin frame, the silent consumers (`t95-check-then-consume`), keys and
+  auto-repeat (`t95-keyboard`), and `allow="autoplay"` two frames deep
+  (`t95-sound`). Their results are W-106's and W-57's facts; rerun them before
+  changing either rule.
+- **T-96, the HUD in the real Wrapper** (`e2e/tests/t96-*.spec.ts`):
+  `harness/hud-play.ts` grants the HUD in the fake Play API's redeem answer
+  and records the messages both ways; `pages/hud-game.html` stands in for the
+  reference game when a test needs a game the SDK would not be (a held
+  `controlsAck`, a late `hello`, a second `start` from one press, a start with
+  no press). `harness/hud-consumers.ts` records each `PaymentRequest.show()`
+  and `navigator.share()` with `isActive` after it, or stands in a consumer
+  that consumes nothing, so the self-check's failure path runs in every
+  project. Firefox expects `granted: false`.
+- **The random stub reports by `console.debug`, never by a binding**
+  (`harness/random-stub.ts`, the `csp-violations.ts` precedent): Playwright
+  answers a binding call with an evaluation that carries a user gesture, which
+  would activate the page after every draw and hide what W-106's
+  `navigator.userActivation` checks see (measured in T-96). Do not turn it into
+  `exposeBinding`; the line carries the document, origin, and length only.
+- **`pnpm test:examples`** (`e2e/playwright.examples.config.ts`, CI's
+  `sdk-e2e` job, not in `pnpm check`): each example's built `dist/`, served by
+  `vite preview`, placing a bet in the playground in Chromium (ADR-025).
+- **`pnpm test:walkthrough`** (`e2e/playwright.walkthrough.config.ts`, CI's
+  `sdk-e2e` job, not in `pnpm check`): `e2e/game-sdk/walkthrough.spec.ts`
+  builds the game from `docs/game-sdk/walkthrough.md`'s code blocks and plays
+  it in the playground; the whole run fails past 5 minutes (decisions 68, 106).
+- **The playground** (`pnpm dev:playground`, `apps/wrapper/playground/`) is
+  both specs' web server (`e2e/game-sdk/playground.ts`): the real Wrapper UI
+  over a scripted stand-in play session of the contracts' vectors; only the
+  Play API and signing are faked. `stand-in-autoplay.test.ts` covers its
+  simulated run, and `hosted-site.test.ts` its one build (`--mode hosted`, any
+  other mode refused) and the hosted site's headers (ADR-028).
+- **The docs reference check** (`tools/game-sdk-docs.test.ts` over
+  `tools/game-sdk-docs.ts`, in `test:tools`): `docs/game-sdk/reference.md`
+  lists exactly the SDK's built exports, one heading each, with every member
+  of each exported object type; `errors.md` has one heading per
+  `ControllerErrorReason`; every docs link resolves in this repository. A new
+  export needs its section.
+- **The vocabulary parity test** (`tools/game-sdk-vocabulary.test.ts`):
+  `shell` takes only the SDK's types, so it keeps runtime copies of the
+  protocol's lists (`controller-vocabulary.ts`, `controller-money.ts`); the test
+  reads both packages as text and keeps the copies equal to the SDK's lists and
+  unions. Change both sides together.
+
 ## Commands and CI jobs
 
 - `pnpm test` runs the `vitest run` of every workspace that has tests (today `apps/wrapper`, `apps/reference-game`, `packages/signing`, `packages/snapshot`, `packages/play-client`, and `packages/shell`; each must be listed in the root `test` dependencies; a package gets a `test` script with its first real test) plus the tooling tests in

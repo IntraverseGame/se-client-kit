@@ -798,9 +798,26 @@ enter this repository, an issue, or a log):
      as the `gameSdk` field of both documents
      ([wrapper.md](../specs/wrapper.md#configuration), W-110). Unset, the
      Wrapper applies only its compiled floor: nothing blocked or deprecated. Its
-     content is a public policy; it is stored as a secret only because the
-     workflows take no `vars.`
+     optional `denyOrigins` key is the HUD grant's emergency switch (S1): a list
+     of game origins (as in `gameOrigins`, e.g. `"https://game.example"`) that
+     are never granted the HUD; such a game plays under the Wrapper's bar, with
+     no cover. Add the origin and redeploy to revoke a grant at once, ahead of
+     the backend's revocation. A malformed list refuses the whole document, as
+     any other malformed `gameSdk` does. Its content is a public policy; it is
+     stored as a secret only because the workflows take no `vars.`
      (`gh secret set PAGES_GAME_SDK --env pages-stage`, and so on).
+   - **`PAGES_PLAYGROUND_PROJECT`**: the name of the hosted game SDK
+     playground's own Pages project (a fifth project, created like the others),
+     where `.github/workflows/pages-playground.yml` uploads
+     `pnpm build:playground`'s output from `main`, served at `/playground/`. It
+     has the contracts' test vectors and no Play API, key, or configuration
+     document. The workflow's deploy job, in this environment, reads only the
+     Pages credential and the project names; it refuses a name that is not a
+     Pages project name or that names another site's project (the upload would
+     replace that site). Its origin is published in the game SDK's docs
+     (`docs/game-sdk/testing.md`, `docs/game-sdk/walkthrough.md`) once its first
+     deploy has run
+     (`gh secret set PAGES_PLAYGROUND_PROJECT --env pages-stage`).
    - **`PAGES_CHAIN_PINS`**: JSON with exactly `environment`, `runtimeSigner`,
      and `registryDomain` ([wrapper.md](../specs/wrapper.md#configuration)), and
      optionally `demoSigner` (**Setting `demoSigner`**, below),

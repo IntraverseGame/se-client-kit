@@ -60,8 +60,9 @@ replace what this file says otherwise, and land with RFC-013's slices 2 and 7:
   change it). It shows no balance (decision 103). One HUD command is in flight
   at a time, and the HUD's buttons are held meanwhile; a refusal's reason shows
   in the alert. Picks go through the SDK as ungranted. The idle and cash-out
-  lines drop "in the Wrapper". On `grantWithdrawn` it hides the HUD and plays
-  with the bar; a refused grant never shows it.
+  lines drop "in the Wrapper". A refused grant never shows it; on a withdrawal
+  the Wrapper reloads the frame and the game connects again, not granted, and
+  plays with the bar.
 - **Sound** (RFC-012 section E). It declares `sound` and honours it: a short
   tone on a pick and on the result, made with Web Audio's oscillator (no asset,
   no dependency), silent while `on` is false; and a sound button of its own,
@@ -375,26 +376,26 @@ replace what this file says otherwise, and land with RFC-013's slices 2 and 7:
   copy's schema refusal (accessor properties, accessor and sparse array items
   included), the custom-HUD mode (`hud.test.ts`: the grant acknowledged, the
   ladder, a stake, a bet and its refusal, the cash-out, autoplay, a granted
-  pick, the withdrawal, a refused grant), the rendering per status and per
-  reject reason (Coin Flip, and Cash or Crash `[3,3,4]` on hand-written copies
-  of the vendored `valid/cashorcrash-*` Snapshots: row 2 active, resolving,
-  lost, won by cash-out, and won by the time limit), the board's rows, tiles,
-  marks, and focus, terminal multipliers (including zero) with the reason line,
-  and the stylesheet's rules and contrast, the motion per turbo value
-  (`turbo.test.ts`), the `revealed` after a result's reveal (`reveal.test.ts`),
-  and the SDK's fallback in tiers as the game lives it (`inset.test.ts`); a
-  build test runs the real Vite build with the guard, checks its CSP and that
-  the bundle names no kit package but the SDK's own name, and proves the guard
-  fails a runtime import of another kit package, of the SDK's `/testing`, or of
-  a third-party package in a build (a `vite/` subpath that is not a helper
-  included), fails a kit package's file copied as an asset by
-  `new URL(..., import.meta.url)`, a CSS `url()`, or an HTML `<img src>` (and
-  one under 4 KiB, which the game does not inline, and one behind a symlink),
-  fails a worker that imports a kit package's file or a third-party package, all
-  with the game's own configuration, and lets the dev server resolve a
-  third-party one and the SDK's two entries. The e2e suite serves the build at
-  `https://game.e2e-games.test` and runs a smoke test of the game page in a
-  stand-in host page, the SDK's fallback in tiers included
+  pick, a refused grant), the rendering per status and per reject reason (Coin
+  Flip, and Cash or Crash `[3,3,4]` on hand-written copies of the vendored
+  `valid/cashorcrash-*` Snapshots: row 2 active, resolving, lost, won by
+  cash-out, and won by the time limit), the board's rows, tiles, marks, and
+  focus, terminal multipliers (including zero) with the reason line, and the
+  stylesheet's rules and contrast, the motion per turbo value (`turbo.test.ts`),
+  the `revealed` after a result's reveal (`reveal.test.ts`), and the SDK's
+  fallback in tiers as the game lives it (`inset.test.ts`); a build test runs
+  the real Vite build with the guard, checks its CSP and that the bundle names
+  no kit package but the SDK's own name, and proves the guard fails a runtime
+  import of another kit package, of the SDK's `/testing`, or of a third-party
+  package in a build (a `vite/` subpath that is not a helper included), fails a
+  kit package's file copied as an asset by `new URL(..., import.meta.url)`, a
+  CSS `url()`, or an HTML `<img src>` (and one under 4 KiB, which the game does
+  not inline, and one behind a symlink), fails a worker that imports a kit
+  package's file or a third-party package, all with the game's own
+  configuration, and lets the dev server resolve a third-party one and the SDK's
+  two entries. The e2e suite serves the build at `https://game.e2e-games.test`
+  and runs a smoke test of the game page in a stand-in host page, the SDK's
+  fallback in tiers included
   ([The e2e harness](./testing-and-ci.md#the-e2e-harness)); a whole round
   through the Wrapper is T-10 and T-11 on the fake round (Coin Flip), and T-10
   to T-12 in the preview run (T-12 on Cash or Crash). For #146: the book page's

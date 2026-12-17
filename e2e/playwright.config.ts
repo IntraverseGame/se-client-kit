@@ -20,8 +20,9 @@ import {
 // API, all served by context routes, with no real network
 // (specs/client-kit/testing-and-ci.md). `SE_E2E_BROWSER_CHANNEL` runs the
 // Chromium project on an installed browser channel (such as `chrome`) where
-// Playwright's own build cannot be downloaded. Development only: CI does not
-// use it and always runs Playwright's own browsers.
+// Playwright's own build cannot be downloaded, and the nightly e2e-measure
+// workflow on Chrome Beta (`chrome-beta`); every other CI run uses
+// Playwright's own browsers.
 //
 // Three projects. `pnpm test:e2e` runs one of them, `SE_E2E_PROJECT`
 // (default `chromium`, so a local run needs Chromium only); CI runs each in a
@@ -44,6 +45,15 @@ const channel = process.env["SE_E2E_BROWSER_CHANNEL"];
 // (a path with a `preview` directory in it, say) changes nothing.
 const TEST_DIRECTORY = join(import.meta.dirname, "tests");
 const PREVIEW_SPECS = previewSpecPattern(TEST_DIRECTORY);
+
+// The T-95 measurement suites (t95-*.spec.ts, RFC-013 slice 0) measure the
+// engines, not the kit: they run only under `SE_E2E_MEASURE` (`pnpm
+// test:e2e:measure`), in the nightly e2e-measure workflow and the macOS WebKit
+// job of ci.yml, never in the pull request's e2e-fake runs (RFC-013 D13).
+const measure = process.env["SE_E2E_MEASURE"] === "1";
+const fakeIgnore = measure
+  ? [PREVIEW_SPECS]
+  : [PREVIEW_SPECS, join(TEST_DIRECTORY, "t95-*.spec.ts")];
 
 // On CI only, the whole run is bounded, so a hang (a test, or its teardown,
 // that outlives its own timeout) fails the job with Playwright's report
@@ -78,7 +88,7 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      testIgnore: PREVIEW_SPECS,
+      testIgnore: fakeIgnore,
       use: {
         ...devices["Desktop Chrome"],
         // No host name resolves: traffic outside a route reaches no host.
@@ -88,7 +98,7 @@ export default defineConfig({
     },
     {
       name: "firefox",
-      testIgnore: PREVIEW_SPECS,
+      testIgnore: fakeIgnore,
       use: {
         ...devices["Desktop Firefox"],
         // Outside a route, a dead proxy; no WebRTC (browser-flags.ts).
@@ -100,7 +110,7 @@ export default defineConfig({
     },
     {
       name: "webkit",
-      testIgnore: PREVIEW_SPECS,
+      testIgnore: fakeIgnore,
       use: {
         ...devices["Desktop Safari"],
         // Outside a route, a dead proxy (browser-flags.ts).
