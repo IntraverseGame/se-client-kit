@@ -4,11 +4,11 @@
   [RFC-013](../rfcs/active/RFC-013-game-owned-hud-and-the-game-sdk.md), taken by
   the human on 2026-12-17 (decision 25, the name, is listed under RFC-013's
   "Challenged in review"), and decisions 48, 49, 54, 66, and 67, as amended by
-  decisions 88, 89, and 93, chosen under the human's delegation on 2026-12-17,
-  to be confirmed in review; decision 34's update notice and the floor of
-  decision 48 replaced by decisions 79 to 87, taken by the human on 2026-12-17
-  and recorded in [ADR-026](./ADR-026-the-game-sdk-version-gate.md); not yet
-  accepted)
+  decisions 88, 89, 93, and 96, chosen under the human's delegation on
+  2026-12-17, to be confirmed in review; decision 34's update notice and the
+  floor of decision 48 replaced by decisions 79 to 87, taken by the human on
+  2026-12-17 and recorded in [ADR-026](./ADR-026-the-game-sdk-version-gate.md);
+  not yet accepted)
 - Date: 2026-12-17
 - Relates to: [the packages](../specs/client-kit/packages.md);
   [the reference game](../specs/client-kit/the-reference-game.md) ("Split
@@ -62,16 +62,19 @@ and its place in the dependency order are hard to change once published.
    fake parent Wrapper, kept out of production bundles by a build-output check.
 4. It ships tree-shakeable ESM and `.d.ts` on npm with provenance (ADR-005); no
    CDN or UMD build; it never contacts any origin.
-5. The client requires the frame URL's `parentOrigin` parameter (W-37) and takes
-   the parent origin from it; where the browser has `location.ancestorOrigins`,
-   its first entry must equal it, except that exactly `"null"` (a masked report,
-   for example under the Wrapper's `no-referrer` policy) counts as no report;
-   any other value that is not a serialized origin, or that differs, leaves it
-   talking to nobody. It accepts a message only from `window.parent` at that
-   origin, and posts only to it (RFC-013 decisions 49 and 88). The `"null"` rule
-   matches the reference game's accepted rule; requiring the parameter is a D
-   choice, stricter than the reference game, which uses the report when the
-   parameter is absent (W-37's mount always appends it). Its `hello` names it as
+5. The client requires the frame URL's `parentOrigin` parameter (W-37), once and
+   as a serialized origin (`https://host[:port]`, or `http:` on a loopback host;
+   lowercase, no path; never `*` or `null`), and takes the parent origin from
+   it; where the browser has `location.ancestorOrigins`, its first entry must
+   equal it, except that exactly `"null"` (a masked report, for example under
+   the Wrapper's `no-referrer` policy) counts as no report. A parameter that is
+   missing, repeated, or not a serialized origin, or a report that is any other
+   value and not a serialized origin or that differs, leaves it talking to
+   nobody. It accepts a message only from `window.parent` at that origin, and
+   posts only to it (RFC-013 decisions 49 and 88). This matches the reference
+   game's accepted rule, except that requiring the parameter is a D choice,
+   stricter than the reference game, which uses the report when the parameter is
+   absent (W-37's mount always appends it). Its `hello` names it as
    `controls.sdk = { name, version }` (decision 48), which the Wrapper's SDK
    version gate checks (ADR-026); the game declares this, so the gate is a
    compatibility and hygiene control, not security (decision 67). On a
@@ -89,7 +92,22 @@ and its place in the dependency order are hard to change once published.
    `hello`, and an ignored `hello` is not the first one): the SDK keeps
    honouring the capabilities of every fallback `hello` it sent, so it keeps
    posting `revealed` and still takes a late `layout`, `settings`, or `rounds`
-   (decisions 66 and 89, ADR-026).
+   (decisions 66 and 89, ADR-026). A timeout only sends the next tier's `hello`:
+   `connect` settles on the Wrapper's first message after any `hello`, a
+   `controls` as it says and any other message as not granted; with nothing by
+   the last tier's timeout it resolves with `granted: false`, and the client
+   keeps taking W-38's messages and honouring every fallback `hello`, but never
+   sends `controlsAck` once settled. On a `controls` with `granted: true`, it
+   posts `controlsAck` (`{ schema, type: "controlsAck" }`) before `connect`
+   resolves granted; the Wrapper hides its bar only when it accepts that
+   acknowledgement, and without one in its deadline keeps the bar and treats the
+   game as not granted, so a late or lost `controls` never leaves the player
+   with neither HUD (decision 96). An acknowledgement that arrives after that
+   deadline passed with none accepted is answered, once, with `controls`
+   carrying `granted: false` (any acknowledgement after an accepted one is
+   ignored, as is a second `controls` that is not a withdrawal); the client then
+   emits `sdk.on("grantWithdrawn")` and rejects every pending HUD command with
+   `not_granted`, and the game plays as an ungranted game (decision 35).
 6. The `-ts` suffix leaves room for SDKs in other languages or engines; the
    protocol document (W-38) is the shared contract, this package one
    implementation.

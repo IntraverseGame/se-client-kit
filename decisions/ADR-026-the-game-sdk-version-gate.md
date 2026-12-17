@@ -131,16 +131,22 @@ game's `hello` (RFC-013 decision 48), which the game declares itself (decision
 - The configuration document grows an optional field (recommended: `gameSdk`),
   validated with the rest at boot with issue codes that name the field, never
   the value. Its shape is open; recommended:
-  `gameSdk: { [sdkName]: { minimum?: string, blocked?: { range, advisory? }[], deprecated?: { range, requiredFrom, advisory? }[] } }`,
-  keyed by SDK name (decision 90), versions written as semver ranges (`minimum`
-  a range or a floor per major allowed) and matched by semver precedence, build
-  metadata ignored; with ranges, decision 1's "the higher of the two" becomes: a
-  version must satisfy both the compiled floor and the configured `minimum`.
-  Absent, it means the compiled floor only, nothing blocked or deprecated, so
-  documents written before it stay valid. The verify page reads the same
-  document, so it validates the field by the same rule and does not use it
-  (V-3); `tools/config-parity.test.ts` and the Pages configuration job change
-  with it.
+  `gameSdk: { [sdkName]: { minimum?, blocked?: { range, advisory? }[], deprecated?: { range, requiredFrom, advisory? }[] } }`,
+  keyed by SDK name (decision 90), with no range-string grammar: `range` is a
+  list of bounds `{ from?: string, below: string }` (semver versions, `from`
+  inclusive, `below` exclusive), and `minimum` one version or a floor per major
+  `{ [major]: version }` (a major with no entry has no floor beyond the compiled
+  one; a list of bounds is a union); versions compared by plain semver
+  precedence, pre-releases included (so `1.4.2-rc.1` is below `1.4.3`, and
+  `{ below: "2.0.0" }` also covers `2.0.0-rc.*`), build metadata ignored, by a
+  hand-written comparator of a few dozen lines in the configuration loader and
+  the verify page's validator, with no new dependency; with a floor per major,
+  decision 1's "the higher of the two" becomes: a version must satisfy both the
+  compiled floor and the configured `minimum`. Absent, it means the compiled
+  floor only, nothing blocked or deprecated, so documents written before it stay
+  valid. The verify page reads the same document, so it validates the field by
+  the same rule and does not use it (V-3); `tools/config-parity.test.ts` and the
+  Pages configuration job change with it.
 - How `requiredFrom` is compared is open; recommended: the Wrapper's injected
   clock corrected by W-6's server offset, as a UTC date. On the raw device
   clock, a clock set back delays the switch from `deprecated` to `blocked`, and
