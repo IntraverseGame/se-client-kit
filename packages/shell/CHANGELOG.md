@@ -1,5 +1,54 @@
 # @intraverse/se-client-shell
 
+## 0.4.0
+
+### Minor Changes
+
+- [#410](https://github.com/IntraverseGame/se-client-kit/pull/410) [`a9714b5`](https://github.com/IntraverseGame/se-client-kit/commit/a9714b5d6a9d27f483b0532108030c2b01b171c6) Thanks [@mimshins](https://github.com/mimshins)! - `PlaySession.close(leaving?)` ends the session the moment it is called, as `end`
+  does (also while a token refresh is in flight), and sends its one close
+  (W-103): a `keepalive` fetch with the latest play token, once per session (a
+  second call gets the first one's answer, and a session that had already ended
+  sends nothing). It answers `ended`, `unconfirmed` (resent once, never when
+  `leaving`), or `failed`, and never rejects. Only the close keeps the token,
+  until its answer is in; no other call can use it.
+
+- [#409](https://github.com/IntraverseGame/se-client-kit/pull/409) [`c14e16a`](https://github.com/IntraverseGame/se-client-kit/commit/c14e16a42781d50ce50c14828038dd4f086d3e2b) Thanks [@mimshins](https://github.com/mimshins)! - Demo rounds (Fun Mode, ADR-021). `SessionConfig` gains the optional
+  `demoSigner`, read by `validateSessionConfig` (`invalid-signer` at `demoSigner`
+  when present and not a non-zero address). The commitment check chooses the
+  signer and the registry domain by the Snapshot's `context.mode`: `"demo"` pins
+  `demoSigner` and the domain derived from it (`chainId` `0x44454D4F`, the signer
+  as `verifyingContract`); a demo round with no `demoSigner` is refused as
+  `signer`, a demo round signed by the real key and a real round signed by the
+  demo key as `signature`. `CheckedCommitment` gains `signer`, and the start
+  receipt is checked against it. `resendKeptStarts` accepts a kept book commitment
+  signed under either pin.
+
+- [#406](https://github.com/IntraverseGame/se-client-kit/pull/406) [`282b0fb`](https://github.com/IntraverseGame/se-client-kit/commit/282b0fbf3ba8e4f5dd7cddf16368483f5cb5816c) Thanks [@amirosein-union](https://github.com/amirosein-union)! - The controller protocol gains the `reveal` capability (ADR-019): a game's
+  `hello` may declare `"reveal"` beside `"inset"`, `"turbo"`, and `"overlap"`, and
+  such a game may send `{ schema: "se.controller/1", type: "revealed", roundId? }`
+  once its reveal of a result is done. `roundId` is optional: with it, that
+  round's hold ends; without it, every held round's does. The bridge begins a
+  reveal when it sends a `reveal` game a `won`, `lost`, or `canceled` Snapshot
+  (once per round, never for the Snapshot that answers the `hello`). Several
+  rounds may be held at once (a game with `overlap`), each to its own 10 s
+  deadline on the session's clock (`REVEAL_HOLD_CAP_MS`, on the main entry); a
+  hold also ends at the bridge's close, and, for a game without `overlap`, on a
+  Snapshot of another round. `ControllerBridgeOptions` gains `onRevealing` and
+  `onRevealed`; `GameMountOptions` gains `onReveal`, told the held rounds (a list,
+  empty when none) before the read that carries the result. A run of autoplay
+  sends its next start only after the reveal of its own round ends, waiting for a
+  reveal that has not begun yet (at most the deadline). New type
+  `RevealedMessage` (also on the `./controller` entry); `GameMessage` gains it. A
+  game without the capability is unaffected.
+
+### Patch Changes
+
+- Updated dependencies [[`a9714b5`](https://github.com/IntraverseGame/se-client-kit/commit/a9714b5d6a9d27f483b0532108030c2b01b171c6), [`c14e16a`](https://github.com/IntraverseGame/se-client-kit/commit/c14e16a42781d50ce50c14828038dd4f086d3e2b), [`a9714b5`](https://github.com/IntraverseGame/se-client-kit/commit/a9714b5d6a9d27f483b0532108030c2b01b171c6)]:
+  - @intraverse/se-client-contracts@0.4.0
+  - @intraverse/se-client-play-client@0.2.0
+  - @intraverse/se-client-signing@0.1.4
+  - @intraverse/se-client-snapshot@0.3.1
+
 ## 0.3.0
 
 ### Minor Changes

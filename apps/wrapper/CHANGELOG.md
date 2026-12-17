@@ -1,5 +1,43 @@
 # @intraverse/se-client-wrapper
 
+## 0.4.0
+
+### Minor Changes
+
+- [#410](https://github.com/IntraverseGame/se-client-kit/pull/410) [`a9714b5`](https://github.com/IntraverseGame/se-client-kit/commit/a9714b5d6a9d27f483b0532108030c2b01b171c6) Thanks [@mimshins](https://github.com/mimshins)! - The Wrapper closes the session when the player leaves (W-103, [#392](https://github.com/IntraverseGame/se-client-kit/issues/392)). The lobby
+  control sends the close first and navigates by its own anchor when the close
+  answers or after 500 ms, whatever the answer is; a `pagehide` sends it too.
+  Every close is a `keepalive` fetch. A page restored from the back/forward cache
+  after a close shows the session-ended state and calls nothing. One close per
+  session. No error is shown for it, and a failed close is not retried when the
+  page is left. The size budget of the release output was raised by the human on
+  2026-12-16 from 316416 to 318464 bytes, and of the page gzip from 98304 to 99328 bytes, for
+  the session close ([#392](https://github.com/IntraverseGame/se-client-kit/issues/392)).
+
+- [#409](https://github.com/IntraverseGame/se-client-kit/pull/409) [`c14e16a`](https://github.com/IntraverseGame/se-client-kit/commit/c14e16a42781d50ce50c14828038dd4f086d3e2b) Thanks [@mimshins](https://github.com/mimshins)! - A demo session (a Snapshot whose `context.mode` is `"demo"`) shows a "Demo Play"
+  badge in the control bar's balance slot, in every state, as text.
+  `INSUFFICIENT_FUNDS` reads "Lower your bet." there, and no deposit control is
+  offered in a demo session; the lobby is unchanged. The Wrapper reads the new
+  optional `demoSigner` of the environment configuration for the signer and the
+  demo domain of a demo round, set by the shell.
+
+- [#406](https://github.com/IntraverseGame/se-client-kit/pull/406) [`282b0fb`](https://github.com/IntraverseGame/se-client-kit/commit/282b0fbf3ba8e4f5dd7cddf16368483f5cb5816c) Thanks [@amirosein-union](https://github.com/amirosein-union)! - While a game that declared the `reveal` capability plays a result's reveal, the
+  control bar holds that result: it reads "Revealing", shows no result, payout, or
+  balance, and keeps its next bet in place but busy (open for a game with
+  `overlap`; a run's stop still works); a run of autoplay waits. The result shows
+  when the game says `revealed` for its round (or with no round, for every held
+  round), or after that round's 10 s deadline. Rounds in flight together are held
+  at once, each released on its own, an overlapping round's released result
+  included. For such a game the bar shows no book round's result from the start's
+  answer: it waits for the Snapshot the game is sent. The focus the player's own
+  action called for moves to the result heading when the reveal ends. A blocking
+  state still shows at once, and no check or amount waits on the game.
+
+### Patch Changes
+
+- Updated dependencies [[`a9714b5`](https://github.com/IntraverseGame/se-client-kit/commit/a9714b5d6a9d27f483b0532108030c2b01b171c6), [`c14e16a`](https://github.com/IntraverseGame/se-client-kit/commit/c14e16a42781d50ce50c14828038dd4f086d3e2b), [`282b0fb`](https://github.com/IntraverseGame/se-client-kit/commit/282b0fbf3ba8e4f5dd7cddf16368483f5cb5816c)]:
+  - @intraverse/se-client-shell@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes
