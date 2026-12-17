@@ -630,17 +630,20 @@ during the session as well (H decision 35). No other changes a human decision.
     only the status codes of the first release (section B's `status` list).
 91. **`pick` and `revealed` when not granted.** W-38 answers a pick only with a
     `reject`, and `revealed` not at all (ADR-019). So when not granted (the
-    fallback, or an older Wrapper), `pick(step, option)` resolves when a
-    `snapshot` shows that step's `selectedIndex` equal to `option` (or the round
-    moved past that step with it), rejects with `"superseded"` when the step
-    shows another option (a pick from another tab, or an earlier `pick` for the
-    same step), rejects on a `reject` with its reason, and rejects with
-    `"timeout"` otherwise; `"superseded"`, like `"timeout"`, is the SDK's own
-    reason, never sent on the wire. `revealed` resolves once posted. When
-    granted, both settle on `ok` or `reject` as section B says. W-16 sets no
-    fixed window for a move not yet confirmed (it settles by a read or by the
-    round's expiry), so a `"timeout"` is not a refusal: the pick may still land,
-    and the game takes the result from the next `snapshot`.
+    fallback, or an older Wrapper), `pick(step, option)` records the `roundId`
+    of the latest `snapshot` the SDK holds when it sends the pick (amended in
+    review), and resolves only on a `snapshot` of that same round that shows
+    that step's `selectedIndex` equal to `option` (or that round moved past the
+    step with it); it rejects with `"superseded"` on a `snapshot` of that round
+    showing another option (a pick from another tab, or an earlier `pick` for
+    the same step) or on a `snapshot` of another round, rejects on a `reject`
+    with its reason, and rejects with `"timeout"` otherwise; `"superseded"`,
+    like `"timeout"`, is the SDK's own reason, never sent on the wire.
+    `revealed` resolves once posted. When granted, both settle on `ok` or
+    `reject` as section B says. W-16 sets no fixed window for a move not yet
+    confirmed (it settles by a read or by the round's expiry), so a `"timeout"`
+    is not a refusal: the pick may still land, and the game takes the result
+    from the next `snapshot`.
 92. **The autoplay counts for a granted game.** A granted game must send
     `autoplay`'s `rounds` from the policy's `counts` (decision 64), and could
     not learn them. A new Wrapper-to-game message, only to a granted game:
@@ -649,9 +652,12 @@ during the session as well (H decision 35). No other changes a human decision.
     numbers, never money), or `null` when autoplay is off in this session (the
     policy off, a steps game until RFC-010's section D lands, or a free bet
     armed in the menu); `requireLossLimit` is the policy's, `false` with `null`.
-    It is sent after the first validated Snapshot and again only on a change,
-    with exactly the values the shell enforces (W-61). It is session data but
-    not an amount; ADR-022 lists it beside `money`.
+    It is sent when the grant takes effect (the Wrapper accepting `controlsAck`,
+    decision 96), right after `money`, from the latest validated Snapshot
+    (amended in review; with no Snapshot yet, after the first validated one),
+    and again only on a change, with exactly the values the shell enforces
+    (W-61). It is session data but not an amount; ADR-022 lists it beside
+    `money`.
 93. **How `shell` depends on the SDK, unproven until slice 2** (amends ADR-024's
     decision 2, within H decision 24). The aim: `shell` takes the SDK as a
     **development** dependency only, and its declaration build inlines the
@@ -789,7 +795,7 @@ exact, as W-38's message rules say):
 | Wrapper to game | `controls`       | `granted`, and when granted: `toasts`, `mode`, `unit`, `decimals`; always `sdk`: `{ status, requiredFrom?, advisory? }` | The answer to the `hello` (decisions 23, 86): sent once, right after the accepted `hello`, before any other message, and a second time only to withdraw a grant whose `controlsAck` came late; a granted answer takes effect only on the game's `controlsAck` (decision 96). `mode` is `"real"` or `"demo"` (decision 18). `sdk.status` is `"ok"`, `"deprecated"`, or `"blocked"`; `requiredFrom` (with `"deprecated"` only) is a date, `YYYY-MM-DD`, in UTC; `advisory` (optional, never with `"ok"`) is a public advisory id or a path on the kit's docs, never free text: a closed, bounded shape, checked by the configuration validator and by the SDK's parser (decisions 49, 80, 83, 86; the patterns are open, Unresolved questions). |
 | Wrapper to game | `money`          | `balance`, `stakes`, `armed`, `payout`, `banked`                                                                        | Only to a granted game (decision 11): each an amount (below) or `null`; `stakes` a non-empty array of amounts, ascending. Sent after `controls` and on every change, never twice with the same values.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Wrapper to game | `status`         | `status`                                                                                                                | Only to a granted game with `toasts: "game"` (decision 5): a closed list, `none`, `preparing`, `settling`, `unconfirmed`, `offline`, `autoplay` (a run in progress). Never text. Blocking states are never sent (decision 6).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Wrapper to game | `autoplayPolicy` | `counts`, `requireLossLimit`                                                                                            | Only to a granted game (decision 92): `counts` the session policy's round counts, whole numbers, ascending, never money, or `null` when autoplay is off in this session (the policy off, a steps game until RFC-010's section D lands, or a free bet armed in the menu); `requireLossLimit` the policy's boolean, `false` with `null`. Sent after the first validated Snapshot and again only on a change; exactly the values the shell enforces (W-61).                                                                                                                                                                                                                                                                                      |
+| Wrapper to game | `autoplayPolicy` | `counts`, `requireLossLimit`                                                                                            | Only to a granted game (decision 92): `counts` the session policy's round counts, whole numbers, ascending, never money, or `null` when autoplay is off in this session (the policy off, a steps game until RFC-010's section D lands, or a free bet armed in the menu); `requireLossLimit` the policy's boolean, `false` with `null`. Sent when the grant takes effect, right after `money`, from the latest validated Snapshot (or after the first validated one), and again only on a change; exactly the values the shell enforces (W-61).                                                                                                                                                                                                |
 | Wrapper to game | `ok`             | `id`                                                                                                                    | The command with that `id` was accepted (decision 40). For `start` and `cashout`, accepted means the shell's call returned; the round's state comes in the `snapshot` and `money` that follow. For `autoplay`, the player started the run in the Wrapper's dialog.                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Wrapper to game | `reject`         | `id`, `reason`                                                                                                          | As today, for any command. `reason` grows (decision 56): `stale`, `no_activation`, `too_soon`, `not_on_ladder`, `insufficient`, `not_granted`, `not_now` (the frame inert, decisions 14, 55), `cancelled` (the player closed the autoplay dialog), `failed` (the shell's call failed; the Wrapper shows the status). Never a server message.                                                                                                                                                                                                                                                                                                                                                                                                  |
 
@@ -821,12 +827,13 @@ it computed from `value` but that amount.
   `action`, for every command (decision 63). An `id` already pending is a schema
   failure. At most 8 commands are pending at once; a ninth is ignored and gets
   no answer, so the SDK rejects it with `"timeout"` (decision 43).
-- `autoplay`: `rounds` is one of the policy's `counts`; `lossLimit` and
-  `winLimit` match an amount's `value`; `stopOnWin` is a boolean; else a schema
-  failure. A steps game, a session whose policy has autoplay off, or a free bet
-  armed in the menu gets `not_now` (decisions 64, 74). It needs activation
-  (decision 58); a second request within 10 s gets `too_soon`; one while a
-  dialog or a run is open, `not_now`.
+- `autoplay` is checked in this order: first the off state (a steps game, a
+  session whose policy has autoplay off, or a free bet armed in the menu) gets
+  `not_now` (decisions 64, 74); then `rounds` is one of the policy's `counts`,
+  `lossLimit` and `winLimit` match an amount's `value`, and `stopOnWin` is a
+  boolean, else a schema failure. It needs activation (decision 58); a second
+  request within 10 s gets `too_soon`; one while a dialog or a run is open,
+  `not_now`.
 - During a Wrapper autoplay run, `start`, `stake`, and `autoplay` get `not_now`
   (decision 64).
 - Every command gets exactly one `ok` or `reject`, never both, unless the bridge
@@ -878,12 +885,13 @@ it computed from `value` but that amount.
   (Unresolved questions).
 - The order after an accepted `hello` from a granted game is `controls`, then,
   once the Wrapper accepts the game's `controlsAck` (decision 96), `money`,
-  `snapshot` (if due), `layout` (if `inset`), `status` (if `toasts` is
-  `"game"`), then `rounds` and `autoplayPolicy` (decision 92) by their own
-  rules. With no ack by the Wrapper's deadline, W-38's messages for an ungranted
-  game start from the deadline, not from the `hello`. This changes W-38's "when
-  the `hello` arrives, the latest Snapshot is sent" and ADR-018's order, for a
-  granted game only (listed under Amends).
+  `autoplayPolicy` (from the latest validated Snapshot, if there is one;
+  decision 92), `snapshot` (if due), `layout` (if `inset`), `status` (if
+  `toasts` is `"game"`), then `rounds` by its own rules and `autoplayPolicy`
+  again only on a change. With no ack by the Wrapper's deadline, W-38's messages
+  for an ungranted game start from the deadline, not from the `hello`. This
+  changes W-38's "when the `hello` arrives, the latest Snapshot is sent" and
+  ADR-018's order, for a granted game only (listed under Amends).
 
 ### C. The grant flow
 
@@ -1095,8 +1103,9 @@ export type Events = {
   readonly snapshot: GameSnapshot;
   readonly money: Money;
   readonly status: Status;
-  readonly layout: number; // insetBottom
-  readonly rounds: number; // depth
+  readonly layout: number; // insetBottom, with "inset"; 0 while granted
+  readonly settings: boolean; // turbo, with "turbo"; never while granted
+  readonly rounds: number; // depth, with "overlap"
   readonly autoplayPolicy: AutoplayPolicy; // granted only
   readonly grantWithdrawn: void; // a late ack refused (decision 96)
 };
@@ -1108,9 +1117,10 @@ export type GameSdk = {
   readonly cashOut: () => Promise<void>;
   /**
    * Granted: settles on `ok` or `reject`. Not granted: resolves when a
-   * `snapshot` shows the step's `selectedIndex` equal to `option` (or the
-   * round past the step with it), rejects with `"superseded"` when the step
-   * shows another option, on `reject`, else with `"timeout"`.
+   * `snapshot` of the round current at the pick shows the step's
+   * `selectedIndex` equal to `option` (or that round past the step with it),
+   * rejects with `"superseded"` when that round shows another option or a
+   * `snapshot` of another round comes, on `reject`, else with `"timeout"`.
    */
   readonly pick: (step: number, option: number) => Promise<void>;
   /** Granted: settles on `ok`. Not granted: resolves once posted. */
@@ -1167,14 +1177,20 @@ settles with `grant.granted` `false` and sends no fallback `hello` (decisions
 with `ControllerError` on `reject`, on the bridge's close, or with `"timeout"`
 when no answer arrives. When not granted (the fallback, or an older Wrapper),
 W-38 answers a pick only with a `reject` and `revealed` not at all, so
-`pick(step, option)` resolves when a `snapshot` shows that step's
-`selectedIndex` equal to `option` (or the round moved past that step with it),
-rejects with the SDK's own `"superseded"` when the step shows another option,
-rejects on a `reject` with its reason, and rejects with `"timeout"` otherwise,
-and `revealed` resolves once posted (decision 91). `pick`'s argument names
-follow `action`'s `args`; the snapshot type is the allow-listed copy W-38
-defines. A granted game hears the session's autoplay counts through
-`sdk.on("autoplayPolicy")` (decision 92).
+`pick(step, option)` records the `roundId` of the latest `snapshot` it holds and
+resolves only on a `snapshot` of that round showing that step's `selectedIndex`
+equal to `option` (or that round moved past the step with it); it rejects with
+the SDK's own `"superseded"` on a `snapshot` of that round showing another
+option or on a `snapshot` of another round, rejects on a `reject` with its
+reason, and rejects with `"timeout"` otherwise, and `revealed` resolves once
+posted (decision 91). `pick`'s argument names follow `action`'s `args`; the
+snapshot type is the allow-listed copy W-38 defines. A granted game hears the
+session's autoplay counts through `sdk.on("autoplayPolicy")`, first when the
+grant takes effect (decision 92). A game in the fallback hears W-38's `layout`
+(`insetBottom`), `settings` (`turbo`), and `rounds` (`depth`) through
+`sdk.on("layout" | "settings" | "rounds")` when it declared `inset`, `turbo`, or
+`overlap`, so it can honour the bar's inset, turbo, and depth; while granted, no
+`settings` comes and `layout` is `0` (decision 44).
 
 `@intraverse/se-game-sdk-ts/testing` exports a fake parent
 (`createFakeWrapper()`) that answers `hello`, grants or refuses, sends money and

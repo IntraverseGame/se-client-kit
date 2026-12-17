@@ -41,9 +41,11 @@ games.
 5. Beside `money`, a granted game gets one more piece of session data, which is
    not an amount: `autoplayPolicy` (RFC-013 decision 92), the session policy's
    round `counts` (whole numbers, never money), or `null` when autoplay is off
-   in this session, and its `requireLossLimit`; sent after the first validated
-   Snapshot and again only on a change, with exactly the values the shell
-   enforces (W-61). It carries no amount and no `minIntervalMs`.
+   in this session, and its `requireLossLimit`; sent when the grant takes
+   effect, right after `money`, from the latest validated Snapshot (or after the
+   first validated one when there is none yet), and again only on a change, with
+   exactly the values the shell enforces (W-61). It carries no amount and no
+   `minIntervalMs`.
 
 ## Alternatives considered
 
