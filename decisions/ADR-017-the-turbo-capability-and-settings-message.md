@@ -1,15 +1,15 @@
 # ADR-017 — The `turbo` capability and the `settings` message, within `se.controller/1`
 
-- Status: proposed (decision 5 extended by
-  [ADR-018](./ADR-018-the-overlap-capability-and-rounds-message.md), proposed:
+- Status: accepted (by the human, 2026-12-17; decision 5 extended by
+  [ADR-018](./ADR-018-the-overlap-capability-and-rounds-message.md), accepted:
   the fallback also covers `rounds`, and a late `rounds` is still taken; and by
   [ADR-020](./ADR-020-the-sound-capability-and-sound-message.md), proposed: the
   fallback also covers `sound`, and `sound` follows `settings` in the message
   order)
 - Date: 2026-12-08 (decided as RFC-010 section C by the human on 2026-12-08,
   simplified the same day to a single turbo toggle; the button's look noted
-  2026-12-09; the control changed to a switch 2026-12-11; accepted when a
-  maintainer accepts this ADR)
+  2026-12-09; the control changed to a switch 2026-12-11; accepted by the human
+  on 2026-12-17)
 - Relates to: [RFC-010](../rfcs/active/RFC-010-play-controls-part-2.md) (play
   controls, part 2); [ADR-014](./ADR-014-controller-capabilities-and-layout.md)
   (whose decisions 1 and 3 it extends);

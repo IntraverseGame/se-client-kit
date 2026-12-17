@@ -1,7 +1,9 @@
 # RFC-010 — Play controls, part 2
 
-- Status: active (proposed 2026-12-08; its decisions of 2026-12-08 are recorded
-  below; amended 2026-12-09; two points are open)
+- Status: active (proposed 2026-12-08; its decisions of 2026-12-08, 2026-12-09,
+  and 2026-12-17 are recorded below; amended 2026-12-09; Q1 and Q2 decided by
+  the human 2026-12-17, and ADR-017 accepted the same day; section D, autoplay
+  of config rounds, proposed 2026-12-17, with its questions open)
 - Author: se-client-kit maintainers
 - Created: 2026-12-08
 - Relates to: [RFC-005](../archived/RFC-005-control-bar-v2.md) (section 6,
@@ -22,8 +24,10 @@
 
 This RFC adds three play controls to the Wrapper: an autoplay switch per
 operator (A), loss and win limits on an autoplay run (B), and a turbo toggle
-offered to games that declare it (C). It changes no Play API. It adds to the
-shell's exported autoplay types (the `AutoplayRequest` limits, the `policy`,
+offered to games that declare it (C). Section D, added 2026-12-17 after the
+human brought it into this RFC (Q1), proposes a fourth: autoplay of config
+rounds; it is not decided. It changes no Play API. It adds to the shell's
+exported autoplay types (the `AutoplayRequest` limits, the `policy`,
 `loss-limit`, and `win-limit` values of `AutoplayStop`, the `policy` and
 `loss-limit` values of `AutoplayRefusal`; see Impact) and changes no existing
 signature. It touches money loops (A and B), so each rule below is a check, not
@@ -164,6 +168,41 @@ Decided in
   transitions last 0 ms; off, 150 ms. A game SDK implements the game side in
   parallel, outside this repository.
 
+### D. Autoplay of config rounds (proposed 2026-12-17)
+
+The human decided on 2026-12-17 that autoplay of config (`steps`) rounds belongs
+in this RFC (Q1). This section proposes it; it is not decided, and its open
+questions are Q3 to Q6 below. It is deliberately conservative, because it
+changes what the shell signs without a press of the player.
+
+- **A strategy the player chooses, owned by the Wrapper.** Before a run of a
+  config game the player picks, in the Wrapper's own autoplay panel, which
+  option to take at each step and when to cash out:
+  - the option: one fixed option, or an option drawn uniformly at random from
+    the step's legal options with a `RandomSource` injected into the session
+    like W-83's `seedRandom` and the action key's `random`
+    (`crypto.getRandomValues` by default, a seeded fake in tests; never
+    `Math.random`, never the game);
+  - the cash-out: at a target step, an integer the shell compares with the
+    Snapshot's step. The kit never derives money from a multiplier nor computes
+    one (rendering from the Snapshot, W-34), so a multiplier target is not
+    proposed; whether to add one is open in Q3.
+- **The shell signs unattended only inside a run the player started from the
+  Wrapper's own control.** Each move and cash-out of such a run is signed by the
+  shell from the strategy, checked like a press of the player (W-23 against the
+  shell's own latest Snapshot, W-15). Outside a run nothing changes: the player
+  signs each move. A step at which the strategy's option is not legal stops the
+  run, and nothing is signed for that step; the round waits for the player.
+- **Every rule of W-61 and of sections A and B applies**: the operator's policy
+  (`context.autoplay`), its counts and `minIntervalMs` between rounds,
+  `requireLossLimit`, the loss and win limits on the run's net, and every stop
+  rule (the page hidden, the session ended, a failed check, a refusal).
+- **W-13 (the player signs each move) is amended for the run only**, and W-61's
+  book-only rule is lifted for a config game under this section.
+- **The game never drives an unattended pick.** The game's `action` messages are
+  not taken while a run goes, and the game neither chooses nor changes the
+  strategy; it is shown the moves as Snapshots, as today.
+
 ## Alternatives
 
 - **A field in the operator's `hello`** for the switch: needs an ADR superseding
@@ -258,14 +297,42 @@ Decided in
   moves and cash-outs on a timer under a player-started run, which changes W-13
   (the player signs each move) and W-61's book-only rule. _Recommendation_: not
   in this RFC; a separate RFC if wanted, with its own review of what the shell
-  may sign unattended.
+  may sign unattended. **Decided 2026-12-17 by the human, against the
+  recommendation: in this RFC** (Decision 9); proposed in section D, whose own
+  questions are Q3 to Q6.
 - **Q2. Do A and B need their own ADR?** _Recommendation_: no kit ADR. A is now
   an optional field of a backend-owned Snapshot contract (`se.snapshot/2`,
   vendored in `contracts`), and the decision behind it is the backend's ADR-072;
   the kit adds no protocol and no dependency, only a copy of the contract and
   the shell's rules (A's enforcement, B's limits), which this RFC's decisions
   and the specs hold. The turbo capability is a protocol change and has ADR-017.
-  Still open.
+  **Decided 2026-12-17 by the human, as recommended: no kit ADR** (Decision 10).
+
+Section D's questions are open. Each recommendation below was chosen under the
+human's delegation on 2026-12-17 and is to be confirmed in review; none is
+decided by the human.
+
+- **Q3. The strategy set.** Which strategies does the Wrapper offer?
+  _Recommendation_ (delegated, to be confirmed in review): only those of section
+  D: a fixed option or a uniform random option from the session's injected
+  random source, and a cash-out at a target step (an integer); nothing that
+  reads the game's state beyond the Snapshot, and no strategy a game supplies.
+  Open point: a cash-out at a target multiplier. If kept, it compares the
+  Snapshot's served multiplier as a decimal string by exact rules (no JS
+  `number`, no computed multiplier); which rules, and whether the Wrapper may
+  act on a multiplier at all, is to be decided here.
+- **Q4. Can the game see or choose the strategy?** _Recommendation_ (delegated,
+  to be confirmed in review): no. The strategy is the player's, chosen in the
+  Wrapper and held by the shell; the game is shown the moves only as Snapshots.
+- **Q5. RFC-013's game-configured autoplay.** How does section D meet the
+  game-owned HUD of [RFC-013](./RFC-013-game-owned-hud-and-the-game-sdk.md),
+  where a granted game may ask for autoplay? _Recommendation_ (delegated, to be
+  confirmed in review): through the same Wrapper dialog; a granted game may
+  request only a strategy the Wrapper defines (Q3), and the player confirms it
+  in that dialog.
+- **Q6. Does section D need its own ADR?** _Recommendation_ (delegated, to be
+  confirmed in review): yes, because it changes what the shell signs unattended
+  (W-13); the ADR is written once Q3 to Q5 are settled.
 
 ## Decisions (2026-12-08)
 
@@ -283,9 +350,10 @@ Decided by the human:
    change"**: the Wrapper now offers a turbo toggle to games that declare it,
    within `se.controller/1` through ADR-014's capability mechanism
    ([ADR-017](../../decisions/ADR-017-the-turbo-capability-and-settings-message.md),
-   proposed).
+   accepted by the human on 2026-12-17).
 
-Q1 and Q2 above are not decided (still open on 2026-12-09).
+Q1 and Q2 above are not decided (still open on 2026-12-09; decided on
+2026-12-17, below).
 
 On the same day the human **simplified item C**: it is one Turbo toggle button
 in the control bar, replacing the first design (a "Game speed" menu group with
@@ -316,3 +384,15 @@ here after review of #373.
 
 On 2026-12-09 the human also approved the **Turbo button's look** on #374 (item
 C above).
+
+## Decisions (2026-12-17)
+
+Decided by the human, 2026-12-17:
+
+9. **Autoplay of config rounds is in this RFC** (Q1, against its
+   recommendation). It is proposed in section D, with its questions Q3 to Q6
+   open, so this RFC stays active until they are decided.
+10. **No kit ADR for A and B** (Q2, as recommended): the backend's ADR-072, this
+    RFC's decisions, and the specs hold them.
+11. **[ADR-017](../../decisions/ADR-017-the-turbo-capability-and-settings-message.md)
+    (turbo, section C) is accepted.**

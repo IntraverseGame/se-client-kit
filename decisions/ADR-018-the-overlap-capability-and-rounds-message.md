@@ -1,15 +1,14 @@
 # ADR-018 — The `overlap` capability and the `rounds` message, within `se.controller/1`
 
-- Status: proposed (the message order extended by
-  [ADR-020](./ADR-020-the-sound-capability-and-sound-message.md), proposed:
-  `sound` comes after `settings` and before `rounds`)
+- Status: accepted (by the human, 2026-12-17, with RFC-011; the message order
+  extended by [ADR-020](./ADR-020-the-sound-capability-and-sound-message.md),
+  proposed: `sound` comes after `settings` and before `rounds`)
 - Date: 2026-12-11 (proposed with RFC-011; the opt-in by a game capability, its
   name `overlap`, the `rounds` message with `depth`, and the fixed depth of 8
   were decided by the human on 2026-12-11; when `rounds` is sent and the depth's
   fail-safe value (decision 3), and the move-on promise (decision 2), were added
-  by the human on 2026-12-14, after review; accepted when a maintainer accepts
-  this ADR)
-- Relates to: [RFC-011](../rfcs/active/RFC-011-overlapping-book-rounds.md)
+  by the human on 2026-12-14, after review; accepted by the human on 2026-12-17)
+- Relates to: [RFC-011](../rfcs/archived/RFC-011-overlapping-book-rounds.md)
   (overlapping book rounds);
   [ADR-014](./ADR-014-controller-capabilities-and-layout.md) (whose decisions 1
   and 3 it extends);
@@ -151,7 +150,7 @@ ADR-017 used it a second time.
 
 ## References
 
-- [RFC-011](../rfcs/active/RFC-011-overlapping-book-rounds.md), sections A, C,
+- [RFC-011](../rfcs/archived/RFC-011-overlapping-book-rounds.md), sections A, C,
   and G
 - [ADR-014](./ADR-014-controller-capabilities-and-layout.md)
 - [ADR-017](./ADR-017-the-turbo-capability-and-settings-message.md)
