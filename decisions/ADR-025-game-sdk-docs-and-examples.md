@@ -10,7 +10,9 @@
   human)
 - Date: 2026-12-17
 - Relates to: [ADR-001](./ADR-001-toolchain-and-signing.md) (the dependency
-  allow-list); [ADR-024](./ADR-024-the-game-sdk-package.md) (proposed)
+  allow-list); [ADR-024](./ADR-024-the-game-sdk-package.md) (proposed);
+  [ADR-026](./ADR-026-the-game-sdk-version-gate.md) (proposed, the SDK version
+  gate)
 
 ## Context
 
@@ -38,9 +40,11 @@ allow-list (ADR-001) admits nothing without an ADR.
    build), never shipped and adding no app-to-app edge, with a fake Play API
    that runs in the browser as a `fetch` stub (RFC-013 decision 46). It frames a
    studio's `localhost` URL from its own dev-only frame and CSP allow-list; the
-   production Wrapper's is unchanged (decision 75). Its rounds need the vectors
-   of `contracts`' test-only entry, as the design page does; whether it may
-   reach that entry is the human's decision, still open.
+   production Wrapper's is unchanged (decision 75). It shows a banner when the
+   `controls` answer's `sdk.status` is `deprecated` or `blocked`, and only then
+   (RFC-013 decision 83, ADR-026). Its rounds need the vectors of `contracts`'
+   test-only entry, as the design page does; whether it may reach that entry is
+   the human's decision, still open.
 5. A written walkthrough, from install to a bet with the studio's own button, is
    run by CI as an e2e test, with a 30-minute target for a person: a Playwright
    project packs the SDK, scaffolds the game from the walkthrough's code blocks
@@ -56,6 +60,10 @@ allow-list (ADR-001) admits nothing without an ADR.
    72). The 30-minute target is checked by a person following the walkthrough
    before each SDK minor release (decision 68, which needs the human's
    confirmation).
+6. The docs' compatibility table publishes each SDK major's supported period and
+   the deprecation policy: when an update may be forced, the `deprecated` step
+   with its `requiredFrom` date, and the block (RFC-013 decisions 82 to 85,
+   ADR-026).
 
 ## Alternatives considered
 

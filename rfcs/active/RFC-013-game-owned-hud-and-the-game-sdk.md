@@ -3,7 +3,9 @@
 - Status: draft (proposed 2026-12-17; decisions 1 to 38 taken by the human on
   2026-12-17; decisions 39 to 56, the correction of decision 16, and decisions
   57 to 78 (from the reviews of 2026-12-17) chosen under the human's delegation
-  on 2026-12-17, to be confirmed in review; human decisions the review
+  on 2026-12-17, to be confirmed in review; decisions 79 to 87 (the SDK version
+  gate, ADR-026) taken by the human on 2026-12-17, replacing decision 34's
+  update notice and the floor of decision 48; human decisions the review
   challenged are listed under "Challenged in review (2026-12-17)" and stand
   until the human confirms; all recorded below; not yet accepted)
 - Author: se-client-kit maintainers
@@ -28,8 +30,9 @@
   [RFC-012](./RFC-012-sound.md), on which it builds as they stand;
   [ADR-022](../../decisions/ADR-022-amounts-to-a-granted-game.md),
   [ADR-023](../../decisions/ADR-023-the-hud-grant-in-the-redeem-answer.md),
-  [ADR-024](../../decisions/ADR-024-the-game-sdk-package.md), and
-  [ADR-025](../../decisions/ADR-025-game-sdk-docs-and-examples.md) (all
+  [ADR-024](../../decisions/ADR-024-the-game-sdk-package.md),
+  [ADR-025](../../decisions/ADR-025-game-sdk-docs-and-examples.md), and
+  [ADR-026](../../decisions/ADR-026-the-game-sdk-version-gate.md) (all
   proposed), which record its hard-to-reverse choices
 - Amends, once accepted: W-38 (the capability list, the message table, the
   message rules, and what of the session reaches a granted game), W-57 (the bar
@@ -50,7 +53,10 @@
   naming rule (`@intraverse/se-client-<name>`) and the packages spec's README
   install line (`pnpm add @intraverse/se-client-<name>`), which the SDK's name
   departs from (decision 25,
-  [ADR-024](../../decisions/ADR-024-the-game-sdk-package.md))
+  [ADR-024](../../decisions/ADR-024-the-game-sdk-package.md)); and the Wrapper's
+  [configuration](../../specs/wrapper.md#configuration), which gains the SDK
+  version gate's policy floor and blocked versions beside `gameOrigins`
+  (decision 79, [ADR-026](../../decisions/ADR-026-the-game-sdk-version-gate.md))
 
 ## Summary
 
@@ -102,8 +108,10 @@ second; decisions 77 and 78, and the amendments to decisions 57 and 71 and to
 section G's reading of decision 19, the pull request's review, all under the
 same delegation. All of these are to be confirmed by the human in review. Where
 the review challenged a human decision, the decision stands and the challenge is
-listed under "Challenged in review (2026-12-17)". How each lands in the specs is
-the proposed solution below.
+listed under "Challenged in review (2026-12-17)". Decisions 79 to 87, the SDK
+version gate, were taken by the human on 2026-12-17 in a second structured
+question and answer; they replace decision 34's update notice and the floor of
+decision 48. How each lands in the specs is the proposed solution below.
 
 1. **Users and trust.** The HUD is for third-party studios, and the kit treats
    them as hostile code: it stays safe if a studio, or an attacker who
@@ -184,7 +192,7 @@ the proposed solution below.
 23. **Protocol.** Stay on `se.controller/1` with a new `controls` capability and
     new messages (ADR-014's pattern, compatible one way). The grant's answer is
     one `controls` message: granted or not, with the stakes, the money, the
-    toast mode, and the SDK version information (decision 34).
+    toast mode, and the SDK version gate's answer (decision 86).
 24. **Package shape.** One new public leaf package with no kit dependency. The
     protocol's types move into it from `shell`'s `./controller` subpath (the
     reference game's "split later"); `shell` imports them as types only. It
@@ -236,13 +244,10 @@ the proposed solution below.
 34. **Versioning.** Semver; a published compatibility table (which Wrapper
     releases support which SDK features); a changesets changelog; a migration
     guide per major. The SDK detects an older Wrapper (no `controls` answer
-    before its timeout) and falls back. **An update notice without the
-    network:** the Wrapper's `controls` answer carries the newest SDK version it
-    knows and the oldest it still supports; the SDK prints one console warning
-    per page when it is older than the newest (in production too), and a louder
-    error below the oldest supported (the Wrapper may then refuse the grant, and
-    the game falls back to the bar); the playground shows a banner. The SDK
-    never contacts npm or any other origin.
+    before its timeout) and falls back. The SDK never contacts npm or any other
+    origin. Its update notice is replaced by decision 83, the human's,
+    2026-12-17, and the version field of the `controls` answer by decision 86,
+    the human's, 2026-12-17.
 35. **Fallback.** A game not granted (or on an older Wrapper) gets the normal
     bar; the SDK reports "controls not granted"; every SDK game must support
     that mode (hide its HUD, play as an ordinary game).
@@ -262,9 +267,9 @@ draft flagged.
 
 39. **The grant's place in the redeem answer** (was Q1). An optional object
     beside `gameOrigin` in the `sessions:redeem` answer; absent means no grant.
-    Whether it also names the allowed toast modes or an SDK floor is the
-    backend's call. Its contract name and shape stay open (Unresolved
-    questions); the kit's side is blocked on them (decision 3).
+    Whether it also names the allowed toast modes is the backend's call; the SDK
+    floor is the Wrapper's (decision 79). Its contract name and shape stay open
+    (Unresolved questions); the kit's side is blocked on them (decision 3).
 40. **The answer to each command** (was Q2). A generic `ok` or `reject` with the
     command's `id` for every command; the state follows in `snapshot` and
     `money`. No typed answer per command.
@@ -308,9 +313,10 @@ draft flagged.
     playground; it fails past a time budget. It runs as its own CI job, not part
     of `pnpm check`. (Amended in review, decision 72: how it installs.)
 48. **The SDK's identity in `hello`** (was Q10). `hello`'s `controls.sdk` is
-    `{ name, version }`; the Wrapper may refuse the grant below the oldest
-    version it supports. An SDK in another language sends its own name and
-    version under the same rule.
+    `{ name, version }`. An SDK in another language sends its own name and
+    version under the same rule. Its floor (the Wrapper refusing the grant below
+    the oldest version it supports) is replaced by decisions 79 and 80, the
+    human's, 2026-12-17.
 49. **How the SDK learns the parent origin** (was Q11; this **replaces** the
     draft's recommendation, which trusted the first parsing message and could be
     won by a stray frame). The SDK takes the parent origin from the frame URL's
@@ -410,8 +416,9 @@ a human decision.
     fallback is the same `hello` minus `controls` (so `inset`, `turbo`, and the
     rest stay), amending W-38's "plain `hello`, once".
 67. **`controls.sdk` is advisory** (finding 22). The game declares it, so a
-    hostile game can claim any version: the oldest-version refusal and the
-    status gating of decision 51 help honest studios and are not security.
+    hostile game can claim any version: the SDK version gate (decisions 79
+    to 86) and the status gating of decision 51 help honest studios and are not
+    security.
 68. **The walkthrough's time budget** (finding 27). The scripted CI run must
     finish in under 5 minutes; the 30-minute human target is checked by a person
     following the walkthrough before each SDK minor release.
@@ -502,6 +509,61 @@ Decisions 77 and 78 answer the pull request's review of 2026-12-17.
     the bar, which a granted game does not have; this decision states it for the
     menu and the receipt.
 
+Decisions 79 to 87 below were taken by the human on 2026-12-17, in a structured
+question and answer on the SDK's versioning, and are recorded in
+[ADR-026](../../decisions/ADR-026-the-game-sdk-version-gate.md). The context the
+human gave: the Wrapper and the kit's apps ship continuously, and operators run
+the latest release almost at once; games ship slowly, and updating a game's SDK
+means rebuilding and republishing the game (in regulated markets possibly
+certifying it again), which is expensive. So the kit needs a real gate that
+refuses an SDK version it must not run, and must not nag studios: only a
+necessary update is announced and forced. They replace decision 34's update
+notice and the floor of decision 48.
+
+79. **Where the floor lives: two floors, the stricter wins.** (a) A **protocol
+    floor** compiled into each Wrapper release: the oldest SDK version this
+    Wrapper's code can still speak to. (b) A **policy floor and a list of
+    known-bad SDK versions** in the Wrapper's environment configuration, beside
+    `gameOrigins`, raised by a configuration deploy with no release, per
+    environment. The effective floor is the higher of (a) and (b).
+80. **Below the floor or on a blocked version, the game does not launch.** The
+    Wrapper checks the gate when it accepts the `hello`, before the grant
+    (section C), and shows its own cover, "This game needs an update", with no
+    detail (section D). The `controls` answer tells the SDK `blocked`, so the
+    studio sees why in its console; nothing else is sent, and nothing else is
+    accepted from the frame. (This replaces decision 34's "the Wrapper may then
+    refuse the grant, and the game falls back to the bar".)
+81. **Scope.** Only a game that sends `controls.sdk` (an SDK or HUD game). A
+    game that speaks the plain protocol without the SDK (the reference game
+    today) is governed by the protocol's rules alone.
+82. **When a floor may rise or a version be blocked.** Only for (a) a **security
+    fix** in the SDK that protects the player or the protocol's integrity, or
+    (b) a **protocol change** the Wrapper can no longer support. Never for
+    features, performance, or cosmetics. Patch and minor releases are never
+    forced.
+83. **The announcement.** Two steps: the version is marked `deprecated` with a
+    `requiredFrom` date (the SDK prints one console warning per page, production
+    included, saying it must be updated by that date; the playground shows a
+    banner; studios are told out of band through the changelog and a security
+    advisory); on that date it becomes `blocked`. In an **emergency** (a flaw
+    actively exploited), the version is blocked at once and studios are
+    notified. Neither the SDK nor the Wrapper ever says that a later SDK version
+    exists.
+84. **The notice period** for a forced update that is not an emergency is **60
+    days** by default.
+85. **The support promise.** Each SDK major is supported for at least **12
+    months** after the next major ships, unless a security case under decision
+    82 (a) forces it out sooner; the compatibility table publishes it.
+86. **The `controls` answer's `sdk` field** is
+    `{ status: "ok" | "deprecated" | "blocked", requiredFrom?, advisory? }`;
+    `advisory` is a public advisory id or a path on the kit's docs, never free
+    text from the configuration. It names no SDK version of its own. (This
+    replaces the draft's pair of version bounds in the answer, decision 34.)
+87. **The record.** These decisions are recorded as a new proposed ADR,
+    [ADR-026](../../decisions/ADR-026-the-game-sdk-version-gate.md), "The game
+    SDK version gate", in this RFC's pull request; they replace decision 34's
+    update notice and the floor of decision 48.
+
 ## Proposed solution
 
 ### A. The threat model
@@ -519,9 +581,10 @@ source, origin, and closed-schema checks), which stays in `shell` (decision 24).
 | Amounts and balance reaching a third-party origin (reverses W-38's "no amount") | Only to a granted game, only the five values of decision 11, sent only to D after an accepted `hello` declaring `controls` and a granted answer (ADR-022); never a JavaScript `number`; never the key, token, signature, commitment, header, player id, or grant id.                                                                                                                                                                                                                                                                                                                                                                                      | A granted studio learns the player's balance and stakes for the session. That is the price of the HUD, accepted in ADR-022; the backend's approval of each game and the operator's contract with the studio govern it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Picks by script (a loop calling `action` in Cash or Crash)                      | W-38's pick checks (W-23); the round's own rules; the menu's "Cash out" while a cash-out is open (decision 8).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | A pick needs no activation (decision 42), so a script can keep picking until the round crashes and the cash-out is gone; true for every game under W-38 today. Requiring activation for a granted game's `action` is proposed under "Challenged in review".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Spoofing the Wrapper's trusted UI with game-supplied text                       | No message carries text from the game to the Wrapper (decision 5): statuses are a closed list of codes, reasons are a closed list, `navigate` names a destination, not a URL. The Wrapper's own parts (receipt, menu, badge, covers, autoplay dialog) sit in the Wrapper's document, outside the frame.                                                                                                                                                                                                                                                                                                                                                   | Inside its own frame the game can fake a copy of the receipt, the menu, or a cover (decision 4). The real ones stay visible and on top; the security guide tells players where they are.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| Spoofed messages and message floods                                             | W-38's checks are unchanged (`event.source` is the frame's `contentWindow`, `event.origin` is D, a closed schema); every new message is exact, with bounds on every field; a rate bound counted before parsing on every message from the frame's source, and the bridge closed after a sustained flood (section B, the message rules; decisions 43, 62). `controls.sdk` is declared by the game: the oldest-version refusal and the status gating it drives are advisory, not security (decision 67).                                                                                                                                                     | A flood within the bound costs the page parsing time; the bound sizes it. A game can trip the flood close on purpose; an open round stays cash-out-able from the menu (decision 62). A game can claim any SDK version.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Spoofed messages and message floods                                             | W-38's checks are unchanged (`event.source` is the frame's `contentWindow`, `event.origin` is D, a closed schema); every new message is exact, with bounds on every field; a rate bound counted before parsing on every message from the frame's source, and the bridge closed after a sustained flood (section B, the message rules; decisions 43, 62). `controls.sdk` is declared by the game: the SDK version gate (decisions 79 to 81) and the status gating it drives are a compatibility and hygiene control, not security (decision 67); every rule in this table holds whatever version the game claims.                                          | A flood within the bound costs the page parsing time; the bound sizes it. A game can trip the flood close on purpose; an open round stays cash-out-able from the menu (decision 62). A game can claim any SDK version.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Open redirect or phishing through navigation                                    | `navigate` carries only `"lobby"` or `"deposit"`, never a URL; the Wrapper uses its own URLs and honours it only in the states W-49f allows, never deposit in demo (decision 61); the frame's sandbox is unchanged (no top navigation, no popups).                                                                                                                                                                                                                                                                                                                                                                                                        | A game can still send the player to the lobby or the deposit page at a moment W-49f allows; both need activation (decisions 42, 57). Dropping `navigate` is proposed under "Challenged in review".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | The SDK as a supply-chain vector inside studios' builds                         | No runtime dependencies; npm provenance (ADR-005); release through changesets on `main` only (ADR-009); no network access of its own, no CDN build (decision 26); the allow-list and lifecycle-scripts rule for the examples (ADR-025).                                                                                                                                                                                                                                                                                                                                                                                                                   | A compromised release of the SDK would run in every studio's game. Provenance lets a studio check what it installs; the kit's own release controls are the guard.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| An SDK version with a known flaw, or one the Wrapper no longer speaks to        | The SDK version gate (decisions 79 to 86, ADR-026): a protocol floor compiled into the Wrapper and a policy floor and a list of blocked versions in its configuration, the stricter winning; below the floor or on a blocked version the game does not launch, and gets nothing but the `controls` answer saying `blocked`; a floor rises, or a version is blocked, only for a security fix or a protocol change (decision 82).                                                                                                                                                                                                                           | The game declares its version (decision 67): a hostile game claims a good one, or leaves the SDK out and speaks the plain protocol (decision 81). The gate is hygiene, not security: every other row holds whatever version the game claims.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | The SDK accepting forged parent messages                                        | The SDK takes the parent origin from the frame URL's `parentOrigin` parameter (W-37); where `location.ancestorOrigins` exists, it must equal `ancestorOrigins[0]`, else the SDK talks to nobody; it takes a message only when `event.source === window.parent` and `event.origin === parentOrigin`; it posts only with that `targetOrigin`; it parses every Wrapper message against the same closed schema (decision 49).                                                                                                                                                                                                                                 | Where `ancestorOrigins` is missing (Firefox), the `parentOrigin` parameter is trusted as given: a page that frames the game with a forged parameter naming itself can lie to the game about its own HUD state, but nothing the game sends is acted on by anyone but that page, which holds no key or token. A stray frame cannot win the origin.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 **What activation proves.** Under the HTML standard's user activation model
@@ -562,21 +625,21 @@ ordinary game (decisions 3, 35).
 **New and changed messages** (a proposal for W-38's table; every message is
 exact, as W-38's message rules say):
 
-| Direction       | `type`     | Fields                                                                                              | Meaning                                                                                                                                                                                                                                                                                                                                      |
-| --------------- | ---------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| game to Wrapper | `hello`    | as today, plus `controls` (only with the `controls` capability): `{ toasts, sdk }`                  | Asks for the HUD grant. `toasts` is `"game"` or `"wrapper"` (decision 5); `sdk` is `{ name, version }`, the SDK's package name and semver version, each at most 32 characters (decision 48).                                                                                                                                                 |
-| game to Wrapper | `stake`    | `id`, `amount`                                                                                      | Arms a stake (decision 9a). `amount` is base units, a decimal string on the ladder last sent.                                                                                                                                                                                                                                                |
-| game to Wrapper | `start`    | `id`, `amount`                                                                                      | Asks to start a round at the armed stake (decision 9). `amount` must equal the armed stake.                                                                                                                                                                                                                                                  |
-| game to Wrapper | `cashout`  | `id`                                                                                                | Asks to cash out the open round (`steps`).                                                                                                                                                                                                                                                                                                   |
-| game to Wrapper | `action`   | as today (`id`, `verb`, `args`)                                                                     | A pick request, unchanged; for a granted game it is answered by `ok` or `reject`.                                                                                                                                                                                                                                                            |
-| game to Wrapper | `revealed` | `roundId` (optional), `id` (optional, only from a granted game)                                     | As ADR-019; with `id`, answered by `ok`.                                                                                                                                                                                                                                                                                                     |
-| game to Wrapper | `autoplay` | `id`, `rounds`, `lossLimit` (optional), `winLimit` (optional), `stopOnWin` (optional)               | Asks the Wrapper to open its autoplay dialog prefilled with these values (decision 15). Limits are base-unit strings.                                                                                                                                                                                                                        |
-| game to Wrapper | `navigate` | `id`, `to`                                                                                          | `to` is `"lobby"` or `"deposit"` (decision 17); no URL.                                                                                                                                                                                                                                                                                      |
-| Wrapper to game | `controls` | `granted`, and when granted: `toasts`, `mode`, `unit`, `decimals`; always `sdk: { newest, oldest }` | The answer to the `hello` (decisions 23, 34): sent once, right after the accepted `hello`, before any other message. `mode` is `"real"` or `"demo"` (decision 18).                                                                                                                                                                           |
-| Wrapper to game | `money`    | `balance`, `stakes`, `armed`, `payout`, `banked`                                                    | Only to a granted game (decision 11): each an amount (below) or `null`; `stakes` a non-empty array of amounts, ascending. Sent after `controls` and on every change, never twice with the same values.                                                                                                                                       |
-| Wrapper to game | `status`   | `status`                                                                                            | Only to a granted game with `toasts: "game"` (decision 5): a closed list, `none`, `preparing`, `settling`, `unconfirmed`, `offline`, `autoplay` (a run in progress). Never text. Blocking states are never sent (decision 6).                                                                                                                |
-| Wrapper to game | `ok`       | `id`                                                                                                | The command with that `id` was accepted (decision 40). For `start` and `cashout`, accepted means the shell's call returned; the round's state comes in the `snapshot` and `money` that follow. For `autoplay`, the player started the run in the Wrapper's dialog.                                                                           |
-| Wrapper to game | `reject`   | `id`, `reason`                                                                                      | As today, for any command. `reason` grows (decision 56): `stale`, `no_activation`, `too_soon`, `not_on_ladder`, `insufficient`, `not_granted`, `not_now` (the frame inert, decisions 14, 55), `cancelled` (the player closed the autoplay dialog), `failed` (the shell's call failed; the Wrapper shows the status). Never a server message. |
+| Direction       | `type`     | Fields                                                                                                                  | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| game to Wrapper | `hello`    | as today, plus `controls` (only with the `controls` capability): `{ toasts, sdk }`                                      | Asks for the HUD grant. `toasts` is `"game"` or `"wrapper"` (decision 5); `sdk` is `{ name, version }`, the SDK's package name and semver version, each at most 32 characters (decision 48).                                                                                                                                                                                                                                                                                                                                                                                          |
+| game to Wrapper | `stake`    | `id`, `amount`                                                                                                          | Arms a stake (decision 9a). `amount` is base units, a decimal string on the ladder last sent.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| game to Wrapper | `start`    | `id`, `amount`                                                                                                          | Asks to start a round at the armed stake (decision 9). `amount` must equal the armed stake.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| game to Wrapper | `cashout`  | `id`                                                                                                                    | Asks to cash out the open round (`steps`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| game to Wrapper | `action`   | as today (`id`, `verb`, `args`)                                                                                         | A pick request, unchanged; for a granted game it is answered by `ok` or `reject`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| game to Wrapper | `revealed` | `roundId` (optional), `id` (optional, only from a granted game)                                                         | As ADR-019; with `id`, answered by `ok`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| game to Wrapper | `autoplay` | `id`, `rounds`, `lossLimit` (optional), `winLimit` (optional), `stopOnWin` (optional)                                   | Asks the Wrapper to open its autoplay dialog prefilled with these values (decision 15). Limits are base-unit strings.                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| game to Wrapper | `navigate` | `id`, `to`                                                                                                              | `to` is `"lobby"` or `"deposit"` (decision 17); no URL.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Wrapper to game | `controls` | `granted`, and when granted: `toasts`, `mode`, `unit`, `decimals`; always `sdk`: `{ status, requiredFrom?, advisory? }` | The answer to the `hello` (decisions 23, 86): sent once, right after the accepted `hello`, before any other message. `mode` is `"real"` or `"demo"` (decision 18). `sdk.status` is `"ok"`, `"deprecated"`, or `"blocked"`; `requiredFrom` (with `"deprecated"` only) is a date, `YYYY-MM-DD`, in UTC; `advisory` (optional, never with `"ok"`) is a public advisory id or a path on the kit's docs, never free text: a closed, bounded shape, checked by the configuration validator and by the SDK's parser (decisions 49, 80, 83, 86; the patterns are open, Unresolved questions). |
+| Wrapper to game | `money`    | `balance`, `stakes`, `armed`, `payout`, `banked`                                                                        | Only to a granted game (decision 11): each an amount (below) or `null`; `stakes` a non-empty array of amounts, ascending. Sent after `controls` and on every change, never twice with the same values.                                                                                                                                                                                                                                                                                                                                                                                |
+| Wrapper to game | `status`   | `status`                                                                                                                | Only to a granted game with `toasts: "game"` (decision 5): a closed list, `none`, `preparing`, `settling`, `unconfirmed`, `offline`, `autoplay` (a run in progress). Never text. Blocking states are never sent (decision 6).                                                                                                                                                                                                                                                                                                                                                         |
+| Wrapper to game | `ok`       | `id`                                                                                                                    | The command with that `id` was accepted (decision 40). For `start` and `cashout`, accepted means the shell's call returned; the round's state comes in the `snapshot` and `money` that follow. For `autoplay`, the player started the run in the Wrapper's dialog.                                                                                                                                                                                                                                                                                                                    |
+| Wrapper to game | `reject`   | `id`, `reason`                                                                                                          | As today, for any command. `reason` grows (decision 56): `stale`, `no_activation`, `too_soon`, `not_on_ladder`, `insufficient`, `not_granted`, `not_now` (the frame inert, decisions 14, 55), `cancelled` (the player closed the autoplay dialog), `failed` (the shell's call failed; the Wrapper shows the status). Never a server message.                                                                                                                                                                                                                                          |
 
 **An amount** is `{ value, formatted }`, exactly these fields: `value` a string
 of base units matching `^(0|[1-9][0-9]{0,29})$`, in the unit and decimals of the
@@ -629,6 +692,25 @@ it computed from `value` but that amount.
   `insetBottom: 0` (decision 44).
 - A new `status` code is sent only to a game whose `controls.sdk` version knows
   it (decision 51).
+- **The SDK version gate** (decisions 79 to 86, ADR-026) is checked on a `hello`
+  whose `controls` carries `sdk`, before the grant; a `hello` without it skips
+  the gate (decision 81). For `controls.sdk.name`, the effective floor is the
+  higher of the floor compiled into the Wrapper and the configuration's, and
+  versions compare by semver precedence. The status is `blocked` when the
+  version is below the floor, on the configuration's blocked list, or deprecated
+  with its `requiredFrom` date reached (the clock is open, Unresolved questions;
+  recommended: the Wrapper's injected clock corrected by W-6's server offset,
+  compared as a UTC date); then the answer is `controls` with `granted: false`
+  and `sdk.status: "blocked"` (with the entry's `advisory`, if it has one),
+  nothing else is sent, every later message from the frame is ignored, and the
+  Wrapper shows section D's cover (decision 80). It is `deprecated` when the
+  version is on the configuration's deprecated list with its date not reached;
+  the grant is then decided as usual. Else it is `ok`; an SDK name with neither
+  a compiled nor a configured floor, and on no list, gets `ok`. A
+  `controls.sdk.version` that is not semver fails the `hello`'s schema, so the
+  SDK lands on its fallback `hello` (decision 66), never on the gate, which is
+  acceptable for a hygiene control. How the configuration names an SDK and how
+  it is shaped are open (Unresolved questions).
 - The order after an accepted `hello` from a granted game is `controls`,
   `money`, `snapshot` (if due), `layout` (if `inset`), `status` (if `toasts` is
   `"game"`), then `rounds` by its own rule. This changes W-38's "when the
@@ -648,13 +730,17 @@ sequenceDiagram
   API-->>W: gameOrigin, the HUD grant (ADR-023)
   W->>G: mount frame at D (bar shown until the answer)
   G->>W: hello { capabilities: [..., reveal, controls], controls: { toasts, sdk } }
-  alt granted and sdk >= oldest
-    W-->>G: controls { granted: true, toasts, mode, unit, decimals, sdk: { newest, oldest } }
+  W->>W: the SDK version gate (decisions 79 to 81), before the grant
+  alt sdk below the floor, or blocked
+    W-->>G: controls { granted: false, sdk: { status: "blocked", advisory? } }
+    Note over W: cover "This game needs an update"; nothing else sent or accepted
+  else granted
+    W-->>G: controls { granted: true, toasts, mode, unit, decimals, sdk: { status, requiredFrom?, advisory? } }
     W-->>G: money { balance, stakes, armed, payout, banked }
     W-->>G: snapshot (if due)
     Note over W: bar hidden; receipt, menu, demo badge, covers stay
-  else not granted, or sdk below oldest
-    W-->>G: controls { granted: false, sdk }
+  else not granted
+    W-->>G: controls { granted: false, sdk: { status, requiredFrom?, advisory? } }
     Note over G: SDK reports "controls not granted"; game hides its HUD
   end
   G->>W: stake { id, amount }
@@ -668,6 +754,12 @@ sequenceDiagram
 On an older Wrapper, the `hello` with `controls` is ignored (ADR-014 decision
 3); after its timeout the SDK sends the same `hello` minus `controls`
 (decision 66) and reports "controls not granted" (decisions 34, 35).
+
+The version gate comes first (decision 80): a blocked SDK gets no grant,
+whatever the redeem answer says, and the game does not launch. The SDK does not
+fall back to the `hello` minus `controls` on `blocked`; the Wrapper, which
+accepts nothing more from the frame, would ignore it. A `deprecated` SDK is
+granted, or not, as any other.
 
 ### D. What the Wrapper shows for a granted game
 
@@ -687,6 +779,11 @@ On an older Wrapper, the `hello` with `controls` is ignored (ADR-014 decision
 4. Toasts: with `toasts: "wrapper"`, the Wrapper's non-blocking statuses show
    over the frame as today; with `"game"`, they go as `status` and the Wrapper
    shows none.
+5. **The SDK needs an update** (decision 80). When the version gate answers
+   `blocked`, the game is not launched: the frame stays inert behind the
+   Wrapper's own cover, "This game needs an update", with no detail, as for
+   "Game not compatible". Its exact words and accessibility are open (Unresolved
+   questions).
 
 ### E. The W-58 change
 
@@ -770,11 +867,18 @@ export type ConnectOptions = {
   readonly debug?: boolean;
 };
 
+export type SdkGate = {
+  readonly status: "ok" | "deprecated" | "blocked";
+  readonly requiredFrom: string | null; // YYYY-MM-DD, UTC; with "deprecated"
+  readonly advisory: string | null; // a GHSA id or a docs path, closed pattern
+};
+
 export type Grant = {
   readonly granted: boolean;
   readonly mode: "real" | "demo" | null;
   readonly unit: string | null;
   readonly decimals: number | null;
+  readonly sdk: SdkGate | null; // null when no `controls` answer came
 };
 
 export type AutoplayRequest = {
@@ -822,10 +926,15 @@ carries `controls.sdk = { name, version }` from the package's own name and
 version (decision 48).
 
 `connect` settles once the `controls` answer arrives or the timeout passes (then
-`grant.granted` is `false`, decision 35). Every command rejects with
-`ControllerError` on `reject`, on the bridge's close, or with `"timeout"` when
-no answer arrives. `pick`'s argument names follow `action`'s `args`; the
-snapshot type is the allow-listed copy W-38 defines.
+`grant.granted` is `false`, decision 35). On `sdk.status` `"deprecated"`, the
+SDK prints one console warning per page, production included, naming the
+`requiredFrom` date and the advisory; on `"blocked"`, one console error naming
+the advisory, and `connect` settles with `grant.granted` `false` and sends no
+fallback `hello` (decisions 80, 83). It never says that a later SDK version
+exists. Every command rejects with `ControllerError` on `reject`, on the
+bridge's close, or with `"timeout"` when no answer arrives. `pick`'s argument
+names follow `action`'s `args`; the snapshot type is the allow-listed copy W-38
+defines.
 
 `@intraverse/se-game-sdk-ts/testing` exports a fake parent
 (`createFakeWrapper()`) that answers `hello`, grants or refuses, sends money and
@@ -868,13 +977,14 @@ Snapshots, and records commands, for a studio's Vitest or Jest tests (decision
   `docs/game-sdk/reference.md`, checked against the package's exports in CI.
 - **The playground** (decision 31): a development Wrapper with a fake Play API,
   pointed at a studio's `localhost` game URL; a message panel; forced states;
-  round stepping; a banner when the SDK is out of date (decision 34). It frames
-  the studio's URL from its own dev-only frame and CSP allow-list; the
-  production Wrapper's is unchanged (decision 75). It is a serve-only entry
-  inside `apps/wrapper`, like `apps/wrapper/dev/` (`pnpm dev:playground`, a Vite
-  config that refuses a build), with a fake Play API that runs in the browser as
-  a `fetch` stub (decision 46). It needs `contracts`' test-only entry as the
-  design page does, which waits on the human (Unresolved questions).
+  round stepping; a banner when the `controls` answer's `sdk.status` is
+  `deprecated` or `blocked` (decision 83). It frames the studio's URL from its
+  own dev-only frame and CSP allow-list; the production Wrapper's is unchanged
+  (decision 75). It is a serve-only entry inside `apps/wrapper`, like
+  `apps/wrapper/dev/` (`pnpm dev:playground`, a Vite config that refuses a
+  build), with a fake Play API that runs in the browser as a `fetch` stub
+  (decision 46). It needs `contracts`' test-only entry as the design page does,
+  which waits on the human (Unresolved questions).
 - **Examples** (decision 30): `examples/vanilla-ts`, `examples/pixi`,
   `examples/phaser`, `examples/react`, each a private workspace app with one e2e
   smoke (grant, stake, bet) in the playground; the reference game moved onto the
@@ -890,17 +1000,37 @@ Snapshots, and records commands, for a studio's Vitest or Jest tests (decision
 - Compatibility runs one way, as in ADR-014: Wrapper releases that accept
   `controls` ship before any game sends it; an SDK game on an older Wrapper
   falls back to the same `hello` minus `controls` (decisions 34, 35, 66).
-- The `controls` answer carries `sdk.newest` and `sdk.oldest`; the Wrapper may
-  refuse the grant when `hello`'s `controls.sdk.version` is below `sdk.oldest`
-  (decisions 34, 48). Both values come from the Wrapper's own build, not the
-  network. The game declares its version, so this refusal is advisory, not
-  security (decision 67).
+- **The SDK version gate** (decisions 79 to 81, ADR-026). Two floors, the
+  stricter winning: a protocol floor compiled into each Wrapper release, the
+  oldest SDK version its code can still speak to, and a policy floor and a list
+  of blocked versions in the environment configuration beside `gameOrigins`,
+  raised by a configuration deploy with no release, per environment. Below the
+  floor or on a blocked version, the game does not launch. It applies only to a
+  game that sends `controls.sdk`. Nothing comes from the network: the floors are
+  the Wrapper's build and its configuration. The game declares its version, so
+  the gate is a compatibility and hygiene control, not security (decision 67).
+- **When an update is forced** (decision 82): only for a security fix in the SDK
+  that protects the player or the protocol's integrity, or a protocol change the
+  Wrapper can no longer support; never for features, performance, or cosmetics;
+  patch and minor releases are never forced. A Wrapper release that raises the
+  compiled floor is such a forced update, so it ships only after the versions it
+  drops were `deprecated` through the configuration for the notice period.
+- **The announcement** (decisions 83, 84): `deprecated` with a `requiredFrom`
+  date, 60 days ahead by default (one console warning per page from the SDK,
+  production included; a banner in the playground; the changelog and a security
+  advisory out of band), then `blocked` on that date; a flaw actively exploited
+  is blocked at once, and studios are notified. Nothing ever says that a later
+  SDK version exists.
+- **The support promise** (decision 85): each SDK major is supported for at
+  least 12 months after the next major ships, unless a security case forces it
+  out sooner.
 - A new `status` code is a spec change, sent only to a game whose `controls.sdk`
   version knows it; both sides keep a closed schema (decision 51).
 - `shell`'s `./controller` subpath is removed with no re-export shim; `shell`
   takes a major changeset (decision 54).
 - The SDK is versioned by semver with changesets; a compatibility table in
-  `docs/game-sdk/` lists which Wrapper release supports which SDK feature.
+  `docs/game-sdk/` lists which Wrapper release supports which SDK feature, and
+  each major's supported period (decision 85).
 - A protocol change that is not one-way compatible needs `se.controller/2` and a
   superseding ADR.
 
@@ -922,23 +1052,35 @@ slice 0, and the Wrapper's grant waits on the vendored Play API document
    which start rule of decision 77 applies.
 1. **Protocol and the shell's gate.** W-38's amendments in the spec; the
    `controls` capability and the messages of section B in `shell`'s parser and
-   bridge; the rate bound and the flood close (decision 43); unit tests of every
-   field rule and reject order.
+   bridge; the rate bound and the flood close (decision 43); the SDK version
+   gate's check at `hello` and the `controls` answer's `sdk` field, with the
+   compiled protocol floor (decisions 79 to 81, 86); unit tests of every field
+   rule and reject order.
 2. **The SDK package.** `packages/game-sdk-ts` per
    [add-a-package](../../.ai/skills/add-a-package/SKILL.md): the types moved
    from `shell`'s `./controller` (shell imports them type-only), `connect`, the
-   `/testing` subpath and its build-output check, TSDoc; every importer of
-   `./controller` moved, no shim, a major changeset for `shell` (decision 54);
-   AGENTS.md's architecture rules, the packages' spec, and the lint import
-   rules.
+   `/testing` subpath and its build-output check, TSDoc; the deprecation warning
+   and the blocked error (decision 83); every importer of `./controller` moved,
+   no shim, a major changeset for `shell` (decision 54); AGENTS.md's
+   architecture rules, the packages' spec, and the lint import rules.
 3. **The Wrapper's UI.** The grant from the redeem answer; the hidden bar; the
    menu's items (balance, cash-out, the free-bet picker, no Sound switch); the
    autoplay dialog for a game's request; the W-58 change, the frame inert while
-   the dialog is open; the demo badge; toasts by mode; `pnpm check:a11y`.
+   the dialog is open; the demo badge; toasts by mode; the configuration's
+   policy floor and blocked versions in an optional `gameSdk` field, validated
+   at boot with issue codes that name the field, never the value (absent: the
+   compiled floor only, nothing blocked or deprecated), by the verify page too
+   under the same rule, unused there (V-3), with `tools/config-parity.test.ts`
+   and the Pages configuration job
+   ([client-kit.md](../../specs/client-kit.md#the-pages-sites-configuration))
+   changed with it; and the "This game needs an update" cover (decisions 79,
+   80); `pnpm check:a11y`.
 4. **The playground** (`pnpm dev:playground` inside `apps/wrapper`, decision
-   46), once the human decides its use of `contracts`' test-only entry.
+   46), with its banner for a `deprecated` or `blocked` SDK (decision 83), once
+   the human decides its use of `contracts`' test-only entry.
 5. **Docs**, the reference page's CI check, and the walkthrough e2e in its own
-   CI job (decision 47).
+   CI job (decision 47); the compatibility table with the support promise and
+   the deprecation policy (decisions 82 to 85).
 6. **Examples** and ADR-025's allow-list entries (pinned, lifecycle scripts
    denied through `allowBuilds`, decision 70), with their smoke e2e.
 7. **The reference game** on the SDK, with its custom-HUD mode.
@@ -963,6 +1105,14 @@ slice 0, and the Wrapper's grant waits on the vendored Play API document
   headless core to get types. Rejected (decision 24).
 - **A docs site or TypeDoc.** More tooling for v1 than plain Markdown and a
   checked reference page. Deferred (decisions 28, 29).
+- **Decision 34's first update notice**: a console warning whenever a later SDK
+  version exists, and below the oldest supported version only a refused grant,
+  the game falling back to the bar. It nags studios and players' consoles for
+  updates nobody needs, and lets a flawed SDK keep running. Rejected by the
+  human (decisions 80, 83; ADR-026).
+- **One floor only**, compiled into the Wrapper (blocking a known-bad version
+  would need a release) or in the configuration (it could admit a version the
+  Wrapper's code no longer speaks to). Rejected (decision 79).
 
 ## Tradeoffs
 
@@ -985,12 +1135,32 @@ slice 0, and the Wrapper's grant waits on the vendored Play API document
   press-handling runs more; every intent still meets the gate.
 - More public surface to keep compatible: the SDK, its docs, its compatibility
   table, and four examples with their dependencies.
+- A blocked SDK makes its game unplayable until the studio ships an update,
+  possibly after a new certification. Decisions 82, 84, and 85 bound how often
+  and how suddenly; only a flaw actively exploited is blocked at once (decision
+  83).
+- The SDK version gate rests on a version the game declares (decision 67): it
+  keeps honest and careless studios off a known-bad SDK, and stops no hostile
+  one; every security rule stays in the shell's gate and the Wrapper's checks.
+- `requiredFrom` is compared on a clock in the player's browser (the rule is
+  open; recommended: the injected clock corrected by W-6's server offset,
+  compared as a UTC date). On the raw device clock, a clock set back delays the
+  switch to `blocked`, and a clock set ahead shows a compliant game "This game
+  needs an update" before its date; the server offset removes both, and listing
+  the version as blocked in the configuration on that date makes the block firm.
 
 ## Impact
 
 - **Specs:** W-38, W-57, W-58, W-61, W-74, the reference game's spec, the
   packages' spec, the shell package's spec; the e2e suite's spec (the
-  playground, the example smokes, the walkthrough).
+  playground, the example smokes, the walkthrough); the Wrapper's configuration
+  (decision 79): an optional `gameSdk` field, absent meaning the compiled floor
+  only with nothing blocked or deprecated, so documents written before it stay
+  valid; issue codes that name the field, never the value; the verify page
+  validates it by the same rule and does not use it (V-3), so
+  `tools/config-parity.test.ts` changes with it; and the Pages configuration job
+  ([client-kit.md](../../specs/client-kit.md#the-pages-sites-configuration)),
+  which writes none until an environment sets one.
 - **Contracts:** the Play API's `sessions:redeem` answer (backend-owned,
   ADR-023); the kit's side waits on the vendored document.
 - **Packages:** a new leaf, `@intraverse/se-game-sdk-ts`; `shell`'s
@@ -1000,7 +1170,8 @@ slice 0, and the Wrapper's grant waits on the vendored Play API document
 - **Supply chain:** four example-only development dependencies (ADR-025), with
   `check:deps` scoped so they are allowed in `examples/*` only; the
   walkthrough's install under the repository's pnpm policy (decision 72).
-- **Docs:** `docs/game-sdk/`.
+- **Docs:** `docs/game-sdk/`, its compatibility table with the support promise
+  and the deprecation policy (decisions 82 to 85).
 
 ## Migration considerations
 
@@ -1017,8 +1188,9 @@ The draft's Q1 to Q13 are answered by decisions 39 to 51. What stays open:
 
 - **The grant field's name and shape** (backend). Decision 39 fixes its place
   (an optional object beside `gameOrigin`); the name, the shape, and whether it
-  names toast modes or an SDK floor are the backend's. The kit's side is blocked
-  on it. <!-- TODO: the backend's contract name and shape. -->
+  names toast modes are the backend's (the SDK floor is the Wrapper's, decision
+  79). The kit's side is blocked on it.
+  <!-- TODO: the backend's contract name and shape. -->
 - **Activation propagation across engines** (slice 0, decision 69). That a press
   in a cross-origin frame gives the Wrapper's document transient activation,
   that decision 71's fresh-press signal is observable, that the scripted focus
@@ -1032,6 +1204,41 @@ The draft's Q1 to Q13 are answered by decisions 39 to 51. What stays open:
   the human's exception. Whether `pnpm dev:playground` may do the same is the
   human's decision (decision 46; "Challenged in review").
   <!-- TODO: the human's decision on the playground's use of the test-only entry. -->
+- **The configuration's exact shape** (decision 79). Recommended: an optional
+  `gameSdk: { minimum: string, blocked: { version: string, advisory?: string }[], deprecated: { version: string, requiredFrom: string, advisory?: string }[] }`,
+  absent meaning the compiled floor only, nothing blocked or deprecated;
+  versions as semver strings, `requiredFrom` a date `YYYY-MM-DD`; `advisory` a
+  GitHub-style advisory id, `^GHSA(-[23456789cfghjmpqrvwx]{4}){3}$`, or a docs
+  path, `^/docs/game-sdk/[a-z0-9/-]{1,120}$`, enforced by the configuration
+  validator (which refuses the document) and by the SDK's parser; validated by
+  the configuration loader with the rest of the document, and by the verify page
+  under the same rule (V-3), each issue naming the field, never the value; the
+  effective floor is the higher of the compiled and the configured.
+  <!-- TODO: the configuration's shape. -->
+- **How the configuration names an SDK** (decision 79). Recommended: keyed by
+  `controls.sdk.name`, so an SDK in another language has its own floor.
+  <!-- TODO: how the configuration names an SDK. -->
+- **The backend's registry** (decision 79). Whether it should also record each
+  approved game's SDK version. Recommended: later, as defense in depth; not
+  needed for v1. <!-- TODO: the backend's registry and SDK versions. -->
+- **The "needs an update" cover** (decision 80). Its exact words and its
+  accessibility. Recommended: the cover pattern of W-57's other covers, one
+  alert, the round line absent. A blocked page with an open round (from an
+  earlier load) follows "Game not compatible": the frame inert, the slot empty,
+  no cash-out on the cover; whether the cover should offer one is the human's
+  call. <!-- TODO: the cover's words, accessibility, and an open round. -->
+- **The clock** (decision 83). Recommended: `requiredFrom` is compared on the
+  Wrapper's injected clock corrected by the server offset W-6 measures from the
+  redeem's `Date` header (taken before the frame mounts, so known at `hello`),
+  as a UTC date. On the raw device clock, a clock set ahead would block a
+  compliant game early, and one set back would block it late.
+  <!-- TODO: confirm the clock rule. -->
+- **"Patch and minor releases are never forced", beside a security fix**
+  (decision 82). A security fix under decision 82 (a) may ship in a patch.
+  Recommended: read the rule as "a release is never forced for anything but
+  decision 82's (a) or (b)", so a security fix shipped in a patch may be forced.
+  **Needs the human's confirmation.**
+  <!-- TODO: the human's reading of decision 82's last sentence. -->
 
 ## Challenged in review (2026-12-17)
 
@@ -1122,8 +1329,10 @@ recommendation is ours, chosen under the human's delegation, and is not applied.
   dependency trees to audit and four smokes. Proposed: vanilla plus one engine
   (PixiJS) in v1. Recommended.
 - **Decision 34, the update notice** (finding 29). Risk: the outdated-SDK
-  console warning shows in players' consoles in production. Proposed: the
-  warning in the playground and with `debug` only. Recommended.
+  console warning shows in players' consoles in production. **Resolved by the
+  human on 2026-12-17** (decisions 83 and 86): nothing ever says that a later
+  SDK version exists; only a deprecation warning (one per page, production
+  included) and a block.
 - **Decision 31, the playground and the test-only entry** (finding 10). Risk:
   the playground needs `contracts`' test-only entry, which AGENTS.md allows only
   for `apps/wrapper/dev/`. Proposed: allow `pnpm dev:playground`, serve-only
