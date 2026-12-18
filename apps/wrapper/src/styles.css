@@ -71,8 +71,8 @@
   --se-start-w: 11rem;
   --se-autoplay-w: 3.75rem;
   --se-turbo-w: 2.75rem;
-  /* The vertical controller's column (W-104): the narrowest bar's width. */
-  --se-side-w: 20rem;
+  /* The vertical controller's card (W-104): the design's width. */
+  --se-side-w: 21.25rem;
   /* The bet stepper and its MIN and MAX: taller than a row, so its label, its
      value, and its rail each have room. */
   --se-stepper-h: 3.5rem;
@@ -926,7 +926,8 @@ h2.se-heading {
  * own under the controls once it compacts.
  */
 .se-link__short,
-.se-rtp__short {
+.se-rtp__short,
+.se-receipt__rtp {
   display: none;
 }
 
@@ -2627,6 +2628,36 @@ h2.se-heading {
   margin-bottom: 0;
 }
 
+/* The vertical controller's speed switch (W-104): the word shows, then
+   fades, while the mark waits; one pair of keyframes for each speed. */
+@keyframes se-speed-normal {
+  0%,
+  70% {
+    opacity: 1;
+  }
+}
+
+@keyframes se-speed-fast {
+  0%,
+  70% {
+    opacity: 1;
+  }
+}
+
+@keyframes se-mark-normal {
+  0%,
+  70% {
+    opacity: 0;
+  }
+}
+
+@keyframes se-mark-fast {
+  0%,
+  70% {
+    opacity: 0;
+  }
+}
+
 /*
  * Until the game's `hello` says where the bar stands (W-104), the bar is
  * hidden in its box, so no height changes; the lines above it still show.
@@ -2641,83 +2672,234 @@ h2.se-heading {
 
 /*
  * The vertical controller (W-104): where the game's `hello` names it, from
- * 62rem the controls stand in a column 20rem wide at the inline start of the
- * game, and the game keeps the stage's whole height. The column reads top to
- * bottom, in the document's order, one control to a row at the column's
- * width: the menu and the balance; the bet stepper over Min and Max; the
- * status, a readout of a fixed height; the round receipt; the Turbo switch;
- * and the start control, as tall as the stepper. The lines above the bar hang
- * under the controls here, in the column, never over the game. The bar is as
- * tall as its controls and never floats (--se-floatable is 0, --se-beside is
- * 1, so stage-layout.ts docks it with a band of 0 and a minimum of the taller
- * of the bar and the stage). Under 62rem the name changes nothing.
+ * 62rem the controls stand in a card 21.25rem wide at the inline start of the
+ * game, and the game keeps the stage's whole height. Top to bottom, one
+ * control to a row at the column's width, in pill shapes: the menu and the
+ * round receipt, over a rule; the Manual / Auto switch where autoplay is
+ * offered; the bet's pill, with Max, and the counts of rounds; in Auto, the run's settings; the
+ * Turbo switch; the start control, the column's one large control; and the
+ * status under it. The balance stands at the column's foot. The lines above
+ * the bar hang under the controls here, in the column, never over the game.
+ * The bar never floats (--se-floatable is 0, --se-beside is 1, so
+ * stage-layout.ts docks it with a band of 0 and a minimum of the taller of
+ * the bar and the stage). Under 62rem the name changes nothing.
  */
 @media (width >= 62rem) {
   .se-main[data-controller="vertical"] {
-    grid-template-columns: var(--se-side-w) minmax(0, 1fr);
+    grid-template-columns:
+      calc(var(--se-side-w) + 2 * var(--ds-space-3))
+      minmax(0, 1fr);
     grid-template-rows: minmax(var(--se-stage-min), 1fr);
-    background: var(--se-bar);
+    background: var(--se-page);
   }
 
   .se-main[data-controller="vertical"] > .se-stage {
     grid-area: 1 / 2;
-    border-inline-start: var(--ds-hairline) solid var(--se-line);
+  }
+
+  /* The column is a card, as the design has it: the page's whole height,
+     set in from the page's edges, drawn under the bar, which stays as tall
+     as its controls (W-49d). */
+  .se-main[data-controller="vertical"]::before {
+    grid-area: 1 / 1;
+    margin: var(--ds-space-3);
+    border: var(--ds-hairline) solid var(--se-rail-past);
+    border-radius: var(--ds-radius-xl);
+    background: var(--se-bar);
+    content: "";
   }
 
   /* `:has()` lifts this over the rule that lets an `inset` game's bar float.
-     A hidden slot leaves no gap: the rows are set apart by margins. */
+     A row that is not there leaves no gap: the rows are set apart by margins.
+     The foot's room is kept under the controls (--se-foot), so the bar's
+     height is the column's least (W-49d). */
   .se-main[data-controller="vertical"]:has(> .se-stage) > .se-bar {
     --se-floatable: 0;
     --se-beside: 1;
+    --se-foot: 6rem;
 
     position: relative;
+    margin: var(--ds-space-3);
+    background: transparent;
     grid-area: 1 / 1;
-    grid-template-columns: var(--ds-control-h) minmax(0, 1fr);
-    grid-template-areas: "menu balance" "bet bet" "status status" "proof proof" "start start";
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "menu proof" "rule rule" "mode mode" "bet bet" "run run" "turbo turbo"
+      "start start" "status status";
     grid-template-rows: none;
-    gap: 0 var(--ds-space-3);
+    gap: 0;
     align-self: start;
     min-width: 0;
-    padding: var(--ds-space-4);
+    padding: var(--ds-space-4) var(--ds-space-4) var(--se-foot);
     border-color: transparent;
     border-radius: 0;
   }
 
-  .se-main[data-controller="vertical"]
-    > .se-bar[data-cover]:not(:has(.se-round:not(:empty))) {
-    grid-template-areas: "menu start";
+  .se-main[data-controller="vertical"] > .se-bar::before {
+    grid-area: rule;
+    height: var(--ds-hairline);
+    margin-block-end: var(--ds-space-4);
+    background: var(--se-line);
+    content: "";
   }
 
-  .se-main[data-controller="vertical"]
-    > .se-bar[data-cover]:not(:has(.se-round:not(:empty))):has([data-demo]) {
-    grid-template-areas: "balance balance" "menu start";
+  /* The start slot's parts are rows of the column themselves. */
+  .se-main[data-controller="vertical"] :is(.se-start-slot, .se-controls) {
+    display: contents;
+  }
+
+  .se-main[data-controller="vertical"] .se-controls > * {
+    grid-area: start;
+  }
+
+  .se-main[data-controller="vertical"] .se-controls > .se-auto-panel {
+    grid-area: run;
   }
 
   .se-main[data-controller="vertical"]
     :is(
       .se-menu-slot,
-      .se-balance,
+      .se-proof-slot,
       .se-bet-slot,
-      .se-status-slot,
-      .se-proof-slot
+      .se-turbo,
+      .se-controls > *
     ) {
     margin-block-end: var(--ds-space-4);
   }
 
-  .se-main[data-controller="vertical"] .se-bar[data-cover] .se-menu-slot {
-    margin-block-end: 0;
+  /* The header's own row stands 0.75rem over its rule. */
+  .se-main[data-controller="vertical"] :is(.se-menu-slot, .se-proof-slot) {
+    margin-block-end: var(--ds-space-3);
   }
 
-  .se-main[data-controller="vertical"] .se-balance {
-    justify-content: end;
+  /* The column's controls are drawn slimmer than a row of the bar, as the
+     design has them; each still takes a press over 2.75rem of height (W-47),
+     through a box of its own, as the receipt's chip does. */
+  .se-main[data-controller="vertical"]
+    :is(
+      .se-menu-button,
+      .se-mode__option,
+      .se-stepper__step,
+      .se-quick,
+      .se-turbo
+    ) {
+    position: relative;
+  }
+
+  .se-main[data-controller="vertical"]
+    :is(
+      .se-menu-button,
+      .se-mode__option,
+      .se-stepper__step,
+      .se-quick,
+      .se-turbo
+    )::after {
+    position: absolute;
+    inset: calc((100% - var(--ds-control-h)) / 2) 0;
+    content: "";
+  }
+
+  /* The column's controls stand out from its ground: an outline a step
+     lighter than the bar's hairline, and their words in the text colour, not
+     the label's (decided by the human, 2026-12-18: the contrast was low). */
+  .se-main[data-controller="vertical"]
+    :is(
+      .se-menu-button,
+      .se-chip:not(
+        [data-kind="checked"],
+        [data-kind="dev"],
+        [data-kind="not-verified"]
+      ),
+      .se-mode,
+      .se-stepper,
+      .se-stepper__step,
+      .se-quick,
+      .se-turbo,
+      .se-limit input,
+      .se-count
+    ) {
+    border-color: var(--se-rail-past);
+  }
+
+  .se-main[data-controller="vertical"]
+    :is(
+      .se-menu-button,
+      .se-chip:not(
+        [data-kind="checked"],
+        [data-kind="dev"],
+        [data-kind="not-verified"]
+      ),
+      .se-mode__option,
+      .se-turbo
+    ) {
+    color: var(--se-fg);
+  }
+
+  /* The header: the menu, round, and the receipt at the row's end. */
+  .se-main[data-controller="vertical"] .se-menu-button {
+    width: 2.125rem;
     min-width: 0;
-    text-align: end;
+    height: 2.125rem;
+    min-height: 0;
+    padding: 0;
+    border-color: var(--se-line);
+    border-radius: 50%;
+    background: var(--se-control);
   }
 
-  .se-main[data-controller="vertical"] .se-balance .se-field {
-    align-items: end;
+  .se-main[data-controller="vertical"] .se-proof-slot {
+    justify-content: end;
+    align-self: auto;
+    padding-inline: 0;
   }
 
+  .se-main[data-controller="vertical"] .se-chip {
+    gap: var(--ds-space-1-5);
+    min-height: 2.125rem;
+    padding-inline: var(--ds-space-3);
+    font-size: var(--ds-text-2xs);
+  }
+
+  /* The Manual / Auto switch: one pill of two halves, the chosen one raised. */
+  .se-main[data-controller="vertical"] .se-controls > .se-mode {
+    display: grid;
+    grid-area: mode;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    padding: var(--ds-space-1);
+    border: var(--ds-hairline) solid var(--se-line);
+    border-radius: var(--ds-radius-pill);
+    background: var(--se-control);
+  }
+
+  .se-main[data-controller="vertical"] .se-mode__option {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ds-space-1-5);
+    min-height: 2.125rem;
+    border: var(--ds-hairline) solid transparent;
+    border-radius: var(--ds-radius-pill);
+    background: transparent;
+    color: var(--se-muted);
+    font: inherit;
+    font-size: var(--ds-text-xs);
+    font-weight: 700;
+  }
+
+  .se-main[data-controller="vertical"] .se-mode__option[aria-pressed="true"] {
+    border-color: var(--se-muted);
+    background: var(--se-rail-past);
+  }
+
+  .se-main[data-controller="vertical"]
+    .se-mode__option:is(:disabled, [aria-disabled="true"]) {
+    opacity: 0.6;
+  }
+
+  /* The bet, as the design draws it: its label over one pill that holds the
+     round steps, the amount in bold over the rail's dots (the chosen one a
+     bar), and Max, round as the steps are. Min is not offered here. */
   .se-main[data-controller="vertical"] .se-bet-slot {
     flex-direction: column;
     flex-wrap: nowrap;
@@ -2727,132 +2909,434 @@ h2.se-heading {
   }
 
   .se-main[data-controller="vertical"] .se-bet {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--ds-space-2);
+    position: relative;
+    gap: var(--ds-space-1);
+    height: 3.125rem;
+    margin-block-start: calc(var(--ds-text-2xs) + var(--ds-space-2));
+    padding-inline: var(--ds-space-1);
+    border: var(--ds-hairline) solid var(--se-rail-past);
+    border-radius: var(--ds-radius-pill);
+    background: var(--se-control);
+  }
+
+  .se-main[data-controller="vertical"] .se-stepper {
+    flex: 1 1 auto;
+    align-items: center;
+    height: auto;
+    overflow: visible;
+    border: 0;
+    background: transparent;
   }
 
   .se-main[data-controller="vertical"] .se-stepper__field {
     flex: 1 1 auto;
+    align-self: stretch;
+    row-gap: var(--ds-space-1);
     width: auto;
+    border-inline: 0;
+  }
+
+  .se-main[data-controller="vertical"] .se-stepper__field .se-label {
+    position: absolute;
+    inset-block-end: calc(100% + var(--ds-space-2));
+    inset-inline-start: var(--ds-space-0-5);
+    color: var(--se-muted);
+    font-weight: 700;
+  }
+
+  .se-main[data-controller="vertical"] .se-stepper__value {
+    font-size: var(--ds-text-lg);
+    font-weight: 700;
+  }
+
+  .se-main[data-controller="vertical"] .se-rail {
+    height: var(--ds-space-1);
+  }
+
+  .se-main[data-controller="vertical"] .se-rail__mark {
+    width: var(--ds-space-1);
+    height: var(--ds-space-1);
+    border-radius: var(--ds-radius-pill);
+    background: var(--se-rail-past);
+  }
+
+  .se-main[data-controller="vertical"] .se-rail__mark--on {
+    width: var(--ds-space-3);
+    background: var(--se-fg);
   }
 
   .se-main[data-controller="vertical"] .se-stepper__step {
-    min-width: var(--se-stepper-h);
+    width: 2.5rem;
+    min-width: 0;
+    height: 2.5rem;
+    min-height: 0;
+    padding: 0;
+    border: var(--ds-hairline) solid var(--se-line);
+    border-radius: 50%;
+    background: var(--se-control-hover);
   }
 
   .se-main[data-controller="vertical"] .se-quick-group {
     display: flex;
-    gap: var(--ds-space-2);
+    flex: none;
   }
 
   .se-main[data-controller="vertical"] .se-quick {
-    flex: 1 1 0;
-    min-height: var(--ds-control-h);
+    width: 2.5rem;
+    min-width: 0;
+    height: 2.5rem;
+    min-height: 0;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--se-control-hover);
+    font-size: var(--ds-text-2xs);
   }
 
-  /* The status: a readout between the bet and the action, of one height in
-     every state (the slot is a size container: its height is set here). */
+  .se-main[data-controller="vertical"] .se-quick:first-child {
+    display: none;
+  }
+
+  /* The number of rounds (ADR-023): the unit's label and the count times the
+     bet, over one pill of the counts, the chosen one raised. It gives way in
+     Auto, where a run plays one round at a time. */
+  .se-main[data-controller="vertical"] .se-multi {
+    display: grid;
+    gap: var(--ds-space-2);
+    margin-block-start: var(--ds-space-4);
+  }
+
+  .se-main[data-controller="vertical"]
+    .se-bar:has(.se-mode__option:last-child[aria-pressed="true"])
+    .se-multi {
+    display: none;
+  }
+
+  .se-main[data-controller="vertical"] .se-multi__head {
+    display: flex;
+    justify-content: space-between;
+    padding-inline: var(--ds-space-0-5);
+    color: var(--se-muted);
+    font-size: var(--ds-text-2xs);
+    line-height: 1;
+  }
+
+  .se-main[data-controller="vertical"] .se-multi__head .se-label {
+    font-size: inherit;
+    font-weight: 700;
+  }
+
+  .se-main[data-controller="vertical"] .se-multi__times {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .se-main[data-controller="vertical"] .se-multi__counts {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    gap: var(--ds-space-1);
+    padding: var(--ds-space-1);
+    border: var(--ds-hairline) solid var(--se-rail-past);
+    border-radius: var(--ds-radius-pill);
+    background: var(--se-control);
+  }
+
+  .se-main[data-controller="vertical"] .se-multi .se-count {
+    min-width: 0;
+    min-height: 2.125rem;
+    border-color: transparent;
+    border-radius: var(--ds-radius-pill);
+    background: transparent;
+    font-size: var(--ds-text-sm);
+    font-weight: 700;
+  }
+
+  .se-main[data-controller="vertical"] .se-multi .se-count:disabled {
+    opacity: 0.4;
+  }
+
+  .se-main[data-controller="vertical"] .se-start__times:not(:empty) {
+    margin-inline-start: var(--ds-space-2);
+    opacity: 0.65;
+  }
+
+  /* Auto: the run's settings, in the column. */
+  .se-main[data-controller="vertical"] .se-auto-panel[hidden] {
+    display: none;
+  }
+
+  .se-main[data-controller="vertical"]
+    .se-auto-panel
+    :is(.se-limits, .se-counts) {
+    margin-bottom: var(--ds-space-3);
+  }
+
+  .se-main[data-controller="vertical"]
+    .se-auto-panel
+    :is(.se-limits__hint, .se-limits__note, .se-autoplay-note) {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--se-muted);
+    font-size: var(--ds-text-xs);
+  }
+
+  .se-main[data-controller="vertical"]
+    .se-auto-panel
+    :is(.se-limit, .se-counts__label) {
+    font-size: var(--ds-text-sm);
+  }
+
+  .se-main[data-controller="vertical"]
+    .se-auto-panel
+    :is(.se-limit input, .se-count) {
+    border-radius: var(--ds-radius-pill);
+  }
+
+  .se-main[data-controller="vertical"] .se-auto-panel .se-limit input {
+    padding-inline-start: var(--ds-space-3);
+  }
+
+  .se-main[data-controller="vertical"] .se-auto-panel .se-limit__unit {
+    inset-inline-end: var(--ds-space-3);
+  }
+
+  .se-main[data-controller="vertical"] .se-count[aria-pressed="true"] {
+    border-color: var(--se-accent);
+    background: var(--se-accent);
+    color: var(--se-on-accent);
+    font-weight: 700;
+  }
+
+  /* The Turbo switch: a row of its own that is the switch alone, at the
+     column's width (decided by the human, 2026-12-18): no outline, no bolt,
+     no word. Two speeds, normal and fast, each a mark, the chosen one raised.
+     It is one switch still (`aria-checked`): the track holds the two marks
+     and the thumb is the raised half. Once pressed, the chosen half says its
+     speed in words for a moment, then shows its mark again. */
+  .se-main[data-controller="vertical"] .se-turbo {
+    grid-area: turbo;
+    width: auto;
+    height: 2.5rem;
+    min-height: 0;
+    margin-inline-end: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .se-main[data-controller="vertical"] .se-turbo .se-glyph {
+    display: none;
+  }
+
+  .se-main[data-controller="vertical"] .se-turbo__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .se-main[data-controller="vertical"] .se-turbo .se-switch-track {
+    position: relative;
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: 1fr 1fr;
+    place-items: center;
+    width: auto;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background: var(--se-control);
+    box-shadow: inset 0 0 0 var(--ds-hairline) var(--se-rail-past);
+    color: var(--se-muted);
+    font-size: 1.875rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .se-main[data-controller="vertical"] .se-turbo .se-switch-track::before {
+    z-index: 1;
+    color: var(--se-fg);
+    content: "\203A";
+  }
+
+  .se-main[data-controller="vertical"] .se-turbo .se-switch-track::after {
+    z-index: 1;
+    content: "\BB";
+  }
+
+  .se-main[data-controller="vertical"] .se-turbo .se-switch-thumb {
+    position: absolute;
+    inset-block: var(--ds-space-1);
+    inset-inline-start: var(--ds-space-1);
+    width: calc(50% - var(--ds-space-1));
+    height: auto;
+    border: var(--ds-hairline) solid var(--se-muted);
+    border-radius: var(--ds-radius-pill);
+    background: var(--se-rail-past);
+    transform: none;
+  }
+
+  .se-main[data-controller="vertical"]
+    .se-turbo[aria-checked="true"]
+    .se-switch-thumb {
+    inset-inline-start: 50%;
+  }
+
+  .se-main[data-controller="vertical"]
+    .se-turbo[aria-checked="true"]
+    .se-switch-track::before {
+    color: var(--se-muted);
+  }
+
+  .se-main[data-controller="vertical"]
+    .se-turbo[aria-checked="true"]
+    .se-switch-track::after {
+    color: var(--se-fg);
+  }
+
+  /* The word of the speed just chosen, on the thumb, inside the track (which
+     is hidden from assistive technology, so the switch's name stays "Turbo"),
+     and its mark held back meanwhile; each speed names its own keyframes, so
+     a press starts them again. With reduced motion there is no word and no
+     slide: the mark stays and the thumb moves at once. */
+  .se-main[data-controller="vertical"]
+    .se-turbo[data-toggled]
+    .se-switch-thumb {
+    display: grid;
+    place-items: center;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .se-main[data-controller="vertical"] .se-turbo .se-switch-thumb {
+      transition: inset-inline-start 0.15s;
+    }
+
+    .se-main[data-controller="vertical"]
+      .se-turbo[data-toggled]
+      .se-switch-thumb::after {
+      position: relative;
+      z-index: 2;
+      color: var(--se-fg);
+      font-size: var(--ds-text-xs);
+      font-style: normal;
+      font-weight: 700;
+      content: attr(data-word);
+      opacity: 0;
+      animation: se-speed-normal 1.4s;
+    }
+
+    .se-main[data-controller="vertical"]
+      .se-turbo[data-toggled][aria-checked="true"]
+      .se-switch-thumb::after {
+      animation-name: se-speed-fast;
+    }
+
+    .se-main[data-controller="vertical"]
+      .se-turbo[data-toggled][aria-checked="false"]
+      .se-switch-track::before {
+      animation: se-mark-normal 1.4s;
+    }
+
+    .se-main[data-controller="vertical"]
+      .se-turbo[data-toggled][aria-checked="true"]
+      .se-switch-track::after {
+      animation: se-mark-fast 1.4s;
+    }
+  }
+
+  /* The start control: the column's one large control. */
+  .se-main[data-controller="vertical"]
+    :is(.se-start-group, .se-controls > .se-start, .se-pick-prompt) {
+    height: 3rem;
+    border-radius: var(--ds-radius-pill);
+  }
+
+  .se-main[data-controller="vertical"] .se-bar .se-start {
+    padding-inline: var(--ds-space-5);
+    font-size: var(--ds-text-md);
+  }
+
+  .se-main[data-controller="vertical"] .se-autoplay {
+    min-height: 3rem;
+  }
+
+  /* The status, under the start control: a slot of one height in every state
+     (it is a size container: its height is set here). */
   .se-main[data-controller="vertical"] .se-status-slot {
     align-self: auto;
-    height: 4.5rem;
+    height: 3.5rem;
     max-height: none;
-    padding: var(--ds-space-2) 0;
-    border-block: var(--ds-hairline) solid var(--se-line);
+    padding: 0 var(--ds-space-1);
     border-inline-start: 0;
   }
 
   .se-main[data-controller="vertical"] .se-bar[data-rtp] .se-status-slot {
-    height: 5.375rem;
+    height: 4.375rem;
   }
 
   .se-main[data-controller="vertical"] .se-status {
     display: flex;
+    justify-content: center;
+  }
+
+  /* A win is its amount, with its sign and its colour: no tick beside it
+     (decided by the human, 2026-12-18). A loss keeps its mark. */
+  .se-main[data-controller="vertical"] .se-status .se-icon--win {
+    display: none;
   }
 
   .se-main[data-controller="vertical"] .se-status > .se-amount {
     flex: none;
   }
 
-  /* The readout has room for the idle heading, which the bar leaves to the
-     start control: shown here, quietly, so the readout is never blank. */
-  .se-main[data-controller="vertical"] .se-heading--quiet:not(:focus) {
-    position: static;
-    width: auto;
-    height: auto;
-    margin: 0;
-    overflow: visible;
-    clip-path: none;
+  /* What the status would only repeat is not shown (decided by the human,
+     2026-12-18): the idle heading, which the start control says, stays for
+     assistive technology only, as in the bar; and the return to player is in
+     the receipt's chip, its words kept here for assistive technology. */
+  .se-main[data-controller="vertical"] .se-rtp {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .se-main[data-controller="vertical"] .se-receipt__rtp {
+    display: inline;
+    padding-inline-start: var(--ds-space-1-5);
+    border-inline-start: var(--ds-hairline) solid var(--se-rail-past);
     color: var(--se-muted);
-    white-space: normal;
+    font-variant-numeric: tabular-nums;
   }
 
-  .se-main[data-controller="vertical"] .se-proof-slot {
-    justify-content: start;
-    align-self: auto;
-    min-height: 1.875rem;
-    padding-inline: 0;
+  /* The balance: at the column's foot, over a rule, in the room the bar keeps
+     for it. */
+  .se-main[data-controller="vertical"] .se-balance {
+    position: fixed;
+    inset-block-end: calc(var(--ds-space-3) + var(--ds-space-4));
+    inset-inline-start: calc(var(--ds-space-3) + var(--ds-space-4));
+    width: calc(var(--se-side-w) - 2 * var(--ds-space-4));
+    min-width: 0;
+    padding-block-start: var(--ds-space-3-5);
+    border-block-start: var(--ds-hairline) solid var(--se-line);
+    /* Solid, within the card: below the least height the controls scroll
+       under the foot, never through it. */
+    background: var(--se-bar);
+    box-shadow: 0 0 0 var(--ds-space-3) var(--se-bar);
   }
 
-  /* The receipt's row stays while a round shows no receipt, so the column
-     keeps one height (W-49d); a state on the cover has no such row. */
-  .se-main[data-controller="vertical"]
-    .se-bar:not([data-cover])
-    .se-proof-slot:has(> [hidden]) {
-    display: flex;
+  .se-main[data-controller="vertical"] .se-balance .se-field__label {
+    font-size: var(--ds-text-2xs);
   }
 
-  .se-main[data-controller="vertical"] .se-bar .se-start-slot,
-  .se-main[data-controller="vertical"] .se-bar[data-autoplay] .se-start-slot,
-  .se-main[data-controller="vertical"] .se-bar .se-start-slot:has(.se-turbo),
-  .se-main[data-controller="vertical"]
-    .se-bar[data-autoplay]
-    .se-start-slot:has(.se-turbo) {
-    flex-direction: column;
-    gap: var(--ds-space-2);
-    width: auto;
+  .se-main[data-controller="vertical"] .se-balance .se-field__value {
+    font-size: var(--ds-text-lg);
   }
 
-  /* The Turbo switch: a row at the column's width, its track at the end. */
-  .se-main[data-controller="vertical"] .se-turbo {
-    flex-direction: row;
-    gap: var(--ds-space-2);
-    justify-content: start;
-    width: auto;
-    margin-inline-end: 0;
-    padding-inline: var(--ds-space-3);
-  }
-
-  .se-main[data-controller="vertical"] .se-turbo__label {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
-  }
-
-  .se-main[data-controller="vertical"] .se-turbo .se-switch-track {
-    margin-inline-start: auto;
-  }
-
-  /* The start control: the column's one large control. */
-  .se-main[data-controller="vertical"]
-    :is(.se-start-group, .se-controls > .se-start, .se-pick-prompt) {
-    height: var(--se-stepper-h);
-  }
-
-  .se-main[data-controller="vertical"] .se-bar .se-start {
-    padding-inline: var(--ds-space-4);
-    font-size: var(--ds-text-xl);
-  }
-
-  .se-main[data-controller="vertical"] .se-autoplay {
-    min-height: var(--se-stepper-h);
-  }
-
-  /* The lines hang under the controls, at the column's width. */
+  /* The lines hang under the controls, over the foot's room. */
   .se-main[data-controller="vertical"] .se-lines {
-    top: calc(100% + var(--ds-space-2));
+    top: calc(100% - var(--se-foot) + var(--ds-space-2));
     right: var(--ds-space-4);
     bottom: auto;
     left: var(--ds-space-4);

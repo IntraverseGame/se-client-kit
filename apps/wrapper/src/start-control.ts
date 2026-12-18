@@ -14,12 +14,14 @@
 // a control and is hidden from assistive technology; the status line says the
 // same.
 
+import { autoMode, modeOffered } from "./auto-mode.ts";
 import { autoplayContent } from "./autoplay-popover.ts";
 import { withCount } from "./bar-messages.ts";
 import type { BetModel } from "./bet-stepper.ts";
 import type { Builder } from "./dom.ts";
 import { glyph } from "./icons.ts";
 import type { Messages } from "./messages.ts";
+import { offered, onRounds, placesOf, roundsOf } from "./multi-bet.ts";
 import { popover } from "./popover.ts";
 import { betBusy, type Intents, type ViewOptions } from "./view-options.ts";
 
@@ -33,6 +35,8 @@ export type StartArgs = {
   readonly label: "action.placeBet" | "action.playAgain" | "action.play";
   /** The session's rounds are book rounds: autoplay may be offered. */
   readonly book: boolean;
+  /** The balance, for the count of rounds a press starts (ADR-023). */
+  readonly balance: Parameters<typeof roundsOf>[2];
 };
 
 const AUTOPLAY_REASON_ID = "se-autoplay-reason";
@@ -103,11 +107,47 @@ const stopSegment = (
   return button;
 };
 
-/** The start control, with its autoplay segment when offered. */
-export const startControl = (args: StartArgs): HTMLElement => {
-  const { el, m, model, intents, options } = args;
-  const run = options.autoplay?.run;
+/**
+ * The start control, with its autoplay segment when offered; in the vertical
+ * controller, with its Manual / Auto switch and the run's settings before it in
+ * place of the segment (W-104, auto-mode.ts).
+ */
+export const startControl = (args: StartArgs): readonly HTMLElement[] => {
+  const { el, doc, m, model, intents, options } = args;
+  const view = options.autoplay;
+  const run = view?.run;
   const busy = betBusy(options);
+  const label = el("span", { class: "se-start__label" }, [m[args.label]]);
+  const begin = intents.autoplay;
+  // The count of rounds a press starts, beside the label when above 1
+  // ("Place bet ×5", ADR-023); it follows the bet, the chosen count, and the
+  // mode: in Auto a press begins a run, one round at a time, so no count.
+  const multi = offered(options);
+  const times = el("span", { class: "se-start__times" });
+  const auto: { on?: () => boolean } = {};
+  const rounds = (): number =>
+    auto.on?.() === true
+      ? 1
+      : roundsOf(model, multi, args.balance, placesOf(options));
+  const showTimes = (): void => {
+    const count = rounds();
+    times.textContent = count > 1 ? `×${String(count)}` : "";
+  };
+  const mode =
+    view !== undefined && begin !== undefined && modeOffered(options, args.book)
+      ? autoMode(
+          { el, doc, m, model, begin },
+          options,
+          view,
+          label,
+          m[args.label],
+          showTimes,
+        )
+      : undefined;
+  if (mode !== undefined) auto.on = mode.auto;
+  model.onChange(showTimes, "start");
+  onRounds(model, showTimes);
+  showTimes();
   const start = el(
     "button",
     {
@@ -117,10 +157,7 @@ export const startControl = (args: StartArgs): HTMLElement => {
       "aria-keyshortcuts": "Space",
       "data-focus-key": "start",
     },
-    [
-      el("span", { class: "se-start__label" }, [m[args.label]]),
-      el("span", { class: "se-spinner", "aria-hidden": "true" }),
-    ],
+    [label, times, el("span", { class: "se-spinner", "aria-hidden": "true" })],
   );
   // Busy, not removed: the control keeps its place and width (RFC-005).
   start.setAttribute("aria-disabled", String(busy));
@@ -134,16 +171,19 @@ export const startControl = (args: StartArgs): HTMLElement => {
     options.delegation?.holdsStart === true;
   start.addEventListener("click", () => {
     if (busy) return;
+    // In Auto the press begins a run of the chosen count (W-104).
+    if (mode?.pressed() === true) return;
     if (free !== undefined) {
       intents.start?.(free.chosen.stake, free.chosen.grantId);
       return;
     }
     const bet = model.selected();
-    if (bet !== undefined) intents.start?.(bet);
+    if (bet !== undefined) intents.start?.(bet, undefined, rounds());
   });
-  const segment =
-    run === undefined ? autoplaySegment(args) : stopSegment(args, run.left);
-  return el(
+  // The switch takes the segment's place at rest; a run keeps its stop.
+  const resting = mode === undefined ? autoplaySegment(args) : undefined;
+  const segment = run === undefined ? resting : stopSegment(args, run.left);
+  const group = el(
     "div",
     {
       class: "se-start-group",
@@ -151,6 +191,7 @@ export const startControl = (args: StartArgs): HTMLElement => {
     },
     [start, segment],
   );
+  return [...(mode?.before ?? []), group];
 };
 
 /**

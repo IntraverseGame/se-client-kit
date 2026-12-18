@@ -587,41 +587,155 @@ common one), so the stage's ratio follows it.
     while the bar waits, `vertical` at the side, absent for the bar under the
     game; the layout is the stylesheet's.
   - **From 62rem** (992 CSS pixels at the default text size) the vertical
-    controller's page is two columns: a column 20rem wide (`--se-side-w`) at the
-    inline start, in the bar's colour, set off from the stage by a hairline, and
-    the stage in the rest, at the page's whole height. The document's order is
-    unchanged, the stage and then the bar, so the reading and tab order are
-    W-57's.
-  - **The column reads top to bottom, in the document's order**, one slot to a
-    row at the column's width, so the tab order is the order seen:
-    1. the menu and, at the row's end, the balance;
-    2. the bet: the stepper at the column's width, and under it Min and Max,
-       half the width each (shown here at every width from 62rem), then the
-       free-bet switch when it is offered;
-    3. the status, as a **readout** between the bet and the action: a slot of
-       one height in every state (4.5rem; 5.375rem in a book game that carries
-       an RTP, for the round line's row), between two hairlines, the heading and
-       its value on one row. At `idle` the heading ("Place your bet") is shown
-       here, in the muted colour, since the readout has the room W-57's bar
-       lacks, so the readout is never blank;
-    4. the round receipt, in a row of its own that is kept while a round shows
-       no receipt, so the column keeps its height;
-    5. the Turbo switch, a row at the column's width: the bolt, the word
-       "Turbo", and the track at its end;
-    6. the start control, the column's one large control: at the column's width
-       and as tall as the stepper (3.5rem), its label at 1.125rem, with the
-       autoplay segment at its end when autoplay is offered. The cash-out
-       control, "check again", and the pick prompt take its place and size.
+    controller's page is two columns: at the inline start a **card** 21.25rem
+    wide (340 CSS pixels, `--se-side-w`, the design's width), the page's whole
+    height, set 0.75rem in from the page's edges, in the bar's colour with a
+    hairline outline and a 0.875rem radius; and the stage in the rest, at the
+    page's whole height. The card is drawn under the bar (the main element's
+    `::before`), so the bar stays as tall as its controls. The document's order
+    is unchanged, the stage and then the bar.
+  - **The column reads top to bottom**, one control to a row at the column's
+    width (the design shared by the human, 2026-12-18; its layout and shapes in
+    the kit's own colours and type; its "Balls" row, its sound and info buttons,
+    its round number, and its timer are not built):
+    1. the menu, round, and at the row's end the round receipt, 2.125rem tall;
+       under them a rule;
+    2. **the Manual / Auto switch**, where autoplay is offered (below);
+    3. the bet, as the design draws it (its second frame, shared by the human,
+       2026-12-18): its label "Bet" over **one pill** that holds the round
+       steps, the amount in bold over the rail's dots (the chosen one a bar),
+       and **Max**, round as the steps are, with no rule before it (decided by
+       the human, 2026-12-18). Min is not offered here, and there is no row of
+       Min and Max; then the free-bet switch when it is offered;
+    4. in Auto, the run's settings (below);
+    5. **the Turbo switch**, in a row of its own over the start control: **the
+       switch alone, at the column's width**, 2.5rem tall, with no outline, no
+       bolt, and no word (decided by the human, 2026-12-18). It shows two
+       speeds, a mark for normal ("›") and one for fast ("»"), the chosen one
+       raised. It is the one switch still (`role="switch"`, named "Turbo",
+       `aria-checked`): the track holds the two marks and the thumb is the
+       raised half, so the track is never hidden; the bar's rule that the bolt
+       is never hidden (W-57) does not hold here. **Once pressed, the chosen
+       half says its speed in words** ("Normal", "Turbo"; `turbo.normal`,
+       `turbo.fast`) for about a second, in place of its mark, then shows the
+       mark again; with reduced motion there is no word and no slide: the mark
+       stays and the thumb moves at once. The word is on the thumb, inside the
+       track, which is hidden from assistive technology (`aria-hidden`), so the
+       switch's name stays "Turbo" and its state says the rest;
+    6. the start control, the column's one large control, under the Turbo
+       switch: a pill, 3rem tall, its label at 0.875rem. The cash-out control,
+       "check again", and the pick prompt take its place and size;
+    7. the status, directly under the start control (decided by the human,
+       2026-12-18): a slot of one height in every state (3.5rem; 4.375rem in a
+       book game that carries an RTP, for the round line's row). What the status
+       would only repeat is not shown (decided by the human, 2026-12-18): at
+       `idle` the heading ("Place your bet") is for assistive technology only,
+       as in the bar, so the slot is blank until a round says something; the
+       status is centred under the start control, and a win shows its amount,
+       with its sign and its colour, without its tick (a loss keeps its mark,
+       W-47); and a book game's return to player is shown in the receipt's chip,
+       beside its label ("Fairness | 96.00%", `ChipPlan.rtp`), its words kept in
+       the round line for assistive technology only;
+    8. at the column's foot, over a rule, **the balance**. It is fixed to the
+       foot of the viewport, on the bar's colour, and the bar keeps its room
+       under the controls (`--se-foot`), so nothing is under it at the least
+       height; below that height the controls scroll under it.
 
-    "One composition in every state" (W-57) holds: the bar is one height for a
-    game in every state with a round (462 CSS pixels at the default text size
-    with the Turbo switch, 476 in a book game with an RTP). A state on the cover
-    keeps the menu and what the state offers on one row.
+    The controls take the design's measures (the values of its inspect panel,
+    given by the human, 2026-12-18): a padding of 1rem and rows 1rem apart; the
+    menu and the receipt 2.125rem tall; the mode switch 2.75rem with options of
+    2.125rem; the bet's pill 3.125rem with round steps and a round Max of
+    2.5rem; the counts of rounds 2.125rem in their pill; the Turbo switch
+    2.5rem; the start control 3rem; the receipt, the labels, and Max at
+    0.6875rem, the mode's options at 0.75rem, the counts at 0.8125rem, the start
+    control's label at 0.875rem, the bet and the balance at 1rem. The menu, the
+    mode's options, the steps, Max, and the Turbo switch each take a press over
+    2.75rem of height through a box of their own, as the receipt's chip does
+    (W-47); the counts of rounds are 2.125rem, above W-47's 24 CSS pixels. So
+    that they stand out from the column's ground (decided by the human,
+    2026-12-18: the contrast was low), their outline is a step lighter than the
+    bar's hairline (`--se-rail-past`) and the words of the menu, the receipt,
+    and the mode's options are in the text colour, not the label's; the bet's
+    label stays in the label's colour.
 
-  - **The bar is as tall as its controls**, at the head of the column; the
-    column under it is empty but for **the lines above the bar** (the alert line
-    and the note line), which here hang **under** the controls, at the column's
-    width. In this layout no line and no alert covers any part of the frame.
+    The start slot's parts (the Turbo switch, the mode switch, the run's
+    settings, the start control) are rows of the column themselves
+    (`display: contents`). The tab order is the document's: the menu, the bet,
+    the receipt, the Turbo switch, the mode switch, the settings, the start
+    control; the receipt, the Turbo switch, and the mode switch are so reached
+    out of the order seen (the mode switch is drawn over the bet and reached
+    after the Turbo switch; accepted for now, to be revisited with the bar's
+    document order).
+
+  - **The number of rounds** (decided by the human, 2026-12-18;
+    [ADR-023](../../decisions/ADR-023-the-hello-multi-bet.md); `multi-bet.ts`).
+    A game whose `hello` offers `multiBet` and declares `overlap` gets, under
+    the bet, a row of its counts: the Wrapper's own word for the game's unit
+    ("Balls") as the label, beside it the count and the bet as the Snapshot
+    formatted it ("5 × €1.00"), and one pill of the counts, a group named by the
+    label, the chosen one pressed (`aria-pressed`).
+    - Only the counts the session's depth holds are offered (W-100: of 1, 2, 5,
+      10 at a depth of 8: 1, 2, 5), and one round always is; with fewer than two
+      counts, no row. A count above the places no round in flight holds is
+      disabled, as the overlap view counts them.
+    - **One press of the start control starts the chosen count of rounds of the
+      chosen bet**, each its own start by W-100's rules, 80 ms apart
+      (`START_THROTTLE_MS`). The start control names a count above 1 after its
+      label ("Place bet ×5"). **The starts still to come are dropped, never
+      sent**, as soon as the page shows trouble (a blocking state, a refusal, a
+      request with no response, or offline: `troubleOf`) or a typed error that
+      was not showing at the press, a run of autoplay goes, or the app is
+      disposed (`app-extras.ts`, `again`). The starts leave 80 ms apart and do
+      not wait for one another's answer, so this stops what has not left yet: a
+      quick no stops the rest, a slow one may find them gone. **While trouble
+      shows, a press starts one round**: no count above 1 is offered or named
+      until it clears.
+    - The Wrapper computes and shows **no total** (W-34). A count the balance
+      does not cover is disabled, by a `bigint` comparison in base units of the
+      same unit; if the chosen count is no longer covered or has no place (the
+      bet was raised, rounds are in flight), the highest count below it that is
+      covered and has its places is the one pressed, named, and started, and 1
+      at the least.
+    - The chosen count is kept in memory for the page only.
+    - The row is not shown while the free-bet switch is on (a free bet starts
+      one round, W-74), and gives way in Auto (a run plays one round at a time):
+      there the start control names no count, and a press begins the run. It is
+      in the vertical controller only.
+  - **The Manual / Auto switch** (decided by the human, 2026-12-18; it is the
+    vertical controller's way to autoplay, W-61, and replaces the bar's autoplay
+    segment and its popover here; `auto-mode.ts`). It shows only where autoplay
+    is offered (a book game whose latest Snapshot states the policy), as a group
+    named "Bet mode" of two buttons, "Manual" and "Auto", the chosen one pressed
+    (`aria-pressed`) and raised.
+    - **Manual**: the start control places one bet, as in the bar.
+    - **Auto**: the run's settings show in the column, the same as the bar's
+      popover holds: the limit fields "Stop if down by" and "Stop if up by" with
+      their hint and their note, the "Rounds" group of the policy's counts, and
+      the stop note. One count is chosen (pressed; the policy's first at first);
+      choosing a count begins nothing. The start control reads "Start autoplay"
+      and begins a run of the chosen count with the chosen bet and the limits,
+      by W-61's rules; a limit that does not read is flagged, takes the focus,
+      and nothing is sent.
+    - The mode and the chosen count are kept in memory with the limit fields'
+      text, for the session only, never stored, logged, or sent.
+    - **While a run goes** the switch is locked on Auto, the settings give way,
+      and the start control reads and is busy as in the bar, with the run's stop
+      (the count left and the stop square) at its end. While a round is in play
+      the switch keeps its row, locked. While the free-bet switch is on, Auto is
+      `aria-disabled` and says why (W-74).
+    - Auto makes the column taller by the settings (about 16rem), so the least
+      height changes when the player chooses it.
+
+    "One composition in every state" (W-57) holds within a mode: the bar is one
+    height for a game in every state with a round (about 450 CSS pixels at the
+    default text size with the Turbo switch, about 516 in a book game with the
+    mode switch). A state on the cover keeps the menu and what the state offers.
+
+  - **The bar is as tall as its controls and the foot's room**, at the head of
+    the column; **the lines above the bar** (the alert line and the note line)
+    here hang **under** the status, at the column's width, over the room between
+    the controls and the foot. In this layout no line and no alert covers any
+    part of the frame.
   - **A popover opens where it has more room**: above its button, as under the
     game, or under it when there is more room under it (`popover.ts`), as for
     the menu at the column's head; its height is then the room under the button.
@@ -635,10 +749,18 @@ common one), so the stage's ratio follows it.
     `--se-beside`). Below it the document scrolls as a whole; the bar is not
     sticky.
   - **Under 62rem the name changes nothing**: the stage would be left too narrow
-    beside the column, so the bar is W-57's, docked or floating by its own
-    rules.
-  - It changes layout only: no state, control, label, focus rule, announcement,
-    check, or message differs.
+    beside the column, so the bar is W-57's, whole, docked or floating by its
+    own rules. The column's own controls (the Manual / Auto switch, the run's
+    settings, the number of rounds) are not in the page there: the bar keeps its
+    autoplay segment, and a press starts one round. The view follows the width
+    (`matchMedia("(width >= 62rem)")`, `render.ts`) and builds the controls
+    again when it crosses.
+  - **What it changes beside the layout** is what this section names, and
+    nothing else: the Manual / Auto switch in place of the autoplay segment, the
+    number of rounds, Max without Min, the Turbo switch's look, the return to
+    player in the receipt's chip, and the status under the start control. No
+    round rule, check, signature, announcement, or message to the game differs,
+    and under 62rem nothing does.
 
 ## When the frame takes input
 

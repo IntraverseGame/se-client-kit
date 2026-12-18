@@ -38,9 +38,11 @@ the `hello` would move a bar the player is already looking at.
    malformed field does.
 3. This Wrapper knows one name, **`vertical`**: the bar in a column at the side
    of the game on a wide screen (W-104).
-4. The Wrapper sends the game **no new message** for it. The name changes layout
-   only: no round, signature, check, or other message. A game that declared
-   `inset` is told its band as before (0 beside the column).
+4. The Wrapper sends the game **no new message** for it. The name chooses a
+   controller of the Wrapper's: its layout, and the controls that layout has of
+   its own (W-104 names them). No round rule, signature, check, or other message
+   differs. A game that declared `inset` is told its band as before (0 beside
+   the column).
 5. **The bar is hidden until the `hello` is answered**, for every game: from the
    moment the frame is pointed at the game until the first valid `hello` is
    accepted or found incompatible, and for 5 s at most (provisional, the

@@ -335,11 +335,18 @@ structure below.
   bridge passes it with `onCapabilities`); the bar is hidden
   (`data-controller="pending"`, `visibility`) from the frame's mount until the
   `hello` is answered, 5 s at most (`game-controller.ts`), and for `vertical`
-  the stylesheet stacks it top to bottom (menu and balance, bet with Min
-  and Max, a fixed-height status readout, receipt, Turbo row, a 3.5rem start
-  control) in a 20rem column at the inline start from 62rem, never floating
+  the stylesheet stacks it top to bottom in pill shapes (menu and
+  receipt over a rule, the Manual / Auto switch of `auto-mode.ts` where
+  autoplay is offered, in place of the autoplay segment, the bet's pill with Max,
+  the run's settings in Auto, the Turbo speed switch, a 3rem start control, the status
+  under it, the balance fixed at the foot) in a 21.25rem card at the inline
+  start from 62rem, never floating
   (band 0; `--se-beside` makes `H_min` the taller of the bar and `S`), the
-  lines hanging under the controls; a popover opens under its button where
+  lines hanging under the controls; a game's `hello` may also offer
+  `multiBet` (ADR-023: a unit name the Wrapper has its own word for, and
+  counts): with `overlap`, the column shows the counts the depth holds and one
+  press starts that many rounds, 80 ms apart, no total, unaffordable counts
+  disabled by `bigint` (`multi-bet.ts`); a popover opens under its button where
   there is more room there (`popover.ts`, either layout);
   the round line shows the round id shortened (`roundIdField` in `dom.ts`: the
   full id is its title and visually hidden text, the copy control copies it); `resize` reports

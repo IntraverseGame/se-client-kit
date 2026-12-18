@@ -26,7 +26,7 @@ export type BetModel = {
   readonly choose: (index: number) => void;
   readonly selected: () => ShownAmount | undefined;
   /** The one stepper shown follows the choice (a later one replaces it). */
-  readonly onChange: (listener: () => void) => void;
+  readonly onChange: (listener: () => void, key?: string) => void;
 };
 
 /** `choice` with its options in ascending order, its preset moved with them. */
@@ -50,7 +50,7 @@ export const highestAffordable = (choice: BetChoice): number | undefined => {
 export const createBetModel = (): BetModel => {
   let choice: BetChoice = { options: [], selected: undefined };
   let key = "";
-  let listener: (() => void) | undefined;
+  const listeners = new Map<string, () => void>();
   const choose = (index: number): void => {
     const high = highestAffordable(choice);
     if (high === undefined || choice.selected === undefined) return;
@@ -59,7 +59,7 @@ export const createBetModel = (): BetModel => {
       return;
     }
     choice = { ...choice, selected: next };
-    listener?.();
+    for (const each of listeners.values()) each();
   };
   return Object.freeze({
     sync: (bet: SnapshotInput["bet"]): BetChoice => {
@@ -96,8 +96,8 @@ export const createBetModel = (): BetModel => {
       choice.selected === undefined
         ? undefined
         : choice.options[choice.selected]?.amount,
-    onChange: (next: () => void): void => {
-      listener = next;
+    onChange: (next: () => void, slot = "stepper"): void => {
+      listeners.set(slot, next);
     },
   });
 };

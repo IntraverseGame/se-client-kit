@@ -7,7 +7,7 @@
 // runs out. The state's `controller` says which: "pending" while it is hidden,
 // "vertical" at the side, absent for the bar under the game.
 
-import type { GameCapability } from "@intraverse/se-client-shell";
+import type { GameCapability, HelloAsks } from "@intraverse/se-client-shell";
 
 import type { Timers } from "./timers.ts";
 import type { ChangeCause } from "./view-options.ts";
@@ -38,14 +38,23 @@ const waitOver = (state: WrapperState): WrapperState => {
 const helloAnswered = (
   state: WrapperState,
   capabilities: readonly GameCapability[],
-  controller: string | undefined,
+  asks: HelloAsks = {},
 ): WrapperState => {
-  const { gameInset: _inset, controller: _controller, ...rest } = state;
+  const {
+    gameInset: _inset,
+    controller: _controller,
+    multiBet: _multi,
+    ...rest
+  } = state;
   return {
     ...rest,
     ...(capabilities.includes("inset") ? { gameInset: true as const } : {}),
-    ...(controller === VERTICAL_CONTROLLER
+    ...(asks.controller === VERTICAL_CONTROLLER
       ? { controller: "vertical" as const }
+      : {}),
+    // Several rounds from one press need rounds that overlap (ADR-023).
+    ...(asks.multiBet !== undefined && capabilities.includes("overlap")
+      ? { multiBet: asks.multiBet }
       : {}),
   };
 };

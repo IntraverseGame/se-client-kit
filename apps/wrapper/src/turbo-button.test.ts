@@ -248,9 +248,16 @@ describe("the Turbo switch's look (T-70, RFC-010)", () => {
     );
     expect(wide).toBeGreaterThan(-1);
     expect(rule("  .se-turbo__label", wide)).toMatch(/clip-path: none;/u);
-    // The bolt and the track are never hidden.
-    expect(stylesheet).not.toMatch(
+    // The bolt and the track are never hidden in the bar. The vertical
+    // controller's Turbo is the switch alone, with no bolt (decided by the
+    // human, 2026-12-18, W-104): there the track is never hidden.
+    const column = stylesheet.indexOf("The vertical controller (W-104)");
+    expect(column).toBeGreaterThan(-1);
+    expect(stylesheet.slice(0, column)).not.toMatch(
       /\.se-turbo \.se-(glyph|switch-track) \{[^}]*display: none/u,
+    );
+    expect(stylesheet.slice(column)).not.toMatch(
+      /\.se-turbo \.se-switch-track \{[^}]*display: none/u,
     );
   });
 

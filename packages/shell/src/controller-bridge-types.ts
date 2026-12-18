@@ -7,6 +7,7 @@ import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 import type { GameFrame, ListenForMessages } from "./controller-frame.ts";
 import type {
   GameCapability,
+  HelloAsks,
   Pick,
   RejectReason,
 } from "./controller-protocol.ts";
@@ -53,12 +54,13 @@ export type ControllerBridgeOptions = RevealOptions & {
   /** Each Snapshot given (not stale): whether its copy was built (W-38, W-55). */
   readonly onCopy?: (copied: boolean) => void;
   /**
-   * Once, after a compatible `hello`, with its capabilities (RFC-005) and the
-   * controller it named, if any (ADR-022).
+   * Once, after a compatible `hello`, with its capabilities (RFC-005) and what
+   * else it asked for: the controller it named (ADR-022) and its offer of
+   * several rounds from one press (ADR-023), each if it gave one.
    */
   readonly onCapabilities?: (
     capabilities: readonly GameCapability[],
-    controller?: string,
+    asks?: HelloAsks,
   ) => void;
   /** The bar's band over the frame, for the first `layout` (0 without it). */
   readonly insetBottom?: () => number;

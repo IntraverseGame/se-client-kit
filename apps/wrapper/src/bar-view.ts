@@ -212,11 +212,11 @@ export const createBarView = (
     // control only (busy), never the status line, whose heading keeps the
     // focus it holds.
     const controlsKey = JSON.stringify([
-      key,
+      [key, options.vertical, options.troubled, state.multiBet],
       options.calling === true,
-      options.overlap?.full ?? null,
-      // A free bet waits while a round is in flight (W-74, W-100: betBusy).
-      options.overlap?.fullForFree ?? null,
+      // The overlap view: a free bet waits while a round is in flight (W-74,
+      // W-100: betBusy), and the places free bound the count of rounds.
+      options.overlap ?? null,
       options.autoplay ?? null,
       options.delegation?.holdsStart === true,
       options.freeBet === undefined

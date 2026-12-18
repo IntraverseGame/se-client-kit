@@ -16,6 +16,17 @@ export type BarMessageKey =
   | "start.shortcut"
   | "start.pickPrompt"
   | "autoplay.open"
+  | "multi.rounds"
+  | "multi.balls"
+  | "multi.spins"
+  | "multi.drops"
+  | "multi.cards"
+  | "multi.bets"
+  | "multi.times"
+  | "autoplay.mode"
+  | "autoplay.manual"
+  | "autoplay.auto"
+  | "autoplay.start"
   | "autoplay.heading"
   | "autoplay.count"
   | "autoplay.hint"
@@ -80,6 +91,8 @@ export type BarMessageKey =
   | "seed.set"
   | "seed.clear"
   | "turbo.label"
+  | "turbo.normal"
+  | "turbo.fast"
   | "turbo.hint";
 
 export type BarMessages = Readonly<Record<BarMessageKey, string>>;
@@ -96,6 +109,17 @@ export const EN_BAR: BarMessages = {
   "start.shortcut": "Shortcut: Space, while the bar has the focus",
   "start.pickPrompt": "Make your pick",
   "autoplay.open": "Autoplay",
+  "multi.rounds": "Rounds",
+  "multi.balls": "Balls",
+  "multi.spins": "Spins",
+  "multi.drops": "Drops",
+  "multi.cards": "Cards",
+  "multi.bets": "Bets",
+  "multi.times": "{n} × {bet}",
+  "autoplay.mode": "Bet mode",
+  "autoplay.manual": "Manual",
+  "autoplay.auto": "Auto",
+  "autoplay.start": "Start autoplay",
   "autoplay.heading": "Autoplay",
   "autoplay.count": "rounds",
   "autoplay.hint":
@@ -170,6 +194,8 @@ export const EN_BAR: BarMessages = {
   "seed.clear": "Clear seed",
   // The bar's Turbo switch, for a game that declared `turbo` (RFC-010).
   "turbo.label": "Turbo",
+  "turbo.normal": "Normal",
+  "turbo.fast": "Turbo",
   "turbo.hint":
     "Asks the game to play its animations faster. Your bets, their checks, and autoplay's pace do not change.",
 };

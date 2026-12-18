@@ -57,3 +57,28 @@ export const CAPABILITIES: ReadonlySet<string> = new Set<GameCapability>([
   "overlap",
   "reveal",
 ]);
+
+/** A game's offer of several rounds from one press of the start (ADR-023). */
+export type MultiBet = {
+  /** 1 to 32 characters from `[a-z0-9-]`; an unknown name means "rounds". */
+  readonly unit: string;
+  /** 2 to 6 whole numbers from 1 to 100, strictly ascending. */
+  readonly counts: readonly number[];
+};
+
+/** What a `hello` may ask for beside its capabilities; each is optional. */
+export type HelloAsks = {
+  /**
+   * The controller the game asks the Wrapper for (ADR-022), a name of 1 to 32
+   * characters from `[a-z0-9-]`. An open name, not a closed list: a well-formed
+   * name this Wrapper does not know is accepted and means the default
+   * controller; one that is not well formed fails the `hello`.
+   */
+  readonly controller?: string;
+  /**
+   * The game plays several rounds from one press (ADR-023): `unit` names what a
+   * round is in the game (an open name, as `controller` is) and `counts` are
+   * the numbers of rounds it offers.
+   */
+  readonly multiBet?: MultiBet;
+};

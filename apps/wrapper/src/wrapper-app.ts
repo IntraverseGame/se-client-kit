@@ -229,12 +229,13 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
           ? others
           : {
               ...others,
-              start: (bet, grantId) => {
+              start: (bet, grantId, count) => {
                 if (!extras.admitStart()) return;
                 startedFrom = state.endedRound?.roundId;
                 focus.started();
                 view.started();
                 start(bet, grantId);
+                extras.again(options.timers, count, () => start(bet, grantId));
               },
             };
       view.update(state, "poll");
@@ -266,9 +267,9 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
       extras.setRun(next, limitStop);
       view.update(state, "poll");
     },
-    gameCapable: (capabilities, controller): void => {
+    gameCapable: (capabilities, asks): void => {
       playSettings.capable(capabilities.includes("turbo"));
-      apply(helloWait.answered(state, capabilities, controller), "poll");
+      apply(helloWait.answered(state, capabilities, asks), "poll");
     },
     gameAwaited: (): void =>
       helloWait.begin(options.timers, () => state, apply),
@@ -292,6 +293,7 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
     dispose: (): void => {
       poller.stop();
       reread.stop();
+      extras.stop();
       unsubscribe?.();
     },
   });

@@ -19,6 +19,7 @@
 //     beside the colour;
 //   - every control and state has a text label in the session's language.
 
+import { troubleOf } from "./app-extras.ts";
 import { limitStopText } from "./bar-state.ts";
 import { createBarView } from "./bar-view.ts";
 import { createSections, elementBuilder, shortRoundId } from "./dom.ts";
@@ -112,8 +113,24 @@ export const createView = (
   // Whether the free-bet switch was on at the last update (W-74).
   let freeOn = false;
 
-  const update = (state: WrapperState, cause: ChangeCause): void => {
-    const options = currentOptions();
+  // The vertical controller's own controls (the mode switch, the number of
+  // rounds) are in the page only while its column shows, from 62rem (W-104):
+  // under that the bar is W-57's, whole. A page with no `matchMedia` is taken
+  // as wide.
+  const column = doc.defaultView?.matchMedia?.("(width >= 62rem)");
+  let last: WrapperState | undefined;
+  column?.addEventListener?.("change", () => {
+    if (last !== undefined) update(last, "poll");
+  });
+
+  // oxlint-disable-next-line func-style -- hoisted: the width's listener calls it
+  function update(state: WrapperState, cause: ChangeCause): void {
+    last = state;
+    const given = currentOptions();
+    const options =
+      state.controller === "vertical" && column?.matches !== false
+        ? { ...given, vertical: true, troubled: troubleOf(state) }
+        : given;
     const localized = languageOf(state);
     const m = localized.messages;
     root.setAttribute("lang", localized.language);
@@ -213,7 +230,7 @@ export const createView = (
       target.focus();
     }
     intoGame.after(doc, input, stage.frame());
-  };
+  }
 
   return Object.freeze({
     root,

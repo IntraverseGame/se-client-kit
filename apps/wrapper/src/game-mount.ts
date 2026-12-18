@@ -90,9 +90,9 @@ export const mountGame = (
     // `hello` (RFC-005); `turbo`: the bar's turbo button (RFC-010); `reveal`:
     // no early result is shown (W-86, W-101). And the controller the game
     // named, if any: the bar shows from here, in its place (W-104).
-    onCapabilities: (capabilities, controller) => {
+    onCapabilities: (capabilities, asks) => {
       revealing?.(capabilities.includes("reveal"));
-      app.gameCapable(capabilities, controller);
+      app.gameCapable(capabilities, asks);
     },
     // `reveal`: the bar holds each result the game is revealing (W-101).
     onReveal: app.gameRevealing,

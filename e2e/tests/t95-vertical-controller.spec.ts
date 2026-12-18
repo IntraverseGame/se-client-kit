@@ -2,8 +2,8 @@
 // The reference game names none, so an init script adds the name to its
 // `hello` (harness/game-with-controller.ts). While the game's page is held,
 // the bar is hidden in its box and the stage keeps its place. Once the game
-// says `hello` naming `vertical`, at 1280 by 720 the bar shows in a 320-pixel
-// column at the left, top to bottom from its head; the stage and the game's frame take the
+// says `hello` naming `vertical`, at 1280 by 720 the bar shows in a 340-pixel
+// card at the left, top to bottom from its head; the stage and the game's frame take the
 // rest at the page's whole height; and the bar is docked, never floating, so
 // the game, which declares `inset`, is told a band of 0. At 800 by 900, under
 // 62rem, the name changes nothing. A name the Wrapper does not know leaves the
@@ -101,25 +101,30 @@ test("the bar is hidden until the game's hello, then stands in a column at the l
   // The page fills the viewport, but for a scroll bar's gutter.
   expect(boxes.main.right - boxes.main.left).toBeGreaterThan(1240);
   expect(boxes.main.bottom - boxes.main.top).toBe(720);
-  // The column: 20rem at the left, the bar at its head, as tall as its
-  // controls.
-  expect(boxes.bar.left).toBe(boxes.main.left);
-  expect(boxes.bar.right - boxes.bar.left).toBe(320);
-  expect(boxes.bar.top).toBe(boxes.main.top);
+  // The card: 340 pixels wide, set 12 pixels in from the page's edges.
+  expect(boxes.bar.left).toBe(boxes.main.left + 12);
+  expect(boxes.bar.right - boxes.bar.left).toBe(340);
+  expect(boxes.bar.top).toBe(boxes.main.top + 12);
   expect(boxes.bar.bottom).toBeLessThan(boxes.main.bottom);
-  // Top to bottom: the balance, the bet, the status, then the start control.
+  // Top to bottom: the menu, the bet, the start control, the status under it,
+  // and the balance at the column's foot.
   const tops = await page.evaluate(() =>
-    [".se-balance", ".se-bet-slot", ".se-status-slot", ".se-start"].map(
-      selector =>
-        Math.round(
-          document.querySelector(selector)?.getBoundingClientRect().top ?? -1,
-        ),
+    [
+      ".se-menu-button",
+      ".se-bet-slot",
+      ".se-start",
+      ".se-status-slot",
+      ".se-balance",
+    ].map(selector =>
+      Math.round(
+        document.querySelector(selector)?.getBoundingClientRect().top ?? -1,
+      ),
     ),
   );
   expect(tops).toEqual(tops.toSorted((a, b) => a - b));
-  expect(new Set(tops).size).toBe(4);
+  expect(new Set(tops).size).toBe(5);
   // The stage takes the rest, at the whole height, and the frame fills it.
-  expect(boxes.stage.left).toBe(boxes.bar.right);
+  expect(boxes.stage.left).toBe(boxes.bar.right + 12);
   expect(boxes.stage.right).toBe(boxes.main.right);
   expect(boxes.stage.top).toBe(boxes.main.top);
   expect(boxes.stage.bottom).toBe(boxes.main.bottom);

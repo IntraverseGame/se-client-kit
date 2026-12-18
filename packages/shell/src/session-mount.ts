@@ -102,10 +102,10 @@ export const createGameMounting = (host: GameMountingHost): GameMounting => {
       },
       // The session hears `overlap` before the `rounds` message reads the
       // depth, and the hold hears `reveal` (ADR-019).
-      onCapabilities: (capabilities, controller) => {
+      onCapabilities: (capabilities, asks) => {
         host.capable?.(capabilities);
         reveal.expect(capabilities.includes("reveal"));
-        mount.onCapabilities?.(capabilities, controller);
+        mount.onCapabilities?.(capabilities, asks);
       },
       ...(host.depth === undefined ? {} : { depth: host.depth }),
       ...(host.roundsSent === undefined ? {} : { onRounds: host.roundsSent }),

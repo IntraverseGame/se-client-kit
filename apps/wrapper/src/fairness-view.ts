@@ -174,6 +174,7 @@ export const createChipView = (el: Builder, doc: Document): ChipView => {
         return;
       }
       shown = { plan, context };
+      const { rtp } = plan;
       const next = JSON.stringify(plan);
       if (next === signature) return;
       signature = next;
@@ -184,6 +185,13 @@ export const createChipView = (el: Builder, doc: Document): ChipView => {
       button.replaceChildren(
         glyph(doc, chip.glyph),
         el("span", { class: "se-receipt__label" }, [receiptLabel(m, plan)]),
+        // The return to player beside the label, where the stylesheet shows it
+        // (the vertical controller, W-104); the round line says it in words.
+        rtp === undefined
+          ? ""
+          : el("span", { class: "se-receipt__rtp", "aria-hidden": "true" }, [
+              `${rtp}%`,
+            ]),
         glyph(doc, "chevron"),
       );
       pop.refresh();

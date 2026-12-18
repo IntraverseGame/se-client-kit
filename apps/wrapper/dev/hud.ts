@@ -20,13 +20,18 @@ import { createWrapperApp } from "../src/wrapper-app.ts";
 import type { OverlapScene } from "./overlap-scenes.ts";
 import { RELEASED, SCENES } from "./scenes.ts";
 
+/** What a game's `hello` asks for beside its capabilities. */
+type HelloAsks = NonNullable<
+  Parameters<ReturnType<typeof createWrapperApp>["gameCapable"]>[1]
+>;
+
 /** Tells the bar of the rounds in flight (W-100), as the wiring would. */
 const showOverlap = (
   app: ReturnType<typeof createWrapperApp>,
   scene: OverlapScene,
-  controller: string | undefined,
+  asks: HelloAsks,
 ): void => {
-  app.gameCapable(["inset", "turbo", "overlap"], controller);
+  app.gameCapable(["inset", "turbo", "overlap"], asks);
   const recent = scene.recent ?? [];
   const released =
     scene.result === undefined ? undefined : snapshotVector(scene.result);
@@ -34,6 +39,8 @@ const showOverlap = (
   app.overlap({
     full: scene.full === true,
     fullForFree: true,
+    places: scene.full === true ? 0 : 8,
+    depth: 8,
     recent: () => recent,
     ...(released === undefined
       ? {}
@@ -112,14 +119,20 @@ if (host !== null && scene !== undefined) {
   if (scene.autoplayLeft !== undefined) {
     app.autoplayRun({ left: scene.autoplayLeft });
   }
-  // The controller the game would name in its `hello` (W-104).
-  const controller = query.get("controller") ?? undefined;
+  // What the game would ask for in its `hello`: the controller it names
+  // (W-104) and, with `multi=<unit>`, several rounds from one press (ADR-023).
+  const controller = query.get("controller");
+  const unit = query.get("multi");
+  const asks: HelloAsks = {
+    ...(controller === null ? {} : { controller }),
+    ...(unit === null ? {} : { multiBet: { unit, counts: [1, 2, 5, 10] } }),
+  };
   if (scene.overlap !== undefined) {
-    showOverlap(app, scene.overlap, controller);
+    showOverlap(app, scene.overlap, asks);
   } else if (scene.turbo !== undefined) {
-    app.gameCapable(["inset", "turbo"], controller);
-  } else if (controller !== undefined) {
-    app.gameCapable([], controller);
+    app.gameCapable(["inset", "turbo"], asks);
+  } else if (controller !== null) {
+    app.gameCapable([], asks);
   }
   if (scene.problem !== undefined) {
     app.accept(

@@ -57,13 +57,15 @@ applies, and the page plays exactly as before: one round at a time.
      every place is taken (or a free bet would join a round in flight). Beside
      it, the Wrapper throttles the player's own bets: a press of "Play" (a
      click, or Space on the bar) within 80 ms of the last bet it let go is
-     dropped, never queued, and the window counts from the last bet that went,
-     not from a press dropped, so no two bets leave less than 80 ms apart. It is
-     a rate limit, not a debounce: a slower repeat, as a double click is, still
-     sends its bet (decided by the human, 2026-12-15). The throttle is on the
-     page's clock, injected like every timer; autoplay has its own interval
-     (W-61), and a game that did not declare `overlap` has no throttle, its
-     start control being busy while a bet is in flight (W-31).
+     dropped, never queued (the one press that starts several rounds, in the
+     vertical controller, sends them that far apart itself: W-104, ADR-023), and
+     the window counts from the last bet that went, not from a press dropped, so
+     no two bets leave less than 80 ms apart. It is a rate limit, not a
+     debounce: a slower repeat, as a double click is, still sends its bet
+     (decided by the human, 2026-12-15). The throttle is on the page's clock,
+     injected like every timer; autoplay has its own interval (W-61), and a game
+     that did not declare `overlap` has no throttle, its start control being
+     busy while a bet is in flight (W-31).
   3. **Each round by its id.** The shell holds each round in flight by its round
      id; a Snapshot is observed only by the round it names, and a round's result
      comes from its own start's answer (W-86). **The newest round** is the last

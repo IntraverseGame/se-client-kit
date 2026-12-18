@@ -198,21 +198,22 @@ else showGenericError(); // rejected: not rendered
     or is not a serialized origin (`ControllerMountRefusal`). It accepts a
     message only from the frame's window and the game origin, parses it against
     the closed message set (`hello`, with an optional `capabilities` list from a
-    closed list, `inset`, `turbo`, and `reveal`; `action` with the `pick` verb;
-    and, from a game that declared `reveal`, `revealed` with a round id), and
-    ignores anything else. It sends the game nothing before its `hello`, then
-    the allow-listed copy of each validated Snapshot (no proofs, session id,
-    links, or amounts), `reject` messages (`not_legal`, `not_active`, `busy`,
-    `invalid`), and, to a game that declared `inset`, `layout` with the band the
-    Wrapper's bar covers (right after the `hello`, then on each change, via
-    `bridge.layout`; `onCapabilities` and `insetBottom` are its options), and,
-    to a game that declared `turbo`, `settings` with the player's turbo setting
-    (`{ turbo }`, a boolean; right after the `hello` and any `layout`, then on
-    each change, via `bridge.settings`; `playSettings` is its option, and
-    `DEFAULT_PLAY_SETTINGS`, turbo off, is what it sends without one), always
-    with the game origin as `targetOrigin`. To a game that declared `reveal`, a
-    result it is sent (`won`, `lost`, `canceled`) begins a reveal, once per
-    round, which its `revealed` for that round ends (`onRevealing` and
+    closed list, and optionally the `controller` it is drawn for and a
+    `multiBet` offer of several rounds from one press; `action` with the `pick`
+    verb; and, from a game that declared `reveal`, `revealed` with a round id),
+    and ignores anything else. It sends the game nothing before its `hello`,
+    then the allow-listed copy of each validated Snapshot (no proofs, session
+    id, links, or amounts), `reject` messages (`not_legal`, `not_active`,
+    `busy`, `invalid`), and, to a game that declared `inset`, `layout` with the
+    band the Wrapper's bar covers (right after the `hello`, then on each change,
+    via `bridge.layout`; `onCapabilities` and `insetBottom` are its options),
+    and, to a game that declared `turbo`, `settings` with the player's turbo
+    setting (`{ turbo }`, a boolean; right after the `hello` and any `layout`,
+    then on each change, via `bridge.settings`; `playSettings` is its option,
+    and `DEFAULT_PLAY_SETTINGS`, turbo off, is what it sends without one),
+    always with the game origin as `targetOrigin`. To a game that declared
+    `reveal`, a result it is sent (`won`, `lost`, `canceled`) begins a reveal,
+    once per round, which its `revealed` for that round ends (`onRevealing` and
     `onRevealed` are its options); the session holds that result meanwhile, up
     to `REVEAL_HOLD_CAP_MS` (10 s). A pick that passes its early pre-check goes
     to the pick use case you pass, which is the gate: it must re-check the pick

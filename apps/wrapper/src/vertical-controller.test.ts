@@ -55,7 +55,7 @@ describe("the bar's wait for the game's hello (W-104)", () => {
   it("puts the bar at the side for a hello that names `vertical`", () => {
     const ui = mounted();
     ui.app.gameAwaited();
-    ui.app.gameCapable(["inset"], "vertical");
+    ui.app.gameCapable(["inset"], { controller: "vertical" });
     expect(ui.controller()).toBe("vertical");
     expect(ui.frame()).toBe("inset");
   });
@@ -65,7 +65,7 @@ describe("the bar's wait for the game's hello (W-104)", () => {
     name => {
       const ui = mounted();
       ui.app.gameAwaited();
-      ui.app.gameCapable([], name);
+      ui.app.gameCapable([], { controller: name });
       expect(ui.controller()).toBeUndefined();
     },
   );
@@ -80,7 +80,7 @@ describe("the bar's wait for the game's hello (W-104)", () => {
   it("keeps the bar at the side when the game turns incompatible later", () => {
     const ui = mounted();
     ui.app.gameAwaited();
-    ui.app.gameCapable([], "vertical");
+    ui.app.gameCapable([], { controller: "vertical" });
     ui.app.gameIncompatible();
     expect(ui.controller()).toBe("vertical");
   });
@@ -98,14 +98,14 @@ describe("the bar's wait for the game's hello (W-104)", () => {
     const ui = mounted();
     ui.app.gameAwaited();
     ui.timers.advance(HELLO_WAIT_MS);
-    ui.app.gameCapable([], "vertical");
+    ui.app.gameCapable([], { controller: "vertical" });
     expect(ui.controller()).toBe("vertical");
   });
 
   it("leaves an answered bar alone when the wait's timer fires", () => {
     const ui = mounted();
     ui.app.gameAwaited();
-    ui.app.gameCapable([], "vertical");
+    ui.app.gameCapable([], { controller: "vertical" });
     ui.timers.advance(HELLO_WAIT_MS);
     expect(ui.controller()).toBe("vertical");
   });
@@ -140,10 +140,14 @@ describe("the stylesheet (W-104)", () => {
     expect(stylesheet.split(SCOPE).length).toBe(block.split(SCOPE).length);
   });
 
-  it("gives the column the narrowest bar's width, beside the stage", () => {
-    expect(stylesheet).toContain("--se-side-w: 20rem;");
-    expect(block).toContain(
-      "grid-template-columns: var(--se-side-w) minmax(0, 1fr);",
+  it("gives the card the design's width, beside the stage", () => {
+    expect(stylesheet).toContain("--se-side-w: 21.25rem;");
+    // The card, set in from the page's edges by its margin on each side.
+    expect(block).toMatch(
+      /grid-template-columns:\s*calc\(var\(--se-side-w\) \+ 2 \* var\(--ds-space-3\)\)\s*minmax\(0, 1fr\);/u,
+    );
+    expect(block).toMatch(
+      /\[data-controller="vertical"\]::before \{[^}]*border-radius: var\(--ds-radius-xl\);/u,
     );
   });
 
@@ -155,23 +159,109 @@ describe("the stylesheet (W-104)", () => {
     expect(rule?.[1]).toContain("align-self: start;");
   });
 
-  it("reads top to bottom in the document's order, one slot to a row", () => {
+  it("reads top to bottom, one control to a row, as the design has them", () => {
     expect(block).toMatch(
-      /grid-template-areas:\s*"menu balance"\s*"bet bet"\s*"status status"\s*"proof proof"\s*"start start";/u,
+      /grid-template-areas:\s*"menu proof"\s*"rule rule"\s*"mode mode"\s*"bet bet"\s*"run run"\s*"turbo turbo"\s*"start start"\s*"status status";/u,
+    );
+    // The start slot's parts are rows of the column themselves.
+    expect(block).toMatch(
+      /:is\(\.se-start-slot, \.se-controls\) \{\s*display: contents;/u,
     );
   });
 
-  it("keeps one height: a fixed readout, and the receipt's row kept", () => {
-    expect(block).toMatch(/\.se-status-slot \{[^}]*height: 4\.5rem;/u);
+  it("keeps one height: a status slot of a set height, and the foot's room kept", () => {
+    expect(block).toMatch(/\.se-status-slot \{[^}]*height: 3\.5rem;/u);
+    expect(block).toMatch(/--se-foot: 6rem;/u);
     expect(block).toMatch(
-      /\.se-bar:not\(\[data-cover\]\)\s+\.se-proof-slot:has\(> \[hidden\]\) \{\s*display: flex;/u,
+      /padding: var\(--ds-space-4\) var\(--ds-space-4\) var\(--se-foot\);/u,
     );
+  });
+
+  it("stands the balance at the column's foot, solid, over the room kept for it", () => {
+    const rule = String(/\.se-balance \{([^}]*)\}/u.exec(block)?.[1]);
+    expect(rule).toContain("position: fixed;");
+    expect(rule).toContain(
+      "inset-block-end: calc(var(--ds-space-3) + var(--ds-space-4));",
+    );
+    expect(rule).toContain("background: var(--se-bar);");
   });
 
   it("hangs the lines under the controls, not over the stage", () => {
     expect(block).toMatch(
-      /\.se-lines \{[^}]*top: calc\(100% \+[^}]*bottom: auto;/u,
+      /\.se-lines \{[^}]*top: calc\(100% - var\(--se-foot\)[^}]*bottom: auto;/u,
     );
+  });
+
+  it("draws its controls slimmer, each still pressed over 2.75rem of height", () => {
+    expect(block).toMatch(
+      /\.se-turbo\s*\)::after \{[^}]*inset: calc\(\(100% - var\(--ds-control-h\)\) \/ 2\) 0;/u,
+    );
+  });
+
+  it("draws the bet as one pill with Max inline, and offers no Min", () => {
+    expect(block).toMatch(
+      /\.se-bet \{[^}]*height: 3\.125rem;[^}]*border-radius: var\(--ds-radius-pill\);/u,
+    );
+    expect(block).toMatch(/\.se-quick:first-child \{\s*display: none;/u);
+    // Max is round, as the steps are, with no rule before it.
+    expect(block).toMatch(
+      /\.se-quick \{[^}]*width: 2\.5rem;[^}]*border-radius: 50%;/u,
+    );
+    expect(block).not.toMatch(/\.se-quick-group \{[^}]*border/u);
+  });
+
+  it("centres the status and shows a win without its tick, a loss with its mark", () => {
+    expect(block).toMatch(/\.se-status \{[^}]*justify-content: center;/u);
+    // Only the status's tick: any other win mark keeps its place (W-47).
+    expect(block).toMatch(/\.se-status \.se-icon--win \{\s*display: none;/u);
+    expect(block).not.toMatch(
+      /\.se-icon--(?!win)[a-z-]+ \{[^}]*display: none/u,
+    );
+  });
+
+  it("draws Turbo as the switch alone, and says the chosen speed in words only once pressed", () => {
+    expect(block).toMatch(
+      /\.se-turbo \{[^}]*border: 0;[^}]*background: transparent;/u,
+    );
+    // The word needs a press (`data-toggled`), sits on the thumb inside the
+    // hidden track, never on the button itself (its name stays "Turbo"), and
+    // each speed has its own keyframes, so a press starts them again.
+    expect(block).toMatch(
+      /\.se-turbo\[data-toggled\]\s+\.se-switch-thumb::after \{[^}]*content: attr\(data-word\);[^}]*opacity: 0;[^}]*animation: se-speed-normal/u,
+    );
+    expect(block).toMatch(
+      /\[data-toggled\]\[aria-checked="true"\]\s+\.se-switch-thumb::after \{\s*animation-name: se-speed-fast;/u,
+    );
+    expect(block).not.toMatch(
+      /\.se-turbo(\[[^\]]*\])*::(before|after) \{[^}]*content: attr/u,
+    );
+    // With reduced motion there is no word and no slide: every animation
+    // and the thumb's transition are under `no-preference` only.
+    const moving = block.slice(
+      block.indexOf("@media (prefers-reduced-motion: no-preference)"),
+    );
+    expect(moving).toMatch(/transition: inset-inline-start/u);
+    expect(block.match(/animation(-name)?: se-(speed|mark)-/gu)).toEqual(
+      moving.match(/animation(-name)?: se-(speed|mark)-/gu),
+    );
+    expect(block.slice(0, block.length - moving.length)).not.toMatch(
+      /transition: inset-inline-start/u,
+    );
+  });
+
+  it("gives Turbo a row of its own, with a switch of two speeds whose thumb is the chosen half", () => {
+    expect(block).toMatch(/"turbo turbo"\s*"start start"/u);
+    expect(block).toMatch(
+      /\.se-switch-track::before \{[^}]*content: "\\203A";/u,
+    );
+    expect(block).toMatch(/\.se-switch-track::after \{[^}]*content: "\\BB";/u);
+    expect(block).toMatch(
+      /\.se-turbo\[aria-checked="true"\]\s+\.se-switch-thumb \{\s*inset-inline-start: 50%;/u,
+    );
+  });
+
+  it("names no colour of its own: the kit's tokens only", () => {
+    expect(block).not.toMatch(/#[0-9a-f]{3,8}\b|rgb\(/iu);
   });
 
   const BESIDE = {

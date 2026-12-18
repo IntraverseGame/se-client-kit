@@ -105,11 +105,18 @@ export const balanceLook = (
  */
 export const barParts = (
   { el, doc, model, announce }: PartsTools,
-  { state, options, localized }: PartsInput,
+  { state, options: given, localized }: PartsInput,
   showsRound: boolean,
   detail: string | undefined,
 ): BarParts => {
   const m = localized.messages;
+  // The vertical controller's bet has the game's counts of rounds (W-104):
+  // only while its column shows (render.ts sets `vertical`).
+  const { multiBet: multi } = state;
+  const options =
+    given.vertical === true && multi !== undefined
+      ? { ...given, multi }
+      : given;
   const { earlierRound } = state;
   // A released result of an overlapping book round holds the status slot for
   // its least time (W-100); the bar shows the last round's state again after.

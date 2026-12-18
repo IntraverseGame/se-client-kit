@@ -11,6 +11,8 @@ import {
   CAPABILITIES,
   CONTROLLER_SCHEMA,
   type GameCapability,
+  type HelloAsks,
+  type MultiBet,
   PRESENTATIONS,
   type Presentation,
   ROUND_STATUSES,
@@ -22,6 +24,8 @@ export {
   CAPABILITIES,
   CONTROLLER_SCHEMA,
   type GameCapability,
+  type HelloAsks,
+  type MultiBet,
   PRESENTATIONS,
   type Presentation,
   ROUND_STATUSES,
@@ -43,14 +47,7 @@ export type HelloMessage = {
    * closed list; an unknown one fails the `hello` (W-38).
    */
   readonly capabilities?: readonly GameCapability[];
-  /**
-   * Optional: the controller the game asks the Wrapper for (ADR-022), a name of
-   * 1 to 32 characters from `[a-z0-9-]`. An open name, not a closed list: a
-   * well-formed name this Wrapper does not know is accepted and means the
-   * default controller; one that is not well formed fails the `hello`.
-   */
-  readonly controller?: string;
-};
+} & HelloAsks;
 
 /**
  * Game to Wrapper, from a game whose accepted `hello` declared `reveal`
