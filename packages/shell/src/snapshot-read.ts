@@ -152,14 +152,12 @@ export const createSnapshotReader = (
       } catch (error) {
         // A failed read ends the read; anything else is not the Play API's. A
         // session that ended between two pages makes the token unreadable.
-        if (
-          !(
-            error instanceof NetworkError ||
-            error instanceof ProblemError ||
-            error instanceof ProtocolError ||
-            (page > 1 && error instanceof ShellError)
-          )
-        ) {
+        if (!(
+          error instanceof NetworkError ||
+          error instanceof ProblemError ||
+          error instanceof ProtocolError ||
+          (page > 1 && error instanceof ShellError)
+        )) {
           throw error;
         }
       }

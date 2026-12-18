@@ -110,9 +110,9 @@ export const deliverStart = async (
             code: error.problem.code,
           }),
         );
-      } else if (
-        !(error instanceof NetworkError || error instanceof ProtocolError)
-      ) {
+      } else if (!(
+        error instanceof NetworkError || error instanceof ProtocolError
+      )) {
         throw error;
       }
     }
