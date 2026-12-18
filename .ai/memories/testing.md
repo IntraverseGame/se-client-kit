@@ -405,11 +405,8 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   statuses: a self-written problem the operation does not list becomes an
   unexpected call. `auditAccessibility` is a
   plain function; it configures axe to read id-reference attributes, never
-  their properties, because Firefox 159 crashes the page when
-  `ariaLabelledByElements` is read from the page's world (axe) and from
-  Playwright's isolated world (`getByRole` with a `name`, `getByLabel`,
-  `ariaSnapshot()`, the page snapshot a retrying `expect` takes while its
-  element is missing), in either order; `accessibility.spec.ts` proves it.
+  their properties, to avoid a Firefox page crash (cause and proof:
+  `specs/client-kit/testing-and-ci.md`, `accessibility.spec.ts`).
   `harness/vectors.ts` is the suite's only importer of the
   test-only entry. Test pages live in `e2e/tests/pages/` (the leaking page for
   the scan's negative tests). The Wrapper's browser rows drive the release
