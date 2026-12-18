@@ -259,27 +259,28 @@ Out of scope:
   Wrapper judges them against its own), which the page validates and does not
   use: the Wrapper's site serves the page with the Wrapper's document, which
   carries them; and so is the Wrapper's optional `gameSdk` (the game SDK version
-  gate, W-110; its code `invalid-game-sdk`), validated and not used. An invalid
-  document shows the configuration-error state and the page makes no request. It
-  uses `runtimeSigner`, `registryDomain`, and `earlierPins` as the trust anchor
-  (as W-26 does, `earlierPins` apart), and the optional `drawRegistryDomain`
-  (W-75), validated by the Wrapper's rule (`invalid-domain` at
-  `drawRegistryDomain`) and kept, as the anchor of a signed-start book round's
-  check 11 (V-24); and the verify API's base from a field of its own,
-  **`verifyApiBaseUrl`** (D-4): an absolute URL under `playApiBaseUrl`'s rule
-  (`https:`, or `http:` on a loopback host in a `local` document only, no
-  credentials, query, or fragment) whose path ends with `/verify/v1`, with no
-  trailing slash. The page will read `<verifyApiBaseUrl>/rounds/{roundId}`. The
-  field is required (D-4), never derived or defaulted, and its origin is the
-  page's own (V-3a). The field is part of the one configuration schema: the
-  Wrapper's validator accepts it and does not use it
-  ([wrapper.md](./wrapper.md#configuration)), and refuses a document without it
-  (`invalid-verify-api-base`). Before this change the Wrapper refused it as an
-  unknown field, so **the Wrapper's acceptance of the field ships before, or in
-  the same release as, any configuration document that carries it**; and, the
-  field being required, the configuration document of every environment is
-  updated in that same release, since the Wrapper that accepts the field refuses
-  a document without it.
+  gate, W-110; its code `invalid-game-sdk`), validated and not used; and so is
+  its optional `stepsAutoplay` (the rollout guard of steps autoplay, W-61; its
+  code `invalid-steps-autoplay`), validated and not used. An invalid document
+  shows the configuration-error state and the page makes no request. It uses
+  `runtimeSigner`, `registryDomain`, and `earlierPins` as the trust anchor (as
+  W-26 does, `earlierPins` apart), and the optional `drawRegistryDomain` (W-75),
+  validated by the Wrapper's rule (`invalid-domain` at `drawRegistryDomain`) and
+  kept, as the anchor of a signed-start book round's check 11 (V-24); and the
+  verify API's base from a field of its own, **`verifyApiBaseUrl`** (D-4): an
+  absolute URL under `playApiBaseUrl`'s rule (`https:`, or `http:` on a loopback
+  host in a `local` document only, no credentials, query, or fragment) whose
+  path ends with `/verify/v1`, with no trailing slash. The page will read
+  `<verifyApiBaseUrl>/rounds/{roundId}`. The field is required (D-4), never
+  derived or defaulted, and its origin is the page's own (V-3a). The field is
+  part of the one configuration schema: the Wrapper's validator accepts it and
+  does not use it ([wrapper.md](./wrapper.md#configuration)), and refuses a
+  document without it (`invalid-verify-api-base`). Before this change the
+  Wrapper refused it as an unknown field, so **the Wrapper's acceptance of the
+  field ships before, or in the same release as, any configuration document that
+  carries it**; and, the field being required, the configuration document of
+  every environment is updated in that same release, since the Wrapper that
+  accepts the field refuses a document without it.
   - **Amended
     ([RFC-009](../rfcs/active/RFC-009-one-player-seeded-start-in-the-kit.md),
     [ADR-015](../decisions/ADR-015-the-player-seeded-start-in-the-kit.md),

@@ -27,7 +27,7 @@ export type SoundWiring = {
   readonly capable: (capabilities: readonly GameCapability[]) => void;
   /** The mount's `sound`, once the bridge accepted the frame. */
   readonly mounted: (mount: { readonly sound: (on: boolean) => void }) => void;
-  /** The frame was removed: this mount's wiring follows nothing more. */
+  /** The frame was removed: this mount's listeners are removed. */
   readonly stop: () => void;
 };
 
@@ -78,12 +78,11 @@ export const wireSound = (app: WrapperApp, doc: Document): SoundWiring => {
     }
   };
   let declared = false;
-  app.onUpdate(() => {
+  const followed = (): void => {
     if (declared) follow(false);
-  });
-  doc.addEventListener("visibilitychange", () => {
-    if (declared) follow(false);
-  });
+  };
+  const unfollow = app.onUpdate(followed);
+  doc.addEventListener("visibilitychange", followed);
   return Object.freeze({
     options: Object.freeze({
       audible: (): boolean => {
@@ -112,7 +111,8 @@ export const wireSound = (app: WrapperApp, doc: Document): SoundWiring => {
       sound = mount.sound;
     },
     stop: (): void => {
-      declared = false;
+      unfollow();
+      doc.removeEventListener("visibilitychange", followed);
       sound = undefined;
     },
   });

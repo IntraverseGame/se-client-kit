@@ -148,7 +148,9 @@ export type Harness = {
 
 export const harness = (
   latest: ValidSnapshotV2 = book("idle", 1),
-  ports: Partial<Pick<AutoplayPorts, "afterReveal" | "random">> = {},
+  ports: Partial<
+    Pick<AutoplayPorts, "afterReveal" | "random" | "stepsAutoplay">
+  > = {},
 ): Harness => {
   const starts: Bet[] = [];
   const acts: StepAction[] = [];
@@ -193,6 +195,8 @@ export const harness = (
       });
     },
     random: recordingRandom(5),
+    // The operators turned config autoplay on; a test turns it off.
+    stepsAutoplay: true,
     ...ports,
   });
   /** Answers the start in flight and lets the run see it. */

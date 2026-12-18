@@ -132,12 +132,19 @@ describe("autoplay off, fail closed (W-61)", () => {
   it("offers it on a steps game whose Snapshot states a policy (RFC-010 D)", async () => {
     // `context-autoplay-on`: a steps game with the operator's policy; its
     // strategy is autoplay-strategy-bar.test.ts's.
-    expect(offered(await at(v2Read("context-autoplay-on")))).toEqual([
+    const document = environmentDocument({ stepsAutoplay: true });
+    expect(offered(await at(v2Read("context-autoplay-on"), document))).toEqual([
       "10",
       "25",
       "50",
       "100",
     ]);
+  });
+
+  it("offers none on a steps game while the configuration's stepsAutoplay is off", async () => {
+    const off = environmentDocument({ stepsAutoplay: false });
+    expect(segment(await at(v2Read("context-autoplay-on")))).toBeNull();
+    expect(segment(await at(v2Read("context-autoplay-on"), off))).toBeNull();
   });
 
   it.each([

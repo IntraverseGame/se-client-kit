@@ -15,6 +15,7 @@ import type {
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { coverHeading } from "./fixtures/app.ts";
+import { v2Read } from "./fixtures/autoplay-reads.ts";
 import { installDialog } from "./fixtures/fake-delegation.ts";
 import { MOUNT_SENDS } from "./fixtures/fake-mount.ts";
 import {
@@ -131,6 +132,14 @@ describe("the grant (W-104)", () => {
     expect(hudShown(ui)).toBe(true);
     ui.hud().onGrant?.("withdrawn", "wrapper");
     expect(hudShown(ui)).toBe(false);
+  });
+
+  it("gives a steps game its policy's start gap with stepsAutoplay off", async () => {
+    // `context-autoplay-on`: a steps game whose policy states 1500 ms.
+    const ui = await granted(true, fake => {
+      fake.reads[0] = v2Read("context-autoplay-on");
+    });
+    expect(ui.hud().state().minIntervalMs).toBe(1500);
   });
 
   it("reloads the frame without the HUD once the grant is withdrawn, the SDK gate kept (D6)", async () => {

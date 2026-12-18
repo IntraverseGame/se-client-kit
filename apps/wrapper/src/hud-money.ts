@@ -76,13 +76,17 @@ export const moneyOf = (snapshot: SnapshotInput, armed?: string): Money => {
 
 /**
  * `autoplayPolicy` (W-107, W-112): the policy's counts and its loss-limit rule,
- * or `null` counts when autoplay is off (no policy, or a free bet armed).
+ * or `null` counts when autoplay is off (no policy, a free bet armed, or a
+ * steps round without the configuration's `stepsAutoplay`).
  */
 export const policyOf = (
   snapshot: SnapshotInput | undefined,
   freeBetArmed: boolean,
+  stepsAutoplay: boolean,
 ): GameAutoplayPolicy => {
-  const policy = freeBetArmed ? undefined : autoplayPolicyOf(snapshot);
+  const policy = freeBetArmed
+    ? undefined
+    : autoplayPolicyOf(snapshot, stepsAutoplay);
   return policy === undefined
     ? { counts: null, requireLossLimit: false }
     : { counts: policy.counts, requireLossLimit: policy.requireLossLimit };

@@ -13,6 +13,7 @@ import type {
   StartMessage,
 } from "./controller-protocol.ts";
 import { CONTROLLER_SCHEMA } from "./controller-vocabulary.ts";
+import { freeze } from "./freeze.ts";
 import { type Fields, hasExactly, plainFields } from "./plain-fields.ts";
 import { isSemver } from "./semver.ts";
 
@@ -69,7 +70,7 @@ const readSdk = (value: unknown): SdkIdentity | undefined => {
   ) {
     return undefined;
   }
-  return Object.freeze({ name, version });
+  return freeze({ name, version });
 };
 
 /** The `hello`'s `controls`: exactly `{ toasts, sdk? }` (W-38, W-104). */
@@ -82,9 +83,9 @@ export const readControls = (value: unknown): ControlsRequest | undefined => {
   }
   const toasts = fields.get("toasts");
   if (toasts !== "game" && toasts !== "wrapper") return undefined;
-  if (!withSdk) return Object.freeze({ toasts });
+  if (!withSdk) return freeze({ toasts });
   const sdk = readSdk(fields.get("sdk"));
-  return sdk === undefined ? undefined : Object.freeze({ toasts, sdk });
+  return sdk === undefined ? undefined : freeze({ toasts, sdk });
 };
 
 const AUTOPLAY_OPTIONAL = ["lossLimit", "winLimit", "stopOnWin"] as const;
@@ -125,7 +126,7 @@ const readAutoplay = (
   }
   if (stopOnWin !== undefined && typeof stopOnWin !== "boolean")
     return undefined;
-  return Object.freeze({
+  return freeze({
     schema: CONTROLLER_SCHEMA,
     type: "autoplay",
     id,
@@ -142,13 +143,13 @@ const readContent = (
   id: string,
 ): HudCommand | undefined => {
   if (type === "cashout") {
-    return Object.freeze({ schema: CONTROLLER_SCHEMA, type, id });
+    return freeze({ schema: CONTROLLER_SCHEMA, type, id });
   }
   if (type === "autoplay") return readAutoplay(fields, id);
   const amount = fields.get("amount");
   if (typeof amount !== "string" || !AMOUNT_VALUE.test(amount))
     return undefined;
-  return Object.freeze({ schema: CONTROLLER_SCHEMA, type, id, amount });
+  return freeze({ schema: CONTROLLER_SCHEMA, type, id, amount });
 };
 
 /**
@@ -168,7 +169,7 @@ export const parseCommand = (
   if (!envelope || typeof id !== "string" || !COMMAND_ID.test(id)) {
     return undefined;
   }
-  return Object.freeze({
+  return freeze({
     kind: "command",
     type,
     id,

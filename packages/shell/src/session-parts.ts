@@ -24,6 +24,8 @@ export type PlaySessionParts = {
   readonly gamePath: string;
   /** The game-owned HUD grant of the redeem answer (W-104, ADR-023). */
   readonly controls: boolean;
+  /** The configuration's `stepsAutoplay`: config rounds may autoplay. */
+  readonly stepsAutoplay: boolean;
   /**
    * The session's clock corrected by the redeem answer's server offset (W-6):
    * the SDK version gate's `now` (W-110, RFC-013 decision 112).

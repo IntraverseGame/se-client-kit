@@ -34,24 +34,19 @@ describe("the CI workflow", () => {
     expect(runs).toContain("pnpm run check:size-budget");
   });
 
-  it("runs the game SDK's examples and walkthrough in one job, after one browser install, both required", () => {
+  it("runs the game SDK's examples in one required job, after one browser install, with no walkthrough on a pull request", () => {
     const ci = workflow("ci.yml");
-    const job = jobRange(ci, "sdk-e2e");
-    const steps = stepRanges(ci, job);
-    const runs = steps.flatMap(([from, to]) =>
-      keyLines(ci, from, to, 8, "run").map(index => scalarAt(ci, index)),
-    );
+    const runs = runsOf(ci, "sdk-e2e");
     expect(runs.filter(run => run.includes("playwright install"))).toHaveLength(
       1,
     );
-    expect(runs.slice(-2)).toEqual([
-      "pnpm run test:examples",
-      "pnpm run test:walkthrough",
-    ]);
+    expect(runs.at(-1)).toBe("pnpm run test:examples");
+    expect(
+      ci.map(line => line.raw).filter(raw => raw.includes("test:walkthrough")),
+    ).toEqual([]);
     const needs = ci.slice(...jobRange(ci, "ci-ok")).map(line => line.raw);
     expect(needs).toContain("      - sdk-e2e");
     expect(needs).not.toContain("      - examples");
-    expect(needs).not.toContain("      - walkthrough");
   });
 
   it("runs the measurement and the T-96 specs on WebKit on macOS, on every change", () => {
@@ -95,18 +90,29 @@ const matrixRows = (lines: Lines): string[] => {
   );
 };
 
+/** The e2e package's wireit scripts, by name. */
+const e2eScripts = (): Record<string, { command?: string }> =>
+  (
+    JSON.parse(
+      readFileSync(
+        join(import.meta.dirname, "..", "e2e", "package.json"),
+        "utf8",
+      ),
+    ) as { wireit: Record<string, { command?: string }> }
+  ).wireit;
+
 /** The e2e package's wireit scripts whose command sets `SE_E2E_MEASURE=1`. */
-const measuringScripts = (): string[] => {
-  const scripts = JSON.parse(
-    readFileSync(
-      join(import.meta.dirname, "..", "e2e", "package.json"),
-      "utf8",
-    ),
-  ) as { wireit: Record<string, { command?: string }> };
-  return Object.entries(scripts.wireit)
+const measuringScripts = (): string[] =>
+  Object.entries(e2eScripts())
     .filter(([, script]) => script.command?.includes("SE_E2E_MEASURE=1"))
     .map(([name]) => name);
-};
+
+/** The spec filters the measurement's Playwright run names, after its project. */
+const measuredSpecs = (): string[] =>
+  (e2eScripts()["measure"]?.command ?? "")
+    .split(" playwright test ")[1]
+    ?.split(" ")
+    .slice(1) ?? [];
 
 describe("the nightly measurement", () => {
   const measure = workflow("e2e-measure.yml");
@@ -128,5 +134,17 @@ describe("the nightly measurement", () => {
 
   it("is the only script that runs the T-95 suites", () => {
     expect(measuringScripts()).toEqual(["measure"]);
+  });
+
+  it("runs the walkthrough nightly, after its own browser install", () => {
+    const runs = runsOf(measure, "walkthrough");
+    expect(runs.filter(run => run.includes("playwright install"))).toHaveLength(
+      1,
+    );
+    expect(runs.at(-1)).toBe("pnpm run test:walkthrough");
+  });
+
+  it("runs the T-95 and T-96 specs only, not the older specs (focus-from-frame fails after a Tab in macOS WebKit)", () => {
+    expect(measuredSpecs()).toEqual(["t95-", "t96-"]);
   });
 });

@@ -2,7 +2,12 @@
 // up by", typed in display units of the bet's currency and turned into base
 // units with the Snapshot `Amount`'s own `decimals`, as text: never a JS number
 // (W-34). The shell keeps the run's net and stops on them
-// (packages/shell/src/autoplay-run.ts); here they are only read.
+// (packages/shell/src/autoplay-run.ts); here they are only read, for the bar's
+// popover and a granted game's autoplay dialog alike.
+
+import type { AutoplayLimits } from "./autoplay-view.ts";
+import { withCount } from "./bar-messages.ts";
+import type { Messages } from "./messages.ts";
 
 /** What a limit field holds. */
 export type LimitInput =
@@ -43,4 +48,42 @@ export const parseLimit = (text: string, decimals: number): LimitInput => {
     return { ok: false, reason: "invalid" };
   }
   return { ok: true, units };
+};
+
+/**
+ * Reads the loss and win fields for a currency of `decimals`: the limits in
+ * base units, or the field to fix and why, shown in the note (W-61). Nothing is
+ * rounded.
+ */
+export const readLimits = <Field extends { readonly input: HTMLInputElement }>(
+  m: Messages,
+  decimals: number,
+  loss: Field,
+  win: Field,
+  required: boolean,
+):
+  | { readonly ok: true; readonly limits: AutoplayLimits }
+  | { readonly ok: false; readonly field: Field; readonly text: string } => {
+  const limits: { lossLimit?: string; winLimit?: string } = {};
+  for (const [field, key] of [
+    [loss, "lossLimit"],
+    [win, "winLimit"],
+  ] as const) {
+    const read = parseLimit(field.input.value, decimals);
+    if (!read.ok) {
+      let text = m["autoplay.limitInvalid"];
+      if (read.reason === "precision") {
+        text =
+          decimals === 0
+            ? m["autoplay.limitWhole"]
+            : withCount(m["autoplay.limitPrecision"], decimals);
+      }
+      return { ok: false, field, text };
+    }
+    if (read.units !== undefined) limits[key] = read.units;
+  }
+  if (required && limits.lossLimit === undefined) {
+    return { ok: false, field: loss, text: m["autoplay.lossRequired"] };
+  }
+  return { ok: true, limits };
 };

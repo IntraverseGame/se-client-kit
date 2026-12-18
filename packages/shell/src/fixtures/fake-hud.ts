@@ -113,7 +113,11 @@ export type HudGame = FakeGame & {
    * What the fake Wrapper's `arm` sends, as the Wrapper sends `money` with the
    * new `armed` before it returns; `granted` sets it to the bridge's.
    */
-  readonly wiring: { money?: (money: Money) => void };
+  readonly wiring: {
+    money?: (money: Money) => void;
+    /** What the fake Wrapper's `onGrant` does, as the real one sends `status`. */
+    onGrant?: (grant: string) => void;
+  };
 };
 
 /** A `hello` that declares `reveal` and `controls`, with an SDK. */
@@ -203,6 +207,7 @@ export const createHudGame = (
       recorded.grants.push(grant);
       recorded.toasts.push(toasts);
       if (why !== undefined) recorded.withdrawals.push(why);
+      wiring.onGrant?.(grant);
     },
     onRefused: reason => {
       recorded.refused.push(reason);

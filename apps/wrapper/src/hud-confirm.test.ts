@@ -138,6 +138,26 @@ describe("the going-on button seen uncovered (S9)", () => {
     expect(eye.watched()).toBe(0);
   });
 
+  it("says the page covers the button when a press is refused for that alone", async () => {
+    const eye = manualWatch();
+    const { answer, dialog } = open(
+      { kind: "keep", stake: "€1.00" },
+      eye.watch,
+    );
+    const go = buttonNamed(dialog, m["hud.keepGo"]);
+    // Refused for the pause: no line.
+    press(go, PRESS_GUARD_MS - 1);
+    expect(lines(dialog)).toEqual([m["hud.keepDetail"]]);
+    press(go, PRESS_GUARD_MS);
+    expect(lines(dialog)).toEqual([m["hud.keepDetail"], m["hud.covered"]]);
+    expect(dialog.querySelector("[role=status]")?.nextElementSibling).toBe(
+      go.parentElement,
+    );
+    eye.seen(true);
+    press(go, PRESS_GUARD_MS);
+    await expect(answer).resolves.toBe(true);
+  });
+
   it("refuses the autoplay dialog's Start while it is covered", () => {
     const eye = manualWatch();
     const dialog = createAutoplayDialog(globalThis.document, timers, eye.watch);
@@ -162,6 +182,7 @@ describe("the going-on button seen uncovered (S9)", () => {
     eye.seen(false);
     press(start, PRESS_GUARD_MS);
     expect(begun).toEqual([]);
+    expect(dialog.element.textContent).toContain(m["hud.covered"]);
     eye.seen(true);
     press(start, PRESS_GUARD_MS);
     expect(begun).toEqual([10]);

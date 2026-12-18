@@ -12,6 +12,7 @@ import { preCheck } from "./bridge-rules.ts";
 import type { PickOutcome, PickUseCase } from "./controller-bridge-types.ts";
 import type { HudController } from "./controller-hud.ts";
 import type { ActionMessage, RejectReason } from "./controller-protocol.ts";
+import { freeze } from "./freeze.ts";
 
 export type PicksOptions = {
   readonly pick: PickUseCase;
@@ -73,7 +74,7 @@ export const createPicks = (options: PicksOptions): Picks => {
     });
   };
 
-  return Object.freeze({
+  return freeze({
     action: (message: ActionMessage): void => {
       const granted = hud.effective();
       const answer = answerer(message.id);

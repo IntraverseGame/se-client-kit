@@ -89,6 +89,12 @@ export type SessionParts = {
    * `true` in production, and does not check it again.
    */
   readonly acceptPendingNotices?: boolean;
+  /**
+   * The configuration's `stepsAutoplay`, copied at open: whether a config
+   * (`steps`) session offers autoplay (ADR-027). `false` when absent: its
+   * policy reads as off, as before config autoplay.
+   */
+  readonly stepsAutoplay?: boolean;
 };
 
 export type PlaySessionOptions = SessionParts & {

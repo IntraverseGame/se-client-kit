@@ -10,12 +10,14 @@
 // `autoplayPolicy`, and `status` (W-104 to W-112, controller-hud.ts), always
 // with `targetOrigin = D`; it tells the session when a `reveal` game's reveal
 // begins and ends (controller-reveal.ts, ADR-019), and hands an accepted pick
-// to the use case. Every message from the frame's source is counted against
-// the rate bound before it is parsed (bridge-rules.ts). It touches no
-// global: the window, the listener, and the clock are injected.
+// to the use case. In a session holding the HUD grant, once the game's `hello`
+// asks for `controls`, every message from the frame's source is counted
+// against the rate bound before it is parsed (bridge-rules.ts). It touches
+// no global: the window, the listener, and the clock are injected.
 
 import {
   createRateBound,
+  type RateBound,
   createRoundsSender,
   createVersionRule,
   gameCopyOf,
@@ -68,8 +70,9 @@ export type ControllerBridgeResult =
 
 /**
  * Mounts the bridge to the game frame, or refuses (W-37). A message is accepted
- * only if its `source` is `frame` and its `origin` is D, within the rate bound,
- * and only if it parses against `se.controller/1` (W-38).
+ * only if its `source` is `frame` and its `origin` is D, within the rate bound
+ * of a game asking for the HUD grant, and only if it parses against
+ * `se.controller/1` (W-38).
  */
 export const createControllerBridge = (
   options: ControllerBridgeOptions,
@@ -88,12 +91,13 @@ export const createControllerBridge = (
   let sent: HeldCopy["snapshot"] | undefined;
   let hello: HelloMessage | undefined;
   const reveal = createRevealFollower(options);
-  const rate = createRateBound();
+  // Only for a game asking for the HUD grant: an ungranted one is unbounded.
+  let rate: RateBound | undefined;
   const open = (): boolean =>
     state !== "closed" && state !== "incompatible" && state !== "blocked";
 
   const post = (message: WrapperMessage): void => {
-    if (state === "closed") return;
+    if (!open()) return;
     try {
       frame.postMessage(message, gameOrigin);
     } catch {
@@ -196,6 +200,9 @@ export const createControllerBridge = (
     }
     state = "ready";
     hello = message;
+    if (options.hud !== undefined && message.controls !== undefined) {
+      rate = createRateBound();
+    }
     const outcome = hud.hello(message);
     if (outcome === "blocked") stop("blocked");
     else if (outcome === "begin") begin(false);
@@ -220,7 +227,7 @@ export const createControllerBridge = (
   const onMessage = (event: GameMessageEvent): void => {
     if (!open() || event.source !== frame) return;
     // Counted before the origin check and the parse (decision 62).
-    const verdict = rate(clock.now());
+    const verdict = rate?.(clock.now());
     if (verdict === "close") {
       stop("incompatible");
       return;

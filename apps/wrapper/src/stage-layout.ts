@@ -84,8 +84,8 @@ export type StageLayout = {
   readonly measure: () => number;
   /** `H_min` at the last measure (W-49d). */
   readonly minimum: () => number | undefined;
-  /** Called with every new `insetBottom`. */
-  readonly onInset: (listener: (insetBottom: number) => void) => void;
+  /** Called with every new `insetBottom`; answers the stop. */
+  readonly onInset: (listener: (insetBottom: number) => void) => () => void;
 };
 
 /** Follows the layout as the viewport, the bar, or the stage changes. */
@@ -130,8 +130,9 @@ export const createStageLayout = (platform: LayoutPlatform): StageLayout => {
   return Object.freeze({
     measure,
     minimum: (): number | undefined => minimum,
-    onInset: (listener: (insetBottom: number) => void): void => {
+    onInset: (listener: (insetBottom: number) => void) => {
       listeners.add(listener);
+      return () => listeners.delete(listener);
     },
   });
 };

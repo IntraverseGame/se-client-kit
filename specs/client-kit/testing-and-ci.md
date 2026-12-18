@@ -27,28 +27,24 @@ every dependency, failing on high and critical advisories only);
 `dependency-review` (pull requests only); `e2e-webkit-macos` (WebKit on a macOS
 runner, the only WebKit build with a silent consumer, `navigator.share`, so the
 only one where T-96's grant cases run rather than their fallback:
-`pnpm test:e2e:measure`, the T-95 measurement suites, the T-96 specs, and the
-focus spec; RFC-013 decision 132, D2; it reports, and is not in `ci-ok` until it
-has run green on a hosted macOS runner (D)); `sdk-e2e` (one browser install,
-then `pnpm test:examples`: each game SDK example built, then one smoke each,
-grant, stake, and bet, in the SDK playground, in Chromium; ADR-025; and
-`pnpm test:walkthrough`, run even when the examples fail:
-`docs/game-sdk/walkthrough.md` run as written, the SDK packed and the game
-scaffolded from the page's code blocks as a temporary workspace member,
-installed with the repository's pnpm under `pnpm-workspace.yaml`'s policy,
-`--prefer-offline`, and a bet placed in the playground; the run fails past 5
-minutes; not part of `pnpm check`; RFC-013 decisions 47, 68, 72);
-`release-dry-run` (the release dry run: changesets applied on a scratch copy,
-the six tarballs packed and checked and imported as a consumer would, the
-Wrapper artifact built twice with one digest, and held to the size budget; no
-token, no network). The release itself is a separate workflow, `release`
-(changesets/action on every push to `main`, provenance: `changesets-mode`
-decides, `version` opens the bump pull request, `publish` (in the protected
-`release` environment) publishes and tags, and `wrapper-build`, `attest`,
-`wrapper-assets`, and `production` attest the Wrapper, attach it to its release,
-and deploy it; [release runbook](../../runbook/client-kit-release.md#release)).
-The contracts drift check is a separate workflow too, `contracts-drift` (once a
-day and on demand, never on a pull request, not part of `ci-ok`, and not part of
+`pnpm test:e2e:measure`, the T-95 measurement suites and the T-96 specs, not the
+older specs such as `focus-from-frame.spec.ts`, which fails after a Tab in macOS
+WebKit and runs in `e2e-fake` on Linux; RFC-013 decision 132, D2; it reports,
+and is not in `ci-ok` until it has run green on a hosted macOS runner (D));
+`sdk-e2e` (one browser install, then `pnpm test:examples`: each game SDK example
+built, then one smoke each, grant, stake, and bet, in the SDK playground, in
+Chromium; ADR-025; not part of `pnpm check`); `release-dry-run` (the release dry
+run: changesets applied on a scratch copy, the six tarballs packed and checked
+and imported as a consumer would, the Wrapper artifact built twice with one
+digest, and held to the size budget; no token, no network). The release itself
+is a separate workflow, `release` (changesets/action on every push to `main`,
+provenance: `changesets-mode` decides, `version` opens the bump pull request,
+`publish` (in the protected `release` environment) publishes and tags, and
+`wrapper-build`, `attest`, `wrapper-assets`, and `production` attest the
+Wrapper, attach it to its release, and deploy it;
+[release runbook](../../runbook/client-kit-release.md#release)). The contracts
+drift check is a separate workflow too, `contracts-drift` (once a day and on
+demand, never on a pull request, not part of `ci-ok`, and not part of
 `pnpm check`, which stays offline): it compares `contracts.lock.json` with the
 manifest each environment serves, and fails on a changed vector, a pinned name
 the manifest no longer lists, a new version of a pinned contract, and an
@@ -60,7 +56,17 @@ origin secret is unset is skipped with a notice
 measured by a separate workflow too, `e2e-measure` (every night and on demand,
 never on a pull request, not part of `ci-ok`; RFC-013 D2, D13):
 `pnpm test:e2e:measure` on Playwright's Chromium, Firefox, and WebKit on Linux,
-its WebKit on macOS, and Chrome Beta (`SE_E2E_BROWSER_CHANNEL=chrome-beta`).
+its WebKit on macOS, and Chrome Beta (`SE_E2E_BROWSER_CHANNEL=chrome-beta`). Its
+`walkthrough` job runs `pnpm test:walkthrough` (RFC-013 decisions 47, 68, 72):
+`docs/game-sdk/walkthrough.md` run as written, the SDK packed and the game
+scaffolded from the page's code blocks as a temporary workspace member,
+installed with the repository's pnpm under `pnpm-workspace.yaml`'s policy,
+`--prefer-offline`, and a bet placed in the playground; the run fails past 5
+minutes. It is nightly, not on a pull request, because that install reaches the
+registry: it checks the new member's packages against the supply-chain policy
+with the registry's metadata, and `--offline` cannot replace it, since pnpm
+reads that metadata only from its own `metadata-full-filtered` cache, which the
+setup step's `pnpm install --frozen-lockfile` does not fill (D, 2026-12-18).
 That script sets `SE_E2E_MEASURE=1`, without which `e2e/playwright.config.ts`
 leaves the T-95 measurement suites (`t95-*.spec.ts`: what each engine does with
 user activation, its silent consumers, keys, and sound) out of every run, so the
@@ -189,7 +195,8 @@ W-103), over the bytes measured with it; the same day the gzip limit by 1 KiB to
 99328 for it, over the 98417 bytes CI measured. The human raised both on
 2026-12-17 for the game-owned HUD, steps autoplay, and sound (RFC-013, RFC-010
 section D, RFC-012), to 360448 and 111616, over the 357053 and 109992 bytes
-measured with them:
+measured with them; with RFC-013's decisions of 2026-12-18 built, the Wrapper
+measures 359931 and 111442 bytes:
 
 - wrapper output: 360448 bytes (352 KiB; 318464 before the game-owned HUD,
   316416 before the session close, 312320 before 2026-12-16, 311296 before

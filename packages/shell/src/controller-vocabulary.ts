@@ -2,8 +2,8 @@
 // its name, the presentations, the round statuses, and the closed list of
 // capabilities a game may declare in its `hello`. The types are the game
 // SDK's, imported as types only, so the shell imports nothing from it at run
-// time (RFC-013 decision 93); each value here is typed by them, so the two
-// cannot drift apart. The messages that use it are in `controller-protocol.ts`,
+// time (RFC-013 decision 93); each list here is typed by them with `Every`,
+// so the typecheck fails if one misses a member of the SDK's union. The messages that use it are in `controller-protocol.ts`,
 // which re-exports it.
 
 import type {
@@ -15,16 +15,30 @@ import type {
 
 export type { GameCapability, Presentation, RoundStatus };
 
+/**
+ * `T`, or `never` when `List` misses one of `T`'s members: a list typed with it
+ * fails the typecheck once the SDK's union grows past it.
+ */
+export type Every<T, List extends readonly T[]> = [
+  Exclude<T, List[number]>,
+] extends [never]
+  ? T
+  : never;
+
 /** The protocol's name and version, carried by every message. */
 export const CONTROLLER_SCHEMA: ControllerSchema = "se.controller/1";
 
-export const PRESENTATIONS: ReadonlySet<string> = new Set<Presentation>([
+const PRESENTATION_LIST = [
   "steps",
   "playback",
-]);
+] as const satisfies readonly Presentation[];
+
+export const PRESENTATIONS: ReadonlySet<string> = new Set<
+  Every<Presentation, typeof PRESENTATION_LIST>
+>(PRESENTATION_LIST);
 
 /** Every status, in the schema's order. A game must declare all seven. */
-export const ROUND_STATUSES: readonly RoundStatus[] = Object.freeze([
+const ROUND_STATUS_LIST = [
   "idle",
   "starting",
   "active",
@@ -32,7 +46,12 @@ export const ROUND_STATUSES: readonly RoundStatus[] = Object.freeze([
   "won",
   "lost",
   "canceled",
-] as const);
+] as const satisfies readonly RoundStatus[];
+
+export const ROUND_STATUSES: readonly RoundStatus[] =
+  Object.freeze<readonly Every<RoundStatus, typeof ROUND_STATUS_LIST>[]>(
+    ROUND_STATUS_LIST,
+  );
 
 export const STATUSES: ReadonlySet<string> = new Set(ROUND_STATUSES);
 
@@ -42,11 +61,15 @@ export const STATUSES: ReadonlySet<string> = new Set(ROUND_STATUSES);
  * grant). An unknown one fails the `hello`, so the list grows only with the
  * spec.
  */
-export const CAPABILITIES: ReadonlySet<string> = new Set<GameCapability>([
+const CAPABILITY_LIST = [
   "inset",
   "turbo",
   "overlap",
   "reveal",
   "sound",
   "controls",
-]);
+] as const satisfies readonly GameCapability[];
+
+export const CAPABILITIES: ReadonlySet<string> = new Set<
+  Every<GameCapability, typeof CAPABILITY_LIST>
+>(CAPABILITY_LIST);

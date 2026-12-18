@@ -39,7 +39,7 @@ pnpm test                        # unit and component tests
 pnpm test:e2e                    # Playwright, against the in-repo fake Play API
 pnpm test:e2e:preview            # the preview project, against a real stack (runbook/preview-e2e.md); never part of pnpm check
 pnpm test:examples               # builds the game SDK's examples and runs one smoke each in the playground (Chromium; CI's sdk-e2e job; not part of pnpm check)
-pnpm test:walkthrough            # runs docs/game-sdk/walkthrough.md as written, in the playground, within 5 minutes (Chromium; CI's sdk-e2e job; not part of pnpm check)
+pnpm test:walkthrough            # runs docs/game-sdk/walkthrough.md as written, in the playground, within 5 minutes (Chromium; the nightly e2e-measure walkthrough job; not part of pnpm check)
 pnpm lint                        # oxlint (with the dependency-direction rules) and stylelint (CSS)
 pnpm format                      # writes: oxfmt formats everything it supports
 pnpm format:check                # the same, read-only

@@ -11,6 +11,7 @@
 
 import type { SdkAnswer, SdkIdentity } from "@intraverse/se-client-game-sdk-ts";
 
+import { freeze } from "./freeze.ts";
 import { compareSemver, parseSemver, type Semver } from "./semver.ts";
 
 /**
@@ -18,7 +19,7 @@ import { compareSemver, parseSemver, type Semver } from "./semver.ts";
  * 79): the oldest version its code can still speak to. Raising it is a forced
  * update (ADR-026, decisions 4 and 6).
  */
-export const PROTOCOL_FLOORS: Readonly<Record<string, string>> = Object.freeze({
+export const PROTOCOL_FLOORS: Readonly<Record<string, string>> = freeze({
   "@intraverse/se-client-game-sdk-ts": "0.0.0",
 });
 
@@ -47,6 +48,12 @@ export type GameSdkEntry = {
 /** The configuration's `gameSdk`: the gate's policy per SDK name. */
 export type GameSdkPolicy = Readonly<Record<string, GameSdkEntry>>;
 
+/** The gate's `answer` to the game, and whether the Wrapper covers it. */
+export type GateVerdict = {
+  readonly answer: SdkAnswer;
+  readonly cover: boolean;
+};
+
 /** What the bridge reads to run the gate. */
 export type SdkGateOptions = {
   /** The accepted configuration's `gameSdk`, or none. */
@@ -62,7 +69,9 @@ export type SdkGateOptions = {
 const ADVISORY =
   /^(?:GHSA(?:-[23456789cfghjmpqrvwx]{4}){3}|\/docs\/game-sdk\/[a-z0-9/-]{1,120})$/u;
 
-const OK: SdkAnswer = Object.freeze({ status: "ok" });
+const OK: SdkAnswer = freeze({ status: "ok" });
+
+const PASS: GateVerdict = freeze({ answer: OK, cover: false });
 
 const below = (version: Semver, floor: string | undefined): boolean => {
   const parsed = floor === undefined ? undefined : parseSemver(floor);
@@ -79,7 +88,7 @@ const withAdvisory = (
   advisory?: string,
   requiredFrom?: string,
 ): SdkAnswer =>
-  Object.freeze({
+  freeze({
     status,
     ...(requiredFrom === undefined ? {} : { requiredFrom }),
     // A closed, bounded shape: anything else is never sent (ADR-026, 8).
@@ -118,25 +127,27 @@ const policyGate = (
 };
 
 /**
- * The gate's answer for the SDK a `hello` declared: `blocked` below a floor,
- * inside a `blocked` range, or inside a `deprecated` range whose date has been
- * reached; `deprecated` inside one whose date has not; else `ok`. Without
- * `sdk`, or for a name with no entry, `ok`. The configuration's block, with its
- * advisory, wins over the compiled floor's. With `floors` `{}`, the
- * configuration's answer alone: the operators' lever, which covers the game
- * whatever the compiled floor says (D7).
+ * The gate's verdict on the SDK a `hello` declared. `answer`: `blocked` below a
+ * floor, inside a `blocked` range, or inside a `deprecated` range whose date
+ * has been reached; `deprecated` inside one whose date has not; else `ok`.
+ * Without `sdk`, or for a name with no entry, `ok`. `cover`: the block is the
+ * configuration's, the operators' lever, which covers the game whatever the
+ * compiled floor says (D7); a block by the floor alone does not.
  */
 export const sdkGate = (
   sdk: SdkIdentity | undefined,
   options?: SdkGateOptions,
-  floors: Readonly<Record<string, string>> = PROTOCOL_FLOORS,
-): SdkAnswer => {
-  if (sdk === undefined) return OK;
+): GateVerdict => {
   // The parser admits only a semver version (W-110, decision 95).
-  const version = parseSemver(sdk.version);
-  if (version === undefined) return OK;
-  const policy = policyGate(version, sdk.name, options);
-  if (policy.status === "blocked") return policy;
-  const floor = Object.hasOwn(floors, sdk.name) ? floors[sdk.name] : undefined;
-  return below(version, floor) ? withAdvisory("blocked") : policy;
+  const version = sdk === undefined ? undefined : parseSemver(sdk.version);
+  if (sdk === undefined || version === undefined) return PASS;
+  const answer = policyGate(version, sdk.name, options);
+  if (answer.status === "blocked") return freeze({ answer, cover: true });
+  const floor = Object.hasOwn(PROTOCOL_FLOORS, sdk.name)
+    ? PROTOCOL_FLOORS[sdk.name]
+    : undefined;
+  return freeze({
+    answer: below(version, floor) ? withAdvisory("blocked") : answer,
+    cover: false,
+  });
 };

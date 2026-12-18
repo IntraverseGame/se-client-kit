@@ -34,11 +34,17 @@ describe("autoplay's policy, from the Snapshot only (W-61)", () => {
     expect(autoplayPolicyOf()).toBeUndefined();
   });
 
-  it("is the steps Snapshot's context.autoplay too, and off without it (ADR-027)", () => {
+  it("is off on a steps Snapshot, even with the field, without stepsAutoplay", () => {
     const steps = validated(vectorInput("context-autoplay-on"));
     expect(steps.presentation).toBe("steps");
-    expect(autoplayPolicyOf(steps)).toEqual(steps.context.autoplay);
-    expect(autoplayPolicyOf(snapshot("idle"))).toBeUndefined();
+    expect(steps.context.autoplay).toBeDefined();
+    expect(autoplayPolicyOf(steps)).toBeUndefined();
+  });
+
+  it("is the steps Snapshot's context.autoplay with stepsAutoplay, and off without it (ADR-027)", () => {
+    const steps = validated(vectorInput("context-autoplay-on"));
+    expect(autoplayPolicyOf(steps, true)).toEqual(steps.context.autoplay);
+    expect(autoplayPolicyOf(snapshot("idle"), true)).toBeUndefined();
   });
 
   it("is off on a Snapshot of another schema (se.snapshot/1)", () => {
@@ -47,7 +53,9 @@ describe("autoplay's policy, from the Snapshot only (W-61)", () => {
       autoplayPolicyOf({ ...v2, schema: "se.snapshot/1" }),
     ).toBeUndefined();
     // A document that names no schema is not a `se.snapshot/2` one.
-    expect(autoplayPolicyOf({ context: v2.context })).toBeUndefined();
+    expect(
+      autoplayPolicyOf({ presentation: v2.presentation, context: v2.context }),
+    ).toBeUndefined();
   });
 
   it.each([

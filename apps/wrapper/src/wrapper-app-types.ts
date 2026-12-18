@@ -95,8 +95,8 @@ export type WrapperApp = {
   readonly frameCovered: () => boolean;
   /** The free-bet switch, while the player has a usable grant (W-74). */
   readonly freeBet: () => FreeBetView | undefined;
-  /** Called after every update of the UI, with its state. */
-  readonly onUpdate: (listener: (state: WrapperState) => void) => void;
+  /** Called after every update of the UI, with its state; answers the stop. */
+  readonly onUpdate: (listener: (state: WrapperState) => void) => () => void;
   /**
    * The rounds whose result a `reveal` game is revealing, or an empty list when
    * the shell's reveal hold ends them all (W-38, ADR-019; `onReveal`): the bar
@@ -132,8 +132,10 @@ export type WrapperApp = {
   readonly gameCapable: (capabilities: readonly GameCapability[]) => void;
   /** The player's play settings now, for the game's first `settings`. */
   readonly playSettings: () => PlaySettings;
-  /** Called with every change of the play settings (RFC-010). */
-  readonly onPlaySettings: (listener: (settings: PlaySettings) => void) => void;
+  /** Called with every change of the play settings (RFC-010); answers the stop. */
+  readonly onPlaySettings: (
+    listener: (settings: PlaySettings) => void,
+  ) => () => void;
   /** The wallet delegation as the UI shows it (W-62 to W-71). */
   readonly delegation: (view: DelegationView) => void;
   /** The tab's kept evidence, for the verify links and the download (W-98). */

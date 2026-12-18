@@ -80,28 +80,39 @@ signs, then a window on the signing page, where the wallet is reached; the
 Wrapper itself holds no wallet code, and nothing about the link is stored.
 
 A game whose session's redeem answer grants it the HUD (`controls`) draws its
-own bet controls: the bar is hidden while the grant is in effect, and only the
-menu, a "Stake" chip with the armed amount (or "Free bet"), the demo badge, and
-the receipt stay over the top of the frame. The menu holds the balance, "Cash
-out" while the round offers it, "Stop autoplay" during a run, and the free-bet
-picker with "Place free bet"; a free-bet round starts only from there. The game
-asks for a start, a stake, a cash-out, or a run of autoplay; the shell checks
-each request and the player's own press in the frame. A stake above the last one
-bet opens a "Bet" confirm with the focus on Cancel, and a request for autoplay
-opens the Wrapper's autoplay dialog, prefilled as the game suggested. The
-statuses in progress show as a toast unless the game asked to show them itself;
-a move not confirmed and a connection problem are always the Wrapper's. The
-environment configuration's optional `gameSdk` field sets the game SDK version
-gate's policy; a game whose SDK it blocks is covered with "This game needs an
-update.", and a round still open can be cashed out from the menu.
+own bet controls: while the grant is in effect the bar's controls give way to a
+thin band of the Wrapper's own along the bottom of the stage, over the frame's
+bottom edge (the game is told its height in `layout`), which holds the menu, a
+"Stake" chip with the armed amount (or "Free bet"), a "Balance" chip, the demo
+badge, and the receipt. The menu holds the balance, "Cash out" while the round
+offers it, "Stop autoplay" during a run, and the free-bet picker with "Place
+free bet"; a free-bet round starts only from there. The game asks for a start, a
+stake, a cash-out, or a run of autoplay; the shell checks each request and the
+player's own press in the frame. A stake above the last one bet opens a "Bet"
+confirm with the focus on Cancel, after many starts with no press of the player
+on the page the Wrapper asks "Keep playing at …?", a game origin on
+`gameSdk.denyOrigins` is never granted, and a request for autoplay opens the
+Wrapper's autoplay dialog, prefilled as the game suggested. The statuses in
+progress show as a toast unless the game asked to show them itself; a move not
+confirmed and a connection problem are always the Wrapper's. The environment
+configuration's optional `gameSdk` field sets the game SDK version gate's
+policy; a game whose SDK it blocks is covered with "This game needs an update.",
+and a round still open can be cashed out from the menu.
 
 An operator page embeds the Wrapper in an `iframe` whose `src` is the launch
 URL, with this `allow` list, so a game it frames may play sound, and the Wrapper
 can check a player's press (the `payment` permission, which the Wrapper's own
-headers keep to its own origin) and share:
+headers keep to its own origin) and share. Each feature names the Wrapper's
+origin (`WRAPPER_ORIGIN` below): the origin of the Wrapper page the launch
+finally loads, the one the operator checks the Wrapper's messages against; the
+launch URL's origin when the launch URL is the Wrapper's own. A bare feature
+name allows only the `src`'s origin, and does not survive a redirect to another
+one.
 
 ```html
-<iframe allow="autoplay; payment; web-share"></iframe>
+<iframe
+  allow="autoplay WRAPPER_ORIGIN; payment WRAPPER_ORIGIN; web-share WRAPPER_ORIGIN"
+></iframe>
 ```
 
 ## What it guarantees

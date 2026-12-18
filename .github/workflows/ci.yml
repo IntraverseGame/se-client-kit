@@ -207,10 +207,12 @@ jobs:
   # WebKit on macOS (RFC-013 D2): the only WebKit build with a silent consumer
   # (`navigator.share`, Web Share being on for Cocoa ports only), so the only
   # one where a game is granted the HUD and T-96's grant cases run rather than
-  # their fallback. `pnpm test:e2e:measure`: the T-95 measurement suites, the
-  # T-96 specs, and the focus spec (W-46), in Playwright's own WebKit, which
-  # needs no system packages on macOS. Not yet in ci-ok: it reports, and it
-  # joins the required jobs once it has run green on the hosted runner.
+  # their fallback. `pnpm test:e2e:measure`: the T-95 measurement suites and
+  # the T-96 specs, in Playwright's own WebKit, which needs no system packages
+  # on macOS. Not the older specs: focus-from-frame.spec.ts fails after a Tab
+  # in macOS WebKit (its Tab behaviour, on `main` too) and runs in e2e-fake on
+  # Linux. Not yet in ci-ok: it reports, and it joins the required jobs once it
+  # has run green on the hosted runner.
   e2e-webkit-macos:
     name: e2e-webkit-macos
     runs-on: macos-15
@@ -270,20 +272,12 @@ jobs:
           }
       - run: pnpm run check:a11y
 
-  # The game SDK's browser runs, sharing one browser install (RFC-013 D13).
-  # The examples (ADR-025): each built, then one smoke each (grant, stake, bet)
-  # in the SDK playground, in Chromium (`pnpm test:examples`). Only `localhost`
-  # resolves in the browser; the playground's Play API runs in the page.
-  # The walkthrough (docs/game-sdk/walkthrough.md), run as written: the SDK
-  # packed, the game scaffolded from the page's code blocks as a temporary
-  # workspace member, installed with the repository's pnpm under
-  # pnpm-workspace.yaml's policy, and a bet placed in the SDK playground; the
-  # run fails past 5 minutes (RFC-013 decisions 47, 68, 72). Network: the
-  # install runs with `--prefer-offline` from the store the setup step filled;
-  # the walkthrough's packages are the SDK's tarball and `vite`, which the
-  # workspace already holds, so it fetches at most the registry's metadata for
-  # `vite` from registry.npmjs.org. Both run even when the other fails. Not
-  # part of `pnpm check`.
+  # The game SDK's examples (ADR-025): each built, then one smoke each (grant,
+  # stake, bet) in the SDK playground, in Chromium (`pnpm test:examples`). Only
+  # `localhost` resolves in the browser; the playground's Play API runs in the
+  # page. Not part of `pnpm check`. The walkthrough runs nightly instead
+  # (e2e-measure.yml): its install of a new workspace member needs the
+  # registry's metadata, which `--offline` cannot replace here (D).
   sdk-e2e:
     name: sdk-e2e
     runs-on: ubuntu-latest
@@ -317,8 +311,6 @@ jobs:
             install_browser
           }
       - run: pnpm run test:examples
-      - if: ${{ !cancelled() }}
-        run: pnpm run test:walkthrough
 
   audit:
     name: audit

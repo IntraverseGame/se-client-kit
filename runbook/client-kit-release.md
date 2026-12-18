@@ -806,6 +806,15 @@ enter this repository, an issue, or a log):
      any other malformed `gameSdk` does. Its content is a public policy; it is
      stored as a secret only because the workflows take no `vars.`
      (`gh secret set PAGES_GAME_SDK --env pages-stage`, and so on).
+   - **`PAGES_STEPS_AUTOPLAY`** (optional): `true`, `false`, or unset (unset
+     means `false`), written as the `stepsAutoplay` field of both documents
+     ([wrapper.md](../specs/wrapper.md#configuration)); any other value fails
+     the configuration job. While it is not `true`, a steps game's session
+     offers no autoplay, in the bar or in a game's own HUD, whatever its
+     Snapshot's policy says, as before steps autoplay. Set it to `true` only
+     once the environment's operators know that their autoplay policy
+     (`context.autoplay`) now covers steps games too
+     (`gh secret set PAGES_STEPS_AUTOPLAY --env pages-stage`, and so on).
    - **`PAGES_PLAYGROUND_PROJECT`**: the name of the hosted game SDK
      playground's own Pages project (a fifth project, created like the others),
      where `.github/workflows/pages-playground.yml` uploads

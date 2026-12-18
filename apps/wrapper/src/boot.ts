@@ -124,12 +124,9 @@ export const boot = (options: BootOptions): Promise<BootResult> => {
                   window: options.activation,
                   timers: options.timers,
                   logger: options.logger,
-                  ...(config.gameSdk === undefined
-                    ? {}
-                    : { gameSdk: config.gameSdk }),
-                  ...(config.denyOrigins === undefined
-                    ? {}
-                    : { denyOrigins: config.denyOrigins }),
+                  gameSdk: config.gameSdk,
+                  denyOrigins: config.denyOrigins,
+                  stepsAutoplay: config.stepsAutoplay === true,
                 },
               }),
           ended: () => {

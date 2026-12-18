@@ -9,14 +9,12 @@
 // why; nothing is sent. What the player set is kept in memory for the session
 // only.
 
-import { parseLimit } from "./autoplay-limits.ts";
+import { readLimits } from "./autoplay-limits.ts";
 import { stopOnWinField, strategyFields } from "./autoplay-strategy.ts";
-import type { AutoplayLimits, AutoplayView } from "./autoplay-view.ts";
-import { withCount } from "./bar-messages.ts";
+import type { AutoplayView } from "./autoplay-view.ts";
 import type { BetModel } from "./bet-stepper.ts";
 import type { Builder } from "./dom.ts";
 import type { Messages } from "./messages.ts";
-import type { ShownAmount } from "./round-input.ts";
 import type { Intents } from "./view-options.ts";
 
 /** What the popover's content is built from. */
@@ -92,47 +90,6 @@ const limitField = (
         ]),
   ]);
   return { element, input, label };
-};
-
-/**
- * Reads the limit fields for `bet`'s currency: the limits in base units, or the
- * field to fix and why, shown in the note (W-61). Nothing is rounded.
- */
-const readLimits = (
-  m: Messages,
-  bet: ShownAmount,
-  loss: LimitField,
-  win: LimitField,
-  required: boolean,
-):
-  | { readonly ok: true; readonly limits: AutoplayLimits }
-  | {
-      readonly ok: false;
-      readonly field: LimitField;
-      readonly text: string;
-    } => {
-  const limits: { lossLimit?: string; winLimit?: string } = {};
-  for (const [field, key] of [
-    [loss, "lossLimit"],
-    [win, "winLimit"],
-  ] as const) {
-    const read = parseLimit(field.input.value, bet.decimals);
-    if (!read.ok) {
-      let text = m["autoplay.limitInvalid"];
-      if (read.reason === "precision") {
-        text =
-          bet.decimals === 0
-            ? m["autoplay.limitWhole"]
-            : withCount(m["autoplay.limitPrecision"], bet.decimals);
-      }
-      return { ok: false, field, text };
-    }
-    if (read.units !== undefined) limits[key] = read.units;
-  }
-  if (required && limits.lossLimit === undefined) {
-    return { ok: false, field: loss, text: m["autoplay.lossRequired"] };
-  }
-  return { ok: true, limits };
 };
 
 /** The popover's limit fields, its note, and the counts that begin a run. */
@@ -238,7 +195,7 @@ export const autoplayContent = (
           choice.addEventListener("click", () => {
             const bet = model.selected();
             if (bet === undefined) return;
-            const read = readLimits(m, bet, loss, win, required);
+            const read = readLimits(m, bet.decimals, loss, win, required);
             if (!read.ok) {
               flag(read.field, read.text);
               return;

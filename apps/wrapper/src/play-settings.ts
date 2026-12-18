@@ -19,8 +19,8 @@ export type PlaySettingsStore = {
   readonly capable: (turbo: boolean) => void;
   /** The bar's view, only while the game declared `turbo`. */
   readonly view: () => SettingsView | undefined;
-  /** Called with every change, for the game's `settings`. */
-  readonly onChange: (listener: (settings: PlaySettings) => void) => void;
+  /** Called with every change, for the game's `settings`; answers the stop. */
+  readonly onChange: (listener: (settings: PlaySettings) => void) => () => void;
 };
 
 export const createPlaySettings = (
@@ -29,7 +29,7 @@ export const createPlaySettings = (
 ): PlaySettingsStore => {
   let settings: PlaySettings = DEFAULT_PLAY_SETTINGS;
   let turboGame = false;
-  const listeners: ((settings: PlaySettings) => void)[] = [];
+  const listeners = new Set<(settings: PlaySettings) => void>();
   const view: SettingsView = Object.freeze({
     current: (): PlaySettings => settings,
     setTurbo: (on: boolean): void => {
@@ -47,8 +47,9 @@ export const createPlaySettings = (
       changed();
     },
     view: (): SettingsView | undefined => (turboGame ? view : undefined),
-    onChange: (listener: (next: PlaySettings) => void): void => {
-      listeners.push(listener);
+    onChange: (listener: (next: PlaySettings) => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
     },
   });
 };

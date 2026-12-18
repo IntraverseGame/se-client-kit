@@ -34,9 +34,16 @@ features the Wrapper uses to check and use up the player's press:
 ```html
 <iframe
   src="(the Wrapper's launch URL)"
-  allow="autoplay; payment; web-share"
+  allow="autoplay WRAPPER_ORIGIN; payment WRAPPER_ORIGIN; web-share WRAPPER_ORIGIN"
 ></iframe>
 ```
+
+with `WRAPPER_ORIGIN` replaced by the origin of the Wrapper page the launch
+finally loads, the one the operator checks the Wrapper's messages against (the
+launch URL's origin when the launch URL is the Wrapper's own). The origin is
+written out because a bare feature name delegates only to the origin of the
+`src` URL: a launch URL that redirects to the Wrapper on another origin would
+lose all three.
 
 Without `payment` and `web-share`, the Wrapper cannot prove a press. Where the
 browser lets the Wrapper read its permissions (Chromium), every game in that

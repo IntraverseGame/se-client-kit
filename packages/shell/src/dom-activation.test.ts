@@ -270,12 +270,14 @@ describe("a tap's release (S8)", () => {
     expect(activation.marked()).toBe(false);
   });
 
-  it("counts the Wrapper's trusted presses", () => {
+  it("counts the Wrapper's trusted pointer presses, never a key's", () => {
     const win = createWindow({ share: "consumes" });
     const activation = port(win);
     win.fire("pointerdown");
-    win.fire("keydown", false);
+    win.fire("pointerdown", false);
     win.fire("keydown");
+    win.fire("touchend");
+    win.fire("pointerdown", true, { pointerType: "touch" });
     expect(activation.presses()).toBe(2);
   });
 });

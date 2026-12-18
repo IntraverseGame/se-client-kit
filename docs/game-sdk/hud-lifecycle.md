@@ -30,8 +30,8 @@ prints one console warning per page saying so.
 3. **The acknowledgement.** On a granted answer the SDK acknowledges it
    (`controlsAck`) and only then resolves `connect` with `sdk.grant.granted`
    true. The grant takes effect when the Wrapper accepts the acknowledgement: it
-   hides its bar, and sends `money`, then `autoplayPolicy`, the latest
-   `snapshot`, `layout` (the height of its own band), and `status` (with
+   shrinks its bar to a thin band, and sends `money`, then `autoplayPolicy`, the
+   latest `snapshot`, `layout` (the height of its own band), and `status` (with
    `toasts: "game"`).
 
 So decide once, when `connect` resolves:
@@ -99,16 +99,18 @@ convenience, not the boundary.
    autoplay run is going, else `not_now`.
 2. The amount is the armed stake, else `stale`.
 3. The amount is on the current ladder, else `not_on_ladder`.
-4. The player did not cancel a confirm of this stake in the last 30 s, else
-   `cancelled` at once, with no dialog. Arming another stake ends this hold.
-5. No start is in flight (up to the `rounds` depth for an `overlap` game), and
-   the minimum gap since the last start has passed (the session's minimum
-   interval, never less than 500 ms), else `too_soon`.
+4. If the player cancelled a confirm in the last 30 s, a stake above the last
+   one the player bet with gets `cancelled` at once, with no dialog. Arming a
+   stake at or below that one ends this hold.
+5. No start is in flight (one at a time, for an `overlap` game too), and the
+   minimum gap since the last start has passed (the session's minimum interval,
+   never less than 500 ms), else `too_soon`.
 6. A real press of the player in your frame, which the Wrapper then uses up,
    else `no_activation`.
 7. After 25 starts from your game since the player's last press on the Wrapper's
-   own interface, the Wrapper asks "Keep playing at" the stake; Stop, or no
-   answer within 30 s, answers `cancelled`.
+   own interface, the Wrapper asks "Keep playing at" the stake, unless step 8's
+   confirm is due (a start opens at most one dialog); Stop, or no answer within
+   30 s, answers `cancelled`.
 8. A stake above the last one the player bet with in this session needs the
    player's confirm in the Wrapper's own dialog, else `cancelled`.
 9. The stake is at most the balance, else `insufficient`.

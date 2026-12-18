@@ -846,7 +846,13 @@ The optional `gameSdk` field (the game SDK version gate's policy, W-110,
 ADR-026, and its `denyOrigins` emergency switch, W-104) is in the Wrapper's
 validator and the verifier's (validated by the same rule, unused there, V-3) and
 in the config parity test; the Pages configuration job writes none until an
-environment sets one.
+environment sets one. So is the optional `stepsAutoplay` (a boolean, `false`
+when absent, the rollout guard of steps autoplay, W-61, RFC-013 decision 133;
+code `invalid-steps-autoplay`). The Pages configuration job writes it into both
+documents from the `PAGES_STEPS_AUTOPLAY` input (`true` or `false`; unset writes
+nothing; any other value fails the job,
+`PAGES_STEPS_AUTOPLAY: not true or false`), passed by every Pages workflow; the
+parity cases are in `tools/fixtures/config-game-sdk-documents.ts`.
 
 The verifier's document carries the record endpoint and its chain id (V-40,
 [the player-seed rule set](./verify-page/the-player-seed-rule-set.md)); the

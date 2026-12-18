@@ -1,7 +1,8 @@
 // A granted game's `start` past its checks (W-105, W-106): the confirm of a
 // raised stake before `insufficient`, a Cancel holding its stake `cancelled`
 // with no dialog for 30 s or until another stake is armed, the "Keep playing"
-// check after 25 starts since the player's last Wrapper press, one start in
+// check after 25 starts since the player's last Wrapper press (one dialog per
+// start: a raise confirm due stands for it), one start in
 // flight even for an `overlap` game, and each refusal's reason told to the
 // Wrapper. Every timer runs on the manual clock.
 
@@ -66,7 +67,7 @@ const playMany = (game: HudGame, count: number): Promise<void> =>
   );
 
 /** Arms 200, above the baseline of 100. */
-const raised = (): HudGame => {
+const raised = (): ReturnType<typeof granted> => {
   const game = granted();
   game.bridge.money({ ...MONEY, armed: amount("200") });
   game.posted.length = 0;
@@ -103,17 +104,25 @@ describe("the confirm and the Cancel's hold (W-106)", () => {
     ]);
   });
 
-  it("asks again once the game arms another stake", async () => {
+  it("starts nothing when the grant ended while the confirm was open", async () => {
+    const game = raised();
+    game.send(start("a", "200"));
+    game.bridge.withdrawGrant();
+    game.confirms[0]?.resolve(true);
+    await flush();
+    expect(game.starts).toHaveLength(0);
+  });
+
+  it("holds every raised stake, until the game arms one at or below the baseline", async () => {
     const game = raised();
     game.send(start("a", "200"));
     game.confirms[0]?.resolve(false);
     await flush();
-    game.send(stake("k", "200"));
+    game.send(stake("k", "500"));
     game.activation.active = true;
-    game.send(start("b", "200"));
-    game.send(stake("l", "500"));
+    game.send(start("b", "500"));
+    game.send(stake("l", "100"));
     game.send(stake("m", "200"));
-    game.clock.advance(START_GAP_FLOOR_MS);
     game.send(start("c", "200"));
     expect(game.confirms).toHaveLength(2);
     expect(messages(game)).toContainEqual(reject("b", "cancelled"));
@@ -135,6 +144,35 @@ describe("the Keep playing check (S3)", () => {
     game.keepPlays[1]?.resolve(true);
     await flush();
     expect(game.starts).toHaveLength(KEEP_PLAYING_STARTS + 1);
+  });
+
+  it("asks only the raise confirm when both are due, its Confirm counting again", async () => {
+    const game = granted();
+    await playMany(game, KEEP_PLAYING_STARTS);
+    game.bridge.money({ ...MONEY, armed: amount("200") });
+    await play(game, "raised", "200");
+    expect(game.confirms).toHaveLength(1);
+    expect(game.keepPlays).toHaveLength(0);
+    game.confirms[0]?.resolve(true);
+    await flush();
+    game.starts.at(-1)?.resolve(true);
+    await flush();
+    game.state.baseline = "200";
+    await play(game, "next", "200");
+    expect(game.keepPlays).toHaveLength(0);
+    expect(game.starts).toHaveLength(KEEP_PLAYING_STARTS + 2);
+  });
+
+  it("keeps the count past the check's own Stop press: the next start asks again", async () => {
+    const game = granted();
+    await playMany(game, KEEP_PLAYING_STARTS);
+    await play(game, "stop");
+    game.activation.pressed += 1;
+    game.keepPlays[0]?.resolve(false);
+    await flush();
+    await play(game, "again");
+    expect(game.keepPlays).toHaveLength(2);
+    expect(game.starts).toHaveLength(KEEP_PLAYING_STARTS);
   });
 
   it("counts again from a press in the Wrapper", async () => {

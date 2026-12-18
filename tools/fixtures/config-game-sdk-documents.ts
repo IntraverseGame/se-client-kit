@@ -1,5 +1,6 @@
 // The shared cases of the game SDK version gate's policy (W-110, ADR-026):
-// `gameSdk`, optional, run through both validators by
+// `gameSdk`, optional, and of the steps autoplay rollout guard,
+// `stepsAutoplay`, optional, run through both validators by
 // `tools/config-parity.test.ts` with the other shared documents (V-3). A name
 // starting "valid" is accepted by both.
 
@@ -49,6 +50,10 @@ export const GAME_SDK_DOCUMENTS: readonly ConfigCase[] = (
       }),
     ],
     ["valid, an empty deny-list", withSdk({ denyOrigins: [] })],
+    ["valid, stepsAutoplay on", configDocument({ stepsAutoplay: true })],
+    ["valid, stepsAutoplay off", configDocument({ stepsAutoplay: false })],
+    ["stepsAutoplay a string", configDocument({ stepsAutoplay: "true" })],
+    ["stepsAutoplay null", configDocument({ stepsAutoplay: null })],
     ["gameSdk denyOrigins not a list", withSdk({ denyOrigins: "x" })],
     [
       "gameSdk denyOrigins a URL with a path",

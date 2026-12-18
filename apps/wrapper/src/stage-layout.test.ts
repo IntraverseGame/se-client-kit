@@ -147,13 +147,14 @@ describe("createStageLayout (T-33)", () => {
 /** A stage layout the test drives: its band, and the values it sends. */
 const fakeLayout = () => {
   let inset = 0;
-  const listeners: ((value: number) => void)[] = [];
+  const listeners = new Set<(value: number) => void>();
   return {
     layout: {
       measure: () => inset,
       minimum: () => 0,
       onInset: (listener: (value: number) => void) => {
-        listeners.push(listener);
+        listeners.add(listener);
+        return () => listeners.delete(listener);
       },
     },
     set: (value: number): void => {

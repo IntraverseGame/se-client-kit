@@ -6,14 +6,13 @@
 // one). Start carries W-106's press guard; it is a modal
 // `<dialog>` (hud-dialogs.ts), so the frame is inert while it is open.
 
-import { parseLimit } from "./autoplay-limits.ts";
+import { readLimits } from "./autoplay-limits.ts";
 import { stopOnWinField, strategyFields } from "./autoplay-strategy.ts";
 import type {
   AutoplayAnswer,
   AutoplayLimits,
   StrategyShape,
 } from "./autoplay-view.ts";
-import { withCount } from "./bar-messages.ts";
 import { type Builder, button, elementBuilder } from "./dom.ts";
 import { createModal, GUARDED } from "./hud-dialogs.ts";
 import type { Messages } from "./messages.ts";
@@ -164,22 +163,6 @@ export const createAutoplayDialog = (
             note.textContent = text;
             field.focus();
           };
-          const read = (
-            input: HTMLInputElement,
-          ): { units?: string } | undefined => {
-            const typed = parseLimit(input.value, decimals);
-            if (typed.ok)
-              return typed.units === undefined ? {} : { units: typed.units };
-            flag(
-              input,
-              typed.reason === "precision"
-                ? decimals === 0
-                  ? m["autoplay.limitWhole"]
-                  : withCount(m["autoplay.limitPrecision"], decimals)
-                : m["autoplay.limitInvalid"],
-            );
-            return undefined;
-          };
           cancel = button(el, m["hud.cancel"], "hud-autoplay-cancel", () => {
             go("cancelled");
           });
@@ -189,18 +172,16 @@ export const createAutoplayDialog = (
             "hud-autoplay-start",
             () => {
               if (!guarded()) return;
-              const lossRead = read(loss.input);
-              const winRead = lossRead && read(win.input);
-              if (lossRead === undefined || winRead === undefined) return;
+              // The shell answers a missing required loss limit (below).
+              const read = readLimits(m, decimals, loss, win, false);
+              if (!read.ok) {
+                flag(read.field.input, read.text);
+                return;
+              }
               const checked = radios.find(radio => radio.checked);
               const count = Number(checked?.value ?? suggestion.rounds);
               const limits: AutoplayLimits = {
-                ...(lossRead.units === undefined
-                  ? {}
-                  : { lossLimit: lossRead.units }),
-                ...(winRead.units === undefined
-                  ? {}
-                  : { winLimit: winRead.units }),
+                ...read.limits,
                 ...(stopOnWin.input.checked ? { stopOnWin: true } : {}),
                 ...(strategy === undefined
                   ? {}
@@ -278,6 +259,7 @@ export const createAutoplayDialog = (
         "cancelled",
         () => cancel ?? modal.element,
         language,
+        m["hud.covered"],
       );
     },
   };

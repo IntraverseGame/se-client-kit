@@ -149,6 +149,18 @@ describe("autoplay through the session (RFC-005, W-61)", () => {
     expect(opened.play.sent("startRound")).toHaveLength(0);
   });
 
+  it("refuses a run of config rounds as off without stepsAutoplay, as before", async () => {
+    const { opened, session, engine } = await seededSession({
+      kind: "config",
+      engine: { autoplay: POLICY },
+      session: { stepsAutoplay: false },
+    });
+    opened.play.answer("getSnapshot", engine.idle);
+    await session.read();
+    expect(session.autoplay(REQUEST)).toEqual({ ok: false, refusal: "policy" });
+    expect(opened.play.sent("startRound")).toHaveLength(0);
+  });
+
   it("stops on the player's stop, and the page hidden", async () => {
     const ctx = await atIdle();
     const { opened, session } = ctx;

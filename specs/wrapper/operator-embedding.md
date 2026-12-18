@@ -410,10 +410,17 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
 
 - **W-49h.** (RFC-012 item 8, ADR-020; RFC-013 decision 97; accepted
   2026-12-17.) The operator's iframe that embeds the Wrapper SHOULD carry
-  `allow="autoplay; payment; web-share"`, beside anything else it already
-  allows. A feature's default allowlist is `'self'`, so a Wrapper framed from
-  another origin has none of the three unless the operator's iframe delegates
-  it:
+  `allow="autoplay <wrapper-origin>; payment <wrapper-origin>; web-share <wrapper-origin>"`,
+  beside anything else it already allows, where `<wrapper-origin>` is the origin
+  of the Wrapper page the launch finally loads: the same origin the operator
+  checks the Wrapper's messages against (`event.origin`, the guide's `seOrigin`
+  below). When the launch URL is itself the Wrapper's URL, that is the launch
+  URL's origin, `new URL(launchUrl).origin`. The origin is written out because a
+  bare feature name delegates only to the origin of the iframe's `src` URL
+  (`'src'`): a launch URL that redirects to the Wrapper on another origin would
+  lose all three, and so would the launch URL's own origin written out. A
+  feature's default allowlist is `'self'`, so a Wrapper framed from another
+  origin has none of the three unless the operator's iframe delegates it:
   - without `autoplay`, the Wrapper has no `autoplay` to delegate to the game's
     frame (W-37), and in Chromium the game's sound needs a press of its own
     ([W-57](./the-single-screen.md), the menu's "Sound" switch);
@@ -436,6 +443,12 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
   `'self'`
   ([client-kit.md](../client-kit.md#how-the-wrapper-reaches-the-superengine-origin));
   the game's frame is never delegated `payment` or `web-share` (W-37).
+
+  The operator's page MUST NOT scale, fade, filter, or overlap the Wrapper's
+  iframe (RFC-013 decision 133, D, 2026-12-18): in Chromium the Wrapper refuses
+  its dialogs' Confirm, "Keep playing", and Start while it sees them covered or
+  transformed, and says the button is covered by the page
+  ([W-106](./the-game-owned-hud.md), "Covered buttons").
 
 ## What is logged
 
@@ -535,18 +548,27 @@ script of its own, so an origin that serves user content or could take injected
 HTML must not be listed. On that iframe set no `sandbox` attribute, no
 `referrerpolicy` of `no-referrer` or `same-origin` (some browsers then hide your
 origin from the Wrapper, which refuses), and no `allow` feature the Wrapper's
-`Permissions-Policy` turns off. Do set `allow="autoplay; payment; web-share"`,
-beside anything else you allow: `autoplay` lets the game's sound play after the
+`Permissions-Policy` turns off. Do set
+`allow="autoplay <wrapper-origin>; payment <wrapper-origin>; web-share <wrapper-origin>"`,
+with `<wrapper-origin>` the origin of the Wrapper page the launch finally loads,
+the same origin you check the Wrapper's messages against (`seOrigin` below);
+when the launch URL is itself the Wrapper's URL, that is its origin. Write the
+origin out, beside anything else you allow: a bare feature name reaches only the
+origin of the iframe's `src`, which a launch URL that redirects to the Wrapper
+on another origin would not be. `autoplay` lets the game's sound play after the
 player's press, and `payment` and `web-share` let the Wrapper check that a bet
 placed from a game's own buttons follows a real press (the Wrapper opens no
 payment sheet and no share sheet). Without them the game still plays, with the
-Wrapper's own controls and possibly without sound (W-49h).
+Wrapper's own controls and possibly without sound (W-49h). Do not scale, fade,
+filter, or overlap the Wrapper's iframe: in Chromium the Wrapper then refuses
+its dialogs' Confirm, "Keep playing", and Start, saying the button is covered by
+the page.
 
 ```html
 <iframe
   id="se-wrapper"
   title="Game"
-  allow="autoplay; payment; web-share"
+  allow="autoplay WRAPPER_ORIGIN; payment WRAPPER_ORIGIN; web-share WRAPPER_ORIGIN"
 ></iframe>
 ```
 

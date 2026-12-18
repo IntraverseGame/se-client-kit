@@ -33,7 +33,8 @@ export type HudMessageKey =
   | "hud.keepHeading"
   | "hud.keepDetail"
   | "hud.keepStop"
-  | "hud.keepGo";
+  | "hud.keepGo"
+  | "hud.covered";
 
 export const EN_HUD: Readonly<Record<HudMessageKey, string>> = {
   "hud.stake": "Stake",
@@ -48,6 +49,9 @@ export const EN_HUD: Readonly<Record<HudMessageKey, string>> = {
   "hud.keepDetail": "The game has placed bets since your last press here.",
   "hud.keepStop": "Stop",
   "hud.keepGo": "Keep playing",
+  // S9: a press refused because the page covers, fades or moves the button.
+  "hud.covered":
+    "This button is covered by the page. Make sure nothing covers the game, then try again.",
   "hud.confirm": "Confirm",
   "hud.cancel": "Cancel",
   "hud.autoplayIntro": "The game suggests this run. Check it before you start.",

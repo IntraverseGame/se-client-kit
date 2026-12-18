@@ -198,7 +198,7 @@ describe("the production check workflow", () => {
     );
   });
 
-  it("reads the nine configuration values in config-check and the deploy settings in deploy-check, and nothing else", () => {
+  it("reads the ten configuration values in config-check and the deploy settings in deploy-check, and nothing else", () => {
     const [configFrom, configTo] = jobRange(prodCheck, "config-check");
     const [deployFrom, deployTo] = jobRange(prodCheck, "deploy-check");
     // Every secret line of the job is the configuration step's (a value the
@@ -210,11 +210,23 @@ describe("the production check workflow", () => {
         prodCheck,
       ).filter(entry => entry.includes("secrets.")),
     );
-    expect(secretsIn(configFrom, configTo)).toHaveLength(9);
+    expect(secretsIn(configFrom, configTo)).toEqual([
+      "PAGES_WRAPPER_ORIGIN: ${{ secrets.PAGES_WRAPPER_ORIGIN }}",
+      "PAGES_VERIFIER_ORIGIN: ${{ secrets.PAGES_VERIFIER_ORIGIN }}",
+      "PAGES_CHAIN_PINS: ${{ secrets.PAGES_CHAIN_PINS }}",
+      "PAGES_GAME_ORIGINS: ${{ secrets.PAGES_GAME_ORIGINS }}",
+      "PAGES_OPERATOR_ORIGINS: ${{ secrets.PAGES_OPERATOR_ORIGINS }}",
+      "PAGES_GAME_SDK: ${{ secrets.PAGES_GAME_SDK }}",
+      "PAGES_STEPS_AUTOPLAY: ${{ secrets.PAGES_STEPS_AUTOPLAY }}",
+      "PAGES_SIGNER_ORIGIN: ${{ secrets.PAGES_SIGNER_ORIGIN }}",
+      // Folded by the formatter: the value, after its key's own line.
+      "${{ secrets.PAGES_ACCEPT_PENDING_NOTICES }}",
+      "PAGES_CONFIG_KEY: ${{ secrets.PAGES_CONFIG_KEY }}",
+    ]);
     expect(secretsIn(deployFrom, deployTo)).toEqual(DEPLOY_SECRETS);
     expect(
       prodCheck.filter(line => line.text.includes("secrets.")),
-    ).toHaveLength(15);
+    ).toHaveLength(16);
     expect(prodCheck.filter(line => /\bvars\./u.test(line.text))).toEqual([]);
   });
 

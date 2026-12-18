@@ -398,10 +398,10 @@ will carry the round id, Q8).
     or when the Wrapper sends its next `sound`. A game that never reports (an
     older game, or one that does not pass its audio to the SDK) gets no notice.
 
-  **A game granted the HUD** (RFC-013, accepted 2026-12-17): the bar is hidden
-  once the grant takes effect; the receipt, the menu (with the balance, "Cash
-  out", the free-bet picker, and "Stop autoplay"), the armed-stake chip, the
-  demo badge, and every cover stay the Wrapper's
+  **A game granted the HUD** (RFC-013, accepted 2026-12-17): the bar becomes a
+  band once the grant takes effect; the receipt, the menu (with the balance,
+  "Cash out", the free-bet picker, and "Stop autoplay"), the armed-stake chip,
+  the demo badge, and every cover stay the Wrapper's
   ([W-108](./the-game-owned-hud.md)).
 
 ### State by state
@@ -811,12 +811,17 @@ second action is signed at the sequence.
   - **Which rounds.** Book rounds (W-50, W-51), and config (`steps`) rounds
     under the rules of **Config rounds** below (RFC-010 section D,
     [ADR-027](../../decisions/ADR-027-autoplay-of-config-rounds.md), accepted
-    2026-12-17). An autoplay round is W-22's start with a fresh
-    `idempotencyKey`, the same bet, the signer lock (W-14), and W-22's single
-    resend, unchanged; for a book round nothing more. Autoplay always starts
-    rounds paid from the balance (the run's start is `start(bet)`, never with a
-    `grantId`); a free bet is a single start (#280), and while W-74's free-bet
-    switch is on the autoplay segment is off.
+    2026-12-17), only where the environment's `stepsAutoplay` is `true`
+    ([Configuration](../wrapper.md#configuration); RFC-013 decision 133, D,
+    2026-12-18, the rollout guard): otherwise their policy reads as off, so a
+    steps session offers no autoplay, in the bar or the HUD (`autoplayPolicy`
+    `counts: null`, W-107), as before ADR-027. An environment turns it on once
+    its operators' autoplay policy covers steps games. An autoplay round is
+    W-22's start with a fresh `idempotencyKey`, the same bet, the signer lock
+    (W-14), and W-22's single resend, unchanged; for a book round nothing more.
+    Autoplay always starts rounds paid from the balance (the run's start is
+    `start(bet)`, never with a `grantId`); a free bet is a single start (#280),
+    and while W-74's free-bet switch is on the autoplay segment is off.
   - **The policy comes from the Snapshot.** Autoplay's rule (`counts`,
     `minIntervalMs`, `requireLossLimit`) is read only from the latest validated
     Snapshot's `context.autoplay` (`se.snapshot/2`; the backend's operator

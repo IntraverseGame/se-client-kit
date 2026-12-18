@@ -120,6 +120,7 @@ test.describe("T-96: the HUD screens pass axe", () => {
   test("the autoplay dialog a granted game asks for", async ({
     context,
     page,
+    playApiBaseUrl,
     fakePlayApi,
     engine,
     round,
@@ -127,6 +128,11 @@ test.describe("T-96: the HUD screens pass axe", () => {
     browserName,
   }) => {
     test.skip((await silentConsumer(browser)) === null, noGrant(browserName));
+    // Steps autoplay is the operator's to turn on (off by default).
+    await serveEnvironmentConfig(context, {
+      ...seededConfig(playApiBaseUrl, round),
+      stepsAutoplay: true,
+    });
     const policy = statingPolicy(vectorPolicy());
     engine.shapeSnapshots((document, stage) => {
       stepsShape(round, { picks: [] })(document, stage);

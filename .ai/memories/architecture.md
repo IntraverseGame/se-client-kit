@@ -606,7 +606,7 @@ Rules: `specs/wrapper/the-game-owned-hud.md` (W-104 to W-112).
   every game whose `controls` names its SDK: a compiled floor
   (`PROTOCOL_FLOORS`) and the environment's `gameSdk`; blocked gives the
   Wrapper's "This game needs an update" cover.
-- **While granted** the bar is hidden; the receipt, the menu (balance, "Cash
+- **While granted** the bar becomes a band (W-108); the receipt, the menu (balance, "Cash
   out", free bets, "Stop autoplay"), the armed-stake chip, the demo badge, and
   every cover stay the Wrapper's (`hud-bar.ts`). The playground
   (`apps/wrapper/playground/`, `pnpm dev:playground`) runs this UI over a

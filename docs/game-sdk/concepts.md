@@ -54,12 +54,13 @@ A game declares, in its `hello`, what it honours. The list is closed:
 
 ## The HUD grant
 
-When the Wrapper grants your game the HUD, its own control bar is hidden and
-your game draws the stake control, the bet button, the cash-out, and the
-autoplay settings. The Wrapper grants it only when the session allows it for
-your game, the browser can prove a real press, and your SDK version is not
-blocked. A game that is not granted plays under the Wrapper's bar, as every game
-did before the HUD; every game must support that ([fallback](./fallback.md)).
+When the Wrapper grants your game the HUD, its own control bar shrinks to a thin
+band along the bottom (the receipt, the menu, and the chips) and your game draws
+the stake control, the bet button, the cash-out, and the autoplay settings. The
+Wrapper grants it only when the session allows it for your game, the browser can
+prove a real press, and your SDK version is not blocked. A game that is not
+granted plays under the Wrapper's bar, as every game did before the HUD; every
+game must support that ([fallback](./fallback.md)).
 
 Even with the grant, the Wrapper keeps every part that fairness and evidence
 need, over your frame, where your game cannot paint: the receipt and its check

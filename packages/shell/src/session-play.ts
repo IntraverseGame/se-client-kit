@@ -61,8 +61,7 @@ export const createPlaySession = (
     overlap,
     bridge: () => mounting.bridge(),
     ended,
-    // The Snapshot that changes the session closes the game's bridge: nothing
-    // more is forwarded to the game (W-53).
+    // A session-changing Snapshot closes the game's bridge (W-53).
     onChange: () => {
       mounting.close();
     },
@@ -199,6 +198,7 @@ export const createPlaySession = (
     afterReveal: (go, roundId) => mounting.afterReveal(go, roundId),
     act: action => actions.act(action),
     random: seededUse.random,
+    stepsAutoplay: parts.stepsAutoplay,
   });
 
   /** Lets the run see an answer before the UI gets it. */

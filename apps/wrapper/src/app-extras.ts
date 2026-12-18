@@ -46,6 +46,8 @@ export type AppExtras = {
    */
   readonly admitStart: () => boolean;
   readonly running: () => boolean;
+  /** The configuration's `stepsAutoplay`: config rounds may autoplay. */
+  readonly configure: (stepsAutoplay: boolean) => void;
   /** The policy's interval and loss-limit gate, for a count it offers only. */
   readonly rule: (
     count: number,
@@ -92,6 +94,8 @@ export const createAppExtras = (
   const freeBets = createFreeBets(changed);
   // The policy of the latest Snapshot shown; none before one (fail closed).
   let rule: AutoplayPolicy | undefined;
+  // Off until the configuration turns it on (D 2026-12-18): as before.
+  let stepsAutoplay = false;
   // A config round's run needs a strategy picked from this (RFC-010 D).
   let strategy: AutoplayView["strategy"];
   let run: { readonly left: number } | undefined;
@@ -148,6 +152,9 @@ export const createAppExtras = (
       return true;
     },
     running: (): boolean => run !== undefined,
+    configure: (on: boolean): void => {
+      stepsAutoplay = on;
+    },
     rule: (count: number) =>
       rule?.counts.includes(count) === true
         ? {
@@ -164,7 +171,7 @@ export const createAppExtras = (
       // The policy is the latest Snapshot's: a later one that removes or
       // changes it takes effect at once (the shell stops a run it no longer
       // allows).
-      rule = autoplayPolicyOf(state.snapshot);
+      rule = autoplayPolicyOf(state.snapshot, stepsAutoplay);
       strategy = strategyShapeOf(state.snapshot);
       freeBets.follow(state);
       const shown = state.snapshot?.roundId;

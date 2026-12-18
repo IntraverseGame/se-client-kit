@@ -5,9 +5,14 @@
 // with no press in the Wrapper's document between them. The 26th start asks
 // first, in the Wrapper's dialog: "Keep playing at" and the stake, the game's
 // bets since the last press named, the focus on "Stop"; Stop answers it
-// `cancelled` and nothing reaches the Play API. The gap between starts runs on
-// the page's clock. A build with no silent consumer is never granted
+// `cancelled` and nothing reaches the Play API. Stop keeps the count, so the
+// next start asks again; "Keep playing" (after its 1 s guard) lets that one
+// through and starts the count over, so the one after it does not ask. The
+// presses are real mouse presses; the gap between starts runs on the page's
+// clock. A build with no silent consumer is never granted
 // (consumer-probe.ts).
+
+import type { Locator, Page } from "@playwright/test";
 
 import { noGrant, silentConsumer } from "./harness/consumer-probe.ts";
 import {
@@ -23,6 +28,13 @@ import { expect, test } from "./harness/player-seed-play.ts";
 import { launch, servedFor } from "./harness/wrapper-page.ts";
 
 const KEEP_PLAYING_STARTS = 25;
+
+/** A real mouse press at the centre of `target`. */
+const clickOn = async (page: Page, target: Locator): Promise<void> => {
+  const box = await target.boundingBox();
+  if (box === null) throw new Error("the target has no box");
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+};
 
 test("after 25 game starts with no press in the Wrapper, the next asks to keep playing", async ({
   context,
@@ -73,15 +85,28 @@ test("after 25 game starts with no press in the Wrapper, the next asks to keep p
   await expect(
     dialog.getByRole("button", { name: "Keep playing" }),
   ).toBeVisible();
-  await page.keyboard.press("Enter");
+  // Stop, by a real press: the start is cancelled, and the count is kept.
+  await clickOn(page, stop);
   await expect(dialog).toBeHidden();
+  const failed = Array.from({ length: KEEP_PLAYING_STARTS }, () => "failed");
+  await expect.poll(answered).toEqual([...failed, "cancelled"]);
+
+  // So the next start asks again; "Keep playing", after the 1 s guard, lets
+  // it through and starts the count over: the one after it does not ask.
+  await page.clock.runFor(600);
+  await page.mouse.click(bet.x, bet.y);
+  await expect(dialog).toBeVisible();
+  await page.waitForTimeout(1100);
+  await clickOn(page, dialog.getByRole("button", { name: "Keep playing" }));
+  await expect(dialog).toBeHidden();
+  await expect.poll(answered).toEqual([...failed, "cancelled", "failed"]);
+  await page.clock.runFor(600);
+  await page.mouse.click(bet.x, bet.y);
   await expect
     .poll(answered)
-    .toEqual([
-      ...Array.from({ length: KEEP_PLAYING_STARTS }, () => "failed"),
-      "cancelled",
-    ]);
+    .toEqual([...failed, "cancelled", "failed", "failed"]);
+  await expect(dialog).toBeHidden();
   expect(servedFor(fakePlayApi, "startRound")).toHaveLength(
-    KEEP_PLAYING_STARTS,
+    KEEP_PLAYING_STARTS + 2,
   );
 });

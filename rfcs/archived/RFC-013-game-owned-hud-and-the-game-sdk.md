@@ -10,11 +10,12 @@
   human on 2026-12-17, as amended by decisions 98 to 118 and 120 (the human's
   answers to the review, 2026-12-17); decisions 97 (slice 0's result) and 119
   (steps autoplay through the HUD) chosen under the human's delegation,
-  2026-12-17; decisions 121 to 132, the challenger's answers, 2026-12-18 (H,
-  with D simplifications). Built in this pull request in slices 0 to 7 (section
-  J). The kit's side of the backend's grant field is decided (decision 118) and
-  built against a hand-written type; replacing it with the vendored contract's
-  type is tracked as a TODO in W-104 and the play client, not here.
+  2026-12-17; decisions 121 to 133, the challenger's answers and the final
+  review, 2026-12-18 (H, with D simplifications). Built in this pull request in
+  slices 0 to 7 (section J). The kit's side of the backend's grant field is
+  decided (decision 118) and built against a hand-written type; replacing it
+  with the vendored contract's type is tracked as a TODO in W-104 and the play
+  client, not here.
 - Author: se-client-kit maintainers
 - Created: 2026-12-17
 - Relates to: W-37 and W-38 of
@@ -323,7 +324,7 @@ draft flagged.
     commands; the excess is ignored. After 5 seconds of sustained flooding over
     the bound, the bridge closes as "not compatible". The rate is counted before
     parsing, on every message from the frame's source (amended in review,
-    decision 62).
+    decision 62). _(Amended: decision 133, a granted session only.)_
 44. **`inset`, `turbo`, and `sound` beside `controls`** (was Q6). They may be
     declared in the same `hello`, so one build serves the fallback. While
     granted, no `settings` and no `sound` is sent, and `layout` is
@@ -456,7 +457,7 @@ overlapping rounds. No other changes a human decision.
     before parsing, on every message from the frame's source. After the bridge
     closes on a flood, or for any other incompatibility, an open round stays
     cash-out-able from the Wrapper: the menu's "Cash out" stays, and the cover
-    says the game was closed.
+    says the game was closed. _(Amended: decision 133, a granted session only.)_
 63. **One `id` rule** (finding 15). `id` is 1 to 64 characters from
     `[A-Za-z0-9_-]`, W-38's rule for `action`, for every command.
 64. **`autoplay`'s fields and the run** _(Amended: decisions 105 and 119.)_
@@ -1027,9 +1028,11 @@ went offline asking for simplicity. The simplifications below are D.
      and runs none of the HUD's code. D13's lazy loading is not built (D): a
      chunk loaded by `import()` would escape the page's SRI check, which costs
      more than the 1.7 KB gzip it saves, so the HUD's code stays in the one
-     SRI-checked script. The examples and walkthrough jobs are one CI job,
-     `sdk-e2e`. T-95 leaves the pull-request runs and runs nightly, in
-     `e2e-measure.yml`
+     SRI-checked script. The examples' smokes run in one CI job, `sdk-e2e`; the
+     walkthrough runs nightly, as `e2e-measure.yml`'s `walkthrough` job (D: its
+     install of the walkthrough's own workspace member needs registry metadata a
+     CI run's frozen install does not keep). T-95 leaves the pull-request runs
+     and runs nightly, in `e2e-measure.yml`
      ([testing and CI](../../specs/client-kit/testing-and-ci.md)).
 132. **The rest** (H). D2: a browser support table
      (`docs/game-sdk/compatibility.md`), no device check (decision 115 stays); a
@@ -1048,6 +1051,29 @@ went offline asking for simplicity. The simplifications below are D.
      example (`examples/steps-ts`), and withdrawal and refusal counters in the
      debug log only, no telemetry (W-108); F4: the studio sandbox and the
      submission path are dropped for now.
+133. **The final review** (D, 2026-12-18). The rate bound of decisions 43 and 62
+     applies only to a session whose game is granted. A new configuration
+     switch, `stepsAutoplay` (a boolean, `false` when absent), guards the
+     rollout of steps autoplay (RFC-010 section D, ADR-027): while it is off, a
+     steps session offers no autoplay, in the bar or the HUD, as before; an
+     environment turns it on once its operators' policy covers steps games. When
+     the "Keep playing" check and the raise confirm are both due, only the raise
+     confirm opens: a start opens at most one dialog, and either's Yes counts
+     the starts again from 0 (W-106). The accepted changes an ungranted session
+     sees are listed in the HUD spec's opening (amending decision 131's "exactly
+     as before"). From the security challenger: the operator's page must not
+     scale, fade, filter, or overlap the Wrapper's iframe, since Chromium's
+     covered check refuses the dialogs' going-on buttons (W-49h, W-106); only a
+     trusted pointer press in the Wrapper's document restarts the "Keep playing"
+     count, never a key press or a press inside its dialogs, and Stop, Escape,
+     or a timeout keeps it; after the raise confirm closes unconfirmed (Cancel,
+     Escape, a press outside it, or its 30 s timeout), every start above the
+     baseline is held for 30 s or until the game arms a stake at or below the
+     baseline (amending S5's hold on one amount); and the bridge's close for any
+     reason (not compatible, a flood's included; blocked; the session changed; a
+     remount) ends the grant: nothing more is sent, the activation port is
+     released, no reload is asked for, and a start whose dialog was open starts
+     nothing (W-104).
 
 ## Proposed solution
 

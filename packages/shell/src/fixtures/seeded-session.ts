@@ -106,6 +106,8 @@ export const seededSession = async (
     config: signedStartConfig(),
     seedRandom: recordingRandom(11),
     evidence: store,
+    // The operators turned config autoplay on; a test turns it off.
+    stepsAutoplay: true,
     ...(options.unpinned === true
       ? {}
       : {

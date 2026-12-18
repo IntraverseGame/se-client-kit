@@ -40,9 +40,11 @@ export type HudPlatform = {
   readonly window: ActivationWindow;
   readonly timers: WrapperAppOptions["timers"];
   /** The configuration's `gameSdk` (W-110), when it sets one. */
-  readonly gameSdk?: GameSdkPolicy;
+  readonly gameSdk?: GameSdkPolicy | undefined;
   /** Game origins never granted the HUD (S1, `gameSdk.denyOrigins`). */
-  readonly denyOrigins?: readonly string[];
+  readonly denyOrigins?: readonly string[] | undefined;
+  /** The configuration's `stepsAutoplay`: steps rounds may autoplay. */
+  readonly stepsAutoplay?: boolean;
   /** The page's log: the grant's counts (D14). */
   readonly logger: Logger;
 };
@@ -104,6 +106,7 @@ export const wireHud = (
     onSelfCheckFailed: () => mount?.withdrawGrant(),
   });
   const snapshot = () => app.state().snapshot;
+  const steps = options.stepsAutoplay === true;
   const language = () => messagesFor(snapshot()?.context.language);
   const armedText = (): string | undefined => {
     const shown = snapshot();
@@ -129,12 +132,12 @@ export const wireHud = (
     const shown = snapshot();
     if (mount === undefined || shown === undefined) return;
     mount.money(moneyOf(shown, armed));
-    mount.autoplayPolicy(policyOf(shown, app.freeBet()?.on === true));
+    mount.autoplayPolicy(policyOf(shown, app.freeBet()?.on === true, steps));
     mount.status(
       raise.isOpen() ? "confirming" : statusOf(app.state(), running()),
     );
   };
-  app.onUpdate(state => {
+  const unfollow = app.onUpdate(state => {
     send();
     // A confirm closes as a cancel once the frame turns inert for another
     // reason (W-106); so does the autoplay dialog.
@@ -196,7 +199,9 @@ export const wireHud = (
         cashOutOpen: app.state().check?.cashOutOffered === true,
         balance: shown?.bet.balance.value ?? "0",
         baseline: baseline ?? shown?.bet.defaultBet.value ?? "0",
-        minIntervalMs: autoplayPolicyOf(shown)?.minIntervalMs ?? 0,
+        // The start gap is the policy's whatever `stepsAutoplay` says: the
+        // flag gates autoplay only.
+        minIntervalMs: autoplayPolicyOf(shown, true)?.minIntervalMs ?? 0,
       };
     },
     arm: amount => {
@@ -226,7 +231,7 @@ export const wireHud = (
     cashOut: options.cashOut,
     autoplay: request => {
       const shown = snapshot();
-      const policy = autoplayPolicyOf(shown);
+      const policy = autoplayPolicyOf(shown, steps);
       const value = armed ?? shown?.bet.defaultBet.value;
       const bet =
         shown === undefined || value === undefined
@@ -275,6 +280,9 @@ export const wireHud = (
       // The bridge closed: the game plays under the bar from a fresh frame.
       log("withdrawn", why ?? "withdrawn");
       mount = undefined;
+      unfollow();
+      raise.element.remove();
+      autoplayDialog.element.remove();
       options.withdrawn();
     },
     onRefused: reason => {

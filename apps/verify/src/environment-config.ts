@@ -63,6 +63,7 @@ export type ConfigIssueCode =
   | "invalid-autoplay"
   | "invalid-record-endpoint"
   | "invalid-game-sdk"
+  | "invalid-steps-autoplay"
   | DelegationConfigIssueCode;
 
 export type ConfigIssue = {
@@ -93,6 +94,7 @@ export const CONFIG_FIELDS: readonly string[] = Object.freeze([
   "signingPageOrigin",
   "acceptPendingNotices",
   "gameSdk",
+  "stepsAutoplay",
 ]);
 
 const ENVIRONMENTS: ReadonlySet<string> = new Set([
@@ -174,6 +176,11 @@ export const validateEnvironmentConfig = (
       (deny !== undefined && readOrigins(deny, 0, local) === undefined))
   ) {
     issues.push({ code: "invalid-game-sdk", field: "gameSdk" });
+  }
+  // The rollout guard of steps autoplay: validated alike, never used (V-3).
+  const stepsAutoplay = own(fields, "stepsAutoplay");
+  if (stepsAutoplay !== undefined && typeof stepsAutoplay !== "boolean") {
+    issues.push({ code: "invalid-steps-autoplay", field: "stepsAutoplay" });
   }
   const recordEndpoint = Object.hasOwn(fields, "recordEndpoint")
     ? readRecordEndpoint(own(fields, "recordEndpoint"), local)

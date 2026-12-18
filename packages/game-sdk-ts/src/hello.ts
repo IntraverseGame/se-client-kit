@@ -9,6 +9,7 @@ import type { ConnectOptions } from "./client-types.ts";
 import type { HelloMessage, SdkIdentity } from "./game-messages.ts";
 import {
   CONTROLLER_SCHEMA,
+  type Every,
   type GameCapability,
   ROUND_STATUSES,
 } from "./vocabulary.ts";
@@ -19,15 +20,16 @@ export const SDK_IDENTITY: SdkIdentity = Object.freeze({
   version: packageJson.version,
 });
 
-/** The protocol's order of the capabilities (W-38). */
-const ORDER: readonly GameCapability[] = [
+/** The protocol's order of the capabilities (W-38): every one of them. */
+const ORDER_LIST = [
   "inset",
   "turbo",
   "overlap",
   "reveal",
   "sound",
   "controls",
-];
+] as const satisfies readonly GameCapability[];
+const ORDER: readonly Every<GameCapability, typeof ORDER_LIST>[] = ORDER_LIST;
 
 /** What a released Wrapper older than `controls` knows. */
 const LEGACY: ReadonlySet<GameCapability> = new Set([

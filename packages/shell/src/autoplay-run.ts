@@ -1,15 +1,14 @@
 // Autoplay (RFC-005 section 6, W-61): a run of starts the player asked for
 // once, kept in the shell so no money logic sits outside it (RFC-005 Q10).
-// Each start is W-22's, unchanged, through the session's own start use case; a
-// book round takes no input after it (W-50), and a config round's moves and
-// cash-out come from the player's strategy (autoplay-steps.ts, ADR-027). The
-// bet is fixed for the run, each start copying its `AmountRequest` from the
-// latest Snapshot's own `Amount` (W-22, W-31). The next start goes only after
-// the previous result was seen `minIntervalMs` before and a `reveal` game's
-// reveal of it ended (autoplay-wait.ts), while no stop rule holds (the limits
-// on the run's net included, autoplay-net.ts) and the latest Snapshot's policy
-// allows the run (autoplay-policy.ts). Amounts compare as `bigint` base units
-// (W-34). Nothing is stored, logged, or sent but the run's own actions.
+// Each start is W-22's, through the session's start use case; a book round
+// takes no input after it (W-50), a config round's moves and cash-out come
+// from the player's strategy (autoplay-steps.ts, ADR-027). The bet is fixed,
+// each start copying its `AmountRequest` from the latest Snapshot (W-22,
+// W-31). The next start goes once the previous result was seen
+// `minIntervalMs` before and a `reveal` game's reveal ended (autoplay-wait.ts),
+// while no stop rule holds (autoplay-net.ts) and the latest Snapshot's policy
+// allows it (autoplay-policy.ts). Amounts are `bigint` (W-34); nothing is
+// stored, logged, or sent but the run's own actions.
 
 import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 
@@ -33,10 +32,7 @@ import { type AutoplayWaitPorts, createAutoplayWait } from "./autoplay-wait.ts";
 import type { SessionRead } from "./session-types.ts";
 import { isRoundOver } from "./snapshot-reading.ts";
 
-/**
- * The parts of the session the run uses, and its wait: the interval, then a
- * `reveal` game's reveal (autoplay-wait.ts).
- */
+/** The session's parts the run uses, and its wait's (autoplay-wait.ts). */
 export type AutoplayPorts = {
   /** The session's latest accepted Snapshot. */
   readonly latest: () => ValidSnapshotV2 | undefined;
@@ -49,6 +45,8 @@ export type AutoplayPorts = {
   readonly inFlight?: () => number;
   /** Hands a start's answer to the UI. */
   readonly answer: (read: SessionRead) => void;
+  /** Config rounds may autoplay (`stepsAutoplay`); `false` when absent. */
+  readonly stepsAutoplay?: boolean;
 } & AutoplayWaitPorts &
   Pick<StepDriverPorts, "act" | "random">;
 
@@ -110,7 +108,7 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
         ? "count"
         : latest === undefined || amount === undefined
           ? "bet-not-offered"
-          : snapshotAllows(latest, request)
+          : snapshotAllows(latest, request, ports.stepsAutoplay)
             ? (net.stopBefore(amount) ??
               (covers(latest, amount) ? undefined : "balance"))
             : "policy";
@@ -135,9 +133,8 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
     };
     void ports.start(bet).then(
       answer => {
-        // Only the start's own answer names the round the run waits on: a
-        // read that landed while it was in flight (the previous round's
-        // result, say) never does (W-61).
+        // Only the start's own answer names the round the run waits on, never
+        // a read that landed while it was in flight (W-61).
         inFlight = false;
         const round =
           answer.kind === "snapshot" ? answer.snapshot.roundId : undefined;
@@ -241,7 +238,10 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
       latest !== undefined && latest.version > read.snapshot.version
         ? latest
         : read.snapshot;
-    if (request !== undefined && !snapshotAllows(policyOf, request)) {
+    if (
+      request !== undefined &&
+      !snapshotAllows(policyOf, request, ports.stepsAutoplay)
+    ) {
       stop("policy");
       return;
     }
@@ -257,7 +257,8 @@ export const createAutoplayRun = (ports: AutoplayPorts): AutoplayRun => {
     if (inFlight || (ports.inFlight?.() ?? 0) > 0) return refuse("busy");
     const latest = ports.latest();
     // Only what the latest Snapshot's autoplay policy allows (W-61).
-    if (latest === undefined || !snapshotAllows(latest, wanted)) {
+    const stepsOn = ports.stepsAutoplay;
+    if (latest === undefined || !snapshotAllows(latest, wanted, stepsOn)) {
       return refuse("policy");
     }
     const strategy = strategyFor(latest, wanted.strategy);

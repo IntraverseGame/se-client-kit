@@ -18,6 +18,7 @@ import type {
   RejectReason,
 } from "./controller-protocol.ts";
 import { attempt, createStarts } from "./controller-start.ts";
+import { freeze } from "./freeze.ts";
 import type { ParsedCommand } from "./game-message-hud.ts";
 
 /** The most commands pending at once (RFC-013 decision 43). */
@@ -36,6 +37,8 @@ export type CommandsOptions = {
   readonly policy: () => AutoplayPolicyMessage | undefined;
   /** W-106's self-check failed: the grant is withdrawn once (W-104). */
   readonly withdraw: () => void;
+  /** Whether the grant is still in effect. */
+  readonly effective: () => boolean;
 };
 
 export type Commands = {
@@ -95,13 +98,14 @@ export const createCommands = (options: CommandsOptions): Commands => {
     now,
     money: options.money,
     take,
+    effective: options.effective,
     settle,
     call,
   });
 
   const stake = (id: string, amount: string): void => {
     const state = hud.state();
-    if (!state.live || state.autoplayRunning) {
+    if (!state.live || state.freeBetArmed || state.autoplayRunning) {
       settle(id, "not_now");
       return;
     }
@@ -185,7 +189,7 @@ export const createCommands = (options: CommandsOptions): Commands => {
     return true;
   };
 
-  return Object.freeze({
+  return freeze({
     run: ({ type, id, command }: ParsedCommand): void => {
       // `autoplay`'s off state is answered before its fields are (W-111).
       if (command === undefined && type !== "autoplay") return;

@@ -2,13 +2,14 @@ name: E2E measure
 
 # The engines, measured nightly (RFC-013 D2, D13): `pnpm test:e2e:measure`,
 # the T-95 measurement suites (what each engine does with user activation,
-# its silent consumers, keys, and sound), the T-96 specs, and the focus spec,
-# on Playwright's three builds on Linux, its WebKit on macOS (the build with
+# its silent consumers, keys, and sound) and the T-96 specs, on Playwright's
+# three builds on Linux, its WebKit on macOS (the build with
 # `navigator.share`), and Chrome Beta (`chrome-beta`, through
 # SE_E2E_BROWSER_CHANNEL), so a change in an engine shows before it ships.
 # Safari Technology Preview is not run: Playwright drives its own WebKit
 # build, not Safari. The pull request's e2e-fake runs leave the T-95 suites
-# out (e2e/playwright.config.ts). Not part of ci.yml's ci-ok, and never on a
+# out (e2e/playwright.config.ts). The game SDK's walkthrough runs here too
+# (job `walkthrough`, below). Not part of ci.yml's ci-ok, and never on a
 # pull request; the same hermetic suite as e2e-fake (no network but the
 # browser install).
 on:
@@ -75,3 +76,31 @@ jobs:
           pnpm --filter @intraverse/se-client-e2e exec playwright install
           --with-deps "$BROWSER"
       - run: pnpm run test:e2e:measure
+
+  # The walkthrough (docs/game-sdk/walkthrough.md), run as written (RFC-013
+  # decisions 47, 68, 72): the SDK packed, the game scaffolded from the page's
+  # code blocks as a temporary workspace member, installed with the
+  # repository's pnpm under pnpm-workspace.yaml's policy, and a bet placed in
+  # the SDK playground; the run fails past 5 minutes. Here, not in ci.yml: the
+  # install of the new member checks its packages against the supply-chain
+  # policy with the registry's metadata (`--prefer-offline`, which reaches
+  # registry.npmjs.org), and `--offline` cannot stand in for it: pnpm reads
+  # that metadata from its own cache (`metadata-full-filtered`), which the
+  # setup step's frozen install does not fill (D, 2026-12-18).
+  walkthrough:
+    name: walkthrough
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Install the browser (bounded)
+        timeout-minutes: 15
+        run:
+          pnpm --filter @intraverse/se-client-e2e exec playwright install
+          --with-deps chromium
+      - run: pnpm run test:walkthrough

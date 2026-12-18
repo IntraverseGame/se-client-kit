@@ -83,6 +83,12 @@ code ships and games (through RFC-013's SDK) build against them.
   pull request as RFC-013, a granted steps game's request is taken from the
   start (RFC-013 decision 119, which lifts decision 64's book-only limit).
 - The limits stay client-side (RFC-010 decision 2), as for book rounds.
+- _(Amended 2026-12-18, RFC-013 decision 133, D.)_ The rollout is guarded by the
+  environment configuration's `stepsAutoplay` (a boolean, `false` when absent):
+  config (`steps`) rounds offer autoplay only where it is `true`; otherwise
+  their policy reads as off, so a steps session offers no autoplay, in the bar
+  or the HUD, as before this ADR. An environment turns it on once its operators'
+  autoplay policy covers steps games.
 
 ## References
 

@@ -157,6 +157,7 @@ export const openSessionOver = async (
     gamePath,
     // The HUD grant comes from this answer only (W-104, ADR-023).
     controls: redeemed.body.controls === true,
+    stepsAutoplay: options.stepsAutoplay === true,
     serverNow: (): number =>
       options.clock.now() + (redeemed.clockOffsetMs ?? 0),
     ...(previousRound === undefined ? {} : { previousRound }),

@@ -81,8 +81,10 @@ export const mountGame = (
   app.gameHost().append(frame);
   // `sound`: the menu's switch and "audible now" (W-57, RFC-012).
   const sound = wireSound(app, doc);
+  // What this mount follows, stopped with it (D6's reload mounts again).
+  const stops = [sound.stop];
   const unmount = (): void => {
-    sound.stop();
+    for (const stop of stops) stop();
     frame.remove();
   };
   const target = frame.contentWindow;
@@ -126,10 +128,11 @@ export const mountGame = (
   }
   hud?.mounted(mounted);
   sound.mounted(mounted);
-  options.layout?.onInset(insetBottom => {
+  stops.push(app.onPlaySettings(mounted.settings));
+  const inset = options.layout?.onInset(insetBottom => {
     mounted.layout(insetBottom);
   });
-  app.onPlaySettings(mounted.settings);
+  if (inset !== undefined) stops.push(inset);
   frame.src = gameUrlOf(
     mounted.gameOrigin,
     mounted.gamePath,

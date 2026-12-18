@@ -24,7 +24,7 @@ const gate = (version: string, policy?: GameSdkPolicy, now = DAY): unknown =>
   sdkGate(
     { name: NAME, version },
     { now: () => now, ...(policy ? { policy } : {}) },
-  );
+  ).answer;
 
 describe("semver precedence", () => {
   it.each([
@@ -55,7 +55,8 @@ describe("semver precedence", () => {
 describe("the gate (W-110)", () => {
   it("answers ok for a name with no entry", () => {
     expect(sdkGate({ name: "another-sdk", version: "0.0.1" })).toEqual({
-      status: "ok",
+      answer: { status: "ok" },
+      cover: false,
     });
   });
 
@@ -63,6 +64,25 @@ describe("the gate (W-110)", () => {
     expect(PROTOCOL_FLOORS[NAME]).toBe("0.0.0");
     expect(gate("0.0.0-rc.1")).toEqual({ status: "blocked" });
     expect(gate("0.0.0")).toEqual({ status: "ok" });
+  });
+
+  it("covers only for the configuration's block, which wins over the floor's", () => {
+    const below = { name: NAME, version: "0.0.0-rc.1" };
+    const policy: GameSdkPolicy = {
+      [NAME]: {
+        blocked: [
+          { range: [{ below: "1.0.0" }], advisory: "GHSA-2222-3333-4444" },
+        ],
+      },
+    };
+    expect(sdkGate(below, { now: () => DAY })).toEqual({
+      answer: { status: "blocked" },
+      cover: false,
+    });
+    expect(sdkGate(below, { now: () => DAY, policy })).toEqual({
+      answer: { status: "blocked", advisory: "GHSA-2222-3333-4444" },
+      cover: true,
+    });
   });
 
   it("blocks below the configured minimum, one version or per major", () => {
@@ -136,7 +156,7 @@ describe("the gate (W-110)", () => {
       sdkGate(
         { name: "constructor", version: "1.0.0" },
         { now: () => DAY, policy: {} },
-      ),
+      ).answer,
     ).toEqual({ status: "ok" });
   });
 });

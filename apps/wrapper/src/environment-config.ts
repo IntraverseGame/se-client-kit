@@ -65,6 +65,11 @@ export type EnvironmentConfig = {
    * granted the HUD; such a game plays under the bar.
    */
   readonly denyOrigins?: readonly string[];
+  /**
+   * The rollout guard of autoplay for steps games: absent or `false`, a steps
+   * session offers no autoplay, as before (D 2026-12-18).
+   */
+  readonly stepsAutoplay?: boolean;
 };
 
 /** Why a document was refused: the shell's session codes, and the Wrapper's. */
@@ -98,6 +103,8 @@ export type EnvironmentConfigIssueCode =
   | "invalid-autoplay"
   /** `gameSdk` is present and malformed (W-110, ADR-026). */
   | "invalid-game-sdk"
+  /** `stepsAutoplay` is present and not a boolean. */
+  | "invalid-steps-autoplay"
   /** One of the wallet delegation's two fields (W-62, W-63). */
   | DelegationConfigIssueCode;
 
@@ -127,6 +134,7 @@ export const ENVIRONMENT_CONFIG_FIELDS: readonly string[] = Object.freeze([
   "signingPageOrigin",
   "acceptPendingNotices",
   "gameSdk",
+  "stepsAutoplay",
 ]);
 
 /** The disjoint-origins rule's issues, given both lists as read. */
@@ -212,7 +220,7 @@ export const validateEnvironmentConfig = (
   }
   // `gameSdk` holds the policy per SDK name, and `denyOrigins` (S1).
   const hasSdk = Object.hasOwn(fields, "gameSdk");
-  const sdk = fields["gameSdk"];
+  const sdk = own(fields, "gameSdk");
   const { denyOrigins: deny, ...policy } = isRecord(sdk) ? sdk : {};
   const gameSdk = hasSdk
     ? readGameSdkConfig(isRecord(sdk) ? policy : sdk)
@@ -224,6 +232,10 @@ export const validateEnvironmentConfig = (
     (gameSdk === undefined || (deny !== undefined && denyOrigins === undefined))
   ) {
     issues.push({ code: "invalid-game-sdk", field: "gameSdk" });
+  }
+  const stepsAutoplay = own(fields, "stepsAutoplay");
+  if (stepsAutoplay !== undefined && typeof stepsAutoplay !== "boolean") {
+    issues.push({ code: "invalid-steps-autoplay", field: "stepsAutoplay" });
   }
   const { issues: delegationIssues, ...delegation } = readDelegationConfig(
     fields,
@@ -265,6 +277,7 @@ export const validateEnvironmentConfig = (
       ...delegation,
       ...(gameSdk === undefined ? {} : { gameSdk }),
       ...(denyOrigins === undefined ? {} : { denyOrigins }),
+      ...(stepsAutoplay === true ? { stepsAutoplay } : {}),
     }),
   });
 };

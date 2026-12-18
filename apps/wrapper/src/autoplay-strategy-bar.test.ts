@@ -8,16 +8,21 @@ import { describe, expect, it } from "vitest";
 
 import { strategyShapeOf } from "./autoplay-strategy.ts";
 import { bookRead, v2Read } from "./fixtures/autoplay-reads.ts";
+import { environmentDocument } from "./fixtures/environment.ts";
 import { snapshotVector } from "./fixtures/vectors.ts";
 import { type Wired, wired } from "./fixtures/wired.ts";
 import { messagesFor } from "./messages.ts";
 
 const m = messagesFor("en").messages;
 
+// Steps autoplay is on in the configuration (`stepsAutoplay`).
 const at = (read = v2Read("context-autoplay-on")): Promise<Wired> =>
-  wired(fake => {
-    fake.reads.push(read);
-  });
+  wired(
+    fake => {
+      fake.reads.push(read);
+    },
+    { document: environmentDocument({ stepsAutoplay: true }) },
+  );
 
 const open = (ui: Wired): void => {
   ui.host.querySelector<HTMLButtonElement>(".se-autoplay")?.click();

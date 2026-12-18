@@ -1006,8 +1006,10 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
 
 ## The game SDK and the game-owned HUD (RFC-013)
 
-- **T-95, the activation proof** (slice 0, `e2e/tests/t95-*.spec.ts`, in
-  `pnpm test:e2e`): pages of three fake HTTPS sites
+- **T-95, the activation proof** (slice 0, `e2e/tests/t95-*.spec.ts`, only
+  with `SE_E2E_MEASURE=1`: `pnpm test:e2e:measure`, run nightly by
+  `e2e-measure` and by CI's `e2e-webkit-macos`, never in the pull-request
+  `e2e-fake` runs): pages of three fake HTTPS sites
   (`harness/activation-signal-pages.ts`, driven by
   `harness/activation-signal.ts`) measure `navigator.userActivation` across the
   cross-origin frame, the silent consumers (`t95-check-then-consume`), keys and
@@ -1032,8 +1034,11 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
 - **`pnpm test:examples`** (`e2e/playwright.examples.config.ts`, CI's
   `sdk-e2e` job, not in `pnpm check`): each example's built `dist/`, served by
   `vite preview`, placing a bet in the playground in Chromium (ADR-025).
-- **`pnpm test:walkthrough`** (`e2e/playwright.walkthrough.config.ts`, CI's
-  `sdk-e2e` job, not in `pnpm check`): `e2e/game-sdk/walkthrough.spec.ts`
+- **`pnpm test:walkthrough`** (`e2e/playwright.walkthrough.config.ts`, nightly
+  in `e2e-measure`'s `walkthrough` job, not in `pnpm check` or the pull-request
+  runs: its install checks the supply-chain policy against registry metadata,
+  which `--offline` cannot read after a frozen install):
+  `e2e/game-sdk/walkthrough.spec.ts`
   builds the game from `docs/game-sdk/walkthrough.md`'s code blocks and plays
   it in the playground; the whole run fails past 5 minutes (decisions 68, 106).
 - **The playground** (`pnpm dev:playground`, `apps/wrapper/playground/`) is
@@ -1048,11 +1053,13 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   of each exported object type; `errors.md` has one heading per
   `ControllerErrorReason`; every docs link resolves in this repository. A new
   export needs its section.
-- **The vocabulary parity test** (`tools/game-sdk-vocabulary.test.ts`):
-  `shell` takes only the SDK's types, so it keeps runtime copies of the
-  protocol's lists (`controller-vocabulary.ts`, `controller-money.ts`); the test
-  reads both packages as text and keeps the copies equal to the SDK's lists and
-  unions. Change both sides together.
+- **The vocabulary parity is a compile-time check, not a test**: `shell` takes
+  only the SDK's types, so it keeps runtime copies of the protocol's lists
+  (`controller-vocabulary.ts`, `controller-money.ts`), each built
+  `as const satisfies readonly T[]` with `T` the SDK's union, and `Every<T,
+  List>` is `never` when the list misses a member; the SDK's own lists
+  (`vocabulary.ts`) get the same check. The typecheck (`pnpm check`) fails on a
+  drift. Change both sides together.
 
 ## Commands and CI jobs
 

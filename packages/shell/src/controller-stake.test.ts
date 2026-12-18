@@ -1,5 +1,5 @@
 // A granted game's `stake` (W-105, W-107): on the ladder, else `not_on_ladder`;
-// `not_now` while the frame is inert; no activation. The Wrapper arms the
+// `not_now` while the frame is inert or a free bet is armed; no activation. The Wrapper arms the
 // stake first and sends the `money` carrying it before it returns, so that
 // `money` reaches the game before the `ok`; when no `money` with that stake
 // went (it failed its own check, or the Wrapper sent none), `failed`.
@@ -51,6 +51,14 @@ describe("stake (W-105)", () => {
       reject("l", "not_on_ladder"),
       reject("m", "not_now"),
     ]);
+    expect(game.armed).toEqual([]);
+  });
+
+  it("answers not_now while a free bet is armed, arming nothing", () => {
+    const game = granted();
+    game.state.freeBetArmed = true;
+    game.send(stake("k", "200"));
+    expect(messages(game)).toEqual([reject("k", "not_now")]);
     expect(game.armed).toEqual([]);
   });
 

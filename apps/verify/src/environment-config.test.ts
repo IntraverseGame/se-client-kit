@@ -33,7 +33,8 @@ describe("a valid document", () => {
   it("knows the Wrapper's fields and earlierPins, and only them", () => {
     // `autoplay` (RFC-005) and the wallet delegation's two fields (W-62,
     // W-63) are validated by the Wrapper's rules, and not used; nor, yet, is
-    // the optional `drawRegistryDomain` (W-75) or `gameSdk` (W-110);
+    // the optional `drawRegistryDomain` (W-75), `gameSdk` (W-110), or
+    // `stepsAutoplay`;
     // `recordEndpoint` (V-40) is read.
     const fields = [...Object.keys(environmentDocument()), "earlierPins"];
     expect(new Set(CONFIG_FIELDS)).toEqual(
@@ -46,6 +47,7 @@ describe("a valid document", () => {
         "signingPageOrigin",
         "acceptPendingNotices",
         "gameSdk",
+        "stepsAutoplay",
       ]),
     );
   });

@@ -159,6 +159,9 @@ if (host !== null) {
           ? {}
           : { signingPageOrigin: config.signingPageOrigin }),
         acceptPendingNotices: config.acceptPendingNotices === true,
+        // Off unless the configuration turns it on: steps rounds offer no
+        // autoplay, as before (D 2026-12-18).
+        stepsAutoplay: config.stepsAutoplay === true,
         evidence,
       }),
     // The signing window (W-66): the platform `window.open`, called in the

@@ -53,14 +53,17 @@ shows "Your last bet" and its amount once the player has had a bet accepted in
 the session; a cancelled confirm rejects the start `cancelled`. A stake at or
 below it goes straight through.
 
-After a Cancel, a start at that same stake is refused `cancelled` at once, with
-no dialog, until your game arms another stake or 30 s pass: do not retry it.
+After a Cancel, every start above the last stake the player bet with is refused
+`cancelled` at once, with no dialog, until your game arms a stake at or below it
+or 30 s pass: do not retry it.
 
 After 25 starts from your game since the player last pressed the Wrapper's own
 interface, the Wrapper asks "Keep playing at" the stake, for example "Keep
-playing at €1.00?", before any confirm of the stake. Stop, or no answer within
-30 s, rejects the start `cancelled`; Keep playing lets it through and starts the
-count again, as any press on the Wrapper does.
+playing at €1.00?". A start opens at most one dialog: when the stake also needs
+the confirm above, only the confirm opens. Stop, or no answer within 30 s,
+rejects the start `cancelled` and keeps the count; Keep playing, or the
+confirm's Confirm, lets it through and starts the count again, as a press on the
+Wrapper's own controls does.
 
 The Wrapper's two chips, side by side, show the armed stake ("Stake") and the
 player's balance ("Balance"); while a result is held for your reveal, the

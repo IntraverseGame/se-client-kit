@@ -10,7 +10,8 @@
 // `click`, which a screen reader sends with no `pointerdown` or key before it,
 // is measured the same way, at the click. Where the browser can tell (S9,
 // visibility-watch.ts), a press counts only while that button is seen
-// uncovered and untransformed. Escape, a
+// uncovered and untransformed; one refused for that alone shows a line above
+// the buttons saying the page covers it (`covered`). Escape, a
 // press outside it (on its backdrop), and `close()` end it as a cancel. Amounts
 // are `formatted` text and base-unit strings; never a JavaScript `number`.
 
@@ -33,13 +34,15 @@ export type Modal<Result> = {
   readonly close: () => void;
   /**
    * Opens it with `build`'s content: `go` settles it with a result. Answers
-   * `cancel` when it closes otherwise.
+   * `cancel` when it closes otherwise. `covered` is the line a press refused
+   * only because the button is not seen shows (S9).
    */
   readonly open: (
     build: (go: (result: Result) => void, guarded: () => boolean) => Node[],
     cancel: Result,
     focus: () => HTMLElement,
     language: string,
+    covered: string,
   ) => Promise<Result>;
 };
 
@@ -69,6 +72,8 @@ export const createModal = <Result>(
   // The guarded button seen uncovered (S9); always, with no watch.
   let visible = true;
   let unwatch: (() => void) | undefined;
+  // Shows the open dialog's `covered` line, above its buttons.
+  let showCovered: (() => void) | undefined;
   const press = (): void => {
     const at = timers.now();
     counts = at - lastPress >= PRESS_GUARD_MS;
@@ -77,6 +82,8 @@ export const createModal = <Result>(
   };
   const guarded = (): boolean => {
     if (!pressed) press();
+    // Refused for being unseen alone: the page covers it (S9).
+    if (counts && !visible) showCovered?.();
     return counts && visible;
   };
   dialog.addEventListener("pointerdown", press, true);
@@ -112,7 +119,7 @@ export const createModal = <Result>(
     close: () => {
       finish(cancelled);
     },
-    open: (build, cancel, focus, language) => {
+    open: (build, cancel, focus, language, covered) => {
       finish(cancelled);
       // The project's `lib` predates `Promise.withResolvers`.
       const promise = new Promise<Result>(resolve => {
@@ -131,6 +138,12 @@ export const createModal = <Result>(
         unwatch = watch(target, seen => {
           visible = seen;
         });
+        const line = el("p", { class: "se-raise__detail", role: "status" }, [
+          covered,
+        ]);
+        showCovered = () => {
+          target.parentElement?.before(line);
+        };
       }
       dialog.showModal();
       focus().focus();
@@ -248,6 +261,7 @@ export const createRaiseConfirm = (
           false,
           () => cancel ?? modal.element,
           language,
+          m["hud.covered"],
         )
         .finally(() => {
           timers.clearTimeout(timeout);

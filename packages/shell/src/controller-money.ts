@@ -14,16 +14,22 @@ import {
   type Status,
   type StatusMessage,
 } from "./controller-protocol.ts";
+import type { Every } from "./controller-vocabulary.ts";
+import { freeze } from "./freeze.ts";
 import { AMOUNT_VALUE } from "./game-message-hud.ts";
 
 /** The first release's status codes (W-107): no other is ever sent. */
-const STATUS_CODES: ReadonlySet<string> = new Set<Status>([
+const STATUS_CODE_LIST = [
   "none",
   "preparing",
   "settling",
   "autoplay",
   "confirming",
-]);
+] as const satisfies readonly Status[];
+
+const STATUS_CODES: ReadonlySet<string> = new Set<
+  Every<Status, typeof STATUS_CODE_LIST>
+>(STATUS_CODE_LIST);
 
 const amountOf = (value: Amount | null): Amount | null | undefined => {
   if (value === null) return null;
@@ -37,7 +43,7 @@ const amountOf = (value: Amount | null): Amount | null | undefined => {
   ) {
     return undefined;
   }
-  return Object.freeze({ value: value.value, formatted });
+  return freeze({ value: value.value, formatted });
 };
 
 /**
@@ -67,10 +73,10 @@ export const moneyMessageOf = (money: Money): MoneyMessage | undefined => {
   ) {
     return undefined;
   }
-  return Object.freeze({
+  return freeze({
     schema: CONTROLLER_SCHEMA,
     type: "money",
-    stakes: Object.freeze(stakes),
+    stakes: freeze(stakes),
     armed,
     payout,
     banked,
@@ -86,28 +92,22 @@ export const policyMessageOf = (
   policy: GameAutoplayPolicy,
 ): AutoplayPolicyMessage | undefined => {
   const { counts, requireLossLimit } = policy;
-  if (typeof requireLossLimit !== "boolean") return undefined;
-  if (counts === null) {
-    return requireLossLimit
-      ? undefined
-      : Object.freeze({
-          schema: CONTROLLER_SCHEMA,
-          type: "autoplayPolicy",
-          counts: null,
-          requireLossLimit,
-        });
-  }
-  const ascending = counts.every(
-    (count, index) =>
-      Number.isSafeInteger(count) &&
-      count >= 1 &&
-      (index === 0 || count > (counts[index - 1] ?? 0)),
-  );
-  if (counts.length === 0 || !ascending) return undefined;
-  return Object.freeze({
+  // Off (`null`) with no loss limit asked, or strictly ascending safe counts.
+  const valid =
+    counts === null
+      ? requireLossLimit === false
+      : counts.length > 0 &&
+        counts.every(
+          (count, index) =>
+            Number.isSafeInteger(count) &&
+            count >= 1 &&
+            (index === 0 || count > (counts[index - 1] ?? 0)),
+        );
+  if (typeof requireLossLimit !== "boolean" || !valid) return undefined;
+  return freeze({
     schema: CONTROLLER_SCHEMA,
     type: "autoplayPolicy",
-    counts: Object.freeze([...counts]),
+    counts: counts === null ? null : freeze([...counts]),
     requireLossLimit,
   });
 };
@@ -115,7 +115,7 @@ export const policyMessageOf = (
 /** The `status` message, or `undefined` for a code outside the list. */
 export const statusMessageOf = (status: Status): StatusMessage | undefined =>
   STATUS_CODES.has(status)
-    ? Object.freeze({ schema: CONTROLLER_SCHEMA, type: "status", status })
+    ? freeze({ schema: CONTROLLER_SCHEMA, type: "status", status })
     : undefined;
 
 /** Two messages with the same values (each a closed, ordered shape). */

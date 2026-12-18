@@ -12,7 +12,7 @@ RFC-013's slices 0 to 7. The game's side is the SDK,
 
 A game the backend approves may draw its own HUD: its stake control, bet button,
 cash-out, and autoplay settings, in its own art, with the Wrapper's control bar
-hidden. The game sends **intents** over `se.controller/1`
+reduced to a band. The game sends **intents** over `se.controller/1`
 ([W-38](./the-game-iframe-and-the-controller-boundary.md)); the Wrapper checks
 each one and calls the shell's own use cases, which re-check it as they do for
 the bar. The Wrapper keeps every part that fairness, evidence, and errors need.
@@ -21,11 +21,20 @@ whatever the game does, and whatever SDK version it claims. The key and the play
 token never cross the boundary; only the shell builds and signs.
 
 A game that is not granted (no grant in the session, a refused grant, an older
-Wrapper, or an engine with no per-click signal) plays as every game does today:
-W-38, W-57, and W-58 unchanged. **The blast radius** (RFC-013 decision 131, D,
-2026-12-18): a session without the grant behaves exactly as before RFC-013 and
-runs none of the HUD's code, which stays in the Wrapper's one SRI-checked script
-(a chunk loaded by `import()` would load without SRI).
+Wrapper, or an engine with no per-click signal) plays under W-38, W-57, and
+W-58. **The blast radius** (RFC-013 decisions 131 and 133, D, 2026-12-18): a
+session without the grant runs none of the HUD's code, which stays in the
+Wrapper's one SRI-checked script (a chunk loaded by `import()` would load
+without SRI). The accepted changes it does see are: `allow="autoplay"` on the
+game's frame (W-37); `payment=(self)` and `web-share=()` in the Wrapper's
+headers, and the verify page's embedded policy
+([client-kit.md](../client-kit.md#how-the-wrapper-reaches-the-superengine-origin));
+the parse of `gameSdk.denyOrigins`
+([Configuration](../wrapper.md#configuration)); "Stop on any win" in the book
+autoplay popover (W-61); the menu's "Cash out" on the "game not compatible"
+cover (W-105); `reject` with `not_granted` to its commands instead of silence
+(W-105); and steps autoplay (W-61), behind the `stepsAutoplay` configuration
+switch.
 
 - **W-104. The grant.**
   - **Where it comes from** (ADR-023). Only from the `sessions:redeem` answer,
@@ -79,9 +88,9 @@ runs none of the HUD's code, which stays in the Wrapper's one SRI-checked script
       without `sdk` gets `{ status: "ok" }`.
   - **In two phases** (decision 96). After a granted `controls` the Wrapper
     keeps its bar and sends nothing more until it accepts the game's
-    `controlsAck`; only then does the grant take effect: the bar is hidden
-    (W-108) and the order of W-107 follows. Before the ack, a command of W-105
-    gets `not_granted`. With no ack within 5 s on the injected clock, the
+    `controlsAck`; only then does the grant take effect: the bar becomes the
+    band (W-108) and the order of W-107 follows. Before the ack, a command of
+    W-105 gets `not_granted`. With no ack within 5 s on the injected clock, the
     Wrapper keeps its bar for the session and plays the game as not granted,
     W-38's messages starting from that deadline. A `controlsAck` that arrives
     after that deadline with none accepted withdraws the grant (below).
@@ -96,6 +105,11 @@ runs none of the HUD's code, which stays in the Wrapper's one SRI-checked script
     refused or blocked grant, the ack's deadline, a withdrawal), the bridge
     disposes W-106's activation port: the Wrapper's presses are no longer marked
     or consumed, and no later grant is offered.
+  - **The bridge's close** (decision 133). When the bridge closes for any reason
+    (not compatible, a flood's included; blocked; the session changed; a
+    remount), the grant ends: nothing more is sent to the game, the activation
+    port is released, and no reload is asked for (unlike a withdrawal). A start
+    whose dialog was open when the grant ended starts nothing.
 
 - **W-105. The commands and their checks.**
   - `stake`, `start`, `cashout`, and `autoplay` are accepted only from a game
@@ -107,19 +121,21 @@ runs none of the HUD's code, which stays in the Wrapper's one SRI-checked script
     ignored. Every command gets exactly one `ok` or `reject`, unless the bridge
     closes first; one ignored by the schema, the rate bound, or the pending
     bound gets nothing.
-  - **The rate bound** (decisions 43, 62). At most 20 game messages a second,
-    counted by the bridge before parsing, on every message from the frame's
-    source; the excess is ignored. After 5 s of sustained flooding over the
-    bound, the bridge closes as "game not compatible". After any close, an open
-    round stays cash-out-able from the menu's "Cash out" (W-108), and the cover
-    says the game was closed.
+  - **The rate bound** (decisions 43, 62; decision 133, D, 2026-12-18: a granted
+    session only). In a session whose game is granted, at most 20 game messages
+    a second, counted by the bridge before parsing, on every message from the
+    frame's source; the excess is ignored. A game not granted is not rate-bound,
+    as before RFC-013. After 5 s of sustained flooding over the bound, the
+    bridge closes as "game not compatible". After any close, an open round stays
+    cash-out-able from the menu's "Cash out" (W-108), and the cover says the
+    game was closed.
   - **`stake`** arms a stake: its `amount` is one of the ladder's `value`s last
-    sent in `money` (W-107), else `not_on_ladder`; `not_now` under the
-    conditions of `start`'s step 1. It needs no activation. The Wrapper sends
-    the `money` carrying the new `armed` before it answers, so the game sees it
-    before `ok`; when no such `money` went (it failed its own check), the answer
-    is `failed`. Arming a stake other than one whose confirm was cancelled ends
-    that Cancel's hold (W-106).
+    sent in `money` (W-107), else `not_on_ladder`; `not_now` while the frame is
+    inert (W-109), a free bet is armed (W-112), or a Wrapper autoplay run goes.
+    It needs no activation. The Wrapper sends the `money` carrying the new
+    `armed` before it answers, so the game sees it before `ok`; when no such
+    `money` went (it failed its own check), the answer is `failed`. Arming a
+    stake at or below the baseline ends a Cancel's hold (W-106).
   - **`start`** (from a game whose grant took effect, the bullet above) is
     checked in this order, the first failure answering:
     1. the frame live (W-109) and the bar's own controls not held (no start,
@@ -128,7 +144,8 @@ runs none of the HUD's code, which stays in the Wrapper's one SRI-checked script
        autoplay run, else `not_now` (the same for `stake` and `cashout`);
     2. `amount` equals the armed stake, else `stale`;
     3. `amount` on the current ladder, else `not_on_ladder`;
-    4. no Cancel's hold on that amount (W-106), else `cancelled`;
+    4. no Cancel's hold while `amount` is above the baseline (W-106), else
+       `cancelled`;
     5. no start in flight: one at a time for every granted game, `overlap`
        included (decision 124, amending 45); a start waiting on W-106's confirm
        or on the "Keep playing" check counts; and, since the last accepted
@@ -137,7 +154,9 @@ runs none of the HUD's code, which stays in the Wrapper's one SRI-checked script
        without one, else `too_soon` (decisions 20, 100);
     6. W-106's check then consume, else `no_activation`;
     7. W-106's "Keep playing" check, after 25 starts since the player's last
-       press in the Wrapper's document, else `cancelled`;
+       press in the Wrapper's document, else `cancelled`; it opens only when
+       step 8's confirm is not due (a start opens at most one dialog, decision
+       133);
     8. W-106's confirm of a raised stake, else `cancelled`;
     9. `amount` at most the balance, else `insufficient`. It comes after the
        consumption and the confirm, so that no answer tells the game anything
@@ -254,10 +273,21 @@ runs none of the HUD's code, which stays in the Wrapper's one SRI-checked script
     Wrapper asks before the next one, in the confirm's dialog and before the
     raise confirm: "Keep playing at" and the stake's `formatted`, and "The game
     has placed bets since your last press here.", with "Stop" (focus starts
-    here) and "Keep playing". The shell counts and resets the count, on any
-    trusted press in the Wrapper's document and on "Keep playing". Stop, Escape,
-    the backdrop, or 30 s with no answer answer the start `cancelled`; the 1 s
-    guard and the covered check below apply.
+    here) and "Keep playing". The shell counts; the count restarts only at a
+    trusted pointer press (`pointerdown`, a touch's included) in the Wrapper's
+    document, never a key press, and never a press inside the Wrapper's own
+    dialogs: once a dialog closes, its presses are not counted. A Stop, Escape,
+    or timeout keeps the count, so the game's next start asks again; a Yes in
+    either dialog restarts it (decision 133). So a keyboard-only player is asked
+    every 25 game starts. That is a fair trade against stolen focus: a key press
+    lands wherever the focus is, and a game can move the focus to the Wrapper's
+    document so the player's keys meant for the game would reset the count; a
+    pointer press lands only where the player points. Stop, Escape, the
+    backdrop, or 30 s with no answer answer the start `cancelled`; the 1 s guard
+    and the covered check below apply. A start opens at most one dialog: the
+    raise confirm when its stake is above the baseline, else the "Keep playing"
+    check when due; either's Yes counts the starts again from 0 (decision 133,
+    D).
   - **A raised stake needs the player's confirm** (RFC-013 decision 120, the
     human's): when a game `start`'s stake is higher than the last stake the
     player bet with in this session, the Wrapper asks the player to confirm it.
@@ -280,19 +310,23 @@ runs none of the HUD's code, which stays in the Wrapper's one SRI-checked script
     lent to the game. On Confirm the start goes on (the shell's start), and once
     accepted its stake becomes the baseline. Cancel, Escape, a press outside it,
     30 s with no answer on the injected clock, or any state that makes the frame
-    inert for another reason close it and answer the start `cancelled`; then,
-    for `CANCEL_HOLD_MS` (30 s) or until the game arms another stake, a `start`
-    at that amount is answered `cancelled` with no dialog (S5). A stake at or
-    below the baseline goes straight through, and once accepted becomes the
-    baseline. The SDK waits at least 35 s for the answer to a `start`, so a
-    confirm never ends as its `"timeout"`.
+    inert for another reason close it and answer the start `cancelled`. After
+    the raise confirm closes so, for `CANCEL_HOLD_MS` (30 s), or until the game
+    arms a stake at or below the baseline, every `start` above the baseline is
+    answered `cancelled` with no dialog (S5; decision 133). A stake at or below
+    the baseline goes straight through, and once accepted becomes the baseline.
+    The SDK waits at least 35 s for the answer to a `start`, so a confirm never
+    ends as its `"timeout"`.
   - **Covered buttons** (decision 122, S9). Where the browser has
     IntersectionObserver v2 (Chromium, `isVisible` on its entries), each open
     dialog's going-on button (Confirm, "Keep playing", the autoplay dialog's
     Start) is watched with `{ trackVisibility: true, delay: 100 }`: a press on
     it does nothing until the observer has reported it visible, nor while it is
-    reported covered or transformed; the dialog stays open. Elsewhere the 1 s
-    guard alone holds.
+    reported covered or transformed; the dialog stays open and shows "This
+    button is covered by the page. Make sure nothing covers the game, then try
+    again." (`hud.covered`). Elsewhere the 1 s guard alone holds. So the
+    operator's page must not scale, fade, filter, or overlap the Wrapper's
+    iframe (W-49h; decision 133).
   - **Two windows or tabs.** Activation is per page: a press in another tab or
     window never activates this Wrapper's document, and one tab's consumption
     never reaches another, so W-14's other-tab rule needs nothing more here.
@@ -341,7 +375,9 @@ runs none of the HUD's code, which stays in the Wrapper's one SRI-checked script
     state; never `unconfirmed` or `offline`, which the Wrapper always shows
     itself (W-108; decision 102). A code added later goes only to a game whose
     `controls.sdk` name and version the Wrapper's compiled table lists as
-    knowing it; every other game gets this list (decisions 51, 90).
+    knowing it; every other game gets this list (decisions 51, 90). With
+    `toasts: "game"`, `status` follows the `snapshot` and `layout` of the
+    grant's effect, even when the Wrapper sets it as the grant takes effect.
   - **The order** after a granted `controls` and the accepted `controlsAck`:
     `money`, `autoplayPolicy` (when a Snapshot is validated), `snapshot` (if
     due), `layout`, `status` (if `toasts: "game"`), then `rounds` by its own

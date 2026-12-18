@@ -59,15 +59,20 @@ describe("money (W-107)", () => {
 
 describe("autoplayPolicy (W-107, W-112)", () => {
   it("sends the policy's counts and loss-limit rule", () => {
-    expect(policyOf(withPolicy, false)).toEqual({
+    expect(policyOf(withPolicy, false, true)).toEqual({
       counts: [10, 25],
       requireLossLimit: true,
     });
   });
 
   it("sends null counts with no policy, or while a free bet is armed", () => {
-    expect(policyOf(idle, false).counts).toBeNull();
-    expect(policyOf(withPolicy, true).counts).toBeNull();
+    expect(policyOf(idle, false, true).counts).toBeNull();
+    expect(policyOf(withPolicy, true, true).counts).toBeNull();
+  });
+
+  it("sends null counts for a steps round without the configuration's stepsAutoplay", () => {
+    expect(withPolicy.presentation).toBe("steps");
+    expect(policyOf(withPolicy, false, false).counts).toBeNull();
   });
 });
 

@@ -27,11 +27,11 @@ import {
   type Money,
   type MoneyMessage,
   type RejectReason,
-  type SdkAnswer,
   type Status,
   type StatusMessage,
   type WrapperMessage,
 } from "./controller-protocol.ts";
+import { freeze } from "./freeze.ts";
 import type { ParsedCommand } from "./game-message-hud.ts";
 import { sdkGate, type SdkGateOptions } from "./sdk-gate.ts";
 
@@ -86,7 +86,7 @@ export type HudController = {
   readonly close: () => void;
 };
 
-type Phase = "none" | "awaiting-ack" | "effective" | "ungranted" | "withdrawn";
+type Phase = "none" | "awaiting-ack" | "effective" | "ungranted" | "closed";
 
 /** Whether `hud` can grant the game that sent `hello` (W-104). */
 const grantable = (hud: HudOptions, hello: HelloMessage): boolean => {
@@ -107,9 +107,10 @@ export const createHudController = (
   const { hud, clock, post } = options;
   let phase: Phase = "none";
   let toasts: "game" | "wrapper" = "wrapper";
-  let answer: SdkAnswer = Object.freeze({ status: "ok" });
   let deadline: unknown;
   let deadlinePassed = false;
+  // `status` waits for the `snapshot` and `layout` of the grant's effect (W-107).
+  let begun = false;
   let money: MoneyMessage | undefined;
   let sentMoney: MoneyMessage | undefined;
   let policy: AutoplayPolicyMessage | undefined;
@@ -120,7 +121,7 @@ export const createHudController = (
   // A command's answer: `ok`, or `reject` with `reason`.
   const answerTo = (id: string, reason?: RejectReason): void => {
     post(
-      Object.freeze(
+      freeze(
         reason === undefined
           ? { schema: CONTROLLER_SCHEMA, type: "ok", id }
           : { schema: CONTROLLER_SCHEMA, type: "reject", id, reason },
@@ -150,7 +151,7 @@ export const createHudController = (
   };
 
   const sendStatus = (): void => {
-    if (phase !== "effective" || toasts !== "game") return;
+    if (!begun || phase !== "effective" || toasts !== "game") return;
     const next = status ?? statusMessageOf("none");
     if (next === undefined || sameMessage(next, sentStatus)) return;
     sentStatus = next;
@@ -163,8 +164,7 @@ export const createHudController = (
   };
 
   const withdraw = (why: WithdrawalReason): void => {
-    phase = "withdrawn";
-    release();
+    phase = "closed";
     hud?.onGrant?.("withdrawn", toasts, why);
     options.withdrawn();
   };
@@ -181,6 +181,7 @@ export const createHudController = (
           withdraw: () => {
             withdraw("self-check");
           },
+          effective: () => phase === "effective",
         });
 
   const hello = (message: HelloMessage): HelloOutcome => {
@@ -189,11 +190,14 @@ export const createHudController = (
       release();
       return "begin";
     }
-    answer = sdkGate(controls.sdk, options.gate);
-    const blocked = answer.status === "blocked";
-    if (hud === undefined || blocked || !grantable(hud, message)) {
+    const { answer, cover } = sdkGate(controls.sdk, options.gate);
+    if (
+      hud === undefined ||
+      answer.status === "blocked" ||
+      !grantable(hud, message)
+    ) {
       post(
-        Object.freeze({
+        freeze({
           schema: CONTROLLER_SCHEMA,
           type: "controls",
           granted: false,
@@ -203,20 +207,18 @@ export const createHudController = (
       phase = "ungranted";
       release();
       // Only the configuration's block covers the game (D7).
-      return blocked &&
-        sdkGate(controls.sdk, options.gate, {}).status === "blocked"
-        ? "blocked"
-        : "begin";
+      return cover ? "blocked" : "begin";
     }
     ({ toasts } = controls);
-    const granted: ControlsMessage = Object.freeze({
+    const { mode, unit, decimals } = hud;
+    const granted: ControlsMessage = freeze({
       schema: CONTROLLER_SCHEMA,
       type: "controls",
       granted: true,
       toasts,
-      mode: hud.mode,
-      unit: hud.unit,
-      decimals: hud.decimals,
+      mode,
+      unit,
+      decimals,
       sdk: answer,
     });
     post(granted);
@@ -231,13 +233,14 @@ export const createHudController = (
     return "wait";
   };
 
-  return Object.freeze({
+  return freeze({
     hello,
     ack: (): void => {
       if (phase === "awaiting-ack") {
         clock.clearTimeout(deadline);
         phase = "effective";
         hud?.onGrant?.("effective", toasts);
+        begun = true;
         options.begin(true);
       } else if (phase === "ungranted" && deadlinePassed) {
         // A late ack: the game thinks it is granted; the frame reloads.
@@ -276,8 +279,11 @@ export const createHudController = (
     withdraw: (): void => {
       if (phase === "effective") withdraw("self-check");
     },
+    // The bridge closed: the grant ends with it, and nothing is sent.
     close: (): void => {
       clock.clearTimeout(deadline);
+      phase = "closed";
+      release();
     },
   });
 };

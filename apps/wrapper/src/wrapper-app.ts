@@ -92,9 +92,8 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
     // A re-read stops the moment one may no longer run (W-35): no timer stays.
     if (!mayReread()) reread.stop();
   };
-
   // A read nobody asked for (RFC-001 Q16), applied only as a Snapshot or the
-  // session's end: when the page returns. A final state is kept (`acceptRead` never replaces one).
+  // session's end: when the page returns. A final state is kept.
   const readQuiet = (): Promise<void> =>
     readQuietly(readSnapshot, read => apply(acceptRead(state, read), "poll"));
 
@@ -206,12 +205,12 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
       }
     }
   });
-
   render("poll");
 
   return Object.freeze({
     configure: (config): void => {
       verifyBaseUrl = config.verifyBaseUrl;
+      extras.configure(config.stepsAutoplay === true);
       apply({ ...state, connectionProblem: false }, "poll");
     },
     allowLinks: then(rules => {
@@ -258,8 +257,9 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
     frameLive: view.frameLive,
     frameCovered: view.frameCovered,
     freeBet: extras.freeBet,
-    onUpdate: (listener): void => {
+    onUpdate: listener => {
       updated.add(listener);
+      return () => updated.delete(listener);
     },
     gameRevealing: revealing(() => state, apply, focus),
     gameCopied: (copied: boolean): void =>

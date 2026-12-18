@@ -1,4 +1,4 @@
-// What the hidden bar leaves over a granted game's frame (W-108): the
+// What the band holds over a granted game's frame's bottom (W-108): the
 // armed-stake chip, the balance chip (D4: under W-101's reveal hold, as the
 // bar's balance; never sent to the game), and the demo badge beside the menu,
 // and the menu's own

@@ -1,6 +1,7 @@
 // T-96's browser row, steps autoplay (RFC-010 section D, W-61, ADR-027), from
 // the bar of the real Wrapper over the reference game, against the fake Play
-// API's player-seed engine on a Cash or Crash `[3,3,4]` round
+// API's player-seed engine, with the operator's `stepsAutoplay: true` (off by
+// default), on a Cash or Crash `[3,3,4]` round
 // (player-seed-steps.ts) whose Snapshots state the operator's policy. The
 // player opens Autoplay, picks the strategy "Always option 3" with "Cash out
 // After step 1", ticks "Stop on any win", and picks the policy's first count.
@@ -13,8 +14,9 @@
 // the policy's interval has passed.
 
 import { statingPolicy, vectorPolicy } from "./harness/autoplay-policy.ts";
+import { serveEnvironmentConfig } from "./harness/environment-config.ts";
 import type { Answer } from "./harness/fake-play-wire.ts";
-import { expect, test } from "./harness/player-seed-play.ts";
+import { expect, seededConfig, test } from "./harness/player-seed-play.ts";
 import {
   FIRST_PICK,
   stakeShare,
@@ -51,11 +53,18 @@ const names = (body: unknown, move: string): boolean => {
 
 test.describe("T-96: steps autoplay from the bar", () => {
   test("a fixed option and a cash-out step: the run signs the move and the cash-out, and stops on the win", async ({
+    context,
+    playApiBaseUrl,
     page,
     fakePlayApi,
     engine,
     round,
   }) => {
+    // Steps autoplay is the operator's to turn on (off by default).
+    await serveEnvironmentConfig(context, {
+      ...seededConfig(playApiBaseUrl, round),
+      stepsAutoplay: true,
+    });
     const shape = statingPolicy(POLICY);
     engine.shapeSnapshots((document, stage) => {
       stepsShape(round, { picks: [] })(document, stage);

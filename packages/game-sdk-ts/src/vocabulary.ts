@@ -3,6 +3,16 @@
 // a game may declare, the reject reasons, and the status codes. The messages
 // that use it are in `game-messages.ts` and `wrapper-messages.ts`.
 
+/**
+ * `T`, or `never` when `List` misses one of `T`'s members: a list typed with it
+ * fails the typecheck once the union grows past it.
+ */
+export type Every<T, List extends readonly T[]> = [
+  Exclude<T, List[number]>,
+] extends [never]
+  ? T
+  : never;
+
 /** The protocol's name and version, carried by every message. */
 export const CONTROLLER_SCHEMA = "se.controller/1";
 
@@ -26,7 +36,7 @@ export type RoundStatus =
   | "canceled";
 
 /** Every round status, in the Snapshot schema's order. */
-export const ROUND_STATUSES: readonly RoundStatus[] = Object.freeze([
+const ROUND_STATUS_LIST = [
   "idle",
   "starting",
   "active",
@@ -34,7 +44,12 @@ export const ROUND_STATUSES: readonly RoundStatus[] = Object.freeze([
   "won",
   "lost",
   "canceled",
-] as const);
+] as const satisfies readonly RoundStatus[];
+
+export const ROUND_STATUSES: readonly RoundStatus[] =
+  Object.freeze<readonly Every<RoundStatus, typeof ROUND_STATUS_LIST>[]>(
+    ROUND_STATUS_LIST,
+  );
 
 /**
  * A capability a game may declare in its `hello`: a closed list that grows only
@@ -95,7 +110,7 @@ export type RejectReason =
   | "failed";
 
 /** Every reject reason, in the order of {@link RejectReason}. */
-export const REJECT_REASONS: readonly RejectReason[] = Object.freeze([
+const REJECT_REASON_LIST = [
   "not_legal",
   "not_active",
   "busy",
@@ -109,7 +124,12 @@ export const REJECT_REASONS: readonly RejectReason[] = Object.freeze([
   "not_now",
   "cancelled",
   "failed",
-] as const);
+] as const satisfies readonly RejectReason[];
+
+export const REJECT_REASONS: readonly RejectReason[] =
+  Object.freeze<readonly Every<RejectReason, typeof REJECT_REASON_LIST>[]>(
+    REJECT_REASON_LIST,
+  );
 
 /**
  * A non-blocking status the Wrapper sends a granted game that draws its own
@@ -127,13 +147,18 @@ export type Status =
   | "confirming";
 
 /** Every status code of the first release. */
-export const STATUS_CODES: readonly Status[] = Object.freeze([
+const STATUS_CODE_LIST = [
   "none",
   "preparing",
   "settling",
   "autoplay",
   "confirming",
-] as const);
+] as const satisfies readonly Status[];
+
+export const STATUS_CODES: readonly Status[] =
+  Object.freeze<readonly Every<Status, typeof STATUS_CODE_LIST>[]>(
+    STATUS_CODE_LIST,
+  );
 
 /**
  * Who draws the Wrapper's non-blocking statuses for a granted game: the game,

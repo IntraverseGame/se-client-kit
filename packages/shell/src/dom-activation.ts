@@ -18,6 +18,7 @@
 // grant.
 
 import type { ActivationPort } from "./controller-hud-types.ts";
+import { freeze } from "./freeze.ts";
 
 /** An event the activation listens for, as the platform gives it. */
 export type ActivationEvent = {
@@ -80,7 +81,7 @@ export type DomActivationOptions = {
 };
 
 /** The events that mark an activation as the Wrapper's own (W-106). */
-export const MARKING_EVENTS: readonly string[] = Object.freeze([
+export const MARKING_EVENTS: readonly string[] = freeze([
   "keydown",
   "keyup",
   "pointerdown",
@@ -89,7 +90,7 @@ export const MARKING_EVENTS: readonly string[] = Object.freeze([
 ]);
 
 /** The events after whose handling the Wrapper consumes its own activation. */
-export const CONSUMING_EVENTS: readonly string[] = Object.freeze([
+export const CONSUMING_EVENTS: readonly string[] = freeze([
   "click",
   "keydown",
   "keyup",
@@ -102,7 +103,7 @@ export const CONSUMING_EVENTS: readonly string[] = Object.freeze([
  * The events of a pointer leaving an element: with a button down, onto the
  * game's frame or off the page, the press will end outside the Wrapper.
  */
-export const EXIT_EVENTS: readonly string[] = Object.freeze([
+export const EXIT_EVENTS: readonly string[] = freeze([
   "pointerout",
   "mouseout",
 ]);
@@ -179,7 +180,8 @@ export const createDomActivation = (
     if (!event.isTrusted) return;
     mark = true;
     markedAt = now();
-    presses += 1;
+    // Pointer presses only: a key press can come from stolen focus.
+    if (event.type === "pointerdown") presses += 1;
   };
 
   // The mark ends with the press: once its activation is consumed, or at once
@@ -230,7 +232,7 @@ export const createDomActivation = (
   };
   listen("addEventListener");
 
-  return Object.freeze({
+  return freeze({
     available: (): boolean =>
       !disposed &&
       win.navigator.userActivation !== undefined &&

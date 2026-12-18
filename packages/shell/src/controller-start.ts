@@ -2,12 +2,13 @@
 // first failure answering: `not_now`, `stale`, `not_on_ladder`, `cancelled`
 // while a Cancel holds, `too_soon` (one start in flight, and the gap
 // `max(minIntervalMs, 500 ms)`), then the activation read and its consumption.
-// After them, the Wrapper's "Keep playing" check once the game sent
-// `KEEP_PLAYING_STARTS` starts since the player's last press in the Wrapper,
-// the confirm of a stake above the baseline, `insufficient`, and the shell's
-// start. A Cancel in the confirm answers later starts at that stake
-// `cancelled`, with no dialog, until the game arms another stake or
-// `CANCEL_HOLD_MS` pass on the injected clock.
+// After them, one dialog: the confirm of a stake above the baseline, else the
+// Wrapper's "Keep playing" check once the game sent `KEEP_PLAYING_STARTS`
+// starts since the player's last press in the Wrapper; either's Yes counts
+// again from 0; a dialog's own presses never reset the count. Then
+// `insufficient`, and the shell's start. A Cancel in the confirm answers every
+// later start above the baseline `cancelled`, with no dialog, until the game
+// arms a stake at or below it or `CANCEL_HOLD_MS` pass on the injected clock.
 
 import type { HudOptions } from "./controller-hud-types.ts";
 import type {
@@ -15,6 +16,7 @@ import type {
   MoneyMessage,
   RejectReason,
 } from "./controller-protocol.ts";
+import { freeze } from "./freeze.ts";
 
 /** The least gap between a game's starts (W-105, decisions 20, 100). */
 export const START_GAP_FLOOR_MS = 500;
@@ -32,6 +34,8 @@ export type StartOptions = {
   readonly money: () => MoneyMessage | undefined;
   /** W-106's activation read, then its consumption with the self-check. */
   readonly take: () => boolean;
+  /** Whether the grant is still in effect, after a dialog. */
+  readonly effective: () => boolean;
   /** Answers the pending command, once. */
   readonly settle: (id: string, reason?: RejectReason) => void;
   /** The Wrapper's call: `ok` once it returned, `failed` otherwise. */
@@ -40,7 +44,7 @@ export type StartOptions = {
 
 export type Starts = {
   readonly start: (id: string, amount: string) => Promise<void>;
-  /** The game armed `amount`: a Cancel at another stake no longer holds. */
+  /** The game armed `amount`: one at or below the baseline ends a hold. */
   readonly armed: (amount: string) => void;
 };
 
@@ -68,7 +72,8 @@ export const createStarts = (options: StartOptions): Starts => {
   const { hud, now } = options;
   let inFlight = false;
   let lastStart: number | undefined;
-  let hold: { readonly amount: string; readonly until: number } | undefined;
+  // Until then a Cancel holds every start above the baseline (W-106).
+  let holdUntil = 0;
   let starts = 0;
   let presses: number | undefined;
 
@@ -81,7 +86,7 @@ export const createStarts = (options: StartOptions): Starts => {
     if (money?.armed?.value !== amount) return "stale";
     const onLadder = money.stakes.find(each => each.value === amount);
     if (onLadder === undefined) return "not_on_ladder";
-    if (hold?.amount === amount && now() < hold.until) return "cancelled";
+    if (now() < holdUntil && above(amount, state.baseline)) return "cancelled";
     const gap = Math.max(state.minIntervalMs, START_GAP_FLOOR_MS);
     if (inFlight || (lastStart !== undefined && now() - lastStart < gap)) {
       return "too_soon";
@@ -100,21 +105,24 @@ export const createStarts = (options: StartOptions): Starts => {
   };
 
   const proceed = async (id: string, stake: Amount): Promise<void> => {
-    if (keepPlayingDue()) {
-      if (!(await attempt(() => hud.keepPlaying(stake)))) {
+    // One dialog per start, before the balance (W-106): the confirm of a
+    // raised stake, which stands for a "Keep playing" check due too.
+    const raised = above(stake.value, hud.state().baseline);
+    if (keepPlayingDue() || raised) {
+      const yes = await attempt(() =>
+        raised ? hud.confirm(stake) : hud.keepPlaying(stake),
+      );
+      // The dialog's own presses are not a return to the Wrapper: a Stop
+      // keeps the count, so the next start asks again.
+      presses = hud.activation.presses();
+      // The grant ended while the dialog was open: nothing starts.
+      if (!options.effective()) return;
+      if (!yes) {
+        if (raised) holdUntil = now() + CANCEL_HOLD_MS;
         options.settle(id, "cancelled");
         return;
       }
       starts = 0;
-    }
-    // The confirm of a raised stake comes before the balance (W-106).
-    if (
-      above(stake.value, hud.state().baseline) &&
-      !(await attempt(() => hud.confirm(stake)))
-    ) {
-      hold = { amount: stake.value, until: now() + CANCEL_HOLD_MS };
-      options.settle(id, "cancelled");
-      return;
     }
     if (above(stake.value, hud.state().balance)) {
       options.settle(id, "insufficient");
@@ -125,7 +133,7 @@ export const createStarts = (options: StartOptions): Starts => {
     await options.call(id, () => hud.start(stake.value));
   };
 
-  return Object.freeze({
+  return freeze({
     start: async (id: string, amount: string): Promise<void> => {
       const checked = checks(amount);
       if (typeof checked === "string") {
@@ -141,7 +149,7 @@ export const createStarts = (options: StartOptions): Starts => {
       }
     },
     armed: (amount: string): void => {
-      if (hold?.amount !== amount) hold = undefined;
+      if (!above(amount, hud.state().baseline)) holdUntil = 0;
     },
   });
 };

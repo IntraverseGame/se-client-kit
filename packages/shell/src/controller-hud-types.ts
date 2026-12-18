@@ -33,8 +33,9 @@ export type ActivationPort = {
    */
   readonly consume: () => boolean;
   /**
-   * How many trusted presses the Wrapper's own document has seen: it changes
-   * with each one, so the bridge knows the player pressed the Wrapper since.
+   * How many trusted pointer presses (`pointerdown`, a touch's included) the
+   * Wrapper's own document has seen, never a key's: it changes with each one,
+   * so the bridge knows the player pressed the Wrapper since.
    */
   readonly presses: () => number;
   /**

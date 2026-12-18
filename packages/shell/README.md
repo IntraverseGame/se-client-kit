@@ -303,12 +303,14 @@ else showGenericError(); // rejected: not rendered
       `autoplayState` and `onAutoplay` give its state; its starts' answers reach
       `onChange`, and `start` is refused `busy` while it runs. Nothing of it is
       stored or logged.
-    - `autoplayPolicyOf(snapshot?)` answers the operator's policy (`counts`,
-      `minIntervalMs`, `requireLossLimit`; `AutoplayPolicy`, frozen) from a
-      validated `se.snapshot/2` Snapshot's `context.autoplay`, or `undefined`
-      (autoplay off) for no Snapshot, another schema, rounds that are not book
-      rounds, no field, or counts that are not strictly ascending. It is the
-      only source of the policy.
+    - `autoplayPolicyOf(snapshot?, stepsAutoplay?)` answers the operator's
+      policy (`counts`, `minIntervalMs`, `requireLossLimit`; `AutoplayPolicy`,
+      frozen) from a validated `se.snapshot/2` Snapshot's `context.autoplay`, or
+      `undefined` (autoplay off) for no Snapshot, another schema, config
+      (`steps`) rounds unless `stepsAutoplay` is `true`, no field, or counts
+      that are not strictly ascending. It is the only source of the policy; the
+      session's own runs read it with the `stepsAutoplay` option it was opened
+      with (default `false`).
     - The wallet delegation (opt-in): `delegationOffer()` says whether a "Link a
       wallet" entry may be offered and with which notice (`DelegationOffer`,
       `DelegationNotice`); `beginDelegation(handle)` takes the handle

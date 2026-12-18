@@ -69,7 +69,10 @@ allow-list (ADR-001) admits nothing without an ADR.
    repository's pnpm, and the walkthrough uses only packages ADR-001 allows
    everywhere, not the example-only one (decision 72). The 30-minute target for
    a person is checked by a person following the walkthrough before each SDK
-   minor release (decisions 68, 106).
+   minor release (decisions 68, 106). _(Amended 2026-12-18, RFC-013 decision
+   131, D: its job runs nightly, `walkthrough` in `e2e-measure.yml`, not on pull
+   requests; the install's supply-chain check reads registry metadata that CI's
+   frozen install does not keep, so it cannot run offline.)_
 6. The docs' compatibility table publishes each SDK major's supported period and
    the deprecation policy: when an update may be forced, the `deprecated` step
    with its `requiredFrom` date, and the block (RFC-013 decisions 82 to 85,

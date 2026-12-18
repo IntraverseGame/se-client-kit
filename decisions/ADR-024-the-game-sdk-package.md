@@ -85,11 +85,11 @@ and its place in the dependency order are hard to change once published.
    resolves with `granted: false`, and never sends `controlsAck` once settled.
    On a `controls` with `granted: true`, it posts `controlsAck`
    (`{ schema, type: "controlsAck" }`) before `connect` resolves granted; the
-   Wrapper hides its bar only when it accepts that acknowledgement (decision
-   96). On a later `controls` with `granted: false` (a late acknowledgement, or
-   the Wrapper's activation self-check failing, decision 97), the client emits
-   `sdk.on("grantWithdrawn")` and rejects every pending HUD command with
-   `not_granted`, and the game plays as an ungranted game (decision 35).
+   Wrapper reduces its bar to a band only when it accepts that acknowledgement
+   (decision 96). A withdrawal (a late acknowledgement, or the Wrapper's
+   activation self-check failing, decision 97) sends the game nothing: the
+   Wrapper reloads the game's frame ungranted, so the SDK has no withdrawal
+   event and ignores a second `controls` (RFC-013 decision 125, amending 35).
 6. Commands: `setStake`, `start`, `cashOut`, `pick`, `revealed`, and `autoplay`
    (no `navigate`, decision 109); typed subscriptions; a refusal rejects with a
    typed error whose reason is from a closed list, with a docs anchor (decisions

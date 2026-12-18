@@ -26,4 +26,7 @@ the Wrapper reloads the frame ungranted; `onRefused` reports each refusal's
 reason. `createDomActivation` grants only where the permissions policy allows
 a consumer, waits for a tap's `click` (`TOUCH_CLICK_WAIT_MS`), and counts the
 Wrapper's presses (`ActivationPort.presses`). The `sound` capability is new
-too: `audible`, `onSound`, and `bridge.sound`.
+too: `audible`, `onSound`, and `bridge.sound`. Autoplay runs config (`steps`)
+rounds with the player's strategy only where the session's new
+`stepsAutoplay` option is on (`autoplayPolicyOf(snapshot, stepsAutoplay)`); it
+is off by default, as before.
