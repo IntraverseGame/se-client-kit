@@ -357,7 +357,7 @@
     "@changesets/changelog-github": "2.0.1",
     "@changesets/cli": "3.1.0",
     "@types/node": "26.6.11",
-    "jsdom": "31.0.1",
+    "jsdom": "31.2.0",
     "json-schema-to-typescript": "16.0.0",
     "openapi-typescript": "6.7.6",
     "oxfmt": "0.82.0",
