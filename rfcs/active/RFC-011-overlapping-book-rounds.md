@@ -1,11 +1,9 @@
 # RFC-011 — Overlapping book rounds
 
-- Status: archived (proposed 2026-12-11; every question it raised, and those
-  raised in review, was decided by the human on 2026-12-11, and decision 11's
-  raw output limit, decisions 16 to 21, and the refinements of 12 and 13 on
-  2026-12-14; accepted by the human with ADR-018 on 2026-12-17 and folded into
-  [overlapping book rounds](../../specs/wrapper/overlapping-book-rounds.md)
-  (W-100); see [Decisions (2026-12-17)](#decisions-2026-12-17))
+- Status: draft (proposed 2026-12-11; every question it raised, and those raised
+  in review, was decided by the human on 2026-12-11, and decision 11's raw
+  output limit, decisions 16 to 21, and the refinements of 12 and 13 on
+  2026-12-14; all are recorded below; not yet accepted)
 - Author: se-client-kit maintainers
 - Created: 2026-12-11
 - Relates to: W-22 of
@@ -23,24 +21,24 @@
   [ADR-015](../../decisions/ADR-015-the-player-seeded-start-in-the-kit.md);
   [ADR-017](../../decisions/ADR-017-the-turbo-capability-and-settings-message.md);
   [ADR-018](../../decisions/ADR-018-the-overlap-capability-and-rounds-message.md)
-- Amends (accepted 2026-12-17): the shell spec's `busy` rule ("a `start` while
-  another start ... is in flight is `refused` with `busy`") and its
-  `round-exists` rule ("a `start` while the round the session holds is not over
-  ... is `refused` with `round-exists`"), both for an `overlap` session only
-  (section B); W-22 (the session holds one round); W-29 (a lower `version` is
-  ignored: not between rounds); W-38 (the bridge's `version` rule, per round for
-  an `overlap` game); W-39, W-40, and W-54 (when a round's id and verify link
-  show); W-42 (`ROUND_ACTIVE`); W-55 and W-87 (a book round's playback and
-  checks need the Snapshot that reveals `s`); W-57 (the bar's results in bet
-  order and the menu's list); W-61 (autoplay begins only with no round in
-  flight); W-84 (its wait gives up a round that is not the newest); W-85 (which
-  records are never evicted); W-86 (a result for each round, and a round that is
-  not the newest ends at its receipt when its answer gives no valid result, in
-  place of waiting for the read; and, on every page, the refund line after a
-  start deadline with no receipt shows only with proof, decision 21); W-88 (the
-  rounds in flight after a failed check); and the Wrapper's page budget. The
-  `round-exists` rule, W-86's end at the receipt, and W-86's refund line
-  (decision 21) were added to this list on 2026-12-14.
+- Amends, once accepted: the shell spec's `busy` rule ("a `start` while another
+  start ... is in flight is `refused` with `busy`") and its `round-exists` rule
+  ("a `start` while the round the session holds is not over ... is `refused`
+  with `round-exists`"), both for an `overlap` session only (section B); W-22
+  (the session holds one round); W-29 (a lower `version` is ignored: not between
+  rounds); W-38 (the bridge's `version` rule, per round for an `overlap` game);
+  W-39, W-40, and W-54 (when a round's id and verify link show); W-42
+  (`ROUND_ACTIVE`); W-55 and W-87 (a book round's playback and checks need the
+  Snapshot that reveals `s`); W-57 (the bar's results in bet order and the
+  menu's list); W-61 (autoplay begins only with no round in flight); W-84 (its
+  wait gives up a round that is not the newest); W-85 (which records are never
+  evicted); W-86 (a result for each round, and a round that is not the newest
+  ends at its receipt when its answer gives no valid result, in place of waiting
+  for the read; and, on every page, the refund line after a start deadline with
+  no receipt shows only with proof, decision 21); W-88 (the rounds in flight
+  after a failed check); and the Wrapper's page budget. The `round-exists` rule,
+  W-86's end at the receipt, and W-86's refund line (decision 21) were added to
+  this list on 2026-12-14.
 
 This RFC lets a player place a bet of a book game while earlier rounds of the
 same page are still between their bet and their result. It follows the backend's
@@ -576,46 +574,18 @@ the signer lock (W-14); what the game is never given (W-38).
 
 ## Unresolved questions
 
-None. Two wordings listed here earlier on 2026-12-14 were decided by the human
-the same day: that of a round that ended at its receipt (decision 19, section F)
-and that of a round given up (decision 20, section B). The three details left to
-the spec and the design work were set there when it was built:
+None blocks acceptance. Two wordings listed here earlier on 2026-12-14 were
+decided by the human the same day: that of a round that ended at its receipt
+(decision 19, section F) and that of a round given up (decision 20, section B).
+Three details are set when the spec is written, with the design work:
 
-- the minimum time a result shows on the bar before the next replaces it: at
-  least 1.5 s (W-100 part 4 of
-  [overlapping book rounds](../../specs/wrapper/overlapping-book-rounds.md));
-- the look and the wording of the list of recent rounds in the menu: an
-  accordion titled "Recent rounds" with the count, at most 10 rounds newest
-  first, closed whenever the menu opens, scrolling within a bounded height
-  (W-100 part 7);
-- the wording of the notice when the page's own rounds hold every slot: "Your
-  earlier bets are still being prepared. Bet again once one is shown." (W-100
-  part 5, and W-42 of [the Wrapper spec](../../specs/wrapper.md)).
+- the minimum time a result shows on the bar before the next replaces it;
+  <!-- TODO: set with the design work (W-57) -->
+- the look and the wording of the list of recent rounds in the menu;
+  <!-- TODO: set with the design work (W-57) -->
+- the wording of the notice when the page's own rounds hold every slot.
+  <!-- TODO: set with the design work (W-42) -->
 
 The backend is asked to state in the published Play API document which open
 round `ROUND_ACTIVE` embeds and which one the Snapshot read shows (section
 Problem); the kit does not wait for it.
-
-## Decisions (2026-12-17)
-
-Decided by the human, 2026-12-17: this RFC and
-[ADR-018](../../decisions/ADR-018-the-overlap-capability-and-rounds-message.md)
-are accepted, and the RFC is archived. Its decisions above were built and now
-live in the specs, which are canonical:
-
-- sections A to J: W-100 in
-  [overlapping book rounds](../../specs/wrapper/overlapping-book-rounds.md);
-- the capability and the `rounds` message: W-38 in
-  [the controller boundary](../../specs/wrapper/the-game-iframe-and-the-controller-boundary.md)
-  and ADR-018;
-- the amendments listed at the top: the shell's `busy` and `round-exists` rules
-  in [the shell spec](../../specs/client-kit/the-shell-package.md), W-84 to W-88
-  in [the signed start](../../specs/wrapper/the-signed-start.md) (decision 21's
-  refund line among them), W-42 in [the Wrapper spec](../../specs/wrapper.md),
-  and the page budget (decision 11) in
-  [testing and CI](../../specs/client-kit/testing-and-ci.md);
-- the tests: T-92 in [the Wrapper spec](../../specs/wrapper.md).
-
-OQ-19 (the evidence store's cap, section H) stays open in
-[the Wrapper spec](../../specs/wrapper.md); the depth's bound below that cap
-stands as section H has it.

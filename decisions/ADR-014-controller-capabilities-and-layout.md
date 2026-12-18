@@ -1,10 +1,10 @@
 # ADR-014 — Controller capabilities and `layout`, within `se.controller/1`
 
 - Status: accepted (decisions 1 and 3 extended by
-  [ADR-017](./ADR-017-the-turbo-capability-and-settings-message.md), accepted:
+  [ADR-017](./ADR-017-the-turbo-capability-and-settings-message.md), proposed:
   the closed list gains `"turbo"`, and the fallback covers any expected message;
   by [ADR-018](./ADR-018-the-overlap-capability-and-rounds-message.md),
-  accepted: the closed list gains `"overlap"`, acknowledged by `rounds`; by
+  proposed: the closed list gains `"overlap"`, acknowledged by `rounds`; by
   [ADR-019](./ADR-019-the-reveal-capability-and-revealed-message.md), accepted:
   the closed list gains `"reveal"`, which has no acknowledgement, so a game that
   declares it declares `inset`, `turbo`, or `overlap` too for decision 3's
