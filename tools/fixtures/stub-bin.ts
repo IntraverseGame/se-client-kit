@@ -83,9 +83,11 @@ export const installStub = (
       // Another test file that stored this body first keeps its file.
       linkSync(aside, file);
     } catch (error: unknown) {
-      if (
-        !(error instanceof Error && "code" in error && error.code === "EEXIST")
-      ) {
+      if (!(
+        error instanceof Error &&
+        "code" in error &&
+        error.code === "EEXIST"
+      )) {
         throw error;
       }
     } finally {
