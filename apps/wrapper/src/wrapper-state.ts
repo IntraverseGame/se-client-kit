@@ -74,8 +74,9 @@ export type WrapperState = {
   readonly refusal?: string | undefined;
   /** The game's `hello` did not declare what the Wrapper sends (W-38). */
   readonly gameIncompatible?: true;
-  /** The game declared `inset`: it draws under the bar (RFC-005, W-38). */
+  /** `inset`: the game draws under the bar (RFC-005); the bar's place (W-104). */
   readonly gameInset?: true;
+  readonly controller?: "pending" | "vertical";
   /** The rounds whose result the game reveals (W-101; poll-follow.ts). */
   readonly revealing?: readonly string[];
   /** The latest `playback` copy failed closed (W-38, W-55; stage-plan.ts). */

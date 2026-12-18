@@ -1,8 +1,9 @@
 // The HUD in one state, for the design system page: the real Wrapper UI
 // (`createWrapperApp`), configured with the fixture environment document and
 // fed a contracts vector (an `se.snapshot/2` book vector stating the scene's
-// policy, for autoplay, W-61). `?state=` picks the state; the frame's width
-// picks the layout. Local only (dev/vite.config.ts).
+// policy, for autoplay, W-61). `?state=` picks the state and `controller=` the
+// controller the game names in its `hello` (W-104); the frame's width picks
+// the layout. Local only (dev/vite.config.ts).
 
 import { validateEnvironmentConfig } from "../src/environment-config.ts";
 import { bookRead } from "../src/fixtures/autoplay-reads.ts";
@@ -23,8 +24,9 @@ import { RELEASED, SCENES } from "./scenes.ts";
 const showOverlap = (
   app: ReturnType<typeof createWrapperApp>,
   scene: OverlapScene,
+  controller: string | undefined,
 ): void => {
-  app.gameCapable(["inset", "turbo", "overlap"]);
+  app.gameCapable(["inset", "turbo", "overlap"], controller);
   const recent = scene.recent ?? [];
   const released =
     scene.result === undefined ? undefined : snapshotVector(scene.result);
@@ -60,7 +62,8 @@ const showOverlap = (
 };
 
 const host = document.querySelector<HTMLElement>("#app");
-const name = new URLSearchParams(location.search).get("state") ?? "idle";
+const query = new URLSearchParams(location.search);
+const name = query.get("state") ?? "idle";
 const scene = SCENES[name];
 
 if (host !== null && scene !== undefined) {
@@ -109,10 +112,14 @@ if (host !== null && scene !== undefined) {
   if (scene.autoplayLeft !== undefined) {
     app.autoplayRun({ left: scene.autoplayLeft });
   }
-  if (scene.overlap === undefined) {
-    if (scene.turbo !== undefined) app.gameCapable(["inset", "turbo"]);
-  } else {
-    showOverlap(app, scene.overlap);
+  // The controller the game would name in its `hello` (W-104).
+  const controller = query.get("controller") ?? undefined;
+  if (scene.overlap !== undefined) {
+    showOverlap(app, scene.overlap, controller);
+  } else if (scene.turbo !== undefined) {
+    app.gameCapable(["inset", "turbo"], controller);
+  } else if (controller !== undefined) {
+    app.gameCapable([], controller);
   }
   if (scene.problem !== undefined) {
     app.accept(

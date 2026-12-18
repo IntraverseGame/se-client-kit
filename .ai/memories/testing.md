@@ -935,6 +935,10 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   game's `hello` (t27's below-the-minimum test and t9a's resize count allow
   it). Its fallback is `inset.test.ts` on fake timers; the browser rows are
   `t33-inset.spec.ts` (game frame via `wrapperFrame.childFrames()`),
+  `t95-vertical-controller.spec.ts` (an init script adds `controller` to the
+  reference game's `hello`, `harness/game-with-controller.ts`; while a test
+  holds the game's page the bar is hidden, so a role query there needs
+  `includeHidden`),
   `t31-autoplay.spec.ts` (the policy laid over the fake API's Snapshots by
   `harness/autoplay-policy.ts` from the vendored `context-autoplay-book`
   vector; a case with no policy but the deprecated `autoplay` in the config

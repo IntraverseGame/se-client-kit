@@ -491,28 +491,29 @@ requirements each rule serves are in brackets.
   page's `message` events and returns the unsubscribe, the pick use case, and
   `onIncompatible`, and optionally `onCopy`, `onCapabilities` (called once,
   right after the first valid compatible `hello`, with its capabilities, an
-  empty list when it declared none), `insetBottom` (the first `layout` value;
-  RFC-005), `playSettings` (the first `settings` value, turbo off without it;
-  RFC-010), `depth` (the depth `rounds` carries, 1 without it; W-100), and
-  `presented` (whether the session already has its first validated Snapshot, for
-  the `rounds` due at the `hello`; W-100), and `onRounds` (called once `rounds`
-  went, or a depth the schema refuses sent nothing: the session gives the game
-  then the copies the fixed depth made due, so none goes before `rounds`;
-  W-100), and `onRevealing` and `onRevealed` (the `reveal` capability, W-38,
-  ADR-019: a reveal of a round's result begins when the bridge sends a `reveal`
-  game a `won`, `lost`, or `canceled` Snapshot with a `roundId`, once per round
-  and never for the Snapshot that answers the `hello`; several may run at once;
-  each ends on the game's `revealed` naming its round or naming none, `close()`,
-  the game found not compatible, or, for a game that did not declare `overlap`,
-  a Snapshot of another round sent). It touches no global. It returns
-  `{ ok: false, refusal }` without listening when D or the Wrapper's origin is
-  not a serialized origin as `event.origin` gives it (a malformed host, a port
-  above 65535, or an explicit default port included; `invalid-origin`), D is the
-  Wrapper's origin (`same-origin`), D's host shares its comparison key (its last
-  two labels; an IP literal or a single label is its own key) with the Wrapper's
-  (`same-site`, W-37's registrable-domain rule without a public suffix list,
-  ADR-007), except two loopback hosts when `environment` is `local`, or D is not
-  on the allow-list (`origin-not-allowed`). The session gives the bridge the
+  empty list when it declared none, and the `controller` it named, if any:
+  ADR-022), `insetBottom` (the first `layout` value; RFC-005), `playSettings`
+  (the first `settings` value, turbo off without it; RFC-010), `depth` (the
+  depth `rounds` carries, 1 without it; W-100), and `presented` (whether the
+  session already has its first validated Snapshot, for the `rounds` due at the
+  `hello`; W-100), and `onRounds` (called once `rounds` went, or a depth the
+  schema refuses sent nothing: the session gives the game then the copies the
+  fixed depth made due, so none goes before `rounds`; W-100), and `onRevealing`
+  and `onRevealed` (the `reveal` capability, W-38, ADR-019: a reveal of a
+  round's result begins when the bridge sends a `reveal` game a `won`, `lost`,
+  or `canceled` Snapshot with a `roundId`, once per round and never for the
+  Snapshot that answers the `hello`; several may run at once; each ends on the
+  game's `revealed` naming its round or naming none, `close()`, the game found
+  not compatible, or, for a game that did not declare `overlap`, a Snapshot of
+  another round sent). It touches no global. It returns `{ ok: false, refusal }`
+  without listening when D or the Wrapper's origin is not a serialized origin as
+  `event.origin` gives it (a malformed host, a port above 65535, or an explicit
+  default port included; `invalid-origin`), D is the Wrapper's origin
+  (`same-origin`), D's host shares its comparison key (its last two labels; an
+  IP literal or a single label is its own key) with the Wrapper's (`same-site`,
+  W-37's registrable-domain rule without a public suffix list, ADR-007), except
+  two loopback hosts when `environment` is `local`, or D is not on the
+  allow-list (`origin-not-allowed`). The session gives the bridge the
   `environment` of the configuration it was opened with, beside the allow-list
   and its own origin; the UI's mount cannot. Otherwise it returns
   `{ ok: true, bridge }`: `sendSnapshot` takes a validated Snapshot (ignored

@@ -71,6 +71,8 @@
   --se-start-w: 11rem;
   --se-autoplay-w: 3.75rem;
   --se-turbo-w: 2.75rem;
+  /* The vertical controller's column (W-104): the narrowest bar's width. */
+  --se-side-w: 20rem;
   /* The bet stepper and its MIN and MAX: taller than a row, so its label, its
      value, and its rail each have room. */
   --se-stepper-h: 3.5rem;
@@ -1675,8 +1677,12 @@ h2.se-heading {
   left: 0;
   z-index: 2;
   width: min(18.75rem, calc(100vw - var(--ds-space-8)));
-  /* All the room above its button, so its foot is never cut. */
-  max-height: calc(100vh - var(--se-pop-bottom, 6rem) - var(--ds-space-4));
+  /* All the room above its button, so its foot is never cut; under it, the
+     room popover.ts measured. */
+  max-height: var(
+    --se-pop-max,
+    calc(100vh - var(--se-pop-bottom, 6rem) - var(--ds-space-4))
+  );
   padding: var(--ds-space-3-5);
   overflow-y: auto;
   border: var(--ds-hairline) solid var(--se-line);
@@ -1699,7 +1705,8 @@ h2.se-heading {
 /* Open in the top layer (popover.ts): fixed above its button, never clipped. */
 .se-popover[popover] {
   position: fixed;
-  inset: auto auto var(--se-pop-bottom, auto) var(--se-pop-left, auto);
+  inset: var(--se-pop-top, auto) auto var(--se-pop-bottom, auto)
+    var(--se-pop-left, auto);
   margin: 0;
 }
 
@@ -2618,6 +2625,243 @@ h2.se-heading {
 
 .se-menu .se-popover > * > p:last-child {
   margin-bottom: 0;
+}
+
+/*
+ * Until the game's `hello` says where the bar stands (W-104), the bar is
+ * hidden in its box, so no height changes; the lines above it still show.
+ */
+.se-main[data-controller="pending"] > .se-bar {
+  visibility: hidden;
+}
+
+.se-main[data-controller="pending"] .se-lines {
+  visibility: visible;
+}
+
+/*
+ * The vertical controller (W-104): where the game's `hello` names it, from
+ * 62rem the controls stand in a column 20rem wide at the inline start of the
+ * game, and the game keeps the stage's whole height. The column reads top to
+ * bottom, in the document's order, one control to a row at the column's
+ * width: the menu and the balance; the bet stepper over Min and Max; the
+ * status, a readout of a fixed height; the round receipt; the Turbo switch;
+ * and the start control, as tall as the stepper. The lines above the bar hang
+ * under the controls here, in the column, never over the game. The bar is as
+ * tall as its controls and never floats (--se-floatable is 0, --se-beside is
+ * 1, so stage-layout.ts docks it with a band of 0 and a minimum of the taller
+ * of the bar and the stage). Under 62rem the name changes nothing.
+ */
+@media (width >= 62rem) {
+  .se-main[data-controller="vertical"] {
+    grid-template-columns: var(--se-side-w) minmax(0, 1fr);
+    grid-template-rows: minmax(var(--se-stage-min), 1fr);
+    background: var(--se-bar);
+  }
+
+  .se-main[data-controller="vertical"] > .se-stage {
+    grid-area: 1 / 2;
+    border-inline-start: var(--ds-hairline) solid var(--se-line);
+  }
+
+  /* `:has()` lifts this over the rule that lets an `inset` game's bar float.
+     A hidden slot leaves no gap: the rows are set apart by margins. */
+  .se-main[data-controller="vertical"]:has(> .se-stage) > .se-bar {
+    --se-floatable: 0;
+    --se-beside: 1;
+
+    position: relative;
+    grid-area: 1 / 1;
+    grid-template-columns: var(--ds-control-h) minmax(0, 1fr);
+    grid-template-areas: "menu balance" "bet bet" "status status" "proof proof" "start start";
+    grid-template-rows: none;
+    gap: 0 var(--ds-space-3);
+    align-self: start;
+    min-width: 0;
+    padding: var(--ds-space-4);
+    border-color: transparent;
+    border-radius: 0;
+  }
+
+  .se-main[data-controller="vertical"]
+    > .se-bar[data-cover]:not(:has(.se-round:not(:empty))) {
+    grid-template-areas: "menu start";
+  }
+
+  .se-main[data-controller="vertical"]
+    > .se-bar[data-cover]:not(:has(.se-round:not(:empty))):has([data-demo]) {
+    grid-template-areas: "balance balance" "menu start";
+  }
+
+  .se-main[data-controller="vertical"]
+    :is(
+      .se-menu-slot,
+      .se-balance,
+      .se-bet-slot,
+      .se-status-slot,
+      .se-proof-slot
+    ) {
+    margin-block-end: var(--ds-space-4);
+  }
+
+  .se-main[data-controller="vertical"] .se-bar[data-cover] .se-menu-slot {
+    margin-block-end: 0;
+  }
+
+  .se-main[data-controller="vertical"] .se-balance {
+    justify-content: end;
+    min-width: 0;
+    text-align: end;
+  }
+
+  .se-main[data-controller="vertical"] .se-balance .se-field {
+    align-items: end;
+  }
+
+  .se-main[data-controller="vertical"] .se-bet-slot {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+
+  .se-main[data-controller="vertical"] .se-bet {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--ds-space-2);
+  }
+
+  .se-main[data-controller="vertical"] .se-stepper__field {
+    flex: 1 1 auto;
+    width: auto;
+  }
+
+  .se-main[data-controller="vertical"] .se-stepper__step {
+    min-width: var(--se-stepper-h);
+  }
+
+  .se-main[data-controller="vertical"] .se-quick-group {
+    display: flex;
+    gap: var(--ds-space-2);
+  }
+
+  .se-main[data-controller="vertical"] .se-quick {
+    flex: 1 1 0;
+    min-height: var(--ds-control-h);
+  }
+
+  /* The status: a readout between the bet and the action, of one height in
+     every state (the slot is a size container: its height is set here). */
+  .se-main[data-controller="vertical"] .se-status-slot {
+    align-self: auto;
+    height: 4.5rem;
+    max-height: none;
+    padding: var(--ds-space-2) 0;
+    border-block: var(--ds-hairline) solid var(--se-line);
+    border-inline-start: 0;
+  }
+
+  .se-main[data-controller="vertical"] .se-bar[data-rtp] .se-status-slot {
+    height: 5.375rem;
+  }
+
+  .se-main[data-controller="vertical"] .se-status {
+    display: flex;
+  }
+
+  .se-main[data-controller="vertical"] .se-status > .se-amount {
+    flex: none;
+  }
+
+  /* The readout has room for the idle heading, which the bar leaves to the
+     start control: shown here, quietly, so the readout is never blank. */
+  .se-main[data-controller="vertical"] .se-heading--quiet:not(:focus) {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+    color: var(--se-muted);
+    white-space: normal;
+  }
+
+  .se-main[data-controller="vertical"] .se-proof-slot {
+    justify-content: start;
+    align-self: auto;
+    min-height: 1.875rem;
+    padding-inline: 0;
+  }
+
+  /* The receipt's row stays while a round shows no receipt, so the column
+     keeps one height (W-49d); a state on the cover has no such row. */
+  .se-main[data-controller="vertical"]
+    .se-bar:not([data-cover])
+    .se-proof-slot:has(> [hidden]) {
+    display: flex;
+  }
+
+  .se-main[data-controller="vertical"] .se-bar .se-start-slot,
+  .se-main[data-controller="vertical"] .se-bar[data-autoplay] .se-start-slot,
+  .se-main[data-controller="vertical"] .se-bar .se-start-slot:has(.se-turbo),
+  .se-main[data-controller="vertical"]
+    .se-bar[data-autoplay]
+    .se-start-slot:has(.se-turbo) {
+    flex-direction: column;
+    gap: var(--ds-space-2);
+    width: auto;
+  }
+
+  /* The Turbo switch: a row at the column's width, its track at the end. */
+  .se-main[data-controller="vertical"] .se-turbo {
+    flex-direction: row;
+    gap: var(--ds-space-2);
+    justify-content: start;
+    width: auto;
+    margin-inline-end: 0;
+    padding-inline: var(--ds-space-3);
+  }
+
+  .se-main[data-controller="vertical"] .se-turbo__label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .se-main[data-controller="vertical"] .se-turbo .se-switch-track {
+    margin-inline-start: auto;
+  }
+
+  /* The start control: the column's one large control. */
+  .se-main[data-controller="vertical"]
+    :is(.se-start-group, .se-controls > .se-start, .se-pick-prompt) {
+    height: var(--se-stepper-h);
+  }
+
+  .se-main[data-controller="vertical"] .se-bar .se-start {
+    padding-inline: var(--ds-space-4);
+    font-size: var(--ds-text-xl);
+  }
+
+  .se-main[data-controller="vertical"] .se-autoplay {
+    min-height: var(--se-stepper-h);
+  }
+
+  /* The lines hang under the controls, at the column's width. */
+  .se-main[data-controller="vertical"] .se-lines {
+    top: calc(100% + var(--ds-space-2));
+    right: var(--ds-space-4);
+    bottom: auto;
+    left: var(--ds-space-4);
+    align-items: stretch;
+  }
+
+  .se-main[data-controller="vertical"] .se-lines > :is(.se-alert, .se-note) {
+    max-width: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

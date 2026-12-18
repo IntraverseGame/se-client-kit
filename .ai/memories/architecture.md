@@ -330,6 +330,17 @@ structure below.
   from 62rem, and from 40rem over an `inset` game (`stage-layout.ts` sets `data-bar`, `float` or `dock`, and computes the
   `inset` band and `H_min` per capability; never a measured value in a
   style);
+  a game's `hello` may name a `controller` (W-104, ADR-022: an open name,
+  1 to 32 of `[a-z0-9-]`, an unknown one accepted as the default bar; the
+  bridge passes it with `onCapabilities`); the bar is hidden
+  (`data-controller="pending"`, `visibility`) from the frame's mount until the
+  `hello` is answered, 5 s at most (`game-controller.ts`), and for `vertical`
+  the stylesheet stacks it top to bottom (menu and balance, bet with Min
+  and Max, a fixed-height status readout, receipt, Turbo row, a 3.5rem start
+  control) in a 20rem column at the inline start from 62rem, never floating
+  (band 0; `--se-beside` makes `H_min` the taller of the bar and `S`), the
+  lines hanging under the controls; a popover opens under its button where
+  there is more room there (`popover.ts`, either layout);
   the round line shows the round id shortened (`roundIdField` in `dom.ts`: the
   full id is its title and visually hidden text, the copy control copies it); `resize` reports
   `H_min = ceil(B') + S` (`height-observer.ts` with `stage-layout.ts`'s

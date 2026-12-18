@@ -23,6 +23,9 @@ export type Popover = {
 
 let next = 0;
 
+/** A length in whole CSS pixels. */
+const px = (value: number): string => `${String(Math.round(value))}px`;
+
 /**
  * A button that opens `panel`'s content, built on each opening by `content`, so
  * what it shows is current (the session's time, the round's checks).
@@ -67,7 +70,7 @@ export const popover = (
   };
 
   // The panel opens in the top layer where the platform has the Popover API,
-  // placed above its button by two custom properties (CSSOM, so the page's
+  // placed above or under its button by custom properties (CSSOM, so the page's
   // Content Security Policy holds): a scrolling status slot cannot clip it
   // and the game frame cannot cover it. Without the API it stays in place.
   const topLayer = typeof panel.showPopover === "function";
@@ -85,10 +88,21 @@ export const popover = (
       Math.min(wanted, view.innerWidth - width - MARGIN),
     );
     panel.style.setProperty("--se-pop-left", `${String(Math.round(left))}px`);
-    panel.style.setProperty(
-      "--se-pop-bottom",
-      `${String(Math.round(view.innerHeight - anchor.top + GAP))}px`,
-    );
+    // Above its button, as under the game; under it where there is more room
+    // there (a button high in the vertical controller's column, W-104).
+    const below = view.innerHeight - anchor.bottom;
+    if (below > anchor.top) {
+      panel.style.setProperty("--se-pop-top", px(anchor.bottom + GAP));
+      panel.style.setProperty("--se-pop-bottom", "auto");
+      panel.style.setProperty("--se-pop-max", px(below - GAP - MARGIN));
+    } else {
+      panel.style.removeProperty("--se-pop-top");
+      panel.style.removeProperty("--se-pop-max");
+      panel.style.setProperty(
+        "--se-pop-bottom",
+        px(view.innerHeight - anchor.top + GAP),
+      );
+    }
   };
   const onViewport = (): void => {
     close();

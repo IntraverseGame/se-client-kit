@@ -7,7 +7,7 @@
 // shell's checks with its reads (W-19, W-84), and the states it decides at open
 // through `block`.
 
-import { createAppExtras } from "./app-extras.ts";
+import { createAppExtras, helloWait } from "./app-extras.ts";
 import { createPlaySettings } from "./play-settings.ts";
 import { createResultFocus, followed, revealing } from "./poll-follow.ts";
 import { createView } from "./render.ts";
@@ -253,7 +253,7 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
     gameIncompatible: (): void => {
       // An incompatible game is sent nothing more: no turbo button.
       playSettings.capable(false);
-      apply({ ...state, gameIncompatible: true }, "poll");
+      apply(helloWait.over({ ...state, gameIncompatible: true }), "poll");
     },
     gameRevealing: revealing(() => state, apply, focus),
     gameCopied: (copied: boolean): void =>
@@ -266,14 +266,12 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
       extras.setRun(next, limitStop);
       view.update(state, "poll");
     },
-    gameCapable: (capabilities): void => {
+    gameCapable: (capabilities, controller): void => {
       playSettings.capable(capabilities.includes("turbo"));
-      const { gameInset: _was, ...rest } = state;
-      apply(
-        capabilities.includes("inset") ? { ...state, gameInset: true } : rest,
-        "poll",
-      );
+      apply(helloWait.answered(state, capabilities, controller), "poll");
     },
+    gameAwaited: (): void =>
+      helloWait.begin(options.timers, () => state, apply),
     playSettings: playSettings.current,
     onPlaySettings: playSettings.onChange,
     delegation: (next): void => {

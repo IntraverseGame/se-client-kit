@@ -52,8 +52,14 @@ export type ControllerBridgeOptions = RevealOptions & {
   readonly onIncompatible: () => void;
   /** Each Snapshot given (not stale): whether its copy was built (W-38, W-55). */
   readonly onCopy?: (copied: boolean) => void;
-  /** Once, after a compatible `hello`, with its capabilities (RFC-005). */
-  readonly onCapabilities?: (capabilities: readonly GameCapability[]) => void;
+  /**
+   * Once, after a compatible `hello`, with its capabilities (RFC-005) and the
+   * controller it named, if any (ADR-022).
+   */
+  readonly onCapabilities?: (
+    capabilities: readonly GameCapability[],
+    controller?: string,
+  ) => void;
   /** The bar's band over the frame, for the first `layout` (0 without it). */
   readonly insetBottom?: () => number;
   /** The play settings, for the first `settings` (defaults without it). */

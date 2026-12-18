@@ -29,6 +29,7 @@ import { advanceUntil, gameFrame } from "./harness/round-play.ts";
 import {
   barHeight,
   fits,
+  heldAutoplaySegment,
   holdGame,
   insideBar,
   labelClearOfSpinner,
@@ -77,8 +78,7 @@ const fitsFrom40rem = async (
     box: { width, height: 640 },
   });
   await expect(frame.locator(".se-status h1")).toHaveText(TEXT.idle);
-  const segment = frame.getByRole("button", { name: "Autoplay", exact: true });
-  await expect(segment).toHaveCount(autoplay ? 1 : 0);
+  await expect(heldAutoplaySegment(frame)).toHaveCount(autoplay ? 1 : 0);
   const before = await keptWidth(frame, width);
   release();
   const turbo = await shownTurbo(frame);
@@ -264,9 +264,7 @@ test.describe("a book round with autoplay", () => {
       { box: NARROW },
     );
     await expect(frame.locator(".se-status h1")).toHaveText(TEXT.idle);
-    await expect(
-      frame.getByRole("button", { name: "Autoplay", exact: true }),
-    ).toBeVisible();
+    await expect(heldAutoplaySegment(frame)).toHaveCount(1);
     const before = await barHeight(frame);
     release();
 

@@ -158,19 +158,25 @@ output on 2026-12-15 by 1 KiB to 312320 for the reveal hold (ADR-019), over the
 315057 bytes measured with the reveal hold merged on main's heartbeat balance
 (#405), and on 2026-12-16 by 2 KiB to 318464 for the session close (#392,
 W-103), over the bytes measured with it; the same day the gzip limit by 1 KiB to
-99328 for it, over the 98417 bytes CI measured:
+99328 for it, over the 98417 bytes CI measured. The human raised the output on
+2026-12-17 by 4 KiB to 322560 for the vertical controller (W-104, ADR-022), and
+on 2026-12-18, for its column redrawn top to bottom, the output by 2 KiB more to
+324608 and the gzip limit by 1 KiB to 100352, over the 323457 and 99444 bytes
+measured that day:
 
-- wrapper output: 318464 bytes (311 KiB; 316416 before the session close, 312320
-  before 2026-12-16, 311296 before 2026-12-15, 303104 before 2026-12-14). Every
-  file of `apps/wrapper/dist/`, uncompressed: what the release artifact holds.
-- wrapper page, gzip: 99328 bytes (97 KiB; 98304 before the session close;
-  raised from 92160 to 93184 on 2026-12-09 and to 94208 on 2026-12-10, both by
-  the human, for the early unlock on the start answer, which measured 93448; to
-  98304 on 2026-12-14 by the human for overlapping book rounds, RFC-011 decision
-  11). `index.html` and every `.js` and `.css` file, each compressed on its own
-  with gzip at zlib's default level and summed: about what a player's browser
-  downloads. Another Node's zlib can differ by a few bytes; the measurement CI
-  makes, with the pinned Node, is the one that counts.
+- wrapper output: 324608 bytes (317 KiB; 318464 before the vertical controller,
+  316416 before the session close, 312320 before 2026-12-16, 311296 before
+  2026-12-15, 303104 before 2026-12-14). Every file of `apps/wrapper/dist/`,
+  uncompressed: what the release artifact holds.
+- wrapper page, gzip: 100352 bytes (98 KiB; 99328 before the vertical
+  controller, 98304 before the session close; raised from 92160 to 93184 on
+  2026-12-09 and to 94208 on 2026-12-10, both by the human, for the early unlock
+  on the start answer, which measured 93448; to 98304 on 2026-12-14 by the human
+  for overlapping book rounds, RFC-011 decision 11). `index.html` and every
+  `.js` and `.css` file, each compressed on its own with gzip at zlib's default
+  level and summed: about what a player's browser downloads. Another Node's zlib
+  can differ by a few bytes; the measurement CI makes, with the pinned Node, is
+  the one that counts.
 
 **The verify page's budget** (V-16, D-3 of [the verify page](../verify-page.md))
 is held apart from the Wrapper's: the files under `verify/` do not count in the

@@ -41,17 +41,20 @@ will carry the round id, Q8).
      `apps/wrapper/src/session-wiring.ts`), and is never removed or resized by a
      status change.
   2. **The control bar**, under the stage, or floating over its bottom on a wide
-     screen ([The height](#the-height)), which changes in place. It is one line
-     of controls (RFC-005 section 1), each 2.75rem tall (44 CSS pixels at the
-     default text size) with a radius of 0.5rem, so the row has one centre line,
-     in this visual and tab order: the **menu**, the **balance**, the **bet**
-     (the stepper, W-31), the **status slot**, the **round receipt** (W-59), the
-     **Turbo button** (only for a `turbo` game), and the **start control**. The
-     bar element itself takes the focus on a click (`tabindex="-1"`, not a tab
-     stop), and while the focus is on the bar itself, never on one of its
-     controls, a field, or the game frame, Space presses the start control (Q5);
-     never a cash-out. The start control names the shortcut in its tooltip and
-     `aria-keyshortcuts`, not in a visible hint. Its slots:
+     screen ([The height](#the-height)), or at the stage's side for a game that
+     names the vertical controller ([W-104](#the-vertical-controller)), which
+     changes in place. It is hidden until the game's `hello` is answered
+     (W-104). It is one line of controls (RFC-005 section 1), each 2.75rem tall
+     (44 CSS pixels at the default text size) with a radius of 0.5rem, so the
+     row has one centre line, in this visual and tab order: the **menu**, the
+     **balance**, the **bet** (the stepper, W-31), the **status slot**, the
+     **round receipt** (W-59), the **Turbo button** (only for a `turbo` game),
+     and the **start control**. The bar element itself takes the focus on a
+     click (`tabindex="-1"`, not a tab stop), and while the focus is on the bar
+     itself, never on one of its controls, a field, or the game frame, Space
+     presses the start control (Q5); never a cash-out. The start control names
+     the shortcut in its tooltip and `aria-keyshortcuts`, not in a visible hint.
+     Its slots:
      - the **menu**: a button whose popover holds "This session" (the time since
        the session opened, in whole minutes, and the rounds played, kept in
        memory only, never stored, logged, or sent; no amount, Q4), then the
@@ -558,6 +561,84 @@ common one), so the stage's ratio follows it.
   [ADR-010](../../decisions/ADR-010-resize-height-is-a-minimum.md), accepted).
   Reporting the box would echo the operator page's own height and could loop
   with a page that sets the iframe's height from it.
+
+## The vertical controller
+
+- **W-104.** **A game may name the controller it is drawn for** (decided by the
+  human, 2026-12-17;
+  [ADR-022](../../decisions/ADR-022-the-hello-controller-name.md)), in the
+  optional `controller` of its `hello`
+  ([W-38](./the-game-iframe-and-the-controller-boundary.md)). The Wrapper knows
+  one name, `vertical`: the same control bar, standing at the side of the game
+  instead of under it, so the game keeps the stage's whole height. Any other
+  well-formed name, and no name, is W-57's bar.
+  - **The bar waits for the `hello`.** From the moment the game's frame is
+    pointed at the game, the bar is hidden, for every game, until the first
+    valid `hello` is answered (accepted, or the game found incompatible), and
+    for 5 s at most (`HELLO_WAIT_MS`, provisional;
+    `apps/wrapper/src/game-controller.ts`). So the bar is drawn once, in its
+    place. It is hidden in its box (`visibility`, never `display`): its height,
+    `H_min`, and the stage do not change, and it takes no focus. The polite
+    announcements go on, and the lines above the bar (the alert line and the
+    note line) still show. Before a frame is mounted (loading, the configuration
+    error, no session) nothing is hidden. A `hello` after the 5 s is still
+    taken; one that names `vertical` then moves the shown bar, once. The state
+    is one attribute of the page's main element, `data-controller`: `pending`
+    while the bar waits, `vertical` at the side, absent for the bar under the
+    game; the layout is the stylesheet's.
+  - **From 62rem** (992 CSS pixels at the default text size) the vertical
+    controller's page is two columns: a column 20rem wide (`--se-side-w`) at the
+    inline start, in the bar's colour, set off from the stage by a hairline, and
+    the stage in the rest, at the page's whole height. The document's order is
+    unchanged, the stage and then the bar, so the reading and tab order are
+    W-57's.
+  - **The column reads top to bottom, in the document's order**, one slot to a
+    row at the column's width, so the tab order is the order seen:
+    1. the menu and, at the row's end, the balance;
+    2. the bet: the stepper at the column's width, and under it Min and Max,
+       half the width each (shown here at every width from 62rem), then the
+       free-bet switch when it is offered;
+    3. the status, as a **readout** between the bet and the action: a slot of
+       one height in every state (4.5rem; 5.375rem in a book game that carries
+       an RTP, for the round line's row), between two hairlines, the heading and
+       its value on one row. At `idle` the heading ("Place your bet") is shown
+       here, in the muted colour, since the readout has the room W-57's bar
+       lacks, so the readout is never blank;
+    4. the round receipt, in a row of its own that is kept while a round shows
+       no receipt, so the column keeps its height;
+    5. the Turbo switch, a row at the column's width: the bolt, the word
+       "Turbo", and the track at its end;
+    6. the start control, the column's one large control: at the column's width
+       and as tall as the stepper (3.5rem), its label at 1.125rem, with the
+       autoplay segment at its end when autoplay is offered. The cash-out
+       control, "check again", and the pick prompt take its place and size.
+
+    "One composition in every state" (W-57) holds: the bar is one height for a
+    game in every state with a round (462 CSS pixels at the default text size
+    with the Turbo switch, 476 in a book game with an RTP). A state on the cover
+    keeps the menu and what the state offers on one row.
+
+  - **The bar is as tall as its controls**, at the head of the column; the
+    column under it is empty but for **the lines above the bar** (the alert line
+    and the note line), which here hang **under** the controls, at the column's
+    width. In this layout no line and no alert covers any part of the frame.
+  - **A popover opens where it has more room**: above its button, as under the
+    game, or under it when there is more room under it (`popover.ts`), as for
+    the menu at the column's head; its height is then the room under the button.
+    This holds for every popover of the bar, in either layout.
+  - **The bar never floats here** and has no glass: the game's frame is the
+    whole stage beside the column, and a game that declared `inset` is told a
+    band of 0 (W-38's `layout`), as under a docked bar. `data-bar` reads `dock`.
+  - **The height** the operator page is told is the taller of the bar and the
+    stage's minimum, `H_min = max(ceil(B), S)`, since the bar takes no height
+    from the stage here (W-49d; `layoutOf`'s `beside`, from the stylesheet's
+    `--se-beside`). Below it the document scrolls as a whole; the bar is not
+    sticky.
+  - **Under 62rem the name changes nothing**: the stage would be left too narrow
+    beside the column, so the bar is W-57's, docked or floating by its own
+    rules.
+  - It changes layout only: no state, control, label, focus rule, announcement,
+    check, or message differs.
 
 ## When the frame takes input
 
