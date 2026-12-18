@@ -16,7 +16,7 @@ import {
 } from "./controller-protocol.ts";
 import type { Every } from "./controller-vocabulary.ts";
 import { freeze } from "./freeze.ts";
-import { AMOUNT_VALUE } from "./game-message-hud.ts";
+import { isAmount, isText } from "./game-message-hud.ts";
 
 /** The first release's status codes (W-107): no other is ever sent. */
 const STATUS_CODE_LIST = [
@@ -34,16 +34,9 @@ const STATUS_CODES: ReadonlySet<string> = new Set<
 const amountOf = (value: Amount | null): Amount | null | undefined => {
   if (value === null) return null;
   const { formatted } = value;
-  if (
-    typeof value.value !== "string" ||
-    !AMOUNT_VALUE.test(value.value) ||
-    typeof formatted !== "string" ||
-    formatted.length === 0 ||
-    formatted.length > 64
-  ) {
-    return undefined;
-  }
-  return freeze({ value: value.value, formatted });
+  return isAmount(value.value) && isText(formatted, 64)
+    ? freeze({ value: value.value, formatted })
+    : undefined;
 };
 
 /**
@@ -98,10 +91,9 @@ export const policyMessageOf = (
       ? requireLossLimit === false
       : counts.length > 0 &&
         counts.every(
+          // Rising from 1: each above the one before, the first above 0.
           (count, index) =>
-            Number.isSafeInteger(count) &&
-            count >= 1 &&
-            (index === 0 || count > (counts[index - 1] ?? 0)),
+            Number.isSafeInteger(count) && count > (counts[index - 1] ?? 0),
         );
   if (typeof requireLossLimit !== "boolean" || !valid) return undefined;
   return freeze({

@@ -44,8 +44,6 @@ export const visibilityWatch = (
       }
     }, init);
     observer.observe(target);
-    return () => {
-      observer.disconnect();
-    };
+    return () => observer.disconnect();
   };
 };

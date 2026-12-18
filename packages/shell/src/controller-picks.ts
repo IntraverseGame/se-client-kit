@@ -61,17 +61,18 @@ export const createPicks = (options: PicksOptions): Picks => {
       inFlight = false;
       answer(outcome.accepted ? undefined : outcome.reason);
     };
+    // A use case that throws or fails did not accept the pick.
+    const refused = (): void => {
+      settle({ accepted: false, reason: "not_active" });
+    };
     let pending: Promise<PickOutcome>;
     try {
       pending = options.pick(message.args);
     } catch {
-      settle({ accepted: false, reason: "not_active" });
+      refused();
       return;
     }
-    void pending.then(settle, () => {
-      // A use case that fails did not accept the pick.
-      settle({ accepted: false, reason: "not_active" });
-    });
+    void pending.then(settle, refused);
   };
 
   return freeze({

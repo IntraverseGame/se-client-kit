@@ -96,7 +96,12 @@ export const wireHud = (
   // browser can tell (S9, hud-dialogs.ts).
   const raise = createRaiseConfirm(doc, timers);
   const autoplayDialog = createAutoplayDialog(doc, timers);
-  doc.body.append(raise.element, autoplayDialog.element);
+  const dialogs = [raise, autoplayDialog];
+  doc.body.append(...dialogs.map(dialog => dialog.element));
+  const dialogOpen = (): boolean => dialogs.some(dialog => dialog.isOpen());
+  const closeDialogs = (): void => {
+    for (const dialog of dialogs) dialog.close();
+  };
   // Installed only for a granted session: it marks and consumes the Wrapper's
   // own presses (W-106); a consumption that fails the self-check withdraws.
   const activation = createDomActivation({
@@ -122,7 +127,7 @@ export const wireHud = (
         : {
             toasts: grant.toasts,
             ...(text === undefined ? {} : { armed: text }),
-            dialogOpen: raise.isOpen() || autoplayDialog.isOpen(),
+            dialogOpen: dialogOpen(),
           },
     );
   };
@@ -141,14 +146,14 @@ export const wireHud = (
     send();
     // A confirm closes as a cancel once the frame turns inert for another
     // reason (W-106); so does the autoplay dialog.
-    if (!raise.isOpen() && !autoplayDialog.isOpen()) return;
-    const inert = stagePlan(language().messages, state, app.calling(), {
-      toasts: "wrapper",
-      dialogOpen: false,
-    }).inert;
-    if (inert) {
-      raise.close();
-      autoplayDialog.close();
+    if (
+      dialogOpen() &&
+      stagePlan(language().messages, state, app.calling(), {
+        toasts: "wrapper",
+        dialogOpen: false,
+      }).inert
+    ) {
+      closeDialogs();
     }
   });
   // A dialog shown or gone makes the frame inert or live (W-109), and the
@@ -267,10 +272,7 @@ export const wireHud = (
     },
     onGrant: (state, toasts, why) => {
       grant = state === "effective" ? { toasts } : undefined;
-      if (grant === undefined) {
-        raise.close();
-        autoplayDialog.close();
-      }
+      if (grant === undefined) closeDialogs();
       showView();
       send();
       if (state === "effective") {
@@ -281,8 +283,7 @@ export const wireHud = (
       log("withdrawn", why ?? "withdrawn");
       mount = undefined;
       unfollow();
-      raise.element.remove();
-      autoplayDialog.element.remove();
+      for (const dialog of dialogs) dialog.element.remove();
       options.withdrawn();
     },
     onRefused: reason => {

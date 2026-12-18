@@ -33,34 +33,39 @@ export type Modal<Result> = {
   /** Closes it as a cancel; nothing when it is closed. */
   readonly close: () => void;
   /**
-   * Opens it with `build`'s content: `go` settles it with a result. Answers
-   * `cancel` when it closes otherwise. `covered` is the line a press refused
-   * only because the button is not seen shows (S9).
+   * Opens it with `build`'s content, then its two buttons in a row: the one
+   * that stops, which takes the focus, and the one that goes on, which the
+   * press guard holds. `go` settles it with a result. Answers `cancel` when it
+   * closes otherwise. `covered` is the line a press refused only because the
+   * button is not seen shows (S9).
    */
   readonly open: (
-    build: (go: (result: Result) => void, guarded: () => boolean) => Node[],
+    build: (
+      go: (result: Result) => void,
+      guarded: () => boolean,
+    ) => {
+      readonly body: Node[];
+      readonly stop: HTMLButtonElement;
+      readonly next: HTMLButtonElement;
+    },
     cancel: Result,
-    focus: () => HTMLElement,
     language: string,
     covered: string,
   ) => Promise<Result>;
 };
 
-/** The attribute that marks the button a press guard holds (S9's target). */
-export const GUARDED = "data-guarded";
-
 export const createModal = <Result>(
   doc: Document,
   timers: Timers,
   className: string,
-  labelledBy: string,
   // The page's IntersectionObserver v2, where the browser has one.
   watch = visibilityWatch(doc.defaultView ?? {}),
 ): Modal<Result> => {
   const el = elementBuilder(doc);
   const dialog = el("dialog", {
     class: `se-dialog ${className}`,
-    "aria-labelledby": labelledBy,
+    // Its heading is `<className>-heading`.
+    "aria-labelledby": `${className}-heading`,
   });
   let settle: ((result: Result) => void) | undefined;
   let cancelled: Result | undefined;
@@ -119,7 +124,7 @@ export const createModal = <Result>(
     close: () => {
       finish(cancelled);
     },
-    open: (build, cancel, focus, language, covered) => {
+    open: (build, cancel, language, covered) => {
       finish(cancelled);
       // The project's `lib` predates `Promise.withResolvers`.
       const promise = new Promise<Result>(resolve => {
@@ -130,23 +135,29 @@ export const createModal = <Result>(
       counts = false;
       pressed = false;
       dialog.setAttribute("lang", language);
-      dialog.replaceChildren(...build(finish, guarded));
-      const target = dialog.querySelector(`[${GUARDED}]`);
-      if (watch !== undefined && target !== null) {
+      const { body, stop, next } = build(finish, guarded);
+      next.classList.add("se-button--primary");
+      const row = el(
+        "div",
+        { class: "se-dialog__actions se-dialog__actions--fill" },
+        [stop, next],
+      );
+      dialog.replaceChildren(...body, row);
+      if (watch !== undefined) {
         // Unseen until the observer says otherwise (fail closed).
         visible = false;
-        unwatch = watch(target, seen => {
+        unwatch = watch(next, seen => {
           visible = seen;
         });
         const line = el("p", { class: "se-raise__detail", role: "status" }, [
           covered,
         ]);
         showCovered = () => {
-          target.parentElement?.before(line);
+          row.before(line);
         };
       }
       dialog.showModal();
-      focus().focus();
+      stop.focus();
       return promise;
     },
   };
@@ -180,8 +191,6 @@ export type RaiseConfirm = {
   ) => Promise<boolean>;
 };
 
-const CONFIRM_HEADING_ID = "se-raise-heading";
-
 /**
  * W-106's confirm of a raised stake ("Bet" and the stake, Confirm or Cancel)
  * and S3's "Keep playing at X?" (Stop or "Keep playing"): one modal, the same
@@ -193,45 +202,36 @@ export const createRaiseConfirm = (
   watch?: VisibilityWatch,
 ): RaiseConfirm => {
   const el = elementBuilder(doc);
-  const modal = createModal<boolean>(
-    doc,
-    timers,
-    "se-raise",
-    CONFIRM_HEADING_ID,
-    watch,
-  );
+  const modal = createModal<boolean>(doc, timers, "se-raise", watch);
   return {
     element: modal.element,
     isOpen: modal.isOpen,
     close: modal.close,
     ask: (m, language, question) => {
-      let cancel: HTMLElement | undefined;
       const keep = question.kind === "keep";
       // No answer in 30 s is a cancel (W-106).
       const timeout = timers.setTimeout(modal.close, CONFIRM_TIMEOUT_MS);
       return modal
         .open(
-          (go, guarded) => {
-            cancel = button(
+          (go, guarded) => ({
+            stop: button(
               el,
               m[keep ? "hud.keepStop" : "hud.cancel"],
               "raise-cancel",
               () => {
                 go(false);
               },
-            );
-            const confirm = button(
+            ),
+            next: button(
               el,
               m[keep ? "hud.keepGo" : "hud.confirm"],
               "raise-confirm",
               () => {
                 if (guarded()) go(true);
               },
-            );
-            confirm.classList.add("se-button--primary");
-            confirm.setAttribute(GUARDED, "");
-            return [
-              el("h2", { id: CONFIRM_HEADING_ID, class: "se-raise__heading" }, [
+            ),
+            body: [
+              el("h2", { id: "se-raise-heading", class: "se-raise__heading" }, [
                 el("span", { class: "se-raise__label" }, [
                   m[keep ? "hud.keepHeading" : "hud.confirmHeading"],
                 ]),
@@ -251,15 +251,9 @@ export const createRaiseConfirm = (
                     ]),
                   ]
                 : []),
-              el(
-                "div",
-                { class: "se-dialog__actions se-dialog__actions--fill" },
-                [cancel, confirm],
-              ),
-            ];
-          },
+            ],
+          }),
           false,
-          () => cancel ?? modal.element,
           language,
           m["hud.covered"],
         )

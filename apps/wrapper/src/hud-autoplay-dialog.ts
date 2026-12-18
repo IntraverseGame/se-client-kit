@@ -14,7 +14,7 @@ import type {
   StrategyShape,
 } from "./autoplay-view.ts";
 import { type Builder, button, elementBuilder } from "./dom.ts";
-import { createModal, GUARDED } from "./hud-dialogs.ts";
+import { createModal } from "./hud-dialogs.ts";
 import type { Messages } from "./messages.ts";
 import type { Timers } from "./timers.ts";
 import type { VisibilityWatch } from "./visibility-watch.ts";
@@ -57,8 +57,6 @@ export type AutoplayDialog = {
     begin: (count: number, limits: AutoplayLimits) => AutoplayAnswer,
   ) => Promise<"started" | "cancelled">;
 };
-
-const AUTOPLAY_HEADING_ID = "se-hud-autoplay-heading";
 
 /** Base units as display text, with `decimals` fractional digits. */
 const displayOf = (units: string, decimals: number): string => {
@@ -108,7 +106,6 @@ export const createAutoplayDialog = (
     doc,
     timers,
     "se-hud-autoplay",
-    AUTOPLAY_HEADING_ID,
     watch,
   );
   return {
@@ -116,8 +113,16 @@ export const createAutoplayDialog = (
     isOpen: modal.isOpen,
     close: modal.close,
     ask: (m, language, suggestion, begin) => {
-      let cancel: HTMLElement | undefined;
       const { decimals } = suggestion.stake;
+      const limit = (key: "loss" | "win", required: boolean, units?: string) =>
+        limitField(
+          el,
+          `se-hud-autoplay-${key}`,
+          m[`autoplay.${key}Label`],
+          units === undefined ? "" : displayOf(units, decimals),
+          required,
+          m["autoplay.noLimit"],
+        );
       return modal.open(
         (go, guarded) => {
           const name = "se-hud-autoplay-count";
@@ -131,26 +136,12 @@ export const createAutoplayDialog = (
             radio.checked = count === suggestion.rounds;
             return radio;
           });
-          const loss = limitField(
-            el,
-            "se-hud-autoplay-loss",
-            m["autoplay.lossLabel"],
-            suggestion.lossLimit === undefined || suggestion.requireLossLimit
-              ? ""
-              : displayOf(suggestion.lossLimit, decimals),
+          const loss = limit(
+            "loss",
             suggestion.requireLossLimit,
-            m["autoplay.noLimit"],
+            suggestion.requireLossLimit ? undefined : suggestion.lossLimit,
           );
-          const win = limitField(
-            el,
-            "se-hud-autoplay-win",
-            m["autoplay.winLabel"],
-            suggestion.winLimit === undefined
-              ? ""
-              : displayOf(suggestion.winLimit, decimals),
-            false,
-            m["autoplay.noLimit"],
-          );
+          const win = limit("win", false, suggestion.winLimit);
           const note = el("p", {
             id: "se-hud-autoplay-note",
             class: "se-limits__note",
@@ -163,10 +154,15 @@ export const createAutoplayDialog = (
             note.textContent = text;
             field.focus();
           };
-          cancel = button(el, m["hud.cancel"], "hud-autoplay-cancel", () => {
-            go("cancelled");
-          });
-          const start = button(
+          const stop = button(
+            el,
+            m["hud.cancel"],
+            "hud-autoplay-cancel",
+            () => {
+              go("cancelled");
+            },
+          );
+          const next = button(
             el,
             m["hud.autoplayStart"],
             "hud-autoplay-start",
@@ -196,8 +192,6 @@ export const createAutoplayDialog = (
               else go("cancelled");
             },
           );
-          start.classList.add("se-button--primary");
-          start.setAttribute(GUARDED, "");
           const stopOnWin = stopOnWinField(
             el,
             m,
@@ -216,10 +210,12 @@ export const createAutoplayDialog = (
                   {},
                   () => {},
                 );
-          return [
-            el("h2", { id: AUTOPLAY_HEADING_ID, class: "se-dialog__title" }, [
-              m["autoplay.heading"],
-            ]),
+          const body = [
+            el(
+              "h2",
+              { id: "se-hud-autoplay-heading", class: "se-dialog__title" },
+              [m["autoplay.heading"]],
+            ),
             el("p", {}, [m["hud.autoplayIntro"]]),
             el("fieldset", { class: "se-hud-autoplay__counts" }, [
               el("legend", {}, [m["autoplay.rounds"]]),
@@ -249,15 +245,10 @@ export const createAutoplayDialog = (
             ]),
             stopOnWin.element,
             ...(strategy === undefined ? [] : [strategy.element]),
-            el(
-              "div",
-              { class: "se-dialog__actions se-dialog__actions--fill" },
-              [cancel, start],
-            ),
           ];
+          return { body, stop, next };
         },
         "cancelled",
-        () => cancel ?? modal.element,
         language,
         m["hud.covered"],
       );
