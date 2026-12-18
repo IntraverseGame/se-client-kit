@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- A page whose region and button take their names from `aria-labelledby`, as the Wrapper's status region does, so the accessibility audit is shown to cope with a Playwright read of those names in Firefox. Test-only. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Labelled test page</title>
+  </head>
+  <body>
+    <main>
+      <section aria-labelledby="bets-heading">
+        <h1 id="bets-heading">Your bets</h1>
+        <button
+          type="button"
+          aria-labelledby="place-label"
+        ></button>
+        <span id="place-label">Place bet</span>
+      </section>
+    </main>
+  </body>
+</html>

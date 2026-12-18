@@ -15,12 +15,18 @@
 // run.
 //
 // axe reads an id-reference attribute (`aria-labelledby` and the like) through
-// its element reflection property (`ariaLabelledByElements`) first. In
-// Playwright's Firefox (1.65) reading that property on the Wrapper's status
-// region (`<section aria-labelledby>` naming a visually hidden heading)
-// crashes the page in about one read of three, which failed T-70's Turbo
-// audit on most CI runs. The Wrapper sets these as attributes and never by
-// reflection, so the audit reads the attributes: the same references, no crash.
+// its element reflection property (`ariaLabelledByElements`) first. Firefox
+// (159, Playwright 1.65's build) crashes its content process ("Page crashed")
+// when one element's property is read from the page's own world and from
+// Playwright's isolated world, in either order; reads from one world alone are
+// harmless. axe is the page's reader. Playwright is the other whenever it
+// computes an accessible name: `getByRole` with a `name`, `getByLabel`,
+// `ariaSnapshot()`, and the page snapshot a retrying `expect` takes while its
+// element is missing (T-70's wait for the Turbo switch, with the Wrapper's
+// status region, a `<section aria-labelledby>`, in the page). That failed
+// T-70's Turbo audit on about half of its Firefox CI runs. The Wrapper sets these as attributes and
+// never by reflection, so the audit reads the attributes: the same references,
+// and Playwright's read is the only one left. Proven in accessibility.spec.ts.
 
 import { createRequire } from "node:module";
 

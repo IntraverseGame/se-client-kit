@@ -35,7 +35,6 @@ for (const name of ["config-typed", "book-typed"] as const) {
       await launch(page, fakePlayApi);
       await expect(statusHeading(page)).toHaveText(TEXT.idle);
       await page.getByRole("button", { name: TEXT.menu }).click();
-      // Not `getByLabel` (testing-and-ci.md, the accessibility audit).
       const field = page.getByRole("textbox", { name: SEED.label });
       await expect(
         page.getByRole("status").filter({ hasText: SEED.off }),

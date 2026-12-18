@@ -43,8 +43,7 @@ const NARROW = { width: 320, height: 640 } as const;
 
 /**
  * The game's page applied `turbo`, and its transitions last `motion`. Read
- * through a locator, never `Frame.evaluate` in the game's frame: in Firefox an
- * evaluate there, followed by axe's audit of the frames, crashed the page.
+ * through a locator, which retries until the game's page has answered.
  */
 const expectApplied = async (
   page: Page,
@@ -95,9 +94,9 @@ test.beforeEach(async ({ context, playApiBaseUrl, round, engine: _engine }) => {
 });
 
 /**
- * The bar's Turbo switch on the Wrapper's own page, not embedded: Firefox's
- * page crashed when axe finished an audit of the operator page, with the
- * Wrapper and the game nested in it as cross-origin frames.
+ * The bar's Turbo switch on the Wrapper's own page, not embedded, as the other
+ * audits load it. The wait for the switch sets up the crash that hit Firefox's
+ * page at the first audit: see `auditAccessibility`.
  */
 const ownPageTurbo = async (
   page: Page,
@@ -133,8 +132,9 @@ test("the bar's Turbo button, off and on, passes the accessibility audit as a 44
   page,
   fakePlayApi,
 }) => {
-  // Never reads the game's frame: in Firefox, axe's audit of the frames after
-  // a read there crashed the page; the test above reads it, with no audit.
+  // Never reads the game's frame; the test above reads it, with no audit. The
+  // split came from a crash blamed on that read, whose cause was another: see
+  // `auditAccessibility`.
   const turbo = await ownPageTurbo(page, fakePlayApi);
   await expect(turbo).toHaveAttribute("aria-checked", "false");
   const box = await turbo.boundingBox();

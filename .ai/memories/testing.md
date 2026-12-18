@@ -404,7 +404,10 @@ tests: [write-tests skill](../skills/write-tests/SKILL.md).
   (imports `@playwright/test` directly, no page). The fake answers only listed
   statuses: a self-written problem the operation does not list becomes an
   unexpected call. `auditAccessibility` is a
-  plain function. `harness/vectors.ts` is the suite's only importer of the
+  plain function; it configures axe to read id-reference attributes, never
+  their properties, to avoid a Firefox page crash (cause and proof:
+  `specs/client-kit/testing-and-ci.md`, `accessibility.spec.ts`).
+  `harness/vectors.ts` is the suite's only importer of the
   test-only entry. Test pages live in `e2e/tests/pages/` (the leaking page for
   the scan's negative tests). The Wrapper's browser rows drive the release
   bundle through `harness/wrapper-page.ts` (`launch`, `launchAndStart`,

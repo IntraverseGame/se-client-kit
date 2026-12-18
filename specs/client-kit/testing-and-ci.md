@@ -576,13 +576,26 @@ development-only, so it may import the test-only entry of `contracts`.
   set): 10 minutes, well above a normal run (the slowest `test:e2e` step in
   recent runs, build included, took 92 s), so a hang that outlives a test's own
   timeout fails the job with Playwright's report before the job's 30-minute
-  timeout. A local run is not bounded. In Firefox (159, Playwright 1.65's
-  build), once a Playwright locator reads an element's `ariaLabelledByElements`
-  in its isolated world (`getByLabel` reads every element's, `getByRole` with a
-  `name` its candidates'), the page's own read of it, axe's included, crashes
-  the content process ("Page crashed"); Chromium and WebKit do not. A test that
-  audits locates with `getByRole` on elements that carry no `aria-labelledby`
-  (T-61's seed field: `getByRole("textbox", { name })`, not `getByLabel`).
+  timeout. A local run is not bounded. Firefox (159, Playwright 1.65's build)
+  crashes its content process ("Page crashed") when one element's
+  `ariaLabelledByElements` is read from the page's own world and from
+  Playwright's isolated world, in either order; Chromium and WebKit do not. axe
+  reads it in the page's world (it tries the property before the attribute);
+  Playwright reads it in its own for an accessible name (`getByRole` with a
+  `name`, `getByLabel`, `ariaSnapshot()`) and in the page snapshot a retrying
+  `expect` takes while its element is missing. So an audit of a page with an
+  `aria-labelledby` (the Wrapper's status region has one) crashed the page after
+  a test had located by name or waited for an element that was not there yet
+  (T-70's wait for the Turbo switch: about half of its Firefox runs, in CI and
+  in a Linux rig, until the audit was changed). `auditAccessibility` therefore
+  configures axe to read the id-reference attributes, never their properties
+  (`harness/accessibility.ts`): the same references, as the Wrapper sets them as
+  attributes and never by reflection, and Playwright's read is the only one
+  left, so a test may locate by name or by label before an audit.
+  `accessibility.spec.ts` proves it: a page whose names come from
+  `aria-labelledby` audits clean after Playwright located its region by name and
+  waited on a late control, and before Playwright read it; and a button whose
+  `aria-labelledby` names no element still fails the audit.
 - **The network control** (T-15): `goOffline` and `goOnline` toggle the
   browser's offline emulation and cut the fake Play API with it; `cutPlayApi`
   fails only the Play API while the page stays online. A single failing or
