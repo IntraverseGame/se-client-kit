@@ -77,3 +77,6 @@ export const LAST_ROW_PICKS: readonly Pick[] = [
 
 /** The first row's pick: tile 3 survives, tile 2 was the crash. */
 export const FIRST_PICK: Pick = { selected: 2, losing: 1 };
+
+/** A quote as the Wrapper shows it (W-34), for the specs that take the steps. */
+export { shownAmount } from "./shown-amount.ts";

@@ -3,11 +3,17 @@
 // control's place, and whether the player owes the first pick. Money is the
 // Snapshot's `formatted`; never an amount the Wrapper computed (W-34).
 
+import { lockedMode, modeOffered } from "./auto-mode.ts";
 import { type BetModel, betStepper } from "./bet-stepper.ts";
 import { type BarParts, button, type Builder } from "./dom.ts";
 import { fixedBet, freeBetControl } from "./free-bet-control.ts";
 import type { Localized } from "./messages.ts";
-import { formatMultiplier, shownCashOutValue } from "./round-amounts.ts";
+import { multiSelector, offered, placesOf } from "./multi-bet.ts";
+import {
+  amountNodes,
+  formatMultiplier,
+  shownCashOutValue,
+} from "./round-amounts.ts";
 import type { RoundCheck, SnapshotInput } from "./round-input.ts";
 import { lockedStart, startControl } from "./start-control.ts";
 import { betBusy, type Intents, type ViewOptions } from "./view-options.ts";
@@ -38,16 +44,18 @@ export const nextBet = (
   label: "action.placeBet" | "action.playAgain" = snapshot.status === "idle"
     ? "action.placeBet"
     : "action.playAgain",
-): Pick<BarParts, "bet" | "controls"> => {
+): Pick<BarParts, "bet" | "controls" | "autoplay"> => {
   bar.model.sync(snapshot.bet);
   const busy = betBusy(bar.options);
-  // Beside a result "Play again" is "Play" when bets overlap (W-100): the
-  // rounds run side by side, so none is played again.
+  // Use "Play" for book rounds in split and beside an overlapping result.
+  const book = snapshot.presentation === "playback";
   const shown =
-    label === "action.playAgain" && bar.options.overlap !== undefined
+    (bar.options.split === true && book) ||
+    (label === "action.playAgain" && bar.options.overlap !== undefined)
       ? "action.play"
       : label;
   const free = bar.options.freeBet;
+  const multi = offered(bar.options);
   return {
     // The free-bet switch beside the stepper; on, the grant's stake replaces
     // the stepper (W-74).
@@ -56,10 +64,21 @@ export const nextBet = (
         ? fixedBet(el, m, free)
         : betStepper(el, doc, m, bar.model, busy),
       free !== undefined && freeBetControl(el, m, free, busy),
+      // The game's counts of rounds, in the vertical controller (ADR-023).
+      multi !== undefined &&
+        multiSelector(
+          el,
+          m,
+          bar.model,
+          multi,
+          snapshot.bet.balance,
+          busy,
+          placesOf(bar.options),
+        ),
     ],
-    controls: [
-      intents.start !== undefined &&
-        startControl({
+    ...(intents.start === undefined
+      ? { controls: [] }
+      : startControl({
           el,
           doc,
           m,
@@ -67,9 +86,9 @@ export const nextBet = (
           intents,
           options: bar.options,
           label: shown,
-          book: snapshot.presentation === "playback",
-        }),
-    ],
+          book,
+          balance: snapshot.bet.balance,
+        })),
   };
 };
 
@@ -94,9 +113,10 @@ export const lockedBet = (
     bet.minBet,
     bet.maxBet,
     ...bet.suggestedBets,
-  ].find(a => a.value === stake?.value && a.unit === stake.unit)?.formatted;
+  ].find(a => a.value === stake?.value && a.unit === stake.unit);
   bar.model.sync(bet);
   const free = bar.options.freeBet;
+  const view = bar.options.autoplay;
   return {
     bet: [
       free?.on === true
@@ -104,7 +124,22 @@ export const lockedBet = (
         : betStepper(el, doc, m, bar.model, true, shown ?? "–"),
       free !== undefined && freeBetControl(el, m, free, true),
     ],
-    controls: [lockedStart(el, m)],
+    // The vertical controller's mode switch keeps its row, locked (W-104).
+    controls: [
+      view !== undefined &&
+        modeOffered(bar.options, snapshot.presentation === "playback") &&
+        lockedMode(el, doc, m, view),
+      lockedStart(
+        el,
+        doc,
+        m[
+          bar.options.split === true && snapshot.presentation === "playback"
+            ? "action.play"
+            : "action.placeBet"
+        ],
+        bar.options.split === true,
+      ),
+    ],
   };
 };
 
@@ -130,12 +165,13 @@ export const cashOutButton = (
   control.classList.add("se-start");
   const value = shownCashOutValue(snapshot);
   const shown =
-    value?.formatted ??
-    (snapshot.currentMultiplier === undefined
-      ? undefined
-      : formatMultiplier(localized.language, snapshot.currentMultiplier));
+    value === undefined
+      ? snapshot.currentMultiplier === undefined
+        ? undefined
+        : [formatMultiplier(localized.language, snapshot.currentMultiplier)]
+      : amountNodes(el, value);
   if (shown !== undefined) {
-    control.append(" ", el("span", { class: "se-button__value" }, [shown]));
+    control.append(" ", el("span", { class: "se-button__value" }, shown));
   }
   return control;
 };

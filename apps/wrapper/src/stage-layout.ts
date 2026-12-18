@@ -19,6 +19,8 @@ export const MIN_VISIBLE_GAME = 200;
 export type LayoutInput = {
   /** The stylesheet lets the bar float at this width. */
   readonly wide: boolean;
+  /** The bar stands beside the stage, not under it (W-104). */
+  readonly beside?: boolean;
   readonly frame: "inset" | "apron";
   /** The height of the page's main element: the stage and the bar. */
   readonly mainHeight: number;
@@ -40,6 +42,14 @@ export type Layout = {
 /** Where the bar sits, and what that leaves of the game (RFC-005). */
 export const layoutOf = (input: LayoutInput): Layout => {
   const { wide, frame, mainHeight, barHeight, gap, stageMinimum } = input;
+  // Beside the stage the bar takes no height from it: the taller of the two.
+  if (input.beside === true) {
+    return {
+      floating: false,
+      insetBottom: 0,
+      minimum: Math.max(Math.ceil(barHeight), Math.ceil(stageMinimum)),
+    };
+  }
   // The band under the game's view: the bar and its gap below, and, over an
   // apron, its gap above too.
   const band = barHeight + gap * (frame === "apron" ? 2 : 1);
@@ -61,6 +71,8 @@ export type LayoutPlatform = {
   readonly onViewportResize: (onResize: () => void) => void;
   /** Whether the stylesheet lets the bar float at the current width. */
   readonly floatable: (bar: Element) => boolean;
+  /** Whether the stylesheet stands the bar beside the stage (W-104). */
+  readonly beside?: (bar: Element) => boolean;
   /** The bar's gap to the stage's edges when it floats, in CSS pixels. */
   readonly gapOf: (bar: Element) => number;
   /** An element's computed `min-height`, in CSS pixels. */
@@ -89,6 +101,7 @@ export const createStageLayout = (platform: LayoutPlatform): StageLayout => {
     if (main === null || bar === null || stage === null) return 0;
     const layout = layoutOf({
       wide: platform.floatable(bar),
+      beside: platform.beside?.(bar) === true,
       frame: stage.dataset["frame"] === "inset" ? "inset" : "apron",
       mainHeight: main.getBoundingClientRect().height,
       barHeight: bar.getBoundingClientRect().height,

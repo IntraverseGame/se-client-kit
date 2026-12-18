@@ -16,7 +16,13 @@ const animatedClasses = (): readonly string[] =>
   );
 
 /** The busy indicators, which keep turning under reduced motion (W-47). */
-const BUSY_INDICATORS: readonly string[] = ["se-icon--progress", "se-spinner"];
+const BUSY_INDICATORS: readonly string[] = [
+  "se-icon--progress",
+  "se-spinner",
+  // The split controller's mark, turning in the spinner's place while a start
+  // is in flight (W-104).
+  "se-glyph--spin",
+];
 
 /** The stylesheet from its reduced-motion block on. */
 const reducedBlock = (): string =>

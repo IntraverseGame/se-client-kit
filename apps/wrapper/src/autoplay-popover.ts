@@ -131,14 +131,22 @@ const readLimits = (
   return { ok: true, limits };
 };
 
-/** The popover's limit fields, its note, and the counts that begin a run. */
-export const autoplayContent = (
+/** The run's limit fields, and the begin of a run that reads them (W-61). */
+export type AutoplayForm = {
+  /** The limit fields, their hint, and their note. */
+  readonly limits: HTMLElement;
+  /**
+   * Begins a run of `count` rounds; false, with the field to fix flagged and
+   * nothing sent, when the limits do not read or the session refuses them.
+   */
+  readonly begin: (count: number) => boolean;
+};
+
+export const autoplayForm = (
   args: PopoverArgs,
   view: AutoplayView,
-  close: () => void,
-): HTMLElement[] => {
+): AutoplayForm => {
   const { el, m, model } = args;
-  const { begin } = args;
   const required = view.requireLossLimit;
   const kept = view.draft();
   // The unit is shown only when a bet is chosen.
@@ -160,7 +168,11 @@ export const autoplayContent = (
     unit,
   );
   const keep = (): void => {
-    view.keepDraft({ loss: loss.input.value, win: win.input.value });
+    view.keepDraft({
+      ...view.draft(),
+      loss: loss.input.value,
+      win: win.input.value,
+    });
   };
   const note = el("p", {
     id: LIMITS_NOTE_ID,
@@ -182,58 +194,83 @@ export const autoplayContent = (
   const hint = required
     ? m["autoplay.limitsHintRequired"]
     : m["autoplay.limitsHint"];
-  return [
-    el("h2", { class: "se-popover__title se-autoplay-title" }, [
-      m["autoplay.heading"],
-    ]),
-    el("div", { class: "se-limits" }, [
+  const begin = (count: number): boolean => {
+    const bet = model.selected();
+    if (bet === undefined) return false;
+    const read = readLimits(m, bet, loss, win, required);
+    if (!read.ok) {
+      flag(read.field, read.text);
+      return false;
+    }
+    keep();
+    const answer = args.begin(count, bet, read.limits);
+    if (answer === "loss-limit-required") {
+      flag(loss, m["autoplay.lossRequired"]);
+      return false;
+    }
+    if (answer === "loss-limit-below-bet") {
+      flag(loss, m["autoplay.lossBelowBet"]);
+      return false;
+    }
+    return true;
+  };
+  return {
+    limits: el("div", { class: "se-limits" }, [
       loss.element,
       win.element,
       el("p", { id: LIMITS_HINT_ID, class: "se-limits__hint" }, [hint]),
       note,
     ]),
-    el(
-      "div",
-      {
-        class: "se-counts",
-        role: "group",
-        "aria-labelledby": ROUNDS_ID,
-      },
-      [
-        el("div", { id: ROUNDS_ID, class: "se-counts__label" }, [
-          m["autoplay.rounds"],
-        ]),
-        ...view.counts.map(count => {
-          const choice = el(
-            "button",
-            {
-              type: "button",
-              class: "se-count",
-              "aria-label": `${count} ${m["autoplay.count"]}`,
-            },
-            [String(count)],
-          );
-          choice.addEventListener("click", () => {
-            const bet = model.selected();
-            if (bet === undefined) return;
-            const read = readLimits(m, bet, loss, win, required);
-            if (!read.ok) {
-              flag(read.field, read.text);
-              return;
-            }
-            keep();
-            const answer = begin(count, bet, read.limits);
-            if (answer === "loss-limit-required") {
-              flag(loss, m["autoplay.lossRequired"]);
-            } else if (answer === "loss-limit-below-bet") {
-              flag(loss, m["autoplay.lossBelowBet"]);
-            } else {
-              close();
-            }
-          });
-          return choice;
-        }),
-      ],
+    begin,
+  };
+};
+
+/** The "Rounds" group: its label, then one control for each count. */
+export const countsGroup = (
+  { el, m }: Pick<PopoverArgs, "el" | "m">,
+  choices: readonly HTMLElement[],
+): HTMLElement =>
+  el(
+    "div",
+    { class: "se-counts", role: "group", "aria-labelledby": ROUNDS_ID },
+    [
+      el("div", { id: ROUNDS_ID, class: "se-counts__label" }, [
+        m["autoplay.rounds"],
+      ]),
+      ...choices,
+    ],
+  );
+
+/** The popover's limit fields, its note, and the counts that begin a run. */
+export const autoplayContent = (
+  args: PopoverArgs,
+  view: AutoplayView,
+  close: () => void,
+): HTMLElement[] => {
+  const { el, m } = args;
+  const form = autoplayForm(args, view);
+  return [
+    el("h2", { class: "se-popover__title se-autoplay-title" }, [
+      m["autoplay.heading"],
+    ]),
+    form.limits,
+    countsGroup(
+      args,
+      view.counts.map(count => {
+        const choice = el(
+          "button",
+          {
+            type: "button",
+            class: "se-count",
+            "aria-label": `${count} ${m["autoplay.count"]}`,
+          },
+          [String(count)],
+        );
+        choice.addEventListener("click", () => {
+          if (form.begin(count)) close();
+        });
+        return choice;
+      }),
     ),
     el("p", { class: "se-autoplay-note" }, [m["autoplay.hint"]]),
   ];

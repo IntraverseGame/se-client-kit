@@ -330,6 +330,28 @@ structure below.
   from 62rem, and from 40rem over an `inset` game (`stage-layout.ts` sets `data-bar`, `float` or `dock`, and computes the
   `inset` band and `H_min` per capability; never a measured value in a
   style);
+  a game's `hello` may name a `controller` (W-104, ADR-022: an open name,
+  1 to 32 of `[a-z0-9-]`, an unknown one accepted as the default bar; the
+  bridge passes it with `onCapabilities`); the bar is hidden
+  (`data-controller="pending"`, `visibility`) from the frame's mount until the
+  `hello` is answered, 5 s at most (`game-controller.ts`), and for `vertical`
+  the stylesheet stacks it top to bottom in pill shapes (menu and
+  receipt over a rule, the Manual / Auto switch of `auto-mode.ts` where
+  autoplay is offered, in place of the autoplay segment, the bet's pill with Max,
+  the run's settings in Auto, the Turbo speed switch, a 3rem start control, the status
+  under it, the balance fixed at the foot) in a 21.25rem card at the inline
+  start from 62rem, never floating
+  (band 0; `--se-beside` makes `H_min` the taller of the bar and `S`), the
+  lines hanging under the controls; `split` instead groups the same ledger
+  and controls at opposite ends of the bottom band from 62rem, with W-57's
+  dock and inset rules and the book round's start labelled Play. A game's
+  `hello` may also offer
+  `multiBet` (ADR-023: a unit name the Wrapper has its own word for, and
+  counts): with `overlap`, the column shows the counts the depth holds and one
+  press starts that many rounds, 80 ms apart, the start control shows the
+  total (`bigint` base units, `stake-total.ts`), unaffordable counts
+  disabled by `bigint` (`multi-bet.ts`); a popover opens under its button where
+  there is more room there (`popover.ts`, either layout);
   the round line shows the round id shortened (`roundIdField` in `dom.ts`: the
   full id is its title and visually hidden text, the copy control copies it); `resize` reports
   `H_min = ceil(B') + S` (`height-observer.ts` with `stage-layout.ts`'s

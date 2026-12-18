@@ -125,9 +125,16 @@ const radii = (): HTMLElement =>
     ),
   );
 
-const frames = (width: number): readonly HTMLElement[] =>
+/** The value of the radio a group has checked. */
+const checked = (group: HTMLElement): string =>
+  group.querySelector<HTMLInputElement>("input:checked")?.value ?? "";
+
+const frames = (width: number, controller: string): readonly HTMLElement[] =>
   Object.entries(SCENES).map(([name, scene]) => {
-    const src = `./hud.html?state=${encodeURIComponent(name)}`;
+    // The controller the game would name in its `hello` (W-104).
+    const src = `./hud.html?state=${encodeURIComponent(name)}${
+      controller === "" ? "" : `&controller=${encodeURIComponent(controller)}`
+    }`;
     return el("figure", { class: "ds-frame" }, [
       el("figcaption", {}, [
         el("span", {}, [scene.title]),
@@ -161,14 +168,33 @@ const hud = (): HTMLElement => {
       ]),
     ),
   ]);
-  picker.addEventListener("change", event => {
-    const input = event.target;
-    if (input instanceof HTMLInputElement) {
-      list.replaceChildren(...frames(Number(input.value)));
-    }
-  });
-  list.append(...frames(WIDTHS[0]));
-  return el("div", {}, [picker, list]);
+  const controller = el("fieldset", { class: "ds-widths" }, [
+    el("legend", {}, ["Controller (variants from 992 px)"]),
+    ...[
+      { label: "Bar", value: "" },
+      { label: "Vertical", value: "vertical" },
+      { label: "Split", value: "split" },
+    ].map(({ label, value }, index) =>
+      el("label", {}, [
+        el("input", {
+          type: "radio",
+          name: "controller",
+          value,
+          ...(index === 0 ? { checked: "" } : {}),
+        }),
+        ` ${label}`,
+      ]),
+    ),
+  ]);
+  const show = (): void => {
+    list.replaceChildren(
+      ...frames(Number(checked(picker)), checked(controller)),
+    );
+  };
+  picker.addEventListener("change", show);
+  controller.addEventListener("change", show);
+  show();
+  return el("div", {}, [picker, controller, list]);
 };
 
 document

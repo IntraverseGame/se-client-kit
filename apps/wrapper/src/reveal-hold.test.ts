@@ -12,6 +12,7 @@ import { describe, expect, it } from "vitest";
 import { allText, mount, statusHeading } from "./fixtures/app.ts";
 import { snapshotVector } from "./fixtures/vectors.ts";
 import { messagesFor } from "./messages.ts";
+import { amountText } from "./round-amounts.ts";
 import type { RoundCheck, SnapshotInput } from "./round-input.ts";
 
 const m = messagesFor("en").messages;
@@ -53,14 +54,14 @@ describe("the bar during a reveal (W-38, W-57)", () => {
     expect(statusHeading(ui.host)).toBe(m["status.revealing"]);
     expect(allText(ui.host)).toContain(m["detail.revealing"]);
     expect(allText(ui.host)).not.toContain("€1.94");
-    expect(allText(ui.host)).not.toContain(WON.bet.balance.formatted);
+    expect(allText(ui.host)).not.toContain(amountText(WON.bet.balance));
     // Said once, as the figure: no second, hidden "Updating…" (W-34, W-101).
     expect(allText(ui.host).split(m["label.balanceUpdating"])).toHaveLength(2);
     expect(stepper(ui)?.getAttribute("aria-disabled")).toBe("true");
 
     ui.app.gameRevealing([]);
     expect(statusHeading(ui.host)).not.toBe(m["status.revealing"]);
-    expect(allText(ui.host)).toContain(WON.bet.balance.formatted);
+    expect(allText(ui.host)).toContain(amountText(WON.bet.balance));
     expect(stepper(ui)?.getAttribute("aria-disabled")).toBe("false");
   });
 
@@ -72,10 +73,10 @@ describe("the bar during a reveal (W-38, W-57)", () => {
     // Another round's release leaves this one held.
     ui.app.gameRevealing([roundOf(WON)]);
     expect(statusHeading(ui.host)).toBe(m["status.revealing"]);
-    expect(allText(ui.host)).not.toContain(WON.bet.balance.formatted);
+    expect(allText(ui.host)).not.toContain(amountText(WON.bet.balance));
     ui.app.gameRevealing([]);
     expect(statusHeading(ui.host)).not.toBe(m["status.revealing"]);
-    expect(allText(ui.host)).toContain(WON.bet.balance.formatted);
+    expect(allText(ui.host)).toContain(amountText(WON.bet.balance));
   });
 
   it("does not hold a result of another round", () => {

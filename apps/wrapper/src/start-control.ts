@@ -14,12 +14,20 @@
 // a control and is hidden from assistive technology; the status line says the
 // same.
 
+import { autoMode, modeOffered } from "./auto-mode.ts";
 import { autoplayContent } from "./autoplay-popover.ts";
 import { withCount } from "./bar-messages.ts";
 import type { BetModel } from "./bet-stepper.ts";
-import type { Builder } from "./dom.ts";
+import type { BarParts, Builder } from "./dom.ts";
 import { glyph } from "./icons.ts";
 import type { Messages } from "./messages.ts";
+import {
+  offered,
+  onRounds,
+  placesOf,
+  roundsOf,
+  totalNodes,
+} from "./multi-bet.ts";
 import { popover } from "./popover.ts";
 import { betBusy, type Intents, type ViewOptions } from "./view-options.ts";
 
@@ -33,6 +41,8 @@ export type StartArgs = {
   readonly label: "action.placeBet" | "action.playAgain" | "action.play";
   /** The session's rounds are book rounds: autoplay may be offered. */
   readonly book: boolean;
+  /** The balance, for the count of rounds a press starts (ADR-023). */
+  readonly balance: Parameters<typeof roundsOf>[2];
 };
 
 const AUTOPLAY_REASON_ID = "se-autoplay-reason";
@@ -53,7 +63,7 @@ const autoplaySegment = (args: StartArgs): HTMLElement | undefined => {
       "aria-haspopup": "true",
       "data-focus-key": "autoplay",
     },
-    [glyph(doc, "loop")],
+    [glyph(doc, "loop"), options.split === true && m["autoplay.open"]],
   );
   // Autoplay is balance-paid: it is off while the free-bet switch is on, and
   // says why (W-74). `aria-disabled`, not `disabled`, so it keeps its place in
@@ -103,11 +113,54 @@ const stopSegment = (
   return button;
 };
 
-/** The start control, with its autoplay segment when offered. */
-export const startControl = (args: StartArgs): HTMLElement => {
-  const { el, m, model, intents, options } = args;
-  const run = options.autoplay?.run;
+/**
+ * The start control, with its autoplay segment when offered; in the vertical
+ * controller, with its Manual / Auto switch and the run's settings before it in
+ * place of the segment (W-104, auto-mode.ts).
+ */
+export const startControl = (
+  args: StartArgs,
+): Pick<BarParts, "controls" | "autoplay"> => {
+  const { el, doc, m, model, intents, options } = args;
+  const view = options.autoplay;
+  const run = view?.run;
   const busy = betBusy(options);
+  const begin = intents.autoplay;
+  const label = el("span", { class: "se-start__label" }, [m[args.label]]);
+  // What a press stakes in all, beside the label when it starts more than one
+  // round ("Place bet 50.00 EUR" for five of 10.00 EUR; decided by the human,
+  // 2026-12-18, replacing "×5" of ADR-023); it follows the bet, the chosen
+  // count, and the mode: in Auto a press begins a run, one round at a time, so
+  // no total.
+  const multi = offered(options);
+  const times = el("span", { class: "se-start__times" });
+  const auto: { on?: () => boolean } = {};
+  const rounds = (): number =>
+    auto.on?.() === true
+      ? 1
+      : roundsOf(model, multi, args.balance, placesOf(options));
+  const showTimes = (): void => {
+    const count = rounds();
+    const bet = model.selected();
+    times.replaceChildren(
+      ...(count > 1 && bet !== undefined ? totalNodes(el, bet, count) : []),
+    );
+  };
+  const mode =
+    view !== undefined && begin !== undefined && modeOffered(options, args.book)
+      ? autoMode(
+          { el, doc, m, model, begin },
+          options,
+          view,
+          label,
+          m[args.label],
+          showTimes,
+        )
+      : undefined;
+  if (mode !== undefined) auto.on = mode.auto;
+  model.onChange(showTimes, "start");
+  onRounds(model, showTimes);
+  showTimes();
   const start = el(
     "button",
     {
@@ -118,7 +171,11 @@ export const startControl = (args: StartArgs): HTMLElement => {
       "data-focus-key": "start",
     },
     [
-      el("span", { class: "se-start__label" }, [m[args.label]]),
+      // The split controller's start is a ringed disc that shows a mark, its
+      // label kept as its name (W-104; the stylesheet's).
+      options.split === true && glyph(doc, "spin"),
+      label,
+      times,
       el("span", { class: "se-spinner", "aria-hidden": "true" }),
     ],
   );
@@ -134,23 +191,31 @@ export const startControl = (args: StartArgs): HTMLElement => {
     options.delegation?.holdsStart === true;
   start.addEventListener("click", () => {
     if (busy) return;
+    // In Auto the press begins a run of the chosen count (W-104).
+    if (mode?.pressed() === true) return;
     if (free !== undefined) {
       intents.start?.(free.chosen.stake, free.chosen.grantId);
       return;
     }
     const bet = model.selected();
-    if (bet !== undefined) intents.start?.(bet);
+    if (bet !== undefined) intents.start?.(bet, undefined, rounds());
   });
-  const segment =
-    run === undefined ? autoplaySegment(args) : stopSegment(args, run.left);
-  return el(
+  // The switch takes the segment's place at rest; a run keeps its stop.
+  const resting = mode === undefined ? autoplaySegment(args) : undefined;
+  const segment = run === undefined ? resting : stopSegment(args, run.left);
+  const separate = options.split === true && segment !== undefined;
+  const group = el(
     "div",
     {
       class: "se-start-group",
-      ...(segment === undefined ? {} : { "data-autoplay": "" }),
+      ...(segment === undefined || separate ? {} : { "data-autoplay": "" }),
     },
-    [start, segment],
+    [start, !separate && segment],
   );
+  return {
+    controls: [...(mode?.before ?? []), group],
+    ...(separate ? { autoplay: segment } : {}),
+  };
 };
 
 /**
@@ -170,15 +235,21 @@ export const pickPrompt = (
 
 /**
  * What holds the start control's place while a round is prepared or played with
- * nothing to press (W-57): "Place bet", disabled and busy, so the bar keeps its
- * composition in every state.
+ * nothing to press (W-57): disabled and busy, in the same slot; `marked`, with
+ * the split controller's mark (W-104).
  */
-export const lockedStart = (el: Builder, m: Messages): HTMLElement => {
+export const lockedStart = (
+  el: Builder,
+  doc: Document,
+  label: string,
+  marked: boolean,
+): HTMLElement => {
   const start = el(
     "button",
     { type: "button", class: "se-start", "aria-busy": "true" },
     [
-      el("span", { class: "se-start__label" }, [m["action.placeBet"]]),
+      marked && glyph(doc, "spin"),
+      el("span", { class: "se-start__label" }, [label]),
       el("span", { class: "se-spinner", "aria-hidden": "true" }),
     ],
   );

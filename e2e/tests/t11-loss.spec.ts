@@ -10,6 +10,7 @@ import { expect, test } from "./harness/player-seed-play.ts";
 import { amountOf } from "./harness/player-seed-snapshot.ts";
 import { checkMove, toPlay } from "./harness/player-seed-ui.ts";
 import { callTails } from "./harness/round-play.ts";
+import { shownAmount } from "./harness/shown-amount.ts";
 import {
   alertPanel,
   openReceipt,
@@ -73,7 +74,7 @@ test.describe("T-11: a loss", () => {
     await page.getByRole("button", { name: TEXT.raiseBet }).click();
     await expect(page.getByRole("spinbutton", { name: "Bet" })).toHaveAttribute(
       "aria-valuetext",
-      String(raised["formatted"]),
+      shownAmount(raised),
     );
     await page.getByRole("button", { name: TEXT.playAgain }).click();
     await expect(alertPanel(page)).toContainText(

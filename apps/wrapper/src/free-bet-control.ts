@@ -8,8 +8,9 @@
 // `formatted` as served, never an amount the Wrapper computed (W-34).
 
 import { withCount } from "./bar-messages.ts";
-import { type Builder, field } from "./dom.ts";
+import type { Builder } from "./dom.ts";
 import type { Messages } from "./messages.ts";
+import { amountNodes, amountText } from "./round-amounts.ts";
 import type { FreeBetView } from "./view-options.ts";
 
 /**
@@ -22,7 +23,15 @@ export const fixedBet = (
   free: FreeBetView,
 ): HTMLElement =>
   el("div", { class: "se-bet se-bet--free" }, [
-    field(el, m["label.bet"], free.chosen.stake.formatted),
+    el("p", { class: "se-field" }, [
+      el("span", { class: "se-field__label" }, [m["label.bet"]]),
+      " ",
+      el(
+        "span",
+        { class: "se-field__value" },
+        amountNodes(el, free.chosen.stake),
+      ),
+    ]),
   ]);
 
 /** The switch, and the select when there are two or more grants. */
@@ -67,7 +76,7 @@ export const freeBetControl = (
     },
     free.grants.map(grant =>
       el("option", { value: grant.grantId }, [
-        `${grant.stake.formatted} · ${withCount(m["freeBet.left"], grant.usesRemaining)}`,
+        `${amountText(grant.stake)} · ${withCount(m["freeBet.left"], grant.usesRemaining)}`,
       ]),
     ),
   );

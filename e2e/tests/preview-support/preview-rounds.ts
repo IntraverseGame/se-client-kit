@@ -9,6 +9,7 @@
 import type { FrameLocator, Locator, Page } from "@playwright/test";
 
 import { auditAccessibility } from "../harness/accessibility.ts";
+import { shownAmount } from "../harness/shown-amount.ts";
 import { expect } from "../harness/worker-browser.ts";
 import {
   openReceipt,
@@ -87,9 +88,10 @@ export const awaitSettled = async (page: Page): Promise<RoundOutcome> => {
  * with the Snapshot; the round id shown is the settled Snapshot's `roundId`;
  * the verify link is present; the verify API's answer for the round id is 200
  * with a `status` that agrees and a `payout` equal to the Snapshot's (as
- * `bigint`); and the payout line is shown, with the Snapshot's `formatted`,
- * exactly when the payout is present (W-34). `endedBefore` is how many rounds
- * had ended when this one began. Returns the settled round's id.
+ * `bigint`); and the payout line is shown, with the Snapshot's `formatted`
+ * figure and its currency code (`shownAmount`), exactly when the payout is
+ * present (W-34). `endedBefore` is how many rounds had ended when this one
+ * began. Returns the settled round's id.
  */
 export const expectSettledRound = async (
   page: Page,
@@ -126,7 +128,7 @@ export const expectSettledRound = async (
   await (settled.payout === undefined
     ? expect(line).not.toContainText(TEXT.payout)
     : expect(line).toContainText(
-        `${TEXT.payout} ${settled.payout.value > 0n ? "+" : ""}${settled.payout.formatted}`,
+        `${TEXT.payout} ${settled.payout.value > 0n ? "+" : ""}${shownAmount(settled.payout)}`,
       ));
   return { roundId };
 };

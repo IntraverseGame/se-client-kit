@@ -11,6 +11,8 @@ import {
   CAPABILITIES,
   CONTROLLER_SCHEMA,
   type GameCapability,
+  type HelloAsks,
+  type MultiBet,
   PRESENTATIONS,
   type Presentation,
   ROUND_STATUSES,
@@ -22,6 +24,8 @@ export {
   CAPABILITIES,
   CONTROLLER_SCHEMA,
   type GameCapability,
+  type HelloAsks,
+  type MultiBet,
   PRESENTATIONS,
   type Presentation,
   ROUND_STATUSES,
@@ -43,7 +47,7 @@ export type HelloMessage = {
    * closed list; an unknown one fails the `hello` (W-38).
    */
   readonly capabilities?: readonly GameCapability[];
-};
+} & HelloAsks;
 
 /**
  * Game to Wrapper, from a game whose accepted `hello` declared `reveal`

@@ -19,6 +19,7 @@
 //     beside the colour;
 //   - every control and state has a text label in the session's language.
 
+import { troubleOf } from "./app-extras.ts";
 import { limitStopText } from "./bar-state.ts";
 import { createBarView } from "./bar-view.ts";
 import { createSections, elementBuilder, shortRoundId } from "./dom.ts";
@@ -101,10 +102,8 @@ export const createView = (
   };
   const bar = createBarView(doc, el, section, announce);
   const stage = createStageView(doc, el, section, bar.relaunch, bar.kept);
-  const root = el("div", { class: "se-wrapper" }, [
-    el("main", { class: "se-main" }, [stage.element, bar.element]),
-    live,
-  ]);
+  const main = el("main", { class: "se-main" }, [stage.element, bar.element]);
+  const root = el("div", { class: "se-wrapper" }, [main, live]);
   host.replaceChildren(root);
   const intoGame = createIntoGame();
   // Whether a run of autoplay went at the last update (W-46, W-61).
@@ -114,8 +113,26 @@ export const createView = (
   // Whether the free-bet switch was on at the last update (W-74).
   let freeOn = false;
 
-  const update = (state: WrapperState, cause: ChangeCause): void => {
-    const options = currentOptions();
+  // The controller variants' own controls are only in the page from 62rem
+  // (W-104). Below that the bar is W-57's, whole.
+  const wide = doc.defaultView?.matchMedia?.("(width >= 62rem)");
+  let last: WrapperState | undefined;
+  wide?.addEventListener?.("change", () => {
+    if (last !== undefined) update(last, "poll");
+  });
+
+  // oxlint-disable-next-line func-style -- hoisted: the width's listener calls it
+  function update(state: WrapperState, cause: ChangeCause): void {
+    last = state;
+    const given = currentOptions();
+    const options =
+      wide?.matches === false
+        ? given
+        : state.controller === "vertical"
+          ? { ...given, vertical: true, troubled: troubleOf(state) }
+          : state.controller === "split"
+            ? { ...given, split: true }
+            : given;
     const localized = languageOf(state);
     const m = localized.messages;
     root.setAttribute("lang", localized.language);
@@ -145,6 +162,13 @@ export const createView = (
     // A frame of a game that draws under the bar spans the stage (RFC-005).
     stage.element.dataset["frame"] =
       state.gameInset === true ? "inset" : "apron";
+    // The bar hidden until the game's `hello`, or standing at the side: the
+    // stylesheet's, from this one attribute (W-104).
+    if (state.controller === undefined) {
+      delete main.dataset["controller"];
+    } else {
+      main.dataset["controller"] = state.controller;
+    }
 
     // The polite announcement: the status line's heading, the slow notice, or
     // the heading of a cover that is not the alert. A run of autoplay is
@@ -208,7 +232,7 @@ export const createView = (
       target.focus();
     }
     intoGame.after(doc, input, stage.frame());
-  };
+  }
 
   return Object.freeze({
     root,

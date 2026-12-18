@@ -8,6 +8,7 @@ import type {
   PlaySettings,
 } from "@intraverse/se-client-shell";
 
+import type { ColumnOptions, StartIntent } from "./column-options.ts";
 import type { LinkRules } from "./operator-links.ts";
 import type {
   ProblemInput,
@@ -21,11 +22,7 @@ import type {
  * wired: the start, cash-out, and "check again" intents come from the session.
  */
 export type Intents = {
-  /**
-   * Starts a round; with a `grantId` it is a free bet at the grant's stake
-   * (W-74).
-   */
-  readonly start?: (bet: ShownAmount, grantId?: string) => void;
+  readonly start?: StartIntent;
   /** Cashes out the round, on the player's request only (W-24). */
   readonly cashOut?: () => void;
   /**
@@ -104,10 +101,12 @@ export type AutoplayAnswer =
 /** Which of the player's limits stopped the last run (W-61). */
 export type AutoplayLimitStop = "loss-limit" | "win-limit";
 
-/** The limit fields' text, kept in memory while the session lasts. */
+/** The limit fields' text, and the vertical controller's mode and count. */
 export type AutoplayDraft = {
   readonly loss: string;
   readonly win: string;
+  readonly auto?: boolean;
+  readonly count?: number;
 };
 
 /**
@@ -237,6 +236,9 @@ export type OverlapView = {
   readonly full: boolean;
   /** The shell refuses a free bet now: a round is in flight (W-74, W-100). */
   readonly fullForFree: boolean;
+  /** The places of the depth no bet in flight holds (the shell's counts). */
+  readonly places?: number;
+  readonly depth?: number;
   readonly result?: OverlapResult;
   readonly recent: () => readonly string[];
 };
@@ -269,7 +271,7 @@ export type ViewOptions = {
   readonly settings?: SettingsView;
   /** Overlapping book rounds, for a game that declared `overlap` (W-100). */
   readonly overlap?: OverlapView;
-};
+} & ColumnOptions;
 
 /**
  * Why the state changed: only a player's own action moves focus (W-46). `pick`

@@ -5,7 +5,8 @@
 import { watchBalance } from "../balance-refresh.ts";
 import { validateEnvironmentConfig } from "../environment-config.ts";
 import type { LinkRules } from "../operator-links.ts";
-import type { SnapshotRead } from "../round-input.ts";
+import { amountText } from "../round-amounts.ts";
+import type { ShownAmount, SnapshotRead } from "../round-input.ts";
 import { createWrapperApp, type WrapperApp } from "../wrapper-app.ts";
 import { environmentDocument, SE_ORIGIN } from "./environment.ts";
 import { flush, stepTimers } from "./flush.ts";
@@ -201,3 +202,13 @@ export const receiptRoundId = (host: HTMLElement): string | undefined => {
     undefined
   );
 };
+
+/**
+ * An amount as the bar shows it ("10.00 EUR", W-34), led by `lead`; none for
+ * none, so a test needs no conditional of its own.
+ */
+export const amountShown = (
+  amount: Pick<ShownAmount, "formatted" | "unit"> | undefined,
+  lead = "",
+): string | undefined =>
+  amount === undefined ? undefined : amountText(amount, lead);

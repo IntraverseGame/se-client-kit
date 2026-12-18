@@ -77,6 +77,11 @@ if (host !== null) {
           .getComputedStyle(bar)
           .getPropertyValue("--se-floatable")
           .trim() === "1",
+      beside: bar =>
+        globalThis
+          .getComputedStyle(bar)
+          .getPropertyValue("--se-beside")
+          .trim() === "1",
       gapOf: bar => {
         const gap = Number(
           globalThis.getComputedStyle(bar).getPropertyValue("--se-float-gap"),

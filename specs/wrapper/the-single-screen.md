@@ -41,17 +41,20 @@ will carry the round id, Q8).
      `apps/wrapper/src/session-wiring.ts`), and is never removed or resized by a
      status change.
   2. **The control bar**, under the stage, or floating over its bottom on a wide
-     screen ([The height](#the-height)), which changes in place. It is one line
-     of controls (RFC-005 section 1), each 2.75rem tall (44 CSS pixels at the
-     default text size) with a radius of 0.5rem, so the row has one centre line,
-     in this visual and tab order: the **menu**, the **balance**, the **bet**
-     (the stepper, W-31), the **status slot**, the **round receipt** (W-59), the
-     **Turbo button** (only for a `turbo` game), and the **start control**. The
-     bar element itself takes the focus on a click (`tabindex="-1"`, not a tab
-     stop), and while the focus is on the bar itself, never on one of its
-     controls, a field, or the game frame, Space presses the start control (Q5);
-     never a cash-out. The start control names the shortcut in its tooltip and
-     `aria-keyshortcuts`, not in a visible hint. Its slots:
+     screen ([The height](#the-height)), or at the stage's side for a game that
+     names the vertical controller ([W-104](#the-vertical-controller)), which
+     changes in place. It is hidden until the game's `hello` is answered
+     (W-104). It is one line of controls (RFC-005 section 1), each 2.75rem tall
+     (44 CSS pixels at the default text size) with a radius of 0.5rem, so the
+     row has one centre line, in this visual and tab order: the **menu**, the
+     **balance**, the **bet** (the stepper, W-31), the **status slot**, the
+     **round receipt** (W-59), the **Turbo button** (only for a `turbo` game),
+     and the **start control**. The bar element itself takes the focus on a
+     click (`tabindex="-1"`, not a tab stop), and while the focus is on the bar
+     itself, never on one of its controls, a field, or the game frame, Space
+     presses the start control (Q5); never a cash-out. The start control names
+     the shortcut in its tooltip and `aria-keyshortcuts`, not in a visible hint.
+     Its slots:
      - the **menu**: a button whose popover holds "This session" (the time since
        the session opened, in whole minutes, and the rounds played, kept in
        memory only, never stored, logged, or sent; no amount, Q4), then the
@@ -559,6 +562,249 @@ common one), so the stage's ratio follows it.
   Reporting the box would echo the operator page's own height and could loop
   with a page that sets the iframe's height from it.
 
+## The vertical controller
+
+- **W-104.** **A game may name the controller it is drawn for** (decided by the
+  human, 2026-12-17;
+  [ADR-022](../../decisions/ADR-022-the-hello-controller-name.md)), in the
+  optional `controller` of its `hello`
+  ([W-38](./the-game-iframe-and-the-controller-boundary.md)). The Wrapper knows
+  `vertical`, the bar at the side of the game, and `split`, the ledger and
+  controls in two groups at the bottom. Any other well-formed name, and no name,
+  is W-57's bar.
+  - **The bar waits for the `hello`.** From the moment the game's frame is
+    pointed at the game, the bar is hidden, for every game, until the first
+    valid `hello` is answered (accepted, or the game found incompatible), and
+    for 5 s at most (`HELLO_WAIT_MS`, provisional;
+    `apps/wrapper/src/game-controller.ts`). So the bar is drawn once, in its
+    place. It is hidden in its box (`visibility`, never `display`): its height,
+    `H_min`, and the stage do not change, and it takes no focus. The polite
+    announcements go on, and the lines above the bar (the alert line and the
+    note line) still show. Before a frame is mounted (loading, the configuration
+    error, no session) nothing is hidden. A `hello` after the 5 s is still taken
+    and may then move the shown bar, once. The state is one attribute of the
+    page's main element, `data-controller`: `pending` while the bar waits, the
+    known name when chosen, otherwise absent; the layout is the stylesheet's.
+  - **From 62rem** (992 CSS pixels at the default text size) the vertical
+    controller's page is two columns: at the inline start a **card** 21.25rem
+    wide (340 CSS pixels, `--se-side-w`, the design's width), the page's whole
+    height, set 0.75rem in from the page's edges, in the bar's colour with a
+    hairline outline and a 0.875rem radius; and the stage in the rest, at the
+    page's whole height. The card is drawn under the bar (the main element's
+    `::before`), so the bar stays as tall as its controls. The document's order
+    is unchanged, the stage and then the bar.
+  - **The column reads top to bottom**, one control to a row at the column's
+    width (the design shared by the human, 2026-12-18; its layout and shapes in
+    the kit's own colours and type; its "Balls" row, its sound and info buttons,
+    its round number, and its timer are not built):
+    1. the menu, round, and at the row's end the round receipt, 2.125rem tall;
+       under them a rule;
+    2. **the Manual / Auto switch**, where autoplay is offered (below);
+    3. the bet, as the design draws it (its second frame, shared by the human,
+       2026-12-18): its label "Bet" over **one pill** that holds the round
+       steps, the amount in bold over the rail's dots (the chosen one a bar), a
+       short rule, and **Max**, round as the steps are, with no outline: only a
+       hover fills it (decided by the human, 2026-12-18). Min is not offered
+       here, and there is no row of Min and Max; then the free-bet switch when
+       it is offered;
+    4. in Auto, the run's settings (below);
+    5. **the Turbo switch**, in a row of its own over the start control: **the
+       switch alone, at the column's width**, 2.5rem tall, with no outline, no
+       bolt, and no word (decided by the human, 2026-12-18). It shows two
+       speeds, a mark for normal ("›") and one for fast ("»"), the chosen one
+       raised. It is the one switch still (`role="switch"`, named "Turbo",
+       `aria-checked`): the track holds the two marks and the thumb is the
+       raised half, so the track is never hidden; the bar's rule that the bolt
+       is never hidden (W-57) does not hold here. **Once pressed, the chosen
+       half says its speed in words** ("Normal", "Turbo"; `turbo.normal`,
+       `turbo.fast`) for about a second, in place of its mark, then shows the
+       mark again; with reduced motion there is no word and no slide: the mark
+       stays and the thumb moves at once. The word is on the thumb, inside the
+       track, which is hidden from assistive technology (`aria-hidden`), so the
+       switch's name stays "Turbo" and its state says the rest;
+    6. the start control, the column's one large control, under the Turbo
+       switch: a pill, 3rem tall, its label at 0.875rem. The cash-out control,
+       "check again", and the pick prompt take its place and size;
+    7. the status, directly under the start control (decided by the human,
+       2026-12-18): a slot of one height in every state (3.5rem; 4.375rem in a
+       book game that carries an RTP, for the round line's row). What the status
+       would only repeat is not shown (decided by the human, 2026-12-18): at
+       `idle` the heading ("Place your bet") is for assistive technology only,
+       as in the bar, so the slot is blank until a round says something; the
+       status is centred under the start control, and a win shows its amount,
+       with its sign and its colour, without its tick (a loss keeps its mark,
+       W-47); and a book game's return to player is shown in the receipt's chip,
+       beside its label ("Fairness | 96.00%", `ChipPlan.rtp`), its words kept in
+       the round line for assistive technology only;
+    8. at the column's foot, over a rule, **the balance**. It is fixed to the
+       foot of the viewport, on the bar's colour, and the bar keeps its room
+       under the controls (`--se-foot`), so nothing is under it at the least
+       height; below that height the controls scroll under it.
+
+    The controls take the design's measures (the values of its inspect panel,
+    given by the human, 2026-12-18): a padding of 1rem and rows 1rem apart; the
+    menu and the receipt 2.125rem tall; the mode switch 2.75rem with options of
+    2.125rem; the bet's pill 3.125rem with round steps and a round Max of
+    2.5rem; the counts of rounds 2.125rem in their pill; the Turbo switch
+    2.5rem; the start control 3rem; the receipt, the labels, and Max at
+    0.6875rem, the mode's options at 0.75rem, the counts at 0.8125rem, the start
+    control's label at 0.875rem, the bet and the balance at 1rem. The menu, the
+    mode's options, the steps, Max, and the Turbo switch each take a press over
+    2.75rem of height through a box of their own, as the receipt's chip does
+    (W-47); the counts of rounds are 2.125rem, above W-47's 24 CSS pixels. So
+    that they stand out from the column's ground (decided by the human,
+    2026-12-18: the contrast was low), their outline is a step lighter than the
+    bar's hairline (`--se-rail-past`) and the words of the menu, the receipt,
+    and the mode's options are in the text colour, not the label's; the bet's
+    label stays in the label's colour.
+
+    The start slot's parts (the Turbo switch, the mode switch, the run's
+    settings, the start control) are rows of the column themselves
+    (`display: contents`). The tab order is the document's: the menu, the bet,
+    the receipt, the Turbo switch, the mode switch, the settings, the start
+    control; the receipt, the Turbo switch, and the mode switch are so reached
+    out of the order seen (the mode switch is drawn over the bet and reached
+    after the Turbo switch; accepted for now, to be revisited with the bar's
+    document order).
+
+  - **The number of rounds** (decided by the human, 2026-12-18;
+    [ADR-023](../../decisions/ADR-023-the-hello-multi-bet.md); `multi-bet.ts`).
+    A game whose `hello` offers `multiBet` and declares `overlap` gets, under
+    the bet, a row of its counts: the Wrapper's own word for the game's unit
+    ("Balls") as the label, beside it the count and the bet as the Snapshot
+    formatted it ("5 × €1.00"), and one pill of the counts, a group named by the
+    label, the chosen one pressed (`aria-pressed`).
+    - Only the counts the session's depth holds are offered (W-100: of 1, 2, 5,
+      10 at a depth of 8: 1, 2, 5), and one round always is; with fewer than two
+      counts, no row. A count above the places no round in flight holds is
+      disabled, as the overlap view counts them.
+    - **One press of the start control starts the chosen count of rounds of the
+      chosen bet**, each its own start by W-100's rules, 80 ms apart
+      (`START_THROTTLE_MS`). Above 1, the start control names what the press
+      stakes in all after its label ("Place bet 50.00 EUR" for five of 10.00
+      EUR; decided by the human, 2026-12-18, replacing "×5"). **The starts still
+      to come are dropped, never sent**, as soon as the page shows trouble (a
+      blocking state, a refusal, a request with no response, or offline:
+      `troubleOf`) or a typed error that was not showing at the press, a run of
+      autoplay goes, or the app is disposed (`app-extras.ts`, `again`). The
+      starts leave 80 ms apart and do not wait for one another's answer, so this
+      stops what has not left yet: a quick no stops the rest, a slow one may
+      find them gone. **While trouble shows, a press starts one round**: no
+      count above 1 is offered or named until it clears.
+    - **The total** is the bet's `value` times the count, as `bigint` base
+      units, written as the bet's own figure writes its digits (its group mark,
+      its point, and as many fraction digits as it shows: "5,000.00",
+      "5.000,00") and its currency code (W-34); the digits cut are zero for any
+      bet the figure shows exactly, so nothing is rounded. The reading of the
+      figure is the one that writes the bet's own `value` back as that figure,
+      so "1,000 ETH" is read as one ETH or a thousand by its value. A figure
+      that is not plain grouped digits (an exponent, say), or that no reading
+      agrees with (a figure the server rounded), shows no total, only the label.
+      A count the balance does not cover is disabled, by a `bigint` comparison
+      in base units of the same unit; if the chosen count is no longer covered
+      or has no place (the bet was raised, rounds are in flight), the highest
+      count below it that is covered and has its places is the one pressed,
+      named, and started, and 1 at the least.
+    - The chosen count is kept in memory for the page only.
+    - The row is not shown while the free-bet switch is on (a free bet starts
+      one round, W-74), and gives way in Auto (a run plays one round at a time):
+      there the start control names no count, and a press begins the run. It is
+      in the vertical controller only.
+  - **The Manual / Auto switch** (decided by the human, 2026-12-18; it is the
+    vertical controller's way to autoplay, W-61, and replaces the bar's autoplay
+    segment and its popover here; `auto-mode.ts`). It shows only where autoplay
+    is offered (a book game whose latest Snapshot states the policy), as a group
+    named "Bet mode" of two buttons, "Manual" and "Auto", the chosen one pressed
+    (`aria-pressed`) and raised.
+    - **Manual**: the start control places one bet, as in the bar.
+    - **Auto**: the run's settings show in the column, the same as the bar's
+      popover holds: the limit fields "Stop if down by" and "Stop if up by" with
+      their hint and their note, the "Rounds" group of the policy's counts, and
+      the stop note. One count is chosen (pressed; the policy's first at first);
+      choosing a count begins nothing. The start control reads "Start autoplay"
+      and begins a run of the chosen count with the chosen bet and the limits,
+      by W-61's rules; a limit that does not read is flagged, takes the focus,
+      and nothing is sent.
+    - The mode and the chosen count are kept in memory with the limit fields'
+      text, for the session only, never stored, logged, or sent.
+    - **While a run goes** the switch is locked on Auto, the settings give way,
+      and the start control reads and is busy as in the bar, with the run's stop
+      (the count left and the stop square) at its end. While a round is in play
+      the switch keeps its row, locked. While the free-bet switch is on, Auto is
+      `aria-disabled` and says why (W-74).
+    - Auto makes the column taller by the settings (about 16rem), so the least
+      height changes when the player chooses it.
+
+    "One composition in every state" (W-57) holds within a mode: the bar is one
+    height for a game in every state with a round (about 450 CSS pixels at the
+    default text size with the Turbo switch, about 516 in a book game with the
+    mode switch). A state on the cover keeps the menu and what the state offers.
+
+  - **The bar is as tall as its controls and the foot's room**, at the head of
+    the column; **the lines above the bar** (the alert line and the note line)
+    here hang **under** the status, at the column's width, over the room between
+    the controls and the foot. In this layout no line and no alert covers any
+    part of the frame.
+  - **A popover opens where it has more room**: above its button, as under the
+    game, or under it when there is more room under it (`popover.ts`), as for
+    the menu at the column's head; its height is then the room under the button.
+    This holds for every popover of the bar, in either layout.
+  - **The bar never floats here** and has no glass: the game's frame is the
+    whole stage beside the column, and a game that declared `inset` is told a
+    band of 0 (W-38's `layout`), as under a docked bar. `data-bar` reads `dock`.
+  - **The height** the operator page is told is the taller of the bar and the
+    stage's minimum, `H_min = max(ceil(B), S)`, since the bar takes no height
+    from the stage here (W-49d; `layoutOf`'s `beside`, from the stylesheet's
+    `--se-beside`). Below it the document scrolls as a whole; the bar is not
+    sticky.
+  - **Under 62rem the name changes nothing**: the stage would be left too narrow
+    beside the column, so the bar is W-57's, whole, docked or floating by its
+    own rules. The column's own controls (the Manual / Auto switch, the run's
+    settings, the number of rounds) are not in the page there: the bar keeps its
+    autoplay segment, and a press starts one round. The view follows the width
+    (`matchMedia("(width >= 62rem)")`, `render.ts`) and builds the controls
+    again when it crosses.
+  - **What it changes beside the layout** is what this section names, and
+    nothing else: the Manual / Auto switch in place of the autoplay segment, the
+    number of rounds, Max without Min, the Turbo switch's look, the return to
+    player in the receipt's chip, and the status under the start control. No
+    round rule, check, signature, announcement, or message to the game differs,
+    and under 62rem nothing does.
+
+  - **Split controller (`split`).** From 62rem, place the menu, balance, receipt
+    and current round status or result in a compact ledger at inline start. At
+    inline end, show the primary action as a disc: a see-through face in one
+    fine ring. The start shows a spin mark alone, two arrows round a circle; its
+    label ("Place bet", "Play") stays its accessible name, hidden to the eye.
+    Several rounds in one press are the vertical controller's alone (ADR-023),
+    so the disc never shows a count or a total. The ring is paper while the disc
+    can be pressed and grey while it cannot, the mark faded with it; while a
+    start is in flight the mark turns in the spinner's place, and keeps turning
+    under reduced motion, as the spinner does (W-47). Cash out and the pick
+    prompt take the same disc and keep their text, with no spin mark. Turbo and
+    Autoplay stand in one stack beside it when offered. Turbo sits higher and
+    farther out; Autoplay sits lower and closer; when only one of them is
+    offered it takes the lower place, beside the bet, so no empty row stands
+    between. The bet stepper sits below. Turbo, Autoplay, and the stepper's plus
+    and minus have matching circular chips inside their pills. Turbo's chip
+    holds the vertical controller's speed mark, one chevron at the normal speed
+    and two at the fast one, filled while it is on; its name stays "Turbo". The
+    outlines stay visible when a step is disabled. A book round's start reads
+    **Play**; other actions keep their labels. The receipt uses its existing
+    glyph and full accessible name. The stepper omits the Min and Max shortcuts;
+    Home and End still select its bounds. It shows no sound control, payline
+    count, or retained last-win value: none is supplied by the controller
+    protocol or the Snapshot. No game rule, policy, check, or signature changes.
+  - The two groups use the kit's tokens. Where the bar floats over the game
+    (RFC-005 section 9), the ledger is the floating bar's glass, dimmed and
+    blurred the same way, so its muted labels and a win's mint keep 4.5:1 over a
+    white game. The disc, the pills, and the stepper are a thinner glass
+    (`--se-split-glass`, the backdrop at 0.58 of its brightness): the game shows
+    through more, and every label on them is paper, none muted, which keeps
+    4.5:1 over a white game. Docked, all are solid. The gap takes no pointer
+    input; the normal bar docking, floating, and bottom-inset rules reserve the
+    full height of the split controller. Under 62rem the default bar returns.
+
 ## When the frame takes input
 
 - **W-58.** The Wrapper sets the `inert` attribute on the game's iframe element
@@ -663,15 +909,15 @@ second action is signed at the sequence.
   the round line's round id, copy control, and verify link) shows what the shell
   has checked for the round the bar shows, in plain words, and opens a popover
   that lists it (RFC-005 section 3; Q1 decided 2026-11-30).
-  - **Its visible label** is short, beside an icon, and keeps a chevron (▾) in
-    every state: "Fairness" (a shield) before any round; "Checking…" while the
-    round's checks run (W-84 to W-87); "Checked" (a shield with a check) once
-    the round's seed checks have all passed, the reveal included; "Not verified"
-    (a warning icon) after a failed check. The ended button does not display any
-    part of the id (changed by the human, 2026-12-09, from the shortened round
-    id); a failure stays visible. After a book round's early unlock (W-86) the
-    label stays "Checking…" until the read lands and the checks run, and stays
-    so if it never does.
+  - **Its visible label** is short, beside an icon, and keeps a chevron (▾)
+    outside the compact split controller (W-104): "Fairness" (a shield) before
+    any round; "Checking…" while the round's checks run (W-84 to W-87);
+    "Checked" (a shield with a check) once the round's seed checks have all
+    passed, the reveal included; "Not verified" (a warning icon) after a failed
+    check. The ended button does not display any part of the id (changed by the
+    human, 2026-12-09, from the shortened round id); a failure stays visible.
+    After a book round's early unlock (W-86) the label stays "Checking…" until
+    the read lands and the checks run, and stays so if it never does.
   - **Its accessible name** says it in full with Q1's words, the words of the
     table below and the popover's heading, led by the visible label when those
     words do not already start with it (WCAG 2.5.3: the name holds what a player

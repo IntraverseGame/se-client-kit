@@ -491,11 +491,13 @@ requirements each rule serves are in brackets.
   page's `message` events and returns the unsubscribe, the pick use case, and
   `onIncompatible`, and optionally `onCopy`, `onCapabilities` (called once,
   right after the first valid compatible `hello`, with its capabilities, an
-  empty list when it declared none), `insetBottom` (the first `layout` value;
-  RFC-005), `playSettings` (the first `settings` value, turbo off without it;
-  RFC-010), `depth` (the depth `rounds` carries, 1 without it; W-100), and
-  `presented` (whether the session already has its first validated Snapshot, for
-  the `rounds` due at the `hello`; W-100), and `onRounds` (called once `rounds`
+  empty list when it declared none, and its other asks as one object,
+  `HelloAsks`: the `controller` it named (ADR-022) and its `multiBet` (ADR-023),
+  each if it gave one), `insetBottom` (the first `layout` value; RFC-005),
+  `playSettings` (the first `settings` value, turbo off without it; RFC-010),
+  `depth` (the depth `rounds` carries, 1 without it; W-100), and `presented`
+  (whether the session already has its first validated Snapshot, for the
+  `rounds` due at the `hello`; W-100), and `onRounds` (called once `rounds`
   went, or a depth the schema refuses sent nothing: the session gives the game
   then the copies the fixed depth made due, so none goes before `rounds`;
   W-100), and `onRevealing` and `onRevealed` (the `reveal` capability, W-38,

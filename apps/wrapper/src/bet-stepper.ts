@@ -15,6 +15,7 @@ import { type BetChoice, betChoice, compareAmounts } from "./bet-options.ts";
 import type { Builder } from "./dom.ts";
 import { glyph } from "./icons.ts";
 import type { Messages } from "./messages.ts";
+import { amountNodes, amountText } from "./round-amounts.ts";
 import type { ShownAmount, SnapshotInput } from "./round-input.ts";
 
 /** The options in ascending order, and the index the player chose. */
@@ -26,7 +27,7 @@ export type BetModel = {
   readonly choose: (index: number) => void;
   readonly selected: () => ShownAmount | undefined;
   /** The one stepper shown follows the choice (a later one replaces it). */
-  readonly onChange: (listener: () => void) => void;
+  readonly onChange: (listener: () => void, key?: string) => void;
 };
 
 /** `choice` with its options in ascending order, its preset moved with them. */
@@ -50,7 +51,7 @@ export const highestAffordable = (choice: BetChoice): number | undefined => {
 export const createBetModel = (): BetModel => {
   let choice: BetChoice = { options: [], selected: undefined };
   let key = "";
-  let listener: (() => void) | undefined;
+  const listeners = new Map<string, () => void>();
   const choose = (index: number): void => {
     const high = highestAffordable(choice);
     if (high === undefined || choice.selected === undefined) return;
@@ -59,7 +60,7 @@ export const createBetModel = (): BetModel => {
       return;
     }
     choice = { ...choice, selected: next };
-    listener?.();
+    for (const each of listeners.values()) each();
   };
   return Object.freeze({
     sync: (bet: SnapshotInput["bet"]): BetChoice => {
@@ -96,8 +97,8 @@ export const createBetModel = (): BetModel => {
       choice.selected === undefined
         ? undefined
         : choice.options[choice.selected]?.amount,
-    onChange: (next: () => void): void => {
-      listener = next;
+    onChange: (next: () => void, slot = "stepper"): void => {
+      listeners.set(slot, next);
     },
   });
 };
@@ -166,7 +167,7 @@ export const betStepper = (
   m: Messages,
   model: BetModel,
   busy: boolean,
-  locked?: string,
+  locked?: ShownAmount | string,
 ): HTMLElement => {
   const value = el("span", { class: "se-stepper__value" });
   const rail = el("span", { class: "se-rail", "aria-hidden": "true" });
@@ -229,9 +230,10 @@ export const betStepper = (
     // With no option the balance covers, the lowest shows, disabled.
     const index = at ?? 0;
     const amount = choice.options[index]?.amount;
-    const text = locked ?? amount?.formatted;
+    const shown = locked ?? amount;
+    const text = shown === undefined ? undefined : amountText(shown);
     if (locked !== undefined) {
-      value.textContent = locked;
+      value.replaceChildren(el("span", {}, amountNodes(el, locked)));
     } else if (amount !== undefined && index !== shownIndex) {
       const roll =
         shownIndex === undefined
@@ -239,11 +241,8 @@ export const betStepper = (
           : index > shownIndex
             ? "se-roll-up"
             : "se-roll-down";
-      value.replaceChildren(
-        el("span", roll === undefined ? {} : { class: roll }, [
-          amount.formatted,
-        ]),
-      );
+      const nodes = amountNodes(el, amount);
+      value.replaceChildren(el("span", roll ? { class: roll } : {}, nodes));
       shownIndex = index;
     }
     field.setAttribute("aria-valuemin", "0");

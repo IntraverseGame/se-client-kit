@@ -152,7 +152,7 @@ describe("the result row (W-57, W-47)", () => {
     const ui = shown(book("won", eur("194", "€1.94")), staked("100"));
     expect(statusHeading(ui.host)).toBe(m["status.won"]);
     expect(iconLabel(ui.host)).toBe(m["icon.win"]);
-    expect(allText(ui.host)).toContain(`${m["label.payout"]} +€1.94`);
+    expect(allText(ui.host)).toContain(`${m["label.payout"]} +1.94 EUR`);
     expect(colour(ui.host)).toBe("won");
   });
 
@@ -160,7 +160,7 @@ describe("the result row (W-57, W-47)", () => {
     const ui = shown(book("won", eur("20", "€0.20")), staked("20"));
     expect(statusHeading(ui.host)).toBe(m["status.betReturned"]);
     expect(iconLabel(ui.host)).toBe(m["icon.info"]);
-    expect(allText(ui.host)).toContain(`${m["label.payout"]} +€0.20`);
+    expect(allText(ui.host)).toContain(`${m["label.payout"]} +0.20 EUR`);
     expect(colour(ui.host)).toBe("bet-returned");
     expect(allText(ui.host)).not.toContain(m["status.won"]);
   });
@@ -170,7 +170,7 @@ describe("the result row (W-57, W-47)", () => {
     const ui = shown(book("won", eur("10", "€0.10")), staked("20"));
     expect(statusHeading(ui.host)).toBe(m["status.partReturned"]);
     expect(iconLabel(ui.host)).toBe(m["icon.loss"]);
-    expect(allText(ui.host)).toContain(`${m["label.payout"]} +€0.10`);
+    expect(allText(ui.host)).toContain(`${m["label.payout"]} +0.10 EUR`);
     expect(colour(ui.host)).toBe("part-returned");
     expect(allText(ui.host)).not.toContain(m["status.won"]);
   });
@@ -180,13 +180,13 @@ describe("the result row (W-57, W-47)", () => {
     expect(statusHeading(ui.host)).toBe(m["status.lost"]);
     expect(colour(ui.host)).toBe("lost");
     expect(iconLabel(ui.host)).toBe(m["icon.loss"]);
-    expect(allText(ui.host)).toContain(`${m["label.payout"]} €0.00`);
+    expect(allText(ui.host)).toContain(`${m["label.payout"]} 0.00 EUR`);
   });
 
   it("zero on a `won` Snapshot: the paid amount and the loss outcome", () => {
     const ui = shown(book("won", eur("0", "€0.00")), staked("20"));
     expect(statusHeading(ui.host)).toBe(m["status.lost"]);
-    expect(allText(ui.host)).toContain(`${m["label.payout"]} €0.00`);
+    expect(allText(ui.host)).toContain(`${m["label.payout"]} 0.00 EUR`);
   });
 
   it("a round the shell does not hold: no verdict, the payout, the information icon, no flash", () => {
@@ -195,7 +195,7 @@ describe("the result row (W-57, W-47)", () => {
     const ui = shown(book("won", eur("10", "€0.10")));
     expect(statusHeading(ui.host)).toBe(m["status.settled"]);
     expect(iconLabel(ui.host)).toBe(m["icon.info"]);
-    expect(allText(ui.host)).toContain(`${m["label.payout"]} +€0.10`);
+    expect(allText(ui.host)).toContain(`${m["label.payout"]} +0.10 EUR`);
     expect(allText(ui.host)).not.toContain(m["status.won"]);
   });
 
@@ -233,14 +233,14 @@ describe("a free bet's result row (W-31, W-47, #280)", () => {
     const ui = shown(book("won", eur("200", "€2.00")), free);
     expect(statusHeading(ui.host)).toBe(m["status.won"]);
     expect(iconLabel(ui.host)).toBe(m["icon.win"]);
-    expect(allText(ui.host)).toContain(`${m["label.payout"]} +€2.00`);
+    expect(allText(ui.host)).toContain(`${m["label.payout"]} +2.00 EUR`);
   });
 
   it("a credit below the stake: You won, not Part of your bet returned", () => {
     const ui = shown(book("won", eur("45", "€0.45")), free);
     expect(statusHeading(ui.host)).toBe(m["status.won"]);
     expect(iconLabel(ui.host)).toBe(m["icon.win"]);
-    expect(allText(ui.host)).toContain(`${m["label.payout"]} +€0.45`);
+    expect(allText(ui.host)).toContain(`${m["label.payout"]} +0.45 EUR`);
     expect(allText(ui.host)).not.toContain(m["status.partReturned"]);
   });
 
@@ -254,7 +254,7 @@ describe("a free bet's result row (W-31, W-47, #280)", () => {
     const ui = shown(book("lost", eur("0", "€0.00")), free);
     expect(statusHeading(ui.host)).toBe(m["status.lost"]);
     expect(iconLabel(ui.host)).toBe(m["icon.loss"]);
-    expect(allText(ui.host)).toContain(`${m["label.payout"]} €0.00`);
+    expect(allText(ui.host)).toContain(`${m["label.payout"]} 0.00 EUR`);
   });
 
   it("a `won` round whose credit is 0: You lost, no flash", () => {

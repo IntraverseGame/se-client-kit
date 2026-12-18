@@ -180,10 +180,42 @@ describe("the receipt's popover (T-30)", () => {
       const bottom = (): string =>
         panel.style.getPropertyValue("--se-pop-bottom");
       expect(bottom()).toBe(`${String(globalThis.innerHeight - 500 + 10)}px`);
-      top = 300;
+      top = 450;
       document.dispatchEvent(new Event("scroll"));
-      expect(bottom()).toBe(`${String(globalThis.innerHeight - 300 + 10)}px`);
+      expect(bottom()).toBe(`${String(globalThis.innerHeight - 450 + 10)}px`);
       expect(chip.getAttribute("aria-expanded")).toBe("true");
+    } finally {
+      delete proto["showPopover"];
+      delete proto["hidePopover"];
+    }
+  });
+
+  it("opens the panel under its chip where there is more room under it (W-104)", () => {
+    const proto = HTMLElement.prototype as unknown as Record<string, unknown>;
+    proto["showPopover"] = (): void => undefined;
+    proto["hidePopover"] = (): void => undefined;
+    try {
+      const ui = after("coinflip-won");
+      const chip = chipOf(ui.host);
+      let top = 100;
+      chip.getBoundingClientRect = (): DOMRect =>
+        ({ top, left: 20, right: 140, bottom: top + 30 }) as DOMRect;
+      chip.click();
+      const panel = panelOf(ui.host);
+      const value = (name: string): string =>
+        panel.style.getPropertyValue(name);
+      // Under the chip, by its gap, with the room under it less the margin.
+      expect(value("--se-pop-top")).toBe("140px");
+      expect(value("--se-pop-bottom")).toBe("auto");
+      expect(value("--se-pop-max")).toBe(
+        `${String(globalThis.innerHeight - 130 - 10 - 8)}px`,
+      );
+      // Scrolled to the lower half, it opens above its chip again.
+      top = globalThis.innerHeight - 100;
+      document.dispatchEvent(new Event("scroll"));
+      expect(value("--se-pop-top")).toBe("");
+      expect(value("--se-pop-max")).toBe("");
+      expect(value("--se-pop-bottom")).toBe("110px");
     } finally {
       delete proto["showPopover"];
       delete proto["hidePopover"];

@@ -22,6 +22,18 @@ export const holdGame = async (page: Page): Promise<() => void> => {
   };
 };
 
+/**
+ * The autoplay segment while the game is held: the bar is hidden in its box
+ * until the game's `hello` (W-104), so the segment is in the page, not yet
+ * shown.
+ */
+export const heldAutoplaySegment = (frame: Frame): Locator =>
+  frame.getByRole("button", {
+    name: "Autoplay",
+    exact: true,
+    includeHidden: true,
+  });
+
 /** The bar's height, in CSS pixels. */
 export const barHeight = (frame: Frame): Promise<number> =>
   frame.locator(".se-bar").evaluate(bar => bar.getBoundingClientRect().height);

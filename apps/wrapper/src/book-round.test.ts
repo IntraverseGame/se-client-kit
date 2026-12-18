@@ -122,7 +122,7 @@ describe("what a book round shows (W-54)", () => {
   it("won: the result and the payout as formatted, never computed from the multiplier", () => {
     const ui = shown(book("won", 3));
     expect(statusHeading(ui.host)).toBe(m["status.settled"]);
-    expect(allText(ui.host)).toContain(`${m["label.payout"]} +€1.94`);
+    expect(allText(ui.host)).toContain(`${m["label.payout"]} +1.94 EUR`);
     // ×1.94 of the €1.00 bet would also read €1.94: the multiplier is the
     // game's display, so the Wrapper never shows it.
     expect(allText(ui.host)).not.toContain("1.94×");
@@ -140,14 +140,14 @@ describe("what a book round shows (W-54)", () => {
       formatted: "€7.77",
     };
     const ui = shown({ ...book("won", 3), payout });
-    expect(allText(ui.host)).toContain(`${m["label.payout"]} +€7.77`);
-    expect(allText(ui.host)).not.toContain("€1.94");
+    expect(allText(ui.host)).toContain(`${m["label.payout"]} +7.77 EUR`);
+    expect(allText(ui.host)).not.toContain("1.94 EUR");
   });
 
   it("lost: the accessible outcome and the formatted zero payout", () => {
     const ui = shown(book("lost", 3));
     expect(statusHeading(ui.host)).toBe(m["status.lost"]);
-    expect(allText(ui.host)).toContain(`${m["label.payout"]} €0.00`);
+    expect(allText(ui.host)).toContain(`${m["label.payout"]} 0.00 EUR`);
   });
 
   it("polls only while starting (W-35)", async () => {
@@ -243,7 +243,7 @@ describe("the game frame on a book round (W-55)", () => {
     expect(allText(ui.host)).toContain(m["notice.gameCantShow"]);
     // The Wrapper's own view stays: the result, the payout, the round id.
     expect(statusHeading(ui.host)).toBe(m["status.settled"]);
-    expect(allText(ui.host)).toContain("€1.94");
+    expect(allText(ui.host)).toContain("1.94 EUR");
     openReceipt(ui.host);
     expect(allText(ui.host)).toContain(ROUND_ID);
     ui.app.gameCopied(true);
