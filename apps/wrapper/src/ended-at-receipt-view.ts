@@ -39,8 +39,7 @@ export const endedAtReceiptView = (
   return {
     status: [title],
     note: [m["detail.endedAtReceipt"]],
-    bet: next.bet,
-    controls: next.controls,
+    ...next,
     round: [],
   };
 };

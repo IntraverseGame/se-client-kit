@@ -51,6 +51,8 @@
   --se-glass-control: rgb(255 255 255 / 0.07);
   --se-shadow: rgb(0 0 0 / 0.35);
   --se-shadow-strong: rgb(0 0 0 / 0.45);
+  --se-play-glow: rgb(245 247 250 / 0.35);
+  --se-split-glass: rgb(16 19 24 / 0.3);
   --se-autoplay-line: rgb(16 19 24 / 0.22);
   --se-chip-line: rgb(87 217 179 / 0.35);
   --se-chip-ground: rgb(87 217 179 / 0.1);
@@ -501,6 +503,15 @@ body {
 
   .se-bar[data-autoplay] .se-start-slot:has(.se-turbo) .se-start {
     font-size: var(--ds-text-xs);
+  }
+}
+
+/* From 50rem to 62rem the labelled Turbo switch and the autoplay segment share
+   the row with the bet: the stepper's field gives half a rem back, so the row
+   stays inside the bar at 50rem (T-70). */
+@media (50rem <= width < 62rem) {
+  .se-bar[data-autoplay]:has(.se-turbo) .se-stepper__field {
+    width: 6.5rem;
   }
 }
 
@@ -1132,6 +1143,7 @@ h2.se-heading {
   border-radius: 0;
   background: var(--se-accent);
   color: var(--se-on-accent);
+  font-family: inherit;
 }
 
 .se-controls > .se-start {
@@ -1226,6 +1238,8 @@ h2.se-heading {
   font-weight: 700;
 }
 
+.se-secondary-controls,
+.se-autoplay-slot,
 .se-turbo-slot {
   display: contents;
 }
@@ -3373,6 +3387,486 @@ h2.se-heading {
 
   .se-main[data-controller="vertical"] .se-lines > :is(.se-alert, .se-note) {
     max-width: none;
+  }
+}
+
+/* The split controller (W-104): the ledger at inline start, the round
+   controls at inline end. The space between them is not a hit target. The
+   full height still counts as the game's reserved bottom band. */
+@media (width >= 62rem) {
+  .se-main[data-controller="split"] {
+    --se-split-action: 7.75rem;
+    --se-split-ledger-row: 3.75rem;
+    --se-split-stake-row: 4rem;
+    --se-split-ring: 0.125rem;
+    --se-split-face: linear-gradient(var(--se-control), var(--se-bar));
+    --se-split-disc: radial-gradient(
+      circle at 50% 30%,
+      var(--se-control),
+      var(--se-page) 78%
+    );
+    --se-split-line: var(--se-line);
+    --se-split-blur: none;
+    --se-split-ledger: var(--se-split-face);
+    --se-split-ledger-blur: none;
+    --se-split-lift:
+      inset 0 var(--ds-hairline) 0 var(--se-glass-line),
+      0 var(--ds-space-0-5) var(--ds-space-1-5) var(--se-shadow-strong),
+      0 var(--ds-space-3) var(--ds-space-8) var(--se-shadow);
+    --se-bar-h: calc(
+      var(--se-split-action) + var(--se-split-stake-row) + var(--ds-space-3)
+    );
+  }
+
+  .se-main[data-controller="split"] > .se-bar {
+    grid-template-columns:
+      calc(var(--ds-control-h) + var(--ds-space-4)) minmax(0, 17rem)
+      minmax(var(--ds-space-4), 1fr) max-content;
+    grid-template-rows:
+      calc(var(--se-split-action) - var(--se-split-ledger-row))
+      var(--se-split-ledger-row) var(--se-split-stake-row);
+    grid-template-areas: ". . . start" "menu balance . start" "proof status . bet";
+    gap: 0;
+    padding: 0 var(--ds-space-3) var(--ds-space-3);
+    border: 0;
+    background: transparent;
+    pointer-events: none;
+  }
+
+  /* Over the game (a floating bar) the ledger is the bar's glass (RFC-005
+     section 9), which keeps its muted labels and a win's mint at 4.5:1 over a
+     white game. The round's controls are a thinner glass: the game shows
+     through more, dimmed only as far as paper text needs for 4.5:1, so every
+     label on them is paper, none muted. */
+  .se-main[data-controller="split"][data-bar="float"] {
+    --se-split-face: var(--se-split-glass);
+    --se-split-disc: var(--se-split-glass);
+    --se-split-line: var(--se-glass-line);
+    --se-split-blur: blur(var(--se-glass-blur)) saturate(1.6) brightness(0.58);
+    --se-split-ledger: var(--se-glass);
+    --se-split-ledger-blur: blur(var(--se-glass-blur)) saturate(1.6)
+      brightness(var(--se-glass-dim));
+  }
+
+  .se-main[data-controller="split"][data-bar="float"]
+    :is(.se-bet-slot, .se-start-slot) {
+    --se-muted: var(--se-fg);
+  }
+
+  .se-main[data-controller="split"][data-bar="float"] > .se-bar {
+    padding-inline: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  .se-main[data-controller="split"] > .se-bar::before {
+    grid-area: 2 / 1 / 4 / 3;
+    align-self: stretch;
+    border: var(--ds-hairline) solid var(--se-split-line);
+    border-radius: var(--ds-radius-xl);
+    background: var(--se-split-ledger);
+    box-shadow: var(--se-split-lift);
+    backdrop-filter: var(--se-split-ledger-blur);
+    pointer-events: auto;
+    content: "";
+  }
+
+  .se-main[data-controller="split"]
+    :is(.se-menu-slot, .se-proof-slot, .se-balance, .se-status-slot) {
+    z-index: 1;
+    pointer-events: auto;
+  }
+
+  .se-main[data-controller="split"] :is(.se-menu-slot, .se-proof-slot) {
+    justify-self: center;
+    padding: 0;
+  }
+
+  .se-main[data-controller="split"] :is(.se-menu-button, .se-receipt) {
+    justify-content: center;
+    width: var(--ds-control-h);
+    min-height: var(--ds-control-h);
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .se-main[data-controller="split"] .se-menu-button {
+    border-color: var(--se-line);
+    background: var(--se-control);
+    color: var(--se-fg);
+  }
+
+  .se-main[data-controller="split"]
+    .se-receipt
+    :is(.se-receipt__label, .se-glyph--chevron) {
+    display: none;
+  }
+
+  .se-main[data-controller="split"] :is(.se-balance, .se-status-slot) {
+    margin-inline-end: var(--ds-space-3);
+    padding-inline: var(--ds-space-2);
+  }
+
+  .se-main[data-controller="split"] .se-balance .se-field {
+    flex: 1 1 auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--ds-space-1) var(--ds-space-2);
+  }
+
+  .se-main[data-controller="split"] .se-balance .se-field__value {
+    font-size: var(--ds-text-xl);
+    font-weight: 700;
+  }
+
+  .se-main[data-controller="split"] .se-status-slot {
+    border-block-start: var(--ds-hairline) solid var(--se-line);
+    border-inline-start: 0;
+  }
+
+  .se-main[data-controller="split"] .se-status {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .se-main[data-controller="split"] .se-result-heading > span {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    clip-path: none;
+    white-space: normal;
+  }
+
+  .se-main[data-controller="split"] .se-amount[data-result="won"] {
+    font-size: var(--ds-text-xl);
+  }
+
+  /* The disc and its pills stand a quarter rem lower, nearer the bet. */
+  .se-main[data-controller="split"] .se-bar .se-start-slot {
+    position: relative;
+    inset-block-start: var(--ds-space-1);
+    display: grid;
+    grid-template-columns: var(--se-split-action) max-content;
+    grid-template-areas: "primary secondary";
+    width: auto;
+    align-items: center;
+  }
+
+  .se-main[data-controller="split"] .se-secondary-controls {
+    --se-split-secondary: 6rem;
+
+    display: grid;
+    grid-area: secondary;
+    grid-template-rows: repeat(2, var(--ds-control-h));
+    align-self: end;
+    gap: var(--ds-space-1-5);
+    margin-block-end: var(--ds-space-1);
+    padding-inline-end: var(--ds-space-2);
+  }
+
+  .se-main[data-controller="split"] :is(.se-controls, .se-start-group) {
+    display: contents;
+  }
+
+  /* The round's control is a disc: a see-through face in one fine ring,
+     paper while it can be pressed. */
+  .se-main[data-controller="split"]
+    .se-controls
+    :is(.se-start, .se-pick-prompt, .se-button--wide) {
+    display: flex;
+    grid-area: primary;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ds-space-0-5);
+    aspect-ratio: 1;
+    padding-inline: var(--ds-space-4);
+    border: var(--se-split-ring) solid var(--se-rail-past);
+    border-radius: 50%;
+    background: var(--se-split-disc);
+    box-shadow: 0 var(--ds-space-3) var(--ds-space-8) var(--se-shadow);
+    backdrop-filter: var(--se-split-blur);
+    color: var(--se-fg);
+    font-size: var(--ds-text-base);
+    text-align: center;
+    pointer-events: auto;
+  }
+
+  /* The start shows its mark alone; its label stays its name. */
+  .se-main[data-controller="split"] .se-start__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .se-main[data-controller="split"] .se-start__times {
+    font-size: var(--ds-text-sm);
+  }
+
+  .se-main[data-controller="split"] .se-start__times:empty {
+    display: none;
+  }
+
+  .se-main[data-controller="split"] .se-turbo {
+    grid-row: 1;
+    flex-direction: row;
+    justify-self: start;
+    margin: 0;
+    inset-inline-start: var(--ds-space-2);
+  }
+
+  .se-main[data-controller="split"] .se-turbo__label {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+
+  /* Alone, Turbo takes the place beside the bet: no empty row between. */
+  .se-main[data-controller="split"]
+    .se-secondary-controls:has(.se-autoplay-slot:empty)
+    .se-turbo {
+    grid-row: 2;
+    inset-inline-start: calc(-1 * var(--ds-space-1));
+  }
+
+  /* Its mark is the vertical controller's: one chevron at the normal speed,
+     two at the fast one, in the switch's own track, here a round chip. */
+  .se-main[data-controller="split"] .se-turbo .se-switch-track {
+    display: grid;
+    order: -1;
+    flex: none;
+    place-items: center;
+    width: var(--ds-space-8);
+    height: var(--ds-space-8);
+    margin: 0;
+    padding: 0;
+    border: var(--ds-hairline) solid var(--se-rail-past);
+    border-radius: 50%;
+    background: var(--se-control);
+    box-shadow: none;
+    font-size: var(--ds-text-4xl);
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .se-main[data-controller="split"] .se-turbo .se-switch-track::before {
+    content: "\203A";
+  }
+
+  .se-main[data-controller="split"]
+    .se-turbo[aria-checked="true"]
+    .se-switch-track {
+    border-color: var(--se-muted);
+    background: var(--se-muted);
+    color: var(--se-on-accent);
+  }
+
+  .se-main[data-controller="split"]
+    .se-turbo[aria-checked="true"]
+    .se-switch-track::before {
+    content: "\BB";
+  }
+
+  .se-main[data-controller="split"] .se-turbo :is(.se-glyph, .se-switch-thumb) {
+    display: none;
+  }
+
+  .se-main[data-controller="split"]
+    :is(.se-autoplay-anchor, .se-autoplay--running) {
+    position: relative;
+    grid-row: 2;
+    justify-self: start;
+    inset-inline-end: var(--ds-space-1);
+    pointer-events: auto;
+  }
+
+  .se-main[data-controller="split"] :is(.se-turbo, .se-autoplay) {
+    position: relative;
+    isolation: isolate;
+    justify-content: start;
+    gap: var(--ds-space-1-5);
+    width: auto;
+    min-width: var(--se-split-secondary);
+    padding-inline: var(--ds-space-1) var(--ds-space-2);
+    border: 0;
+    border-radius: var(--ds-radius-pill);
+    background: transparent;
+    color: var(--se-fg);
+    font-size: var(--ds-text-xs);
+    pointer-events: auto;
+  }
+
+  /* The face is 2 px shorter; the button still takes a 44 px hit. */
+  .se-main[data-controller="split"] :is(.se-turbo, .se-autoplay)::before {
+    position: absolute;
+    inset: var(--ds-hairline) 0;
+    z-index: -1;
+    border: var(--ds-hairline) solid var(--se-split-line);
+    border-radius: inherit;
+    background: var(--se-split-face);
+    box-shadow: var(--se-split-lift);
+    backdrop-filter: var(--se-split-blur);
+    content: "";
+  }
+
+  .se-main[data-controller="split"]
+    :is(.se-turbo, .se-autoplay):hover:not(
+      :disabled,
+      [aria-disabled="true"]
+    )::before {
+    background: var(--se-control-hover);
+  }
+
+  .se-main[data-controller="split"] .se-turbo[aria-checked="true"]::before {
+    border-color: var(--se-rail-past);
+  }
+
+  .se-main[data-controller="split"] .se-bet-slot {
+    justify-content: center;
+    padding-inline-start: var(--ds-space-5);
+    border-inline-start: 0;
+  }
+
+  .se-main[data-controller="split"] .se-bet-slot > * {
+    pointer-events: auto;
+  }
+
+  .se-main[data-controller="split"] .se-bet .se-quick-group {
+    display: none;
+  }
+
+  .se-main[data-controller="split"] .se-stepper {
+    align-items: center;
+    height: var(--ds-control-h);
+    overflow: visible;
+    border-color: var(--se-split-line);
+    border-radius: var(--ds-radius-pill);
+    background: var(--se-split-face);
+    box-shadow: var(--se-split-lift);
+    backdrop-filter: var(--se-split-blur);
+  }
+
+  .se-main[data-controller="split"] .se-stepper__step {
+    padding: 0;
+    border-radius: 50%;
+    background: transparent;
+  }
+
+  .se-main[data-controller="split"] .se-stepper__step:disabled {
+    opacity: 1;
+  }
+
+  .se-main[data-controller="split"]
+    :is(.se-turbo, .se-autoplay, .se-stepper__step)
+    > .se-glyph {
+    flex: none;
+    width: var(--ds-space-8);
+    height: var(--ds-space-8);
+    padding: calc(var(--ds-space-2) - var(--ds-hairline));
+    border: var(--ds-hairline) solid var(--se-rail-past);
+    border-radius: 50%;
+    background: var(--se-control);
+  }
+
+  .se-main[data-controller="split"] :is(.se-turbo, .se-autoplay) > .se-glyph {
+    order: -1;
+    padding: var(--ds-space-2);
+  }
+
+  .se-main[data-controller="split"] .se-stepper__step:disabled > .se-glyph {
+    border-color: var(--se-line);
+    background: transparent;
+  }
+
+  /* The disc's mark. */
+  .se-main[data-controller="split"] .se-controls .se-start > .se-glyph {
+    width: 4rem;
+    height: 4rem;
+    stroke-width: 2.25;
+  }
+
+  .se-main[data-controller="split"]
+    .se-stepper__step:hover:not(:disabled)
+    > .se-glyph {
+    background: var(--se-control-hover);
+  }
+
+  .se-main[data-controller="split"] .se-stepper__field {
+    width: max-content;
+    min-width: 4.5rem;
+    height: 100%;
+    row-gap: var(--ds-space-0-5);
+    padding-inline: var(--ds-space-1);
+    border-inline: 0;
+  }
+
+  .se-main[data-controller="split"] .se-stepper__field .se-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  /* What the disc does when it can be pressed, and when it cannot. */
+  .se-main[data-controller="split"]
+    .se-controls
+    :is(.se-start, .se-button--wide) {
+    --se-press: 0.94;
+
+    border-color: var(--se-accent);
+    transition:
+      transform 90ms ease-out,
+      box-shadow 0.2s;
+  }
+
+  .se-main[data-controller="split"]
+    .se-controls
+    :is(.se-start, .se-button--wide):is(:disabled, [aria-disabled="true"]) {
+    border-color: var(--se-rail-past);
+    color: var(--se-muted);
+  }
+
+  .se-main[data-controller="split"]
+    .se-controls
+    :is(.se-start, .se-button--wide):hover:not(
+      :disabled,
+      [aria-disabled="true"]
+    ) {
+    box-shadow:
+      0 var(--ds-space-3) var(--ds-space-8) var(--se-shadow),
+      0 0 var(--ds-space-6) var(--se-play-glow);
+  }
+
+  .se-main[data-controller="split"] .se-controls .se-start:focus-visible {
+    outline: 0.125rem solid var(--se-accent);
+    outline-offset: var(--ds-space-1);
+  }
+
+  /* Nothing to press, the mark fades; busy, it turns in the spinner's place,
+     and keeps turning under reduced motion, as the spinner does (W-47). */
+  .se-main[data-controller="split"]
+    .se-controls
+    .se-start:is(:disabled, [aria-disabled="true"])
+    > .se-glyph {
+    opacity: 0.45;
+  }
+
+  .se-main[data-controller="split"]
+    .se-controls
+    .se-start[aria-busy="true"]
+    > .se-glyph--spin {
+    opacity: 1;
+    animation: se-spin 0.8s linear infinite;
+  }
+
+  .se-main[data-controller="split"] .se-controls .se-start .se-spinner {
+    display: none;
   }
 }
 

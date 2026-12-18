@@ -51,6 +51,7 @@ export type GlyphName =
   | "up"
   | "loop"
   | "bolt"
+  | "spin"
   | "copy"
   | "check"
   | "external"
@@ -71,6 +72,7 @@ const GLYPHS: Readonly<Record<GlyphName, string>> = {
   warning: "M12 4l9 16H3zM12 10v4M12 17v.5",
   chevron: "M7 10l5 5 5-5",
   bolt: "M13 3L5 14h6l-1 7 8-11h-6z",
+  spin: "M4.3 10A8 8 0 0 1 20 9M20 4v5h-5M19.7 14A8 8 0 0 1 4 15M4 20v-5h5",
   copy: "M9 9h11v11H9zM5 15H4V4h11v1",
   check: "M5 12.5l4.5 4.5L19 7",
   external: "M14 4h6v6M20 4l-9 9M19 14v6H4V5h6",

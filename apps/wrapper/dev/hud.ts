@@ -3,10 +3,11 @@
 // fed a contracts vector (an `se.snapshot/2` book vector stating the scene's
 // policy, for autoplay, W-61). `?state=` picks the state and `controller=` the
 // controller the game names in its `hello` (W-104); the frame's width picks
-// the layout. Local only (dev/vite.config.ts).
+// the layout. `over` floats the bar over a bright striped stage, to judge the
+// glass without a game. Local only (dev/vite.config.ts).
 
 import { validateEnvironmentConfig } from "../src/environment-config.ts";
-import { bookRead } from "../src/fixtures/autoplay-reads.ts";
+import { v2Read, withAutoplay } from "../src/fixtures/autoplay-reads.ts";
 import { environmentDocument, SE_ORIGIN } from "../src/fixtures/environment.ts";
 import {
   demoOf,
@@ -74,17 +75,20 @@ const name = query.get("state") ?? "idle";
 const scene = SCENES[name];
 
 if (host !== null && scene !== undefined) {
-  const vector = snapshotVector(scene.vector);
-  const snapshot = scene.demo === true ? demoOf(vector) : vector;
-  const plain: SnapshotRead =
-    scene.check === undefined
-      ? { kind: "snapshot", snapshot }
-      : { kind: "snapshot", snapshot, check: scene.check };
+  let read: SnapshotRead;
   // Only a `se.snapshot/2` book Snapshot states an autoplay policy.
-  const read: SnapshotRead =
-    scene.autoplay === undefined
-      ? plain
-      : bookRead("book-lifecycle-idle", scene.autoplay);
+  if (scene.autoplay === undefined) {
+    const vector = snapshotVector(scene.vector);
+    read = {
+      kind: "snapshot",
+      snapshot: scene.demo === true ? demoOf(vector) : vector,
+    };
+  } else {
+    read = withAutoplay(v2Read(scene.vector), scene.autoplay);
+  }
+  if (read.kind === "snapshot" && scene.check !== undefined) {
+    read = { ...read, check: scene.check };
+  }
   const online = scene.offline !== true;
   const app = createWrapperApp({
     doc: document,
@@ -141,6 +145,14 @@ if (host !== null && scene !== undefined) {
     );
   }
   if (scene.blocking !== undefined) app.block(scene.blocking);
+  // No game and no stage layout run here: `over` stands in for both.
+  const main = host.querySelector<HTMLElement>(".se-main");
+  const stage = host.querySelector<HTMLElement>(".se-stage");
+  if (query.has("over") && main !== null && stage !== null) {
+    main.dataset["bar"] = "float";
+    stage.style.background =
+      "repeating-linear-gradient(115deg, #ff9a3c 0 60px, #ffd86b 60px 120px, #7fd1ff 120px 200px, #fff 200px 300px, #49b36b 300px 380px, #8b4a1f 380px 440px)";
+  }
   // A task, not an animation frame: an offscreen frame gets no frames.
   setTimeout(() => {
     if (scene.turbo === "on") {

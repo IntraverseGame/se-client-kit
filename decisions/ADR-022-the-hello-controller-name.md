@@ -36,19 +36,18 @@ the `hello` would move a bar the player is already looking at.
    name: a game that sends it still plays on a Wrapper released before that
    name. A value that is not a well-formed name fails the whole `hello`, as any
    malformed field does.
-3. This Wrapper knows one name, **`vertical`**: the bar in a column at the side
-   of the game on a wide screen (W-104).
+3. This Wrapper knows two names (W-104): **`vertical`**, the bar in a side
+   column, and **`split`**, two groups at opposite ends of the bottom band.
 4. The Wrapper sends the game **no new message** for it. The name chooses a
    controller of the Wrapper's: its layout, and the controls that layout has of
    its own (W-104 names them). No round rule, signature, check, or other message
    differs. A game that declared `inset` is told its band as before (0 beside
-   the column).
+   the column; the usual bottom band for split).
 5. **The bar is hidden until the `hello` is answered**, for every game: from the
    moment the frame is pointed at the game until the first valid `hello` is
    accepted or found incompatible, and for 5 s at most (provisional, the
    Wrapper's configuration). It is hidden in its box, so no height changes. A
-   `hello` that comes after the 5 s is still taken, and moves the bar if it
-   names `vertical`.
+   late `hello` is still taken and moves the bar if it names a known controller.
 6. **Compatibility runs one way**, as for a capability (ADR-014): a Wrapper
    older than this field ignores a `hello` that carries it. A game that names a
    controller falls back as it does for a capability, to a plain `hello` without

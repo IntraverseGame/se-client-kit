@@ -1,21 +1,19 @@
-// The control bar (W-57, RFC-005), which changes in place: one line of
-// controls in the visual and tab order of the menu, the balance, the bet
-// stepper, the status slot, and the start control. The status slot holds the
-// status line (its heading, and the multiplier or a result's payout) and a
-// cover state's round line; the round receipt (W-59: the round id, its copy
-// control, and the verify link once a round has ended, W-39) has a slot of its
-// own. Above the bar, over the stage's bottom edge, the alert line (an error
-// that does not stop the round) and the note line (what the status heading
-// says more of) show their text in full. A slot with nothing to show stays
-// empty, its space kept; no control shows disabled for a state that does not
-// offer it. When a cover state owns the page's alert region, the bar's error
-// is plain text: its icon and styling stay, its `role` and its announcement
-// go. The bar itself takes the focus on a click (`tabindex="-1"`): while it
-// has it, Space starts a round (Q5), never a cash-out.
+// The control bar (W-57, RFC-005): menu, balance, bet, status, round receipt,
+// and round controls. Empty slots keep their space. The status slot holds the
+// heading, multiplier or payout, and a cover state's round line. Above the bar
+// the alert and note show their text in full. When a cover owns the alert
+// region, the bar's error keeps its icon and styling, not its role or
+// announcement. The bar itself takes focus on a click (`tabindex="-1"`):
+// Space then starts a round (Q5), never a cash-out.
 
 import { createBarChrome } from "./bar-chrome.ts";
 import { balanceFigure, balanceLook, barParts } from "./bar-parts.ts";
-import { markOverflow, spaceStarts } from "./bar-slots.ts";
+import {
+  createStartSlot,
+  markOverflow,
+  placeSlot,
+  spaceStarts,
+} from "./bar-slots.ts";
 import { waitingDetail } from "./bar-state.ts";
 import { createBetModel } from "./bet-stepper.ts";
 import {
@@ -89,7 +87,7 @@ export const createBarView = (
   ]);
   const balance = el("div", { class: "se-balance" });
   const betSlot = el("div", { class: "se-bet-slot" });
-  const controls = el("div", { class: "se-controls" });
+  const start = createStartSlot(el, section, chrome.turbo);
   const element = el(
     "div",
     { class: "se-bar", tabindex: "-1", role: "region" },
@@ -102,10 +100,8 @@ export const createBarView = (
       balance,
       betSlot,
       statusSlot,
-      // The round receipt (W-59) in a slot of its own: it keeps one place
-      // whatever the status line says.
       el("div", { class: "se-proof-slot" }, [chrome.chip]),
-      el("div", { class: "se-start-slot" }, [chrome.turbo, controls]),
+      start.element,
     ],
   );
   spaceStarts(element);
@@ -158,6 +154,7 @@ export const createBarView = (
     element.setAttribute("aria-label", m["bar.label"]);
     // A state on the cover has no round: its empty slots give way.
     element.toggleAttribute("data-cover", state.blocking !== undefined);
+    placeSlot(element, betSlot, options.split === true ? null : statusSlot);
     // The start control keeps its autoplay segment's width for the session
     // when autoplay is offered (book rounds, and the configuration's field).
     element.toggleAttribute(
@@ -212,7 +209,7 @@ export const createBarView = (
     // control only (busy), never the status line, whose heading keeps the
     // focus it holds.
     const controlsKey = JSON.stringify([
-      [key, options.vertical, options.troubled, state.multiBet],
+      [key, options.vertical, options.split, options.troubled, state.multiBet],
       options.calling === true,
       // The overlap view: a free bet waits while a round is in flight (W-74,
       // W-100: betBusy), and the places free bound the count of rounds.
@@ -239,7 +236,7 @@ export const createBarView = (
       );
       section(status, key, () => shown.status);
       section(betSlot, controlsKey, () => shown.bet);
-      section(controls, controlsKey, () => shown.controls);
+      start.show(controlsKey, shown, options.split === true);
       section(roundLine, key, () => shown.round);
       section(kept, key, () => keptView(el, m, state, options, announce));
       section(note, key, () => shown.note.map(line => el("p", {}, [line])));

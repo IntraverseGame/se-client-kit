@@ -60,13 +60,13 @@ describe("the balance after the page returns (RFC-001 Q16)", () => {
   it("reads once when the page returns, after the debounce, and shows the new balance", async () => {
     const ui = await onIdle();
     const before = ui.reads();
-    expect(ui.host.textContent).not.toContain("999.99 EUR");
+    expect(ui.host.textContent).not.toContain("999.99 USD");
     ui.pageReturns();
     await ui.step(BALANCE_REFRESH_DEBOUNCE_MS - 100);
     expect(ui.reads()).toBe(before);
     await ui.step(100);
     expect(ui.reads()).toBe(before + 1);
-    expect(ui.host.textContent).toContain("999.99 EUR");
+    expect(ui.host.textContent).toContain("999.99 USD");
   });
 
   it("merges the events that come together into one read", async () => {
@@ -142,7 +142,7 @@ describe("the balance after the page returns (RFC-001 Q16)", () => {
     expect(port).toHaveBeenCalledTimes(2);
     slow.resolve({ kind: "snapshot", snapshot: deposited });
     await ui.settle();
-    expect(ui.host.textContent).toContain("999.99 EUR");
+    expect(ui.host.textContent).toContain("999.99 USD");
     ui.pageReturns();
     await ui.step(BALANCE_REFRESH_DEBOUNCE_MS);
     expect(port).toHaveBeenCalledTimes(3);

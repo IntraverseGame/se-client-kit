@@ -6,7 +6,8 @@
 // figure without its currency sign or code, then the amount's currency code,
 // smaller and muted ("10.00 EUR"; decided by the human, 2026-12-18): the code
 // is the `unit` up to its first "-" (a token's network is not shown, so
-// "USDT-TRON" is "USDT"). A decision compares `value` as a `bigint`; nothing is
+// "USDT-TRON" is "USDT"). A `formatted` with anything else beside its figure
+// shows whole, as served. A decision compares `value` as a `bigint`; nothing is
 // ever computed from a multiplier.
 
 import { unitsOf } from "./bet-options.ts";
@@ -128,24 +129,44 @@ export type AmountParts = {
   readonly code: string;
 };
 
-// A figure is everything from its first digit (with a sign before it) to its
-// last digit; what is around it is the currency's sign or code.
-const FIGURE = /([+\-−]?)[^\d+\-−]*(\d(?:.*\d)?)/u;
+// A figure is digits with their group marks and point between them, and an
+// exponent after them ("1,000.00", "1 000,00", "1.1579e59"), with what stands
+// before it and after it.
+const FIGURE = /^(\D*)(\d(?:[\d.,'’\s]*\d)?(?:e[+-]?\d+)?)(.*)$/isu;
+// What stands before a figure: a sign before or after the currency's mark.
+const SIGNED = /^([+\-−]?)\s*(.*?)\s*([+\-−]?)$/su;
+const SYMBOLS = /^\p{Sc}*$/u;
+
+// Whether `mark`, the text beside a figure, is the amount's currency and
+// nothing else: a currency symbol, or the unit, whole or as its code. A
+// magnitude ("K", "Mio."), a bracket, or another currency's code is not.
+const namesCurrency = (mark: string, unit: string, code: string): boolean => {
+  const text = mark.trim().toUpperCase();
+  return SYMBOLS.test(text) || text === code || text === unit.toUpperCase();
+};
 
 /** An amount, or a text that stands in its place ("–"), shown as it is. */
 type Shown = Pick<ShownAmount, "formatted" | "unit"> | string;
 
 /**
- * The figure and the currency code of `amount`. A `formatted` with no digit, or
- * a text, shows whole, with no code after it.
+ * The figure and the currency code of `amount`. A text shows whole, with no
+ * code after it, and so does a `formatted` with no digit or with anything
+ * beside its figure that is not the amount's currency (W-34): the figure is
+ * never cut out of text the Wrapper cannot read ("1.5K EUR", "(1.00)").
  */
 export const amountParts = (amount: Shown): AmountParts => {
   if (typeof amount === "string") return { figure: amount, code: "" };
+  const whole = { figure: amount.formatted, code: "" };
   const match = FIGURE.exec(amount.formatted);
-  if (match === null) return { figure: amount.formatted, code: "" };
-  const [, sign = "", digits = ""] = match;
+  if (match === null) return whole;
+  const [, before = "", digits = "", after = ""] = match;
+  const [, lead = "", mark = "", trail = ""] = SIGNED.exec(before.trim()) ?? [];
   const code = (amount.unit.split("-")[0] ?? "").toUpperCase();
-  return { figure: `${sign}${digits}`, code };
+  const plain = [mark, after].every(text =>
+    namesCurrency(text, amount.unit, code),
+  );
+  if (!plain || (lead !== "" && trail !== "")) return whole;
+  return { figure: `${lead}${trail}${digits}`, code };
 };
 
 /** The amount as one line of text ("10.00 EUR"), for a name or a sentence. */

@@ -1,11 +1,8 @@
-// The controller the game asks for (W-104, ADR-022). A game's `hello` may name
-// a controller; the Wrapper knows one name, `vertical`, the bar standing at
-// the side of the game on a wide screen, and takes any other well-formed name
-// as its default, the bar under the game. So that the bar is drawn once, in
-// its place, it is hidden from the game frame's mount until the first valid
-// `hello` is answered (accepted, or the game found incompatible) or the wait
-// runs out. The state's `controller` says which: "pending" while it is hidden,
-// "vertical" at the side, absent for the bar under the game.
+// The controller the game asks for (W-104, ADR-022). The Wrapper knows
+// `vertical` (a side column) and `split` (two clusters below the game).
+// Any other well-formed name means the default bar. The bar is hidden from
+// the frame's mount until the first valid `hello` is answered or the wait
+// runs out, so it is first drawn in the right place.
 
 import type { GameCapability, HelloAsks } from "@intraverse/se-client-shell";
 
@@ -15,12 +12,11 @@ import type { WrapperState } from "./wrapper-state.ts";
 
 /**
  * How long the bar stays hidden for a game that has not said `hello` (W-104;
- * provisional). A `hello` that comes later is still taken, and moves the bar if
- * it names the vertical controller.
+ * provisional). A late `hello` can still choose a different controller.
  */
 export const HELLO_WAIT_MS = 5000;
 
-/** The name of the one controller the Wrapper lays out at the side. */
+/** The name of the controller the Wrapper lays out at the side. */
 export const VERTICAL_CONTROLLER = "vertical";
 
 /** The state once the wait is over: the bar shows, where it was. */
@@ -46,11 +42,12 @@ const helloAnswered = (
     multiBet: _multi,
     ...rest
   } = state;
+  const { controller } = asks;
   return {
     ...rest,
     ...(capabilities.includes("inset") ? { gameInset: true as const } : {}),
-    ...(asks.controller === VERTICAL_CONTROLLER
-      ? { controller: "vertical" as const }
+    ...(controller === VERTICAL_CONTROLLER || controller === "split"
+      ? { controller }
       : {}),
     // Several rounds from one press need rounds that overlap (ADR-023).
     ...(asks.multiBet !== undefined && capabilities.includes("overlap")

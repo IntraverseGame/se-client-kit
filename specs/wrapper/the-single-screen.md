@@ -569,9 +569,9 @@ common one), so the stage's ratio follows it.
   [ADR-022](../../decisions/ADR-022-the-hello-controller-name.md)), in the
   optional `controller` of its `hello`
   ([W-38](./the-game-iframe-and-the-controller-boundary.md)). The Wrapper knows
-  one name, `vertical`: the same control bar, standing at the side of the game
-  instead of under it, so the game keeps the stage's whole height. Any other
-  well-formed name, and no name, is W-57's bar.
+  `vertical`, the bar at the side of the game, and `split`, the ledger and
+  controls in two groups at the bottom. Any other well-formed name, and no name,
+  is W-57's bar.
   - **The bar waits for the `hello`.** From the moment the game's frame is
     pointed at the game, the bar is hidden, for every game, until the first
     valid `hello` is answered (accepted, or the game found incompatible), and
@@ -581,11 +581,10 @@ common one), so the stage's ratio follows it.
     `H_min`, and the stage do not change, and it takes no focus. The polite
     announcements go on, and the lines above the bar (the alert line and the
     note line) still show. Before a frame is mounted (loading, the configuration
-    error, no session) nothing is hidden. A `hello` after the 5 s is still
-    taken; one that names `vertical` then moves the shown bar, once. The state
-    is one attribute of the page's main element, `data-controller`: `pending`
-    while the bar waits, `vertical` at the side, absent for the bar under the
-    game; the layout is the stylesheet's.
+    error, no session) nothing is hidden. A `hello` after the 5 s is still taken
+    and may then move the shown bar, once. The state is one attribute of the
+    page's main element, `data-controller`: `pending` while the bar waits, the
+    known name when chosen, otherwise absent; the layout is the stylesheet's.
   - **From 62rem** (992 CSS pixels at the default text size) the vertical
     controller's page is two columns: at the inline start a **card** 21.25rem
     wide (340 CSS pixels, `--se-side-w`, the design's width), the page's whole
@@ -693,14 +692,19 @@ common one), so the stage's ratio follows it.
       find them gone. **While trouble shows, a press starts one round**: no
       count above 1 is offered or named until it clears.
     - **The total** is the bet's `value` times the count, as `bigint` base
-      units, shown with as many fraction digits as the bet's own figure shows
-      and its currency code (W-34); the digits cut are zero for any bet the
-      figure shows exactly, so nothing is rounded. A count the balance does not
-      cover is disabled, by a `bigint` comparison in base units of the same
-      unit; if the chosen count is no longer covered or has no place (the bet
-      was raised, rounds are in flight), the highest count below it that is
-      covered and has its places is the one pressed, named, and started, and 1
-      at the least.
+      units, written as the bet's own figure writes its digits (its group mark,
+      its point, and as many fraction digits as it shows: "5,000.00",
+      "5.000,00") and its currency code (W-34); the digits cut are zero for any
+      bet the figure shows exactly, so nothing is rounded. The reading of the
+      figure is the one that writes the bet's own `value` back as that figure,
+      so "1,000 ETH" is read as one ETH or a thousand by its value. A figure
+      that is not plain grouped digits (an exponent, say), or that no reading
+      agrees with (a figure the server rounded), shows no total, only the label.
+      A count the balance does not cover is disabled, by a `bigint` comparison
+      in base units of the same unit; if the chosen count is no longer covered
+      or has no place (the bet was raised, rounds are in flight), the highest
+      count below it that is covered and has its places is the one pressed,
+      named, and started, and 1 at the least.
     - The chosen count is kept in memory for the page only.
     - The row is not shown while the free-bet switch is on (a free bet starts
       one round, W-74), and gives way in Auto (a run plays one round at a time):
@@ -766,6 +770,40 @@ common one), so the stage's ratio follows it.
     player in the receipt's chip, and the status under the start control. No
     round rule, check, signature, announcement, or message to the game differs,
     and under 62rem nothing does.
+
+  - **Split controller (`split`).** From 62rem, place the menu, balance, receipt
+    and current round status or result in a compact ledger at inline start. At
+    inline end, show the primary action as a disc: a see-through face in one
+    fine ring. The start shows a spin mark alone, two arrows round a circle; its
+    label ("Place bet", "Play") stays its accessible name, hidden to the eye.
+    Several rounds in one press are the vertical controller's alone (ADR-023),
+    so the disc never shows a count or a total. The ring is paper while the disc
+    can be pressed and grey while it cannot, the mark faded with it; while a
+    start is in flight the mark turns in the spinner's place, and keeps turning
+    under reduced motion, as the spinner does (W-47). Cash out and the pick
+    prompt take the same disc and keep their text, with no spin mark. Turbo and
+    Autoplay stand in one stack beside it when offered. Turbo sits higher and
+    farther out; Autoplay sits lower and closer; when only one of them is
+    offered it takes the lower place, beside the bet, so no empty row stands
+    between. The bet stepper sits below. Turbo, Autoplay, and the stepper's plus
+    and minus have matching circular chips inside their pills. Turbo's chip
+    holds the vertical controller's speed mark, one chevron at the normal speed
+    and two at the fast one, filled while it is on; its name stays "Turbo". The
+    outlines stay visible when a step is disabled. A book round's start reads
+    **Play**; other actions keep their labels. The receipt uses its existing
+    glyph and full accessible name. The stepper omits the Min and Max shortcuts;
+    Home and End still select its bounds. It shows no sound control, payline
+    count, or retained last-win value: none is supplied by the controller
+    protocol or the Snapshot. No game rule, policy, check, or signature changes.
+  - The two groups use the kit's tokens. Where the bar floats over the game
+    (RFC-005 section 9), the ledger is the floating bar's glass, dimmed and
+    blurred the same way, so its muted labels and a win's mint keep 4.5:1 over a
+    white game. The disc, the pills, and the stepper are a thinner glass
+    (`--se-split-glass`, the backdrop at 0.58 of its brightness): the game shows
+    through more, and every label on them is paper, none muted, which keeps
+    4.5:1 over a white game. Docked, all are solid. The gap takes no pointer
+    input; the normal bar docking, floating, and bottom-inset rules reserve the
+    full height of the split controller. Under 62rem the default bar returns.
 
 ## When the frame takes input
 
@@ -871,15 +909,15 @@ second action is signed at the sequence.
   the round line's round id, copy control, and verify link) shows what the shell
   has checked for the round the bar shows, in plain words, and opens a popover
   that lists it (RFC-005 section 3; Q1 decided 2026-11-30).
-  - **Its visible label** is short, beside an icon, and keeps a chevron (▾) in
-    every state: "Fairness" (a shield) before any round; "Checking…" while the
-    round's checks run (W-84 to W-87); "Checked" (a shield with a check) once
-    the round's seed checks have all passed, the reveal included; "Not verified"
-    (a warning icon) after a failed check. The ended button does not display any
-    part of the id (changed by the human, 2026-12-09, from the shortened round
-    id); a failure stays visible. After a book round's early unlock (W-86) the
-    label stays "Checking…" until the read lands and the checks run, and stays
-    so if it never does.
+  - **Its visible label** is short, beside an icon, and keeps a chevron (▾)
+    outside the compact split controller (W-104): "Fairness" (a shield) before
+    any round; "Checking…" while the round's checks run (W-84 to W-87);
+    "Checked" (a shield with a check) once the round's seed checks have all
+    passed, the reveal included; "Not verified" (a warning icon) after a failed
+    check. The ended button does not display any part of the id (changed by the
+    human, 2026-12-09, from the shortened round id); a failure stays visible.
+    After a book round's early unlock (W-86) the label stays "Checking…" until
+    the read lands and the checks run, and stays so if it never does.
   - **Its accessible name** says it in full with Q1's words, the words of the
     table below and the popover's heading, led by the visible label when those
     words do not already start with it (WCAG 2.5.3: the name holds what a player

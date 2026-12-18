@@ -113,13 +113,11 @@ export const createView = (
   // Whether the free-bet switch was on at the last update (W-74).
   let freeOn = false;
 
-  // The vertical controller's own controls (the mode switch, the number of
-  // rounds) are in the page only while its column shows, from 62rem (W-104):
-  // under that the bar is W-57's, whole. A page with no `matchMedia` is taken
-  // as wide.
-  const column = doc.defaultView?.matchMedia?.("(width >= 62rem)");
+  // The controller variants' own controls are only in the page from 62rem
+  // (W-104). Below that the bar is W-57's, whole.
+  const wide = doc.defaultView?.matchMedia?.("(width >= 62rem)");
   let last: WrapperState | undefined;
-  column?.addEventListener?.("change", () => {
+  wide?.addEventListener?.("change", () => {
     if (last !== undefined) update(last, "poll");
   });
 
@@ -128,9 +126,13 @@ export const createView = (
     last = state;
     const given = currentOptions();
     const options =
-      state.controller === "vertical" && column?.matches !== false
-        ? { ...given, vertical: true, troubled: troubleOf(state) }
-        : given;
+      wide?.matches === false
+        ? given
+        : state.controller === "vertical"
+          ? { ...given, vertical: true, troubled: troubleOf(state) }
+          : state.controller === "split"
+            ? { ...given, split: true }
+            : given;
     const localized = languageOf(state);
     const m = localized.messages;
     root.setAttribute("lang", localized.language);

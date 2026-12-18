@@ -13,10 +13,12 @@ export type MultiOffer = {
   readonly counts: readonly number[];
 };
 
-/** The vertical controller's part of the view's options. */
+/** The controller variants' additions to the view's options. */
 export type ColumnOptions = {
   /** The bar stands as the vertical controller (bar-parts.ts). */
   readonly vertical?: boolean;
+  /** The bar uses the split controller. */
+  readonly split?: boolean;
   /** The game's offer of several rounds from one press (multi-bet.ts). */
   readonly multi?: MultiOffer;
   /**
@@ -30,8 +32,8 @@ export type ColumnOptions = {
 export type GameAsked = {
   /** `inset`: the game draws under the bar (RFC-005, W-38). */
   readonly gameInset?: true;
-  /** The bar's place: hidden until the `hello`, or at the side (W-104). */
-  readonly controller?: "pending" | "vertical";
+  /** The game's chosen controller, or hidden while waiting for `hello`. */
+  readonly controller?: "pending" | "vertical" | "split";
   /** The game's `multiBet`, as its accepted `hello` gave it (ADR-023). */
   readonly multiBet?: MultiOffer;
 };

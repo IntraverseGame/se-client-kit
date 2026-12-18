@@ -241,27 +241,32 @@ Part of the [Wrapper spec](../wrapper.md), section
   around it taken off, then the amount's currency code, smaller and muted
   ("10.00 EUR", never "€10.00"; decided by the human, 2026-12-18). The code is
   `Amount.unit` up to its first "-", in capitals (a token's network is not
-  shown: "USDT-TRON" is "USDT"); a `formatted` with no digit shows whole. The
-  one total it shows is the start control's for several rounds (W-104). It MUST
-  NOT compute money from `normalized` or from a multiplier, and MUST NOT use a
-  floating-point number for an amount. After a book start's answer (W-86) the
-  Wrapper derives no balance: the balance line shows the latest figure read, the
-  Snapshot's own `bet.balance.formatted` (W-32), and tells assistive technology
-  it is updating (PROVISIONAL, OQ-20) until the Snapshot read lands, in text of
-  its own ("updating"); the figure stays still, and the word "Updating…" is not
-  shown in its place (decided by the human, 2026-12-15, replacing the decision
-  of 2026-12-09 that showed the word and no figure). The figure beats only while
-  a round is in play: the newest round the page shows has begun and has neither
-  ended nor shown its result (beside a released result of an earlier round,
-  W-100, it beats while a later round plays), or a run of autoplay goes on. It
-  beats slowly, like a heartbeat, its colour alone moving (nothing grows or
-  shifts), and a beating line is told as updating too. With no round in play it
-  never beats: not at idle, and not beside a result, even while the shell still
-  holds that round for its read (decided by the human, 2026-12-15). The figure
-  is provisional: the Snapshot document does not promise that a read taken at
-  `starting` is net of the stake, and the round and the balance are read
-  separately, so it may lack the stake or the payout until the read lands. Under
-  reduced motion the beat stops and the figure is plain (W-47).
+  shown: "USDT-TRON" is "USDT"). What stands beside the figure is taken off only
+  when it is the amount's currency and nothing else: a currency symbol, or the
+  `unit`, whole or as that code, with a sign before or after it. Any other
+  `formatted` shows whole, as served, with no code after it: one with no digit,
+  and one whose figure has other text beside it ("1.5K EUR" is never "1.5 EUR",
+  "(1.00)" is never "1.00"). The one total it shows is the start control's for
+  several rounds (W-104). It MUST NOT compute money from `normalized` or from a
+  multiplier, and MUST NOT use a floating-point number for an amount. After a
+  book start's answer (W-86) the Wrapper derives no balance: the balance line
+  shows the latest figure read, the Snapshot's own `bet.balance.formatted`
+  (W-32), and tells assistive technology it is updating (PROVISIONAL, OQ-20)
+  until the Snapshot read lands, in text of its own ("updating"); the figure
+  stays still, and the word "Updating…" is not shown in its place (decided by
+  the human, 2026-12-15, replacing the decision of 2026-12-09 that showed the
+  word and no figure). The figure beats only while a round is in play: the
+  newest round the page shows has begun and has neither ended nor shown its
+  result (beside a released result of an earlier round, W-100, it beats while a
+  later round plays), or a run of autoplay goes on. It beats slowly, like a
+  heartbeat, its colour alone moving (nothing grows or shifts), and a beating
+  line is told as updating too. With no round in play it never beats: not at
+  idle, and not beside a result, even while the shell still holds that round for
+  its read (decided by the human, 2026-12-15). The figure is provisional: the
+  Snapshot document does not promise that a read taken at `starting` is net of
+  the stake, and the round and the balance are read separately, so it may lack
+  the stake or the payout until the read lands. Under reduced motion the beat
+  stops and the figure is plain (W-47).
 - **W-35.** While the status is `starting` or `resolving`, the Wrapper MUST poll
   (but for a book round after W-86's early unlock, whose read the shell owns)
   the Snapshot read (no WebSocket in the first release) with bounded backoff

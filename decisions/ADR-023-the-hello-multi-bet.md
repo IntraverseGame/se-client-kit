@@ -56,9 +56,11 @@ hard to reverse once games send it.
    beside the label ("5 × 1.00 EUR"), and on the start control what the press
    stakes in all ("Place bet 5.00 EUR"; decided by the human, 2026-12-18,
    replacing the count "×5"): the bet's `value` times the count as `bigint` base
-   units, with the bet's shown fraction digits and its currency code (W-34). A
-   count the balance does not cover is disabled: a `bigint` comparison in base
-   units, of the same unit only.
+   units, written as the bet's figure writes its digits (its group mark, point,
+   and shown fraction digits, in the reading that agrees with the bet's `value`;
+   none for a figure that is not plain grouped digits or that no reading agrees
+   with) and its currency code (W-34). A count the balance does not cover is
+   disabled: a `bigint` comparison in base units, of the same unit only.
 7. The Wrapper sends the game **no new message**; the game sees its rounds as
    any overlapping rounds.
 8. The control is in **the vertical controller only** (W-104), not while the

@@ -129,11 +129,11 @@ const radii = (): HTMLElement =>
 const checked = (group: HTMLElement): string =>
   group.querySelector<HTMLInputElement>("input:checked")?.value ?? "";
 
-const frames = (width: number, vertical: boolean): readonly HTMLElement[] =>
+const frames = (width: number, controller: string): readonly HTMLElement[] =>
   Object.entries(SCENES).map(([name, scene]) => {
     // The controller the game would name in its `hello` (W-104).
     const src = `./hud.html?state=${encodeURIComponent(name)}${
-      vertical ? "&controller=vertical" : ""
+      controller === "" ? "" : `&controller=${encodeURIComponent(controller)}`
     }`;
     return el("figure", { class: "ds-frame" }, [
       el("figcaption", {}, [
@@ -169,13 +169,17 @@ const hud = (): HTMLElement => {
     ),
   ]);
   const controller = el("fieldset", { class: "ds-widths" }, [
-    el("legend", {}, ["Controller (from 992 px; the bar under that)"]),
-    ...["Bar", "Vertical"].map((label, index) =>
+    el("legend", {}, ["Controller (variants from 992 px)"]),
+    ...[
+      { label: "Bar", value: "" },
+      { label: "Vertical", value: "vertical" },
+      { label: "Split", value: "split" },
+    ].map(({ label, value }, index) =>
       el("label", {}, [
         el("input", {
           type: "radio",
           name: "controller",
-          value: label,
+          value,
           ...(index === 0 ? { checked: "" } : {}),
         }),
         ` ${label}`,
@@ -184,7 +188,7 @@ const hud = (): HTMLElement => {
   ]);
   const show = (): void => {
     list.replaceChildren(
-      ...frames(Number(checked(picker)), checked(controller) === "Vertical"),
+      ...frames(Number(checked(picker)), checked(controller)),
     );
   };
   picker.addEventListener("change", show);

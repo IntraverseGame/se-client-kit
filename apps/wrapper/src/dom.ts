@@ -32,6 +32,8 @@ export type BarParts = {
   readonly note: readonly string[];
   readonly bet: readonly Child[];
   readonly controls: readonly Child[];
+  /** The split controller's autoplay control, beside Turbo rather than Play. */
+  readonly autoplay?: HTMLElement;
   readonly round: readonly Child[];
 };
 
@@ -241,7 +243,7 @@ export const button = (
 };
 
 /** The control of `section` with this focus key: compared, not selected. */
-const withFocusKey = (
+export const withFocusKey = (
   section: HTMLElement,
   key: string | undefined,
 ): HTMLElement | undefined =>

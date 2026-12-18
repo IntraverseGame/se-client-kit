@@ -3,7 +3,9 @@
 // the game's frame before its code, puts a stand-in for `window.parent` whose
 // `postMessage` adds `controller` to a `hello` that declares capabilities (the
 // game's fallback, its plain `hello`, never names one) and passes everything
-// else on.
+// else on. The game takes a message only from its parent, so a message from
+// the real parent is given the stand-in as its source before the game's own
+// listener sees it: the game hears the Wrapper as it would unwrapped.
 
 import type { BrowserContext } from "@playwright/test";
 
@@ -31,6 +33,14 @@ const nameController = ({
     },
   };
   Object.defineProperty(window, "parent", { get: () => stand });
+  window.addEventListener(
+    "message",
+    event => {
+      if (event.source !== real) return;
+      Object.defineProperty(event, "source", { value: stand });
+    },
+    true,
+  );
 };
 
 /** Every page of `context` frames the reference game naming `controller`. */

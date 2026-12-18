@@ -342,11 +342,14 @@ structure below.
   under it, the balance fixed at the foot) in a 21.25rem card at the inline
   start from 62rem, never floating
   (band 0; `--se-beside` makes `H_min` the taller of the bar and `S`), the
-  lines hanging under the controls; a game's `hello` may also offer
+  lines hanging under the controls; `split` instead groups the same ledger
+  and controls at opposite ends of the bottom band from 62rem, with W-57's
+  dock and inset rules and the book round's start labelled Play. A game's
+  `hello` may also offer
   `multiBet` (ADR-023: a unit name the Wrapper has its own word for, and
   counts): with `overlap`, the column shows the counts the depth holds and one
   press starts that many rounds, 80 ms apart, the start control shows the
-  total (`bigint` base units, `totalParts`), unaffordable counts
+  total (`bigint` base units, `stake-total.ts`), unaffordable counts
   disabled by `bigint` (`multi-bet.ts`); a popover opens under its button where
   there is more room there (`popover.ts`, either layout);
   the round line shows the round id shortened (`roundIdField` in `dom.ts`: the

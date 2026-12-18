@@ -190,8 +190,7 @@ export const roundView = (
         ),
       ],
       note: [detail ?? m["detail.revealing"]],
-      bet: next.bet,
-      controls: next.controls,
+      ...next,
       round: [],
     };
   }
@@ -287,9 +286,10 @@ export const roundView = (
   return {
     status: [title, resultAmount, ...own.multiplier],
     note,
-    bet: next.bet,
-    // The cash-out control or the pick prompt takes the start control's place.
-    controls: own.controls.length > 0 ? own.controls : next.controls,
+    // The cash-out control or pick prompt replaces the start and its autoplay.
+    ...(own.controls.length > 0
+      ? { bet: next.bet, controls: own.controls }
+      : next),
     round: [],
   };
 };

@@ -44,13 +44,14 @@ export const nextBet = (
   label: "action.placeBet" | "action.playAgain" = snapshot.status === "idle"
     ? "action.placeBet"
     : "action.playAgain",
-): Pick<BarParts, "bet" | "controls"> => {
+): Pick<BarParts, "bet" | "controls" | "autoplay"> => {
   bar.model.sync(snapshot.bet);
   const busy = betBusy(bar.options);
-  // Beside a result "Play again" is "Play" when bets overlap (W-100): the
-  // rounds run side by side, so none is played again.
+  // Use "Play" for book rounds in split and beside an overlapping result.
+  const book = snapshot.presentation === "playback";
   const shown =
-    label === "action.playAgain" && bar.options.overlap !== undefined
+    (bar.options.split === true && book) ||
+    (label === "action.playAgain" && bar.options.overlap !== undefined)
       ? "action.play"
       : label;
   const free = bar.options.freeBet;
@@ -75,20 +76,19 @@ export const nextBet = (
           placesOf(bar.options),
         ),
     ],
-    controls:
-      intents.start === undefined
-        ? []
-        : startControl({
-            el,
-            doc,
-            m,
-            model: bar.model,
-            intents,
-            options: bar.options,
-            label: shown,
-            book: snapshot.presentation === "playback",
-            balance: snapshot.bet.balance,
-          }),
+    ...(intents.start === undefined
+      ? { controls: [] }
+      : startControl({
+          el,
+          doc,
+          m,
+          model: bar.model,
+          intents,
+          options: bar.options,
+          label: shown,
+          book,
+          balance: snapshot.bet.balance,
+        })),
   };
 };
 
@@ -129,7 +129,16 @@ export const lockedBet = (
       view !== undefined &&
         modeOffered(bar.options, snapshot.presentation === "playback") &&
         lockedMode(el, doc, m, view),
-      lockedStart(el, m),
+      lockedStart(
+        el,
+        doc,
+        m[
+          bar.options.split === true && snapshot.presentation === "playback"
+            ? "action.play"
+            : "action.placeBet"
+        ],
+        bar.options.split === true,
+      ),
     ],
   };
 };
