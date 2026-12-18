@@ -10,6 +10,14 @@ import { describe, expect, it } from "vitest";
 import { balanceField, elementBuilder } from "./dom.ts";
 import { messagesFor } from "./messages.ts";
 
+/** A balance as the Snapshot serves it: its `formatted` carries the sign. */
+const BALANCE = {
+  value: "9800",
+  decimals: 2,
+  unit: "EUR",
+  formatted: "€98.00",
+} as const;
+
 const m = messagesFor("en").messages;
 const el = elementBuilder(document);
 // Read with line feeds, as a checkout with CRLF endings has them.
@@ -24,24 +32,28 @@ const keyframes =
 
 describe("the balance line (W-34)", () => {
   it("shows a plain balance: its label and its figure, nothing else", () => {
-    const line = balanceField(el, m, "€98.00", "plain");
-    expect(line.textContent).toBe(`${m["label.balance"]} €98.00`);
+    const line = balanceField(el, m, BALANCE, "plain");
+    expect(line.textContent).toBe(`${m["label.balance"]} 98.00 EUR`);
     expect(line.querySelector(".se-beat")).toBeNull();
     expect(line.querySelector(".se-visually-hidden")).toBeNull();
     expect(Object.hasOwn(line.dataset, "updating")).toBe(false);
   });
 
   it("is told as updating while still: the figure kept, no beat, never the word 'Updating…'", () => {
-    const line = balanceField(el, m, "€98.00", "updating");
-    expect(line.querySelector(".se-field__value")?.textContent).toBe("€98.00");
+    const line = balanceField(el, m, BALANCE, "updating");
+    expect(line.querySelector(".se-field__value")?.textContent).toBe(
+      "98.00 EUR",
+    );
     expect(line.querySelector(".se-beat")).toBeNull();
     expect(line.dataset["updating"]).toBe("true");
     expect(line.textContent).not.toContain("Updating…");
   });
 
   it("beats the figure while a round is in play, told as updating too", () => {
-    const line = balanceField(el, m, "€98.00", "beating");
-    expect(line.querySelector(".se-field__value")?.textContent).toBe("€98.00");
+    const line = balanceField(el, m, BALANCE, "beating");
+    expect(line.querySelector(".se-field__value")?.textContent).toBe(
+      "98.00 EUR",
+    );
     expect(line.querySelector(".se-beat")).toBe(
       line.querySelector(".se-field__value"),
     );
@@ -51,7 +63,7 @@ describe("the balance line (W-34)", () => {
   it.each(["updating", "beating"] as const)(
     "tells assistive technology it is updating (%s), in text only it reads",
     look => {
-      const line = balanceField(el, m, "€98.00", look);
+      const line = balanceField(el, m, BALANCE, look);
       const hidden = line.querySelector(".se-visually-hidden");
       expect(hidden?.textContent?.trim()).toBe(m["label.balanceUpdating"]);
       // Not inside the figure: the figure's text is the amount alone.

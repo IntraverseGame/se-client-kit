@@ -6,14 +6,16 @@
 // game's unit, from a closed list: the game supplies a name, never the text.
 // Only the counts the session's depth holds are offered. A count the balance
 // does not cover is disabled, by a `bigint` comparison in base units (W-34);
-// the Wrapper shows no total, only the count and the bet as the Snapshot
-// formatted it. The chosen count is kept in memory for the page only.
+// the row shows the count and the bet, and the start control the total the
+// press stakes, multiplied in base units (start-control.ts; decided by the
+// human, 2026-12-18). The chosen count is kept in memory for the page only.
 
 import { withCount } from "./bar-messages.ts";
 import type { BetModel } from "./bet-stepper.ts";
 import type { MultiOffer } from "./column-options.ts";
 import type { Builder } from "./dom.ts";
 import type { Messages } from "./messages.ts";
+import { type AmountParts, amountParts, amountText } from "./round-amounts.ts";
 import type { ShownAmount } from "./round-input.ts";
 import type { ViewOptions } from "./view-options.ts";
 
@@ -108,9 +110,9 @@ export const roundsOf = (
 };
 
 /**
- * The row: the unit's label and, beside it, the count and the bet ("5 × €1.00")
- * over the counts, the one a press starts pressed. `changed` is told after a
- * choice. It follows the bet as the stepper moves.
+ * The row: the unit's label and, beside it, the count and the bet ("5 × 1.00
+ * EUR") over the counts, the one a press starts pressed. `changed` is told
+ * after a choice. It follows the bet as the stepper moves.
  */
 export const multiSelector = (
   el: Builder,
@@ -157,9 +159,8 @@ export const multiSelector = (
     times.textContent =
       bet === undefined
         ? ""
-        : withCount(m["multi.times"], now).replace(
-            "{bet}",
-            () => bet.formatted,
+        : withCount(m["multi.times"], now).replace("{bet}", () =>
+            amountText(bet),
           );
   }
   model.onChange(show, "multi");
@@ -179,4 +180,35 @@ export const multiSelector = (
       choices.map(([, choice]) => choice),
     ),
   ]);
+};
+
+/**
+ * What `count` rounds of `bet` stake in all (the start control, W-104; decided
+ * by the human, 2026-12-18): `bet.value` times `count` as `bigint` base units,
+ * shown with as many fraction digits as the bet's own figure shows. Those
+ * digits are cut, never rounded: the total of a bet the figure shows exactly is
+ * itself exact. The code is the bet's. `undefined` when `value` is not base
+ * units.
+ */
+export const totalParts = (
+  bet: Pick<ShownAmount, "value" | "decimals" | "formatted" | "unit">,
+  count: number,
+): AmountParts | undefined => {
+  if (!/^\d+$/u.test(bet.value) || !Number.isSafeInteger(count) || count < 0) {
+    return undefined;
+  }
+  const { figure, code } = amountParts(bet);
+  const shownFraction = /[.,](\d+)$/u.exec(figure)?.[1]?.length ?? 0;
+  const digits = (BigInt(bet.value) * BigInt(count))
+    .toString()
+    .padStart(bet.decimals + 1, "0");
+  const whole = digits.slice(0, digits.length - bet.decimals);
+  const fraction = digits
+    .slice(digits.length - bet.decimals)
+    .slice(0, Math.min(shownFraction, bet.decimals));
+  const point = /,\d+$/u.test(figure) ? "," : ".";
+  return {
+    figure: fraction === "" ? whole : `${whole}${point}${fraction}`,
+    code,
+  };
 };

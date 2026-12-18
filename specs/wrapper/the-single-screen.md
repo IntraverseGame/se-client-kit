@@ -603,10 +603,11 @@ common one), so the stage's ratio follows it.
     2. **the Manual / Auto switch**, where autoplay is offered (below);
     3. the bet, as the design draws it (its second frame, shared by the human,
        2026-12-18): its label "Bet" over **one pill** that holds the round
-       steps, the amount in bold over the rail's dots (the chosen one a bar),
-       and **Max**, round as the steps are, with no rule before it (decided by
-       the human, 2026-12-18). Min is not offered here, and there is no row of
-       Min and Max; then the free-bet switch when it is offered;
+       steps, the amount in bold over the rail's dots (the chosen one a bar), a
+       short rule, and **Max**, round as the steps are, with no outline: only a
+       hover fills it (decided by the human, 2026-12-18). Min is not offered
+       here, and there is no row of Min and Max; then the free-bet switch when
+       it is offered;
     4. in Auto, the run's settings (below);
     5. **the Turbo switch**, in a row of its own over the start control: **the
        switch alone, at the column's width**, 2.5rem tall, with no outline, no
@@ -680,20 +681,24 @@ common one), so the stage's ratio follows it.
       disabled, as the overlap view counts them.
     - **One press of the start control starts the chosen count of rounds of the
       chosen bet**, each its own start by W-100's rules, 80 ms apart
-      (`START_THROTTLE_MS`). The start control names a count above 1 after its
-      label ("Place bet ×5"). **The starts still to come are dropped, never
-      sent**, as soon as the page shows trouble (a blocking state, a refusal, a
-      request with no response, or offline: `troubleOf`) or a typed error that
-      was not showing at the press, a run of autoplay goes, or the app is
-      disposed (`app-extras.ts`, `again`). The starts leave 80 ms apart and do
-      not wait for one another's answer, so this stops what has not left yet: a
-      quick no stops the rest, a slow one may find them gone. **While trouble
-      shows, a press starts one round**: no count above 1 is offered or named
-      until it clears.
-    - The Wrapper computes and shows **no total** (W-34). A count the balance
-      does not cover is disabled, by a `bigint` comparison in base units of the
-      same unit; if the chosen count is no longer covered or has no place (the
-      bet was raised, rounds are in flight), the highest count below it that is
+      (`START_THROTTLE_MS`). Above 1, the start control names what the press
+      stakes in all after its label ("Place bet 50.00 EUR" for five of 10.00
+      EUR; decided by the human, 2026-12-18, replacing "×5"). **The starts still
+      to come are dropped, never sent**, as soon as the page shows trouble (a
+      blocking state, a refusal, a request with no response, or offline:
+      `troubleOf`) or a typed error that was not showing at the press, a run of
+      autoplay goes, or the app is disposed (`app-extras.ts`, `again`). The
+      starts leave 80 ms apart and do not wait for one another's answer, so this
+      stops what has not left yet: a quick no stops the rest, a slow one may
+      find them gone. **While trouble shows, a press starts one round**: no
+      count above 1 is offered or named until it clears.
+    - **The total** is the bet's `value` times the count, as `bigint` base
+      units, shown with as many fraction digits as the bet's own figure shows
+      and its currency code (W-34); the digits cut are zero for any bet the
+      figure shows exactly, so nothing is rounded. A count the balance does not
+      cover is disabled, by a `bigint` comparison in base units of the same
+      unit; if the chosen count is no longer covered or has no place (the bet
+      was raised, rounds are in flight), the highest count below it that is
       covered and has its places is the one pressed, named, and started, and 1
       at the least.
     - The chosen count is kept in memory for the page only.

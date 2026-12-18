@@ -15,6 +15,7 @@ import { type BetChoice, betChoice, compareAmounts } from "./bet-options.ts";
 import type { Builder } from "./dom.ts";
 import { glyph } from "./icons.ts";
 import type { Messages } from "./messages.ts";
+import { amountNodes, amountText } from "./round-amounts.ts";
 import type { ShownAmount, SnapshotInput } from "./round-input.ts";
 
 /** The options in ascending order, and the index the player chose. */
@@ -166,7 +167,7 @@ export const betStepper = (
   m: Messages,
   model: BetModel,
   busy: boolean,
-  locked?: string,
+  locked?: ShownAmount | string,
 ): HTMLElement => {
   const value = el("span", { class: "se-stepper__value" });
   const rail = el("span", { class: "se-rail", "aria-hidden": "true" });
@@ -229,9 +230,10 @@ export const betStepper = (
     // With no option the balance covers, the lowest shows, disabled.
     const index = at ?? 0;
     const amount = choice.options[index]?.amount;
-    const text = locked ?? amount?.formatted;
+    const shown = locked ?? amount;
+    const text = shown === undefined ? undefined : amountText(shown);
     if (locked !== undefined) {
-      value.textContent = locked;
+      value.replaceChildren(el("span", {}, amountNodes(el, locked)));
     } else if (amount !== undefined && index !== shownIndex) {
       const roll =
         shownIndex === undefined
@@ -239,11 +241,8 @@ export const betStepper = (
           : index > shownIndex
             ? "se-roll-up"
             : "se-roll-down";
-      value.replaceChildren(
-        el("span", roll === undefined ? {} : { class: roll }, [
-          amount.formatted,
-        ]),
-      );
+      const nodes = amountNodes(el, amount);
+      value.replaceChildren(el("span", roll ? { class: roll } : {}, nodes));
       shownIndex = index;
     }
     field.setAttribute("aria-valuemin", "0");

@@ -18,6 +18,7 @@ import {
 } from "./harness/player-seed-steps.ts";
 import { actionCheck, seededDocument } from "./harness/player-seed-ui.ts";
 import { advanceUntil } from "./harness/round-play.ts";
+import { shownAmount } from "./harness/shown-amount.ts";
 import { TEXT, WRAPPER_PAGE } from "./harness/wrapper-page.ts";
 
 const BOXES = [
@@ -130,7 +131,7 @@ for (const box of BOXES) {
     await tile.click();
 
     await expect(frame.getByRole("button", { name: TEXT.cashOut })).toHaveText(
-      `${TEXT.cashOut} ${String(quote["formatted"])}`,
+      `${TEXT.cashOut} ${shownAmount(quote)}`,
     );
     expect(await fitOf(frame)).toEqual({
       fits: true,

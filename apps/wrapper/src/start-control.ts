@@ -21,7 +21,13 @@ import type { BetModel } from "./bet-stepper.ts";
 import type { Builder } from "./dom.ts";
 import { glyph } from "./icons.ts";
 import type { Messages } from "./messages.ts";
-import { offered, onRounds, placesOf, roundsOf } from "./multi-bet.ts";
+import {
+  offered,
+  onRounds,
+  placesOf,
+  roundsOf,
+  totalParts,
+} from "./multi-bet.ts";
 import { popover } from "./popover.ts";
 import { betBusy, type Intents, type ViewOptions } from "./view-options.ts";
 
@@ -119,9 +125,11 @@ export const startControl = (args: StartArgs): readonly HTMLElement[] => {
   const busy = betBusy(options);
   const label = el("span", { class: "se-start__label" }, [m[args.label]]);
   const begin = intents.autoplay;
-  // The count of rounds a press starts, beside the label when above 1
-  // ("Place bet ×5", ADR-023); it follows the bet, the chosen count, and the
-  // mode: in Auto a press begins a run, one round at a time, so no count.
+  // What a press stakes in all, beside the label when it starts more than one
+  // round ("Place bet 50.00 EUR" for five of 10.00 EUR; decided by the human,
+  // 2026-12-18, replacing "×5" of ADR-023); it follows the bet, the chosen
+  // count, and the mode: in Auto a press begins a run, one round at a time, so
+  // no total.
   const multi = offered(options);
   const times = el("span", { class: "se-start__times" });
   const auto: { on?: () => boolean } = {};
@@ -131,7 +139,18 @@ export const startControl = (args: StartArgs): readonly HTMLElement[] => {
       : roundsOf(model, multi, args.balance, placesOf(options));
   const showTimes = (): void => {
     const count = rounds();
-    times.textContent = count > 1 ? `×${String(count)}` : "";
+    const bet = model.selected();
+    const total =
+      count > 1 && bet !== undefined ? totalParts(bet, count) : undefined;
+    times.replaceChildren(
+      ...(total === undefined
+        ? []
+        : [
+            total.figure,
+            " ",
+            el("span", { class: "se-currency" }, [total.code]),
+          ]),
+    );
   };
   const mode =
     view !== undefined && begin !== undefined && modeOffered(options, args.book)

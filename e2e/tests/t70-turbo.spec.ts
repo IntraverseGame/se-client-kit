@@ -21,6 +21,7 @@ import { embedWrapper, serveListing } from "./harness/operator-page.ts";
 import { expect, seededConfig, test } from "./harness/player-seed-play.ts";
 import {
   FIRST_PICK,
+  shownAmount,
   stakeShare,
   stepsShape,
 } from "./harness/player-seed-steps.ts";
@@ -205,9 +206,7 @@ for (const box of [
     await tile.click();
 
     const cashOut = frame.getByRole("button", { name: TEXT.cashOut });
-    await expect(cashOut).toHaveText(
-      `${TEXT.cashOut} ${String(quote["formatted"])}`,
-    );
+    await expect(cashOut).toHaveText(`${TEXT.cashOut} ${shownAmount(quote)}`);
     const turbo = await shownTurbo(frame);
     expect(await barHeight(frame)).toBe(before);
     // Its label wraps within the start control's height at idle: it never

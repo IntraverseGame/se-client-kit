@@ -401,7 +401,7 @@ body {
   margin: 0;
   color: var(--se-strong);
   font-variant-numeric: tabular-nums;
-  font-size: var(--ds-text-xl);
+  font-size: var(--ds-text-2xl);
   font-weight: 700;
   line-height: 1.2;
   overflow-wrap: anywhere;
@@ -746,6 +746,15 @@ h2.se-heading {
   overflow-wrap: anywhere;
 }
 
+/* An amount's currency code after its figure (W-34): no sign, the code
+   smaller and muted, so the figure carries the line. */
+.se-currency {
+  color: var(--se-muted);
+  font-size: 0.6em;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
 /*
  * The balance while a round is in play (W-34): the latest figure read, beating
  * slowly like a heartbeat, two soft beats and a long rest every 4 s. Only the
@@ -867,14 +876,14 @@ h2.se-heading {
   min-width: 0;
 }
 
-/* The balance: its label over its value (21 CSS pixels). */
+/* The balance: its label over its value (26 CSS pixels). */
 .se-balance .se-field {
   flex-direction: column;
   gap: var(--ds-space-1-5);
 }
 
 .se-balance .se-field__value {
-  font-size: var(--ds-text-3xl);
+  font-size: var(--ds-text-4xl);
   font-weight: 400;
   line-height: 1;
 }
@@ -1489,7 +1498,7 @@ h2.se-heading {
   align-content: center;
   justify-items: center;
   row-gap: var(--ds-space-1-5);
-  width: 6rem;
+  width: 7rem;
   border-inline: var(--ds-hairline) solid var(--se-line);
   cursor: ns-resize;
   user-select: none;
@@ -1501,15 +1510,16 @@ h2.se-heading {
 }
 
 .se-stepper__value {
-  height: 1.125rem;
+  height: 1.375rem;
   overflow: hidden;
-  font-size: var(--ds-text-xl);
+  font-size: var(--ds-text-2xl);
   font-variant-numeric: tabular-nums;
   font-weight: 400;
-  line-height: 1.125rem;
+  line-height: 1.375rem;
+  white-space: nowrap;
 }
 
-.se-stepper__value span {
+.se-stepper__value > span {
   display: block;
 }
 
@@ -2801,7 +2811,8 @@ h2.se-heading {
 
   /* The column's controls stand out from its ground: an outline a step
      lighter than the bar's hairline, and their words in the text colour, not
-     the label's (decided by the human, 2026-12-18: the contrast was low). */
+     the label's (decided by the human, 2026-12-18: the contrast was low).
+     Max has no outline: only a hover fills it (below). */
   .se-main[data-controller="vertical"]
     :is(
       .se-menu-button,
@@ -2813,7 +2824,6 @@ h2.se-heading {
       .se-mode,
       .se-stepper,
       .se-stepper__step,
-      .se-quick,
       .se-turbo,
       .se-limit input,
       .se-count
@@ -2979,6 +2989,17 @@ h2.se-heading {
   .se-main[data-controller="vertical"] .se-quick-group {
     display: flex;
     flex: none;
+    align-items: center;
+    gap: var(--ds-space-1);
+  }
+
+  /* A short rule between the plus step and Max (decided by the human,
+     2026-12-18). */
+  .se-main[data-controller="vertical"] .se-quick-group::before {
+    width: var(--ds-hairline);
+    height: 1.5rem;
+    background: var(--se-rail-past);
+    content: "";
   }
 
   .se-main[data-controller="vertical"] .se-quick {
@@ -2987,13 +3008,20 @@ h2.se-heading {
     height: 2.5rem;
     min-height: 0;
     padding: 0;
+    /* No outline at rest: only a hover fills it (decided by the human,
+       2026-12-18). */
+    border-color: transparent;
     border-radius: 50%;
-    background: var(--se-control-hover);
+    background: transparent;
     font-size: var(--ds-text-2xs);
   }
 
   .se-main[data-controller="vertical"] .se-quick:first-child {
     display: none;
+  }
+
+  .se-main[data-controller="vertical"] .se-quick:hover:not(:disabled) {
+    background: var(--se-control-hover);
   }
 
   /* The number of rounds (ADR-023): the unit's label and the count times the

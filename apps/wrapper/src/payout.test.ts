@@ -1,15 +1,15 @@
 // The payout of a finished round (W-31, W-34): a `won` or `lost` round shows
-// the Snapshot's `payout.formatted`, labelled "Payout", including zero.
+// the Snapshot's `payout.formatted` figure and currency code, labelled "Payout", including zero.
 // An absent `payout` shows no amount; no amount is ever computed from
 // `currentMultiplier` or anything else. Over the `valid/` vectors that carry a
 // payout, and one with none.
 
 import { describe, expect, it } from "vitest";
 
-import { allText, alertText, mount } from "./fixtures/app.ts";
+import { allText, alertText, amountShown, mount } from "./fixtures/app.ts";
 import { snapshotVector, withFields } from "./fixtures/vectors.ts";
 import { messagesFor } from "./messages.ts";
-import { shownPayout } from "./round-amounts.ts";
+import { amountText, shownPayout } from "./round-amounts.ts";
 import type { ShownAmount, SnapshotInput } from "./round-input.ts";
 
 const m = messagesFor("en").messages;
@@ -32,12 +32,12 @@ const numbersIn = (element: Element | null): string[] => {
 
 /** The `formatted` of every amount the Snapshot itself carries. */
 const ownFormatted = (snapshot: SnapshotInput): string[] => [
-  snapshot.bet.balance.formatted,
-  snapshot.bet.minBet.formatted,
-  snapshot.bet.maxBet.formatted,
-  snapshot.bet.defaultBet.formatted,
-  ...snapshot.bet.suggestedBets.map(amount => amount.formatted),
-  ...(snapshot.payout === undefined ? [] : [snapshot.payout.formatted]),
+  amountText(snapshot.bet.balance),
+  amountText(snapshot.bet.minBet),
+  amountText(snapshot.bet.maxBet),
+  amountText(snapshot.bet.defaultBet),
+  ...snapshot.bet.suggestedBets.map(amount => amountText(amount)),
+  ...(snapshot.payout === undefined ? [] : [amountText(snapshot.payout)]),
 ];
 
 /**
@@ -51,7 +51,9 @@ const payoutField = (host: HTMLElement): string | undefined =>
         amount.querySelector(".se-visually-hidden")?.textContent?.trim() ===
         m["label.payout"],
     )
-    .map(amount => amount.lastChild?.textContent ?? "")[0];
+    .map(amount =>
+      (amount.textContent ?? "").replace(`${m["label.payout"]} `, ""),
+    )[0];
 
 /** The bar without the round receipt, which is not an amount (W-59). */
 const amountsOf = (host: HTMLElement): Element | null => {
@@ -70,14 +72,14 @@ describe("the payout of a finished round (W-31)", () => {
   ])("%s shows its payout as formatted", name => {
     const snapshot = snapshotVector(name);
     const ui = rendered(snapshot);
-    expect(payoutField(ui.host)).toBe(`+${snapshot.payout?.formatted}`);
+    expect(payoutField(ui.host)).toBe(amountShown(snapshot.payout, "+"));
     expect(alertText(ui.host)).toBe("");
   });
 
   it("shows a lost round's payout when it credits something", () => {
     const snapshot = snapshotVector("steps-lost-expired-payout");
     const ui = rendered(snapshot);
-    expect(payoutField(ui.host)).toBe(`+${snapshot.payout?.formatted}`);
+    expect(payoutField(ui.host)).toBe(amountShown(snapshot.payout, "+"));
     // With its time limit's line, as any expired round.
     expect(allText(ui.host)).toContain(m["detail.expired"]);
   });
@@ -85,7 +87,7 @@ describe("the payout of a finished round (W-31)", () => {
   it("distinguishes a reported zero from an absent payout", () => {
     const snapshot = snapshotVector("coinflip-lost-payout-zero");
     const ui = rendered(snapshot);
-    expect(payoutField(ui.host)).toBe(snapshot.payout?.formatted);
+    expect(payoutField(ui.host)).toBe(amountShown(snapshot.payout));
   });
 
   it.each(["coinflip-won", "coinflip-lost", "cashorcrash-won-cashout"])(

@@ -52,10 +52,13 @@ hard to reverse once games send it.
    autoplay goes. While trouble shows, a press starts one round and no higher
    count is offered. The starts do not wait for one another's answer: a quick
    refusal stops the rest, and a slow one may find them already sent.
-6. **No total.** The Wrapper shows the count and the bet as the Snapshot
-   formatted it ("5 × €1.00") and the count on the start control ("×5"). It
-   formats no amount (W-34). A count the balance does not cover is disabled: a
-   `bigint` comparison in base units, of the same unit only.
+6. **The total on the start control.** The Wrapper shows the count and the bet
+   beside the label ("5 × 1.00 EUR"), and on the start control what the press
+   stakes in all ("Place bet 5.00 EUR"; decided by the human, 2026-12-18,
+   replacing the count "×5"): the bet's `value` times the count as `bigint` base
+   units, with the bet's shown fraction digits and its currency code (W-34). A
+   count the balance does not cover is disabled: a `bigint` comparison in base
+   units, of the same unit only.
 7. The Wrapper sends the game **no new message**; the game sees its rounds as
    any overlapping rounds.
 8. The control is in **the vertical controller only** (W-104), not while the

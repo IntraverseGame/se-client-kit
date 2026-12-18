@@ -13,7 +13,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { alertText, mount } from "./fixtures/app.ts";
+import { alertText, amountShown, mount } from "./fixtures/app.ts";
 import { barShown, HELD, type Screen, shownOf } from "./fixtures/screen.ts";
 import {
   SNAPSHOT_VECTORS,
@@ -79,14 +79,14 @@ const numbersOf = (value: string): string[] => value.match(/\d[\d.,]*/gu) ?? [];
 const ownNumbers = (snapshot: SnapshotInput): Set<string> =>
   new Set(
     [
-      snapshot.bet.balance.formatted,
-      snapshot.bet.minBet.formatted,
-      snapshot.bet.maxBet.formatted,
-      snapshot.bet.defaultBet.formatted,
-      ...snapshot.bet.suggestedBets.map(amount => amount.formatted),
+      String(amountShown(snapshot.bet.balance)),
+      String(amountShown(snapshot.bet.minBet)),
+      String(amountShown(snapshot.bet.maxBet)),
+      String(amountShown(snapshot.bet.defaultBet)),
+      ...snapshot.bet.suggestedBets.map(amount => String(amountShown(amount))),
       ...(snapshot.cashOutValue === undefined
         ? []
-        : [snapshot.cashOutValue.formatted]),
+        : [String(amountShown(snapshot.cashOutValue))]),
       ...(snapshot.currentMultiplier === undefined
         ? []
         : [formatMultiplier("en", snapshot.currentMultiplier)]),
@@ -152,7 +152,7 @@ const OWN_NUMBER_CASES: readonly (readonly [string, SnapshotInput])[] = [
 
 /** What the control shows beside its label for `snapshot` (W-31, W-57). */
 const expectedValue = (snapshot: SnapshotInput): string | undefined =>
-  snapshot.cashOutValue?.formatted ?? multiplierOf(snapshot);
+  amountShown(snapshot.cashOutValue) ?? multiplierOf(snapshot);
 
 /** The control's whole text for `snapshot`: its label and the value beside it. */
 const controlText = (snapshot: SnapshotInput): string =>
@@ -182,7 +182,7 @@ describe("the cash-out value on the control (W-31, W-57)", () => {
     const snapshot = snapshotVector(name);
     expect(snapshot.cashOutValue).toBeDefined();
     const screen = rendered(snapshot);
-    expect(valueShown(screen.host)).toBe(snapshot.cashOutValue?.formatted);
+    expect(valueShown(screen.host)).toBe(amountShown(snapshot.cashOutValue));
     expect(valueShown(screen.host)).not.toBe(multiplierOf(snapshot));
     expect(alertText(screen.host)).toBe("");
   });
@@ -191,9 +191,9 @@ describe("the cash-out value on the control (W-31, W-57)", () => {
     const screen = rendered(quoted());
     const control = cashOutControl(screen.host);
     expect(text(control)).toBe(
-      `${m["action.cashOut"]} ${cashOutValue.formatted}`,
+      `${m["action.cashOut"]} ${String(amountShown(cashOutValue))}`,
     );
-    expect(valueShown(screen.host)).toBe(cashOutValue.formatted);
+    expect(valueShown(screen.host)).toBe(String(amountShown(cashOutValue)));
     expect(control?.disabled).toBe(false);
     expect(alertText(screen.host)).toBe("");
     control?.click();
@@ -206,7 +206,7 @@ describe("the cash-out value on the control (W-31, W-57)", () => {
     });
     const screen = rendered(snapshot);
     expect(zero.value).toBe("0");
-    expect(valueShown(screen.host)).toBe(zero.formatted);
+    expect(valueShown(screen.host)).toBe(String(amountShown(zero)));
     expect(valueShown(screen.host)).not.toBe(multiplierOf(snapshot));
     expect(alertText(screen.host)).toBe("");
   });
@@ -233,7 +233,7 @@ describe("the cash-out value on the control (W-31, W-57)", () => {
     expect(text(cashOutControl(screen.host))).toBe(controlText(snapshot));
     expect(valueShown(screen.host)).toBe(multiplierOf(snapshot));
     expect(text(cashOutControl(screen.host))).not.toContain(
-      cashOutValue.formatted,
+      String(amountShown(cashOutValue)),
     );
     expect(alertText(screen.host)).toBe("");
   });

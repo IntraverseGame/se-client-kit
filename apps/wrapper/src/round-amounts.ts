@@ -2,10 +2,15 @@
 // payout a result shows, the result's words from that payout against the
 // round's stake (#246) or, on a free bet, from its credit alone (#278, #280),
 // the cash-out value the cash-out control shows, and the
-// multiplier's display form. Money is the Snapshot's `formatted`; a decision
-// compares `value` as a `bigint`; nothing is ever computed from a multiplier.
+// multiplier's display form. Money is the Snapshot's `formatted`, shown as its
+// figure without its currency sign or code, then the amount's currency code,
+// smaller and muted ("10.00 EUR"; decided by the human, 2026-12-18): the code
+// is the `unit` up to its first "-" (a token's network is not shown, so
+// "USDT-TRON" is "USDT"). A decision compares `value` as a `bigint`; nothing is
+// ever computed from a multiplier.
 
 import { unitsOf } from "./bet-options.ts";
+import type { Builder } from "./dom.ts";
 import type { IconName } from "./icons.ts";
 import type { MessageKey } from "./messages.ts";
 import type { RoundCheck, ShownAmount, SnapshotInput } from "./round-input.ts";
@@ -116,3 +121,50 @@ export const formatMultiplier = (
   multiplier: number,
 ): string =>
   `×${new Intl.NumberFormat(language, { maximumFractionDigits: 4 }).format(multiplier)}`;
+
+/** An amount as it shows: the figure, and the currency code after it. */
+export type AmountParts = {
+  readonly figure: string;
+  readonly code: string;
+};
+
+// A figure is everything from its first digit (with a sign before it) to its
+// last digit; what is around it is the currency's sign or code.
+const FIGURE = /([+\-−]?)[^\d+\-−]*(\d(?:.*\d)?)/u;
+
+/** An amount, or a text that stands in its place ("–"), shown as it is. */
+type Shown = Pick<ShownAmount, "formatted" | "unit"> | string;
+
+/**
+ * The figure and the currency code of `amount`. A `formatted` with no digit, or
+ * a text, shows whole, with no code after it.
+ */
+export const amountParts = (amount: Shown): AmountParts => {
+  if (typeof amount === "string") return { figure: amount, code: "" };
+  const match = FIGURE.exec(amount.formatted);
+  if (match === null) return { figure: amount.formatted, code: "" };
+  const [, sign = "", digits = ""] = match;
+  const code = (amount.unit.split("-")[0] ?? "").toUpperCase();
+  return { figure: `${sign}${digits}`, code };
+};
+
+/** The amount as one line of text ("10.00 EUR"), for a name or a sentence. */
+export const amountText = (amount: Shown, lead = ""): string => {
+  const { figure, code } = amountParts(amount);
+  return code === "" ? `${lead}${figure}` : `${lead}${figure} ${code}`;
+};
+
+/**
+ * The amount's nodes: its figure, then its currency code in a smaller, muted
+ * span (`.se-currency`, styles.css). `lead` goes before the figure ("+").
+ */
+export const amountNodes = (
+  el: Builder,
+  amount: Shown,
+  lead = "",
+): (Node | string)[] => {
+  const { figure, code } = amountParts(amount);
+  return code === ""
+    ? [`${lead}${figure}`]
+    : [`${lead}${figure}`, " ", el("span", { class: "se-currency" }, [code])];
+};

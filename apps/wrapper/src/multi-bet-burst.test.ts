@@ -111,7 +111,9 @@ describe("a press that cannot go on as shown (ADR-023)", () => {
     const older = problemVector("problem-default-code-invalid-argument");
     ui.app.accept({ kind: "problem", problem: older }, "poll");
     // An older typed error is no trouble by itself: the press goes as shown.
-    expect(ui.host.querySelector(".se-start__times")?.textContent).toBe("×5");
+    expect(ui.host.querySelector(".se-start__times")?.textContent).toBe(
+      "5.00 EUR",
+    );
     ui.host.querySelector<HTMLButtonElement>(".se-start")?.click();
     ui.timers.advance(START_THROTTLE_MS);
     expect(ui.fake.starts).toHaveLength(2);
@@ -152,7 +154,9 @@ describe("a press that cannot go on as shown (ADR-023)", () => {
       false,
       true,
     ]);
-    expect(ui.host.querySelector(".se-start__times")?.textContent).toBe("×2");
+    expect(ui.host.querySelector(".se-start__times")?.textContent).toBe(
+      "2.00 EUR",
+    );
     ui.host.querySelector<HTMLButtonElement>(".se-start")?.click();
     ui.timers.advance(START_THROTTLE_MS * 10);
     expect(ui.fake.starts).toHaveLength(2);
@@ -169,7 +173,9 @@ describe("a press that cannot go on as shown (ADR-023)", () => {
       multiBet: OFFER,
     });
     counts(ui)[2]?.click();
-    expect(ui.host.querySelector(".se-start__times")?.textContent).toBe("×5");
+    expect(ui.host.querySelector(".se-start__times")?.textContent).toBe(
+      "5.00 EUR",
+    );
     ui.host
       .querySelector<HTMLButtonElement>(".se-mode__option:last-child")
       ?.click();

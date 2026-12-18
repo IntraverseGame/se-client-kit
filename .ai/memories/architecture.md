@@ -345,7 +345,8 @@ structure below.
   lines hanging under the controls; a game's `hello` may also offer
   `multiBet` (ADR-023: a unit name the Wrapper has its own word for, and
   counts): with `overlap`, the column shows the counts the depth holds and one
-  press starts that many rounds, 80 ms apart, no total, unaffordable counts
+  press starts that many rounds, 80 ms apart, the start control shows the
+  total (`bigint` base units, `totalParts`), unaffordable counts
   disabled by `bigint` (`multi-bet.ts`); a popover opens under its button where
   there is more room there (`popover.ts`, either layout);
   the round line shows the round id shortened (`roundIdField` in `dom.ts`: the

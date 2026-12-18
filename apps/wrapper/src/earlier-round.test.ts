@@ -71,10 +71,10 @@ describe("what the idle bar says of an earlier round (W-40a, OQ-13)", () => {
   it.each([
     ["won", {}, ""],
     ["lost", {}, ""],
-    ["won", { payout: payout("0", "€0.00") }, " Payout: €0.00"],
-    ["lost", { payout: payout("0", "€0.00") }, " Payout: €0.00"],
-    ["won", { payout: payout("194", "€1.94") }, " Payout: €1.94"],
-    ["lost", { payout: payout("50", "€0.50") }, " Payout: €0.50"],
+    ["won", { payout: payout("0", "€0.00") }, " Payout: 0.00 EUR"],
+    ["lost", { payout: payout("0", "€0.00") }, " Payout: 0.00 EUR"],
+    ["won", { payout: payout("194", "€1.94") }, " Payout: 1.94 EUR"],
+    ["lost", { payout: payout("50", "€0.50") }, " Payout: 0.50 EUR"],
   ] as const)("a %s round with %j reads '%s'", async (status, more, words) => {
     const ui = await launched(earlier(status, more));
     expect(noteOf(ui.host)).toBe(
@@ -108,8 +108,8 @@ describe("what the idle bar says of an earlier round (W-40a, OQ-13)", () => {
   it.each([
     ["won", {}, ""],
     ["lost", {}, ""],
-    ["won", { payout: payout("194", "€1.94") }, " Payout: €1.94"],
-    ["lost", { payout: payout("0", "€0.00") }, " Payout: €0.00"],
+    ["won", { payout: payout("194", "€1.94") }, " Payout: 1.94 EUR"],
+    ["lost", { payout: payout("0", "€0.00") }, " Payout: 0.00 EUR"],
   ] as const)(
     "a %s round with %j closed by the time limit adds its line after '%s'",
     async (status, more, words) => {

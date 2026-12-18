@@ -136,10 +136,12 @@ describe("one press, several rounds (W-104)", () => {
     expect(ui.fake.starts).toHaveLength(1);
   });
 
-  it("names the count on the start control and beside the label, with the bet as formatted", async () => {
+  it("names the total on the start control and the count beside the label, with the bet as shown", async () => {
     const ui = await vertical();
     counts(ui)[2]?.click();
-    expect(ui.host.querySelector(".se-start__times")?.textContent).toBe("×5");
+    expect(ui.host.querySelector(".se-start__times")?.textContent).toBe(
+      "5.00 EUR",
+    );
     const bet = String(
       ui.host.querySelector(".se-stepper__value")?.textContent,
     );

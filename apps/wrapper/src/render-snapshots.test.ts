@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import { allText, buttonNamed, mount, statusHeading } from "./fixtures/app.ts";
 import { SNAPSHOT_VECTORS, snapshotVector } from "./fixtures/vectors.ts";
 import { messagesFor } from "./messages.ts";
+import { amountText } from "./round-amounts.ts";
 import type { RoundCheck, RoundStatus, SnapshotInput } from "./round-input.ts";
 
 const m = messagesFor("en").messages;
@@ -120,7 +121,7 @@ describe("every valid Snapshot vector (T-6, AC3)", () => {
     const snapshot = snapshotVector(name);
     const ui = rendered(snapshot);
     expect(statusHeading(ui.host)).toBe(headingOf(snapshot));
-    expect(allText(ui.host)).toContain(snapshot.bet.balance.formatted);
+    expect(allText(ui.host)).toContain(amountText(snapshot.bet.balance));
   });
 
   it.each(SNAPSHOT_VECTORS)("%s reads no field the UI does not list", name => {
@@ -199,9 +200,9 @@ describe("status details (W-31 to W-33)", () => {
       "poll",
     );
     const field = ui.host.querySelector('[role="spinbutton"]');
-    expect(field?.getAttribute("aria-valuetext")).toBe(stake.formatted);
+    expect(field?.getAttribute("aria-valuetext")).toBe(amountText(stake));
     expect(field?.querySelector(".se-stepper__value")?.textContent).toBe(
-      stake.formatted,
+      amountText(stake),
     );
   });
 
@@ -213,10 +214,10 @@ describe("status details (W-31 to W-33)", () => {
     // `aria-valuenow` is the option's index, never the amount (W-34).
     expect(field?.getAttribute("aria-valuenow")).toBe("0");
     expect(field?.getAttribute("aria-valuetext")).toBe(
-      snapshot.bet.defaultBet.formatted,
+      amountText(snapshot.bet.defaultBet),
     );
     expect(field?.getAttribute("aria-label")).toBe(m["label.bet"]);
-    expect(allText(ui.host)).toContain(`${m["label.balance"]} €100.00`);
+    expect(allText(ui.host)).toContain(`${m["label.balance"]} 100.00 EUR`);
   });
 
   it("starts with the selected bet's Amount fields when start is wired", () => {

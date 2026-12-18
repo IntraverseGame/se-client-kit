@@ -13,7 +13,12 @@ import type {
 } from "@intraverse/se-client-shell";
 import { describe, expect, it } from "vitest";
 
-import { liveText, receiptRoundId, statusHeading } from "./fixtures/app.ts";
+import {
+  amountShown,
+  liveText,
+  receiptRoundId,
+  statusHeading,
+} from "./fixtures/app.ts";
 import { validSnapshot } from "./fixtures/fake-session.ts";
 import { manualTimers } from "./fixtures/manual-timers.ts";
 import { wired } from "./fixtures/wired.ts";
@@ -163,10 +168,10 @@ describe("a round that ended at its receipt (W-100, RFC-011 section D)", () => {
     // Snapshot), beating while that round is in play, and told as updating to
     // assistive technology.
     expect(host.querySelector(".se-balance .se-beat")?.textContent).toBe(
-      newest.bet.balance.formatted,
+      amountShown(newest.bet.balance),
     );
     expect(balanceText(host)).not.toContain(
-      startingOf(ROUND_A).bet.balance.formatted,
+      amountShown(startingOf(ROUND_A).bet.balance),
     );
     expect(balanceText(host)).toContain(m["label.balanceUpdating"]);
     // Not being checked here: how rounds are checked, with its receipt.
