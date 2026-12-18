@@ -70,6 +70,10 @@ test.describe("T-24a: overlapping book rounds", () => {
         snapshot: seededDocument(round, "waiting", engine.version()),
       },
     });
+    // Beside a round in flight a press within 80 ms of the last bet is
+    // dropped (W-100): the page's clock moves by that, as `advanceUntil` does
+    // not when the first bet was already sent.
+    await page.clock.runFor(80);
     await placeBet.click();
     await expect
       .poll(() => servedFor(fakePlayApi, "startRound").length)
