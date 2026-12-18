@@ -798,14 +798,21 @@ enter this repository, an issue, or a log):
      as the `gameSdk` field of both documents
      ([wrapper.md](../specs/wrapper.md#configuration), W-110). Unset, the
      Wrapper applies only its compiled floor: nothing blocked or deprecated. Its
-     optional `denyOrigins` key is the HUD grant's emergency switch (S1): a list
-     of game origins (as in `gameOrigins`, e.g. `"https://game.example"`) that
-     are never granted the HUD; such a game plays under the Wrapper's bar, with
-     no cover. Add the origin and redeploy to revoke a grant at once, ahead of
-     the backend's revocation. A malformed list refuses the whole document, as
-     any other malformed `gameSdk` does. Its content is a public policy; it is
-     stored as a secret only because the workflows take no `vars.`
+     content is a public policy; it is stored as a secret only because the
+     workflows take no `vars.`
      (`gh secret set PAGES_GAME_SDK --env pages-stage`, and so on).
+   - **`PAGES_GAME_SDK_DENY_ORIGINS`** (optional): the HUD grant's emergency
+     switch (S1), whitespace-separated game origins (as in `PAGES_GAME_ORIGINS`,
+     e.g. `https://game.example`) that are never granted the HUD, written as the
+     `gameSdkDenyOrigins` field of both documents
+     ([wrapper.md](../specs/wrapper.md#configuration)); unset or empty writes
+     none. Such a game plays under the Wrapper's bar, with no cover. Add the
+     origin to revoke a grant ahead of the backend's revocation. The switch
+     changes only with a configuration redeploy (**Redeploy**, below): setting
+     the secret alone changes nothing a player loads. A malformed list (plain
+     `http`, a path, an origin twice) fails the configuration job
+     (`invalid-game-sdk-deny-origins`)
+     (`gh secret set PAGES_GAME_SDK_DENY_ORIGINS --env pages-stage`, and so on).
    - **`PAGES_STEPS_AUTOPLAY`** (optional): `true`, `false`, or unset (unset
      means `false`), written as the `stepsAutoplay` field of both documents
      ([wrapper.md](../specs/wrapper.md#configuration)); any other value fails

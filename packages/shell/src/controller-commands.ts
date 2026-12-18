@@ -124,9 +124,7 @@ export const createCommands = (options: CommandsOptions): Commands => {
       settle(id, "failed");
       return;
     }
-    const carried = options.money()?.armed?.value === amount;
-    if (carried) starts.armed(amount);
-    settle(id, carried ? undefined : "failed");
+    settle(id, options.money()?.armed?.value === amount ? undefined : "failed");
   };
 
   const cashOut = (id: string): void => {

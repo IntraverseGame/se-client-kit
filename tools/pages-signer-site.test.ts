@@ -63,6 +63,8 @@ describe("the configuration jobs' signing page inputs", () => {
       "PAGES_GAME_ORIGINS: ${{ secrets.PAGES_GAME_ORIGINS }}",
       "PAGES_OPERATOR_ORIGINS: ${{ secrets.PAGES_OPERATOR_ORIGINS }}",
       "PAGES_GAME_SDK: ${{ secrets.PAGES_GAME_SDK }}",
+      "PAGES_GAME_SDK_DENY_ORIGINS:",
+      "${{ secrets.PAGES_GAME_SDK_DENY_ORIGINS }}",
       "PAGES_STEPS_AUTOPLAY: ${{ secrets.PAGES_STEPS_AUTOPLAY }}",
       "PAGES_SIGNER_ORIGIN: ${{ secrets.PAGES_SIGNER_ORIGIN }}",
       // Folded by the formatter: the key, then its value.

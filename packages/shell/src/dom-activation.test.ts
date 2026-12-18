@@ -145,6 +145,18 @@ describe("the Wrapper's own presses (W-106)", () => {
     expect(win.calls).toEqual([]);
     expect(activation.available()).toBe(false);
   });
+
+  it("consumes nothing after dispose for a press released just before it", () => {
+    const failed: string[] = [];
+    const win = createWindow({ share: "keeps" });
+    const activation = port(win, failed);
+    win.fire("pointerdown");
+    win.fire("pointerup");
+    activation.dispose();
+    win.runTimers();
+    expect(win.calls).toEqual([]);
+    expect(failed).toEqual([]);
+  });
 });
 
 /** The game's frame, as a `pointerout`'s `relatedTarget`. */

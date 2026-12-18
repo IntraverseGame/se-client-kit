@@ -63,6 +63,7 @@ describe("validateEnvironmentConfig", () => {
         "signingPageOrigin",
         "acceptPendingNotices",
         "gameSdk",
+        "gameSdkDenyOrigins",
         "stepsAutoplay",
       ]),
     );

@@ -34,11 +34,13 @@ and its place in the dependency order are hard to change once published.
    can follow; the protocol document (W-38) is the shared contract.
 2. The protocol's types move into it from `shell`'s `./controller` subpath,
    which is removed in a clean cutover: every importer moves to the SDK's types,
-   no re-export shim, and `shell` takes a major changeset (RFC-013 decision 54).
-   `shell` imports them as types only and takes the SDK as a **development**
-   dependency: its declaration build inlines the protocol's types through
-   tsdown's `deps.dts.alwaysBundle`, which needs an exception, for `shell`'s
-   declarations alone, to `tsdown.base.ts`'s
+   no re-export shim, and `shell` takes a minor changeset: before 1.0 a breaking
+   change is a minor bump, and no package goes to 1.x in this pull request
+   (RFC-013 decisions 54 and 134; the human, 2026-12-18). `shell` imports them
+   as types only and takes the SDK as a **development** dependency: its
+   declaration build inlines the protocol's types through tsdown's
+   `deps.dts.alwaysBundle`, which needs an exception, for `shell`'s declarations
+   alone, to `tsdown.base.ts`'s
    `deps: { neverBundle: [/^@intraverse\//u], onlyBundle: [] }`, so `shell`'s
    published `.d.ts` imports nothing from the SDK and `shell` gains no published
    dependency. Proven in RFC-013's slice 2 (decision 93, 2026-12-17): `shell`'s

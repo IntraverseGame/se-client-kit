@@ -61,10 +61,10 @@ export type EnvironmentConfig = {
   /** The SDK version gate's policy (W-110); absent: the compiled floor only. */
   readonly gameSdk?: GameSdkPolicy;
   /**
-   * `gameSdk.denyOrigins` (S1, the emergency switch): game origins never
-   * granted the HUD; such a game plays under the bar.
+   * `gameSdkDenyOrigins` (S1, the emergency switch): game origins never granted
+   * the HUD; such a game plays under the bar.
    */
-  readonly denyOrigins?: readonly string[];
+  readonly gameSdkDenyOrigins?: readonly string[];
   /**
    * The rollout guard of autoplay for steps games: absent or `false`, a steps
    * session offers no autoplay, as before (D 2026-12-18).
@@ -103,6 +103,8 @@ export type EnvironmentConfigIssueCode =
   | "invalid-autoplay"
   /** `gameSdk` is present and malformed (W-110, ADR-026). */
   | "invalid-game-sdk"
+  /** `gameSdkDenyOrigins` is present and not a list of distinct origins. */
+  | "invalid-game-sdk-deny-origins"
   /** `stepsAutoplay` is present and not a boolean. */
   | "invalid-steps-autoplay"
   /** One of the wallet delegation's two fields (W-62, W-63). */
@@ -134,6 +136,7 @@ export const ENVIRONMENT_CONFIG_FIELDS: readonly string[] = Object.freeze([
   "signingPageOrigin",
   "acceptPendingNotices",
   "gameSdk",
+  "gameSdkDenyOrigins",
   "stepsAutoplay",
 ]);
 
@@ -218,20 +221,22 @@ export const validateEnvironmentConfig = (
   ) {
     issues.push({ code: "invalid-autoplay", field: "autoplay" });
   }
-  // `gameSdk` holds the policy per SDK name, and `denyOrigins` (S1).
   const hasSdk = Object.hasOwn(fields, "gameSdk");
-  const sdk = own(fields, "gameSdk");
-  const { denyOrigins: deny, ...policy } = isRecord(sdk) ? sdk : {};
   const gameSdk = hasSdk
-    ? readGameSdkConfig(isRecord(sdk) ? policy : sdk)
+    ? readGameSdkConfig(own(fields, "gameSdk"))
     : undefined;
-  const denyOrigins =
-    deny === undefined ? undefined : readOrigins(deny, 0, local);
-  if (
-    hasSdk &&
-    (gameSdk === undefined || (deny !== undefined && denyOrigins === undefined))
-  ) {
+  if (hasSdk && gameSdk === undefined) {
     issues.push({ code: "invalid-game-sdk", field: "gameSdk" });
+  }
+  // The HUD grant's emergency switch (S1).
+  const deny = own(fields, "gameSdkDenyOrigins");
+  const gameSdkDenyOrigins =
+    deny === undefined ? undefined : readOrigins(deny, 0, local);
+  if (deny !== undefined && gameSdkDenyOrigins === undefined) {
+    issues.push({
+      code: "invalid-game-sdk-deny-origins",
+      field: "gameSdkDenyOrigins",
+    });
   }
   const stepsAutoplay = own(fields, "stepsAutoplay");
   if (stepsAutoplay !== undefined && typeof stepsAutoplay !== "boolean") {
@@ -276,7 +281,7 @@ export const validateEnvironmentConfig = (
       operatorOrigins,
       ...delegation,
       ...(gameSdk === undefined ? {} : { gameSdk }),
-      ...(denyOrigins === undefined ? {} : { denyOrigins }),
+      ...(gameSdkDenyOrigins === undefined ? {} : { gameSdkDenyOrigins }),
       ...(stepsAutoplay === true ? { stepsAutoplay } : {}),
     }),
   });

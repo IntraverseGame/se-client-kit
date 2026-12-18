@@ -1,5 +1,5 @@
 ---
-"@intraverse/se-client-shell": major
+"@intraverse/se-client-shell": minor
 ---
 
 Remove the type-only `@intraverse/se-client-shell/controller` entry: the
@@ -8,7 +8,7 @@ Remove the type-only `@intraverse/se-client-shell/controller` entry: the
 inlined. Import them from the SDK instead.
 
 The game bridge now takes a required `clock`, counts every message from the
-frame against a rate bound (20 a second; 5 s of flooding closes it as not
+frame of a granted game against a rate bound (20 a second; 5 s of flooding closes it as not
 compatible), and adds the game-owned HUD: `hud` (`HudOptions`, `HudState`, an
 `ActivationPort`, with `createDomActivation` for a browser) grants a game that
 asks for `controls` in two phases and checks each command it sends; `money`,

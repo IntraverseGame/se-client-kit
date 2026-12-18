@@ -29,7 +29,7 @@ without SRI). The accepted changes it does see are: `allow="autoplay"` on the
 game's frame (W-37); `payment=(self)` and `web-share=()` in the Wrapper's
 headers, and the verify page's embedded policy
 ([client-kit.md](../client-kit.md#how-the-wrapper-reaches-the-superengine-origin));
-the parse of `gameSdk.denyOrigins`
+the parse of `gameSdkDenyOrigins`
 ([Configuration](../wrapper.md#configuration)); "Stop on any win" in the book
 autoplay popover (W-61); the menu's "Cash out" on the "game not compatible"
 cover (W-105); `reject` with `not_granted` to its commands instead of silence
@@ -46,11 +46,13 @@ switch.
     trusts the studio's origin, not reviewed code: the backend binds each
     approval to the game's version, code, origin, and path (S2), and two levers
     withdraw it (decision 122, S1): the backend's revocation, read at redeem
-    (backend-owned, by name only), and the Wrapper's emergency switch,
-    `gameSdk.denyOrigins` ([Configuration](../wrapper.md#configuration)): when
-    the session's `gameOrigin` is on that list the game is mounted ungranted,
-    its `controls` answered `granted: false` as in any ungranted session (the
-    SDK gate still runs), and it plays under the bar with no cover.
+    (backend-owned, by name only), and the Wrapper's emergency switch, the
+    configuration's top-level `gameSdkDenyOrigins`
+    ([Configuration](../wrapper.md#configuration)), changed only by a
+    configuration redeploy: when the session's `gameOrigin` is on that list the
+    game is mounted ungranted, its `controls` answered `granted: false` as in
+    any ungranted session (the SDK gate still runs), and it plays under the bar
+    with no cover.
     <!-- TODO(play-api): the redeem answer's `controls` is the backend's proposal, not yet in the vendored Play API document. Built against the in-repo fake Play API from a hand-written type (the `previousRound` precedent, W-40a); replace it with the generated type once the document carries the member. -->
   - **Where the engine allows it** (RFC-013 decisions 41, 97, 123). The Wrapper
     grants nothing where `navigator.userActivation` is missing, or where its
@@ -135,7 +137,7 @@ switch.
     It needs no activation. The Wrapper sends the `money` carrying the new
     `armed` before it answers, so the game sees it before `ok`; when no such
     `money` went (it failed its own check), the answer is `failed`. Arming a
-    stake at or below the baseline ends a Cancel's hold (W-106).
+    stake never ends a Cancel's hold (W-106).
   - **`start`** (from a game whose grant took effect, the bullet above) is
     checked in this order, the first failure answering:
     1. the frame live (W-109) and the bar's own controls not held (no start,
@@ -311,12 +313,13 @@ switch.
     accepted its stake becomes the baseline. Cancel, Escape, a press outside it,
     30 s with no answer on the injected clock, or any state that makes the frame
     inert for another reason close it and answer the start `cancelled`. After
-    the raise confirm closes so, for `CANCEL_HOLD_MS` (30 s), or until the game
-    arms a stake at or below the baseline, every `start` above the baseline is
-    answered `cancelled` with no dialog (S5; decision 133). A stake at or below
-    the baseline goes straight through, and once accepted becomes the baseline.
-    The SDK waits at least 35 s for the answer to a `start`, so a confirm never
-    ends as its `"timeout"`.
+    the raise confirm closes so, for `CANCEL_HOLD_MS` (30 s), or until a start
+    at or below the baseline goes ahead, every `start` above the baseline is
+    answered `cancelled` with no dialog (S5; decision 133); arming a stake never
+    ends the hold, since `stake` needs no press. A stake at or below the
+    baseline goes straight through, and once accepted becomes the baseline. The
+    SDK waits at least 35 s for the answer to a `start`, so a confirm never ends
+    as its `"timeout"`.
   - **Covered buttons** (decision 122, S9). Where the browser has
     IntersectionObserver v2 (Chromium, `isVisible` on its entries), each open
     dialog's going-on button (Confirm, "Keep playing", the autoplay dialog's

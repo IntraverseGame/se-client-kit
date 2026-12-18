@@ -167,8 +167,11 @@ describe("the production deploy workflow", () => {
       .map(line => line.text);
     // The five deploy values in two steps, the configuration key in three
     // (the deploy's settings and decryption, the configuration job), and the
-    // configuration job's nine values, `PAGES_STEPS_AUTOPLAY` among them.
-    expect(secrets).toHaveLength(deploy.length * 2 + 9 + 3);
+    // configuration job's ten values, `PAGES_GAME_SDK_DENY_ORIGINS` (folded
+    // by the formatter: its value on a line of its own) and
+    // `PAGES_STEPS_AUTOPLAY` among them.
+    expect(secrets).toHaveLength(deploy.length * 2 + 10 + 3);
+    expect(secrets).toContain("${{ secrets.PAGES_GAME_SDK_DENY_ORIGINS }}");
     expect(secrets).toContain(
       "PAGES_STEPS_AUTOPLAY: ${{ secrets.PAGES_STEPS_AUTOPLAY }}",
     );

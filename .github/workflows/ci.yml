@@ -204,15 +204,15 @@ jobs:
           }
       - run: pnpm run test:e2e
 
-  # WebKit on macOS (RFC-013 D2): the only WebKit build with a silent consumer
-  # (`navigator.share`, Web Share being on for Cocoa ports only), so the only
-  # one where a game is granted the HUD and T-96's grant cases run rather than
-  # their fallback. `pnpm test:e2e:measure`: the T-95 measurement suites and
-  # the T-96 specs, in Playwright's own WebKit, which needs no system packages
-  # on macOS. Not the older specs: focus-from-frame.spec.ts fails after a Tab
-  # in macOS WebKit (its Tab behaviour, on `main` too) and runs in e2e-fake on
-  # Linux. Not yet in ci-ok: it reports, and it joins the required jobs once it
-  # has run green on the hosted runner.
+  # WebKit on macOS (RFC-013 D2), required by ci-ok: it alone checks WebKit's
+  # press consumer. WebKit on macOS is the only WebKit build with a silent
+  # consumer (`navigator.share`, Web Share being on for Cocoa ports only), so
+  # the only one where a game is granted the HUD and T-96's grant cases run
+  # rather than their fallback; e2e-fake's Linux WebKit has none. `pnpm
+  # test:e2e:measure`: the T-95 measurement suites and the T-96 specs, in
+  # Playwright's own WebKit, which needs no system packages on macOS. Not the
+  # older specs: focus-from-frame.spec.ts fails after a Tab in macOS WebKit
+  # (its Tab behaviour, on `main` too) and runs in e2e-fake on Linux.
   e2e-webkit-macos:
     name: e2e-webkit-macos
     runs-on: macos-15
@@ -356,6 +356,7 @@ jobs:
       - build
       - release-dry-run
       - e2e-fake
+      - e2e-webkit-macos
       - a11y
       - sdk-e2e
       - audit

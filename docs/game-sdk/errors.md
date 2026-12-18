@@ -97,8 +97,9 @@ The player closed the Wrapper's dialog: the autoplay dialog, the confirm the
 Wrapper shows for a stake above the last one the player bet with, or its "Keep
 playing" check (answered Stop, or not answered within 30 s). It also comes at
 once, with no dialog, for a start above the last stake the player bet with, less
-than 30 s after the player cancelled a confirm, until your game arms a stake at
-or below that one. Nothing was started; do not retry the same start.
+than 30 s after the player cancelled a confirm, until a start at or below that
+stake goes ahead (arming a stake does not end it). Nothing was started; do not
+retry the same start.
 
 ## `failed`
 

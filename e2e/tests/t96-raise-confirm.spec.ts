@@ -6,13 +6,14 @@
 // `bet.defaultBet`), so the Wrapper's confirm opens over the frame, named "Bet"
 // and the stake's text, the frame inert and the focus on Cancel. Cancel,
 // Escape, and 30 s with no answer on the page's clock each answer the game's
-// start `cancelled`, and no bet is placed; after a Cancel the same start is
-// answered `cancelled` with no dialog until the game arms another stake (S5).
-// Confirm, which comes before the balance check (S4), ignores a press within 1 s
-// of the last press inside it; after a pause it places the bet at $100 (the
-// fake refuses it, "insufficient funds": the engine's round is $25). $25,
-// below the baseline, then goes straight through, with no confirm, to the
-// engine's round.
+// start `cancelled`, and no bet is placed. A Cancel or Escape holds the raise
+// (S5): the same start is answered `cancelled` with no dialog, and arming
+// another stake does not end that; a start at or below the baseline, which
+// goes ahead with no confirm, does (or 30 s). Confirm, which comes before the
+// balance check (S4), ignores a press within 1 s of the last press inside it;
+// after a pause it places the bet at $100. Every start that goes ahead is
+// refused by the fake ("insufficient funds", so `failed`), keeping the frame
+// live.
 
 import type { Page } from "@playwright/test";
 
@@ -46,10 +47,10 @@ const answered = async (page: Page): Promise<readonly string[]> =>
 
 const FRESH = freshBytes(seedCase("book-on-config"));
 
-// Two bets each draw a `fresh` (W-83): the round's, for whichever is the round.
+// Each of the three bets draws a `fresh` (W-83).
 test.use({
   seedCaseName: "book-on-config",
-  freshDraws: { draws: [FRESH, FRESH] },
+  freshDraws: { draws: [FRESH, FRESH, FRESH] },
 });
 
 test.describe("T-96: the confirm of a raised stake", () => {
@@ -59,7 +60,7 @@ test.describe("T-96: the confirm of a raised stake", () => {
     fakePlayApi.redeemGranting(true);
   });
 
-  test("a raised stake asks first: Cancel and Escape cancel, Confirm after a pause bets, and the lower stake then goes straight through", async ({
+  test("a raised stake asks first: Cancel and Escape cancel and hold it, a start at or below the baseline ends the hold, Confirm after a pause bets", async ({
     page,
     fakePlayApi,
     engine,
@@ -72,31 +73,40 @@ test.describe("T-96: the confirm of a raised stake", () => {
       );
       bet["defaultBet"] = amountOf("50000000", round.currency);
     });
-    // The confirmed $100 is refused, 422; the $25 after it is the round.
-    fakePlayApi.answer(
-      "startRound",
-      { kind: "problem", vector: "problem-insufficient-funds" },
-      engine.startRound,
-    );
+    // Every start goes ahead to the Play API and is refused there, 422, so
+    // the frame stays live and each answer is `failed`.
+    fakePlayApi.answerEvery("startRound", {
+      kind: "problem",
+      vector: "problem-insufficient-funds",
+    });
     await launch(page, fakePlayApi);
     await expect(page.locator("main[data-hud]")).toHaveCount(1);
     const { low, high } = await ladderOf(page);
     const game = gameFrame(page);
     const bet = game.getByRole("button", { name: "Bet", exact: true });
-    await game.getByLabel("Stake").selectOption(high.value);
-    await expect(page.locator(".se-stake-chip")).toContainText(high.formatted);
-
     const dialog = page.getByRole("dialog");
     const cancel = dialog.getByRole("button", { name: "Cancel" });
     const confirm = dialog.getByRole("button", { name: "Confirm" });
-    /** The game arms another stake, then `stake` again: the hold is lifted. */
-    const rearm = async (stake: Amount): Promise<void> => {
-      await game.getByLabel("Stake").selectOption(low.value);
+    /** The game arms `stake`, and the chip shows it. */
+    const arm = async (stake: Amount): Promise<void> => {
       await game.getByLabel("Stake").selectOption(stake.value);
       await expect(page.locator(".se-stake-chip")).toContainText(
         stake.formatted,
       );
     };
+    /** A start at the low stake, past the 500 ms gap: it goes ahead. */
+    const lowStart = async (): Promise<void> => {
+      await arm(low);
+      await page.waitForTimeout(600);
+      await bet.click();
+    };
+    const sent: string[] = [];
+    const expectAnswers = async (...more: string[]): Promise<void> => {
+      sent.push(...more);
+      await expect.poll(() => answered(page)).toEqual(sent);
+    };
+
+    await arm(high);
     await bet.click();
     await expect(dialog).toBeVisible();
     await expect(dialog).toHaveAccessibleName(`Bet ${high.formatted}`);
@@ -104,59 +114,53 @@ test.describe("T-96: the confirm of a raised stake", () => {
     await expect(page.locator("iframe[inert]")).toHaveCount(1);
     await cancel.click();
     await expect(dialog).toBeHidden();
-    await expect.poll(() => answered(page)).toEqual(["ok", "cancelled"]);
+    await expectAnswers("ok", "cancelled");
 
-    // The Cancel holds that amount (S5): the same start is cancelled with no
-    // dialog until the game arms another stake.
+    // The Cancel holds the raise (S5): the same start is cancelled with no
+    // dialog, and arming another stake and the raised one again ends nothing.
     await bet.click();
-    await expect
-      .poll(() => answered(page))
-      .toEqual(["ok", "cancelled", "cancelled"]);
+    await expectAnswers("cancelled");
+    await arm(low);
+    await arm(high);
+    await bet.click();
+    await expectAnswers("ok", "ok", "cancelled");
     await expect(dialog).toBeHidden();
-    await rearm(high);
+    expect(servedFor(fakePlayApi, "startRound")).toHaveLength(0);
+
+    // A start at or below the baseline goes ahead, with no confirm, and ends
+    // the hold: the raise asks again, and Escape cancels and holds it again.
+    await lowStart();
+    await expectAnswers("ok", "failed");
+    await expect(dialog).toBeHidden();
+    await arm(high);
+    await page.waitForTimeout(600);
     await bet.click();
     await expect(dialog).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
-    await expect
-      .poll(() => answered(page))
-      .toEqual(["ok", "cancelled", "cancelled", "ok", "ok", "cancelled"]);
-    expect(servedFor(fakePlayApi, "startRound")).toHaveLength(0);
+    await expectAnswers("ok", "cancelled");
 
-    // A press within 1 s of the confirm's opening counts for nothing; after a
-    // pause Confirm places the bet, before the balance check (S4).
-    await rearm(high);
+    // Ended again; a press within 1 s of the confirm's opening counts for
+    // nothing; after a pause Confirm places the bet, before the balance
+    // check (S4).
+    await lowStart();
+    await expectAnswers("ok", "failed");
+    await arm(high);
+    await page.waitForTimeout(600);
     await bet.click();
     await confirm.click();
     await expect(dialog).toBeVisible();
     await page.waitForTimeout(1100);
     await confirm.click();
     await expect(dialog).toBeHidden();
-    const confirmed = [
-      "ok",
-      "cancelled",
-      "cancelled",
-      "ok",
-      "ok",
-      "cancelled",
-      "ok",
-      "ok",
-      "failed",
-    ];
-    await expect.poll(() => answered(page)).toEqual(confirmed);
-    expect(servedFor(fakePlayApi, "startRound")[0]?.body).toMatchObject({
-      bet: { value: high.value },
-    });
-
-    // Below the baseline: no confirm, and the round is played.
-    await game.getByLabel("Stake").selectOption(low.value);
-    await page.waitForTimeout(600);
-    await bet.click();
-    await expect.poll(() => answered(page)).toEqual([...confirmed, "ok", "ok"]);
-    await expect(dialog).toBeHidden();
-    expect(servedFor(fakePlayApi, "startRound")[1]?.body).toMatchObject({
-      bet: { value: low.value },
-    });
+    await expectAnswers("ok", "failed");
+    expect(
+      servedFor(fakePlayApi, "startRound").map(call => call.body),
+    ).toMatchObject([
+      { bet: { value: low.value } },
+      { bet: { value: low.value } },
+      { bet: { value: high.value } },
+    ]);
   });
 
   test("a confirm left 30 s on the page's clock is cancelled", async ({

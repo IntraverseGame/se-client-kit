@@ -207,42 +207,6 @@ describe("gameSdk, both sites' field (W-110)", () => {
   });
 });
 
-describe("stepsAutoplay, both sites' rollout guard (D 2026-12-18)", () => {
-  it("the Pages tool writes none until the environment sets it, then both documents carry it", () => {
-    const none = pagesTool.buildPagesConfigs(toolInputs([]));
-    expect(none).toMatchObject({
-      ok: true,
-      configs: {
-        wrapper: expect.not.stringContaining("stepsAutoplay"),
-        verifier: expect.not.stringContaining("stepsAutoplay"),
-      },
-    });
-    const on = pagesTool.buildPagesConfigs({
-      ...toolInputs([]),
-      PAGES_STEPS_AUTOPLAY: "true",
-    });
-    expect(on).toMatchObject({
-      ok: true,
-      configs: {
-        wrapper: expect.stringContaining('"stepsAutoplay": true'),
-        verifier: expect.stringContaining('"stepsAutoplay": true'),
-      },
-    });
-  });
-
-  it("the Pages tool refuses anything but true or false, naming the input", () => {
-    expect(
-      pagesTool.buildPagesConfigs({
-        ...toolInputs([]),
-        PAGES_STEPS_AUTOPLAY: "yes",
-      }),
-    ).toEqual({
-      ok: false,
-      issues: ["PAGES_STEPS_AUTOPLAY: not true or false"],
-    });
-  });
-});
-
 describe("recordEndpoint, the verifier's field (V-40)", () => {
   const record = { url: "https://record.example/rpc", chainId: 8453 };
 

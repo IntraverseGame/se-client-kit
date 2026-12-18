@@ -100,8 +100,9 @@ convenience, not the boundary.
 2. The amount is the armed stake, else `stale`.
 3. The amount is on the current ladder, else `not_on_ladder`.
 4. If the player cancelled a confirm in the last 30 s, a stake above the last
-   one the player bet with gets `cancelled` at once, with no dialog. Arming a
-   stake at or below that one ends this hold.
+   one the player bet with gets `cancelled` at once, with no dialog. Only a
+   start at or below that one going ahead ends this hold; arming a stake does
+   not.
 5. No start is in flight (one at a time, for an `overlap` game too), and the
    minimum gap since the last start has passed (the session's minimum interval,
    never less than 500 ms), else `too_soon`.

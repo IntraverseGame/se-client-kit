@@ -84,19 +84,37 @@ describe("gameSdk (W-110)", () => {
 const withGameSdk = (gameSdk: unknown) =>
   validateEnvironmentConfig({ ...environmentDocument(), gameSdk }, SE_ORIGIN);
 
-describe("gameSdk.denyOrigins, the emergency switch (S1)", () => {
-  it("keeps the deny-list apart from the policy per SDK name", () => {
+/** The configuration's answer for a document with `gameSdkDenyOrigins`. */
+const withDeny = (gameSdkDenyOrigins: unknown) =>
+  validateEnvironmentConfig(
+    { ...environmentDocument(), gameSdkDenyOrigins },
+    SE_ORIGIN,
+  );
+
+describe("gameSdkDenyOrigins, the emergency switch (S1)", () => {
+  it("reads the deny-list beside the policy per SDK name", () => {
     expect(
-      withGameSdk({
-        denyOrigins: ["https://game.example"],
-        [SDK]: { minimum: "1.4.3" },
-      }),
+      validateEnvironmentConfig(
+        {
+          ...environmentDocument(),
+          gameSdk: { [SDK]: { minimum: "1.4.3" } },
+          gameSdkDenyOrigins: ["https://game.example"],
+        },
+        SE_ORIGIN,
+      ),
     ).toMatchObject({
       ok: true,
       config: {
         gameSdk: { [SDK]: { minimum: "1.4.3" } },
-        denyOrigins: ["https://game.example"],
+        gameSdkDenyOrigins: ["https://game.example"],
       },
+    });
+  });
+
+  it("refuses a denyOrigins key inside gameSdk, as an SDK name with no valid entry", () => {
+    expect(withGameSdk({ denyOrigins: ["https://game.example"] })).toEqual({
+      ok: false,
+      issues: [{ code: "invalid-game-sdk", field: "gameSdk" }],
     });
   });
 
@@ -108,9 +126,11 @@ describe("gameSdk.denyOrigins, the emergency switch (S1)", () => {
     ["an origin twice", ["https://a.example", "https://a.example"]],
     ["a number", [1]],
   ])("refuses the whole document for %s", (_case, denyOrigins) => {
-    expect(withGameSdk({ denyOrigins })).toEqual({
+    expect(withDeny(denyOrigins)).toEqual({
       ok: false,
-      issues: [{ code: "invalid-game-sdk", field: "gameSdk" }],
+      issues: [
+        { code: "invalid-game-sdk-deny-origins", field: "gameSdkDenyOrigins" },
+      ],
     });
   });
 });

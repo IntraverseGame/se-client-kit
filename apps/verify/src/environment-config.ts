@@ -63,6 +63,7 @@ export type ConfigIssueCode =
   | "invalid-autoplay"
   | "invalid-record-endpoint"
   | "invalid-game-sdk"
+  | "invalid-game-sdk-deny-origins"
   | "invalid-steps-autoplay"
   | DelegationConfigIssueCode;
 
@@ -94,6 +95,7 @@ export const CONFIG_FIELDS: readonly string[] = Object.freeze([
   "signingPageOrigin",
   "acceptPendingNotices",
   "gameSdk",
+  "gameSdkDenyOrigins",
   "stepsAutoplay",
 ]);
 
@@ -167,15 +169,19 @@ export const validateEnvironmentConfig = (
     issues.push({ code: "invalid-autoplay", field: "autoplay" });
   }
   // The SDK version gate's policy (W-110) and the deny-list of game origins
-  // (S1, `denyOrigins`): validated alike, never used (V-3).
-  const sdk = own(fields, "gameSdk");
-  const { denyOrigins: deny, ...policy } = isRecord(sdk) ? sdk : {};
+  // (S1, `gameSdkDenyOrigins`): validated alike, never used (V-3).
   if (
     Object.hasOwn(fields, "gameSdk") &&
-    (!isGameSdkConfig(isRecord(sdk) ? policy : sdk) ||
-      (deny !== undefined && readOrigins(deny, 0, local) === undefined))
+    !isGameSdkConfig(own(fields, "gameSdk"))
   ) {
     issues.push({ code: "invalid-game-sdk", field: "gameSdk" });
+  }
+  const deny = own(fields, "gameSdkDenyOrigins");
+  if (deny !== undefined && readOrigins(deny, 0, local) === undefined) {
+    issues.push({
+      code: "invalid-game-sdk-deny-origins",
+      field: "gameSdkDenyOrigins",
+    });
   }
   // The rollout guard of steps autoplay: validated alike, never used (V-3).
   const stepsAutoplay = own(fields, "stepsAutoplay");

@@ -77,10 +77,11 @@ requirements each rule serves are in brackets.
   for the `reference-game` app ([The reference game](./the-reference-game.md)).
   **Amended by RFC-013 (accepted 2026-12-17):** the types move to the game SDK,
   `@intraverse/se-client-game-sdk-ts`, which `shell` takes as a devDependency
-  for types only; the subpath is removed with no re-export shim, in a major
-  changeset for `shell` ([Packages](./packages.md)). The bridge gains the
-  `controls` and `sound` capabilities and the messages of W-38, the rate bound,
-  and the SDK version gate's check at `hello`, with the compiled protocol floor
+  for types only; the subpath is removed with no re-export shim, in a minor
+  changeset for `shell`, a breaking change before 1.0 (RFC-013 decision 134;
+  [Packages](./packages.md)). The bridge gains the `controls` and `sound`
+  capabilities and the messages of W-38, the rate bound, and the SDK version
+  gate's check at `hello`, with the compiled protocol floor
   ([the game-owned HUD](../wrapper/the-game-owned-hud.md)); it still knows no
   round, and the Wrapper decides what needs the UI's state (the frame's `inert`,
   W-106's activation check). Key custody, the signer lock, the transcript state,

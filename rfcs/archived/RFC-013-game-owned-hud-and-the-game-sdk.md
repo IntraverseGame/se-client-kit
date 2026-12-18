@@ -10,7 +10,7 @@
   human on 2026-12-17, as amended by decisions 98 to 118 and 120 (the human's
   answers to the review, 2026-12-17); decisions 97 (slice 0's result) and 119
   (steps autoplay through the HUD) chosen under the human's delegation,
-  2026-12-17; decisions 121 to 133, the challenger's answers and the final
+  2026-12-17; decisions 121 to 134, the challenger's answers and the final
   review, 2026-12-18 (H, with D simplifications). Built in this pull request in
   slices 0 to 7 (section J). The kit's side of the backend's grant field is
   decided (decision 118) and built against a hand-written type; replacing it
@@ -389,8 +389,9 @@ draft flagged.
     granted games only; unchanged for every other game.
 54. **The `./controller` cutover** (conflict C3). Clean cutover: `shell`'s
     `./controller` type subpath is removed and every importer moves to the SDK's
-    types; no re-export shim; `shell` takes a major changeset when this is
-    built.
+    types; no re-export shim; `shell` takes a breaking changeset when this is
+    built. _(Amended: decision 134; before 1.0 a breaking change is a minor
+    bump, so `shell` takes a minor changeset.)_
 55. **Autoplay dialog and input** (addition). The frame is inert while the
     Wrapper's autoplay dialog is open.
 56. **The reject list** (addition). The closed list of reject reasons gains
@@ -1038,9 +1039,11 @@ went offline asking for simplicity. The simplifications below are D.
      (`docs/game-sdk/compatibility.md`), no device check (decision 115 stays); a
      macOS WebKit CI job, `e2e-webkit-macos`, and a nightly Chrome Beta row in
      `e2e-measure.yml`. Safari Technology Preview is not run (D): Playwright
-     drives only its own WebKit build. `e2e-webkit-macos` is not in `ci-ok`
-     until it has run green on a hosted macOS runner (D;
-     [testing and CI](../../specs/client-kit/testing-and-ci.md)). D4: a balance
+     drives only its own WebKit build. `e2e-webkit-macos` is required by `ci-ok`
+     (D, from the human's review), since it alone checks WebKit's press consumer
+     (`navigator.share`, which the Linux WebKit build lacks); it first ran green
+     on a hosted macOS runner at commit `ea35dcbb`
+     ([testing and CI](../../specs/client-kit/testing-and-ci.md)). D4: a balance
      chip beside the stake chip, under the reveal hold; nothing goes to the game
      (W-108). D10: the playground's outcomes
      (`?outcome=won|lost|expired|failed`), a balance cap (`?balance=`) giving
@@ -1068,12 +1071,18 @@ went offline asking for simplicity. The simplifications below are D.
      count, never a key press or a press inside its dialogs, and Stop, Escape,
      or a timeout keeps it; after the raise confirm closes unconfirmed (Cancel,
      Escape, a press outside it, or its 30 s timeout), every start above the
-     baseline is held for 30 s or until the game arms a stake at or below the
-     baseline (amending S5's hold on one amount); and the bridge's close for any
+     baseline is held for 30 s or until a start at or below the baseline goes
+     ahead, never ended by arming a stake, which needs no press (amending S5's
+     hold on one amount; the human's review); and the bridge's close for any
      reason (not compatible, a flood's included; blocked; the session changed; a
      remount) ends the grant: nothing more is sent, the activation port is
      released, no reload is asked for, and a start whose dialog was open starts
      nothing (W-104).
+134. **No 1.x in this pull request** (H, 2026-12-18: "let's not push a 1.x
+     version yet!"). No package goes to `1.0.0` here. Before 1.0 a breaking
+     change is a minor bump (the release runbook's rule, the human's,
+     2026-10-28), so `shell`'s removal of `./controller` takes a minor changeset
+     (amending decision 54), and the SDK stays on `0.x` (decision 130).
 
 ## Proposed solution
 
@@ -1657,7 +1666,7 @@ Snapshots, and records commands, for a studio's Vitest or Jest tests (decision
   game getting the first release's codes; both sides keep a closed schema
   (decisions 51, 90).
 - `shell`'s `./controller` subpath is removed with no re-export shim; `shell`
-  takes a major changeset (decision 54).
+  takes a minor changeset, a breaking change before 1.0 (decisions 54, 134).
 - The SDK is versioned by semver with changesets; a compatibility table in
   `docs/game-sdk/` lists which Wrapper release supports which SDK feature, and
   each major's supported period (decision 85).
@@ -1690,10 +1699,10 @@ document carries it (decision 118).
    from `shell`'s `./controller` (shell takes the SDK as a devDependency, types
    only), `connect`, the `/testing` subpath and its build-output check, TSDoc;
    the deprecation warning and the blocked error (decision 83); every importer
-   of `./controller` moved, no shim, a major changeset for `shell` (decision
-   54); the proof of decision 93 (done: the declarations inline the SDK's types
-   through `deps.dts.alwaysBundle`, asserted by
-   `tools/build-output-type-only.ts`); AGENTS.md's architecture rules, the
+   of `./controller` moved, no shim, a minor (breaking, before 1.0) changeset
+   for `shell` (decisions 54, 134); the proof of decision 93 (done: the
+   declarations inline the SDK's types through `deps.dts.alwaysBundle`, asserted
+   by `tools/build-output-type-only.ts`); AGENTS.md's architecture rules, the
    packages' spec, and the lint import rules.
 3. **The Wrapper's UI.** The grant from the redeem answer (W-104); W-106's check
    then consume, the Wrapper's own presses, and the confirm of a raised stake
@@ -1717,7 +1726,7 @@ document carries it (decision 118).
    ADR-025's allow-list entry for `pixi.js` (pinned, lifecycle scripts denied
    through `allowBuilds`), with their smoke e2e.
 7. **The reference game** on the SDK, with its custom-HUD mode and RFC-012's
-   `sound`; then the SDK goes to `1.0.0` (decision 116).
+   `sound`; the SDK stays on `0.x` (decisions 116, 130, 134).
 
 ## Alternatives
 
@@ -1811,8 +1820,9 @@ document carries it (decision 118).
 - Ship the Wrapper and shell that accept `controls` before any SDK release that
   asks for it (section I).
 - `shell`'s `./controller` subpath goes when the SDK ships, with no re-export
-  shim and a major changeset for `shell` (decision 54); every importer in this
-  repository, the reference game included, moves in the same change.
+  shim and a minor (breaking, before 1.0) changeset for `shell` (decisions 54,
+  134); every importer in this repository, the reference game included, moves in
+  the same change.
 - Games that do not use the SDK are unaffected.
 
 ## Unresolved questions

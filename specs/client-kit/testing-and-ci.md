@@ -29,15 +29,16 @@ runner, the only WebKit build with a silent consumer, `navigator.share`, so the
 only one where T-96's grant cases run rather than their fallback:
 `pnpm test:e2e:measure`, the T-95 measurement suites and the T-96 specs, not the
 older specs such as `focus-from-frame.spec.ts`, which fails after a Tab in macOS
-WebKit and runs in `e2e-fake` on Linux; RFC-013 decision 132, D2; it reports,
-and is not in `ci-ok` until it has run green on a hosted macOS runner (D));
-`sdk-e2e` (one browser install, then `pnpm test:examples`: each game SDK example
-built, then one smoke each, grant, stake, and bet, in the SDK playground, in
-Chromium; ADR-025; not part of `pnpm check`); `release-dry-run` (the release dry
-run: changesets applied on a scratch copy, the six tarballs packed and checked
-and imported as a consumer would, the Wrapper artifact built twice with one
-digest, and held to the size budget; no token, no network). The release itself
-is a separate workflow, `release` (changesets/action on every push to `main`,
+WebKit and runs in `e2e-fake` on Linux; RFC-013 decision 132, D2; required by
+`ci-ok`, since it alone checks WebKit's press consumer: e2e-fake's Linux WebKit
+has none (D, first green on a hosted macOS runner at `ea35dcbb`)); `sdk-e2e`
+(one browser install, then `pnpm test:examples`: each game SDK example built,
+then one smoke each, grant, stake, and bet, in the SDK playground, in Chromium;
+ADR-025; not part of `pnpm check`); `release-dry-run` (the release dry run:
+changesets applied on a scratch copy, the six tarballs packed and checked and
+imported as a consumer would, the Wrapper artifact built twice with one digest,
+and held to the size budget; no token, no network). The release itself is a
+separate workflow, `release` (changesets/action on every push to `main`,
 provenance: `changesets-mode` decides, `version` opens the bump pull request,
 `publish` (in the protected `release` environment) publishes and tags, and
 `wrapper-build`, `attest`, `wrapper-assets`, and `production` attest the

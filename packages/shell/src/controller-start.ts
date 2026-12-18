@@ -7,8 +7,9 @@
 // starts since the player's last press in the Wrapper; either's Yes counts
 // again from 0; a dialog's own presses never reset the count. Then
 // `insufficient`, and the shell's start. A Cancel in the confirm answers every
-// later start above the baseline `cancelled`, with no dialog, until the game
-// arms a stake at or below it or `CANCEL_HOLD_MS` pass on the injected clock.
+// later start above the baseline `cancelled`, with no dialog, until a start at
+// or below it goes ahead (a real press) or `CANCEL_HOLD_MS` pass on the
+// injected clock; arming a stake, which needs no press, never ends it.
 
 import type { HudOptions } from "./controller-hud-types.ts";
 import type {
@@ -44,8 +45,6 @@ export type StartOptions = {
 
 export type Starts = {
   readonly start: (id: string, amount: string) => Promise<void>;
-  /** The game armed `amount`: one at or below the baseline ends a hold. */
-  readonly armed: (amount: string) => void;
 };
 
 /** `a` above `b` as base units; a value that is not one fails closed. */
@@ -130,6 +129,7 @@ export const createStarts = (options: StartOptions): Starts => {
     }
     lastStart = now();
     starts += 1;
+    if (!raised) holdUntil = 0;
     await options.call(id, () => hud.start(stake.value));
   };
 
@@ -147,9 +147,6 @@ export const createStarts = (options: StartOptions): Starts => {
       } finally {
         inFlight = false;
       }
-    },
-    armed: (amount: string): void => {
-      if (!above(amount, hud.state().baseline)) holdUntil = 0;
     },
   });
 };

@@ -54,8 +54,8 @@ the session; a cancelled confirm rejects the start `cancelled`. A stake at or
 below it goes straight through.
 
 After a Cancel, every start above the last stake the player bet with is refused
-`cancelled` at once, with no dialog, until your game arms a stake at or below it
-or 30 s pass: do not retry it.
+`cancelled` at once, with no dialog, until a start at or below it goes ahead or
+30 s pass (arming a stake does not end it): do not retry it.
 
 After 25 starts from your game since the player last pressed the Wrapper's own
 interface, the Wrapper asks "Keep playing at" the stake, for example "Keep

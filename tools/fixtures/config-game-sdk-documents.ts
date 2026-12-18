@@ -1,5 +1,6 @@
 // The shared cases of the game SDK version gate's policy (W-110, ADR-026):
-// `gameSdk`, optional, and of the steps autoplay rollout guard,
+// `gameSdk`, optional, its emergency switch `gameSdkDenyOrigins` (S1),
+// optional, and of the steps autoplay rollout guard,
 // `stepsAutoplay`, optional, run through both validators by
 // `tools/config-parity.test.ts` with the other shared documents (V-3). A name
 // starting "valid" is accepted by both.
@@ -15,6 +16,9 @@ const RANGE = [{ from: "1.0.0", below: "1.2.0" }];
 
 const withSdk = (gameSdk: unknown): Record<string, unknown> =>
   configDocument({ gameSdk });
+
+const withDeny = (gameSdkDenyOrigins: unknown): Record<string, unknown> =>
+  configDocument({ gameSdkDenyOrigins });
 
 export const GAME_SDK_DOCUMENTS: readonly ConfigCase[] = (
   [
@@ -44,30 +48,34 @@ export const GAME_SDK_DOCUMENTS: readonly ConfigCase[] = (
     ],
     [
       "valid, a deny-list of game origins beside a policy (S1)",
-      withSdk({
-        denyOrigins: ["https://game.example", "https://other.example"],
-        [SDK]: { minimum: "1.0.0" },
+      configDocument({
+        gameSdk: { [SDK]: { minimum: "1.0.0" } },
+        gameSdkDenyOrigins: ["https://game.example", "https://other.example"],
       }),
     ],
-    ["valid, an empty deny-list", withSdk({ denyOrigins: [] })],
+    ["valid, a deny-list with no policy", withDeny(["https://game.example"])],
+    ["valid, an empty deny-list", withDeny([])],
+    // The old place, inside `gameSdk`, is an SDK name with no valid entry.
+    [
+      "gameSdk with a denyOrigins key",
+      withSdk({ denyOrigins: ["https://game.example"] }),
+    ],
     ["valid, stepsAutoplay on", configDocument({ stepsAutoplay: true })],
     ["valid, stepsAutoplay off", configDocument({ stepsAutoplay: false })],
     ["stepsAutoplay a string", configDocument({ stepsAutoplay: "true" })],
     ["stepsAutoplay null", configDocument({ stepsAutoplay: null })],
-    ["gameSdk denyOrigins not a list", withSdk({ denyOrigins: "x" })],
+    ["gameSdkDenyOrigins not a list", withDeny("https://game.example")],
+    ["gameSdkDenyOrigins null", withDeny(null)],
     [
-      "gameSdk denyOrigins a URL with a path",
-      withSdk({ denyOrigins: ["https://game.example/play"] }),
+      "gameSdkDenyOrigins a URL with a path",
+      withDeny(["https://game.example/play"]),
     ],
+    ["gameSdkDenyOrigins plain http", withDeny(["http://game.example"])],
     [
-      "gameSdk denyOrigins plain http",
-      withSdk({ denyOrigins: ["http://game.example"] }),
+      "gameSdkDenyOrigins twice the same",
+      withDeny(["https://a.example", "https://a.example"]),
     ],
-    [
-      "gameSdk denyOrigins twice the same",
-      withSdk({ denyOrigins: ["https://a.example", "https://a.example"] }),
-    ],
-    ["gameSdk denyOrigins a number", withSdk({ denyOrigins: [1] })],
+    ["gameSdkDenyOrigins a number", withDeny([1])],
     ["gameSdk null", withSdk(null)],
     ["gameSdk a list", withSdk([])],
     ["gameSdk an empty name", withSdk({ "": {} })],

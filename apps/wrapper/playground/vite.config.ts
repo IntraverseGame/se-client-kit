@@ -14,6 +14,7 @@ import { resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 
 import { PLAYGROUND_REDIRECTS, playgroundHeadersFile } from "./hosted-site.ts";
+import { playgroundKeyGuard } from "./key-guard.ts";
 
 /** The one mode a build of the playground may run in. */
 export const HOSTED_MODE = "hosted";
@@ -46,7 +47,7 @@ export default defineConfig(({ command, mode }) => {
     root: resolve(import.meta.dirname, ".."),
     publicDir: false,
     envDir: false,
-    plugins: [siteFiles()],
+    plugins: [playgroundKeyGuard(), siteFiles()],
     build: {
       outDir: resolve(import.meta.dirname, "dist"),
       emptyOutDir: true,

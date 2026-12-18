@@ -91,7 +91,7 @@ stake, a cash-out, or a run of autoplay; the shell checks each request and the
 player's own press in the frame. A stake above the last one bet opens a "Bet"
 confirm with the focus on Cancel, after many starts with no press of the player
 on the page the Wrapper asks "Keep playing at …?", a game origin on
-`gameSdk.denyOrigins` is never granted, and a request for autoplay opens the
+`gameSdkDenyOrigins` is never granted, and a request for autoplay opens the
 Wrapper's autoplay dialog, prefilled as the game suggested. The statuses in
 progress show as a toast unless the game asked to show them itself; a move not
 confirmed and a connection problem are always the Wrapper's. The environment

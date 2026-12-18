@@ -259,10 +259,12 @@ Out of scope:
   Wrapper judges them against its own), which the page validates and does not
   use: the Wrapper's site serves the page with the Wrapper's document, which
   carries them; and so is the Wrapper's optional `gameSdk` (the game SDK version
-  gate, W-110; its code `invalid-game-sdk`), validated and not used; and so is
-  its optional `stepsAutoplay` (the rollout guard of steps autoplay, W-61; its
-  code `invalid-steps-autoplay`), validated and not used. An invalid document
-  shows the configuration-error state and the page makes no request. It uses
+  gate, W-110; its code `invalid-game-sdk`), validated and not used; so is its
+  optional `gameSdkDenyOrigins` (the HUD grant's emergency switch, W-104; its
+  code `invalid-game-sdk-deny-origins`), validated and not used; and so is its
+  optional `stepsAutoplay` (the rollout guard of steps autoplay, W-61; its code
+  `invalid-steps-autoplay`), validated and not used. An invalid document shows
+  the configuration-error state and the page makes no request. It uses
   `runtimeSigner`, `registryDomain`, and `earlierPins` as the trust anchor (as
   W-26 does, `earlierPins` apart), and the optional `drawRegistryDomain` (W-75),
   validated by the Wrapper's rule (`invalid-domain` at `drawRegistryDomain`) and

@@ -493,12 +493,13 @@ artifact's bytes and digest are unchanged. The config job builds them from the
 `pages-stage` secrets (`PAGES_WRAPPER_ORIGIN`, `PAGES_VERIFIER_ORIGIN`,
 `PAGES_CHAIN_PINS`, `PAGES_GAME_ORIGINS`, `PAGES_OPERATOR_ORIGINS`, and the two
 optional ones of the wallet delegation, `PAGES_SIGNER_ORIGIN` and
-`PAGES_ACCEPT_PENDING_NOTICES`) with `apps/wrapper/pages-config.ts` (with
-`pages-earlier-pins.ts`), and validates each with its own page's validator for
-its site's origin (the Wrapper's and the verifier's with the Wrapper's, the
-verifier's without `earlierPins`, below; the signing page's with the signing
-page's, SP-3); any issue fails the job, naming an input or a field, never a
-value.
+`PAGES_ACCEPT_PENDING_NOTICES`, and the optional ones of the game SDK,
+`PAGES_GAME_SDK`, `PAGES_GAME_SDK_DENY_ORIGINS`, and `PAGES_STEPS_AUTOPLAY`,
+below) with `apps/wrapper/pages-config.ts` (with `pages-earlier-pins.ts`), and
+validates each with its own page's validator for its site's origin (the
+Wrapper's and the verifier's with the Wrapper's, the verifier's without
+`earlierPins`, below; the signing page's with the signing page's, SP-3); any
+issue fails the job, naming an input or a field, never a value.
 
 **The tool's own rules** (`apps/wrapper/pages-config-rules.ts`; ADR-009,
 amendment note of 2026-11-17), beyond the validator's, so that a configuration
@@ -842,11 +843,15 @@ signing page has a configuration document of its own, with a schema of its own
 in `apps/signing-page`, built from the same inputs as the Wrapper's
 ([signing-page.md](./signing-page.md), SP-3, SP-15).
 
-The optional `gameSdk` field (the game SDK version gate's policy, W-110,
-ADR-026, and its `denyOrigins` emergency switch, W-104) is in the Wrapper's
-validator and the verifier's (validated by the same rule, unused there, V-3) and
-in the config parity test; the Pages configuration job writes none until an
-environment sets one. So is the optional `stepsAutoplay` (a boolean, `false`
+The optional `gameSdk` field (the game SDK version gate's policy per SDK name,
+W-110, ADR-026) is in the Wrapper's validator and the verifier's (validated by
+the same rule, unused there, V-3) and in the config parity test; the Pages
+configuration job writes none until an environment sets one. So is the optional
+`gameSdkDenyOrigins` (the HUD grant's emergency switch, W-104, RFC-013 decision
+122, S1; a list of origins under `gameOrigins`' rule; code
+`invalid-game-sdk-deny-origins`), which the job writes into both documents from
+the `PAGES_GAME_SDK_DENY_ORIGINS` input (whitespace-separated origins), only
+when it lists an origin. So is the optional `stepsAutoplay` (a boolean, `false`
 when absent, the rollout guard of steps autoplay, W-61, RFC-013 decision 133;
 code `invalid-steps-autoplay`). The Pages configuration job writes it into both
 documents from the `PAGES_STEPS_AUTOPLAY` input (`true` or `false`; unset writes

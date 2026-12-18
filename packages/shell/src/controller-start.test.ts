@@ -1,6 +1,7 @@
 // A granted game's `start` past its checks (W-105, W-106): the confirm of a
-// raised stake before `insufficient`, a Cancel holding its stake `cancelled`
-// with no dialog for 30 s or until another stake is armed, the "Keep playing"
+// raised stake before `insufficient`, a Cancel holding every raised stake
+// `cancelled` with no dialog for 30 s or until a start at or below the
+// baseline goes ahead (arming one is not enough), the "Keep playing"
 // check after 25 starts since the player's last Wrapper press (one dialog per
 // start: a raise confirm due stands for it), one start in
 // flight even for an `overlap` game, and each refusal's reason told to the
@@ -113,7 +114,7 @@ describe("the confirm and the Cancel's hold (W-106)", () => {
     expect(game.starts).toHaveLength(0);
   });
 
-  it("holds every raised stake, until the game arms one at or below the baseline", async () => {
+  it("holds every raised stake, the baseline armed in between included", async () => {
     const game = raised();
     game.send(start("a", "200"));
     game.confirms[0]?.resolve(false);
@@ -124,8 +125,22 @@ describe("the confirm and the Cancel's hold (W-106)", () => {
     game.send(stake("l", "100"));
     game.send(stake("m", "200"));
     game.send(start("c", "200"));
-    expect(game.confirms).toHaveLength(2);
+    expect(game.confirms).toHaveLength(1);
     expect(messages(game)).toContainEqual(reject("b", "cancelled"));
+    expect(messages(game)).toContainEqual(reject("c", "cancelled"));
+  });
+
+  it("ends the hold at a start at or below the baseline", async () => {
+    const game = raised();
+    game.send(start("a", "200"));
+    game.confirms[0]?.resolve(false);
+    await flush();
+    game.send(stake("k", "100"));
+    await play(game, "b");
+    game.send(stake("l", "200"));
+    await play(game, "c", "200");
+    expect(game.starts).toHaveLength(1);
+    expect(game.confirms).toHaveLength(2);
   });
 });
 

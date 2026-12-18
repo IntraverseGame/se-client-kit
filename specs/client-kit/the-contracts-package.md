@@ -132,8 +132,10 @@ logic packages read it and never write to it.
   their own exports, `snapshotValidVectors` (`snapshotVectors.valid`) and
   `snapshotV2ValidVectors` (`snapshotV2Vectors.valid`), so a bundle that needs
   only them tree-shakes every other vector away: the hosted playground (ADR-028)
-  reads only these, and `tools/check-playground-keys.ts` fails its build when
-  its site holds a private key of the vectors.
+  reads only these. Its build fails when a private key property reaches its
+  bundle (`apps/wrapper/playground/key-guard.ts`, checking imported JSON and
+  every module as rendered into a chunk) or a vector's private key is in its
+  written site (`tools/check-playground-keys.ts`).
 
 - **Tarball.** What is published is the allow-list of check 3 below. The
   manifest still exports `./testing` for the kit's own tests; the published

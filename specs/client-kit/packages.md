@@ -122,8 +122,9 @@ contracts (test-only entry) ──▶ the tests of signing, snapshot, shell, wra
   from the SDK and `dist/index.js` mentions it only as the `PROTOCOL_FLOORS` key
   (data); the type-only build-output check (`tools/build-output-type-only.ts`)
   asserts both, with negative tests. `shell`'s `./controller` subpath is
-  removed, with no re-export shim (a major changeset for `shell`). The Wrapper's
-  parser of game messages stays in `shell`, as the security gate. No package but
+  removed, with no re-export shim (a minor changeset for `shell`: before 1.0 a
+  breaking change is a minor bump, RFC-013 decision 134). The Wrapper's parser
+  of game messages stays in `shell`, as the security gate. No package but
   `shell` (types only) imports the SDK; the lint holds it to that.
 - `reference-game` depends on the SDK alone at run time
   (`@intraverse/se-client-game-sdk-ts`; RFC-013 decision 30): a runtime import

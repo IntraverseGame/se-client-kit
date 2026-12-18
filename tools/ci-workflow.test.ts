@@ -49,7 +49,7 @@ describe("the CI workflow", () => {
     expect(needs).not.toContain("      - examples");
   });
 
-  it("runs the measurement and the T-96 specs on WebKit on macOS, on every change", () => {
+  it("runs the measurement and the T-96 specs on WebKit on macOS, on every change, required by ci-ok", () => {
     const ci = workflow("ci.yml");
     const [start, end] = jobRange(ci, "e2e-webkit-macos");
     expect(scalarAt(ci, keyLine(ci, start, end, 4, "runs-on"))).toMatch(
@@ -62,6 +62,9 @@ describe("the CI workflow", () => {
     expect(runsOf(ci, "e2e-webkit-macos").at(-1)).toBe(
       "pnpm run test:e2e:measure",
     );
+    // It alone runs WebKit's press consumer (`navigator.share`).
+    const needs = ci.slice(...jobRange(ci, "ci-ok")).map(line => line.raw);
+    expect(needs).toContain("      - e2e-webkit-macos");
   });
 });
 

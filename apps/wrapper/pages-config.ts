@@ -32,6 +32,8 @@
 // - `gameSdk` (W-110): in both, only when `PAGES_GAME_SDK` is set (a JSON
 //   object); none until then. Its content is a public policy, yet it is stored
 //   as a secret, because the workflows take no `vars.`.
+// - `gameSdkDenyOrigins` (S1): in both, only when
+//   `PAGES_GAME_SDK_DENY_ORIGINS` lists an origin (whitespace-separated).
 // - `stepsAutoplay`: in both, only when `PAGES_STEPS_AUTOPLAY` is `true` or
 //   `false` (the rollout guard of steps autoplay; absent means `false`).
 // The pins (the optional `drawRegistryDomain` among them, W-75, written after
@@ -76,6 +78,8 @@ export type PagesConfigInputs = SignerInputs & {
   readonly PAGES_OPERATOR_ORIGINS?: string | undefined;
   /** Variable: JSON of the SDK version gate's policy (W-110); optional. */
   readonly PAGES_GAME_SDK?: string | undefined;
+  /** Secret: whitespace-separated game origins never granted the HUD. */
+  readonly PAGES_GAME_SDK_DENY_ORIGINS?: string | undefined;
   /** Secret: `true` or `false`, autoplay for steps games; optional. */
   readonly PAGES_STEPS_AUTOPLAY?: string | undefined;
 };
@@ -162,6 +166,8 @@ export const buildPagesConfigs = (
   if (gameSdkSet && gameSdk === undefined) {
     issues.push("PAGES_GAME_SDK: not JSON");
   }
+  // The validators judge each origin with the document.
+  const deny = readList(inputs.PAGES_GAME_SDK_DENY_ORIGINS);
   const steps = (inputs.PAGES_STEPS_AUTOPLAY ?? "").trim();
   if (steps !== "" && steps !== "true" && steps !== "false") {
     issues.push("PAGES_STEPS_AUTOPLAY: not true or false");
@@ -190,6 +196,7 @@ export const buildPagesConfigs = (
     verifyBaseUrl: `${verifierOrigin}/verify`,
     // The validators judge it with the document (`invalid-game-sdk`).
     ...(gameSdkSet ? { gameSdk } : {}),
+    ...(deny.length === 0 ? {} : { gameSdkDenyOrigins: deny }),
     ...(steps === "" ? {} : { stepsAutoplay: steps === "true" }),
   };
   issues.push(

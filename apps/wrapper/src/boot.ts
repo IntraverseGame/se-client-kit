@@ -125,7 +125,7 @@ export const boot = (options: BootOptions): Promise<BootResult> => {
                   timers: options.timers,
                   logger: options.logger,
                   gameSdk: config.gameSdk,
-                  denyOrigins: config.denyOrigins,
+                  denyOrigins: config.gameSdkDenyOrigins,
                   stepsAutoplay: config.stepsAutoplay === true,
                 },
               }),

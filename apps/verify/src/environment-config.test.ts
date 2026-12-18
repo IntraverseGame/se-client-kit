@@ -47,6 +47,7 @@ describe("a valid document", () => {
         "signingPageOrigin",
         "acceptPendingNotices",
         "gameSdk",
+        "gameSdkDenyOrigins",
         "stepsAutoplay",
       ]),
     );

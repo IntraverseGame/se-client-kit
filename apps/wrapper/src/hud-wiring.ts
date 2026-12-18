@@ -41,7 +41,7 @@ export type HudPlatform = {
   readonly timers: WrapperAppOptions["timers"];
   /** The configuration's `gameSdk` (W-110), when it sets one. */
   readonly gameSdk?: GameSdkPolicy | undefined;
-  /** Game origins never granted the HUD (S1, `gameSdk.denyOrigins`). */
+  /** Game origins never granted the HUD (S1, `gameSdkDenyOrigins`). */
   readonly denyOrigins?: readonly string[] | undefined;
   /** The configuration's `stepsAutoplay`: steps rounds may autoplay. */
   readonly stepsAutoplay?: boolean;

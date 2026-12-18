@@ -198,7 +198,7 @@ describe("the production check workflow", () => {
     );
   });
 
-  it("reads the ten configuration values in config-check and the deploy settings in deploy-check, and nothing else", () => {
+  it("reads the eleven configuration values in config-check and the deploy settings in deploy-check, and nothing else", () => {
     const [configFrom, configTo] = jobRange(prodCheck, "config-check");
     const [deployFrom, deployTo] = jobRange(prodCheck, "deploy-check");
     // Every secret line of the job is the configuration step's (a value the
@@ -217,6 +217,8 @@ describe("the production check workflow", () => {
       "PAGES_GAME_ORIGINS: ${{ secrets.PAGES_GAME_ORIGINS }}",
       "PAGES_OPERATOR_ORIGINS: ${{ secrets.PAGES_OPERATOR_ORIGINS }}",
       "PAGES_GAME_SDK: ${{ secrets.PAGES_GAME_SDK }}",
+      // Folded by the formatter: the value, after its key's own line.
+      "${{ secrets.PAGES_GAME_SDK_DENY_ORIGINS }}",
       "PAGES_STEPS_AUTOPLAY: ${{ secrets.PAGES_STEPS_AUTOPLAY }}",
       "PAGES_SIGNER_ORIGIN: ${{ secrets.PAGES_SIGNER_ORIGIN }}",
       // Folded by the formatter: the value, after its key's own line.
@@ -226,7 +228,7 @@ describe("the production check workflow", () => {
     expect(secretsIn(deployFrom, deployTo)).toEqual(DEPLOY_SECRETS);
     expect(
       prodCheck.filter(line => line.text.includes("secrets.")),
-    ).toHaveLength(16);
+    ).toHaveLength(17);
     expect(prodCheck.filter(line => /\bvars\./u.test(line.text))).toEqual([]);
   });
 

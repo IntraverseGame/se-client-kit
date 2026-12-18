@@ -139,7 +139,8 @@ export const createDomActivation = (
   let markedAt = 0;
   let presses = 0;
   let disposed = false;
-  let touchWait: number | undefined;
+  // The last press's `settle`, due after its release; `dispose` clears it.
+  let settling: number | undefined;
 
   const isActive = (): boolean =>
     win.navigator.userActivation?.isActive === true;
@@ -162,6 +163,9 @@ export const createDomActivation = (
     const { navigator } = win;
     if (typeof navigator.share !== "function") return;
     try {
+      // Engine behaviour (WebKit), not the Web Share spec: the call consumes
+      // the activation before its TypeError; T-95 (nightly, e2e-webkit-macos)
+      // checks it.
       ignore(navigator.share({}));
     } catch {
       // A synchronous throw consumes nothing; the self-check says so.
@@ -193,15 +197,15 @@ export const createDomActivation = (
   };
 
   const onRelease = (event: ActivationEvent): void => {
-    win.clearTimeout(touchWait);
+    win.clearTimeout(settling);
     const touch =
       event.type === "touchend" ||
       (event.type === "pointerup" && event.pointerType === "touch");
     // A tap's `click` comes after its release: the mark holds the game off
     // until then, or until the wait ends for a tap that has none.
-    if (touch) touchWait = win.setTimeout(settle, TOUCH_CLICK_WAIT_MS);
+    if (touch) settling = win.setTimeout(settle, TOUCH_CLICK_WAIT_MS);
     // After every handler of this press has run, wherever it stopped.
-    else win.setTimeout(settle, 0);
+    else settling = win.setTimeout(settle, 0);
   };
 
   const policy = win.document.permissionsPolicy ?? win.document.featurePolicy;
@@ -252,7 +256,7 @@ export const createDomActivation = (
     dispose: (): void => {
       disposed = true;
       mark = false;
-      win.clearTimeout(touchWait);
+      win.clearTimeout(settling);
       listen("removeEventListener");
     },
   });

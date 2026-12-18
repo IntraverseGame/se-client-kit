@@ -16,9 +16,9 @@ name: Pages production check
 #     shell build, validation, and encryption steps, word for word, so the two sites'
 #     configuration documents (and, with `PAGES_SIGNER_ORIGIN`, the signing
 #     page's, checked by the page's own validator) are built from that
-#     environment's nine secrets (the last four optional, `PAGES_GAME_SDK` and
-#     `PAGES_STEPS_AUTOPLAY` among them), and encrypted with
-#     its `PAGES_CONFIG_KEY`, a tenth, in production mode
+#     environment's ten secrets (the last five optional, `PAGES_GAME_SDK`,
+#     `PAGES_GAME_SDK_DENY_ORIGINS` and `PAGES_STEPS_AUTOPLAY` among them), and
+#     encrypted with its `PAGES_CONFIG_KEY`, an eleventh, in production mode
 #     (`pages-config-cli.ts --production`: `environment` must be `production`,
 #     and every origin must be one the deploy's
 #     headers step accepts); then the Wrapper's build, for its `headers.json`,
@@ -89,6 +89,8 @@ jobs:
           PAGES_GAME_ORIGINS: ${{ secrets.PAGES_GAME_ORIGINS }}
           PAGES_OPERATOR_ORIGINS: ${{ secrets.PAGES_OPERATOR_ORIGINS }}
           PAGES_GAME_SDK: ${{ secrets.PAGES_GAME_SDK }}
+          PAGES_GAME_SDK_DENY_ORIGINS:
+            ${{ secrets.PAGES_GAME_SDK_DENY_ORIGINS }}
           PAGES_STEPS_AUTOPLAY: ${{ secrets.PAGES_STEPS_AUTOPLAY }}
           PAGES_SIGNER_ORIGIN: ${{ secrets.PAGES_SIGNER_ORIGIN }}
           PAGES_ACCEPT_PENDING_NOTICES:
