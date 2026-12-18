@@ -21,3 +21,12 @@ updates:
     # proposes a version only after it has been published that long.
     cooldown:
       default-days: 7
+    ignore:
+      # 2.5.x grows the Wrapper and verify bundles past their size budgets
+      # (+7 KB wrapper output, +3.6 KB verify output with one deduplicated
+      # hashes copy; +10 KB when curves and hashes differ). The curves and
+      # hashes versions must move together: curves pins hashes exactly.
+      - dependency-name: "@noble/curves"
+        versions: ["2.5.x"]
+      - dependency-name: "@noble/hashes"
+        versions: ["2.5.x"]
