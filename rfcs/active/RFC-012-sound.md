@@ -1,10 +1,7 @@
 # RFC-012 — Sound over the controller protocol
 
 - Status: draft (proposed 2026-12-15; decisions 1 to 4 taken by the human on
-  2026-12-15; Q1 to Q4 answered 2026-12-17 under the human's delegation, to be
-  confirmed in review (decisions 5 to 8), with Q1's browser test and its
-  fallback for a book game without RFC-013's HUD still open; all recorded below;
-  not yet accepted or built)
+  2026-12-15, recorded below; not yet accepted)
 - Author: se-client-kit maintainers
 - Created: 2026-12-15
 - Relates to: W-37 and W-38 of
@@ -86,37 +83,6 @@ them.
    choice starts on at every page load, and the player switches it off in the
    menu (or in the game) for that page. (The other option was off until the
    player turns it on.)
-
-### Decisions (2026-12-17)
-
-The human asked on 2026-12-17 that Q1 to Q4 be decided now and delegated the
-choice. Each answer below is the recommended option, chosen under the human's
-delegation on 2026-12-17 and **to be confirmed in review**; none was decided by
-the human. The RFC stays a draft, and
-[ADR-020](../../decisions/ADR-020-the-sound-capability-and-sound-message.md)
-stays proposed until Q1's browser test has run.
-
-5. **Q1, the browsers and the operator's frame.** It cannot be settled without
-   real-browser tests: before ADR-020 is accepted, the kit tests
-   `allow="autoplay"` in Chromium, Firefox, and WebKit, and on a page framed by
-   an operator page that carries `allow="autoplay"`. The fallback is decided now
-   for a steps game only: where the permission does not reach the game's frame,
-   the game resumes its audio on its first press inside its own frame, which is
-   possible only while W-58 leaves the frame without `inert` (a steps round's
-   playable state). A book game's frame never takes input (W-58), so that
-   fallback cannot reach it, and its fallback stays open (Q1). A book game
-   granted [RFC-013](./RFC-013-game-owned-hud-and-the-game-sdk.md)'s HUD (a
-   draft) has a live frame in `idle` and during playback (RFC-013 section E), so
-   the first-press fallback reaches it; only a book game without that grant
-   keeps the open question. The recommended answer: such a book game stays
-   silent where the permission does not reach, and the Wrapper's menu says that
-   sound is unavailable in this browser.
-6. **Q2, covers.** "Audible now" is also false while a Wrapper cover hides the
-   frame.
-7. **Q3, the operator.** No operator mute through `se.operator/1` in this RFC;
-   the menu's switch is enough. A later protocol change, if an operator asks.
-8. **Q4, an operator's first-load default.** None: decision 4's "on at every
-   load" stands. Nothing persists (W-11, W-12), and the launch gains no input.
 
 ## Proposed solution
 
@@ -296,28 +262,15 @@ stays proposed until Q1's browser test has run.
   cross-origin frame start Web Audio and media after a press in the parent on
   Firefox and on Safari (macOS and iOS), and does it still work two levels down,
   with the Wrapper itself in an operator's cross-origin iframe that carries
-  `allow="autoplay"` (item 8)? _Answered 2026-12-17 under the human's
-  delegation, to be confirmed in review (decision 5): tested in the browsers
-  before ADR-020 is accepted; where the permission does not reach, a steps game
-  resumes its audio on its first press in its own frame, possible only in a
-  steps round's playable state (W-58)._ **Still open: a book game**, whose frame
-  never takes input, has no such press. Recommended: it stays silent where the
-  permission does not reach, and the menu says that sound is unavailable in this
-  browser; how the Wrapper learns that the permission did not reach is part of
-  the question.
-  <!-- TODO: run the test on Chromium, Firefox, and WebKit (Safari 18, iOS 18), framed by an operator page, before ADR-020 is accepted. -->
-  <!-- TODO: the human to decide the book-game fallback. -->
+  `allow="autoplay"` (item 8)?
+  <!-- TODO: test on Chromium, Firefox, Safari 18 and iOS 18, framed by an operator page, before the ADR is accepted; if not,
+  name what a game must do there (for example, resume its audio on its first
+  press inside the frame, possible only in a steps round). -->
 - **Q2. Covers.** Should "audible now" also be false while a Wrapper cover hides
   the frame (session ended, an error state), or does the game's own state
-  (`idle`, a held copy) already keep it quiet? _Answered 2026-12-17 under the
-  human's delegation, to be confirmed in review (decision 6): yes, false while a
-  cover hides the frame._
+  (`idle`, a held copy) already keep it quiet?
 - **Q3. The operator.** Should an operator page be able to mute the game through
   `se.operator/1` (for example, its own lobby music), or is the menu enough?
-  _Answered 2026-12-17 under the human's delegation, to be confirmed in review
-  (decision 7): the menu is enough; no operator mute in this RFC._
 - **Q4. A first-load default from the operator.** Decision 4 fixes "on"; should
   the operator's launch be able to say "off" for a site whose players expect
-  silence, given W-11 and W-12? _Answered 2026-12-17 under the human's
-  delegation, to be confirmed in review (decision 8): no; "on at every load"
-  stands._
+  silence, given W-11 and W-12?

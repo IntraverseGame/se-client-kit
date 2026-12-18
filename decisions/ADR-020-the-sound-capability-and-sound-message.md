@@ -1,9 +1,6 @@
 # ADR-020 — The `sound` capability and the `sound` message, within `se.controller/1`
 
-- Status: proposed (not accepted until RFC-012's Q1 browser test has run;
-  RFC-012's Q1 to Q4 were answered on 2026-12-17 under the human's delegation,
-  to be confirmed in review: among them, "audible now" is also false while a
-  Wrapper cover hides the frame, RFC-012 decision 6)
+- Status: proposed
 - Date: 2026-12-15 (the protocol choice of RFC-012; its decisions 1 to 4 taken
   by the human on 2026-12-15; accepted when a maintainer accepts this ADR)
 - Relates to: [RFC-012](../rfcs/active/RFC-012-sound.md) (sound over the
