@@ -31,7 +31,7 @@ description: Use before merging any non-trivial change. Reconciles code with spe
    spec's statement of what may never be logged still holds.
 6. Telemetry: anything that logs, emits metrics, or sends events is described in
    its spec, with what it may never contain.
-7. Memories: update `last-verified` on memories you re-checked; fix stale ones.
+7. Memories: fix stale memories; keep them to durable conventions and gotchas.
 8. Resolve working memories linked to the branch.
 9. Added or resolved a `TODO` marker → check it is still accurate
    (`git grep -n "TODO"`).

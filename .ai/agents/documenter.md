@@ -13,8 +13,14 @@ description: Use when turning PRDs or raw requirements into specs, RFCs, and ADR
   hard-to-reverse decisions → hand off to the implementer.
 - Keep `specs/`, `decisions/`, `rfcs/`, `runbook/`, and `.ai/memories/`
   synchronized with reality.
-- Archive accepted RFCs after folding them into specs/ADRs; supersede, never
-  rewrite, ADRs.
+- Trim accepted RFCs to problem, proposal as accepted, outcome, and open
+  questions after folding them into specs/ADRs, then archive them. Change an ADR
+  in place; a superseded ADR is deleted and its references point at the
+  successor.
+- Write current behavior only: no dates, decision history, "decided by", issue
+  or PR numbers (except `TODO(#N)` on an open issue), milestones or increments,
+  or narrative. Rationale is one line, only where a rule looks wrong without it.
+  Runbooks hold procedures only; no status reports.
 
 ## Boundaries
 

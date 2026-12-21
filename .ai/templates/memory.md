@@ -1,6 +1,5 @@
 ---
 description: <what this covers and when an agent should read it>
-last-verified: YYYY-MM-DD (commit <short-sha>)
 ---
 
 # <Title>

@@ -6,16 +6,9 @@
 
 ## Problem
 
-## Motivation
+## Proposal
 
-## Proposed solution
+## Outcome
+<!-- Once accepted: the ADR or spec that holds it. -->
 
-## Alternatives
-
-## Tradeoffs
-
-## Impact
-
-## Migration considerations
-
-## Unresolved questions
+## Open questions

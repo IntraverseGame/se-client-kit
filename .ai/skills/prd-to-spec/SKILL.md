@@ -39,15 +39,19 @@ The agent-executable form of
    acceptance criteria written.
 6. **Hand off** to the implementer with the list of spec sections and tests
    expected.
-7. When an RFC is accepted: fold it into specs (+ ADR), set status `archived`,
+7. When an RFC is accepted: fold it into specs (+ ADR), trim it to problem,
+   proposal as accepted, outcome, and open questions, set status `archived`,
    move it to `rfcs/archived/`.
 
 ## Constraints
 
-- Specs describe current/accepted behavior, not wishes; proposals stay in RFCs.
+- Specs describe current behavior, not wishes; proposals stay in RFCs. No dates,
+  decision history, "decided by", issue or PR numbers (except `TODO(#N)` on an
+  open issue), milestones, or narrative; rationale is one line.
 - Mark unknowns with `<!-- TODO -->`; never fabricate versions, scopes,
   hostnames, or contract details.
-- Never overwrite an ADR; supersede it with a new one.
+- An ADR states the current decision: change it in place, with no amendment log.
+  A superseded ADR is deleted and references point at the successor.
 - Public repository: no secrets, internal hostnames, dashboard links, personal
   data, or unpublished backend internals.
 

@@ -84,7 +84,7 @@ description: Use when reviewing a pull request on GitHub, following up on a revi
 - A reply goes to the thread's **first** comment; GitHub does not accept a
   reply to a reply.
 - Nothing posted carries an agent footer or any other attribution to an AI
-  model or agent (ADR-003, amendment note of 2026-11-18).
+  model or agent (ADR-003).
 - Nothing posted contains a command to a bot (`@dependabot rebase` and the
   like) unless the human wrote it.
 - Lists are paginated: pass `--paginate` (the thread query takes `$endCursor`

@@ -1,6 +1,5 @@
 ---
 description: TypeScript, error, money, secret, logging, and naming conventions. Read before writing code.
-last-verified: 2026-11-21 (conventions reviewed against the code)
 ---
 
 # Conventions
@@ -104,8 +103,7 @@ This note records the patterns behind them.
   recorded decision; lifecycle scripts are off by default; versions are pinned
   by the lockfile, the `packageManager` field, and `.node-version`; dependencies
   are saved at an exact version and must be at least seven days old
-  (`minimumReleaseAge`, with no exception). One exact-version exception exists
-  for #143: `chokidar@4.0.3` (trust policy); see
+  (`minimumReleaseAge`, with no exception). One exact-version exception exists: `chokidar@4.0.3` (trust policy); see
   [supply chain](../../specs/client-kit/supply-chain.md). The allow-list is `tools/allowed-dependencies.json`,
   kept equal to the ADR-001 table by a test and enforced by `pnpm check:deps`,
   which also requires exact registry versions (or `workspace:`) and covers
