@@ -1,8 +1,10 @@
 // T-30's browser row and T-34 (W-59, W-39, W-57; decided by the human,
-// 2026-11-13): a result shows its payout and the round receipt at the end of
-// the status line, its label the check state rather than a round id. In boxes of
+// 2026-11-13): a result shows its payout and the round receipt, which shows the
+// check state rather than a round id. In boxes of
 // 320, 400, 900, and 1280 CSS pixels the result's status slot fits, with no
-// overflow, and the receipt sits on the heading's row. Its popover (in the
+// overflow; from 40rem the receipt, at the ledger pill's end, sits on the
+// status's row, and under 40rem the status pill is the row right under the
+// ledger pill (W-57's pills, decided by the human, 2026-12-18). Its popover (in the
 // top layer) holds the full round id and the verify link with
 // `rel="noopener noreferrer"` and the round's URL; Escape closes it and gives
 // the focus back to the chip. Every browser project.
@@ -15,7 +17,18 @@ import { checkMove } from "./harness/player-seed-ui.ts";
 import { advanceUntil } from "./harness/round-play.ts";
 import { openReceipt, TEXT, WRAPPER_PAGE } from "./harness/wrapper-page.ts";
 
-const WIDTHS = [320, 400, 900, 1280] as const;
+/**
+ * The box widths, and how far under the receipt's centre the status heading's
+ * centre sits, in CSS pixels: on its row from 40rem; under 40rem a row lower
+ * (the ledger pill, 3.5rem, and the bar's 0.5rem gap, to the 2.75rem status
+ * row's centre).
+ */
+const WIDTHS = [
+  { width: 320, below: 58 },
+  { width: 400, below: 58 },
+  { width: 900, below: 0 },
+  { width: 1280, below: 0 },
+] as const;
 
 type Row = {
   readonly fits: boolean;
@@ -47,8 +60,8 @@ test.beforeEach(async ({ context, playApiBaseUrl, round, engine: _engine }) => {
   await serveListing(context, seededConfig(playApiBaseUrl, round));
 });
 
-for (const width of WIDTHS) {
-  test(`a win at ${String(width)} CSS pixels is one row that fits, its receipt one click from the verify link`, async ({
+for (const { width, below } of WIDTHS) {
+  test(`a win at ${String(width)} CSS pixels fits, its receipt in its place and one click from the verify link`, async ({
     page,
     fakePlayApi,
     engine,
@@ -75,7 +88,7 @@ for (const width of WIDTHS) {
     const row = await frame.evaluate(rowOf);
     expect(row.fits).toBe(true);
     const [headingCentre = 0, chipCentre = 0] = row.centres;
-    expect(Math.abs(headingCentre - chipCentre)).toBeLessThanOrEqual(8);
+    expect(Math.abs(headingCentre - chipCentre - below)).toBeLessThanOrEqual(8);
 
     await openReceipt(frame);
     await expect(chip).toHaveAttribute("aria-expanded", "true");

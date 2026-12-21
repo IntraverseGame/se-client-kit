@@ -44,17 +44,24 @@ will carry the round id, Q8).
      screen ([The height](#the-height)), or at the stage's side for a game that
      names the vertical controller ([W-104](#the-vertical-controller)), which
      changes in place. It is hidden until the game's `hello` is answered
-     (W-104). It is one line of controls (RFC-005 section 1), each 2.75rem tall
-     (44 CSS pixels at the default text size) with a radius of 0.5rem, so the
-     row has one centre line, in this visual and tab order: the **menu**, the
-     **balance**, the **bet** (the stepper, W-31), the **status slot**, the
-     **round receipt** (W-59), the **Turbo button** (only for a `turbo` game),
-     and the **start control**. The bar element itself takes the focus on a
-     click (`tabindex="-1"`, not a tab stop), and while the focus is on the bar
-     itself, never on one of its controls, a field, or the game frame, Space
-     presses the start control (Q5); never a cash-out. The start control names
-     the shortcut in its tooltip and `aria-keyshortcuts`, not in a visible hint.
-     Its slots:
+     (W-104). The default bar (a game whose `hello` names no controller, and
+     every game under 62rem) is a row of **pills** ("The pills", below; decided
+     by the human, 2026-12-18, replacing the one panel of RFC-005 section 1),
+     each control 2.75rem tall (44 CSS pixels at the default text size), in this
+     visual and tab order: the **ledger pill** (the **menu**, the **balance**,
+     and the **round receipt**, W-59), the **status slot**, the **bet pill**
+     (the stepper, W-31), and the **action pill** (the **Turbo button**, only
+     for a `turbo` game, and the **start control**). The vertical controller
+     keeps the order the menu, the balance, the bet, the status slot, the round
+     receipt, the Turbo button, and the start control, and the split
+     controller's bet comes last (W-104); the slots move between these orders as
+     the width crosses 62rem, the focus kept on the control that held it
+     (`arrangeSlots` in `apps/wrapper/src/bar-slots.ts`). The bar element itself
+     takes the focus on a click (`tabindex="-1"`, not a tab stop), and while the
+     focus is on the bar itself, never on one of its controls, a field, or the
+     game frame, Space presses the start control (Q5); never a cash-out. The
+     start control names the shortcut in its tooltip and `aria-keyshortcuts`,
+     not in a visible hint. Its slots:
      - the **menu**: a button whose popover holds "This session" (the time since
        the session opened, in whole minutes, and the rounds played, kept in
        memory only, never stored, logged, or sent; no amount, Q4), then the
@@ -109,9 +116,10 @@ will carry the round id, Q8).
        shows W-31's payout with an outcome icon, not a visible verdict (changed
        by the human, 2026-12-09, from the one-row result words decided on
        2026-11-13);
-     - the **round receipt** (W-59), in a slot of its own right after the status
-       slot, so it keeps one place whatever the status line says (decided by the
-       human, 2026-12-11). The receipt button shows no round id (changed by the
+     - the **round receipt** (W-59), in a slot of its own, so it keeps one place
+       whatever the status line says (decided by the human, 2026-12-11): in the
+       pills, at the ledger pill's end; in the vertical controller, right after
+       the status slot. The receipt button shows no round id (changed by the
        human, 2026-12-09);
      - the **alert line**: the `role="alert"` region for an error that does not
        stop the round, one at a time, the first of: a refused delegated start
@@ -200,42 +208,49 @@ will carry the round id, Q8).
        control keeps its full name and the return to player its full words (the
        shortened words are hidden from assistive technology);
      - the **Turbo switch** (RFC-010, W-38), in the start slot **before** the
-       start or autoplay control: a native button with `role="switch"` named
-       "Turbo" (`turbo.label`) with `aria-checked`, described by `turbo.hint`
-       (W-48). It is in the page only while the game's accepted `hello` declared
-       the `turbo` capability and no blocking state shows (absent, not hidden),
-       and is removed when the game turns incompatible (the bridge sends nothing
-       more). It wears the free-bet switch's track and thumb
-       (`.se-switch-track`, `aria-hidden`) in the bar's neutral control colours
-       (`--se-control` background, `--se-line` border, `--se-muted` text, an
-       outline bolt); off, its track is ringed in `--se-muted`, so it keeps 3:1
-       against the control (WCAG 1.4.11); on, the thumb moves to the end of a
-       track filled in `--se-muted`, the border turns `--se-muted`, and the bolt
-       is filled, so its state does not rest on colour alone (decided by the
-       human, 2026-12-11: a switch, not a toggle button; on is a setting, not a
-       proof, so it is never mint). Under forced colours the track is outlined
-       in `CanvasText`, its thumb `CanvasText` off and `HighlightText` on a
-       `Highlight` track, so the state survives the system's palette (T-14b). It
-       never takes the start control's paper fill, so it is distinct from Place
-       bet. The bolt and the track (both `aria-hidden`) show at every width.
-       Where the row is tight, under 50rem and from 62rem to 70rem, it is a
-       2.75rem square, the bolt over the track, its label "Turbo" clipped for
-       assistive technology so its name stays "Turbo", with a 0.375rem margin;
-       from 50rem to 62rem and from 70rem it is 7.75rem wide (`--se-turbo-w`,
-       set on the bar) with the same margin: the bolt, the label "Turbo", and
-       the track at its end, in a row (decided by the human, 2026-12-11: the
-       word shows from 50rem; from 62rem to 70rem the one-line bar has no room
-       for it beside the status). Under 50rem the square and its margin are
-       taken from the start control's width in the same slot: no slot grows,
-       since from 40rem to 50rem the one line of controls has no room for
-       3.125rem more (with autoplay at 40rem, or on a floating bar). From 50rem
-       the start slot widens by the switch's width plus its margin, so the start
-       control keeps its width. Under 50rem, beside the Turbo switch, the start
-       control's label may wrap inside it (its lines centred, at a line height
-       of 1.15). Its inline padding is 0.75rem under 40rem, so a cash-out label
-       with its amount keeps one line at 320 CSS pixels, and 0.5rem from 40rem
-       to 50rem, where the control is narrowest (6.625rem) and its label is set
-       at 0.875rem, so "Cash out" keeps one line and its amount takes a second,
+       start or autoplay control (in the pills it wears the vertical
+       controller's two-speed look instead of the bolt, the word, and the sizes
+       below, decided by the human, 2026-12-18; "The pills", below): a native
+       button with `role="switch"` named "Turbo" (`turbo.label`) with
+       `aria-checked`, described by `turbo.hint` (W-48). It is in the page only
+       while the game's accepted `hello` declared the `turbo` capability and no
+       blocking state shows (absent, not hidden), and is removed when the game
+       turns incompatible (the bridge sends nothing more). It wears the free-bet
+       switch's track and thumb (`.se-switch-track`, `aria-hidden`) in the bar's
+       neutral control colours (`--se-control` background, `--se-line` border,
+       `--se-muted` text, an outline bolt); off, its track is ringed in
+       `--se-muted`, so it keeps 3:1 against the control (WCAG 1.4.11); on, the
+       thumb moves to the end of a track filled in `--se-muted`, the border
+       turns `--se-muted`, and the bolt is filled, so its state does not rest on
+       colour alone (decided by the human, 2026-12-11: a switch, not a toggle
+       button; on is a setting, not a proof, so it is never mint). Under forced
+       colours the track is outlined in `CanvasText`, its thumb `CanvasText` off
+       and `HighlightText` on a `Highlight` track, so the state survives the
+       system's palette (T-14b). The two-speed switch (the pills', and the
+       vertical controller's, W-104) is drawn instead with its track outlined in
+       `CanvasText` on `Canvas`, the raised half `Highlight` with its mark in
+       `HighlightText`, and the other mark in `CanvasText`, so the chosen speed
+       shows by its place and its colour in any palette (T-14b). It never takes
+       the start control's paper fill, so it is distinct from Place bet. The
+       bolt and the track (both `aria-hidden`) show at every width. Where the
+       row is tight, under 50rem and from 62rem to 70rem, it is a 2.75rem
+       square, the bolt over the track, its label "Turbo" clipped for assistive
+       technology so its name stays "Turbo", with a 0.375rem margin; from 50rem
+       to 62rem and from 70rem it is 7.75rem wide (`--se-turbo-w`, set on the
+       bar) with the same margin: the bolt, the label "Turbo", and the track at
+       its end, in a row (decided by the human, 2026-12-11: the word shows from
+       50rem; from 62rem to 70rem the one-line bar has no room for it beside the
+       status). Under 50rem the square and its margin are taken from the start
+       control's width in the same slot: no slot grows, since from 40rem to
+       50rem the one line of controls has no room for 3.125rem more (with
+       autoplay at 40rem, or on a floating bar). From 50rem the start slot
+       widens by the switch's width plus its margin, so the start control keeps
+       its width. Under 50rem, beside the Turbo switch, the start control's
+       label may wrap inside it (its lines centred, at a line height of 1.15).
+       Its inline padding is 0.75rem under 40rem, so a cash-out label with its
+       amount keeps one line at 320 CSS pixels, and 0.5rem from 40rem to 50rem,
+       where the control is narrowest (6.625rem) and its label is set at
+       0.875rem, so "Cash out" keeps one line and its amount takes a second,
        never a third. With the autoplay segment (a book round, never a
        cash-out), the control is narrower still from 40rem to 50rem: 5.125rem,
        its label at 0.75rem (the start control, below). The bar's height does
@@ -332,6 +347,81 @@ will carry the round id, Q8).
      translucent. Its text and labels keep 4.5:1 over a dimmed white game and a
      dimmed black one, and the blur is the anti-spoofing bound: a game drawing
      under it cannot make its own text read as the bar's (RFC-005 section 9).
+     The default bar's pills hold that bound for each pill only (ADR-024,
+     below).
+
+     **The pills** (decided by the human, 2026-12-18: the shapes and the layout
+     follow the human's three-pill design, the colours, the type, and the
+     spacing stay the kit's tokens). The default bar (the bar's `data-pills`) is
+     no surface of its own: its parts stand on separate fully rounded pills,
+     3.5rem tall (`--se-pill-h`), each with a hairline border, a hairline
+     highlight at its top, and one soft shadow, and the space between them is no
+     hit target (a click there reaches what is under the bar). Docked, the bar
+     is the page's colour and each pill the bar's (`#1C2128`); floating, each
+     pill is the bar's glass (`--se-glass`, the same dimming and blur as above),
+     so its text keeps 4.5:1 over a white game. Floating, the space between and
+     around the pills is the game's, neither dimmed nor blurred: the
+     anti-spoofing bound holds for each pill, not for the bar's band, and a game
+     drawing there can draw what looks like a pill (decided by the human,
+     2026-12-21;
+     [ADR-024](../../decisions/ADR-024-the-pills-gaps-over-the-game.md)). The
+     sizes below replace The look's for the pills. Its parts:
+     - the **ledger pill**: the menu as a round 2.75rem chip, the balance (its
+       label at 0.6875rem over its figure at 1.125rem in bold, the currency code
+       after it), and the round receipt as the pill's compact inner chip,
+       2.25rem tall with a 2.75rem hit area (decided by the human, 2026-12-18:
+       the chip was bigger than it needs, and its words repeated its mark): its
+       check state as its glyph alone, in every state, a failure included
+       (decided by the human, 2026-12-21): a shield before any round, a dashed
+       shield while the checks run, a shield with a check in the win colour once
+       they pass, and a warning mark in the problem colour after a failed one;
+       its words ("Fairness", "Checking…", "Checked", "Not verified") kept for
+       assistive technology only, in its name and its popover; then, after a
+       hairline, the return to player of a book game that carries `config.rtp`
+       ("96.00%", with "RTP" before it from 80rem), drawn by the stylesheet from
+       the chip's attributes and said at the end of its name ("RTP 96.00%"), so
+       what a player sees can be said (WCAG 2.5.3). The round line's return to
+       player stays in the page for assistive technology only, as the receipt
+       shows it (W-56);
+     - the **status**: the status slot as a pill of its own, only while it shows
+       a line (the idle heading, for assistive technology only, shows none, so
+       at idle nothing is drawn there); its content centred, a result's amount
+       at 1.25rem; one height in every state (2.75rem under 40rem, the pill's
+       from 40rem), so it never moves another part;
+     - the **bet pill**: the stepper's minus and plus as round 2.75rem chips
+       either side of the stake (its label over the figure at 1.125rem in bold,
+       the rail of dots under it: 0.25rem dots, the current one 0.75rem wide in
+       the action colour), then Min and Max (W-31's quick bets) as pills 2.25rem
+       tall with a 2.75rem hit area, from 80rem, where the row has room for
+       them;
+     - the **action pill**: the Turbo switch as the vertical controller's
+       (W-104; decided by the human, 2026-12-18): the two-speed switch alone,
+       5.5rem wide and a control's height, its marks one chevron for normal and
+       two for fast, the chosen half raised, with no bolt, no word, and no box
+       of its own; once pressed the chosen half says its speed in words for a
+       moment (none under reduced motion); its name stays "Turbo"; the start
+       control as a paper pill with a drawn play mark before "Place bet" (never
+       on a cash-out or a busy control), of one width in every state (9.5rem,
+       `--se-pill-start-w`, from 40rem; the pill's room under 40rem), and, apart
+       from it, the autoplay control as a round chip in the control colours
+       (W-61), a run's count and stop square in it, ringed in paper while the
+       run goes.
+
+     By width (the bar's rows hold one height in every state, W-57): **from
+     62rem** the four stand in one row, the ledger at the inline start, the bet
+     and action pills at the end, and the status centred in the room between
+     them (at most 30rem wide); from 62rem to 80rem the pills stand 0.5rem
+     apart, 0.75rem from 80rem. **From 40rem to 62rem** the ledger pill and the
+     status share the first row, and the bet pill (at the start) and the action
+     pill (at the end) the second. **Under 40rem** each takes a row of the bar's
+     width, top to bottom the ledger, the status, the bet, and the action pill,
+     nearest the thumb; the receipt at the ledger's end, the stake between its
+     steps, and the start control the action pill's room. From 62rem a floating
+     bar's height (`--se-bar-h`) is the pill's and its 0.375rem padding above
+     and below, 4.25rem. A state on the cover keeps the rows: the bet pill gives
+     way, and a pill with nothing in it is not drawn. Hover lightens a chip's
+     fill and its edge alike on every control, and a press sinks every control
+     as before (W-47).
 
   **The overlay** is a panel over the stage, at the stage's size, so it spans
   the whole frame, under a floating bar too (RFC-005), for a state in which the
@@ -904,20 +994,24 @@ second action is signed at the sequence.
 
 ## The round receipt
 
-- **W-59.** In a slot of its own right after the status slot, one **round
-  receipt** (decided by the human, 2026-11-13: it replaces the fairness chip and
-  the round line's round id, copy control, and verify link) shows what the shell
-  has checked for the round the bar shows, in plain words, and opens a popover
-  that lists it (RFC-005 section 3; Q1 decided 2026-11-30).
+- **W-59.** In a slot of its own right after the status slot (in the default
+  bar's pills, at the ledger pill's end, W-57), one **round receipt** (decided
+  by the human, 2026-11-13: it replaces the fairness chip and the round line's
+  round id, copy control, and verify link) shows what the shell has checked for
+  the round the bar shows, in plain words, and opens a popover that lists it
+  (RFC-005 section 3; Q1 decided 2026-11-30).
   - **Its visible label** is short, beside an icon, and keeps a chevron (▾)
     outside the compact split controller (W-104): "Fairness" (a shield) before
     any round; "Checking…" while the round's checks run (W-84 to W-87);
     "Checked" (a shield with a check) once the round's seed checks have all
     passed, the reveal included; "Not verified" (a warning icon) after a failed
     check. The ended button does not display any part of the id (changed by the
-    human, 2026-12-09, from the shortened round id); a failure stays visible.
-    After a book round's early unlock (W-86) the label stays "Checking…" until
-    the read lands and the checks run, and stays so if it never does.
+    human, 2026-12-09, from the shortened round id); a failure stays visible. In
+    the default bar's pills the words show in no state, its mark alone, a
+    failure's warning mark in the problem colour, and "Checking…" a dashed
+    shield (decided by the human, 2026-12-21; W-57, "The pills"). After a book
+    round's early unlock (W-86) the label stays "Checking…" until the read lands
+    and the checks run, and stays so if it never does.
   - **Its accessible name** says it in full with Q1's words, the words of the
     table below and the popover's heading, led by the visible label when those
     words do not already start with it (WCAG 2.5.3: the name holds what a player

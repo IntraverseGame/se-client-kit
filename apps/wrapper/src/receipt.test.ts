@@ -88,6 +88,13 @@ describe("the receipt's label (T-30)", () => {
     },
   );
 
+  it("says the return to player it shows in its name (WCAG 2.5.3)", () => {
+    const shown = { ...plan("checked", false), rtp: "96.00" };
+    expect(receiptName(m, shown)).toBe(
+      `${m["chip.checked"]}: ${m["chip.openLabel"]}. ${m["label.rtpShort"]} 96.00%`,
+    );
+  });
+
   it("keeps a chevron in every state, and the label in the bar", () => {
     const ui = after("coinflip-won");
     expect(chipOf(ui.host).querySelector(".se-glyph--chevron")).not.toBeNull();
@@ -99,12 +106,16 @@ describe("the receipt's label (T-30)", () => {
     ).not.toBeNull();
   });
 
-  it("keeps a slot of its own, right after the status slot", () => {
+  it("keeps a slot of its own, at the ledger pill's end, right before the status slot", () => {
     const ui = after("coinflip-won");
     const slot = chipOf(ui.host).closest(".se-chip-anchor")?.parentElement;
     expect(slot?.classList.contains("se-proof-slot")).toBe(true);
+    expect(slot?.parentElement?.classList.contains("se-ledger")).toBe(true);
+    expect(slot?.nextElementSibling).toBeNull();
     expect(
-      slot?.previousElementSibling?.classList.contains("se-status-slot"),
+      slot?.parentElement?.nextElementSibling?.classList.contains(
+        "se-status-slot",
+      ),
     ).toBe(true);
   });
 });

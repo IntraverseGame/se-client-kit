@@ -1,10 +1,12 @@
 // The round receipt (W-59, W-39, RFC-005; decided by the human, 2026-11-13):
-// one compact chip at the end of the status line, after the status heading,
-// with a 44 px hit area and a chevron, whose popover lists what the shell
-// checked (fairness.ts decides which) and, once the round has ended, the full
-// round id, its copy control, and the verify link. Its visible label is short
-// ("Fairness", "Checking…", "Checked", or "Not verified"); its accessible
-// name says it in full, with Q1's words ("Checked before play", ...). The
+// one compact chip in a slot of its own (in the default bar's pills, at the
+// ledger pill's end), with a 44 px hit area and a chevron, whose popover lists
+// what the shell checked (fairness.ts decides which) and, once the round has
+// ended, the full round id, its copy control, and the verify link. Its label
+// is short ("Fairness", "Checking…", "Checked", or "Not verified"), shown
+// beside its mark except in the pills, where the mark alone shows (W-57); its
+// accessible name says it in full, with Q1's words ("Checked before play",
+// ...), and the return to player the chip shows. The
 // popover opens in the top layer (popover.ts), is not a dialog, and traps no focus; Escape
 // closes it and returns the focus to the chip. The chip's text change is not
 // announced (the status line is, W-46). Colour never carries its meaning
@@ -69,9 +71,14 @@ export const receiptName = (m: Messages, plan: ChipPlan): string => {
       : `${words}, ${m["receipt.round"]} ${plan.endedRoundId}: ${m["receipt.openEnded"]}`;
   const label = receiptLabel(m, plan);
   // A trailing ellipsis ("Checking…") is not a word of the label.
-  return meaning.startsWith(label.replace(/…$/u, ""))
+  const named = meaning.startsWith(label.replace(/…$/u, ""))
     ? meaning
     : `${label}. ${meaning}`;
+  // The return to player the chip shows (the pills, the vertical controller)
+  // is in its name too, so what a player sees can be said (WCAG 2.5.3).
+  return plan.rtp === undefined
+    ? named
+    : `${named}. ${m["label.rtpShort"]} ${plan.rtp}%`;
 };
 
 /** The player label of a failure's machine code (W-48). */
@@ -186,12 +193,18 @@ export const createChipView = (el: Builder, doc: Document): ChipView => {
         glyph(doc, chip.glyph),
         el("span", { class: "se-receipt__label" }, [receiptLabel(m, plan)]),
         // The return to player beside the label, where the stylesheet shows it
-        // (the vertical controller, W-104); the round line says it in words.
+        // (the default bar's pills, W-57, after its short name; the vertical
+        // controller, W-104); the round line says it in words. Drawn by the
+        // stylesheet from these attributes; the name says it too
+        // (`receiptName`).
         rtp === undefined
           ? ""
-          : el("span", { class: "se-receipt__rtp", "aria-hidden": "true" }, [
-              `${rtp}%`,
-            ]),
+          : el("span", {
+              class: "se-receipt__rtp",
+              "aria-hidden": "true",
+              "data-rtp": `${rtp}%`,
+              "data-key": m["label.rtpShort"],
+            }),
         glyph(doc, "chevron"),
       );
       pop.refresh();

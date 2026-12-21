@@ -2,13 +2,12 @@
 // `turbo` capability, so the Wrapper's bar shows the Turbo button beside the
 // start control, which passes the accessibility audit; the game starts with
 // turbo off (the first `settings`, right after its `hello`) and takes each
-// press of the button. In a 320 by 640 box the button is a 44 px square icon:
-// the bar keeps the height it had before the game's `hello`, and neither the
+// press of the button. In a 320 by 640 box the switch is the pills' two-speed
+// switch: the bar keeps the height it had before the game's `hello`, and neither the
 // start control (a large cash-out amount, or a book round with autoplay) nor
-// the button overflows. From 40rem to 50rem, with autoplay or without, the
-// square comes out of the start control, so the start slot keeps its width;
-// from 50rem the slot widens by the switch, so the start control keeps its
-// own; the bar's controls stay inside it, and a start in flight keeps the
+// the button overflows. From 40rem, with autoplay or without, the start
+// control keeps its width and the action pill widens by the switch (W-57's
+// pills); the bar's controls stay inside it, and a start in flight keeps the
 // control's label clear of its spinner; at 640 and 1040 a large cash-out
 // amount stays inside the control, within its height at idle. Every browser
 // project.
@@ -61,12 +60,11 @@ const expectApplied = async (
 };
 
 /**
- * From 40rem, in a `width` by 640 box (W-57): under 50rem the Turbo square
- * comes out of the start control, so the start slot keeps its width from before
- * the game's `hello`; from 50rem the slot widens by the switch, so the start
- * control keeps its own. The bar's content and every button in it stay inside
- * the bar, and neither the start control nor the button overflows. Returns the
- * Wrapper's frame.
+ * From 40rem, in a `width` by 640 box (W-57's pills): the start control keeps
+ * its width from before the game's `hello`; the action pill widens by the
+ * switch. The bar's content and every button in it stay inside the bar, and
+ * neither the start control nor the button overflows. Returns the Wrapper's
+ * frame.
  */
 const fitsFrom40rem = async (
   page: Page,
@@ -80,10 +78,10 @@ const fitsFrom40rem = async (
   });
   await expect(frame.locator(".se-status h1")).toHaveText(TEXT.idle);
   await expect(heldAutoplaySegment(frame)).toHaveCount(autoplay ? 1 : 0);
-  const before = await keptWidth(frame, width);
+  const before = await keptWidth(frame);
   release();
   const turbo = await shownTurbo(frame);
-  expect(await keptWidth(frame, width)).toBe(before);
+  expect(await keptWidth(frame)).toBe(before);
   expect(await insideBar(frame)).toBe(true);
   expect(await fits(frame.locator(".se-start"))).toBe(true);
   expect(await fits(turbo)).toBe(true);
@@ -154,7 +152,7 @@ for (const box of [
   { width: 640, height: 640 },
   { width: 1040, height: 640 },
 ]) {
-  test(`in a ${String(box.width)} by 640 box, the Turbo square beside a large cash-out amount: the bar keeps its height and nothing overflows`, async ({
+  test(`in a ${String(box.width)} by 640 box, the Turbo switch beside a large cash-out amount: the bar keeps its height and nothing overflows`, async ({
     page,
     fakePlayApi,
     engine,
@@ -220,10 +218,9 @@ for (const box of [
 }
 
 // 640 is a 1280 px screen at 200 % zoom, where the reference game's bar
-// floats; 1040 is in the one-line bar's narrowest band (62rem to 70rem),
-// where the switch is a square again.
+// floats; 1040 is in the pills' one-row band, from 62rem.
 for (const width of [640, 760, 1040]) {
-  test(`in a ${String(width)} by 640 box, the Turbo square beside the start control at idle: the start slot or the start control keeps its width and the bar's controls stay inside it; a start in flight keeps its label clear of the spinner`, async ({
+  test(`in a ${String(width)} by 640 box, the Turbo switch beside the start control at idle: the start control keeps its width and the bar's controls stay inside it; a start in flight keeps its label clear of the spinner`, async ({
     page,
     fakePlayApi,
   }) => {
@@ -243,7 +240,7 @@ for (const width of [640, 760, 1040]) {
 test.describe("a book round with autoplay", () => {
   test.use({ seedCaseName: "book-on-config" });
 
-  test("in a 320 by 640 box, the Turbo square beside the start control at idle: the bar keeps its height and nothing overflows", async ({
+  test("in a 320 by 640 box, the Turbo switch beside the start control at idle: the bar keeps its height and nothing overflows", async ({
     page,
     fakePlayApi,
     engine,

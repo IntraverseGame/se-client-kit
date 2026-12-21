@@ -213,83 +213,74 @@ describe("the Turbo switch's look (T-70, RFC-010)", () => {
     expect(nameText()).toBe("Turbo");
   });
 
-  it("uses the neutral control colours, a lighter border and a filled track when on, never the start's paper fill", () => {
-    expect(rule(".se-turbo")).toMatch(/background: var\(--se-control\);/u);
-    expect(rule(".se-turbo")).toMatch(
-      /border: var\(--ds-hairline\) solid var\(--se-line\);/u,
+  // The default bar's pills and the vertical controller share one Turbo look
+  // (decided by the human, 2026-12-18, W-57 and W-104): the two-speed switch,
+  // no bolt, no word, no box of its own; the track's thumb is the chosen
+  // half. The rules read here are that shared block and the pills' size.
+  const flat = stylesheet.replaceAll("\r\n", "\n");
+  // The stylesheet on one line, so a selector reads the same however wrapped.
+  const oneLine = flat.replaceAll(/\s+/gu, " ");
+  const shared = (part: string): string => {
+    const scope =
+      ':is(.se-main[data-controller="vertical"], .se-main > .se-bar[data-pills])';
+    const start = oneLine.indexOf(`${scope} ${part} {`);
+    return start === -1
+      ? ""
+      : oneLine.slice(start, oneLine.indexOf("}", start));
+  };
+
+  it("in the pills, is the vertical controller's two-speed switch: no bolt, no word, no box of its own", () => {
+    expect(shared(".se-turbo")).toMatch(/border: 0;/u);
+    expect(shared(".se-turbo")).toMatch(/background: transparent;/u);
+    expect(shared(".se-turbo .se-glyph")).toMatch(/display: none;/u);
+    // Its word is for assistive technology only: the name stays "Turbo".
+    expect(shared(".se-turbo__label")).toMatch(/clip-path: inset\(50%\);/u);
+    // The two speeds' marks, one chevron and two, side by side on the track.
+    expect(shared(".se-turbo .se-switch-track")).toMatch(
+      /grid-template-columns: 1fr 1fr;/u,
     );
-    expect(rule(".se-turbo")).toMatch(/color: var\(--se-muted\);/u);
-    expect(rule('.se-turbo[aria-checked="true"]')).toMatch(
-      /border-color: var\(--se-muted\);/u,
+    expect(shared(".se-turbo .se-switch-track::before")).toMatch(
+      /content: "\\203A";/u,
     );
-    // Off, a ring keeps the track 3:1 against the control (WCAG 1.4.11).
-    expect(rule("\n.se-switch-track")).toMatch(
-      /box-shadow: inset 0 0 0 var\(--ds-hairline\) var\(--se-muted\);/u,
+    expect(shared(".se-turbo .se-switch-track::after")).toMatch(
+      /content: "\\BB";/u,
     );
-    // On, the thumb moves along a filled track: a position, not only a colour.
-    expect(rule('[aria-checked="true"] > .se-switch-track')).toMatch(
-      /background: var\(--se-muted\);/u,
+  });
+
+  it("in the pills, moves the thumb to the fast half when on, and says the chosen speed in words for a moment", () => {
+    expect(flat).toMatch(
+      /\.se-turbo\[aria-checked="true"\]\s+\.se-switch-thumb \{\s+inset-inline-start: 50%;/u,
     );
-    expect(
-      rule('[aria-checked="true"] > .se-switch-track .se-switch-thumb'),
-    ).toMatch(/transform: translateX\(0\.75rem\);/u);
-    expect(stylesheet).not.toMatch(
+    expect(flat).toMatch(
+      /\.se-turbo\[data-toggled\]\s+\.se-switch-thumb::after \{[^}]*content: attr\(data-word\);[^}]*animation: se-speed-normal 1\.4s;/u,
+    );
+    // Never the start control's paper fill.
+    expect(flat).not.toMatch(
       /\.se-turbo[^{]*\{[^}]*background: var\(--se-accent/u,
     );
   });
 
-  it("is a 2.75rem square where the row is tight, and shows its label from 50rem to 62rem and from 70rem", () => {
-    expect(stylesheet).toMatch(/--se-turbo-w: 2\.75rem;/u);
-    expect(rule(".se-turbo")).toMatch(/width: var\(--se-turbo-w\);/u);
-    expect(rule(".se-turbo")).toMatch(/height: var\(--ds-control-h\);/u);
-    expect(rule(".se-turbo__label")).toMatch(/clip-path: inset\(50%\);/u);
-    const wide = stylesheet.indexOf(
-      "@media (50rem <= width < 62rem), (width >= 70rem) {\n  .se-bar {\n    --se-turbo-w: 7.75rem;",
-    );
-    expect(wide).toBeGreaterThan(-1);
-    expect(rule("  .se-turbo__label", wide)).toMatch(/clip-path: none;/u);
-    // The bolt and the track are never hidden in the bar. The vertical
-    // controller's Turbo is the switch alone, with no bolt (decided by the
-    // human, 2026-12-18, W-104): there the track is never hidden.
-    const column = stylesheet.indexOf("The vertical controller (W-104)");
-    expect(column).toBeGreaterThan(-1);
-    expect(stylesheet.slice(0, column)).not.toMatch(
-      /\.se-turbo \.se-(glyph|switch-track) \{[^}]*display: none/u,
-    );
-    expect(stylesheet.slice(column)).not.toMatch(
-      /\.se-turbo \.se-switch-track \{[^}]*display: none/u,
-    );
+  it("in the pills, is a control's height and 5.5rem wide, the marks in a row", () => {
+    const pills = rule(".se-main > .se-bar[data-pills] .se-turbo");
+    expect(pills).toMatch(/flex-direction: row;/u);
+    expect(pills).toMatch(/width: 5\.5rem;/u);
+    expect(pills).toMatch(/height: var\(--ds-control-h\);/u);
   });
 
-  it("widens the start slot for it only from 50rem: under it, the square comes out of the start control", () => {
-    const widening = [
-      ...stylesheet.matchAll(/\.se-start-slot:has\(\.se-turbo\) \{/gu),
-    ].map(match => match.index);
-    expect(widening.length).toBeGreaterThan(0);
-    for (const at of widening) {
-      const block = stylesheet.lastIndexOf("@media", at);
-      expect(stylesheet.slice(block, at)).toMatch(
-        /^@media \((?:width >= 62rem|50rem <= width < 62rem)\) \{/u,
-      );
-    }
+  it("keeps a switch's track ringed off and filled on, for the free-bet switch", () => {
+    // Off, a ring keeps the track 3:1 against the control (WCAG 1.4.11).
+    expect(flat.slice(flat.indexOf("\n.se-switch-track {"))).toMatch(
+      /^[^}]*box-shadow: inset 0 0 0 var\(--ds-hairline\) var\(--se-muted\);/u,
+    );
+    expect(
+      flat.slice(flat.indexOf('\n[aria-checked="true"] > .se-switch-track {')),
+    ).toMatch(/^[^}]*background: var\(--se-muted\);/u);
   });
 
-  it("narrows the start control's padding beside it under 50rem, and lets its label wrap", () => {
-    const narrow = stylesheet.indexOf(
-      "@media (width < 50rem) {\n  .se-start-slot:has(.se-turbo) .se-start {",
+  it("keeps the start control one width beside it in the pills, from 40rem", () => {
+    expect(flat).toMatch(/--se-pill-start-w: 9\.5rem;/u);
+    expect(flat).toMatch(
+      /@media \(width >= 40rem\) \{[\s\S]*?\.se-main > \.se-bar\[data-pills\] \.se-controls \{\s+flex: none;\s+width: var\(--se-pill-start-w\);/u,
     );
-    expect(narrow).toBeGreaterThan(-1);
-    const beside = rule("  .se-start-slot:has(.se-turbo) .se-start", narrow);
-    expect(beside).toMatch(/padding-inline: var\(--ds-space-3\);/u);
-    expect(beside).toMatch(/flex-wrap: wrap;/u);
-    expect(beside).toMatch(/align-content: center;/u);
-    // From 40rem, where the control is narrowest, a smaller label.
-    const from40 = stylesheet.indexOf(
-      "@media (width >= 40rem) and (width < 50rem) {\n  .se-start-slot:has(.se-turbo) .se-start {",
-    );
-    expect(from40).toBeGreaterThan(narrow);
-    const narrowest = rule("  .se-start-slot:has(.se-turbo) .se-start", from40);
-    expect(narrowest).toMatch(/padding-inline: var\(--ds-space-2\);/u);
-    expect(narrowest).toMatch(/font-size: var\(--ds-text-md\);/u);
   });
 });

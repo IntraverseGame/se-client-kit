@@ -9,9 +9,10 @@
 import { createBarChrome } from "./bar-chrome.ts";
 import { balanceFigure, balanceLook, barParts } from "./bar-parts.ts";
 import {
+  arrangeSlots,
+  createBarSlots,
   createStartSlot,
   markOverflow,
-  placeSlot,
   spaceStarts,
 } from "./bar-slots.ts";
 import { waitingDetail } from "./bar-state.ts";
@@ -88,22 +89,16 @@ export const createBarView = (
   const balance = el("div", { class: "se-balance" });
   const betSlot = el("div", { class: "se-bet-slot" });
   const start = createStartSlot(el, section, chrome.turbo);
-  const element = el(
-    "div",
-    { class: "se-bar", tabindex: "-1", role: "region" },
-    [
-      // The lines above the bar (W-57), over the stage's bottom edge, their
-      // text in full: the alert line, then the note line. First in the bar, as
-      // they are seen first.
-      el("div", { class: "se-lines" }, [alert, note]),
-      el("div", { class: "se-menu-slot" }, [chrome.menu]),
-      balance,
-      betSlot,
-      statusSlot,
-      el("div", { class: "se-proof-slot" }, [chrome.chip]),
-      start.element,
-    ],
-  );
+  const slots = createBarSlots(el, {
+    lines: [alert, note],
+    menu: chrome.menu,
+    balance,
+    bet: betSlot,
+    status: statusSlot,
+    chip: chrome.chip,
+    start: start.element,
+  });
+  const element = slots.bar;
   spaceStarts(element);
   // Whether the session's game is a book game with a return to player: kept
   // while no Snapshot shows, so the bar's height never flips mid-session.
@@ -154,7 +149,8 @@ export const createBarView = (
     element.setAttribute("aria-label", m["bar.label"]);
     // A state on the cover has no round: its empty slots give way.
     element.toggleAttribute("data-cover", state.blocking !== undefined);
-    placeSlot(element, betSlot, options.split === true ? null : statusSlot);
+    // The default bar's pills, or a controller the game named (W-57, W-104).
+    arrangeSlots(slots, options);
     // The start control keeps its autoplay segment's width for the session
     // when autoplay is offered (book rounds, and the configuration's field).
     element.toggleAttribute(

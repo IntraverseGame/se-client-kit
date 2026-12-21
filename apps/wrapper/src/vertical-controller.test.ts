@@ -120,6 +120,11 @@ describe("the stylesheet (W-104)", () => {
   const start = stylesheet.indexOf("The vertical controller (W-104)");
   const open = stylesheet.indexOf("@media", start);
   const block = stylesheet.slice(open, stylesheet.indexOf("\n}\n", open));
+  // The Turbo look shared with the default bar's pills (2026-12-18), at
+  // every width: under 62rem the pills are the bar whatever the game named.
+  const turboStart = stylesheet.indexOf("/* The Turbo switch of the vertical");
+  const turboEnd = stylesheet.indexOf("/* The split controller", turboStart);
+  const turbo = stylesheet.slice(turboStart, turboEnd);
 
   it("hides the pending bar in its box, and not the lines above it", () => {
     expect(stylesheet).toMatch(
@@ -136,8 +141,11 @@ describe("the stylesheet (W-104)", () => {
 
   it("lays the column out from 62rem only", () => {
     expect(block.startsWith("@media (width >= 62rem) {")).toBe(true);
-    // Every rule that names the vertical controller is inside that block.
-    expect(stylesheet.split(SCOPE).length).toBe(block.split(SCOPE).length);
+    // Every rule naming the controller is in that block or the Turbo look.
+    expect(turboStart).toBeGreaterThan(-1);
+    expect(stylesheet.split(SCOPE).length).toBe(
+      block.split(SCOPE).length + turbo.split(SCOPE).length - 1,
+    );
   });
 
   it("gives the card the design's width, beside the stage", () => {
@@ -220,42 +228,42 @@ describe("the stylesheet (W-104)", () => {
   });
 
   it("draws Turbo as the switch alone, and says the chosen speed in words only once pressed", () => {
-    expect(block).toMatch(
+    expect(turbo).toMatch(
       /\.se-turbo \{[^}]*border: 0;[^}]*background: transparent;/u,
     );
     // The word needs a press (`data-toggled`), sits on the thumb inside the
     // hidden track, never on the button itself (its name stays "Turbo"), and
     // each speed has its own keyframes, so a press starts them again.
-    expect(block).toMatch(
+    expect(turbo).toMatch(
       /\.se-turbo\[data-toggled\]\s+\.se-switch-thumb::after \{[^}]*content: attr\(data-word\);[^}]*opacity: 0;[^}]*animation: se-speed-normal/u,
     );
-    expect(block).toMatch(
+    expect(turbo).toMatch(
       /\[data-toggled\]\[aria-checked="true"\]\s+\.se-switch-thumb::after \{\s*animation-name: se-speed-fast;/u,
     );
-    expect(block).not.toMatch(
+    expect(turbo).not.toMatch(
       /\.se-turbo(\[[^\]]*\])*::(before|after) \{[^}]*content: attr/u,
     );
     // With reduced motion there is no word and no slide: every animation
     // and the thumb's transition are under `no-preference` only.
-    const moving = block.slice(
-      block.indexOf("@media (prefers-reduced-motion: no-preference)"),
+    const moving = turbo.slice(
+      turbo.indexOf("@media (prefers-reduced-motion: no-preference)"),
     );
     expect(moving).toMatch(/transition: inset-inline-start/u);
-    expect(block.match(/animation(-name)?: se-(speed|mark)-/gu)).toEqual(
+    expect(turbo.match(/animation(-name)?: se-(speed|mark)-/gu)).toEqual(
       moving.match(/animation(-name)?: se-(speed|mark)-/gu),
     );
-    expect(block.slice(0, block.length - moving.length)).not.toMatch(
+    expect(turbo.slice(0, turbo.length - moving.length)).not.toMatch(
       /transition: inset-inline-start/u,
     );
   });
 
   it("gives Turbo a row of its own, with a switch of two speeds whose thumb is the chosen half", () => {
     expect(block).toMatch(/"turbo turbo"\s*"start start"/u);
-    expect(block).toMatch(
+    expect(turbo).toMatch(
       /\.se-switch-track::before \{[^}]*content: "\\203A";/u,
     );
-    expect(block).toMatch(/\.se-switch-track::after \{[^}]*content: "\\BB";/u);
-    expect(block).toMatch(
+    expect(turbo).toMatch(/\.se-switch-track::after \{[^}]*content: "\\BB";/u);
+    expect(turbo).toMatch(
       /\.se-turbo\[aria-checked="true"\]\s+\.se-switch-thumb \{\s*inset-inline-start: 50%;/u,
     );
   });
