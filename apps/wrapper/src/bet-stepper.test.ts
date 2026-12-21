@@ -10,9 +10,15 @@ import { describe, expect, it } from "vitest";
 
 import { betChoice } from "./bet-options.ts";
 import { ascending } from "./bet-stepper.ts";
-import { buttonNamed, mount, type Mounted } from "./fixtures/app.ts";
+import {
+  amountShown,
+  buttonNamed,
+  mount,
+  type Mounted,
+} from "./fixtures/app.ts";
 import { snapshotVector, withFields } from "./fixtures/vectors.ts";
 import { messagesFor } from "./messages.ts";
+import { amountText } from "./round-amounts.ts";
 import type { ShownAmount, SnapshotInput } from "./round-input.ts";
 
 const m = messagesFor("en").messages;
@@ -90,13 +96,16 @@ describe("the bet stepper (T-29, W-31)", () => {
       control(ui.host, "bet-plus").click();
       seen.push(shown(ui.host).text);
     }
-    expect(seen).toEqual(ORDER.map(amount => amount.formatted));
+    expect(seen).toEqual(ORDER.map(amount => amountText(amount)));
   });
 
   it("gives the index as aria-valuenow and the formatted amount as aria-valuetext (W-34)", () => {
     const ui = stepper();
     control(ui.host, "bet-plus").click();
-    expect(shown(ui.host)).toEqual({ now: "1", text: ORDER[1]?.formatted });
+    expect(shown(ui.host)).toEqual({
+      now: "1",
+      text: amountShown(ORDER[1]),
+    });
     expect(field(ui.host).getAttribute("aria-valuemin")).toBe("0");
     expect(field(ui.host).getAttribute("aria-label")).toBe(m["label.bet"]);
   });
@@ -190,6 +199,6 @@ describe("the bet stepper (T-29, W-31)", () => {
     control(ui.host, "bet-plus").click();
     const rolled = ui.host.querySelector(".se-stepper__value span");
     expect(rolled?.className).toBe("se-roll-up");
-    expect(rolled?.textContent).toBe(ORDER[1]?.formatted);
+    expect(rolled?.textContent).toBe(amountShown(ORDER[1]));
   });
 });

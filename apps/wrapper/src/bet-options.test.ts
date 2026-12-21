@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { betChoice, compareAmounts } from "./bet-options.ts";
 import { snapshotVector } from "./fixtures/vectors.ts";
+import { amountText } from "./round-amounts.ts";
 import type { ShownAmount } from "./round-input.ts";
 
 const MAX = (2n ** 256n - 1n).toString();
@@ -50,10 +51,10 @@ describe("betChoice (W-31, idle)", () => {
   it("offers the suggested bets and preselects the default", () => {
     const { bet } = snapshotVector("coinflip-idle");
     const choice = betChoice(bet);
-    expect(choice.options.map(option => option.amount.formatted)).toEqual([
-      "€1.00",
-      "€5.00",
-      "€10.00",
+    expect(choice.options.map(option => amountText(option.amount))).toEqual([
+      "1.00 EUR",
+      "5.00 EUR",
+      "10.00 EUR",
     ]);
     expect(choice.selected).toBe(0);
   });

@@ -9,6 +9,7 @@ import { expect } from "./player-seed-play.ts";
 import { amountOf } from "./player-seed-snapshot.ts";
 import { checkMove } from "./player-seed-ui.ts";
 import { advanceUntil, callTails } from "./round-play.ts";
+import { shownAmount } from "./shown-amount.ts";
 import { isPlayable, launch, servedFor, TEXT } from "./wrapper-page.ts";
 
 type Fake = Parameters<typeof checkMove>[0];
@@ -48,7 +49,7 @@ export const playFree = async (
   // The stake replaces the stepper.
   await expect(page.getByRole("spinbutton", { name: "Bet" })).toHaveCount(0);
   await expect(page.locator(".se-bet--free")).toContainText(
-    String(amountOf(round.stake, round.currency)["formatted"]),
+    shownAmount(amountOf(round.stake, round.currency)),
   );
   // A keyboard control: Space turns it off and on again.
   await free.focus();

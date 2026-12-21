@@ -143,7 +143,7 @@ test.describe("an earlier page's round after a relaunch (W-40a)", () => {
     await launch(page, fakePlayApi);
     await expect(statusHeading(page)).toHaveText(TEXT.idle);
     await expect(detail(page)).toHaveText(
-      "As of launch: a round of yours ended while you were away. Payout: €1.94",
+      "As of launch: a round of yours ended while you were away. Payout: 1.94 EUR",
     );
     await expect(page.getByText(TEXT.won)).toHaveCount(0);
   });

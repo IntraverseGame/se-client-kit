@@ -68,37 +68,42 @@ lifecycle events to the operator page beyond `roundFailed`.
        session (not while loading, in the configuration-error state, or in a
        browser without Web Locks);
      - the **balance**: the Snapshot's `bet.balance.formatted` under its label,
-       while the bar shows the round; its slot keeps a minimum width, so a
-       longer balance does not move the bet;
+       shown as W-34 does (the figure, then the currency code), its figure
+       1.625rem (`--ds-text-4xl`), the bar's largest figure, while the bar shows
+       the round; its slot keeps a minimum width, so a longer balance does not
+       move the bet;
      - the **bet**: W-31's stepper, beside the next bet, and, beside the
        stepper, W-74's **free-bet switch** while the player has a usable grant.
        While a round is in play (`starting`, `resolving`, and an `active` round
        the shell holds) the stepper stays in its place, **locked** (its steps
        disabled, the field `aria-disabled`), showing the round's stake: the
        Snapshot's own `formatted` of the amount whose value and unit are the
-       shell's `RoundState.bet`, never one the Wrapper formatted (W-34), and "–"
-       when none of the Snapshot's amounts is it;
+       shell's `RoundState.bet`, never one the Wrapper formatted (W-34), shown
+       as W-34 does (the figure, then the currency code; the figure is 1.25rem
+       in a stepper field 7rem wide), and "–" when none of the Snapshot's
+       amounts is it;
      - the **status slot**: the **status line**: the state's heading (a heading
        element, focusable by script only, `tabindex="-1"`, announced politely)
        with, beside it, the multiplier of an `active` round as its value alone
        ("×1.455"; its "Multiplier" label for assistive technology only) or a
-       result's payout as `formatted` (which never truncates; a win's is the
-       bar's one large figure, 1.625rem in bold, rising in over 320 ms). Under
-       62rem the line is **one row, 2.75rem tall**: the heading, wrapping to a
-       second line when long, and its value beside it, which never gives way (a
-       slim row, so the bar has one height in every state, and no text in the
-       bar is cut short); in a book game whose Snapshot carries `config.rtp` the
-       slot is 0.875rem taller, for the round line's small row under the status
-       row, in every state of that game (the bar's `data-rtp`, kept while no
-       Snapshot shows); a steps game and a book game without an RTP keep the
-       2.75rem slot (the slot grows only in a book game that carries an RTP). A
-       result's glyph is centred on its amount's line (flex
-       `align-items: center`), not set on a baseline, which the glyph has none
-       of. What the heading says more of is the note line's (below). At `idle`
-       the heading ("Place your bet") is for assistive technology only, since
-       the start control says it, and shows while it holds the focus. The result
-       heading shows W-31's payout with an outcome icon, not a visible verdict
-       (from the one-row result words);
+       result's payout as `formatted`, shown as W-34 does (the figure, then the
+       currency code; it never truncates): a result's amount is 1.25rem in bold,
+       and a win's, rising in over 320 ms, is 1.625rem, as large as the
+       balance's figure, which is the bar's largest. Under 62rem the line is
+       **one row, 2.75rem tall**: the heading, wrapping to a second line when
+       long, and its value beside it, which never gives way (a slim row, so the
+       bar has one height in every state, and no text in the bar is cut short);
+       in a book game whose Snapshot carries `config.rtp` the slot is 0.875rem
+       taller, for the round line's small row under the status row, in every
+       state of that game (the bar's `data-rtp`, kept while no Snapshot shows);
+       a steps game and a book game without an RTP keep the 2.75rem slot (the
+       slot grows only in a book game that carries an RTP). A result's glyph is
+       centred on its amount's line (flex `align-items: center`), not set on a
+       baseline, which the glyph has none of. What the heading says more of is
+       the note line's (below). At `idle` the heading ("Place your bet") is for
+       assistive technology only, since the start control says it, and shows
+       while it holds the focus. The result heading shows W-31's payout with an
+       outcome icon, not a visible verdict (from the one-row result words);
      - the **round receipt** (W-59), in a slot of its own right after the status
        slot, so it keeps one place whatever the status line says. The receipt
        button shows no round id;
@@ -212,23 +217,25 @@ lifecycle events to the operator page beyond `roundFailed`.
        40rem to 50rem the one line of controls has no room for 3.125rem more
        (with autoplay at 40rem, or on a floating bar). From 50rem the start slot
        widens by the switch's width plus its margin, so the start control keeps
-       its width. Under 50rem, beside the Turbo switch, the start control's
-       label may wrap inside it (its lines centred, at a line height of 1.15).
-       Its inline padding is 0.75rem under 40rem, so a cash-out label with its
-       amount keeps one line at 320 CSS pixels, and 0.5rem from 40rem to 50rem,
-       where the control is narrowest (6.625rem) and its label is set at
-       0.875rem, so "Cash out" keeps one line and its amount takes a second,
-       never a third. With the autoplay segment (a book round, never a
-       cash-out), the control is narrower still from 40rem to 50rem: 5.125rem,
-       its label at 0.75rem (the start control, below). The bar's height does
-       not change, the label stays within the control's height at idle, and the
-       start control's content fits without overflow (T-70's cash-out cases at
-       320, 640, and 1040 wide, its book-round case with autoplay at 320, and
-       its cases from 40rem check this). Off at first on every page; each press
-       is sent to the game at once as `settings` and kept in memory only, never
-       stored, logged, or sent anywhere else (W-11, W-12); the button is updated
-       in place, so the focus stays on it. It changes no round, no check, and
-       not autoplay's interval (W-61);
+       its width. From 50rem to 62rem, beside Turbo and autoplay, the stepper's
+       field is 6.5rem, so the row stays inside the bar (T-70). Under 50rem,
+       beside the Turbo switch, the start control's label may wrap inside it
+       (its lines centred, at a line height of 1.15). Its inline padding is
+       0.75rem under 40rem, so a cash-out label with its amount keeps one line
+       at 320 CSS pixels, and 0.5rem from 40rem to 50rem, where the control is
+       narrowest (6.625rem) and its label is set at 0.875rem, so "Cash out"
+       keeps one line and its amount takes a second, never a third. With the
+       autoplay segment (a book round, never a cash-out), the control is
+       narrower still from 40rem to 50rem: 5.125rem, its label at 0.75rem (the
+       start control, below). The bar's height does not change, the label stays
+       within the control's height at idle, and the start control's content fits
+       without overflow (T-70's cash-out cases at 320, 640, and 1040 wide, its
+       book-round case with autoplay at 320, and its cases from 40rem check
+       this). Off at first on every page; each press is sent to the game at once
+       as `settings` and kept in memory only, never stored, logged, or sent
+       anywhere else (W-11, W-12); the button is updated in place, so the focus
+       stays on it. It changes no round, no check, and not autoplay's interval
+       (W-61);
      - the **start control** (RFC-005 section 5): one primary button of one
        width in every state and label (11rem on a wide screen), its label
        centred, no icon at rest, and a spinner at its right edge, out of the
@@ -263,10 +270,11 @@ lifecycle events to the operator page beyond `roundFailed`.
        the segment still stops the run and its name still gives the count. From
        40rem up the empty column between the bet and the start control may
        close, and from 50rem to 62rem, beside the Turbo switch, the segment
-       narrows to the same 2.75rem, so the row fits a floating bar at 50rem
-       beside a 15 px scroll bar gutter; the same clip applies there. The
-       segment wears the start control's paper fill, set off by a hairline, and
-       shows a loop glyph, not an arrow.
+       narrows to the same 2.75rem (and the stepper's field to 6.5rem, as the
+       Turbo switch above says), so the row fits a floating bar at 50rem beside
+       a 15 px scroll bar gutter; the same clip applies there. The segment wears
+       the start control's paper fill, set off by a hairline, and shows a loop
+       glyph, not an arrow.
 
      **One composition in every state** every slot holds its control in its
      place whatever the state, the bet stepper locked and the start control
@@ -290,11 +298,12 @@ lifecycle events to the operator page beyond `roundFailed`.
      (spending and proving never share a colour); and `#F0B35B` for a problem;
      no gradient, glow, or neon. The type is a named stack of installed faces,
      no font file: Bahnschrift, then DIN Alternate, then the system UI face,
-     with amounts in the same face and tabular figures; the balance at 1.375rem,
-     the bet at 1.125rem, the status at 0.9375rem, a win's amount at 1.625rem,
-     the start control at 1rem, labels at 0.75rem, on the shared type scale, in
-     two weights (400 and 700), in sentence case, with no letter-spacing. Every
-     font size, space, and radius is a `--ds-*` token of the shared scale
+     with amounts in the same face and tabular figures; the balance at 1.625rem,
+     the bet at 1.25rem, the status at 0.9375rem, a result's amount at 1.25rem
+     and a win's at 1.625rem, the start control at 1rem, labels at 0.75rem, on
+     the shared type scale, in two weights (400 and 700), in sentence case, with
+     no letter-spacing. Every font size, space, and radius is a `--ds-*` token
+     of the shared scale
      ([the design tokens](../client-kit/the-design-tokens.md)); every size is in
      `rem`. The bar's popovers (the menu, the round receipt, the autoplay
      counts) are not dialogs and trap no focus; Escape closes one and returns
@@ -326,15 +335,15 @@ lifecycle events to the operator page beyond `roundFailed`.
   "Place bet" at `idle` and "Play again" on a result, with the stepper preset to
   `defaultBet`; "Play" on a result for a game whose bets overlap (W-100), where
   the rounds run side by side and none is played again. The cash-out control
-  reads "Cash out" with the Snapshot's `cashOutValue.formatted` beside it when
-  the Snapshot carries one: the server's quote of what cashing out now credits,
-  which `se.snapshot/2` serves on an `active` steps round after its first step
-  (a value of 0 is shown as served). Without a value the control reads "Cash
-  out" with the Snapshot's `currentMultiplier` beside it as a display value
-  (`×1.94`) and no amount: W-34 forbids computing one from a multiplier, and the
-  Wrapper never checks the value against the multiplier
-  ([W-31](./rendering-from-the-snapshot.md) says when an `active` round carries
-  none).
+  reads "Cash out" with the Snapshot's `cashOutValue.formatted` beside it, shown
+  as W-34 does (the figure, then the currency code), when the Snapshot carries
+  one: the server's quote of what cashing out now credits, which `se.snapshot/2`
+  serves on an `active` steps round after its first step (a value of 0 is shown
+  as served). Without a value the control reads "Cash out" with the Snapshot's
+  `currentMultiplier` beside it as a display value (`×1.94`) and no amount: W-34
+  forbids computing one from a multiplier, and the Wrapper never checks the
+  value against the multiplier ([W-31](./rendering-from-the-snapshot.md) says
+  when an `active` round carries none).
 
   With overlapping book rounds (W-100), the bar's composition is unchanged: the
   start control stays "Place bet" and open while a book round plays, waiting
@@ -920,19 +929,20 @@ second action is signed at the sequence.
     It is off at first and after a page load; it is disabled while a start is in
     flight or a run of autoplay goes, as the stepper is. **On**, the bet is
     fixed to the chosen grant's stake: the stepper gives way to the stake's
-    `formatted` under the "Bet" label (the stepper's options are the balance's,
-    W-31), the start control starts the round with `start(stake, grantId)` (the
-    stake is copied from the grant's own `value`, `unit`, and `decimals`, W-22,
-    never typed or computed), and no balance check applies to it. **Choosing a
-    grant**: with two or more usable grants the first listed is chosen, and a
-    small select (labelled "Free bet to use"; each option its stake's
-    `formatted` and "n left") follows the switch; with one there is no select. A
-    chosen grant stays chosen across a read that still lists it, and so does the
-    switch: after a round the grant is still listed (it has uses left), the
-    switch is still on, and the next "Place bet" is again a free bet with no
-    fresh choice; the player turns it off to pay from the balance. When the
-    chosen grant is gone the first listed is chosen and the switch goes off
-    (when none is left the control goes).
+    `formatted`, shown as W-34 does (the figure, then the currency code), under
+    the "Bet" label (the stepper's options are the balance's, W-31), the start
+    control starts the round with `start(stake, grantId)` (the stake is copied
+    from the grant's own `value`, `unit`, and `decimals`, W-22, never typed or
+    computed), and no balance check applies to it. **Choosing a grant**: with
+    two or more usable grants the first listed is chosen, and a small select
+    (labelled "Free bet to use"; each option its stake's `formatted` and "n
+    left") follows the switch; with one there is no select. A chosen grant stays
+    chosen across a read that still lists it, and so does the switch: after a
+    round the grant is still listed (it has uses left), the switch is still on,
+    and the next "Place bet" is again a free bet with no fresh choice; the
+    player turns it off to pay from the balance. When the chosen grant is gone
+    the first listed is chosen and the switch goes off (when none is left the
+    control goes).
   - **Autoplay stays balance-paid** (W-61). Turning the switch on turns the
     autoplay segment off: it stays in its place, so the start control keeps its
     width, but it is `aria-disabled` and opens nothing, and it keeps its place

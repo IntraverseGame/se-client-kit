@@ -479,23 +479,23 @@ level AA**.
   backdrop dimmed to at most 0.4 and blurred by at least 1.25rem, with its text
   and its lighter labels at 4.5:1 over a dimmed white game and a dimmed black
   one; the blur is the anti-spoofing bound (RFC-005 section 9). The state edge
-  and the chip's colour never carry meaning alone; reduced motion stops the
-  edge's sweep, the stepper's roll, and the arrival of the consent dialog and
-  its backdrop (W-95). A busy indicator (the progress icon and the start
-  control's spinner) keeps turning under reduced motion: its motion shows the
-  work goes on, and a still one reads as a hung page. The balance's heartbeat
-  while a round is in play (W-34) is not one of them: reduced motion stops it,
-  and the figure is plain. Every control the player presses answers the same
-  way, on the Wrapper, the verify page, and the signing page: the pointer cursor
-  while it can act, the not-allowed cursor while it cannot, and, while it is
-  held, a small sink (to 0.96 of its size; 0.97 for the start control, with its
-  group, and for a verify-page button; 0.985 for a full-width row), none while
-  it is disabled or busy; the autoplay segment beside the start control, a
-  control of its own, sinks alone, so a busy start control keeps its size while
-  a run's stop is held; it is one rule for every button, link styled as a
-  control, and summary, not a list of classes. Reduced motion drops the ease and
-  keeps the size change (the signing page's stylesheet holds no `transition`,
-  T-90).
+  and the chip's colour never carry meaning alone, and an amount's currency code
+  is muted and takes no result colour; reduced motion stops the edge's sweep,
+  the stepper's roll, and the arrival of the consent dialog and its backdrop
+  (W-95). A busy indicator (the progress icon and the start control's spinner)
+  keeps turning under reduced motion: its motion shows the work goes on, and a
+  still one reads as a hung page. The balance's heartbeat while a round is in
+  play (W-34) is not one of them: reduced motion stops it, and the figure is
+  plain. Every control the player presses answers the same way, on the Wrapper,
+  the verify page, and the signing page: the pointer cursor while it can act,
+  the not-allowed cursor while it cannot, and, while it is held, a small sink
+  (to 0.96 of its size; 0.97 for the start control, with its group, and for a
+  verify-page button; 0.985 for a full-width row), none while it is disabled or
+  busy; the autoplay segment beside the start control, a control of its own,
+  sinks alone, so a busy start control keeps its size while a run's stop is
+  held; it is one rule for every button, link styled as a control, and summary,
+  not a list of classes. Reduced motion drops the ease and keeps the size change
+  (the signing page's stylesheet holds no `transition`, T-90).
 - **W-48.** Every control and state has a text label in the session's `language`
   (the Snapshot's `context.language`), with a fallback language. Money is shown
   as the Snapshot's `formatted` string; the bar shows served amounts only (no
@@ -794,7 +794,7 @@ the backend-owned job via `pnpm test:e2e:preview` (one Playwright project,
 | T-5   | unit, `snapshot`                                  | every `valid/` and `signature/` vector validates and every `invalid/` vector fails at its `failsAt` pointer (its first issue there, and every issue at that pointer or below it), with the `snapshot` package's evaluator                                                                                                                            |
 | T-5a  | unit, `shell`                                     | the Snapshot is the only source of state: members of the objects the schema leaves open are ignored, a field the schema does not allow is rejected before the shell reads it, an absent field is not read as hidden state                                                                                                                            |
 | T-6   | unit/component, Wrapper                           | every `valid/` Snapshot renders without error and in the state the status table gives, with no hidden-field access; `closeReason` is shown beside the status and `won` shows no credit wait                                                                                                                                                          |
-| T-6a  | unit, `snapshot` and Wrapper                      | money: amounts above 2^53 and at 2^256 - 1 are compared as `bigint`, `formatted` is displayed, no number type is used for an amount, and `normalized` is never used for a decision                                                                                                                                                                   | W-34, W-48     |
+| T-6a  | unit, `snapshot` and Wrapper                      | money: amounts above 2^53 and at 2^256 - 1 are compared as `bigint`, `formatted` is displayed as the figure, then the currency code (`apps/wrapper/src/amount-text.test.ts`, and the strict e2e helper `e2e/tests/harness/shown-amount.ts`), no number type is used for an amount, and `normalized` is never used for a decision                     | W-34, W-48     |
 | T-7   | unit, `shell`                                     | the token schedule (W-6): refresh point from a fixture's `tokenExpiresAt`, single flight, lost response retried, no keep-alive calls (W-8); a retryable refresh failure is retried with bounded backoff while the old token is valid                                                                                                                 |
 | T-7a  | unit, `shell`                                     | redaction: the key, token, and launch code types print `[redacted]` under `String`, `JSON.stringify`, template literals, and the inspect hook; errors and log lines carry no header or body; nothing returns the key                                                                                                                                 |
 | T-8a  | unit, `shell` and Wrapper                         | configuration and timeouts: in the Wrapper's poller, polling backoff while `starting` or `resolving`, the slow rate after a long wait, and a stop at a terminal status or session end; in the Wrapper's validator                                                                                                                                    |

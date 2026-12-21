@@ -154,13 +154,13 @@ describe("checkReleaseSize", () => {
   it("reports a built output over the budget, nested files included", () => {
     const root = withDist({
       "index.html": new Uint8Array(1),
-      "assets/big.js": new Uint8Array(319_488),
+      "assets/big.js": new Uint8Array(320_512),
       "verify/index.html": new Uint8Array(1),
       "signer/index.html": new Uint8Array(1),
     });
     try {
       expect(checkReleaseSize(root).problems).toContain(
-        "wrapper output: 319489 bytes, over its size budget of 319488 bytes by 1",
+        "wrapper output: 320513 bytes, over its size budget of 320512 bytes by 1",
       );
     } finally {
       rmSync(root, { recursive: true, force: true });

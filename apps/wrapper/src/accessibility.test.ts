@@ -27,6 +27,7 @@ import {
   withFields,
 } from "./fixtures/vectors.ts";
 import { messagesFor } from "./messages.ts";
+import { amountText } from "./round-amounts.ts";
 
 const m = messagesFor("en").messages;
 
@@ -265,7 +266,7 @@ describe("labels in the session's language (W-48)", () => {
       "poll",
     );
     const { balance } = snapshotVector("coinflip-idle-eth-big-amount").bet;
-    expect(ui.host.textContent).toContain(balance.formatted);
+    expect(ui.host.textContent).toContain(amountText(balance));
     expect(ui.host.textContent).not.toContain(balance.value);
   });
 });

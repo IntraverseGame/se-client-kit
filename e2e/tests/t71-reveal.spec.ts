@@ -12,6 +12,7 @@ import { expect, test } from "./harness/player-seed-play.ts";
 import { amountOf } from "./harness/player-seed-snapshot.ts";
 import { toPlay } from "./harness/player-seed-ui.ts";
 import { advanceUntil, callTails, shows } from "./harness/round-play.ts";
+import { shownAmount } from "./harness/shown-amount.ts";
 import {
   launch,
   servedFor,
@@ -41,7 +42,7 @@ test.describe("T-71: the bar waits for the game's reveal", () => {
     await page.clock.runFor(500);
     await expect(statusHeading(page)).toHaveText(TEXT.won);
     await expect(status).toContainText(
-      `${TEXT.payout} +${String(payout["formatted"])}`,
+      `${TEXT.payout} +${shownAmount(payout)}`,
     );
   });
 });
