@@ -8,6 +8,7 @@ import { type BetModel, betStepper } from "./bet-stepper.ts";
 import { type BarParts, button, type Builder } from "./dom.ts";
 import { fixedBet, freeBetControl } from "./free-bet-control.ts";
 import type { Localized } from "./messages.ts";
+import { multiSelector, offered, placesOf } from "./multi-bet.ts";
 import {
   amountNodes,
   formatMultiplier,
@@ -54,6 +55,7 @@ export const nextBet = (
       ? "action.play"
       : label;
   const free = bar.options.freeBet;
+  const multi = offered(bar.options);
   return {
     // The free-bet switch beside the stepper; on, the grant's stake replaces
     // the stepper (W-74).
@@ -62,6 +64,17 @@ export const nextBet = (
         ? fixedBet(el, m, free)
         : betStepper(el, doc, m, bar.model, busy),
       free !== undefined && freeBetControl(el, m, free, busy),
+      // The game's counts of rounds, in the vertical controller.
+      multi !== undefined &&
+        multiSelector(
+          el,
+          m,
+          bar.model,
+          multi,
+          snapshot.bet.balance,
+          busy,
+          placesOf(bar.options),
+        ),
     ],
     ...(intents.start === undefined
       ? { controls: [] }
@@ -74,6 +87,7 @@ export const nextBet = (
           options: bar.options,
           label: shown,
           book,
+          balance: snapshot.bet.balance,
         })),
   };
 };

@@ -217,6 +217,8 @@ export type PlaySession = {
     readonly count: number;
     readonly roundIds: readonly string[];
   };
+  /** The places of the depth still free, as `full()` counts them. */
+  readonly places: () => number;
   /**
    * With overlap, each held round once it and every round before it ended for
    * the page, in bet order (RFC-011 section F): its read-only state and latest

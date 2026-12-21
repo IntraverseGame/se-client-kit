@@ -629,28 +629,75 @@ the stage's ratio follows it.
     The controls take these measures: a padding of 1rem and rows 1rem apart; the
     menu and the receipt 2.125rem tall; the mode switch 2.75rem with options of
     2.125rem; the bet's pill 3.125rem with round steps and a round Max of
-    2.5rem; the Turbo switch 2.5rem; the start control 3rem; the receipt, the
-    labels, and Max at 0.6875rem, the mode's options at 0.75rem, the start
+    2.5rem; the counts of rounds 2.125rem in their pill; the Turbo switch
+    2.5rem; the start control 3rem; the receipt, the labels, and Max at
+    0.6875rem, the mode's options at 0.75rem, the counts at 0.8125rem, the start
     control's label at 0.875rem, the bet and the balance at 1rem. The menu, the
     mode's options, the steps, Max, and the Turbo switch each take a press over
     2.75rem of height through a box of their own, as the receipt's chip does
-    (W-47). Their outline is a step lighter than the bar's hairline
-    (`--se-rail-past`) and the words of the menu, the receipt, and the mode's
-    options are in the text colour, not the label's, so they stand out from the
-    column's ground; the bet's label stays in the label's colour.
+    (W-47); the counts of rounds are 2.125rem, above W-47's 24 CSS pixels. Their
+    outline is a step lighter than the bar's hairline (`--se-rail-past`) and the
+    words of the menu, the receipt, and the mode's options are in the text
+    colour, not the label's, so they stand out from the column's ground; the
+    bet's label stays in the label's colour.
 
     The start slot's parts (the Turbo switch, the start control), and the slots
     of the mode switch and of the run's settings, are rows of the column
     themselves (`display: contents`). The tab order is the document's, and the
     document follows the column, top to bottom (WCAG 2.4.3, 1.3.2): the menu,
-    the receipt, the Manual / Auto switch, the bet, the run's settings in Auto,
-    the Turbo switch, the start control, then the status line (which takes a
-    place in the order only while its text overflows) and the balance, which
-    holds no control. The switch and the settings have slots of their own
-    (`se-mode-slot`, `se-settings-slot`), present in the bar only in this
-    controller; `arrangeSlots` places them and keeps the focus as the slots
-    move.
+    the receipt, the Manual / Auto switch, the bet (with the counts of rounds),
+    the run's settings in Auto, the Turbo switch, the start control, then the
+    status line (which takes a place in the order only while its text overflows)
+    and the balance, which holds no control. The switch and the settings have
+    slots of their own (`se-mode-slot`, `se-settings-slot`), present in the bar
+    only in this controller; `arrangeSlots` places them and keeps the focus as
+    the slots move.
 
+  - **The number of rounds** (`multi-bet.ts`;
+    [ADR-023](../../decisions/ADR-023-the-hello-multi-bet.md)). A game whose
+    `hello` offers `multiBet` and declares `overlap` gets, under the bet, a row
+    of its counts: the Wrapper's own word for the game's unit ("Balls") as the
+    label, beside it the count and the bet as W-34 shows it ("5 × 1.00 EUR"),
+    and one pill of the counts, a group named by the label, the chosen one
+    pressed (`aria-pressed`).
+    - Only the counts the session's depth holds are offered (W-100: of 1, 2, 5,
+      10 at a depth of 8: 1, 2, 5), and one round always is; with fewer than two
+      counts, no row. A count above the places no round in flight holds is
+      disabled, as the overlap view counts them.
+    - **One press of the start control starts the chosen count of rounds of the
+      chosen bet**, each its own start by W-100's rules, 80 ms apart
+      (`START_THROTTLE_MS`). Above 1, the start control names what the press
+      stakes in all after its label ("Place bet 50.00 EUR" for five of 10.00
+      EUR). **The starts still to come are dropped, never sent**, as soon as the
+      page shows trouble (a blocking state, a refusal, a request with no
+      response, or offline: `troubleOf`) or a typed error that was not showing
+      at the press, a run of autoplay goes, or the app is disposed
+      (`app-extras.ts`, `again`). The starts leave 80 ms apart and do not wait
+      for one another's answer, so this stops what has not left yet: a quick no
+      stops the rest, a slow one may find them gone. A second press while the
+      first press's starts are still to come drops those starts, and the shell
+      refuses any start with no place (`places()`, W-100). **While trouble
+      shows, a press starts one round**: no count above 1 is offered or named
+      until it clears.
+    - **The total** is the bet's `value` times the count, as `bigint` base
+      units, written as the bet's own figure writes its digits (its group mark,
+      its point, and as many fraction digits as it shows: "5,000.00",
+      "5.000,00") and its currency code (W-34); the digits cut are zero for any
+      bet the figure shows exactly, so nothing is rounded. The reading of the
+      figure is the one that writes the bet's own `value` back as that figure,
+      so "1,000 ETH" is read as one ETH or a thousand by its value. A figure
+      that is not plain grouped digits (an exponent, say), or that no reading
+      agrees with (a figure the server rounded), shows no total, only the label.
+      A count the balance does not cover is disabled, by a `bigint` comparison
+      in base units of the same unit; if the chosen count is no longer covered
+      or has no place (the bet was raised, rounds are in flight), the highest
+      count below it that is covered and has its places is the one pressed,
+      named, and started, and 1 at the least.
+    - The chosen count is kept in memory for the page only.
+    - The row is not shown while the free-bet switch is on (a free bet starts
+      one round, W-74), and gives way in Auto (a run plays one round at a time):
+      there the start control names no count, and a press begins the run. It is
+      in the vertical controller only.
   - **The Manual / Auto switch** is the vertical controller's way to autoplay
     (W-61), in place of the bar's autoplay segment and its popover
     (`auto-mode.ts`). It shows only where autoplay is offered (a book game whose
@@ -700,17 +747,17 @@ the stage's ratio follows it.
     sticky.
   - **Under 62rem the name changes nothing**: the stage would be left too narrow
     beside the column, so the bar is W-57's, whole, docked or floating by its
-    own rules. The column's own controls (the Manual / Auto switch and the run's
-    settings) are not in the page there: the bar keeps its autoplay segment, and
-    a press starts one round. The view follows the width
+    own rules. The column's own controls (the Manual / Auto switch, the run's
+    settings, the number of rounds) are not in the page there: the bar keeps its
+    autoplay segment, and a press starts one round. The view follows the width
     (`matchMedia("(width >= 62rem)")`, `render.ts`) and builds the controls
     again when it crosses.
   - **What it changes beside the layout** is what this section names, and
-    nothing else: the Manual / Auto switch in place of the autoplay segment, Max
-    without Min, the Turbo switch's look, the return to player in the receipt's
-    chip, and the status under the start control. No round rule, check,
-    signature, announcement, or message to the game differs, and under 62rem
-    nothing does.
+    nothing else: the Manual / Auto switch in place of the autoplay segment, the
+    number of rounds, Max without Min, the Turbo switch's look, the return to
+    player in the receipt's chip, and the status under the start control. No
+    round rule, check, signature, announcement, or message to the game differs,
+    and under 62rem nothing does.
 
 ## When the frame takes input
 

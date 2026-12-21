@@ -6,7 +6,13 @@ import type { PlaySession, RoundResult } from "@intraverse/se-client-shell";
 
 export type OverlapMembers = Pick<
   PlaySession,
-  "depth" | "inFlight" | "onRoundResult" | "resultShown" | "full" | "onDepth"
+  | "depth"
+  | "inFlight"
+  | "places"
+  | "onRoundResult"
+  | "resultShown"
+  | "full"
+  | "onDepth"
 >;
 
 export type FakeOverlap = {
@@ -33,6 +39,10 @@ export const createFakeOverlap = (): FakeOverlap => {
   const depthListeners = new Set<(depth: number) => void>();
   const released: string[] = [];
   let queued = 0;
+  const taken = (): number =>
+    roundIds.length +
+    queued +
+    released.filter(id => !shown.includes(id)).length;
   return {
     members: {
       depth: () => depth,
@@ -49,12 +59,8 @@ export const createFakeOverlap = (): FakeOverlap => {
         shown.push(roundId);
       },
       // As the shell counts: in flight, queued, and released not yet shown.
-      full: (free = false) =>
-        (free && roundIds.length > 0) ||
-        roundIds.length +
-          queued +
-          released.filter(id => !shown.includes(id)).length >=
-          depth,
+      places: () => Math.max(0, depth - taken()),
+      full: (free = false) => (free && roundIds.length > 0) || taken() >= depth,
     },
     shown,
     setDepth: value => {

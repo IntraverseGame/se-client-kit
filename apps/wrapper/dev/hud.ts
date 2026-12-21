@@ -40,6 +40,8 @@ const showOverlap = (
   app.overlap({
     full: scene.full === true,
     fullForFree: true,
+    places: scene.full === true ? 0 : 8,
+    depth: 8,
     recent: () => recent,
     ...(released === undefined
       ? {}
@@ -122,9 +124,13 @@ if (host !== null && scene !== undefined) {
     app.autoplayRun({ left: scene.autoplayLeft });
   }
   // What the game would ask for in its `hello`: the controller it names
-  // (W-104).
+  // (W-104) and, with `multi=<unit>`, several rounds from one press.
   const controller = query.get("controller");
-  const asks: HelloAsks = controller === null ? {} : { controller };
+  const unit = query.get("multi");
+  const asks: HelloAsks = {
+    ...(controller === null ? {} : { controller }),
+    ...(unit === null ? {} : { multiBet: { unit, counts: [1, 2, 5, 10] } }),
+  };
   if (scene.overlap !== undefined) {
     showOverlap(app, scene.overlap, asks);
   } else if (scene.turbo !== undefined) {

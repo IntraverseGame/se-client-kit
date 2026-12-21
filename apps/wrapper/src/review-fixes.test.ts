@@ -1,9 +1,12 @@
 // Each fix against its rule: the wait for the game's `hello` ends with the app
-// (W-104); the locked Manual / Auto switch shows Manual while the free-bet switch is on (W-74); a limit field keeps its
-// focus when the controls are drawn again (W-46).
+// (W-104); the locked Manual / Auto switch shows Manual while the free-bet
+// switch is on (W-74); a limit field keeps its focus when the controls are
+// drawn again (W-46); and a press of several rounds times each start from the
+// one before it, so no two leave closer than the throttle (W-104).
 
 import { describe, expect, it } from "vitest";
 
+import { START_THROTTLE_MS } from "./app-extras.ts";
 import { lockedMode } from "./auto-mode.ts";
 import { elementBuilder } from "./dom.ts";
 import { mount } from "./fixtures/app.ts";
@@ -83,5 +86,34 @@ describe("the autoplay limit fields (W-46)", () => {
     ].map(input => [input.id, input.dataset["focusKey"]]);
     expect(keys.length).toBeGreaterThan(0);
     for (const [id, key] of keys) expect(key).toBe(id);
+  });
+});
+
+describe("a press of several rounds", () => {
+  it("schedules one start at a time, each a throttle after the last that left", async () => {
+    const ui = await wired(fake => {
+      fake.reads.push(bookRead("book-lifecycle-idle", null));
+      fake.answerStart(bookRead("book-lifecycle-idle", null));
+      fake.overlap.setDepth(8);
+    });
+    ui.fake.overlap.fixDepth(8);
+    ui.app.gameCapable(["overlap"], {
+      controller: "vertical",
+      multiBet: { unit: "balls", counts: [1, 2, 5] },
+    });
+    ui.host
+      .querySelectorAll<HTMLButtonElement>(".se-multi .se-count")[2]
+      ?.click();
+    ui.host.querySelector<HTMLButtonElement>(".se-start")?.click();
+    expect(ui.fake.starts).toHaveLength(1);
+    // Only the next start waits; the later ones are timed from it.
+    const throttles = (): number[] =>
+      ui.timers.pendingDelays().filter(delay => delay <= START_THROTTLE_MS * 4);
+    expect(throttles()).toEqual([START_THROTTLE_MS]);
+    ui.timers.advance(START_THROTTLE_MS);
+    expect(ui.fake.starts).toHaveLength(2);
+    expect(throttles()).toEqual([START_THROTTLE_MS]);
+    ui.timers.advance(START_THROTTLE_MS * 10);
+    expect(ui.fake.starts).toHaveLength(5);
   });
 });

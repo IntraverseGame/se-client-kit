@@ -113,8 +113,8 @@ export type WrapperApp = {
   /**
    * The capabilities the game's accepted `hello` declared: `inset` gives it the
    * whole stage (RFC-005), `turbo` the bar's turbo button (RFC-010); and what
-   * else it asked for: the controller it named, if any (W-104). The bar shows
-   * from here on.
+   * else it asked for: the controller it named and its offer of several rounds
+   * from one press, if any (W-104). The bar shows from here on.
    */
   readonly gameCapable: (
     capabilities: readonly GameCapability[],

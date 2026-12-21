@@ -46,10 +46,7 @@ export const createPlaySession = (
   const current = overlap.last;
   // A start or a cash-out in flight: a second one is refused, never sent.
   let acting: "start" | "other" | false = false;
-  const seededUse = createSeededUse({
-    ...parts.seeded,
-    overlap,
-  });
+  const seededUse = createSeededUse({ ...parts.seeded, overlap });
 
   const reader = createSnapshotReader({
     transport: flowOptions.transport,
@@ -267,6 +264,7 @@ export const createPlaySession = (
     round: reads.round,
     depth: overlap.depth,
     inFlight: overlap.flight,
+    places: overlap.places,
     onRoundResult: overlap.onResult,
     onDepth: overlap.onDepth,
     resultShown: overlap.shown,

@@ -40,12 +40,21 @@ const helloAnswered = (
   capabilities: readonly GameCapability[],
   asks: HelloAsks = {},
 ): WrapperState => {
-  const { gameInset: _inset, controller: _controller, ...rest } = state;
+  const {
+    gameInset: _inset,
+    controller: _controller,
+    multiBet: _multi,
+    ...rest
+  } = state;
   return {
     ...rest,
     ...(capabilities.includes("inset") ? { gameInset: true as const } : {}),
     ...(asks.controller === VERTICAL_CONTROLLER
       ? { controller: "vertical" as const }
+      : {}),
+    // Several rounds from one press need rounds that overlap.
+    ...(asks.multiBet !== undefined && capabilities.includes("overlap")
+      ? { multiBet: asks.multiBet }
       : {}),
   };
 };
@@ -91,6 +100,18 @@ export const createHelloWait = (
     ): void => {
       stop();
       handle = awaitHello(timers, current, apply);
+    },
+    /**
+     * The `hello` is answered: the wait's timer is not needed, and the state is
+     * the answer's.
+     */
+    answered: (
+      state: WrapperState,
+      capabilities: readonly GameCapability[],
+      asks?: HelloAsks,
+    ): WrapperState => {
+      stop();
+      return helloAnswered(state, capabilities, asks);
     },
     stop,
   });

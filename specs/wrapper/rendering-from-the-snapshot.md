@@ -221,7 +221,8 @@ Part of the [Wrapper spec](../wrapper.md), section
   the figure. Any other `formatted` shows whole, as served, with no code after
   it: one with no digit, and one whose figure has other text beside it ("1.5K
   EUR" is never "1.5 EUR", "(1.00)" is never "1.00", and "$1.00" served for EUR
-  is never "1.00 EUR"). It MUST NOT compute money from `normalized` or from a
+  is never "1.00 EUR"). The one total it shows is the start control's for
+  several rounds (W-104). It MUST NOT compute money from `normalized` or from a
   multiplier, and MUST NOT use a floating-point number for an amount. After a
   book start's answer (W-86) the Wrapper derives no balance: the balance line
   shows the latest figure read, the Snapshot's own `bet.balance.formatted`

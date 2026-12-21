@@ -53,16 +53,20 @@ applies: the page plays one round at a time.
      the same rule, read from the shell's own count (`PlaySession.full`), never
      counted by the Wrapper (`full()`, and `full(true)` while the free-bet
      switch is on): it is open while a book round plays and waits only while
-     every place is taken (or a free bet would join a round in flight). Beside
-     it, the Wrapper throttles the player's own bets: a press of "Play" (a
-     click, or Space on the bar) within 80 ms of the last bet it let go is
-     dropped, never queued, and the window counts from the last bet that went,
-     not from a press dropped, so no two bets leave less than 80 ms apart. It is
-     a rate limit, not a debounce: a slower repeat, as a double click is, still
-     sends its bet. The throttle is on the page's clock, injected like every
-     timer; autoplay has its own interval (W-61), and a game that did not
-     declare `overlap` has no throttle, its start control being busy while a bet
-     is in flight (W-31).
+     every place is taken (or a free bet would join a round in flight). The
+     places still free, which bound the rounds one press offers and starts
+     (W-104), are the shell's own count too (`PlaySession.places()`: the depth
+     less the places taken as above), never the depth less the rounds in flight.
+     Beside it, the Wrapper throttles the player's own bets: a press of "Play"
+     (a click, or Space on the bar) within 80 ms of the last bet it let go is
+     dropped, never queued (the one press that starts several rounds, in the
+     vertical controller, sends them that far apart itself: W-104), and the
+     window counts from the last bet that went, not from a press dropped, so no
+     two bets leave less than 80 ms apart. It is a rate limit, not a debounce: a
+     slower repeat, as a double click is, still sends its bet. The throttle is
+     on the page's clock, injected like every timer; autoplay has its own
+     interval (W-61), and a game that did not declare `overlap` has no throttle,
+     its start control being busy while a bet is in flight (W-31).
   3. **Each round by its id.** The shell holds each round in flight by its round
      id; a Snapshot is observed only by the round it names, and a round's result
      comes from its own start's answer (W-86). **The newest round** is the last

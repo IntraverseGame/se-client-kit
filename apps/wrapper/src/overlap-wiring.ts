@@ -99,11 +99,14 @@ export const wireOverlap = (
       port.show();
       return;
     }
-    // The shell's own count: rounds in flight, ended rounds queued behind an
-    // earlier one, and results not yet shown (RFC-011 sections C and H).
+    // The shell's own count of free places: rounds in flight, ended rounds
+    // queued behind an earlier one, and results not yet shown all hold one
+    // (W-100), so a press never starts more than it takes.
     port.show({
       full: session.full(),
       fullForFree: session.full(true),
+      places: session.places(),
+      depth: session.depth(),
       ...(shown === undefined ? {} : { result: shown }),
       recent,
     });

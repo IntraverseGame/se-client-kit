@@ -19,6 +19,7 @@
 //     beside the colour;
 //   - every control and state has a text label in the session's language.
 
+import { troubleOf } from "./app-extras.ts";
 import { limitStopText } from "./bar-state.ts";
 import { createBarView } from "./bar-view.ts";
 import { createSections, elementBuilder, shortRoundId } from "./dom.ts";
@@ -114,9 +115,9 @@ export const createView = (
   // Whether the free-bet switch was on at the last update (W-74).
   let freeOn = false;
 
-  // The vertical controller's own controls (the mode switch) are in the page
-  // only while its column shows, from 62rem (W-104): under that the bar is
-  // W-57's, whole. A page with no `matchMedia` is taken
+  // The vertical controller's own controls (the mode switch, the number of
+  // rounds) are in the page only while its column shows, from 62rem (W-104):
+  // under that the bar is W-57's, whole. A page with no `matchMedia` is taken
   // as wide.
   const wide = doc.defaultView?.matchMedia?.("(width >= 62rem)");
   let last: WrapperState | undefined;
@@ -135,7 +136,7 @@ export const createView = (
     const given = currentOptions();
     const options =
       state.controller === "vertical" && wide?.matches !== false
-        ? { ...given, vertical: true }
+        ? { ...given, vertical: true, troubled: troubleOf(state) }
         : given;
     const localized = languageOf(state);
     const m = localized.messages;
