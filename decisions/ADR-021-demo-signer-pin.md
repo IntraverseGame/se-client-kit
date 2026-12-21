@@ -1,16 +1,7 @@
 # ADR-021 — The demo signer pin: a second signer and a derived domain for demo rounds
 
 - Status: proposed
-- Date: 2026-12-16 (Fun Mode, the backend's
-  [ADR-076](https://github.com/IntraverseGame/se-backend/pull/993); accepted
-  when a maintainer accepts this ADR)
-- Relates to: [ADR-015](./ADR-015-the-player-seeded-start-in-the-kit.md) (the
-  commitment check and its single trust anchor);
-  [W-84 to W-86](../specs/wrapper/the-signed-start.md) (the commitment, start,
-  and receipt checks); [V-3, V-3b, V-3d and V-41](../specs/verify-page.md) (the
-  verify page's pins and its demo round);
-  [the shell package](../specs/client-kit/the-shell-package.md) (the session
-  configuration)
+- Date: 2026-12-16
 
 ## Context
 
@@ -23,6 +14,15 @@ kit's whole commitment check rests on one trust anchor, the pinned configuration
 (a value a response carries is compared with it, never used in its place), so
 the kit has to pin what verifies a demo round too, or accept a signer it was
 never told about.
+
+Relates to: the backend's Fun Mode decision, for the demo key and its signing
+domain; [ADR-015](./ADR-015-the-player-seeded-start-in-the-kit.md) (the
+commitment check and its single trust anchor);
+[W-84 to W-86](../specs/wrapper/the-signed-start.md) (the commitment, start, and
+receipt checks); [V-3, V-3b, V-3d and V-41](../specs/verify-page.md) (the verify
+page's pins and its demo round);
+[the shell package](../specs/client-kit/the-shell-package.md) (the session
+configuration)
 
 ## Decision
 
@@ -55,23 +55,10 @@ never told about.
 5. The Wrapper never offers a deposit in a demo session, and a demo session
    never carries one; that is the Wrapper's rule and has no bearing on the pin.
 
-## Alternatives considered
+## Consequences
 
-- **Take the signer and domain from the Snapshot.** Rejected: the pinned
-  configuration is the only trust anchor (ADR-015).
-- **Pin the demo domain in the document.** Rejected: its two fields are fixed by
-  the backend's rule (a constant and the signer), so a configured copy could
-  only disagree with the derived one.
-- **Accept either signer for any round.** Rejected: a key that signs nothing
-  real could then vouch for a real round, and the reverse.
-- **A demo entry in `earlierPins`.** Rejected: a pair there is a registry's, and
-  would be accepted for check 3 of a real round.
-
-## Consequences / tradeoffs
-
-- A demo round fails closed until the org owners add `demoSigner` to
-  `PAGES_CHAIN_PINS` and redeploy Pages; with the backend's demo off, nothing
-  breaks.
+- A demo round fails closed until `demoSigner` is in `PAGES_CHAIN_PINS` and
+  Pages is redeployed; with the backend's demo off, nothing breaks.
 - A leaked demo key lets someone sign fake demo evidence only: no registry
   trusts it, and its chain id is not a real network. The key is replaced by a
   new pin.
@@ -80,7 +67,5 @@ never told about.
 
 ## References
 
-- The backend's Fun Mode decision (se-backend ADR-076), for the demo key and its
-  signing domain.
 - The runbook's "Setting `demoSigner`"
   ([client-kit-release](../runbook/client-kit-release.md)).
