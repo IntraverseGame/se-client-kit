@@ -170,5 +170,10 @@ describe("the game's own sound button (T-99, ADR-020)", () => {
     expect(ui.sound).toHaveBeenLastCalledWith(true);
     ui.openMenu();
     expect(required(ui.switchOf()).getAttribute("aria-checked")).toBe("true");
+    // A request away from the default shows in the menu too.
+    ui.mount.onSoundRequest?.(false);
+    ui.openMenu();
+    ui.openMenu();
+    expect(required(ui.switchOf()).getAttribute("aria-checked")).toBe("false");
   });
 });
