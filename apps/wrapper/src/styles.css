@@ -4403,6 +4403,10 @@ h2.se-heading {
   .se-main > .se-bar[data-pills] .se-ledger {
     gap: var(--ds-space-2);
   }
+
+  .se-main > .se-bar[data-pills] .se-status-slot {
+    padding-inline: var(--ds-space-2);
+  }
 }
 
 /* "RTP" before the chip's figure, and Min and Max, where the one row has room
