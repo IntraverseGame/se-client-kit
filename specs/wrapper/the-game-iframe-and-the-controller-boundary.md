@@ -29,39 +29,37 @@ Part of the [Wrapper spec](../wrapper.md), section
     frame, its message listener, and the incompatible-game notice, so it cannot
     point the check at another list.
   - **The "different registrable domain" rule, without a public suffix list**
-    (decided in human review, 2026-10-18;
-    [ADR-007](../../decisions/ADR-007-no-public-suffix-list.md), accepted). A
-    host's comparison key is its last two dot-separated labels; an IP literal,
-    or a host of fewer than two labels (`localhost`), is its own key. The bridge
-    MUST refuse D at mount, in the same check as the rules above and with its
-    own refusal code, when D's key equals the key of the Wrapper's origin. When
-    the configuration's `environment` is `local` and both hosts are loopback
-    hosts (`localhost`, `127.0.0.1`, `[::1]`), only an equal origin is refused,
-    for local development; in `preview` and `production` loopback hosts follow
-    the rule like any other. The bridge is given the environment with the
-    allow-list and the Wrapper's origin, as the session's, when it opens from
-    the accepted configuration (above). Two hosts on one registrable domain
-    always share their last two labels, so the rule never accepts such a pair;
-    it can refuse a legitimate pair on a shared multi-label public suffix
-    (`a.co.uk` and `b.co.uk`), which fails closed. Built (#42): the refusal code
-    is `same-site` (ADR-007's open question 1, confirmed on its acceptance). An
-    IP literal is recognised in its canonical serialized form (four decimal
-    parts of 0 to 255 with no leading zero, or `[::1]`) before any label split.
-  - **Where D comes from** was decided in human review, 2026-10-17: the
-    `sessions:redeem` response's `gameOrigin`, a serialized origin with no path
-    (`https:`, or a loopback `http:` origin in a local environment), the same
-    for the whole session (the vendored Play API document). The operator cannot
-    set D, and the launch URL never carries it. `play-client` refuses a redeem
-    answer whose `gameOrigin` is missing, empty, or longer than 267 characters
-    (the document's bounds), so no session opens without D; the shell takes D
-    from that answer only, and the bridge checks it at mount (above). No
-    `se.operator/1` message carries D, a game id, or any input to the game's
-    mount ([Operator embedding](./operator-embedding.md)).
+    ([ADR-007](../../decisions/ADR-007-no-public-suffix-list.md)). A host's
+    comparison key is its last two dot-separated labels; an IP literal, or a
+    host of fewer than two labels (`localhost`), is its own key. The bridge MUST
+    refuse D at mount, in the same check as the rules above and with its own
+    refusal code, when D's key equals the key of the Wrapper's origin. When the
+    configuration's `environment` is `local` and both hosts are loopback hosts
+    (`localhost`, `127.0.0.1`, `[::1]`), only an equal origin is refused, for
+    local development; in `preview` and `production` loopback hosts follow the
+    rule like any other. The bridge is given the environment with the allow-list
+    and the Wrapper's origin, as the session's, when it opens from the accepted
+    configuration (above). Two hosts on one registrable domain always share
+    their last two labels, so the rule never accepts such a pair; it can refuse
+    a legitimate pair on a shared multi-label public suffix (`a.co.uk` and
+    `b.co.uk`), which fails closed. Built: the refusal code is `same-site`
+    (ADR-007's open question 1, confirmed on its acceptance). An IP literal is
+    recognised in its canonical serialized form (four decimal parts of 0 to 255
+    with no leading zero, or `[::1]`) before any label split.
+  - **Where D comes from:** the `sessions:redeem` response's `gameOrigin`, a
+    serialized origin with no path (`https:`, or a loopback `http:` origin in a
+    local environment), the same for the whole session (the vendored Play API
+    document). The operator cannot set D, and the launch URL never carries it.
+    `play-client` refuses a redeem answer whose `gameOrigin` is missing, empty,
+    or longer than 267 characters (the document's bounds), so no session opens
+    without D; the shell takes D from that answer only, and the bridge checks it
+    at mount (above). No `se.operator/1` message carries D, a game id, or any
+    input to the game's mount ([Operator embedding](./operator-embedding.md)).
   - **The frame's URL** is the game's page on D, at the `sessions:redeem`
     response's `gamePath` (D's root, `/`, when the answer has none), with the
     Wrapper's own serialized origin as the query parameter `parentOrigin`, built
-    with the `URL` API (decided in human review, 2026-10-17; the path decided
-    2026-10-28, `RedeemResponse.gamePath` in the vendored Play API document,
+    with the `URL` API (`RedeemResponse.gamePath` in the vendored Play API
+    document,
     [how the kit gets its contracts](../client-kit/how-the-kit-gets-its-contracts.md)):
     for example
     `https://games.example/?parentOrigin=https%3A%2F%2Fplay.example`, or
@@ -71,11 +69,10 @@ Part of the [Wrapper spec](../wrapper.md), section
     they disagree. The Wrapper sets the frame's `src` only after the bridge
     accepted D, so a refused D is never loaded. The frame is kept for the
     session's life at one place and size, and shown from its mount until the
-    session ends (RFC-004, decided 2026-10-30), except in the final states (the
-    session ended, another tab, a changed session), where the stage's cover
-    replaces it ([W-57](./the-single-screen.md)); it is `inert` from its mount,
-    and when it takes input is
-    [W-58](./the-single-screen.md#when-the-frame-takes-input)'s.
+    session ends (RFC-004), except in the final states (the session ended,
+    another tab, a changed session), where the stage's cover replaces it
+    ([W-57](./the-single-screen.md)); it is `inert` from its mount, and when it
+    takes input is [W-58](./the-single-screen.md#when-the-frame-takes-input)'s.
   - **The game's page path** (`RedeemResponse.gamePath`, optional) lets several
     games share one origin under different paths. `play-client` refuses a redeem
     answer whose `gamePath` breaks the vendored document's rule (its `pattern`,
@@ -86,10 +83,10 @@ Part of the [Wrapper spec](../wrapper.md), section
     is on D, the allow-list stays a list of origins, and games that share D
     share its storage with each other, never with the Wrapper. Like D, it comes
     from the redeem answer only.
-  - **Where games share an origin** (decided 2026-10-28). One game origin shared
-    by many games, each under its own path, is accepted for staging; in
-    production one origin per game is recommended and the path stays optional.
-    The reference game stays at `/` on the kit's own game site
+  - **Where games share an origin**. One game origin shared by many games, each
+    under its own path, is accepted for staging; in production one origin per
+    game is recommended and the path stays optional. The reference game stays at
+    `/` on the kit's own game site
     ([The game's site](../client-kit.md#the-games-site)). Other staging games
     are deployed from their own source to their own site and origin, never to
     the kit's, so the two deploys never overwrite each other; that origin is
@@ -109,25 +106,24 @@ Part of the [Wrapper spec](../wrapper.md), section
   capability may also tell the Wrapper that its reveal of a result is done
   (`revealed`, below); that message carries at most a round id the game was
   sent, and nothing else.
-- **`se.controller/1`, the first-release minimum.** Messages are JSON objects
-  with `schema: "se.controller/1"` and a `type`. Controller variations come in
-  later increments.
+- **`se.controller/1`.** Messages are JSON objects with
+  `schema: "se.controller/1"` and a `type`.
 
   | Direction       | `type`     | Fields                                                 | Meaning                                                                                                                                                                                                                        |
   | --------------- | ---------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
   | game to Wrapper | `hello`    | `presentations`, `statuses`, `capabilities` (optional) | The game's capabilities. The Wrapper sends no variant the game did not declare. `capabilities` (RFC-005, RFC-010, RFC-011, ADR-019): `inset`, `turbo`, `overlap`, and `reveal`.                                                |
   | game to Wrapper | `action`   | `id`, `verb` (`pick`), `args` (`step`, `option`)       | A pick request. It is not an action: the Wrapper validates it (W-23) and builds the signed action.                                                                                                                             |
   | game to Wrapper | `revealed` | `roundId` (optional)                                   | Only from a game whose accepted `hello` declared `reveal` (ADR-019): its reveal of that round's result is done, so the Wrapper's bar may show it; with no `roundId`, every result the Wrapper holds is released.               |
-  | Wrapper to game | `snapshot` | `snapshot`                                             | A Snapshot that passed W-28, sent on every accepted change the hold does not keep: its `steps` copy, or (#146) its `playback` copy.                                                                                            |
+  | Wrapper to game | `snapshot` | `snapshot`                                             | A Snapshot that passed W-28, sent on every accepted change the hold does not keep: its `steps` copy, or its `playback` copy.                                                                                                   |
   | Wrapper to game | `reject`   | `id`, `reason`                                         | An `action` request that was not accepted. `reason` is a closed list (`not_legal`, `not_active`, `busy`, `invalid`), never a server message.                                                                                   |
   | Wrapper to game | `layout`   | `insetBottom`                                          | Only to a game whose accepted `hello` declared `inset` (RFC-005): the band the Wrapper's bar covers from the frame's bottom, in whole CSS pixels.                                                                              |
   | Wrapper to game | `settings` | `turbo`                                                | Only to a game whose accepted `hello` declared `turbo` (RFC-010): the player's Turbo toggle (a boolean).                                                                                                                       |
   | Wrapper to game | `rounds`   | `depth`                                                | Only to a game whose accepted `hello` declared `overlap` (RFC-011, ADR-018), once, when the session has its first validated Snapshot: the most book rounds the page keeps in flight (8 in a book session, 1 otherwise; W-100). |
 
-  **The hold** (RFC-004, decided 2026-10-30; built in the shell:
-  `game-hold.ts`'s `givenToGame`). The game is never sent an `active` Snapshot
-  whose round the shell has not found `ready` (W-84). The `snapshot` message is
-  otherwise sent on every accepted change, as above.
+  **The hold** (RFC-004; built in the shell: `game-hold.ts`'s `givenToGame`).
+  The game is never sent an `active` Snapshot whose round the shell has not
+  found `ready` (W-84). The `snapshot` message is otherwise sent on every
+  accepted change, as above.
 
   - **Who applies it: the session, not the bridge.** The bridge's one input is
     `sendSnapshot(snapshot)` (`controller-bridge.ts`), and it knows no round,
@@ -140,13 +136,13 @@ Part of the [Wrapper spec](../wrapper.md), section
     so the hold needs no new bridge input, and the public `ControllerBridge`
     type does not change.
   - **The rule.** At a hand-off, a Snapshot whose `status` is not `active` is
-    given to the bridge as before. An `active` Snapshot is given only when the
-    session's current round is that Snapshot's round, its verdict is `ready`,
-    and its signer is not out of sync (W-19). Otherwise it is held: it is not
-    given to the bridge at all, so the bridge neither keeps nor forwards it.
-    This holds a round being checked, a round whose verdict left `ready` (failed
-    or out of sync), and a round the shell does not hold, which has no verdict
-    (a `ROUND_ACTIVE` resume, W-42, or a round an earlier page left open, W-11).
+    given to the bridge. An `active` Snapshot is given only when the session's
+    current round is that Snapshot's round, its verdict is `ready`, and its
+    signer is not out of sync (W-19). Otherwise it is held: it is not given to
+    the bridge at all, so the bridge neither keeps nor forwards it. This holds a
+    round being checked, a round whose verdict left `ready` (failed or out of
+    sync), and a round the shell does not hold, which has no verdict (a
+    `ROUND_ACTIVE` resume, W-42, or a round an earlier page left open, W-11).
   - **The ordering: the verdict is evaluated before the hand-off, never after.**
     The session hands a Snapshot of its round to the bridge only after the round
     has observed it: `see` awaits the round's `observe` before `show`, and an
@@ -206,22 +202,20 @@ Part of the [Wrapper spec](../wrapper.md), section
   only; the lobby and the deposit are navigations, not messages
   ([Operator embedding](./operator-embedding.md), W-49b to W-49e). No operator
   message reaches the game, and no game message reaches the operator page.
-  <!-- TODO(later increment): the full controller API and its schema, with the variations. -->
 
-- **The message rules (decided in human review, 2026-10-17).**
+- **The message rules.**
   - A message is a plain object with exactly its fields. A string (a JSON text
     included), an array, a non-plain object, an accessor property, a symbol key,
     a missing field, or an extra field fails the schema and is ignored.
   - `hello`: `presentations` is a non-empty array, with no repeats, of the
     Snapshot schema's presentations (`steps`, `playback`); `statuses` is a
     non-empty array, with no repeats, of its seven `RoundStatus` values;
-    `capabilities` (optional; RFC-005, decided 2026-11-30, ADR-014:
-    `se.controller/1` with an optional field) is a non-empty array, with no
-    repeats, of capabilities from a closed list, `inset`, `turbo` (RFC-010,
-    ADR-017), `overlap` (RFC-011, ADR-018), and `reveal` (ADR-019), in any
-    order; a game writes them in the order `inset`, `turbo`, `overlap`,
-    `reveal`. An unknown capability fails the `hello` as any extra field does,
-    so the list grows only with the spec.
+    `capabilities` (optional; RFC-005, ADR-014: `se.controller/1` with an
+    optional field) is a non-empty array, with no repeats, of capabilities from
+    a closed list, `inset`, `turbo` (RFC-010, ADR-017), `overlap` (RFC-011,
+    ADR-018), and `reveal` (ADR-019), in any order; a game writes them in the
+    order `inset`, `turbo`, `overlap`, `reveal`. An unknown capability fails the
+    `hello` as any extra field does, so the list grows only with the spec.
   - **The `inset` capability and `layout` (RFC-005 section 1).** A game that
     declares `inset` draws its scene under the Wrapper's bar and keeps its
     framing and every piece of its own interface above the band the bar covers.
@@ -262,19 +256,18 @@ Part of the [Wrapper spec](../wrapper.md), section
     a game that plays a round faster still receives each Snapshot when the
     Wrapper gives it. The bridge takes the first setting from the Wrapper (an
     option) and later ones through a method of the bridge.
-  - **The `reveal` capability and `revealed` (decided by the human, 2026-12-11;
-    the optional `roundId` and rounds in flight together decided by the TPO,
-    2026-12-15, ADR-019).** A game that declares `reveal` plays a reveal of each
-    result it is shown and tells the Wrapper when it is done, so the Wrapper's
-    bar does not give the outcome away before the game shows it. The bridge
-    **begins a reveal** when it sends such a game a Snapshot whose `status` is
-    `won`, `lost`, or `canceled` and that carries a `roundId`, once per round:
-    never for the Snapshot that answers the `hello` (the game did not see that
-    round play), nor for a later Snapshot of that round. The game ends it with
-    `{ schema: "se.controller/1", type: "revealed", roundId }`, where `roundId`
-    is optional: with it (the Snapshot schema's `RoundId`, a lowercase UUIDv7,
-    the id of a round being revealed), that round's reveal ends; without it
-    (`{ schema: "se.controller/1", type: "revealed" }`), every reveal the
+  - **The `reveal` capability and `revealed` (the optional `roundId` and rounds
+    in flight together, ADR-019).** A game that declares `reveal` plays a reveal
+    of each result it is shown and tells the Wrapper when it is done, so the
+    Wrapper's bar does not give the outcome away before the game shows it. The
+    bridge **begins a reveal** when it sends such a game a Snapshot whose
+    `status` is `won`, `lost`, or `canceled` and that carries a `roundId`, once
+    per round: never for the Snapshot that answers the `hello` (the game did not
+    see that round play), nor for a later Snapshot of that round. The game ends
+    it with `{ schema: "se.controller/1", type: "revealed", roundId }`, where
+    `roundId` is optional: with it (the Snapshot schema's `RoundId`, a lowercase
+    UUIDv7, the id of a round being revealed), that round's reveal ends; without
+    it (`{ schema: "se.controller/1", type: "revealed" }`), every reveal the
     Wrapper holds ends. No other field is allowed. Several rounds may be
     revealed at once: a game that declared `overlap` is given results of rounds
     in flight together (ADR-018), and each is held to its own release. For a
@@ -318,11 +311,10 @@ Part of the [Wrapper spec](../wrapper.md), section
     sends a plain `hello`, once (an ignored `hello` is not the first one), and
     plays as a game without the capabilities, with a band of 0 where no `layout`
     came and turbo off where no `settings` came; a `layout` or `settings` that
-    arrives later is still taken. The reference game shows how (decided by the
-    human, 2026-11-13; `turbo` added with RFC-010): it declares `inset` and
-    `turbo`, keeps its whole interface above the band, lets only its background
-    run under it, honours turbo in its motion, and falls back to a plain `hello`
-    after its own timeout (2 s)
+    arrives later is still taken. The reference game shows how (`turbo` added
+    with RFC-010): it declares `inset` and `turbo`, keeps its whole interface
+    above the band, lets only its background run under it, honours turbo in its
+    motion, and falls back to a plain `hello` after its own timeout (2 s)
     ([the reference game](../client-kit/the-reference-game.md)).
   - **The `overlap` capability and `rounds` (RFC-011, ADR-018; W-100).** A game
     that declares `overlap` can play several book rounds back to back. The
@@ -334,8 +326,8 @@ Part of the [Wrapper spec](../wrapper.md), section
     presentation, which that Snapshot sets (W-53). With a Snapshot at the
     `hello` the order is `snapshot` (if one is due), `layout`, `settings`,
     `rounds`; when the `hello` is answered with no Snapshot, `layout` and
-    `settings` go at once, as before, and `rounds` goes when the first Snapshot
-    is validated, after its `snapshot` message when a read gives the game one.
+    `settings` go at once, and `rounds` goes when the first Snapshot is
+    validated, after its `snapshot` message when a read gives the game one.
     `depth` is 8 in a book session and 1 in any other; it never changes for the
     page. For a game that declared `overlap` the bridge compares `version` only
     within one round, and gives the game each round's copies one round after
@@ -355,25 +347,21 @@ Part of the [Wrapper spec](../wrapper.md), section
     Wrapper shows a generic "game not compatible" error, and sends and accepts
     nothing more. When the `hello` arrives, the latest Snapshot the bridge was
     given is sent (never one the hold kept, above).
-  - The Wrapper sends only the `steps` presentation: a `playback` Snapshot is
-    not forwarded in the first release. It does not send a Snapshot whose
-    `version` is lower than the latest it was given (W-29).
-  - **Decided by the human, 2026-10-28 (RFC-003, issue #146); it replaces the
-    two items above when the Wrapper ships book playback.** A game must declare
-    all seven statuses and at least one presentation; `steps` is no longer
-    required. The Wrapper sends a Snapshot only in a presentation the game
-    declared: when the Snapshot it is about to send (the latest it holds when
-    the `hello` arrives, or any later one) has a presentation the game did not
-    declare, it shows the generic "game not compatible" error, and sends and
-    accepts nothing more. A `steps` Snapshot is sent as its `steps` copy and a
-    `playback` Snapshot as its `playback` copy (below). The `version` rule
-    (W-29) is unchanged. A game that declares `steps` only and plays a `steps`
-    game is unaffected.
-- **The Snapshot allow-list (decided in human review, 2026-10-17).** The
-  `snapshot` message carries a copy of the validated Snapshot built only from
-  these fields, never by removing fields, so a field the schema adds reaches the
-  game only once this list names it. The copy is not an `se.snapshot/2`
-  document.
+  - The Wrapper does not send a Snapshot whose `version` is lower than the
+    latest it was given (W-29).
+  - **Presentations (RFC-003).** A game must declare all seven statuses and at
+    least one presentation. The Wrapper sends a Snapshot only in a presentation
+    the game declared: when the Snapshot it is about to send (the latest it
+    holds when the `hello` arrives, or any later one) has a presentation the
+    game did not declare, it shows the generic "game not compatible" error, and
+    sends and accepts nothing more. A `steps` Snapshot is sent as its `steps`
+    copy and a `playback` Snapshot as its `playback` copy (below). The `version`
+    rule (W-29) is unchanged. A game that declares `steps` only and plays a
+    `steps` game is unaffected.
+- **The Snapshot allow-list.** The `snapshot` message carries a copy of the
+  validated Snapshot built only from these fields, never by removing fields, so
+  a field the schema adds reaches the game only once this list names it. The
+  copy is not an `se.snapshot/2` document.
 
   | Field                                                                                                  | Why the game needs it                                      |
   | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
@@ -391,12 +379,11 @@ Part of the [Wrapper spec](../wrapper.md), section
   (personalization), `context.theme.colorPalette` and `tileStyles`, `bet`,
   `bankedAmount`, `schema`, and `model`. The game gets no amount: the Wrapper
   shows money (W-32, W-34). A step's `losingIndices` (every loser of a played
-  step, synced 2026-12-14) is not on the list yet: a game sees a step's loser
-  through `losingIndex` alone, which a step with several losers does not have.
+  step) is not on the list yet: a game sees a step's loser through `losingIndex`
+  alone, which a step with several losers does not have.
 
-  **The `playback` copy (decided by the human, 2026-10-28; RFC-003, issue
-  #146).** Built the same way, field by field, from a validated `playback`
-  Snapshot (a book round, W-50 to W-56):
+  **The `playback` copy (RFC-003).** Built the same way, field by field, from a
+  validated `playback` Snapshot (a book round, W-50 to W-56):
 
   | Field                                                                                                 | Why the game needs it                       |
   | ----------------------------------------------------------------------------------------------------- | ------------------------------------------- |
@@ -418,13 +405,12 @@ Part of the [Wrapper spec](../wrapper.md), section
     set with `Object.defineProperty` (a data property, enumerable, writable,
     configurable), so an own `__proto__` key in the data is copied as a member
     and can never change a prototype; a JSON array is copied as an array of
-    copied items (clarified with the implementation, #146: "object" is a JSON
-    object);
+    copied items ("object" is a JSON object);
   - the copy is bounded: nesting at most **32** levels deep (an event's `data`
     is level 1; an object or array inside a level-n container is level n + 1,
     and a string, number, `true`, `false`, or `null` adds no level; clarified
-    with the implementation, #146), and at most **10 000** values (objects,
-    arrays, and primitives, counted over every event's `data` of the Snapshot);
+    with the implementation), and at most **10 000** values (objects, arrays,
+    and primitives, counted over every event's `data` of the Snapshot);
   - a `data` that breaks a bound, or that cannot be read as JSON data (an
     accessor, a symbol key, a cycle, a value of another type), fails the copy,
     and the copy fails closed: that Snapshot is **not forwarded** to the game
@@ -435,19 +421,15 @@ Part of the [Wrapper spec](../wrapper.md), section
     as usual (its `version` is higher), and the notice goes. The copy is built
     when the bridge is given the Snapshot, before the game's `hello` too: a copy
     that failed is never held, so the `hello` is answered with the last copy
-    that was built (clarified with the implementation, #146). Left out:
-    everything the `steps` copy leaves out, and `config.packageHash`,
-    `config.rtp` (the Wrapper shows it, W-56), and `payout`. `payoutMultiplier`
-    is the drawn row's display multiplier, never money; the game shows no
-    amount. Decided by the human, 2026-10-28: this allow-list, with
-    `packageHash` and `rtp` left out. Decided by the human, 2026-11-30 (#279):
-    no controller-protocol change for a book round's result. The copy carries
-    neither stake nor payout. The reference game shows the drawn multiplier, not
-    a monetary amount or a visible win/loss verdict (changed by the human,
-    2026-12-09, replacing the #279 result words and their agreement with the
-    bar).
+    that was built. Left out: everything the `steps` copy leaves out, and
+    `config.packageHash`, `config.rtp` (the Wrapper shows it, W-56), and
+    `payout`. `payoutMultiplier` is the drawn row's display multiplier, never
+    money; the game shows no amount. The allow-list leaves out `packageHash` and
+    `rtp`, and a book round's result needs no controller-protocol change: the
+    copy carries neither stake nor payout. The reference game shows the drawn
+    multiplier, not a monetary amount or a visible win/loss verdict.
 
-- **A pick (W-23, decided in human review, 2026-10-17).** In this order:
+- **A pick (W-23).** In this order:
   - a well-formed `action` envelope (its fields, the schema, and a valid `id`)
     whose `verb` or `args` are bad gets `reject: invalid`; any other schema
     failure is ignored;
@@ -457,15 +439,13 @@ Part of the [Wrapper spec](../wrapper.md), section
   - the Wrapper's pre-check is an early filter, not the security gate. It reads
     only the latest Snapshot it sent the game, and the in-flight slot is freed
     when the use case settles, so a second pick for the same step can pass it
-    before the Snapshot that answers the first arrives. A `playback` Snapshot,
-    which the first release does not forward, does not update the pre-check's
-    state; once it is forwarded (#146) it does, like any other. The pre-check,
-    in this order:
+    before the Snapshot that answers the first arrives. The pre-check, in this
+    order:
     1. a pick while the latest Snapshot sent is `playback` gets
        `reject: not_legal`, whatever its status, since a book round takes no
        pick; this runs **before** the status check, so a book round never
-       answers `not_active` (decided by the human, 2026-10-28; RFC-003). The
-       shell's pick use case refuses it too, and nothing is signed (W-51);
+       answers `not_active` (RFC-003). The shell's pick use case refuses it too,
+       and nothing is signed (W-51);
     2. a status other than `active` (or no Snapshot yet) gets
        `reject: not_active`;
     3. a `step` that is not the Snapshot's current `step`, a step the config
@@ -491,33 +471,30 @@ Part of the [Wrapper spec](../wrapper.md), section
   the shell already holds the next round) the Wrapper MUST offer the **round
   id** (the Snapshot's `roundId`, UUIDv7 text) with a control to copy it, and a
   link to the verify page. The receipt button shows the check state, not the
-  round id ([W-59](./the-single-screen.md#the-round-receipt); changed by the
-  human, 2026-12-09, from the shortened id of 2026-11-13). Its accessible name
-  includes the full id. The full id, the copy control, and the verify link sit
-  one click away in its popover, offered whenever they were before. The copy
+  round id ([W-59](./the-single-screen.md#the-round-receipt)). Its accessible
+  name includes the full id. The full id, the copy control, and the verify link
+  sit one click away in its popover, offered whenever they were before. The copy
   control copies the full id (a cover state's round line shows it shortened,
   with the full id as its title and its text for assistive technology;
   [W-57](./the-single-screen.md#the-screen)) and then says what happened in its
   own label, a glyph and words, never colour alone: "Round ID copied" (a check),
   or "Round ID not copied" (a warning) when the clipboard refused, the full id
   still shown to copy by hand; the polite region says it too, and the label
-  stays until the view is rebuilt (decided by the human, 2026-12-11). The
-  receipt's actions are rows, each led by its glyph, none underlined; the verify
-  link ends in an arrow that says it leaves the page. The **link to the verify
-  page** is for that round. The verify page is the kit's
-  ([verify-page.md](../verify-page.md); decided by the backend's TPO,
-  2026-10-18), and the link is `<verifyBaseUrl>/rounds/{roundId}`: the
-  environment configuration's `verifyBaseUrl` with one trailing `/` removed if
-  present, then `/rounds/`, then the round id in its canonical text form (it is
-  validated, so it needs no escaping). The link opens in a new browsing context
-  with `rel="noopener noreferrer"`; `verifyUrlFor` in `apps/wrapper` builds it.
-  The page's content, and what it shows from the verify API's response, are the
+  stays until the view is rebuilt. The receipt's actions are rows, each led by
+  its glyph, none underlined; the verify link ends in an arrow that says it
+  leaves the page. The **link to the verify page** is for that round. The verify
+  page is the kit's ([verify-page.md](../verify-page.md)), and the link is
+  `<verifyBaseUrl>/rounds/{roundId}`: the environment configuration's
+  `verifyBaseUrl` with one trailing `/` removed if present, then `/rounds/`,
+  then the round id in its canonical text form (it is validated, so it needs no
+  escaping). The link opens in a new browsing context with
+  `rel="noopener noreferrer"`; `verifyUrlFor` in `apps/wrapper` builds it. The
+  page's content, and what it shows from the verify API's response, are the
   verify page spec's.
-  - **Amended 2026-12-08 (RFC-009, ADR-015).** Under `player-seed` the link
-    carries the round's evidence in its URL fragment (W-98), so the verify page
-    can check the engine's data against the player's own copy. The path, `rel`,
-    and new-context rules above are unchanged; the fragment is built from the
-    evidence store, holds no token or key, and is never sent to a server.
+  - **Evidence (RFC-009, ADR-015).** The link carries the round's evidence in
+    its URL fragment (W-98), so the verify page can check the engine's data
+    against the player's own copy. The fragment is built from the evidence
+    store, holds no token or key, and is never sent to a server.
   - **Demo rounds (W-102).** A demo round's link is built the same way; the
     verify page labels the round as a demo and runs no registry check for it.
 
@@ -527,40 +504,37 @@ Part of the [Wrapper spec](../wrapper.md), section
 
 - **W-40.** The round id and the link MUST stay offered until the player starts
   another round, and a new round MUST NOT replace them before the player acts:
-  the round receipt and its popover keep the ended round's (decided by the
-  human, 2026-11-13). The next bet is offered beside them (W-31). They go once
-  the Snapshot of the round the player started from them is shown; a start that
-  is refused (a typed error) or not answered yet keeps them, and so does a
-  Snapshot of another round that the player did not start from them. Under
-  autoplay (W-61) the player's start of the run is that act for every round of
-  the run: each round's id and link replace the last one's without a new act
-  (RFC-005 section 7).
+  the round receipt and its popover keep the ended round's. The next bet is
+  offered beside them (W-31). They go once the Snapshot of the round the player
+  started from them is shown; a start that is refused (a typed error) or not
+  answered yet keeps them, and so does a Snapshot of another round that the
+  player did not start from them. Under autoplay (W-61) the player's start of
+  the run is that act for every round of the run: each round's id and link
+  replace the last one's without a new act (RFC-005 section 7).
 
   With overlapping book rounds (W-100), each released result brings its own
   round id and link, in bet order, with no act of the player: a result shown
   replaces the last one's id and link as under autoplay. The menu's list of
   recent rounds keeps the earlier ones' ids and links (W-100, part 7).
 
-- **W-40a.** An earlier session's round after a relaunch (OQ-9, decided by the
-  TPO, 2026-11-30; #247). **Built, as interim wording:** a session that was open
-  and ended (a refresh or a call answered `SESSION_EXPIRED`, `SESSION_REVOKED`,
-  or `UNAUTHENTICATED`, a token that reached its deadline, or a read that finds
-  the session ended: W-7, W-42) shows the session-ended state with a detail that
-  says, after the relaunch instruction, that a round still in play ends by its
-  rules and that its result reaches the player's balance. It is its own state
-  (`session-lapsed`) with its own message. A launch that never opened a session
-  (no launch code, a rejected code, a key that could not be drawn: W-1a, W-2,
-  W-9) shows the session-ended state with the relaunch instruction alone, as
-  before. The notice does not cover the reload case of #247: a reload is a
-  launch with no code and shows the relaunch line without it; the A-view covers
-  that. The notice names no round, shows no round id and no verify link, and
-  gives no verdict about the round. It is plain text in the cover, which is
-  already the one alert (W-46); it starts no timer, writes no storage (W-11,
-  W-12), and makes no call.
+- **W-40a.** An earlier session's round after a relaunch. **Built, as interim
+  wording:** a session that was open and ended (a refresh or a call answered
+  `SESSION_EXPIRED`, `SESSION_REVOKED`, or `UNAUTHENTICATED`, a token that
+  reached its deadline, or a read that finds the session ended: W-7, W-42) shows
+  the session-ended state with a detail that says, after the relaunch
+  instruction, that a round still in play ends by its rules and that its result
+  reaches the player's balance. It is its own state (`session-lapsed`) with its
+  own message. A launch that never opened a session (no launch code, a rejected
+  code, a key that could not be drawn: W-1a, W-2, W-9) shows the session-ended
+  state with the relaunch instruction alone. The notice does not cover the
+  reload case: a reload is a launch with no code and shows the relaunch line
+  without it; the earlier round's view covers that. The notice names no round,
+  shows no round id and no verify link, and gives no verdict about the round. It
+  is plain text in the cover, which is already the one alert (W-46); it starts
+  no timer, writes no storage (W-11, W-12), and makes no call.
 
-  **Built against the fake (the backend's accepted design, 2026-12-01; in the
-  vendored Play API document since the sync of `submitStart`):** the launch-code
-  redeem answer, and only it (never the Snapshot), may carry an optional
+  **The earlier round (the vendored Play API document):** the launch-code redeem
+  answer, and only it (never the Snapshot), may carry an optional
   `previousRound`, advice about the player's latest round in this game from
   _another_ session. It is a closed object: `roundId`, `status` (a Snapshot
   round status, never `idle`), and `verifyPath` (a path on the Play API's
@@ -584,23 +558,22 @@ Part of the [Wrapper spec](../wrapper.md), section
     ([the shell package](../client-kit/the-shell-package.md)). It is advice, so
     a member that is not understood is dropped (the Wrapper then behaves as for
     an absent one) and never fails the redeem, while a corrupt remainder of the
-    body still does (OQ-16: a deliberate departure from the strict rule, since
-    the member is advice). An older kit must ignore the unknown member and still
-    redeem; the reader reads named fields today, and T-56a proves it.
-  - **The view** (OQ-12 to OQ-18, decided by the TPO, 2026-12-01). A note on the
-    **new session's start screen**: in the `idle` state, in the status area
-    beneath "Place your bet", before the player has started a round in this
-    session. It is not on the session-ended cover, which belongs to the earlier
-    page and has no new session to read it from. It disables nothing, and it
-    goes, as W-40's round id does, once the Snapshot of a round the player
-    started in this session is shown. It offers the earlier round id shortened,
-    with its copy control for the full id (W-39), and a verify link, which is
-    the verify page's link of W-39 built from the round id as for the Wrapper's
-    own rounds (`verifyUrlFor`; OQ-18). `verifyPath` is validated for shape only
-    (its round id equals the member's `roundId`) and no URL is built from it. In
-    the status slot they compact as the single screen's round line does, so they
-    never scroll inside it (decided by the human, 2026-12-11). Words, English,
-    led by "As of launch":
+    body still does (a deliberate departure from the strict rule, since the
+    member is advice). An older kit must ignore the unknown member and still
+    redeem; the reader reads named fields, and T-56a proves it.
+  - **The view**. A note on the **new session's start screen**: in the `idle`
+    state, in the status area beneath "Place your bet", before the player has
+    started a round in this session. It is not on the session-ended cover, which
+    belongs to the earlier page and has no new session to read it from. It
+    disables nothing, and it goes, as W-40's round id does, once the Snapshot of
+    a round the player started in this session is shown. It offers the earlier
+    round id shortened, with its copy control for the full id (W-39), and a
+    verify link, which is the verify page's link of W-39 built from the round id
+    as for the Wrapper's own rounds (`verifyUrlFor`). `verifyPath` is validated
+    for shape only (its round id equals the member's `roundId`) and no URL is
+    built from it. In the status slot they compact as the single screen's round
+    line does, so they never scroll inside it. Words, English, led by "As of
+    launch":
     - `starting`, `active`, `resolving`: "A round of yours was in progress when
       you left. As of launch: starting (in play, resolving). Verify it here.";
     - `won`, `lost`: “As of launch: a round of yours ended while you were away.”
@@ -613,38 +586,26 @@ Part of the [Wrapper spec](../wrapper.md), section
       payout is shown as its own `formatted`, in the earlier round's currency:
       never converted, added to or compared with the session's balance or bet,
       and no currency is inferred.
-  - **Accessibility** (OQ-14). The note is plain text in the bar's status area:
-    no `role="alert"` (the cover keeps the one alert, W-46) and no live region,
+  - **Accessibility**. The note is plain text in the bar's status area: no
+    `role="alert"` (the cover keeps the one alert, W-46) and no live region,
     because it is there at launch, not a change the player is waiting on; it
     takes no focus and moves none; its link and copy control are in the tab
-    order after the status line. (OQ-14) The note sits in the status area, in
-    reading order after the status line, so its link and copy control tab after
-    the bet stepper; its placement is revisited in the controller's redesign.
-    Its icon, if any, has a text alternative (W-47).
+    order after the status line. The note sits in the status area, in reading
+    order after the status line, so its link and copy control tab after the bet
+    stepper; its placement is revisited in the controller's redesign. Its icon,
+    if any, has a text alternative (W-47).
   - **Nothing is persisted.** The Wrapper keeps nothing for this: the member
-    lives in memory in the session and is gone with the page; `localStorage` for
-    the last round id was considered and rejected (OQ-9), and OQ-1, W-11, and
-    W-12 stand. The view starts no timer and makes no call (a link is followed
-    by the player).
-  - **The interim notice** (OQ-15). It stays as built, unchanged, wherever no
-    round is named: the session-ended cover of a session that was open, which
-    never shows the view, and a reload (no code). It is a page of the earlier
-    session; the view shows on the page of the relaunch, which is a new session,
-    so the two never meet in one page. A relaunch whose redeem names a round
-    shows the view in place of any interim wording; one that names none shows
-    nothing.
+    lives in memory in the session and is gone with the page (W-11, W-12). The
+    view starts no timer and makes no call (a link is followed by the player).
+  - **The interim notice**. It shows wherever no round is named: the
+    session-ended cover of a session that was open, which never shows the view,
+    and a reload (no code). It is a page of the earlier session; the view shows
+    on the page of the relaunch, which is a new session, so the two never meet
+    in one page. A relaunch whose redeem names a round shows the view in place
+    of any interim wording; one that names none shows nothing.
 
-  **Blocked on the backend:** the vendored Play API document carries the member
-  since the sync of `submitStart`
-  ([How the kit gets its contracts](../client-kit/how-the-kit-gets-its-contracts.md)),
-  but the kit cannot run it against a real backend until the backend's
-  implementation ships. The reader, the view, and their tests are built against
-  the in-repo fake, from hand-written types of the member that the generated one
-  is still to replace; the drift and conformance checks cover the member through
-  the document.
-  <!-- TODO(play-api, #247): blocked on the backend's implementation. The document now carries `previousRound`: replace the hand-written `PreviousRound` type in `play-client`, the inline structural copy of it in `PlaySession.previousRound` (`packages/shell/src/session-types.ts`, which cannot import it without passing the dependency limit), and the e2e fake's hand-written member (`redeemNaming`) with the generated type; the preview e2e project proves it against a real stack. -->
-  - **Amended 2026-12-08 (RFC-009, ADR-015).** After a reload, or when the
-    session ends, the page also shows the **session-ended page** of W-89: the
-    verify link of each round kept in the evidence store, and a resend of a book
-    start with no receipt. The interim notice above (which names no round) is
-    what a page with nothing in the store keeps showing.
+  - **Evidence (RFC-009, ADR-015).** After a reload, or when the session ends,
+    the page also shows the **session-ended page** of W-89: the verify link of
+    each round kept in the evidence store, and a resend of a book start with no
+    receipt. The interim notice above (which names no round) is what a page with
+    nothing in the store keeps showing.

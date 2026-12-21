@@ -1,18 +1,13 @@
 # The look (V-25 to V-35)
 
 Part of the [Verify page spec](../verify-page.md), section
-[Contract](../verify-page.md#contract). Issue #256, from the human's design of
-the verify page.
+[Contract](../verify-page.md#contract).
 
-Status: **specified from the design; built on 2026-12-04, in the first slice of
-se-client-kit#256.** This section restyles the page the other sections specify.
-It adds no state, no check, and no request, and changes no verdict. It adds two
-controls: each check's disclosure toggle (V-30) and a Copy control for the round
-id (V-29). Where the design and the spec disagree, the spec wins and the
-difference is listed ([Design versus the code](#design-versus-the-code)). The
-design's open points are all [decided](#decisions-on-the-designs-open-points).
-The design's other surfaces (the wallet signing page, the Wrapper's consent
-dialog, the Wrapper's bar) are not part of this section.
+This section restyles the page the other sections specify. It adds no state, no
+check, and no request, and changes no verdict. It adds two controls: each
+check's disclosure toggle (V-30) and a Copy control for the round id (V-29). The
+wallet signing page, the Wrapper's consent dialog, and the Wrapper's bar are not
+part of it.
 
 ## What the design is
 
@@ -28,14 +23,14 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
 
 - **V-25. Light by default, dark from the system.** The page has two color
   schemes and no switch: light, and dark on a screen under
-  `prefers-color-scheme: dark`; print is always light (OQ-L6). It is CSS only:
-  no script reads the preference, no attribute or class carries it, and nothing
-  is stored (the page writes to no storage, Security).
-  `color-scheme: light dark` stays so native controls follow. A mismatch and a
-  check that could not be verified are **amber, never red**: a mismatch is a
-  finding, not a fault in the page. The one green is for "matches". The tokens
-  are custom properties of the page's `--vp-` prefix and replace today's
-  (`--vp-accent`, `--vp-match`, `--vp-mismatch`, `--vp-error-bg`):
+  `prefers-color-scheme: dark`; print is always light. It is CSS only: no script
+  reads the preference, no attribute or class carries it, and nothing is stored
+  (the page writes to no storage, Security). `color-scheme: light dark` stays so
+  native controls follow. A mismatch and a check that could not be verified are
+  **amber, never red**: a mismatch is a finding, not a fault in the page. The
+  one green is for "matches". The tokens are custom properties of the page's
+  `--vp-` prefix and replace today's (`--vp-accent`, `--vp-match`,
+  `--vp-mismatch`, `--vp-error-bg`):
 
   | Token       | Light     | Dark      | Used for                                            |
   | ----------- | --------- | --------- | --------------------------------------------------- |
@@ -60,8 +55,8 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
   (VT-22). `line` is 1.4:1 on `card`, so it only draws cards and dividers, never
   the edge of a control: an input's and a secondary button's border is `muted`
   (in light 7.6:1 on `card`, 6.9:1 on `bg`, and 6.8:1 on `warn-bg`; in dark
-  6.8:1, 7.3:1, and 6.0:1), above the 3:1 of WCAG 1.4.11 (OQ-L5). The field's
-  error border is `warn` (V-32).
+  6.8:1, 7.3:1, and 6.0:1), above the 3:1 of WCAG 1.4.11. The field's error
+  border is `warn` (V-32).
 
 ### Type, size, controls, focus, motion (V-26)
 
@@ -109,11 +104,10 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
   - **Motion:** the verdict's spinner (a 0.8 s linear turn, 38 px with a 3 px
     ring), and the press of a button: while it is held it sinks to 0.97 of its
     size (0.985 for a check row), easing over 90 ms, and not while it is
-    disabled or busy (W-47; decided by the human, 2026-12-15). Nothing else
-    moves, no fade included. Under `prefers-reduced-motion: reduce` the spinner
-    keeps turning, because a busy indicator's motion shows work is ongoing, and
-    states appear at once (V-14; decided by the human, 2026-12-11); the press
-    keeps its size change without the ease.
+    disabled or busy (W-47). Nothing else moves, no fade included. Under
+    `prefers-reduced-motion: reduce` the spinner keeps turning, because a busy
+    indicator's motion shows work is ongoing, and states appear at once (V-14);
+    the press keeps its size change without the ease.
 
 ### The page shell (V-27)
 
@@ -125,8 +119,8 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
     narrow (V-33): the header's one link, to the kit's public repository,
     `https://github.com/IntraverseGame/se-client-kit`, in a new tab (its text
     says so to assistive technology) with `rel="noopener noreferrer"` and
-    `referrerpolicy="no-referrer"`, so the page's address never leaves with it
-    (decided by the human, 2026-12-11). There is no "How it works".
+    `referrerpolicy="no-referrer"`, so the page's address never leaves with it .
+    There is no "How it works".
   - **Footer:** one line (13, `muted`), exactly: "This page recomputes what it
     can in your browser and asks no one, SuperEngine included, whether the round
     was fair."
@@ -182,8 +176,8 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
   give, with the labels the page has today: the round id, the round's shape
   (`round.shape`), the result, the reason of a canceled round, and the payout
   labeled as the game's full payout (V-6), or the result and payout labeled "as
-  the verify API reports it" (V-20). It adds two things from the design (OQ-L9):
-  the round id as a monospaced value with a Copy control, and a "Kernel version"
+  the verify API reports it" (V-20). It adds two things from the design: the
+  round id as a monospaced value with a Copy control, and a "Kernel version"
   row. It adds nothing else: a voided round has no reason row (V-8), a round of
   another shape no shape row, and the payout keeps its full-payout label (V-6).
   The round id's row begins with the fingerprint.
@@ -210,8 +204,7 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
   the sides and a 12 gap.
   - **The title stays a heading** (h3, as today) and the number and the title
     stay in its text, so the page is still navigable by heading and a row's name
-    reads "9. Wallet link" with its status. The titles are the page's own
-    (OQ-L11).
+    reads "9. Wallet link" with its status. The titles are the page's own .
   - **Detail behind a toggle.** What a check compared (every comparison with its
     two values, its detail rows, and the body of checks 9 and 10) is its
     **detail**. Nothing that says what the check did not establish is detail
@@ -264,9 +257,8 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
     alone. A value from the network is escaped for display as today (Security).
   - **A mismatching row** has the `warn-bg` row background.
   - A closed panel is plain `hidden`, never `hidden="until-found"`, so the
-    browser's find skips it; a print rule (`@media print`) shows every panel
-    (OQ-L6). Print always uses the light tokens, a dark preference included
-    (V-25).
+    browser's find skips it; a print rule (`@media print`) shows every panel .
+    Print always uses the light tokens, a dark preference included (V-25).
 - The "Not checked by this page" section (V-13) is an h2 and a muted paragraph
   above a summary-style list (V-29's look), each value with a Copy control where
   V-14 asks for one; its texts, and "links from the service are shown as text,
@@ -294,9 +286,9 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
   (V-19). The catalogue's words are the page's own (`check.*`); the label "Does
   not apply" is a new catalogue entry, since the page labels that glyph "Not
   checked" today. A running check ("checking", a spinner) is not used: V-5's
-  loading state shows no check rows (OQ-L11). The glyphs are text characters
-  only (✓ ✕ ! – i, ↔ and · where a comparison's caption or a separator needs
-  them) and must render as text, never as a color emoji.
+  loading state shows no check rows. The glyphs are text characters only (✓ ✕ !
+  – i, ↔ and · where a comparison's caption or a separator needs them) and must
+  render as text, never as a color emoji.
 
 ### The states with a form, and without a report (V-32)
 
@@ -307,9 +299,9 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
     whole round id. The error state: a 2 px `warn` border on the field and the
     error line (14/400, `warn`) with an 18 px amber "!" circle and "This is not
     a round id.", tied to the field by `aria-describedby` and announced as today
-    (V-14); the field keeps what was typed. As today (OQ-L8): the hint stays
-    beside the error and both describe the field, the field has no placeholder,
-    and it does not take the focus on load.
+    (V-14); the field keeps what was typed. As today: the hint stays beside the
+    error and both describe the field, the field has no placeholder, and it does
+    not take the focus on load.
   - **Not found (V-9):** the info verdict, the round id row, and the form with
     an empty field.
   - **Errors (V-10, V-11, V-3):** the bad verdict with its secondary "Try
@@ -352,13 +344,10 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
   stylesheet keeps its SRI, and stylelint's rules hold (no remote `url()`, no
   `!important`, no `@import`, no vendor prefix).
 - **Size (V-16).** The restyle adds CSS and DOM code and removes the SVG path
-  table; whether it fits is a measurement, not an estimate. The pull request
-  records, before and after, the two measurements of `pnpm check:size-budget`
-  ("verify output" and "verify page, gzip") against their limits
-  (`tools/size-budget.ts` is the source). Measured on 2026-12-04: 201192 and
-  64141 bytes before, 206976 and 65874 after, over the limits of the time
-  (204800 and 64512); the human raised them that day to 208896 and 66560 (D-3).
-  A raise is a recorded decision, never made to go green.
+  table; whether it fits is a measurement, not an estimate. The two measurements
+  of `pnpm check:size-budget` ("verify output" and "verify page, gzip") stay
+  under their limits in `tools/size-budget.ts`, the source of the numbers
+  (V-16). A raise is a recorded decision, never made to go green.
 
 ### The texts (V-35)
 
@@ -372,51 +361,12 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
   312 446 901.") and its sample values (digit grouping included) are not the
   page's: each check gives its own reason and its own values.
 
-## Design versus the code
-
-The state-by-state texts of the design agree with the catalogue. These are the
-places where the design and the page differ, and what this section follows.
-
-| Place                                   | Design                                                                             | The page today                                                           | This section follows                        |
-| --------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------- |
-| Colors and mismatch                     | tokens of V-25; mismatch amber                                                     | white and `#121212` pages, a blue accent, mismatch red                   | the design                                  |
-| Icons                                   | text glyphs, and one SVG chevron                                                   | inline SVG paths in `dom.ts`                                             | the design (V-34)                           |
-| Header                                  | "SuperEngine verifier", "open source · How it works"                               | none                                                                     | the design without "How it works" (decided) |
-| Footer                                  | "This page recomputes in your browser and asks no one, ..."                        | none                                                                     | "recomputes what it can" (decided, V-27)    |
-| The checks                              | rows that open; passing ones closed                                                | every comparison always shown                                            | the design (V-30)                           |
-| A check's title                         | chip, title, badge                                                                 | one heading "9. Wallet link: matches"                                    | the design, the heading's text kept (V-30)  |
-| Titles of checks 10 and 11              | "The signed actions", "The signed start"                                           | "Signed actions", "Signed start" (V-24 says "Signed start")              | the code (OQ-L11)                           |
-| Badge label of "does not apply"         | "Does not apply"                                                                   | "Not checked" (the glyph is shared)                                      | the design (V-31)                           |
-| A running check                         | a "checking" badge, rows ticking 1 to 9                                            | V-5 shows no check rows                                                  | the code (OQ-L11)                           |
-| Copy                                    | a 24 px secondary button beside the value; also on the round id                    | 44 px button; hashes and addresses only                                  | the design (V-26, OQ-L9)                    |
-| Buttons                                 | primary (Verify), secondary (retry)                                                | one filled style                                                         | the design                                  |
-| The field's focus                       | 2 px inset ring (gallery); 3 px ring with 2 px offset (build notes)                | 3 px, 2 px offset                                                        | the 3 px ring (V-26)                        |
-| The hint beside an error                | the error replaces the hint                                                        | both, both in `aria-describedby`                                         | the code (OQ-L8)                            |
-| A placeholder; focus on load            | `01927c5e-…`; the field has the focus                                              | none; focus moves only after an action (V-14)                            | the code (OQ-L8)                            |
-| The field error                         | `role="alert"` on the line                                                         | announced by the polite region (V-14)                                    | the code                                    |
-| The verdict's alert                     | `role="alert"` on the card                                                         | one persistent alert region (V-14)                                       | the code (V-28)                             |
-| The loading text                        | "Checking this round." shown under the heading                                     | announced, not shown                                                     | the code                                    |
-| The payout's label                      | "Payout"                                                                           | "Payout (the game's full payout, not the credit)" (V-6)                  | the code                                    |
-| A voided round's summary                | a "Reason: voided" row                                                             | no reason row; the heading says it (V-8)                                 | the code                                    |
-| A round of another shape                | "Round: three steps, five options"                                                 | no shape row (V-6 names only one step, two options)                      | the code (OQ-L9)                            |
-| A book round's payout                   | "1.940×" under "Payout (as the verify API reports it)"                             | the payout amount; the multiplier is in the "Drawn row's multiplier" row | the code (V-20)                             |
-| A book round's checks                   | 1, 5, 6, 8, 11                                                                     | also 2 to 4 "does not apply", and 7 (V-19)                               | the code                                    |
-| V-6's statement on the signed actions   | absent from the sample                                                             | shown for a config round (V-6)                                           | the code                                    |
-| "Payout and status not recomputed" text | one sentence shorter                                                               | V-8's full text                                                          | the code                                    |
-| Not found                               | the id inside the sentence                                                         | the sentence, then the id row                                            | the code                                    |
-| Check 9's dates                         | "date · 1796236860 unix seconds" (the signing page's rule is "never unix seconds") | the date and "(N unix seconds)" (V-22)                                   | the code: seconds kept (OQ-L3)              |
-| Check 9's body                          | a five-item panel with badges                                                      | the comparisons of V-22                                                  | out of scope (a later slice)                |
-| The type stack                          | system faces                                                                       | `system-ui, sans-serif`                                                  | the Wrapper's W-57 stack (decided)          |
-| "No img-src in the policy"              | stated for every page                                                              | the verify page's header policy allows `'self'` images and fonts         | the policy unchanged (V-34)                 |
-| "Present in the DOM for search"         | collapsed detail is searchable                                                     | `hidden` content is not found by the browser's find                      | plain `hidden` and a print rule (OQ-L6)     |
-
 ## Check 9, the wallet link
 
-Check 9's own display (the five-item panel of the design, the notice block, the
-dates) is a later slice of #256 and is not specified here. This section styles
-the row it sits in (V-30, V-31) and nothing inside its panel beyond V-30's
-comparisons. Until that slice, check 9 shows what V-22 says, and its dates keep
-the unix seconds beside them, in that slice too (OQ-L3).
+This section styles the row check 9 sits in (V-30, V-31) and nothing inside its
+panel beyond V-30's comparisons. Check 9 shows what V-22 says, and its dates
+keep the unix seconds beside them (the engine's integer as given; the signing
+page's "never unix seconds" rule, SP-10, does not apply here).
 
 ## Test plan (VT-22)
 
@@ -447,9 +397,9 @@ change (Copy's 24 px, the tokens, the glyphs).
   establish is outside every panel (the items not run of checks 9, 10, and 11,
   on a matching row too, and the caveats of checks 9 and 10), and a panel that
   holds such a line is found; the round id has its Copy control and the summary
-  its "Kernel version" row, and no row OQ-L9 left out; a refused submit shows
-  the hint and the error, and the field has no placeholder and no focus on load;
-  the titles are the page's and no running badge exists.
+  its "Kernel version" row, and no other summary row; a refused submit shows the
+  hint and the error, and the field has no placeholder and no focus on load; the
+  titles are the page's and no running badge exists.
 - **E2E (VT-7 extended):** axe, with its color-contrast rule, in both schemes
   (`colorScheme` emulated) on every state VT-7 lists; keyboard toggling of a
   check; no horizontal scroll at 390 px, at 320 px, and at 640 by 360, on a
@@ -458,63 +408,3 @@ change (Copy's 24 px, the tokens, the glyphs).
   check 9, 10, or 11 shows what it did not establish while closed; VT-8's policy
   run shows no violation.
 - **Release (VT-9):** the two size measurements, before and after, recorded.
-
-## Hand-off
-
-The implementer builds V-25 to V-35. The change touches `styles.css`,
-`index.html`, `dom.ts` (the icons become glyphs), `render.ts`, `report-view.ts`,
-`summary-view.ts`, `view-parts.ts`, `messages.ts`, and the tests above; it adds
-no dependency and changes no check or verdict text; the only behavior it adds is
-each check's disclosure toggle and the round id's Copy control. It updates, in
-the same pull request, the knowledge this changes (`.ai/memories/testing.md`,
-the architecture memory's view paragraph, this spec's status) and the verify
-page's accessibility e2e files where a selector names an old class or heading
-text.
-
-## Decisions taken from the design
-
-- **Both schemes, light by default** (design answer 1): a receipt that is
-  printed, shared, and read in daylight; the Wrapper is dark because it frames a
-  game.
-- **Passing checks behind a disclosure, present in the DOM** (answer 2); failing
-  ones open by themselves.
-- **A text wordmark only, no logo file** (answer 3).
-- **No delegation row on a round without one** (answer 4; V-22 already says so).
-- **WCAG 2.2 AA, 44 px controls, 24 px for inline ones, a 3 px focus ring, no
-  motion beyond the spinners and a button's press** (answer 14).
-
-## Decisions on the design's open points
-
-Decided by the human on 2026-12-04; none is open.
-
-- **OQ-L1. No "How it works" link**: the header is the text wordmark alone,
-  since no page exists to point at. Rejected: a link to documentation on another
-  origin, and a new static page on the page's own origin.
-- **OQ-L2. The footer** reads "This page recomputes what it can in your browser
-  and asks no one, SuperEngine included, whether the round was fair." Rejected:
-  the design's "This page recomputes in your browser ...", which would claim a
-  recomputation for rounds the page does not recompute.
-- **OQ-L3. Check 9's dates keep the unix seconds** beside them (V-22): the page
-  shows the engine's integer as given, and a reader compares it with the raw
-  evidence. The design's "never unix seconds" is the signing page's rule
-  (SP-10).
-- **OQ-L4. The fingerprint** follows the round id's last 16 hexadecimal digits
-  (V-29). Rejected: one fixed ornament, and none.
-- **OQ-L5. Controls are bordered with `muted`** (V-25). Rejected: the design's
-  hairline (1.4:1) and a new token.
-- **OQ-L6. Plain `hidden` and a print rule** that shows every panel (V-30); the
-  browser's find skips closed rows. Rejected: `hidden="until-found"`, which
-  needs a script to keep `aria-expanded` in step, and a printout without the
-  compared values.
-- **OQ-L7. Withdrawn.** The development indicator went with the chain read
-  (V-12, D-1); the page has no environment value (V-17).
-- **OQ-L8. The form behaves as today** (V-32): the hint stays beside the error,
-  no placeholder, no focus on load. Rejected: the design's three.
-- **OQ-L9. The summary takes the monospaced round id with Copy and the "Kernel
-  version" row only** (V-29). Rejected: "Reason: voided", a shape row for other
-  shapes, and "Payout" without the full-payout label.
-- **OQ-L10. The UI face** is the Wrapper's W-57 stack, so the page looks like
-  the Wrapper. Rejected: the design's system faces.
-- **OQ-L11. The page's check titles stay, with no running badge** (V-30, V-31).
-  Rejected: "The signed actions" and "The signed start", and per-check rows
-  while loading (V-5).

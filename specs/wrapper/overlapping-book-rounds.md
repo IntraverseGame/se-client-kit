@@ -3,17 +3,16 @@
 Part of the [Wrapper spec](../wrapper.md), section
 [Contract](../wrapper.md#contract).
 
-Status: **built from
-[RFC-011](../../rfcs/active/RFC-011-overlapping-book-rounds.md) and
-[ADR-018](../../decisions/ADR-018-the-overlap-capability-and-rounds-message.md)**,
-for human review. The backend's side (more than one open round per session, and
-`ROUND_ACTIVE` once its slots are full) is its own ADR-075, referenced here by
-name only.
+Status: **built**
+([RFC-011](../../rfcs/active/RFC-011-overlapping-book-rounds.md),
+[ADR-018](../../decisions/ADR-018-the-overlap-capability-and-rounds-message.md)).
+The backend's side (more than one open round per session, and `ROUND_ACTIVE`
+once its slots are full) is its own ADR-075, referenced here by name only.
 
 A book round (W-50 to W-56) asks nothing of the player after the bet. A game
 that can play several of them back to back may say so, and the player may then
 bet again before the last round is shown. Without the game's word nothing here
-applies, and the page plays exactly as before: one round at a time.
+applies: the page plays one round at a time.
 
 - **W-100. Overlapping book rounds.**
   1. **The opt-in.** A game declares the capability `overlap` in its `hello`
@@ -45,7 +44,7 @@ applies, and the page plays exactly as before: one round at a time.
      no wait for the rounds in flight: each is its own start (W-22), with its
      own `idempotencyKey`, seed, commitment check (W-84), signed start, and
      receipt (W-86). The shell refuses a bet only when the session ended,
-     changed, or a round of the page failed a check (W-88, as today); the wallet
+     changed, or a round of the page failed a check (W-88); the wallet
      delegation refuses it (W-71); a run of autoplay plays (`busy`); the rounds
      in flight, the ended rounds still waiting in bet order, and the released
      results not yet shown together hold every place of the depth
@@ -60,36 +59,35 @@ applies, and the page plays exactly as before: one round at a time.
      dropped, never queued, and the window counts from the last bet that went,
      not from a press dropped, so no two bets leave less than 80 ms apart. It is
      a rate limit, not a debounce: a slower repeat, as a double click is, still
-     sends its bet (decided by the human, 2026-12-15). The throttle is on the
-     page's clock, injected like every timer; autoplay has its own interval
-     (W-61), and a game that did not declare `overlap` has no throttle, its
-     start control being busy while a bet is in flight (W-31).
+     sends its bet. The throttle is on the page's clock, injected like every
+     timer; autoplay has its own interval (W-61), and a game that did not
+     declare `overlap` has no throttle, its start control being busy while a bet
+     is in flight (W-31).
   3. **Each round by its id.** The shell holds each round in flight by its round
      id; a Snapshot is observed only by the round it names, and a round's result
      comes from its own start's answer (W-86). **The newest round** is the last
      in bet order among the rounds the page holds: a later bet not yet answered
      does not count, and a later round that has already ended does; a round
      stops being the newest when a newer bet's round is held, and once it
-     stopped it never becomes the newest again (decided 2026-12-14). A round
-     whose commitment has not been seen is given up as soon as it is both no
-     longer the newest and past W-84's wait (30 s, `COMMITMENT_WAIT_MS`),
-     whichever comes later: nothing is signed for it, and the bar shows it as
-     canceled with the note "This round was not prepared in time. No bet was
-     signed for it." **A given-up round is never signed**, even if its
-     commitment shows later. The newest round, and the one round of a page
-     without overlap, keep W-86's rule: a commitment that shows after the wait
-     is still taken up. A round never signs before its commitment check passes.
-     **A round whose receipt comes with no result** (the receipt accepted, the
-     answer with no valid `draw` and `payout`) waits for a Snapshot that shows
-     it over only while it is the newest, as W-86 has it: a read shows only the
-     newest round. One that is not the newest when its receipt is checked ends
-     for the page then; one that is ends as soon as a newer bet's round is held
-     (decided 2026-12-14). It is released in bet order with its round id and
-     verify link and no amount (`RoundState.endedAtReceipt`), and its evidence
-     protection is released as any ended round's (part 7). At depth 1, and
-     without overlap, nothing changes. **After a failed check** (W-88) no bet
-     goes, and every round in flight that has not been signed is given up the
-     same way and never signed, also a round whose start's answer, with its
+     stopped it never becomes the newest again. A round whose commitment has not
+     been seen is given up as soon as it is both no longer the newest and past
+     W-84's wait (30 s, `COMMITMENT_WAIT_MS`), whichever comes later: nothing is
+     signed for it, and the bar shows it as canceled with the note "This round
+     was not prepared in time. No bet was signed for it." **A given-up round is
+     never signed**, even if its commitment shows later. The newest round, and
+     the one round of a page without overlap, keep W-86's rule: a commitment
+     that shows after the wait is still taken up. A round never signs before its
+     commitment check passes. **A round whose receipt comes with no result**
+     (the receipt accepted, the answer with no valid `draw` and `payout`) waits
+     for a Snapshot that shows it over only while it is the newest, as W-86 has
+     it: a read shows only the newest round. One that is not the newest when its
+     receipt is checked ends for the page then; one that is ends as soon as a
+     newer bet's round is held . It is released in bet order with its round id
+     and verify link and no amount (`RoundState.endedAtReceipt`), and its
+     evidence protection is released as any ended round's (part 7). At depth 1,
+     and without overlap, nothing changes. **After a failed check** (W-88) no
+     bet goes, and every round in flight that has not been signed is given up
+     the same way and never signed, also a round whose start's answer, with its
      commitment, arrives after the failed check (the shell checks again right
      before it would sign); a round already signed is still followed: its
      resend, its receipt check, and its result. The decisions are taken only at
@@ -99,10 +97,10 @@ applies, and the page plays exactly as before: one round at a time.
      its first validated Snapshot, the page takes one place, as with depth 1, so
      at most one bet goes. When the depth is then fixed at 8, that bet's round
      is adopted as the first held round in bet order and later bets queue behind
-     it; a round that ended before then was shown as today and is not adopted:
-     it counts as released, so its result is never held back or stripped
-     afterwards, and a read that shows it over goes as today. When the depth is
-     fixed at 1, the session goes on as today.
+     it; a round that ended before then was shown as for any round and is not
+     adopted: it counts as released, so its result is never held back or
+     stripped afterwards, and a read that shows it over goes as for any round.
+     When the depth is fixed at 1, the session plays one round at a time.
   4. **Results in bet order.** The shell releases the rounds' results in the
      order of their bets, whatever order the answers came in, and gives the game
      each round's copies in that order: a round's final copy (the result from
@@ -130,36 +128,35 @@ applies, and the page plays exactly as before: one round at a time.
      figure the page read, not a figure the Wrapper works out, still unless a
      later round of the page is in play, when it beats (W-34); and the fairness
      chip says how rounds are checked (`how`), never `checking`, as no reveal is
-     awaited for it on the page; a failed check still wins (decided 2026-12-14).
-     **A round refused as late** (W-86: its signed receipt refused the start,
-     `late`, or `not open` after the deadline), the newest or not, shows W-86's
-     refused state when its turn comes in bet order: canceled, with the line
-     "The start did not arrive in time; the round is cancelled and your stake is
-     returned.", its round id and verify link, no amount, and the balance as
-     updating (RFC-011 section F). **A round whose start deadline passed with no
-     receipt** proves nothing about its outcome (the engine may have accepted
-     the start and every answer been lost), so the page claims no refund: one
-     that is not the newest at the deadline is marked `endedAtReceipt` at once,
-     leaves flight unread (a read cannot show it), and shows, when its turn
-     comes in bet order, the state of a round that ended at its receipt above
-     ("Round over", "Result not shown here — open the verify link to check it.",
-     its round id and verify link, no amount, the balance as updating), never
-     W-86's line. The newest keeps W-86's rule: it is read first and stays in
-     flight until that read lands, even if a newer bet's round is held
-     meanwhile; it is then released with what the read shows (RFC-011 section F,
-     decision 21): its result if the read shows it over, else (the read failed,
-     or shows it not over with no receipt) the same "Round over" state. A book
-     round never shows `canceled`, so for it W-86's refund line comes only with
-     a signed late receipt; a deadline read that shows the session `idle` is
-     treated as a failed read ("Round over"). **No read reaches the UI as an
-     ended Snapshot of a held round before its result is released**: the shell
-     shows the UI that round's latest copy that had not ended in its place for
-     its own reads (W-16's poll, "Check again"), and drops it from W-86's
-     background read, as it withholds it from the game; so a later round's
-     result never shows ahead of an earlier one, nor twice. A read that shows
-     the first held round over releases it whether or not the game's bridge is
-     mounted (a game being mounted again, for one); the game is given the
-     round's copy only through a mounted bridge.
+     awaited for it on the page; a failed check still wins. **A round refused as
+     late** (W-86: its signed receipt refused the start, `late`, or `not open`
+     after the deadline), the newest or not, shows W-86's refused state when its
+     turn comes in bet order: canceled, with the line "The start did not arrive
+     in time; the round is cancelled and your stake is returned.", its round id
+     and verify link, no amount, and the balance as updating (RFC-011 section
+     F). **A round whose start deadline passed with no receipt** proves nothing
+     about its outcome (the engine may have accepted the start and every answer
+     been lost), so the page claims no refund: one that is not the newest at the
+     deadline is marked `endedAtReceipt` at once, leaves flight unread (a read
+     cannot show it), and shows, when its turn comes in bet order, the state of
+     a round that ended at its receipt above ("Round over", "Result not shown
+     here — open the verify link to check it.", its round id and verify link, no
+     amount, the balance as updating), never W-86's line. The newest keeps
+     W-86's rule: it is read first and stays in flight until that read lands,
+     even if a newer bet's round is held meanwhile; it is then released with
+     what the read shows (RFC-011 section F, decision 21): its result if the
+     read shows it over, else (the read failed, or shows it not over with no
+     receipt) the same "Round over" state. A book round never shows `canceled`,
+     so for it W-86's refund line comes only with a signed late receipt; a
+     deadline read that shows the session `idle` is treated as a failed read
+     ("Round over"). **No read reaches the UI as an ended Snapshot of a held
+     round before its result is released**: the shell shows the UI that round's
+     latest copy that had not ended in its place for its own reads (W-16's poll,
+     "Check again"), and drops it from W-86's background read, as it withholds
+     it from the game; so a later round's result never shows ahead of an earlier
+     one, nor twice. A read that shows the first held round over releases it
+     whether or not the game's bridge is mounted (a game being mounted again,
+     for one); the game is given the round's copy only through a mounted bridge.
   5. **`ROUND_ACTIVE`.** A start answered `ROUND_ACTIVE` while the page's own
      rounds are in flight means the engine's slots are full: the round it embeds
      (the engine's oldest) replaces nothing on the page, and the alert says
@@ -189,8 +186,8 @@ applies, and the page plays exactly as before: one round at a time.
      the menu is built again; open, the list scrolls within a bounded height
      (about four rows and a half), so it never takes the menu's room: each its
      short round id, the copy control of its full id (W-39's), and its verify
-     link (with W-98's fragment, as today), never an amount (RFC-011 section H).
-     The port that feeds the list gives round ids and verify links only, no
-     amount and no result. A round still in flight is not listed.
+     link (with W-98's fragment), never an amount (RFC-011 section H). The port
+     that feeds the list gives round ids and verify links only, no amount and no
+     result. A round still in flight is not listed.
   8. **A reload.** Rounds left open by a reload are left as they are: the new
      page holds none of them (W-40a, W-42), and the engine ends them.
