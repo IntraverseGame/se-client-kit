@@ -40,8 +40,9 @@ export type ChipPlan = {
 
 /**
  * `plan` with the session's book game's return to player, if it has one and the
- * chip draws it (`drawn`: the vertical controller's, W-104); a chip that does
- * not draw it does not name it either (WCAG 2.5.3).
+ * chip draws it (`drawn`: the pills and the vertical controller, not the split
+ * controller; W-57, W-104); a chip that does not draw it does not name it
+ * either (WCAG 2.5.3).
  */
 export const withRtp = (
   plan: ChipPlan | undefined,

@@ -215,9 +215,10 @@ test("the split controller reserves a bottom band and reflows to the default bar
   await bet.focus();
   await page.setViewportSize({ width: 768, height: 720 });
   await expect(bet).toBeFocused();
-  // The bar reflows after the resize: wait for the default bar's start control,
-  // lower than the disc, rather than read it once mid-render; it stays inside
-  // the bar.
+  // The bar reflows after the resize into the default bar's pills: wait for
+  // them, then the start control is a pill inside the bar, lower than the
+  // disc, rather than read once mid-render.
+  await expect(page.locator(".se-bar")).toHaveAttribute("data-pills", "");
   await expect
     .poll(async () => (await start.boundingBox())?.height ?? Infinity)
     .toBeLessThan(primary.height);

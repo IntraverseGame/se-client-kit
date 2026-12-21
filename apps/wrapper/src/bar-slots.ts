@@ -1,5 +1,6 @@
 // The bar's slots (W-57): keyboard access to overflowing text, Space to start
-// while the bar itself has focus, and focus-preserving controller layout changes.
+// while the bar itself has focus, and the controllers' slot orders, the focus
+// kept as they change.
 
 import {
   type BarParts,
@@ -51,7 +52,9 @@ export const placeSlot = (
   slot: HTMLElement,
   before: HTMLElement | null,
 ): void => {
-  if (slot.nextElementSibling === before) return;
+  if (slot.parentElement === parent && slot.nextElementSibling === before) {
+    return;
+  }
   const active = slot.ownerDocument.activeElement;
   parent.insertBefore(slot, before);
   if (active instanceof HTMLElement && slot.contains(active)) {
@@ -62,6 +65,8 @@ export const placeSlot = (
 /** The bar's slots, in the order the controllers place them. */
 export type BarSlots = {
   readonly bar: HTMLElement;
+  /** The ledger pill: the menu, the balance, and in the pills the receipt. */
+  readonly ledger: HTMLElement;
   readonly status: HTMLElement;
   readonly bet: HTMLElement;
   readonly proof: HTMLElement;
@@ -91,20 +96,24 @@ export type BarSlotParts = {
  */
 export const createBarSlots = (el: Builder, parts: BarSlotParts): BarSlots => {
   const proof = el("div", { class: "se-proof-slot" }, [parts.chip]);
+  const ledger = el("div", { class: "se-ledger" }, [
+    el("div", { class: "se-menu-slot" }, [parts.menu]),
+    parts.balance,
+    proof,
+  ]);
   const bar = el("div", { class: "se-bar", tabindex: "-1", role: "region" }, [
     // The lines above the bar (W-57), over the stage's bottom edge, their text
     // in full: the alert line, then the note line. First in the bar, as they
     // are seen first.
     el("div", { class: "se-lines" }, [...parts.lines]),
-    el("div", { class: "se-menu-slot" }, [parts.menu]),
-    parts.balance,
-    parts.bet,
+    ledger,
     parts.status,
-    proof,
+    parts.bet,
     parts.start,
   ]);
   return {
     bar,
+    ledger,
     status: parts.status,
     bet: parts.bet,
     proof,
@@ -116,20 +125,32 @@ export const createBarSlots = (el: Builder, parts: BarSlotParts): BarSlots => {
 
 /**
  * The slots in the visual order of the bar's layout, so the focus order follows
- * it (W-57): in the default bar the menu, the balance, the bet, the status, the
- * receipt, and the start; in the vertical controller the column's, top to
- * bottom: the menu, the balance (drawn at the foot, no control), the receipt,
- * the Manual / Auto switch, the bet, the run's settings, the start (Turbo, then
- * the start control), and the status; in the split controller the status, the
- * receipt, the start, and the bet last (W-104). The switch and the settings
- * have slots only in the vertical controller. `options` name a controller only
- * where its layout shows (render.ts).
+ * it (W-57): in the default bar's pills, the ledger pill (menu, balance,
+ * receipt), the status, the bet pill, and the action pill; in the vertical
+ * controller the column's, top to bottom: the menu, the balance (drawn at the
+ * foot, no control), the receipt, the Manual / Auto switch, the bet, the run's
+ * settings, the start (Turbo, then the start control), and the status; in the
+ * split controller the status, the receipt, the start, and the bet last
+ * (W-104). The switch and the settings have slots only in the vertical
+ * controller. The ledger is one pill only in the pills; elsewhere its slots are
+ * the bar's grid items. `options` name a controller only where its layout shows
+ * (render.ts).
  */
 export const arrangeSlots = (
   slots: BarSlots,
   options: { readonly vertical?: boolean; readonly split?: boolean },
 ): void => {
-  const { bar, status, bet, proof, mode, settings, start } = slots;
+  const { bar, ledger, status, bet, proof, mode, settings, start } = slots;
+  const pills = options.vertical !== true && options.split !== true;
+  bar.toggleAttribute("data-pills", pills);
+  if (pills) {
+    mode.remove();
+    settings.remove();
+    placeSlot(ledger, proof, null);
+    placeSlot(bar, bet, start);
+    placeSlot(bar, status, bet);
+    return;
+  }
   if (options.vertical === true) {
     // Built from the last up: each slot goes before the one after it.
     placeSlot(bar, status, null);
@@ -142,13 +163,11 @@ export const arrangeSlots = (
   }
   mode.remove();
   settings.remove();
-  // From the last up, as above: placing two slots before the same one would
-  // swap them on every update and close an open popover in the one moved.
-  // The split controller's bet comes last.
-  if (options.split === true) placeSlot(bar, bet, null);
+  // From the last up too: placing two slots before the same one would swap
+  // them on every update and close an open popover in the one moved.
+  placeSlot(bar, bet, null);
   placeSlot(bar, proof, start);
   placeSlot(bar, status, proof);
-  if (options.split !== true) placeSlot(bar, bet, status);
 };
 
 /** Persistent Turbo beside the start, with a second slot for split autoplay. */
