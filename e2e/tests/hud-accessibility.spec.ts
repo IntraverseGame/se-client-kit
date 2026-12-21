@@ -194,6 +194,21 @@ test.describe("T-14b: the HUD's accessibility", () => {
     }
   });
 
+  test("the start control keeps a visible edge under forced colours", async ({
+    page,
+    fakePlayApi,
+  }) => {
+    await page.setViewportSize(WIDE);
+    await page.emulateMedia({ forcedColors: "active" });
+    await idle(page, fakePlayApi);
+    const edge = await page.locator(".se-start").evaluate(element => {
+      const style = getComputedStyle(element);
+      return [style.borderTopStyle, style.borderTopWidth];
+    });
+    expect(edge[0]).toBe("solid");
+    expect(edge[1]).not.toBe("0px");
+  });
+
   test("a switch keeps its state visible under forced colours", async ({
     page,
     fakePlayApi,

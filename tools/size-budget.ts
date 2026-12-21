@@ -37,7 +37,7 @@ export const WRAPPER_PAGE_GZIP = "wrapper page, gzip";
  * and the spec's together.
  */
 export const WRAPPER_BUDGET: readonly Budget[] = [
-  { name: WRAPPER_OUTPUT, limit: 318_464 },
+  { name: WRAPPER_OUTPUT, limit: 319_488 },
   { name: WRAPPER_PAGE_GZIP, limit: 99_328 },
 ];
 

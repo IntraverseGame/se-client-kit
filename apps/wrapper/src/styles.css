@@ -1124,6 +1124,15 @@ h2.se-heading {
   border-radius: var(--ds-radius-md);
 }
 
+/* Forced colours drop the fill that is the start control's only edge: a border
+   in the system's button text keeps it a visible control (WCAG 1.4.11). */
+@media (forced-colors: active) {
+  .se-start,
+  .se-button--wide {
+    border: var(--ds-hairline) solid ButtonText;
+  }
+}
+
 /* Busy, the control steps back to the line colour (W-57). */
 .se-start[aria-busy="true"] {
   background: var(--se-line);
