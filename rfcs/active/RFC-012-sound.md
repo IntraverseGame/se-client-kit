@@ -1,33 +1,13 @@
 # RFC-012 — Sound over the controller protocol
 
-- Status: draft (proposed 2026-12-15; decisions 1 to 4 taken by the human on
-  2026-12-15, recorded below; not yet accepted)
-- Author: se-client-kit maintainers
-- Created: 2026-12-15
-- Relates to: W-37 and W-38 of
-  [the controller boundary](../../specs/wrapper/the-game-iframe-and-the-controller-boundary.md);
-  W-57 (the menu) and W-58 (when the frame takes input) of
-  [the single screen](../../specs/wrapper/the-single-screen.md); W-11 and W-12
-  of
-  [the action key and what may be stored](../../specs/wrapper/the-action-key-and-what-may-be-stored.md)
-  (nothing persists);
-  [operator embedding](../../specs/wrapper/operator-embedding.md) (the
-  operator's iframe);
-  [the reference game](../../specs/client-kit/the-reference-game.md);
-  [ADR-014](../../decisions/ADR-014-controller-capabilities-and-layout.md),
-  [ADR-017](../../decisions/ADR-017-the-turbo-capability-and-settings-message.md),
-  and
-  [ADR-018](../../decisions/ADR-018-the-overlap-capability-and-rounds-message.md),
-  whose pattern it follows;
-  [ADR-020](../../decisions/ADR-020-the-sound-capability-and-sound-message.md)
-  (proposed), which records the protocol choice
-- Amends, once accepted: W-37 (the frame's `allow` attribute), W-38 (the
-  capability list, the message table, and what else of the session reaches the
-  game), W-57 (an item of the menu), W-58 (its rule that a sound or mute toggle
-  is not available outside a playable round, and its TODO for Wrapper-side sound
-  controls, which this RFC answers; RFC-004 Q13), operator embedding (the
-  operator's iframe delegates `autoplay`), and the reference game's spec
-  (section E)
+- Status: draft, with open questions (Q1 to Q4). The outcome is in
+  [ADR-020](../../decisions/ADR-020-the-sound-capability-and-sound-message.md),
+  W-37 and W-38 of
+  [the controller boundary](../../specs/wrapper/the-game-iframe-and-the-controller-boundary.md),
+  W-57 and W-58 of
+  [the single screen](../../specs/wrapper/the-single-screen.md), and
+  [operator embedding](../../specs/wrapper/operator-embedding.md); the specs are
+  canonical.
 
 ## Problem
 
@@ -47,230 +27,78 @@ things follow:
   and only while its frame takes input. The player cannot mute a book game at
   all once it plays, other than by muting the tab.
 
-## Motivation
+## Proposal (as accepted)
 
-The ported games were first written for another host, whose game-client protocol
-already carries sound both ways: the host owns a sound toggle and tells the game
-in its state copy whether it may sound, and a game's own speaker button asks the
-host to change that toggle, which the host applies and confirms. Games written
-for it have that code. The Turbo capability (ADR-017) showed the kit's way to
-add such a setting: an opt-in capability, a closed Wrapper message, and one
-control in the Wrapper, shown only to a game that declared it. Sound fits the
-same shape. Game libraries that speak `se.controller/1` have asked for it.
+An opt-in capability, a closed message, and one control in the Wrapper, shown
+only to a game that declared it, following the pattern of Turbo (ADR-017).
 
-## Decisions
-
-Taken by the human on 2026-12-15, between the options this RFC's draft put to
-them.
-
-1. **The control is in the menu.** The Wrapper's sound control is a "Sound"
-   switch in the bar's menu (W-57), shown only to a game that declared `sound`.
-   The bar's row and its fixed order are unchanged. (Options were a switch in
-   the bar beside Turbo, the menu, or both.)
-2. **A game's own button may ask.** A game that declared `sound` may ask the
-   Wrapper to change the player's choice; the Wrapper applies it to its switch
-   and answers with the result, so the game's button and the menu's switch
-   always agree. The Wrapper decides; the request is never an action and is
-   never signed. (The other option was a Wrapper-only control that the game
-   follows.)
-3. **The Wrapper sends "audible now", not the bare choice.** The value a game
-   receives is true only while the player's choice is on **and** the Wrapper's
-   page is visible (`document.visibilityState === "visible"`). The Wrapper sends
-   the change when the page is hidden or shown, so a game needs no visibility
-   code of its own. (The other option was the player's choice alone, each game
-   handling a hidden tab itself.)
-4. **Sound is on when a page opens.** Nothing is stored (W-11, W-12), so the
-   choice starts on at every page load, and the player switches it off in the
-   menu (or in the game) for that page. (The other option was off until the
-   player turns it on.)
-
-## Proposed solution
-
-### A. The `sound` capability and the `sound` message
-
-1. ADR-014's closed capability list grows by `"sound"`:
-   `["inset", "turbo", "overlap", "sound"]`. An unknown capability still fails
-   the `hello`.
-2. **Wrapper to game**, only to a game whose accepted `hello` declared `sound`:
-   `{ schema: "se.controller/1", type: "sound", on: boolean }`, exactly these
-   fields. `on` is decision 3's "audible now": the player's choice and the
-   page's visibility. The Wrapper sends it:
-   - right after it accepts the `hello`, in the order of ADR-017 and ADR-018:
-     `snapshot` (if one is due), `layout`, `settings`, `sound`, then `rounds`
-     when its own rule sends it;
-   - again on every change of `on`, and never twice in a row with the same
-     value, except as the answer of item 3.
-3. **Game to Wrapper**, from a game whose accepted `hello` declared `sound`:
-   `{ schema: "se.controller/1", type: "sound", on: boolean }`, exactly these
-   fields: the player pressed the game's own sound button. The Wrapper accepts
-   it only while W-58 leaves the frame without `inert`, because at any other
-   time no press in the frame is possible, so the message is not the player's.
-   The shell's bridge checks the message against the schema and the declared
-   capability and hands a valid one to the Wrapper through a callback (as it
-   hands over the capabilities, `onCapabilities`); it knows no round (W-38's
-   boundary), so the Wrapper, which owns `inert` (W-58), accepts or drops the
-   request and sends the answer through a bridge method. Accepted, it sets the
-   player's choice to the request's `on` value, and the menu's switch with it,
-   and **always** answers with a `sound` message carrying the resulting "audible
-   now", even when nothing changed, so a game's button returns to the truth.
-   Refused (no capability, the frame inert, a malformed message), it is ignored,
-   as any message that fails W-38's schema is, and gets no answer. So a game
-   **does not change its own button on a press**: it sends the request and shows
-   only what the next `sound` it receives says; the button keeps the last
-   `sound` the Wrapper sent until then.
-4. The `sound` message carries no volume, no channel, and no reason. A game
-   sounds while the last `sound` it received said `on: true`, and is silent (it
-   pauses or mutes its audio; it need not stop its timeline) while it said
-   `on: false`.
-
-### B. The menu's "Sound" switch
-
-5. The menu (W-57) gains one item, a switch named "Sound" (`role="switch"`,
-   `aria-checked`), right after "This session", only for a game whose accepted
-   `hello` declared `sound`, and only while the game is compatible. It shows the
-   player's choice, not "audible now" (a hidden page cannot be seen anyway).
-   Pressing it flips the choice; the menu stays open. Its look follows the Turbo
-   switch's track and thumb (ADR-017's note of 2026-12-11) at the menu's scale;
-   the exact look is design work, under
-   [Design work](../../AGENTS.md#design-work).
-6. The choice starts on at every page load (decision 4) and lives in memory only
-   (W-11, W-12): nothing is stored, logged, or sent anywhere but to the game.
-
-### C. Letting the game sound
-
-7. The game frame gains `allow="autoplay"` (a Permissions Policy delegation to
-   D), set at mount for every game, because the attribute is read when the frame
-   navigates, before any `hello`. The player's press on the Wrapper's own
-   controls then counts for the frame: a game may start its audio without a
-   press of its own. The sandbox is unchanged. A game that did not declare
-   `sound` gains the same ability; it could already make any noise once it had
-   an activation, and the protocol cannot police a game's audio either way
-   (tradeoffs).
-8. **The operator's iframe delegates it too.** `autoplay`'s default allowlist is
-   `'self'`, so a Wrapper an operator embeds from another origin has no
-   `autoplay` of its own to delegate, and item 7 grants nothing, unless the
-   operator's iframe carries `allow="autoplay"`. Operator embedding's advice on
-   that iframe gains it: set `allow="autoplay"` on the Wrapper's iframe for the
-   game's sound to play.
-9. The Wrapper itself makes no sound.
-
-### D. Compatibility
-
-10. Compatibility runs one way, as in ADR-014: a game without `sound` on this
-    Wrapper changes nothing and sees no "Sound" item; a game that declares
-    `sound` on an older Wrapper has its `hello` ignored. Wrapper releases that
-    accept `sound` ship before any game sends it.
-11. The fallback of ADR-017 decision 5 (extended by ADR-018) covers `sound`: a
-    game that declared it and has had no `sound` message within its own timeout
-    (2 s in the reference game) sends a plain `hello` once. A game with no
-    Wrapper `sound` (the fallback, or a host without the capability) **keeps its
-    own sound control and its own default**, as it would on a host with no
-    toggle. A `sound` message that arrives late is still taken.
-
-### E. The reference game
-
-12. The reference game declares `sound` and honours it as the example: a short
-    tone on a pick and on the result, made with Web Audio's oscillator (no
-    asset, no dependency), silent while `on` is false; and a sound button of its
-    own, shown while its copy is `active` (a press may still be refused), that
-    sends the request of item 3 and follows the answer.
-
-## Alternatives
-
-- **The flag in the Snapshot copy** (the other host's way). The copy is built
-  from W-38's allow-list out of a validated Snapshot; a setting the player chose
-  in the Wrapper is not part of the round's state, and adding it would send a
-  new copy, with a new `version`, on every switch. ADR-017 rejected the same for
-  turbo. Rejected.
-- **A field of `settings`** (`settings { turbo, sound }`). `settings` is closed
-  to exactly `turbo` and goes only to a `turbo` game; widening it would change
-  its schema for games already shipped, or make its fields depend on two
-  capabilities. A message of its own keeps each capability's message exact.
-  Rejected.
-- **A request verb on `action`**, as the other host carries it. `action` is a
-  pick the shell validates and signs (W-23); a setting is neither. Rejected.
-- **A switch in the bar beside Turbo, or in both places.** Decided against by
-  the human (decision 1).
-- **Volume or channels** (music, effects). No game asked; one boolean is what
-  the other host carries and what a player expects of a mute. Deferred.
-- **Remembering the choice** (storage or the operator's launch). Conflicts with
-  W-11 and W-12; would need its own spec, as ADR-017 found for turbo. Deferred.
-- **No `allow="autoplay"`**: the protocol would tell a game it may sound when
-  the browser would not let it. Rejected.
-- **`allow="autoplay"` only for a game whose `hello` declared `sound`**: not
-  possible as the protocol stands. The browser reads a frame's `allow` when the
-  frame navigates, and the `hello` comes from the page that navigation loads, so
-  the Wrapper cannot know the capability in time; changing `allow` later takes
-  effect only at the next navigation, which would reload the game after its
-  `hello` (its state lost, its load paid twice, and a second `hello` to answer).
-  Knowing it before the load would need a per-version flag the Wrapper does not
-  have (the game's origin and path name no capability); that is a contract
-  change, deferred. A game that has not opted in gains audio without a press of
-  its own and no Wrapper control to silence it, accepted in the tradeoffs.
+1. **The `sound` capability and message.** ADR-014's closed capability list
+   includes `"sound"`. The message
+   `{ schema: "se.controller/1", type: "sound", on: boolean }` goes both ways,
+   only between the Wrapper and a game whose accepted `hello` declared `sound`.
+   - **Wrapper to game:** "audible now": true only while the player's choice is
+     on **and** the Wrapper's page is visible
+     (`document.visibilityState === "visible"`), so a game needs no visibility
+     code of its own. Sent after the accepted `hello` and on every change, never
+     twice in a row with the same value except as an answer.
+   - **Game to Wrapper:** the player pressed the game's own sound button. The
+     Wrapper accepts it only while W-58 leaves the frame without `inert`;
+     accepted, it sets the player's choice (and the menu's switch) to the
+     request's `on` and **always** answers with a `sound` message carrying the
+     resulting "audible now". Refused, it is ignored and gets no answer, so a
+     game changes its own button only on a `sound` it receives, never on the
+     press. The shell's bridge checks the schema and the declared capability and
+     hands a valid request to the Wrapper through a callback; it knows no round.
+   - The message carries no volume, channel, or reason. A game is silent (it
+     pauses or mutes its audio; it need not stop its timeline) while the last
+     `sound` it received said `on: false`.
+2. **The menu's "Sound" switch** (W-57), right after "This session", only for a
+   game that declared `sound` and is compatible (`role="switch"`,
+   `aria-checked`). It shows the player's choice. The choice starts **on** at
+   every page load and lives in memory only (W-11, W-12).
+3. **Letting the game sound.** The game frame gets `allow="autoplay"` at mount,
+   for every game (the attribute is read when the frame navigates, before any
+   `hello`), so a press on the Wrapper's own controls counts for the frame. An
+   operator's iframe must carry `allow="autoplay"` too, because `autoplay`'s
+   default allowlist is `'self'`. The Wrapper itself makes no sound.
+4. **Compatibility** is ADR-014 decision 3: a game that declares `sound` on an
+   older Wrapper has its `hello` ignored and, after its own timeout, sends a
+   plain `hello` once and keeps its own sound control and default; a late
+   `sound` is still taken.
+5. **The reference game** declares `sound` and honours it: a short Web Audio
+   oscillator tone on a pick and on the result (no asset, no dependency), silent
+   while `on` is false, and a sound button of its own shown while its copy is
+   `active`.
 
 ## Tradeoffs
 
-- **The Wrapper cannot enforce silence.** A game that ignores `on: false`, or
-  plays audio without declaring `sound`, is that game's bug, as a game that
-  declares `turbo` and ignores it is (ADR-017 decision 4). The menu's switch is
-  a request to a cooperating game; muting the tab stays the player's sure way.
-- **`allow="autoplay"` for every game** widens what any game may do without a
-  press: start sound. It grants nothing else (no data, no input, no top
-  navigation), and the sandbox stands. The alternative, a frame that may never
-  sound, defeats the capability.
-- **Sound on at every load** (decision 4) means a game that declares `sound`
-  sounds from its first round on every page, with no memory of a player who
-  muted it on the last page.
-- **A game's request is accepted only while its frame takes input.** A book
-  game's frame never takes input, so a book game's own button can never ask; its
-  sound is controlled from the menu alone.
-- One more value reaches the game: "audible now", derived from the player's
-  switch and the page's visibility. It is not a secret and identifies no one.
+- The Wrapper cannot enforce silence: a game that ignores `on: false`, or plays
+  audio without declaring `sound`, is that game's bug; muting the tab stays the
+  player's sure way.
+- `allow="autoplay"` for every game widens what any game may do without a press:
+  start sound. It grants nothing else, and the sandbox stands.
+- Sound on at every load means a game that declares `sound` sounds from its
+  first round on every page, with no memory of a player who muted it on the last
+  page.
+- A book game's frame never takes input, so a book game's own button can never
+  ask; its sound is controlled from the menu alone.
+- Volume or channels, and remembering the choice, are not part of this RFC
+  (remembering conflicts with W-11 and W-12).
 
-## Impact
-
-- **Protocol:** W-38's capability list and message table (one new type, both
-  directions); W-37 (`allow="autoplay"`).
-- **Shell:** the bridge's closed schema for `sound` both ways and the capability
-  list; a callback that hands a valid request to the Wrapper and a method that
-  sends `sound` with its send rule; the controller protocol's types. The bridge
-  decides no acceptance (it knows no round).
-- **Wrapper:** the menu's "Sound" item; the "audible now" value from the page's
-  `visibilitychange`; the request's acceptance by W-58's state; the frame's
-  `allow`. Design work: `pnpm dev:design` and `pnpm check:a11y` cover the menu's
-  new switch.
-- **Operator embedding:** its iframe advice gains `allow="autoplay"` (item 8).
-- **Reference game:** item 12.
-- **Tests:** unit tests of the schema both ways and the send rule (on a change
-  only; the answer always; never to a game without the capability; refused while
-  inert); component tests of the menu item; an e2e spec with the reference game
-  (the switch reaches the game, the game's button reaches the switch, a hidden
-  page sends `on: false`, the fallback on an older Wrapper).
-- **Games outside the kit:** a game library that speaks `se.controller/1`
-  declares `sound`, honours `on`, and keeps its own control after the fallback.
-
-## Migration considerations
-
-- Ship the Wrapper that accepts `sound` first; games declare it after (item 10).
-- A game that already sounds without the capability keeps doing so; declaring
-  `sound` is what puts it under the menu's switch.
-- No contract copy changes: the controller protocol is the kit's own (W-38).
-
-## Unresolved questions
+## Open questions
 
 - **Q1. Browsers and the operator's frame.** Does `allow="autoplay"` let a
   cross-origin frame start Web Audio and media after a press in the parent on
   Firefox and on Safari (macOS and iOS), and does it still work two levels down,
   with the Wrapper itself in an operator's cross-origin iframe that carries
-  `allow="autoplay"` (item 8)?
-  <!-- TODO: test on Chromium, Firefox, Safari 18 and iOS 18, framed by an operator page, before the ADR is accepted; if not,
-  name what a game must do there (for example, resume its audio on its first
-  press inside the frame, possible only in a steps round). -->
+  `allow="autoplay"`? To be tested on Chromium, Firefox, Safari, and iOS, framed
+  by an operator page; if not, the doc names what a game must do there.
 - **Q2. Covers.** Should "audible now" also be false while a Wrapper cover hides
   the frame (session ended, an error state), or does the game's own state
-  (`idle`, a held copy) already keep it quiet?
+  already keep it quiet?
 - **Q3. The operator.** Should an operator page be able to mute the game through
-  `se.operator/1` (for example, its own lobby music), or is the menu enough?
-- **Q4. A first-load default from the operator.** Decision 4 fixes "on"; should
-  the operator's launch be able to say "off" for a site whose players expect
-  silence, given W-11 and W-12?
+  the operator protocol (for example, its own lobby music), or is the menu
+  enough?
+- **Q4. A first-load default from the operator.** Should the operator's launch
+  be able to say "off" for a site whose players expect silence, given W-11 and
+  W-12?
