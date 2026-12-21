@@ -42,7 +42,6 @@ import {
 } from "./wrapper-state.ts";
 
 export type { RoundIntents, WrapperApp, WrapperAppOptions };
-
 export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
   let state: WrapperState = {
     ...initialState,
@@ -273,6 +272,7 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
     gameAwaited: (): void => hello.begin(() => state, apply),
     playSettings: playSettings.current,
     onPlaySettings: playSettings.onChange,
+    sound: extras.sound,
     delegation: (next): void => {
       delegation = next;
       view.update(state, "poll");

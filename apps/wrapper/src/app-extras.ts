@@ -20,6 +20,7 @@ import {
 export { createHelloWait, helloWait } from "./game-controller.ts";
 
 import { type GrantsPort, createFreeBets } from "./free-bets.ts";
+import { createGameSound, type GameSound } from "./play-settings.ts";
 import type { Timers } from "./timers.ts";
 import type {
   AutoplayDraft,
@@ -87,10 +88,12 @@ export type AppExtras = {
   readonly evidence: () => EvidenceView | undefined;
   /** Overlapping book rounds (W-100), or none. */
   readonly setOverlap: (view: OverlapView | undefined) => void;
+  /** The `sound` capability's state (ADR-020). */
+  readonly sound: GameSound;
   /** What the bar shows beside the round, as the view's options hold it. */
   readonly viewParts: () => Pick<
     ViewOptions,
-    "autoplay" | "summary" | "freeBet" | "evidence" | "overlap"
+    "autoplay" | "summary" | "freeBet" | "evidence" | "overlap" | "sound"
   >;
 };
 
@@ -118,6 +121,7 @@ export const createAppExtras = (
   changed: () => void,
 ): AppExtras => {
   const freeBets = createFreeBets(changed);
+  const sound = createGameSound();
   // The policy of the latest Snapshot shown; none before one (fail closed).
   let rule: AutoplayPolicy | undefined;
   let run: { readonly left: number } | undefined;
@@ -264,6 +268,7 @@ export const createAppExtras = (
     setOverlap: (view: OverlapView | undefined): void => {
       overlap = view;
     },
+    sound,
     viewParts: () => {
       const free = freeBets.view();
       const parts = {
@@ -272,6 +277,7 @@ export const createAppExtras = (
         freeBet: free,
         evidence,
         overlap,
+        sound: sound.view(),
       };
       return Object.fromEntries(
         Object.entries(parts).filter(([, value]) => value !== undefined),

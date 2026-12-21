@@ -105,20 +105,24 @@ Part of the [Wrapper spec](../wrapper.md), section
   chose with the Wrapper's Turbo button. A game that declared the `reveal`
   capability may also tell the Wrapper that its reveal of a result is done
   (`revealed`, below); that message carries at most a round id the game was
-  sent, and nothing else.
+  sent, and nothing else. A game that declared `sound` gets whether it may sound
+  now, the player's Sound switch and the page's visibility combined (`sound`,
+  below; ADR-020), and may ask to change the switch with the same message.
 - **`se.controller/1`.** Messages are JSON objects with
   `schema: "se.controller/1"` and a `type`.
 
-  | Direction       | `type`     | Fields                                                                                                 | Meaning                                                                                                                                                                                                                                                                                                                     |
-  | --------------- | ---------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | game to Wrapper | `hello`    | `presentations`, `statuses`, `capabilities` (optional), `controller` (optional), `multiBet` (optional) | The game's capabilities. The Wrapper sends no variant the game did not declare. `capabilities` (RFC-005, RFC-010, RFC-011, ADR-019): `inset`, `turbo`, `overlap`, and `reveal`. `controller` (ADR-022): the name of the controller the game is drawn for. `multiBet` (ADR-023): its offer of several rounds from one press. |
-  | game to Wrapper | `action`   | `id`, `verb` (`pick`), `args` (`step`, `option`)                                                       | A pick request. It is not an action: the Wrapper validates it (W-23) and builds the signed action.                                                                                                                                                                                                                          |
-  | game to Wrapper | `revealed` | `roundId` (optional)                                                                                   | Only from a game whose accepted `hello` declared `reveal` (ADR-019): its reveal of that round's result is done, so the Wrapper's bar may show it; with no `roundId`, every result the Wrapper holds is released.                                                                                                            |
-  | Wrapper to game | `snapshot` | `snapshot`                                                                                             | A Snapshot that passed W-28, sent on every accepted change the hold does not keep: its `steps` copy, or its `playback` copy.                                                                                                                                                                                                |
-  | Wrapper to game | `reject`   | `id`, `reason`                                                                                         | An `action` request that was not accepted. `reason` is a closed list (`not_legal`, `not_active`, `busy`, `invalid`), never a server message.                                                                                                                                                                                |
-  | Wrapper to game | `layout`   | `insetBottom`                                                                                          | Only to a game whose accepted `hello` declared `inset` (RFC-005): the band the Wrapper's bar covers from the frame's bottom, in whole CSS pixels.                                                                                                                                                                           |
-  | Wrapper to game | `settings` | `turbo`                                                                                                | Only to a game whose accepted `hello` declared `turbo` (RFC-010): the player's Turbo toggle (a boolean).                                                                                                                                                                                                                    |
-  | Wrapper to game | `rounds`   | `depth`                                                                                                | Only to a game whose accepted `hello` declared `overlap` (RFC-011, ADR-018), once, when the session has its first validated Snapshot: the most book rounds the page keeps in flight (8 in a book session, 1 otherwise; W-100).                                                                                              |
+  | Direction       | `type`     | Fields                                                                                                 | Meaning                                                                                                                                                                                                                                                                                                                                       |
+  | --------------- | ---------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | game to Wrapper | `hello`    | `presentations`, `statuses`, `capabilities` (optional), `controller` (optional), `multiBet` (optional) | The game's capabilities. The Wrapper sends no variant the game did not declare. `capabilities` (RFC-005, RFC-010, RFC-011, ADR-019, ADR-020): `inset`, `turbo`, `overlap`, `reveal`, and `sound`. `controller` (ADR-022): the name of the controller the game is drawn for. `multiBet` (ADR-023): its offer of several rounds from one press. |
+  | game to Wrapper | `sound`    | `on`                                                                                                   | Only from a game whose accepted `hello` declared `sound` (ADR-020): the player pressed the game's own sound button.                                                                                                                                                                                                                           |
+  | game to Wrapper | `action`   | `id`, `verb` (`pick`), `args` (`step`, `option`)                                                       | A pick request. It is not an action: the Wrapper validates it (W-23) and builds the signed action.                                                                                                                                                                                                                                            |
+  | game to Wrapper | `revealed` | `roundId` (optional)                                                                                   | Only from a game whose accepted `hello` declared `reveal` (ADR-019): its reveal of that round's result is done, so the Wrapper's bar may show it; with no `roundId`, every result the Wrapper holds is released.                                                                                                                              |
+  | Wrapper to game | `snapshot` | `snapshot`                                                                                             | A Snapshot that passed W-28, sent on every accepted change the hold does not keep: its `steps` copy, or its `playback` copy.                                                                                                                                                                                                                  |
+  | Wrapper to game | `reject`   | `id`, `reason`                                                                                         | An `action` request that was not accepted. `reason` is a closed list (`not_legal`, `not_active`, `busy`, `invalid`), never a server message.                                                                                                                                                                                                  |
+  | Wrapper to game | `layout`   | `insetBottom`                                                                                          | Only to a game whose accepted `hello` declared `inset` (RFC-005): the band the Wrapper's bar covers from the frame's bottom, in whole CSS pixels.                                                                                                                                                                                             |
+  | Wrapper to game | `settings` | `turbo`                                                                                                | Only to a game whose accepted `hello` declared `turbo` (RFC-010): the player's Turbo toggle (a boolean).                                                                                                                                                                                                                                      |
+  | Wrapper to game | `sound`    | `on`                                                                                                   | Only to a game whose accepted `hello` declared `sound` (ADR-020): whether the game may sound now (a boolean), and the answer to an accepted request.                                                                                                                                                                                          |
+  | Wrapper to game | `rounds`   | `depth`                                                                                                | Only to a game whose accepted `hello` declared `overlap` (RFC-011, ADR-018), once, when the session has its first validated Snapshot: the most book rounds the page keeps in flight (8 in a book session, 1 otherwise; W-100).                                                                                                                |
 
   **The hold** (RFC-004; built in the shell: `game-hold.ts`'s `givenToGame`).
   The game is never sent an `active` Snapshot whose round the shell has not
@@ -213,9 +217,10 @@ Part of the [Wrapper spec](../wrapper.md), section
     `capabilities` (optional; RFC-005, ADR-014: `se.controller/1` with an
     optional field) is a non-empty array, with no repeats, of capabilities from
     a closed list, `inset`, `turbo` (RFC-010, ADR-017), `overlap` (RFC-011,
-    ADR-018), and `reveal` (ADR-019), in any order; a game writes them in the
-    order `inset`, `turbo`, `overlap`, `reveal`. An unknown capability fails the
-    `hello` as any extra field does, so the list grows only with the spec.
+    ADR-018), `reveal` (ADR-019), and `sound`, in any order; a game writes them
+    in the order `inset`, `turbo`, `overlap`, `reveal`, `sound`. An unknown
+    capability fails the `hello` as any extra field does, so the list grows only
+    with the spec.
   - **The `hello`'s `controller` (ADR-022).** Optional: the name of the
     controller the game is drawn for, a string of 1 to 32 characters from
     `[a-z0-9-]`. Unlike `capabilities`, it is an **open name**: a well-formed
@@ -285,6 +290,32 @@ Part of the [Wrapper spec](../wrapper.md), section
     a game that plays a round faster still receives each Snapshot when the
     Wrapper gives it. The bridge takes the first setting from the Wrapper (an
     option) and later ones through a method of the bridge.
+  - **The `sound` capability and `sound` (ADR-020, RFC-012).** A game that
+    declares `sound` plays its own audio and honours the Wrapper's value. The
+    message is `{ schema: "se.controller/1", type: "sound", on }` (exactly these
+    fields, `on` a boolean), in both directions.
+    - **Wrapper to game:** whether the game may sound now: the player's Sound
+      switch ([W-57](./the-single-screen.md)) and the page being visible. Sent
+      right after the accepted `hello`, after the `snapshot`, `layout`, and
+      `settings` due then and before `rounds`, and on every change, never twice
+      in a row with one value except as an answer. A cover over the stage does
+      not change it. The switch starts on at every page load and lives in memory
+      only (W-11, W-12). A bridge given no `soundEnabled` sends `false`.
+    - **Game to Wrapper:** the player pressed the game's own sound button. The
+      bridge checks it against the schema and the declared capability and hands
+      it to the Wrapper (`onSoundRequest`); the bridge knows no round. The
+      Wrapper accepts it only while W-58 leaves the frame without `inert`; an
+      accepted request sets the switch to its `on` and is always answered with a
+      `sound` carrying the result (`answerSound`). A refused request gets no
+      answer, so a game changes its own button only on a `sound` it receives.
+    - The frame gets `allow="autoplay"` at mount, for every game: the browser
+      reads `allow` when the frame navigates, before the `hello` says whether
+      the game declared `sound`. The sandbox is unchanged. An operator that
+      embeds the Wrapper from another origin sets `allow="autoplay"` on its own
+      iframe too ([operator embedding](./operator-embedding.md)).
+    - Sound is a request to a cooperating game: the Wrapper cannot enforce
+      silence, and no shell check, signature, or Play API call depends on it. A
+      game never lets its audio delay a pick, a reveal, or `revealed`.
   - **The `reveal` capability and `revealed` (the optional `roundId` and rounds
     in flight together, ADR-019).** A game that declares `reveal` plays a reveal
     of each result it is shown and tells the Wrapper when it is done, so the
@@ -330,21 +361,18 @@ Part of the [Wrapper spec](../wrapper.md), section
     SHOULD declare one of those beside it (ADR-014's decision 3 holds for
     those).
   - **Compatibility runs one way.** A game without a capability on this Wrapper
-    gets no `layout` and the apron (W-57), and no `settings` and no Turbo button
-    in the bar. A game that declares a capability on an older Wrapper has its
-    `hello` ignored (that Wrapper's closed schema), so it gets no answer;
-    Wrapper releases that accept a capability ship before any game sends it. A
-    game falls back only when a message it expects (`layout` for `inset`,
-    `settings` for `turbo`) has **not arrived** within its own timeout (never on
-    a missing `snapshot`, which this Wrapper may rightly withhold): it then
-    sends a plain `hello`, once (an ignored `hello` is not the first one), and
-    plays as a game without the capabilities, with a band of 0 where no `layout`
-    came and turbo off where no `settings` came; a `layout` or `settings` that
-    arrives later is still taken. The reference game shows how (`turbo` added
-    with RFC-010): it declares `inset` and `turbo`, keeps its whole interface
-    above the band, lets only its background run under it, honours turbo in its
-    motion, and falls back to a plain `hello` after its own timeout (2 s)
-    ([the reference game](../client-kit/the-reference-game.md)).
+    gets no matching optional message or control. A game that declares a
+    capability on an older Wrapper has its `hello` ignored (that Wrapper's
+    closed schema), so it gets no answer; Wrapper releases that accept a
+    capability ship before any game sends it. A game falls back only when a
+    message it expects (`layout` for `inset`, `settings` for `turbo`, `rounds`
+    for `overlap`, `sound` for `sound`) has **not arrived** within its own
+    timeout (never on a missing `snapshot`, which this Wrapper may rightly
+    withhold): it then sends a plain `hello`, once (an ignored `hello` is not
+    the first one), and defaults only what did not arrive: no inset, turbo off,
+    depth 1, and its own sound control and default. A late message is still
+    taken. The [reference game](../client-kit/the-reference-game.md) waits up to
+    2 s.
   - **The `overlap` capability and `rounds` (RFC-011, ADR-018; W-100).** A game
     that declares `overlap` can play several book rounds back to back. The
     Wrapper sends `{ schema: "se.controller/1", type: "rounds", depth }`
@@ -354,18 +382,18 @@ Part of the [Wrapper spec](../wrapper.md), section
     hold below may withhold one): the depth comes from the session's
     presentation, which that Snapshot sets (W-53). With a Snapshot at the
     `hello` the order is `snapshot` (if one is due), `layout`, `settings`,
-    `rounds`; when the `hello` is answered with no Snapshot, `layout` and
-    `settings` go at once, and `rounds` goes when the first Snapshot is
-    validated, after its `snapshot` message when a read gives the game one.
-    `depth` is 8 in a book session and 1 in any other; it never changes for the
-    page. For a game that declared `overlap` the bridge compares `version` only
-    within one round, and gives the game each round's copies one round after
-    another, in bet order (W-100); for a game without the capability nothing
-    changes. The Wrapper counts only the first valid `hello`, so a game that
-    falls back (a plain `hello` when `rounds` does not come in time) still gets
-    per-round copies, and a late `rounds` is still the game's to take, as a late
-    `settings` is. The capability list's rules are unchanged: no repeats, from
-    the closed list, in any order. The reference game declares `overlap`.
+    `sound`, `rounds`; when the `hello` is answered with no Snapshot, `layout`,
+    `settings`, and `sound` go at once if declared, and `rounds` goes when the
+    first Snapshot is validated, after its `snapshot` message when a read gives
+    the game one. `depth` is 8 in a book session and 1 in any other; it never
+    changes for the page. For a game that declared `overlap` the bridge compares
+    `version` only within one round, and gives the game each round's copies one
+    round after another, in bet order (W-100); for a game without the capability
+    nothing changes. The Wrapper counts only the first valid `hello`, so a game
+    that falls back (a plain `hello` when `rounds` does not come in time) still
+    gets per-round copies, and a late `rounds` is still the game's to take, as a
+    late `settings` is. The capability list's rules are unchanged: no repeats,
+    from the closed list, in any order. The reference game declares `overlap`.
   - `action`: `id` is a string of 1 to 64 characters from `[A-Za-z0-9_-]`;
     `verb` is `pick`, the only verb; `args` is exactly `step` and `option`, each
     a non-negative safe integer, `step` a `Step.index` and `option` less than

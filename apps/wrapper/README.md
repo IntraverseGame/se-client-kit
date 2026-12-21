@@ -50,29 +50,35 @@ the bar and is told the band the bar covers (`layout`); any other game keeps its
 frame above a neutral band. A game that declares `turbo` gets a Turbo switch in
 the bar (a bolt over a track, with the word "Turbo" where the bar has room;
 neutral when off, its track and bolt filled when on; kept in memory only, and
-never changing a round, a check, or autoplay's pace). Autoplay of book rounds is
-offered only when the latest Snapshot states a policy (`context.autoplay`,
-`se.snapshot/2`; the operator's rule: the counts, the least interval, and
-whether a loss limit is required); the environment configuration's `autoplay`
-field is deprecated and ignored. The player may set "Stop if down by" and "Stop
-if up by" limits on the run's net, the first required where the policy says so.
-It stops on those limits, on any error, a connection problem, a changed round, a
-balance below the bet, or when the page is hidden, and keeps nothing past the
-page. The limits are a control the player's own browser applies; the Play API
-does not change and the server does not enforce them. The policy's
-`requireLossLimit` makes the Wrapper ask for a limit; it is not a server-side
-compliance control. When the player has a usable free-bet grant, a "Free bet"
-switch sits beside the bet: on, the bet is the grant's stake (shown as "Free bet
-· n left"), and a select appears for two or more grants; autoplay stays paid
-from the balance, so the switch turns it off. Every page of the grants is read,
-up to 1000 grants, soonest to expire first. The grants are read when the session
-opens, after each round, and after a refused free-bet start, never polled.
-Linking a wallet to the session is offered only when the environment
-configuration names a signing page (`signingPageOrigin`) and the build holds a
-notice it may offer: the menu's "Link a wallet" opens a consent dialog that
-shows the exact text the wallet signs, then a window on the signing page, where
-the wallet is reached; the Wrapper itself holds no wallet code, and nothing
-about the link is stored.
+never changing a round, a check, or autoplay's pace).
+
+For a game that declares `sound`, the menu has a **Sound** switch right after
+"This session". It starts on at every page load and is kept in memory only. The
+game is told it may sound while the switch is on and the page is visible, and
+its own sound button may ask to change the switch while the frame takes input.
+The game frame gets `allow="autoplay"`; the game plays its own audio.
+
+Book autoplay requires the latest Snapshot's `context.autoplay`
+(`se.snapshot/2`): the operator's counts, least interval, and loss-limit rule.
+The environment configuration's `autoplay` field is deprecated and ignored. The
+player may set "Stop if down by" and "Stop if up by" limits on the run's net,
+the first required where the policy says so. It stops on those limits, on any
+error, a connection problem, a changed round, a balance below the bet, or when
+the page is hidden, and keeps nothing past the page. The limits are a control
+the player's own browser applies; the Play API does not change and the server
+does not enforce them. The policy's `requireLossLimit` makes the Wrapper ask for
+a limit; it is not a server-side compliance control. When the player has a
+usable free-bet grant, a "Free bet" switch sits beside the bet: on, the bet is
+the grant's stake (shown as "Free bet · n left"), and a select appears for two
+or more grants; autoplay stays paid from the balance, so the switch turns it
+off. Every page of the grants is read, up to 1000 grants, soonest to expire
+first. The grants are read when the session opens, after each round, and after a
+refused free-bet start, never polled. Linking a wallet to the session is offered
+only when the environment configuration names a signing page
+(`signingPageOrigin`) and the build holds a notice it may offer: the menu's
+"Link a wallet" opens a consent dialog that shows the exact text the wallet
+signs, then a window on the signing page, where the wallet is reached; the
+Wrapper itself holds no wallet code, and nothing about the link is stored.
 
 ## What it guarantees
 

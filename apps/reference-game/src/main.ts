@@ -16,6 +16,8 @@ if (host !== null) {
     parentOrigin: framed
       ? parentOriginOf(location.search, [...(location.ancestorOrigins ?? [])])
       : undefined,
+    audio: () =>
+      "AudioContext" in window ? new window.AudioContext() : undefined,
     timers: {
       setTimeout: (callback, ms) => window.setTimeout(callback, ms),
       clearTimeout: handle => {

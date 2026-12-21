@@ -107,7 +107,7 @@ and reports a problem once, and by the publish step; any measurement over its
 limit fails them. Two measurements, each with a limit in bytes (equal to the
 limit passes):
 
-- wrapper output: 366592 bytes (358 KiB). Every file of `apps/wrapper/dist/`,
+- wrapper output: 367616 bytes (359 KiB). Every file of `apps/wrapper/dist/`,
   uncompressed: what the release artifact holds.
 - wrapper page, gzip: 108544 bytes (106 KiB). `index.html` and every `.js` and
   `.css` file, each compressed on its own with gzip at zlib's default level and

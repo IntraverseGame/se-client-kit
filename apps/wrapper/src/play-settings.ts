@@ -11,7 +11,15 @@ import {
   type PlaySettings,
 } from "@intraverse/se-client-shell";
 
-import type { SettingsView } from "./view-options.ts";
+/**
+ * The player's turbo switch as the bar's button shows and sets it (RFC-010):
+ * only for a game whose accepted `hello` declared `turbo`. Kept in memory
+ * only.
+ */
+export type SettingsView = {
+  readonly current: () => PlaySettings;
+  readonly setTurbo: (on: boolean) => void;
+};
 
 export type PlaySettingsStore = {
   readonly current: () => PlaySettings;
@@ -49,6 +57,76 @@ export const createPlaySettings = (
     view: (): SettingsView | undefined => (turboGame ? view : undefined),
     onChange: (listener: (next: PlaySettings) => void): void => {
       listeners.push(listener);
+    },
+  });
+};
+
+/**
+ * The player's Sound switch as the menu shows and sets it (ADR-020): only for a
+ * game whose accepted `hello` declared `sound`.
+ */
+export type SoundView = {
+  /** The player's choice, not whether the game may sound now. */
+  readonly enabled: () => boolean;
+  /** Flips the player's choice; answers the new choice. */
+  readonly toggle: () => boolean;
+};
+
+/**
+ * The `sound` capability's state (ADR-020): the player's choice, on at every
+ * page load and kept in memory only (W-11, W-12), and whether the page is
+ * visible. The game may sound while both hold.
+ */
+export type GameSound = {
+  /** Whether the game may sound now: the choice and the page visible. */
+  readonly audible: () => boolean;
+  /** The menu's switch, only while the game declared `sound`. */
+  readonly view: () => SoundView | undefined;
+  /** The game's accepted `hello` declared `sound`, or not. */
+  readonly capable: (sound: boolean) => void;
+  /** The page became visible or hidden. */
+  readonly visible: (visible: boolean) => void;
+  /** A request of the game's own button: sets the choice, answers `audible`. */
+  readonly request: (on: boolean) => boolean;
+  /** Where each change of `audible` goes: the mounted game's `sound`. */
+  readonly connect: (listener: (on: boolean) => void) => void;
+};
+
+export const createGameSound = (): GameSound => {
+  let capable = false;
+  let on = true;
+  let visible = true;
+  let send: ((on: boolean) => void) | undefined;
+  const audible = (): boolean => on && visible;
+  const publish = (): void => {
+    if (capable) send?.(audible());
+  };
+  const view: SoundView = Object.freeze({
+    enabled: (): boolean => on,
+    toggle: (): boolean => {
+      on = !on;
+      publish();
+      return on;
+    },
+  });
+  return Object.freeze({
+    audible,
+    view: (): SoundView | undefined => (capable ? view : undefined),
+    capable: (sound: boolean): void => {
+      capable = sound;
+    },
+    visible: (next: boolean): void => {
+      if (next === visible) return;
+      visible = next;
+      publish();
+    },
+    // The caller answers the game itself, so no change is published here.
+    request: (next: boolean): boolean => {
+      on = next;
+      return audible();
+    },
+    connect: (listener: (next: boolean) => void): void => {
+      send = listener;
     },
   });
 };

@@ -14,6 +14,7 @@ import {
   type Presentation,
   PRESENTATIONS,
   type RevealedMessage,
+  type SoundMessage,
   ROUND_STATUSES,
   type RoundStatus,
   STATUSES,
@@ -25,6 +26,7 @@ export type ParsedGameMessage =
   | { readonly kind: "hello"; readonly message: HelloMessage }
   | { readonly kind: "action"; readonly message: ActionMessage }
   | { readonly kind: "revealed"; readonly message: RevealedMessage }
+  | { readonly kind: "sound"; readonly message: SoundMessage }
   /** A well-formed `action` whose `verb` or `args` are bad: `reject: invalid`. */
   | { readonly kind: "invalid-action"; readonly id: string }
   /** Anything else: ignored. */
@@ -219,12 +221,24 @@ const parseRevealed = (fields: Fields): ParsedGameMessage => {
   return Object.freeze({ kind: "revealed", message });
 };
 
+const parseSound = (fields: Fields): ParsedGameMessage => {
+  if (!hasExactly(fields, ["schema", "type", "on"])) return IGNORED;
+  const on = fields.get("on");
+  if (typeof on !== "boolean") return IGNORED;
+  const message: SoundMessage = Object.freeze({
+    schema: CONTROLLER_SCHEMA,
+    type: "sound",
+    on,
+  });
+  return Object.freeze({ kind: "sound", message });
+};
+
 /**
  * Parses a message from the game against `se.controller/1`. A `hello`, a
- * `revealed`, or an `action` with exactly its fields, each well formed, is
- * returned typed; a well-formed `action` envelope (its fields, the schema, and
- * a valid `id`) with a bad `verb` or `args` is `invalid-action`; anything else
- * is ignored.
+ * `revealed`, a `sound`, or an `action` with exactly its fields, each well
+ * formed, is returned typed; a well-formed `action` envelope (its fields, the
+ * schema, and a valid `id`) with a bad `verb` or `args` is `invalid-action`;
+ * anything else is ignored.
  */
 export const parseGameMessage = (data: unknown): ParsedGameMessage => {
   const fields = plainFields(data);
@@ -240,6 +254,9 @@ export const parseGameMessage = (data: unknown): ParsedGameMessage => {
     }
     case "revealed": {
       return parseRevealed(fields);
+    }
+    case "sound": {
+      return parseSound(fields);
     }
     default: {
       return IGNORED;

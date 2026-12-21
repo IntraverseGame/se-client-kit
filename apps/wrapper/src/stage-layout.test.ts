@@ -171,6 +171,8 @@ const capable = async (): Promise<
           gamePath: "/",
           layout: value => sent.push(value),
           settings: () => {},
+          sound: () => {},
+          answerSound: () => {},
         };
       });
     },

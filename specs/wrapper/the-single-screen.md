@@ -61,10 +61,14 @@ lifecycle events to the operator page beyond `roundFailed`.
      visible hint. Its slots:
      - the **menu**: a button whose popover holds "This session" (the time since
        the session opened, in whole minutes, and the rounds played, kept in
-       memory only, never stored, logged, or sent; no amount), then the lobby
-       and the deposit, each exactly when W-49f offers it, then the wallet
-       delegation's item, "Link a wallet" (or "Signing window open", or the line
-       "Wallet linked for this session"), exactly when W-64 offers it
+       memory only, never stored, logged, or sent; no amount), then the
+       **Sound** switch (`role="switch"`, `aria-checked`), only for a game whose
+       accepted `hello` declared `sound` (W-38, ADR-020): the player's choice,
+       on at every page load, kept in memory only, shown whatever the page's
+       visibility; then the lobby and the deposit, each exactly when W-49f
+       offers it, then the wallet delegation's item, "Link a wallet" (or
+       "Signing window open", or the line "Wallet linked for this session"),
+       exactly when W-64 offers it
        ([The wallet delegation](./the-wallet-delegation.md)), then "My seed",
        the player's typed seed for the next bet
        ([The signed start](./the-signed-start.md), W-83); choosing "Link a

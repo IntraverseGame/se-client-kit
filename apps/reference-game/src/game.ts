@@ -22,6 +22,8 @@ import {
   type CoinFlipRound,
   coinFlipRound,
   optionOf,
+  type Pending,
+  type PendingTile,
   type Side,
 } from "./coin-flip.ts";
 import type {
@@ -33,6 +35,7 @@ import { type GameTimers, sayHello } from "./inset.ts";
 import { actionMessage, parseWrapperMessage } from "./protocol.ts";
 import { createReveal } from "./reveal.ts";
 import { createVersions } from "./round-versions.ts";
+import { type Cue, resultCue } from "./sound.ts";
 import { type StepsRound, stepsRound } from "./steps-round.ts";
 
 export type { IncomingMessage, ListenForMessages, MessageTarget };
@@ -85,6 +88,10 @@ export type GameOptions = {
   readonly onLayout?: (insetBottom: number) => void;
   /** The play settings, on each `settings` (RFC-010). */
   readonly onSettings?: (settings: PlaySettings) => void;
+  /** Whether sound is audible now, on each `sound`; muted until one comes. */
+  readonly onSound?: (on: boolean) => void;
+  /** A cue for a real round change: a pick asked for, a result shown. */
+  readonly onCue?: (cue: Cue) => void;
   /** The capabilities' fallback timers (inset.ts); without them, none. */
   readonly timers?: GameTimers;
 };
@@ -97,19 +104,6 @@ export type Game = {
   readonly pickTile: (step: number, option: number) => void;
   /** Stops listening; nothing more is sent or taken. */
   readonly close: () => void;
-};
-
-type Pending = {
-  readonly id: string;
-  readonly side: Side;
-  /** The latest Snapshot's version when the pick was asked for. */
-  readonly version: number;
-};
-
-type PendingTile = TilePick & {
-  readonly id: string;
-  /** The latest Snapshot's version when the pick was asked for. */
-  readonly version: number;
 };
 
 const freeze = (view: GameView): GameView => Object.freeze(view);
@@ -210,6 +204,8 @@ export const createGame = (options: GameOptions): Game => {
     if (admitted.advanced) rejected = undefined;
     emit(answered ? "answered" : "update");
     reveal.shown(snapshot);
+    const cue = resultCue(snapshot.roundId, snapshot.status);
+    if (cue !== undefined) options.onCue?.(cue);
   };
 
   const onReject = (id: string, reason: RejectReason): void => {
@@ -231,6 +227,7 @@ export const createGame = (options: GameOptions): Game => {
     else if (message.type === "reject") onReject(message.id, message.reason);
     else if (message.type === "layout") inset.layout(message.insetBottom);
     else if (message.type === "rounds") inset.rounds(message.depth);
+    else if (message.type === "sound") inset.sound(message.on);
     else inset.settings(message);
   });
 
@@ -245,6 +242,7 @@ export const createGame = (options: GameOptions): Game => {
       reveal.settings(settings);
       options.onSettings?.(settings);
     },
+    onSound: on => options.onSound?.(on),
   });
   emit("update");
 
@@ -262,6 +260,7 @@ export const createGame = (options: GameOptions): Game => {
         parentOrigin,
       );
       emit("update");
+      options.onCue?.("pick");
     },
     pickTile: (step: number, option: number): void => {
       if (closed || pendingTile !== undefined || latestSteps?.open !== true) {
@@ -288,6 +287,7 @@ export const createGame = (options: GameOptions): Game => {
         parentOrigin,
       );
       emit("update");
+      options.onCue?.("pick");
     },
     close: (): void => {
       if (closed) return;

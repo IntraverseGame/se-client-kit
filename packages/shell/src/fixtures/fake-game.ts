@@ -18,7 +18,7 @@ import {
   type RejectReason,
   ROUND_STATUSES,
 } from "../controller-protocol.ts";
-import type { GameMountOptions } from "../session-types.ts";
+import type { GameMountOptions } from "../game-mount-types.ts";
 import { snapshot } from "./vectors.ts";
 
 export const GAME_ORIGIN = "https://game.example.net";

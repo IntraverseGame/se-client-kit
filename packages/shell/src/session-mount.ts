@@ -16,10 +16,10 @@ import {
   type PickUseCase,
 } from "./controller-bridge.ts";
 import type { GameCapability } from "./controller-protocol.ts";
+import type { GameMount, GameMountOptions } from "./game-mount-types.ts";
 import type { PlaySettings } from "./play-settings.ts";
 import { createRevealHold } from "./reveal-hold.ts";
 import type { Environment } from "./session-config.ts";
-import type { GameMount, GameMountOptions } from "./session-types.ts";
 
 export type GameMountingHost = {
   /** D, the redeem answer's `gameOrigin`, fixed at open (W-37). */
@@ -134,6 +134,12 @@ export const createGameMounting = (host: GameMountingHost): GameMounting => {
       },
       settings: (settings: PlaySettings): void => {
         own.settings(settings);
+      },
+      sound: (on: boolean): void => {
+        own.sound(on);
+      },
+      answerSound: (on: boolean): void => {
+        own.answerSound(on);
       },
     });
     if (host.changed()) {

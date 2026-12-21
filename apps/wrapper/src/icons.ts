@@ -55,6 +55,7 @@ export type GlyphName =
   | "copy"
   | "check"
   | "external"
+  | "speaker"
   | "download";
 
 const GLYPHS: Readonly<Record<GlyphName, string>> = {
@@ -76,6 +77,7 @@ const GLYPHS: Readonly<Record<GlyphName, string>> = {
   copy: "M9 9h11v11H9zM5 15H4V4h11v1",
   check: "M5 12.5l4.5 4.5L19 7",
   external: "M14 4h6v6M20 4l-9 9M19 14v6H4V5h6",
+  speaker: "M3 9v6h4l5 4V5L7 9zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12",
   download: "M12 4v11M7 10l5 5 5-5M5 20h14",
 };
 

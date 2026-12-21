@@ -51,6 +51,11 @@ export type GamePage = {
    * (`--rg-motion`, turbo.ts).
    */
   readonly settings: (settings: PlaySettings) => void;
+  /**
+   * Whether sound is audible now (ADR-020): `data-sound` on the root, "false"
+   * from the start, for tests.
+   */
+  readonly sound: (on: boolean) => void;
 };
 
 /** Builds the page into `host` and returns how to update it. */
@@ -102,6 +107,8 @@ export const createPage = (doc: Document, host: HTMLElement): GamePage => {
   host.replaceChildren(main);
 
   const root = doc.documentElement;
+  // The game starts muted (ADR-020).
+  root.dataset["sound"] = "false";
   const show = (view: GameView, cause: ViewCause): void => {
     // Hiding a focused control would drop focus to the page: it goes to the
     // heading instead. The game yields when its document does not have focus
@@ -197,6 +204,9 @@ export const createPage = (doc: Document, host: HTMLElement): GamePage => {
     settings: (settings: PlaySettings): void => {
       root.style.setProperty("--rg-motion", `${String(motionMs(settings))}ms`);
       root.dataset["turbo"] = String(settings.turbo);
+    },
+    sound: (on: boolean): void => {
+      root.dataset["sound"] = String(on);
     },
   });
 };

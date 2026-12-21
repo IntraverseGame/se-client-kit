@@ -19,6 +19,7 @@ import { button, type Builder, type Child } from "./dom.ts";
 import { glyph } from "./icons.ts";
 import type { Messages } from "./messages.ts";
 import { type LinkPlan, linkView } from "./operator-links.ts";
+import type { SoundView } from "./play-settings.ts";
 import { popover } from "./popover.ts";
 import { createRecentRounds, type RecentRound } from "./recent-rounds-view.ts";
 import type {
@@ -34,6 +35,7 @@ export type MenuShown = {
   readonly summary: (() => SessionSummary) | undefined;
   readonly delegation?: DelegationView;
   readonly seed?: SeedView;
+  readonly sound?: SoundView;
   /**
    * The page's ended rounds, newest first, with overlapping rounds (W-100):
    * each its round id and verify link (W-98's fragment), nothing else.
@@ -98,6 +100,7 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
             el("span", {}, [`${m["menu.rounds"]}: ${summary.rounds}`]),
           ]),
         ]),
+      current.sound !== undefined && soundItem(current.sound, m),
       el("div", { class: "se-links" }, linkView(el, m, links)),
       current.delegation === undefined
         ? undefined
@@ -107,6 +110,29 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
         recent.item(current.recent(), m, current.copy, current.announce),
       rulesItem(m),
     ];
+  };
+  const soundItem = (sound: SoundView, m: Messages): HTMLElement => {
+    const control = el(
+      "button",
+      {
+        type: "button",
+        role: "switch",
+        class: "se-button se-sound",
+        "data-focus-key": "sound",
+        "aria-checked": String(sound.enabled()),
+      },
+      [
+        glyph(doc, "speaker"),
+        m["sound.label"],
+        el("span", { class: "se-switch-track", "aria-hidden": "true" }, [
+          el("i", { class: "se-switch-thumb" }),
+        ]),
+      ],
+    );
+    control.addEventListener("click", () => {
+      control.setAttribute("aria-checked", String(sound.toggle()));
+    });
+    return control;
   };
   /** The round rules, reachable before the first bet (W-99). */
   const rulesItem = (m: Messages): HTMLElement =>
@@ -241,6 +267,7 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
         shown.links,
         shown.delegation?.key ?? null,
         shown.seed !== undefined,
+        shown.sound !== undefined,
         shown.recent?.() ?? null,
       ]);
       if (next !== signature) {
