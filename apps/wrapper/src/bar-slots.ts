@@ -136,7 +136,9 @@ export const arrangeSlots = (
   }
   mode.remove();
   settings.remove();
-  placeSlot(bar, status, start);
+  // From the last up, as above: placing two slots before the same one would
+  // swap them on every update and close an open popover in the one moved.
   placeSlot(bar, proof, start);
+  placeSlot(bar, status, proof);
   placeSlot(bar, bet, status);
 };
