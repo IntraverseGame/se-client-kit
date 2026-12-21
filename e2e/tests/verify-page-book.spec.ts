@@ -1,4 +1,4 @@
-// VT-5 for book rounds (specs/verify-page.md, V-18 to V-20, #156): the verify
+// VT-5 for book rounds (specs/verify-page.md, V-18 to V-20): the verify
 // page in a browser, against the e2e fake of the verify API serving the canned
 // book rounds (verify-book-rounds.ts, from the vendored `valid/book-lifecycle-won`
 // and `-lost` vectors) and the fake RPC endpoints giving block N the vector's
@@ -7,7 +7,7 @@
 // the seed, says checks 2 to 4 do not apply and check 8 is not checked, and
 // shows the result and the payout as the verify API reports them. With a table
 // (`bookRoundWithTable`) check 8 recomputes the row, the label, and the payout
-// and the round reaches V-6 (#291); a payout one base unit off, or the label won
+// and the round reaches V-6; a payout one base unit off, or the label won
 // at multiplier 0, names check 8. A tampered copy names the check it fails (5,
 // 6, 7, or 8). The book reason passes the axe scan (VT-7).
 

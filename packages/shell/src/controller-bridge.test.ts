@@ -262,7 +262,7 @@ describe("hello", () => {
     expect(game.incompatible()).toBe(1);
   });
 
-  // RFC-003 (#146): `steps` is no longer required; a Snapshot in a
+  // RFC-003: `steps` is no longer required; a Snapshot in a
   // presentation the game did not declare ends the boundary instead.
   it("a hello without steps is accepted", () => {
     const game = createFakeGame();

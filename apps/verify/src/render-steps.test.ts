@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// VT-19 (V-6, V-8, V-12 item 7, #290): what the page shows for a round of more
+// VT-19 (V-6, V-8, V-12 item 7): what the page shows for a round of more
 // than one step. V-6 shows its result and the payout check 7 recomputed,
 // labelled as the game's full payout, never the credit, with check 7's own
 // comparisons and note; V-8's `payout-not-recomputed` says check 7 says why.

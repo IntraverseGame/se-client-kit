@@ -1,6 +1,6 @@
 // Test-only: signed-action lists for check 10 (V-23): the vendored signing
 // vectors' worked round and nine `closes` rounds as the evidence the check takes,
-// and lists signed here with an ephemeral `createSigner` key (OQ-SA15: no key is
+// and lists signed here with an ephemeral `createSigner` key (no key is
 // written into a file, and the vendored test key is never read).
 
 import { signingVectors } from "@intraverse/se-client-contracts/testing";

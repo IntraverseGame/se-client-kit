@@ -12,8 +12,8 @@ import {
   unsupportedExports,
 } from "./kit-dist.ts";
 
-// The guard before every script that reads a kit package's `dist/` (issue
-// #53): every file the kit dependencies name in `exports`, direct or through
+// The guard before every script that reads a kit package's `dist/` (a missing
+// build output fails early): every file the kit dependencies name in `exports`, direct or through
 // another kit package, exists. These checks run on in-memory packages;
 // tools/kit-dist-workspaces.test.ts holds the repository's own manifests to the
 // guard.
@@ -153,7 +153,7 @@ describe("findMissingKitFiles", () => {
     expect(findMissingKitFiles(WRAPPER, resolve, existsExcept())).toEqual([]);
   });
 
-  it("reports a missing file reached through another kit package (#53)", () => {
+  it("reports a missing file reached through another kit package", () => {
     expect(
       findMissingKitFiles(
         WRAPPER_RUNTIME_ONLY,

@@ -269,7 +269,7 @@ export type SnapshotRead =
   | { readonly kind: "refused"; readonly reason?: string };
 
 // A player-seed round past its start deadline with no receipt (W-86, RFC-011
-// decision 21, decided 2026-12-14): no receipt proves nothing about the
+// decision 21): no receipt proves nothing about the
 // round's outcome. W-86's refund line is claimed only on a signed late receipt
 // (`late`, or `not open` after the deadline) or on a read that shows a config
 // round `canceled` (a book round never shows `canceled`, and a read that shows

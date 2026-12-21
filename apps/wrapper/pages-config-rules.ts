@@ -1,6 +1,6 @@
 // The Pages configuration's own rules beyond the Wrapper's validator
 // (pages-config.ts; specs/client-kit.md, The Pages sites' configuration;
-// ADR-009, amendment note of 2026-11-17), so that the configuration job
+// ADR-009), so that the configuration job
 // refuses what the deploy would refuse later: for production, the release's
 // check (.github/workflows/pages-prod-check.yml) refuses it before npm
 // publishes. Pure.

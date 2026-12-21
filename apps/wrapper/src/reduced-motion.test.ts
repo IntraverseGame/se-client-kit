@@ -1,7 +1,7 @@
 // T-14a at the stylesheet level (W-47): under `prefers-reduced-motion` every
 // animated class is stopped by name, since the universal rule loses to a
 // class, except the busy indicators, which keep turning: their motion shows the
-// work goes on (decided by the human, 2026-12-11).
+// work goes on.
 
 import { readFileSync } from "node:fs";
 

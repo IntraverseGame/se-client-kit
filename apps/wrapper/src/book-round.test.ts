@@ -1,4 +1,4 @@
-// T-23 (component, #146): the book round view (W-54 to W-56) and the changed
+// T-23 (component): the book round view (W-54 to W-56) and the changed
 // session (W-53). Each status a book round shows (`idle`, `starting`, `won`
 // with its payout as `formatted`, `lost`), the RTP line from `rtp.decimal` by
 // string operations, polling only while `starting`, the game frame at `won`

@@ -61,8 +61,7 @@ export const blockingView = (
 
 /**
  * The player's own copy of each kept round on the session-ended card: its id,
- * link, and download (W-89, W-98); the bar keeps only the menu (decided by the
- * human, 2026-12-11).
+ * link, and download (W-89, W-98); the bar keeps only the menu.
  */
 export const keptView = (
   el: Builder,

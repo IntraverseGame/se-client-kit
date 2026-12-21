@@ -1,4 +1,4 @@
-// T-23 (#146, W-38, RFC-003): the game's `playback` copy of a book round.
+// T-23 (W-38, RFC-003): the game's `playback` copy of a book round.
 // Built field by field from the allow-list (no proof, `packageHash`, RTP,
 // payout, or amount); an event's `data` is a deep plain copy whose objects
 // have a null prototype and whose members are data properties, bounded at 32

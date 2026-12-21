@@ -1,6 +1,6 @@
 // VT-2 (specs/verify-page.md): WeightedDraw and the book Draw against the
 // fairness kernel's public vector sets `kernel/public/v1/weighted-draw` and
-// `kernel/public/v1/book-draw` (the draw and the payout of a base bet, #291).
+// `kernel/public/v1/book-draw` (the draw and the payout of a base bet).
 
 import { describe, expect, it } from "vitest";
 

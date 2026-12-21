@@ -127,7 +127,7 @@ describe("the version rule (round-versions.ts)", () => {
     expect(versions.admit(roundIdAt(ROUNDS_KEPT), 6, "won").take).toBe(false);
     expect(versions.admit(roundIdAt(1), 6, "won").take).toBe(false);
     // The oldest left the memory: a copy of it is taken as a new round's
-    // (decided 2026-12-14; the Wrapper's per-round order rule guards it).
+    // (the Wrapper's per-round order rule guards it).
     expect(versions.admit(roundIdAt(0), 6, "won")).toEqual({
       take: true,
       advanced: true,

@@ -1,5 +1,4 @@
-// The verify page's closed reader (specs/verify-page.md, The evidence, since
-// slice S7 of #220) against the vendored verify API document: every object
+// The verify page's closed reader (specs/verify-page.md, The evidence) against the vendored verify API document: every object
 // schema of the document is read, and each reader names exactly the fields
 // the schema's `properties` define. A document that adds or removes a field,
 // or a reader that names one the document lacks, fails here until the other

@@ -2,7 +2,7 @@
 // (vendored, test-only), run by the page's own check functions
 // (`fixtures/recorded-steps.ts`). They are the first multi-step signed rounds:
 // check 10 matches for each with item 8 run, and a tampered copy names the rule
-// it breaks. Their verdict is `recorded-steps-payout.test.ts`'s (#290).
+// it breaks. Their verdict is `recorded-steps-payout.test.ts`'s.
 
 import { describe, expect, it } from "vitest";
 

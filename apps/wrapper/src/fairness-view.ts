@@ -1,4 +1,4 @@
-// The round receipt (W-59, W-39, RFC-005; decided by the human, 2026-11-13):
+// The round receipt (W-59, W-39, RFC-005):
 // one compact chip at the end of the status line, after the status heading,
 // with a 44 px hit area and a chevron, whose popover lists what the shell
 // checked (fairness.ts decides which) and, once the round has ended, the full

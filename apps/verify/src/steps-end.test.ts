@@ -1,4 +1,4 @@
-// VT-19 (specs/verify-page.md, V-12 item 7, #290): how the signed actions end a
+// VT-19 (specs/verify-page.md, V-12 item 7): how the signed actions end a
 // round of more than one step, as a pure function of the last action, the
 // derived losers, `closeReason`, and the terms: the ends the vendored steps
 // payout vectors and the verify API document cover, and each they do not.

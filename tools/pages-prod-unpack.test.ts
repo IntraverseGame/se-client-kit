@@ -17,7 +17,7 @@ import { runStep } from "./fixtures/workflow-step.ts";
 import { prod, stepEnv, stepRun } from "./release-workflow-lines.ts";
 
 // The production deploy's "Check and unpack the artifacts" step
-// (.github/workflows/pages-prod.yml; ADR-009, amendment note of 2026-11-30),
+// (.github/workflows/pages-prod.yml; ADR-009),
 // run as Actions runs it (tools/fixtures/workflow-step.ts): after the tar is
 // unpacked, its version is held to the tag's. The tar's own files record no
 // version, so the version is the file name `prod-verify` took from the tag and

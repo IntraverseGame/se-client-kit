@@ -1,7 +1,6 @@
 // The cases of the shell's one name from contracts' runtime entry, for
 // tools/import-direction.test.ts: the shell takes `keyDelegationNotices` and
-// nothing else from it (#220, slice S5; enforced by name, decided by the
-// human, 2026-11-21). Written from the spec (specs/client-kit/packages.md,
+// nothing else from it (enforced by name). Written from the spec (specs/client-kit/packages.md,
 // "Dependency direction"), not derived from .oxlintrc.json, so a weakened rule
 // fails.
 

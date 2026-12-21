@@ -8,7 +8,7 @@ on:
 permissions: {}
 
 env:
-  # No task cache in CI (#53; ci.yml).
+  # No task cache in CI (ci.yml).
   WIREIT_CACHE: none
 
 jobs:

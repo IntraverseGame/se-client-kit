@@ -1,4 +1,4 @@
-// The Wrapper's side of the wallet delegation (W-62 to W-71, slice S6): it
+// The Wrapper's side of the wallet delegation (W-62 to W-71): it
 // follows the shell's delegation state and gives the UI what to show of it
 // (the menu's entry, the alert line, the start control held), opens the
 // consent dialog, and, in the confirm's `click` handler, opens the signing

@@ -5,13 +5,12 @@
 // decimal.
 //
 // A channel that cannot be read is an `unreadable` record naming the channel
-// and the error's name, never a value, and the scan fails on it (decided
-// 2026-10-17). The one exception made here is a `SecurityError` in a frame
+// and the error's name, never a value, and the scan fails on it. The one exception made here is a `SecurityError` in a frame
 // whose origin, as recorded before any page code ran (origin-capture.ts), is
 // "null" (a sandboxed or opaque frame), which has no such storage to read.
 //
 // An origin private file system read that fails with `UnknownError` (WebKit's
-// answer where it has none, decided by the human, 2026-10-18) carries the
+// answer where it has none) carries the
 // result of a write probe in the same frame, `opfsWrite`: "failed" when the
 // root cannot be had (no write can then happen), "succeeded" when a probe file
 // was written and removed under a name a lookup found free (`NotFoundError`;

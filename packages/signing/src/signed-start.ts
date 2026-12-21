@@ -1,4 +1,4 @@
-// The signed start of a book round under the old rule set (RFC-008): the
+// The signed start of a book round under the old rule set: the
 // `PlayerStart` the session's action key signed, under the operator's draw
 // registry domain, which the caller passes in. The verify page recomputes its
 // `startHash` for old rounds.

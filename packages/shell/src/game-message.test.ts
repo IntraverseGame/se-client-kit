@@ -146,7 +146,7 @@ const compatible = (
 };
 
 describe("isCompatible", () => {
-  // RFC-003 (#146): all seven statuses and at least one presentation; `steps`
+  // RFC-003: all seven statuses and at least one presentation; `steps`
   // is no longer required.
   it("needs all seven statuses and a presentation", () => {
     expect(compatible(["steps"], ROUND_STATUSES)).toBe(true);

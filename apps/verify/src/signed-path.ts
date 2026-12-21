@@ -32,7 +32,7 @@ export type SignedPath = {
   readonly path: Item;
   readonly terms: Item;
   readonly replay: Item;
-  /** The played steps, when items 5 to 7 matched; check 7 reads them (OQ-SA10). */
+  /** The played steps, when items 5 to 7 matched; check 7 reads them. */
   readonly played: readonly PlayedMove[] | undefined;
 };
 
@@ -231,8 +231,8 @@ export const endOf = (
 };
 
 /**
- * The path the signed actions play, for check 7 (OQ-SA10): defined when the
- * list is within the limit and items 5 to 7 matched.
+ * The path the signed actions play, for check 7: defined when the list is
+ * within the limit and items 5 to 7 matched.
  */
 export const playedPathOf = (
   evidence: RoundEvidence,

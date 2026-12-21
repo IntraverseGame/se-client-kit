@@ -66,7 +66,7 @@ describe("the consent dialog's colours (W-91, W-92)", () => {
     expect(ratio(PENDING, token("--se-error-bg"))).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("makes the confirm paper, at 4.5:1 at rest and under the pointer (OQ-C2)", () => {
+  it("makes the confirm paper, at 4.5:1 at rest and under the pointer", () => {
     expect(rule(".se-dialog .se-button--primary")).toContain(
       "background: var(--se-fg);",
     );
@@ -82,7 +82,7 @@ describe("the consent dialog's colours (W-91, W-92)", () => {
     expect(ratio(token("--se-page"), PAPER_HOVER)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('edges "Not now" in the muted colour, at 3:1 on the surface (OQ-S2)', () => {
+  it('edges "Not now" in the muted colour, at 3:1 on the surface', () => {
     expect(rule(".se-dialog button")).toContain(
       "border-color: var(--se-muted);",
     );

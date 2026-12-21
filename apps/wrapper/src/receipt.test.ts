@@ -1,5 +1,4 @@
-// T-30, the round receipt (W-59, W-39, W-40; decided by the human,
-// 2026-11-13): one chip at the end of the status line whose visible label is
+// T-30, the round receipt (W-59, W-39, W-40): one chip at the end of the status line whose visible label is
 // short words without the round id, with a chevron; whose accessible name says
 // the full id with Q1's words; and whose popover holds the round id, its copy
 // control, and the verify link after an end only. The popover closes on

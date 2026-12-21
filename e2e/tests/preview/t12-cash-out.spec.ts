@@ -6,7 +6,7 @@
 // `formatted`, which is the value the control showed, the verify API agrees
 // (200, status, payout), and no pick or cash-out is offered after the close.
 // The last-surviving-move half of the fake row is not played against the
-// stack. T-12 depends on the stack certifying Cash or Crash `[3,3,4]` (OQ-3):
+// stack. T-12 depends on the stack certifying Cash or Crash `[3,3,4]`:
 // until it does, the row fails at the launch, which is the signal.
 
 import { expect } from "../harness/worker-browser.ts";

@@ -1,5 +1,5 @@
 // The reference game's Pages artifact (specs/client-kit.md, The game's site;
-// ADR-008, decision 3's amendment note): the built `apps/reference-game/dist/`
+// ADR-008, decision 3): the built `apps/reference-game/dist/`
 // as one deterministic tar archive (tools/tar.ts), identified by the SHA-256 of
 // that archive, the same way as the Wrapper's release artifact
 // (tools/wrapper-artifact.ts). The game is never published or released; the

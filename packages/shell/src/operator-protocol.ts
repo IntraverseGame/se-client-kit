@@ -50,7 +50,7 @@ export const ROUND_FAILED_MESSAGE: RoundFailedMessage = Object.freeze({
 
 /**
  * The largest `height` a `resize` carries; a larger one is sent as this
- * (provisional, decided 2026-10-18, RFC-001 Q15).
+ * (provisional).
  */
 export const MAX_RESIZE_HEIGHT = 16_384;
 

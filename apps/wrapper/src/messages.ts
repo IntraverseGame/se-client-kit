@@ -175,7 +175,7 @@ const EN: Messages = {
     "To play again, relaunch the game from the lobby.",
   "state.sessionLapsedDetail":
     "To play again, relaunch the game from the lobby. A round still in play ends by its rules, and its result reaches your balance.",
-  // An earlier page's round, as the redeem answer named it (W-40a, OQ-13).
+  // An earlier page's round, as the redeem answer named it (W-40a).
   "earlier.starting":
     "A round of yours was in progress when you left. As of launch: starting. Verify it here.",
   "earlier.active":

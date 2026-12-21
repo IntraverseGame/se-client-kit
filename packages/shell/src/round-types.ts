@@ -60,7 +60,7 @@ export type SettledInitial = Bytes32 & { readonly [SETTLED]: true };
 /**
  * The registry domain's fixed `name` and `version` (the Snapshot schema's
  * constants; the environment configuration pins only `chainId` and
- * `verifyingContract`, OQ-7). The one place the shell spells them.
+ * `verifyingContract`). The one place the shell spells them.
  */
 export const REGISTRY_DOMAIN_NAME = "SuperEngine";
 export const REGISTRY_DOMAIN_VERSION = "1";

@@ -8,7 +8,7 @@
 // again, whatever copy of it comes later. A copy with no round (`idle`) is
 // ruled against the latest version of any copy, as W-38 has it. Its memory is
 // bounded: a copy of a round it no longer remembers is taken as a new round's
-// (decided 2026-12-14); the Wrapper's per-round order rule keeps an older
+//; the Wrapper's per-round order rule keeps an older
 // round's copy from coming again.
 
 /** The statuses that end a round: a round shown in one has been played. */

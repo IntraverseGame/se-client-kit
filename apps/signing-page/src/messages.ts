@@ -1,5 +1,5 @@
 // The page's texts (specs/signing-page.md, SP-10), in English: staging drafts
-// (decided by the human, 2026-11-20), used on staging as written and reviewed
+//, used on staging as written and reviewed
 // before production offers the delegation. The notice itself is the backend's
 // and is never reworded; it is never in this catalogue.
 

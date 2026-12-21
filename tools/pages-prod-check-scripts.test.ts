@@ -10,7 +10,7 @@ import { runStep } from "./fixtures/workflow-step.ts";
 import { prod, prodCheck, stepRun } from "./release-workflow-lines.ts";
 
 // The production check's scripts (.github/workflows/pages-prod-check.yml;
-// ADR-009, amendment note of 2026-11-17), run as Actions runs them
+// ADR-009), run as Actions runs them
 // (tools/fixtures/workflow-step.ts): `deploy-check`'s settings step, which is
 // `deploy-prod`'s own (the deploy credential and the project names set, the
 // signing page's only when production names one, the names Pages project

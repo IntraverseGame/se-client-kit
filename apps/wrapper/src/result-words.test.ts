@@ -1,4 +1,4 @@
-// T-52 (#246): a finished round's result is worded from its net outcome (W-31,
+// T-52: a finished round's result is worded from its net outcome (W-31,
 // W-57's result row, W-47): its `payout` against the bet the round
 // staked, both in base units compared as a `bigint`, never from a multiplier.
 // "You lost" at 0, whatever the stake; otherwise "You won" only when the payout
@@ -166,7 +166,7 @@ describe("the result row (W-57, W-47)", () => {
   });
 
   it("below the stake: Part of your bet returned, the loss icon, the payout, no flash", () => {
-    // The book round of #246: ×0.5 on a €0.20 stake pays €0.10.
+    // A book round: ×0.5 on a €0.20 stake pays €0.10.
     const ui = shown(book("won", eur("10", "€0.10")), staked("20"));
     expect(statusHeading(ui.host)).toBe(m["status.partReturned"]);
     expect(iconLabel(ui.host)).toBe(m["icon.loss"]);
@@ -191,7 +191,7 @@ describe("the result row (W-57, W-47)", () => {
 
   it("a round the shell does not hold: no verdict, the payout, the information icon, no flash", () => {
     // ×0.5 of €0.20 reads the same here as a win of €0.10 would: no stake, no
-    // "You won" (#246).
+    // "You won".
     const ui = shown(book("won", eur("10", "€0.10")));
     expect(statusHeading(ui.host)).toBe(m["status.settled"]);
     expect(iconLabel(ui.host)).toBe(m["icon.info"]);
@@ -207,7 +207,7 @@ describe("the result row (W-57, W-47)", () => {
 
 describe("the stake from the session (W-31, `RoundState.bet`)", () => {
   it("words a held book round from the bet the shell's round state gives", async () => {
-    // The vector's book round, paying €0.10 on a €0.20 stake (#246).
+    // The vector's book round, paying €0.10 on a €0.20 stake.
     const snapshot = Object.assign(validSnapshot("book-playback-won-rtp"), {
       payout: { ...eur("10", "€0.10"), normalized: 0.1 },
     });

@@ -6,7 +6,7 @@
 // across test files and runs: it is a directory of the user in the temporary
 // directory, so a link and the file are on one file system. Writing a new
 // executable for each test, or for each test file, made these tests slow and
-// then time out under load (#192): macOS assesses a new executable file on its
+// then time out under load: macOS assesses a new executable file on its
 // first exec (measured at 140 to 560 ms on an idle machine, and seconds under
 // the load of `pnpm check`, since one system daemon does it for every
 // process), while a hard link is the same file and is not assessed again, in

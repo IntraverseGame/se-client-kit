@@ -1,6 +1,6 @@
 // Key custody for one session (W-9 to W-14): the signer lock, the action key,
 // and the transcript state of each round the session signs for. The key is
-// drawn at the open, once the lock is held (W-9, #220's slice S5: a wallet's
+// drawn at the open, once the lock is held (W-9: a wallet's
 // delegation names its address before any start). It lives only in the
 // closure of the `signing` package's signer, which this module holds and never
 // returns; every use of it goes through the lock check.

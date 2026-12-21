@@ -1,5 +1,5 @@
-// T-23 (component, #146): what a book round's result adds to the Wrapper's
-// rules. Focus (W-46, W-55; decided by the human, 2026-10-28): the result
+// T-23 (component): what a book round's result adds to the Wrapper's
+// rules. Focus (W-46, W-55): the result
 // heading takes focus when a poll brings the result of the book round the
 // player just started, and no other poll moves focus. A changed round (W-52)
 // that is over shows its result with "This round failed verification." beside

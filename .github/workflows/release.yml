@@ -19,8 +19,7 @@ name: Release
 #     from `changeset-release/main`. Made with the job token, that pull request
 #     starts no workflow run (accepted: CI runs on `main` after the merge).
 #   - `prod-check` (on the same condition as `publish`; `contents: read`)
-#     calls .github/workflows/pages-prod-check.yml (ADR-009, amendment note of
-#     2026-11-17): `config-check`, in environment `pages-prod-config` (no
+#     calls .github/workflows/pages-prod-check.yml (ADR-009): `config-check`, in environment `pages-prod-config` (no
 #     deploy credential) at this commit, builds and validates production's
 #     configuration documents in production mode and runs the deploy's headers
 #     step on them; `deploy-check`, in environment `pages-prod`, with no
@@ -57,7 +56,7 @@ on:
 permissions: {}
 
 env:
-  # No task cache (#53): a release build never restores from a cache. wireit
+  # No task cache: a release build never restores from a cache. wireit
   # already defaults to none on CI, and the release build steps set it too;
   # this states it for every job.
   WIREIT_CACHE: none
@@ -197,8 +196,7 @@ jobs:
           commit-message: "chore: bump versions"
           pr-title: "chore: bump versions"
 
-  # Production's settings, checked before anything is published (ADR-009,
-  # amendment note of 2026-11-17): on the release's own condition, so a run
+  # Production's settings, checked before anything is published (ADR-009): on the release's own condition, so a run
   # that publishes nothing never names a production environment. Its jobs,
   # their environments, and their secrets are in pages-prod-check.yml; the
   # permissions here are the most those jobs may ask for.
@@ -331,8 +329,7 @@ jobs:
       # action pushes those tags through the API, on this commit. It creates
       # no GitHub release (`create-github-releases: false`): v2.1.2 only warns
       # when a tag push fails, and a release created for a missing tag would
-      # tag the default branch's head instead (ADR-009; the human,
-      # 2026-10-28). The next step creates them, after checking the tags.
+      # tag the default branch's head instead (ADR-009). The next step creates them, after checking the tags.
       - name: Publish and tag
         id: changesets
         if: steps.recheck.outputs.release == 'true'

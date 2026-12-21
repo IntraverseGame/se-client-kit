@@ -1,7 +1,7 @@
 // T-9a's browser half (W-49 to W-49c), in every project: the release bundle
 // embedded by the fake operator page (harness/operator-page.ts). Every
 // project's browser has `location.ancestorOrigins` (Firefox's too, as its first
-// run showed, 2026-10-18), and that is asserted, so a browser without it
+// run showed), and that is asserted, so a browser without it
 // cannot pass this file silently; the Wrapper's path without the list (where
 // `hello` is required, and a silent operator times out) is a component test
 // (apps/wrapper, operator-gate.test.ts).

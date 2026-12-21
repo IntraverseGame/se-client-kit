@@ -1,4 +1,4 @@
-// The game's page on a book round (the `playback` presentation, issue #146):
+// The game's page on a book round (the `playback` presentation):
 // what each of the four statuses shows, the draw shown at once (the drawn row,
 // its display multiplier, and the events as an ordered list), an event's data
 // as text and never as markup, cut at `EVENT_DATA_TEXT_LIMIT` code points, no

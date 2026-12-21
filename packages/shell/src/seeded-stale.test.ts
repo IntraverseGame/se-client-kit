@@ -1,4 +1,4 @@
-// W-29 in the shell (human decision, 2026-10-28, #146): a Snapshot of the round
+// W-29 in the shell: a Snapshot of the round
 // whose `version` is lower than the round's latest is stale and ignored before
 // the round's tracking and its transcript state see it, so it neither moves the
 // round back nor reopens an ended round (`round-exists`) nor reaches the game's

@@ -4,7 +4,7 @@
 // them from that Snapshot's own `bet` (W-31: no separate "new round" step).
 // They stay while later Snapshots arrive and through a refused start, and go
 // once the round the player started from them shows. They are the round
-// receipt's (W-59; decided by the human, 2026-11-13): its chip has a short
+// receipt's (W-59): its chip has a short
 // label, its accessible name the full id, and its popover the full id, the copy
 // control, and the verify link.
 
@@ -52,7 +52,7 @@ describe("the round id and the verify link (W-39, W-40)", () => {
       const snapshot = snapshotVector(name);
       const ui = rendered(snapshot);
       expect(fullRoundId(ui.host)).toBe(snapshot.roundId);
-      // One click away: in the receipt's popover (W-39, 2026-11-13).
+      // One click away: in the receipt's popover (W-39).
       const link = linkNamed(ui.host, m["action.verify"]);
       expect(link?.getAttribute("href")).toBe(
         `https://verify.example/rounds/${snapshot.roundId}`,
@@ -123,7 +123,7 @@ describe("the round id and the verify link (W-39, W-40)", () => {
 
   it("offers the next bet beside the result, from the ended round's Snapshot (W-31)", () => {
     // No stake is held here: a round without a payout of 0 words no verdict
-    // (#246; W-31, changed by the human, 2026-12-09).
+    // (W-31).
     const headings = {
       "coinflip-won": m["status.settled"],
       "coinflip-lost": m["status.settled"],

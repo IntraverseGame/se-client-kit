@@ -58,7 +58,7 @@ export const playerSeedVerdictOf = (
       : { kind: "matches", ...qualified };
   }
   // A config round: its signed actions fix the path, and its status and payout
-  // are recomputed for a shape the vendored payout vectors cover (V-8, #290).
+  // are recomputed for a shape the vendored payout vectors cover (V-8).
   if (status(10) !== "matches") {
     return { kind: "not-recomputable", reason: "actions-not-checked" };
   }

@@ -15,7 +15,7 @@ import { stepRun } from "./release-workflow-lines.ts";
 // release, two releases with the tag, and any API error
 // (.github/workflows/release.yml, step "Find the Wrapper release"; ADR-009,
 // decision 2). The paginated listing is kept from the earlier
-// `github-release` guard (#158): `gh release view` failed under Actions' `-e`.
+// `github-release` guard: `gh release view` failed under Actions' `-e`.
 // This test runs the step's own script as Actions runs it
 // (`bash --noprofile --norc -eo pipefail`; tools/fixtures/workflow-step.ts)
 // with a stub `gh` that serves pages of releases and applies the step's `--jq`

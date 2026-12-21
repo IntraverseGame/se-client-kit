@@ -5,7 +5,7 @@ import { jobRange, keyLines } from "./workflow-text.ts";
 
 // What the Pages workflows read from secrets and how the configuration
 // documents travel between jobs (.github/workflows/pages.yml and
-// pages-prod.yml; ADR-008 and ADR-009, amendment notes of 2026-11-30): the four
+// pages-prod.yml; ADR-008 and ADR-009): the four
 // staging project names are secrets of `pages-stage` (a project name is its
 // `<name>.pages.dev` label, so a name written here would give a site's origin
 // away), and the configuration jobs hand the documents on as encrypted

@@ -1,6 +1,6 @@
 // What the round shows of its amounts and display values (W-31, W-34): the
 // payout a result shows, the result's words from that payout against the
-// round's stake (#246) or, on a free bet, from its credit alone (#278, #280),
+// round's stake or, on a free bet, from its credit alone (#278),
 // the cash-out value the cash-out control shows, and the
 // multiplier's display form. Money is the Snapshot's `formatted`; a decision
 // compares `value` as a `bigint`; nothing is ever computed from a multiplier.
@@ -27,13 +27,13 @@ export type Result =
  * whatever the stake (a zero bet included); otherwise a win only when the
  * payout is above the stake, the bet returned when it equals it, and part of
  * the bet returned below it. A free bet (`freeBet`: the start carried a
- * `grantId`, #280): its `payout` is the credit, the winnings only, so it is
- * never compared with a stake, a win above 0, whatever the `status`. When
- * either amount is unknown (a round the shell does not hold, an absent
- * `payout`, a value that is not base units) or their units differ, the round is
- * `settled` whatever its `status` (changed by the human, 2026-12-09): a payout
- * below the stake cannot be told from a win or a loss, so no verdict is given.
- * A known payout of 0 is still a loss. `undefined` on any other status.
+ * `grantId`): its `payout` is the credit, the winnings only, so it is never
+ * compared with a stake, a win above 0, whatever the `status`. When either
+ * amount is unknown (a round the shell does not hold, an absent `payout`, a
+ * value that is not base units) or their units differ, the round is `settled`
+ * whatever its `status`: a payout below the stake cannot be told from a win or
+ * a loss, so no verdict is given. A known payout of 0 is still a loss.
+ * `undefined` on any other status.
  */
 export const resultOf = (
   snapshot: Pick<SnapshotInput, "status" | "payout">,

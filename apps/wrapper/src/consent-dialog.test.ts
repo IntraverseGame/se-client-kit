@@ -65,7 +65,7 @@ describe("the consent dialog (T-46, W-65)", () => {
     ]);
   });
 
-  it('orders "Not now", then the confirm, in the DOM as on screen (OQ-C3)', async () => {
+  it('orders "Not now", then the confirm, in the DOM as on screen', async () => {
     const { dialog } = await opened();
     const controls = [...dialog.querySelectorAll("button")];
     expect(controls.map(control => control.textContent)).toEqual([

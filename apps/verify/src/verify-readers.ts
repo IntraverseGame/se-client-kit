@@ -60,9 +60,9 @@ export const NOTICE_MAX_LENGTH = 512;
 /**
  * The document's list of check names (`Check.name`, its `x-extensible-enum`):
  * the page reads it as closed, so a name outside it fails the body (V-10);
- * `key_delegation` is in it since slice S7 of #220, `received_starts` (listed
- * for a signed-start book round only) since the verify document's re-vendor of
- * #292.
+ * `key_delegation` is in it since the vendored document closed it,
+ * `received_starts` (listed for a signed-start book round only) since the
+ * verify document's re-vendor of .
  */
 export const CHECK_NAMES: readonly string[] = [
   "secret_commitment",
@@ -131,7 +131,7 @@ export const list =
  * Reads `fields` of `source` with their readers; `Bad` if any is, or if
  * `source` has a field no reader names: every object of the document is closed
  * (`additionalProperties: false`), and so is the page's reading of it (The
- * evidence, since slice S7 of #220).
+ * evidence, since the vendored document closed it).
  */
 export const shape = <T extends Record<string, (v: unknown) => unknown>>(
   source: Json,

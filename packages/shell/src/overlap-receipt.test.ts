@@ -1,4 +1,4 @@
-// RFC-011 sections D and F, W-100 (decided 2026-12-14): a book round whose
+// RFC-011 sections D and F, W-100: a book round whose
 // receipt is accepted while its start's answer gives no result ends for the
 // page at its receipt once it is not the newest round (a newer bet's round is
 // held), since no read can show it; it is released in bet order with no

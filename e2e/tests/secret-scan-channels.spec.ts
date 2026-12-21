@@ -4,7 +4,7 @@
 // channel; the scan must fail and name that channel and that secret, and no
 // finding may repeat any form of any secret. Two channels cannot be written in
 // one browser each, so their leak cannot happen there and the test is skipped
-// in that browser only, with the reason (decided by the human, 2026-10-18).
+// in that browser only, with the reason.
 
 import { expect, test } from "./harness/fixtures.ts";
 import {

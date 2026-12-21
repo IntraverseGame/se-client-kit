@@ -17,7 +17,7 @@ import {
 
 // The reference game's staging site in the Pages workflow
 // (.github/workflows/pages.yml; specs/client-kit.md, The game's site; ADR-008,
-// decision 3's amendment note): its artifact from the build job, its static
+// decision 3): its artifact from the build job, its static
 // layout in the deploy job, and its `_headers` from the headers step, whose
 // own script runs here (tools/pages-headers-step.ts).
 

@@ -1,4 +1,4 @@
-// T-51 (specs/wrapper.md, RFC-006 slice S2): the Play API problem codes of a
+// T-51 (specs/wrapper.md, RFC-006): the Play API problem codes of a
 // refused key delegation are in the synced schema's closed `ErrorCode` list,
 // so a problem carrying one validates (W-28). The input is the backend's
 // `valid/problem-insufficient-funds` vector (a 422, not retryable, as the

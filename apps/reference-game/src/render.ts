@@ -105,7 +105,7 @@ export const createPage = (doc: Document, host: HTMLElement): GamePage => {
   const show = (view: GameView, cause: ViewCause): void => {
     // Hiding a focused control would drop focus to the page: it goes to the
     // heading instead. The game yields when its document does not have focus
-    // (decided in human review, 2026-10-18): at a round's end the Wrapper moves
+    //: at a round's end the Wrapper moves
     // focus to its own result heading (W-46), and the game never pulls it back
     // into the frame, whichever of the two updates comes first.
     const active = doc.activeElement;

@@ -1,4 +1,4 @@
-// VT-17, the verdict with check 10 (V-6 to V-8, V-23, OQ-SA12): a config round
+// VT-17, the verdict with check 10 (V-6 to V-8, V-23): a config round
 // reaches V-6 only when check 10 matches; an ended round whose check 10 is not
 // checked is V-8's `actions-not-checked`, after not ended, unknown kernel,
 // voided, and refused, and before `payout-not-recomputed`; a mismatch is V-7's.

@@ -54,7 +54,7 @@ export const EVIDENCE_KEY_PREFIX: string = "se.evidence.v1.";
 export const EVIDENCE_INDEX_KEY: string = "se.evidence.index.v1";
 const PENDING = "pending-";
 
-/** OQ-19, provisional: both a count and a byte cap (option C). */
+/** Both a count and a byte cap (option C). */
 export const MAX_EVIDENCE_ROUNDS = 20;
 export const MAX_EVIDENCE_BYTES: number = 120 * 1024;
 /** What one record may grow to; reserved when it is made. */

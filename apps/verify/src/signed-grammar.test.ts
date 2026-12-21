@@ -1,7 +1,7 @@
 // VT-17, item 5 of check 10 (V-23): the grammar of each action's text, over
 // page-written lists on the terms of the vendored `kernel/public/v1/derive`
 // vectors. A text outside the grammar leaves items 5 to 9 "not checked", never
-// a mismatch (OQ-SA5); a text that is canonical for another kind, or a row that
+// a mismatch; a text that is canonical for another kind, or a row that
 // is not `len(path) - 1`, is a mismatch.
 
 import { describe, expect, it } from "vitest";

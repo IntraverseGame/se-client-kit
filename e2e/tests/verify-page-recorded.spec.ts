@@ -56,7 +56,7 @@ test.beforeAll(() => {
   if (!verifyPageBuilt()) throw new Error(VERIFY_PAGE_NOT_BUILT);
 });
 
-/** The payout each recording settled with, as the page writes it (OQ-B9). */
+/** The payout each recording settled with, as the page writes it . */
 const PAYOUT = { won: "1.94 EUR", lost: "0 EUR" } as const;
 
 test.describe("the verify page, for rounds the backend recorded (VT-5)", () => {

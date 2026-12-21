@@ -27,8 +27,7 @@ import {
 } from "./workflow-text.ts";
 
 // The production check the release runs before it publishes
-// (.github/workflows/pages-prod-check.yml; ADR-009, amendment note of
-// 2026-11-17; runbook, Release): called by release.yml's `prod-check` only.
+// (.github/workflows/pages-prod-check.yml; ADR-009; runbook, Release): called by release.yml's `prod-check` only.
 // `config-check` (in `pages-prod-config`) runs the production deploy's
 // `config-prod` steps word for word, in production mode, at the release run's
 // own commit, then the deploy's own headers step on the documents;

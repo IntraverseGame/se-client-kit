@@ -1,4 +1,4 @@
-// VT-3 and VT-16: the closed reader (The evidence, since slice S7 of #220)
+// VT-3 and VT-16: the closed reader (The evidence, since the vendored document closed it)
 // accepts a body that carries every optional field the vendored verify API
 // document defines, on a config round started with a key delegation and on a
 // book round. `tools/verify-api-fields.test.ts` holds each reader's fields to

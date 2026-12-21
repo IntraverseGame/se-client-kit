@@ -7,7 +7,7 @@
 // there is no player-side type to encode. `KeyDelegation` and its chainless
 // domain are pinned by the backend's `key-delegation/v1` values (RFC-006);
 // `PlayerStart`, `StartIssued`, and `StartReceived` by its `player-start/v1`
-// vectors and receipt vectors (RFC-008).
+// vectors and receipt vectors.
 
 import type { StructType } from "./eip712.ts";
 
@@ -116,7 +116,7 @@ export const RECORD_DRAW_AUTH: StructType = {
   ],
 };
 
-// The signed start of a book round (RFC-008), under the draw registry's domain:
+// The signed start of a book round, under the draw registry's domain:
 // the start the action key signs, and the engine's two statements on it.
 export const PLAYER_START: StructType = {
   name: "PlayerStart",

@@ -1,4 +1,4 @@
-// The scan's WebKit OPFS excuse (decided by the human, 2026-10-18) is narrow:
+// The scan's WebKit OPFS excuse is narrow:
 // an origin private file system read that fails with `UnknownError` is
 // excused only in WebKit, and only when a write probe in the same frame,
 // through the API as it was before page code ran, fails too. Any other error,

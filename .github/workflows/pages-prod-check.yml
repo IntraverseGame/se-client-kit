@@ -1,7 +1,6 @@
 name: Pages production check
 
-# Production's settings, checked before a release publishes (ADR-009,
-# amendment note of 2026-11-17, accepted by the human;
+# Production's settings, checked before a release publishes (ADR-009;
 # runbook/client-kit-release.md, Release): the release workflow's `prod-check`
 # job calls it for a release candidate while publishing is on, and `publish`
 # needs that job, so a
@@ -38,8 +37,8 @@ name: Pages production check
 #
 # Nothing here is attested first, unlike `config-prod`: the commit is the
 # release run's own (`github.sha`, the default checkout), not one a tag names,
-# and `publish` runs its code next with more privilege than `config-check` has
-# (accepted by the human, 2026-11-17). `pages-prod-config` has no required
+# and `publish` runs its code next with more privilege than `config-check` has.
+# `pages-prod-config` has no required
 # reviewer, so `config-check` asks for no approval; `pages-prod` has one, the
 # gate of a redeploy by dispatch (pages-prod.yml), which `deploy-check` waits
 # for too, before `publish`'s.
@@ -50,7 +49,7 @@ on:
 permissions: {}
 
 env:
-  # No task cache (#53).
+  # No task cache.
   WIREIT_CACHE: none
 
 jobs:

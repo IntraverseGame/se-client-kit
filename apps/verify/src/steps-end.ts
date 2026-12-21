@@ -1,5 +1,5 @@
 // How the signed actions end a round of more than one step (specs/verify-page.md,
-// V-12 check 7, #290): from the last signed action, the losers check 7 derived
+// V-12 check 7): from the last signed action, the losers check 7 derived
 // for its step, `closeReason`, and the terms. Only the ends the vendored
 // `kernel/public/v1/steps-payout` set and the verify API document cover are
 // read; any other is `undefined`, never a guess. Pure.
@@ -25,12 +25,12 @@ export type StepsRound = {
 export type StepsEnd =
   /** A cancel: no payout. */
   | { readonly kind: "canceled" }
-  /** A losing pick: `lost`, paying 0 (OQ-SP1). */
+  /** A losing pick: `lost`, paying 0. */
   | { readonly kind: "lost" }
   /**
    * A cash-out, a surviving last pick, or a time limit after a surviving pick:
    * the schedule's payout after `survived` nodes; at a time limit the status
-   * follows the payout against the bet (OQ-SP2).
+   * follows the payout against the bet.
    */
   | {
       readonly kind: "paid";
@@ -39,10 +39,10 @@ export type StepsEnd =
     };
 
 /**
- * The end of `round`, or `undefined` when the sources do not cover it (OQ-SP2,
- * OQ-SP3): a cash-out with no survived pick, `closeReason: expired` with a
- * closing action, and a list that stops at a surviving pick of a node with a
- * `next` with no time limit. `losers` are check 7's, one list per signed pick.
+ * The end of `round`, or `undefined` when the sources do not cover it: a
+ * cash-out with no survived pick, `closeReason: expired` with a closing action,
+ * and a list that stops at a surviving pick of a node with a `next` with no
+ * time limit. `losers` are check 7's, one list per signed pick.
  */
 export const endOfSteps = (
   round: StepsRound,
