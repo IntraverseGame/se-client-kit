@@ -50,14 +50,14 @@ lifecycle events to the operator page beyond `roundFailed`.
      control**. The vertical controller keeps the order of its column, top to
      bottom: the menu, the balance, the round receipt, the Manual / Auto switch,
      the bet, the run's settings, the Turbo button, the start control, and the
-     status slot; the slots move between these orders as the controller changes,
-     the focus kept on the control that held it (`arrangeSlots` in
-     `apps/wrapper/src/bar-slots.ts`). The bar element itself takes the focus on
-     a click (`tabindex="-1"`, not a tab stop), and while the focus is on the
-     bar itself, never on one of its controls, a field, or the game frame, Space
-     presses the start control; never a cash-out. The start control names the
-     shortcut in its tooltip and `aria-keyshortcuts`, not in a visible hint. Its
-     slots:
+     status slot; the split controller's bet comes last (W-104); the slots move
+     between these orders as the controller changes, the focus kept on the
+     control that held it (`arrangeSlots` in `apps/wrapper/src/bar-slots.ts`).
+     The bar element itself takes the focus on a click (`tabindex="-1"`, not a
+     tab stop), and while the focus is on the bar itself, never on one of its
+     controls, a field, or the game frame, Space presses the start control;
+     never a cash-out. The start control names the shortcut in its tooltip and
+     `aria-keyshortcuts`, not in a visible hint. Its slots:
      - the **menu**: a button whose popover holds "This session" (the time since
        the session opened, in whole minutes, and the rounds played, kept in
        memory only, never stored, logged, or sent; no amount), then the lobby
@@ -560,9 +560,9 @@ the stage's ratio follows it.
   `controller` of its `hello`
   ([W-38](./the-game-iframe-and-the-controller-boundary.md);
   [ADR-022](../../decisions/ADR-022-the-hello-controller-name.md)). The Wrapper
-  knows one name, `vertical`: the same control bar, standing at the side of the
-  game instead of under it, so the game keeps the stage's whole height. Any
-  other well-formed name, and no name, is W-57's bar.
+  knows `vertical`, the bar at the side of the game, and `split`, the ledger and
+  controls in two groups at the bottom. Any other well-formed name, and no name,
+  is W-57's bar.
   - **The bar waits for the `hello`.** From the moment the game's frame is
     pointed at the game, the bar is hidden, for every game, until the first
     valid `hello` is answered (accepted, or the game found incompatible), and
@@ -572,10 +572,10 @@ the stage's ratio follows it.
     takes no focus. The polite announcements go on, and the lines above the bar
     (the alert line and the note line) still show. Before a frame is mounted
     (loading, the configuration error, no session) nothing is hidden. A `hello`
-    after the 5 s is still taken; one that names `vertical` then moves the shown
-    bar, once. The state is one attribute of the page's main element,
-    `data-controller`: `pending` while the bar waits, `vertical` at the side,
-    absent for the bar under the game; the layout is the stylesheet's.
+    after the 5 s is still taken and may then move the shown bar, once. The
+    state is one attribute of the page's main element, `data-controller`:
+    `pending` while the bar waits, the known name when chosen, otherwise absent;
+    the layout is the stylesheet's.
   - **From 62rem** (992 CSS pixels at the default text size) the page is two
     columns: at the inline start a **card** 21.25rem wide (340 CSS pixels,
     `--se-side-w`), the page's whole height, set 0.75rem in from the page's
@@ -759,6 +759,42 @@ the stage's ratio follows it.
     round rule, check, signature, announcement, or message to the game differs,
     and under 62rem nothing does.
 
+  - **Split controller (`split`).** From 62rem, place the menu, balance, receipt
+    and current round status or result in a compact ledger at inline start. At
+    inline end, show the primary action as a disc: a see-through face in one
+    fine ring. The start shows a spin mark alone, two arrows round a circle; its
+    label ("Place bet", "Play") stays its accessible name, hidden to the eye.
+    Several rounds in one press are the vertical controller's alone (ADR-023),
+    so the disc never shows a count or a total. The ring is paper while the disc
+    can be pressed and grey while it cannot, the mark faded with it; while a
+    start is in flight the mark turns in the spinner's place, and keeps turning
+    under reduced motion, as the spinner does (W-47). Cash out and the pick
+    prompt take the same disc and keep their text, with no spin mark. Turbo and
+    Autoplay stand in one stack beside it when offered. Turbo sits higher and
+    farther out; Autoplay sits lower and closer; when only one of them is
+    offered it takes the lower place, beside the bet, so no empty row stands
+    between. The bet stepper sits below. Turbo, Autoplay, and the stepper's plus
+    and minus have matching circular chips inside their pills. Turbo's chip
+    holds the vertical controller's speed mark, one chevron at the normal speed
+    and two at the fast one, filled while it is on; its name stays "Turbo". The
+    outlines stay visible when a step is disabled. A book round's start reads
+    **Play**; other actions keep their labels. The receipt uses its existing
+    glyph and full accessible name. The stepper omits the Min and Max shortcuts;
+    Home and End still select its bounds. It shows no sound control, payline
+    count, or retained last-win value: none is supplied by the controller
+    protocol or the Snapshot. No game rule, policy, check, or signature changes.
+  - The two groups use the kit's tokens. Where the bar floats over the game
+    (RFC-005 section 9), the ledger is the floating bar's glass, dimmed and
+    blurred the same way, so its muted labels and a win's mint keep 4.5:1 over a
+    white game. The disc, the pills, and the stepper are a thinner glass
+    (`--se-split-glass`, the backdrop at 0.58 of its brightness): the game shows
+    through more, and every label on them is paper, none muted, which keeps
+    4.5:1 over a white game; there the blur alone is the anti-spoofing bound
+    (W-47's exception). Without `backdrop-filter` both are solid. Docked, all
+    are solid. The gap takes no pointer input; the normal bar docking, floating,
+    and bottom-inset rules reserve the full height of the split controller.
+    Under 62rem the default bar returns.
+
 ## When the frame takes input
 
 - **W-58.** The Wrapper sets the `inert` attribute on the game's iframe element
@@ -858,14 +894,15 @@ second action is signed at the sequence.
 - **W-59.** In a slot of its own right after the status slot, one **round
   receipt** shows what the shell has checked for the round the bar shows, in
   plain words, and opens a popover that lists it (RFC-005 section 3).
-  - **Its visible label** is short, beside an icon, and keeps a chevron (▾) in
-    every state: "Fairness" (a shield) before any round; "Checking…" while the
-    round's checks run (W-84 to W-87); "Checked" (a shield with a check) once
-    the round's seed checks have all passed, the reveal included; "Not verified"
-    (a warning icon) after a failed check. The ended button does not display any
-    part of the id (from the shortened round id); a failure stays visible. After
-    a book round's early unlock (W-86) the label stays "Checking…" until the
-    read lands and the checks run, and stays so if it never does.
+  - **Its visible label** is short, beside an icon, and keeps a chevron (▾)
+    outside the compact split controller (W-104): "Fairness" (a shield) before
+    any round; "Checking…" while the round's checks run (W-84 to W-87);
+    "Checked" (a shield with a check) once the round's seed checks have all
+    passed, the reveal included; "Not verified" (a warning icon) after a failed
+    check. The ended button does not display any part of the id (from the
+    shortened round id); a failure stays visible. After a book round's early
+    unlock (W-86) the label stays "Checking…" until the read lands and the
+    checks run, and stays so if it never does.
   - **Its accessible name** says it in full with the words of the table below
     and the popover's heading, led by the visible label when those words do not
     already start with it (WCAG 2.5.3: the name holds what a player sees). After

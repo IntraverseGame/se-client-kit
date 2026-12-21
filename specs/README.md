@@ -129,7 +129,7 @@ the specs' headings.
     ADR-022): the stage over one control bar, every state's place in it, the
     height and the floating bar, when the frame takes input, the round receipt
     (W-59), the result held while the game reveals it (W-101), autoplay (W-61),
-    the free-bet picker (W-74), the vertical controller (W-104)
+    the free-bet picker (W-74), the vertical and split controllers (W-104)
   - [Error and degraded states](./wrapper.md#error-and-degraded-states) — W-41
     to W-44
   - [Accessibility](./wrapper.md#accessibility) — W-45 to W-48

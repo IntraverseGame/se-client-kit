@@ -11,6 +11,7 @@ import { balanceFigure, balanceLook, barParts } from "./bar-parts.ts";
 import {
   arrangeSlots,
   createBarSlots,
+  createStartSlot,
   markOverflow,
   spaceStarts,
 } from "./bar-slots.ts";
@@ -87,7 +88,7 @@ export const createBarView = (
   ]);
   const balance = el("div", { class: "se-balance" });
   const betSlot = el("div", { class: "se-bet-slot" });
-  const controls = el("div", { class: "se-controls" });
+  const start = createStartSlot(el, section, chrome.turbo);
   const slots = createBarSlots(el, {
     lines: [alert, note],
     menu: chrome.menu,
@@ -95,7 +96,7 @@ export const createBarView = (
     bet: betSlot,
     status: statusSlot,
     chip: chrome.chip,
-    start: el("div", { class: "se-start-slot" }, [chrome.turbo, controls]),
+    start: start.element,
   });
   const element = slots.bar;
   spaceStarts(element);
@@ -205,7 +206,7 @@ export const createBarView = (
     // control only (busy), never the status line, whose heading keeps the
     // focus it holds.
     const controlsKey = JSON.stringify([
-      [key, options.vertical, options.troubled, state.multiBet],
+      [key, options.vertical, options.split, options.troubled, state.multiBet],
       options.calling === true,
       // The overlap view: a free bet waits while a round is in flight (W-74,
       // W-100: betBusy), and the places free bound the count of rounds.
@@ -232,7 +233,7 @@ export const createBarView = (
       );
       section(status, key, () => shown.status);
       section(betSlot, controlsKey, () => shown.bet);
-      section(controls, controlsKey, () => shown.controls);
+      start.show(controlsKey, shown, options.split === true);
       section(slots.mode, controlsKey, () => shown.mode ?? []);
       section(slots.settings, controlsKey, () => shown.settings ?? []);
       section(roundLine, key, () => shown.round);

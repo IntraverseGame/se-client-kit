@@ -223,13 +223,14 @@ Part of the [Wrapper spec](../wrapper.md), section
     controller, the bar of W-57, so a later Wrapper can add a name without
     breaking a game on this one. A value that is not a well-formed name (not a
     string, empty, longer, another character) fails the `hello`. The Wrapper
-    knows `vertical` ([W-104](./the-single-screen.md#the-vertical-controller)),
-    and hides its bar until the `hello` is answered. It sends the game no
-    message for the name. The bridge passes it to the Wrapper with the
-    capabilities (`onCapabilities`' second argument), once. A Wrapper older than
-    the field ignores a `hello` that carries it, so the fallback below applies:
-    the plain `hello` drops `controller` too, and a game that names a controller
-    SHOULD declare `inset` with it, to have a message (`layout`) to wait for.
+    knows `vertical` and `split`
+    ([W-104](./the-single-screen.md#the-vertical-controller)), and hides its bar
+    until the `hello` is answered. It sends the game no message for the name.
+    The bridge passes it to the Wrapper with the capabilities (`onCapabilities`'
+    second argument), once. A Wrapper older than the field ignores a `hello`
+    that carries it, so the fallback below applies: the plain `hello` drops
+    `controller` too, and a game that names a controller SHOULD declare `inset`
+    with it, to have a message (`layout`) to wait for.
   - **The `hello`'s `multiBet` (ADR-023).** Optional: the game's offer of
     several rounds from one press, an object with exactly `unit`, a name as
     `controller` is (what a round is in the game: the Wrapper shows its own word

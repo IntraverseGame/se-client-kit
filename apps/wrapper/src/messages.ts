@@ -149,8 +149,7 @@ const EN: Messages = {
   "label.requestId": "Reference",
   "action.placeBet": "Place bet",
   "action.playAgain": "Play again",
-  // Beside a result when bets overlap (W-100): rounds run side by side, so
-  // there is no "again".
+  // The split controller's book-round start, and beside an overlapping result.
   "action.play": "Play",
   "action.cashOut": "Cash out",
   "action.copyRoundId": "Copy round ID",

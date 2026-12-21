@@ -63,7 +63,7 @@ const autoplaySegment = (args: StartArgs): HTMLElement | undefined => {
       "aria-haspopup": "true",
       "data-focus-key": "autoplay",
     },
-    [glyph(doc, "loop")],
+    [glyph(doc, "loop"), options.split === true && m["autoplay.open"]],
   );
   // Autoplay is balance-paid: it is off while the free-bet switch is on, and
   // says why (W-74). `aria-disabled`, not `disabled`, so it keeps its place in
@@ -121,7 +121,7 @@ const stopSegment = (
  */
 export const startControl = (
   args: StartArgs,
-): Pick<BarParts, "controls" | "mode" | "settings"> => {
+): Pick<BarParts, "controls" | "autoplay" | "mode" | "settings"> => {
   const { el, doc, m, model, intents, options } = args;
   const view = options.autoplay;
   const run = view?.run;
@@ -170,7 +170,14 @@ export const startControl = (
       "aria-keyshortcuts": "Space",
       "data-focus-key": "start",
     },
-    [label, times, el("span", { class: "se-spinner", "aria-hidden": "true" })],
+    [
+      // The split controller's start is a ringed disc that shows a mark, its
+      // label kept as its name (W-104; the stylesheet's).
+      options.split === true && glyph(doc, "spin"),
+      label,
+      times,
+      el("span", { class: "se-spinner", "aria-hidden": "true" }),
+    ],
   );
   // Busy, not removed: the control keeps its place and width (RFC-005).
   start.setAttribute("aria-disabled", String(busy));
@@ -196,19 +203,21 @@ export const startControl = (
   // The switch takes the segment's place at rest; a run keeps its stop.
   const resting = mode === undefined ? autoplaySegment(args) : undefined;
   const segment = run === undefined ? resting : stopSegment(args, run.left);
+  const separate = options.split === true && segment !== undefined;
   const group = el(
     "div",
     {
       class: "se-start-group",
-      ...(segment === undefined ? {} : { "data-autoplay": "" }),
+      ...(segment === undefined || separate ? {} : { "data-autoplay": "" }),
     },
-    [start, segment],
+    [start, !separate && segment],
   );
   return {
     controls: [group],
     ...(mode === undefined
       ? {}
       : { mode: [mode.switch], settings: [mode.settings] }),
+    ...(separate ? { autoplay: segment } : {}),
   };
 };
 
@@ -229,15 +238,21 @@ export const pickPrompt = (
 
 /**
  * What holds the start control's place while a round is prepared or played with
- * nothing to press (W-57): "Place bet", disabled and busy, so the bar keeps its
- * composition in every state.
+ * nothing to press (W-57): disabled and busy, in the same slot; `marked`, with
+ * the split controller's mark (W-104).
  */
-export const lockedStart = (el: Builder, m: Messages): HTMLElement => {
+export const lockedStart = (
+  el: Builder,
+  doc: Document,
+  label: string,
+  marked: boolean,
+): HTMLElement => {
   const start = el(
     "button",
     { type: "button", class: "se-start", "aria-busy": "true" },
     [
-      el("span", { class: "se-start__label" }, [m["action.placeBet"]]),
+      marked && glyph(doc, "spin"),
+      el("span", { class: "se-start__label" }, [label]),
       el("span", { class: "se-spinner", "aria-hidden": "true" }),
     ],
   );

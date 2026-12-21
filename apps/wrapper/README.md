@@ -90,9 +90,9 @@ about the link is stored.
   before that.
 - The controls are a bar under the game, shown once the game has said `hello`. A
   game can name another controller in its `hello`: with `vertical`, on a page at
-  least 62rem wide, the bar stands in a column at the side of the game. On a
-  narrower page, and for a name the Wrapper does not know, the bar stays under
-  the game.
+  least 62rem wide, the bar stands in a column at the side of the game; with
+  `split`, at that width, it stands at the two ends of the bottom. On a narrower
+  page, and for a name the Wrapper does not know, the bar stays under the game.
 - The Wrapper renders only a Snapshot that has been validated.
 - The Wrapper writes nothing to `localStorage`, cookies, or any persistent
   storage unless its specification says so; the key is never persisted.
