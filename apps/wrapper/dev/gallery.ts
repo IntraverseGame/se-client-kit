@@ -169,10 +169,11 @@ const hud = (): HTMLElement => {
     ),
   ]);
   const controller = el("fieldset", { class: "ds-widths" }, [
-    el("legend", {}, ["Controller (from 992 px; the bar under that)"]),
+    el("legend", {}, ["Controller (variants from 992 px)"]),
     ...[
       { label: "Bar", value: "" },
       { label: "Vertical", value: "vertical" },
+      { label: "Split", value: "split" },
     ].map(({ label, value }, index) =>
       el("label", {}, [
         el("input", {

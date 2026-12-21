@@ -174,3 +174,61 @@ test("a name the Wrapper does not know: the hello is taken and the bar stays und
   expect(boxes.bar.right - boxes.bar.left).toBeGreaterThan(1000);
   expect(boxes.stage.left).toBe(boxes.main.left);
 });
+
+test("the split controller reserves a bottom band and reflows to the default bar", async ({
+  page,
+  context,
+  fakePlayApi,
+}) => {
+  await gameWithController(context, "split");
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await launch(page, fakePlayApi);
+  const boxes = await answered(page);
+  expect(boxes.controller).toBe("split");
+  expect(boxes.docking).toBe("float");
+  expect(boxes.game.left).toBe(boxes.main.left);
+  expect(boxes.game.right).toBe(boxes.main.right);
+  const game = page.frames().find(frame => frame !== page.mainFrame());
+  if (game === undefined) throw new Error("no game frame");
+  await expect
+    .poll(async () => Number(await game.evaluate(insetOf)))
+    .toBe(boxes.stage.bottom - boxes.bar.top);
+
+  const menu = page.locator(".se-menu-button");
+  const start = page.locator(".se-start");
+  const bet = page.getByRole("spinbutton", { name: "Bet" });
+  const [left, primary, stake] = await Promise.all([
+    menu.boundingBox(),
+    start.boundingBox(),
+    bet.boundingBox(),
+  ]);
+  if (left === null || primary === null || stake === null) {
+    throw new Error("missing split controls");
+  }
+  expect(primary.x - left.x).toBeGreaterThan(600);
+  // The disc: as wide as it is tall, its spin mark shown, its label its name.
+  expect(Math.abs(primary.width - primary.height)).toBeLessThan(1);
+  await expect(start.locator(".se-glyph--spin")).toBeVisible();
+  await expect(start).toHaveAccessibleName(/Play|Place bet/u);
+  expect(stake.y).toBeGreaterThanOrEqual(primary.y + primary.height);
+
+  await bet.focus();
+  await page.setViewportSize({ width: 768, height: 720 });
+  await expect(bet).toBeFocused();
+  // The bar reflows after the resize: wait for the default bar's start control,
+  // lower than the disc, rather than read it once mid-render; it stays inside
+  // the bar.
+  await expect
+    .poll(async () => (await start.boundingBox())?.height ?? Infinity)
+    .toBeLessThan(primary.height);
+  const [bar, narrow] = await Promise.all([
+    page.locator(".se-bar").boundingBox(),
+    start.boundingBox(),
+  ]);
+  if (bar === null || narrow === null) throw new Error("missing default bar");
+  expect(narrow.x).toBeGreaterThanOrEqual(bar.x);
+  expect(narrow.x + narrow.width).toBeLessThanOrEqual(bar.x + bar.width + 0.5);
+  expect(narrow.y + narrow.height).toBeLessThanOrEqual(
+    bar.y + bar.height + 0.5,
+  );
+});

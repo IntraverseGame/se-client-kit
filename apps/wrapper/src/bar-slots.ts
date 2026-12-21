@@ -1,7 +1,12 @@
 // The bar's slots (W-57): keyboard access to overflowing text, Space to start
 // while the bar itself has focus, and focus-preserving controller layout changes.
 
-import type { Builder } from "./dom.ts";
+import {
+  type BarParts,
+  type Builder,
+  type Sections,
+  withFocusKey,
+} from "./dom.ts";
 
 /**
  * A slot whose text does not fit scrolls inside the bar and is reachable by
@@ -115,13 +120,14 @@ export const createBarSlots = (el: Builder, parts: BarSlotParts): BarSlots => {
  * receipt, and the start; in the vertical controller the column's, top to
  * bottom: the menu, the balance (drawn at the foot, no control), the receipt,
  * the Manual / Auto switch, the bet, the run's settings, the start (Turbo, then
- * the start control), and the status. The switch and the settings have slots
- * only in the vertical controller. `options` name a controller only where its
- * layout shows (render.ts).
+ * the start control), and the status; in the split controller the status, the
+ * receipt, the start, and the bet last (W-104). The switch and the settings
+ * have slots only in the vertical controller. `options` name a controller only
+ * where its layout shows (render.ts).
  */
 export const arrangeSlots = (
   slots: BarSlots,
-  options: { readonly vertical?: boolean },
+  options: { readonly vertical?: boolean; readonly split?: boolean },
 ): void => {
   const { bar, status, bet, proof, mode, settings, start } = slots;
   if (options.vertical === true) {
@@ -138,7 +144,42 @@ export const arrangeSlots = (
   settings.remove();
   // From the last up, as above: placing two slots before the same one would
   // swap them on every update and close an open popover in the one moved.
+  // The split controller's bet comes last.
+  if (options.split === true) placeSlot(bar, bet, null);
   placeSlot(bar, proof, start);
   placeSlot(bar, status, proof);
-  placeSlot(bar, bet, status);
+  if (options.split !== true) placeSlot(bar, bet, status);
+};
+
+/** Persistent Turbo beside the start, with a second slot for split autoplay. */
+export const createStartSlot = (
+  el: Builder,
+  section: Sections,
+  turbo: HTMLElement,
+) => {
+  const controls = el("div", { class: "se-controls" });
+  const autoplay = el("div", { class: "se-autoplay-slot" });
+  const secondary = el("div", { class: "se-secondary-controls" }, [
+    turbo,
+    autoplay,
+  ]);
+  const element = el("div", { class: "se-start-slot" }, [secondary, controls]);
+  const doc = element.ownerDocument;
+
+  const show = (key: string, parts: BarParts, split: boolean): void => {
+    const active = doc.activeElement;
+    const held =
+      active instanceof HTMLElement && element.contains(active)
+        ? active.dataset["focusKey"]
+        : undefined;
+    placeSlot(element, secondary, split ? null : controls);
+    section(controls, key, () => parts.controls);
+    section(autoplay, key, () => [parts.autoplay]);
+    // At the breakpoint Autoplay moves between sections. Follow its key.
+    if (held !== undefined && doc.activeElement === doc.body) {
+      withFocusKey(element, held)?.focus({ preventScroll: true });
+    }
+  };
+
+  return { element, show };
 };

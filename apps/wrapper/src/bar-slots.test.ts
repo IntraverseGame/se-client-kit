@@ -1,6 +1,6 @@
 // The bar's slots in each controller's order (W-57, W-104): the default bar's
-// one panel and the vertical controller's column, the focus kept as the slots
-// move.
+// one panel, the vertical controller's column, and the split controller's bet
+// last, the focus kept as the slots move.
 
 import { describe, expect, it } from "vitest";
 
@@ -46,7 +46,7 @@ describe("the bar's slots in each controller's order (W-57, W-104)", () => {
   });
 
   it("moves no slot when the order already holds, so an open popover stays open", () => {
-    for (const options of [{}, { vertical: true }]) {
+    for (const options of [{}, { vertical: true }, { split: true }]) {
       const { slots } = slotsOf();
       arrangeSlots(slots, options);
       const moved: Node[] = [];
@@ -95,6 +95,18 @@ describe("the bar's slots in each controller's order (W-57, W-104)", () => {
     expect(globalThis.document.activeElement).toBe(option);
   });
 
+  it("keeps the split controller's bet last", () => {
+    const { slots } = slotsOf();
+    arrangeSlots(slots, {});
+    arrangeSlots(slots, { split: true });
+    expect(order(slots.bar).slice(-4)).toEqual([
+      "se-status-slot",
+      "se-proof-slot",
+      "se-start-slot",
+      "se-bet-slot",
+    ]);
+  });
+
   it("keeps the focus on the control that held it as the slots move", () => {
     const { slots, parts } = slotsOf();
     arrangeSlots(slots, { vertical: true });
@@ -103,7 +115,7 @@ describe("the bar's slots in each controller's order (W-57, W-104)", () => {
     expect(globalThis.document.activeElement).toBe(parts.chip);
     const step = parts.bet.querySelector("button");
     step?.focus();
-    arrangeSlots(slots, { vertical: true });
+    arrangeSlots(slots, { split: true });
     expect(globalThis.document.activeElement).toBe(step);
   });
 });

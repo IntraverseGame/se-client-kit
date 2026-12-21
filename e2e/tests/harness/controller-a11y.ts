@@ -10,7 +10,7 @@ import { checkMove } from "./player-seed-ui.ts";
 import { advanceUntil } from "./round-play.ts";
 import { launch, statusHeading, TEXT } from "./wrapper-page.ts";
 
-/** 1280 by 800: wide enough for the vertical controller. */
+/** 1280 by 800: wide enough for the vertical and the split controller. */
 export const SIZE = { width: 1280, height: 800 } as const;
 
 type Fake = Parameters<typeof launch>[1];
@@ -228,14 +228,28 @@ export const expectReachable = async (page: Page): Promise<void> => {
 
 /**
  * The Tab order reads: the vertical column from its head to its foot (no stop
- * above the one before it).
+ * above the one before it), the split controller's two groups one after the
+ * other (the order crosses from one end to the other once).
  */
-export const expectOrderReads = async (page: Page): Promise<void> => {
+export const expectOrderReads = async (
+  page: Page,
+  controller: string,
+): Promise<void> => {
   const stops = await tabbedStops(page);
-  const tops = stops.map(stop => stop.top);
-  for (const [index, top] of tops.entries()) {
-    expect(top, stops[index]?.name).toBeGreaterThanOrEqual(
-      (tops[index - 1] ?? top) - 1,
-    );
+  if (controller === "vertical") {
+    const tops = stops.map(stop => stop.top);
+    for (const [index, top] of tops.entries()) {
+      expect(top, stops[index]?.name).toBeGreaterThanOrEqual(
+        (tops[index - 1] ?? top) - 1,
+      );
+    }
+    return;
   }
+  const sides = stops.map(stop =>
+    stop.left + stop.width / 2 < SIZE.width / 2 ? 0 : 1,
+  );
+  const crossings = sides.filter(
+    (side, index) => index > 0 && side !== sides[index - 1],
+  );
+  expect(crossings.length).toBeLessThanOrEqual(1);
 };

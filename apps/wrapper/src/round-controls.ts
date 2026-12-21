@@ -44,14 +44,14 @@ export const nextBet = (
   label: "action.placeBet" | "action.playAgain" = snapshot.status === "idle"
     ? "action.placeBet"
     : "action.playAgain",
-): Pick<BarParts, "bet" | "controls" | "mode" | "settings"> => {
+): Pick<BarParts, "bet" | "controls" | "autoplay" | "mode" | "settings"> => {
   bar.model.sync(snapshot.bet);
   const busy = betBusy(bar.options);
-  // Beside a result "Play again" is "Play" when bets overlap (W-100): the
-  // rounds run side by side, so none is played again.
+  // Use "Play" for book rounds in split and beside an overlapping result.
   const book = snapshot.presentation === "playback";
   const shown =
-    label === "action.playAgain" && bar.options.overlap !== undefined
+    (bar.options.split === true && book) ||
+    (label === "action.playAgain" && bar.options.overlap !== undefined)
       ? "action.play"
       : label;
   const free = bar.options.freeBet;
@@ -130,7 +130,18 @@ export const lockedBet = (
         modeOffered(bar.options, snapshot.presentation === "playback") &&
         lockedMode(el, doc, m, view, bar.options.freeBet?.on === true),
     ],
-    controls: [lockedStart(el, m)],
+    controls: [
+      lockedStart(
+        el,
+        doc,
+        m[
+          bar.options.split === true && snapshot.presentation === "playback"
+            ? "action.play"
+            : "action.placeBet"
+        ],
+        bar.options.split === true,
+      ),
+    ],
   };
 };
 
