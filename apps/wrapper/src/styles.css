@@ -506,15 +506,6 @@ body {
   }
 }
 
-/* From 50rem to 62rem the labelled Turbo switch and the autoplay segment share
-   the row with the bet: the stepper's field gives half a rem back, so the row
-   stays inside the bar at 50rem (T-70). */
-@media (50rem <= width < 62rem) {
-  .se-bar[data-autoplay]:has(.se-turbo) .se-stepper__field {
-    width: 6.5rem;
-  }
-}
-
 /* 62rem and up: one line; the bar may float over the stage. */
 @media (width >= 62rem) {
   .se-bar {
@@ -1350,6 +1341,13 @@ h2.se-heading {
       var(--se-start-w) - 1.25rem + var(--se-autoplay-w) + var(--se-turbo-w) +
         var(--ds-space-1-5)
     );
+  }
+
+  /* The labelled Turbo switch and the autoplay segment share the row with the
+     bet here: the stepper's field gives half a rem back, so the row stays
+     inside the bar at 50rem (T-70). */
+  .se-bar[data-autoplay]:has(.se-turbo) .se-stepper__field {
+    width: 6.5rem;
   }
 }
 

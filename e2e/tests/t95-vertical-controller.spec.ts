@@ -215,7 +215,9 @@ test("the split controller reserves a bottom band and reflows to the default bar
   await bet.focus();
   await page.setViewportSize({ width: 768, height: 720 });
   await expect(bet).toBeFocused();
-  const narrowStart = await start.boundingBox();
-  if (narrowStart === null) throw new Error("missing start control");
-  expect(narrowStart.height).toBeLessThan(primary.height);
+  // The bar reflows after the resize: wait for the default bar's start control,
+  // lower than the disc, rather than read it once mid-render.
+  await expect
+    .poll(async () => (await start.boundingBox())?.height ?? Infinity)
+    .toBeLessThan(primary.height);
 });
