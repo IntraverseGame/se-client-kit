@@ -1,5 +1,4 @@
-// T-30, the round receipt (W-59, W-39, W-40; decided by the human,
-// 2026-11-13): one chip at the end of the status line whose visible label is
+// T-30, the round receipt (W-59, W-39, W-40): one chip at the end of the status line whose visible label is
 // short words without the round id, with a chevron; whose accessible name says
 // the full id with Q1's words; and whose popover holds the round id, its copy
 // control, and the verify link after an end only. The popover closes on
@@ -95,6 +94,25 @@ describe("the receipt's label (T-30)", () => {
     );
   });
 
+  it("names the return to player only where the chip draws it (W-104)", () => {
+    const book = "book-playback-won-rtp";
+    // The default bar's chip draws no figure, so its name has none.
+    expect(chipOf(after(book).host).getAttribute("aria-label")).not.toContain(
+      m["label.rtpShort"],
+    );
+    // The vertical controller draws it beside the label, and says it.
+    const column = mount();
+    column.app.gameAwaited();
+    column.app.gameCapable([], { controller: "vertical" });
+    column.app.accept(
+      { kind: "snapshot", snapshot: snapshotVector(book), check: HELD },
+      "poll",
+    );
+    expect(chipOf(column.host).getAttribute("aria-label")).toContain(
+      `${m["label.rtpShort"]} `,
+    );
+  });
+
   it("keeps a chevron in every state, and the label in the bar", () => {
     const ui = after("coinflip-won");
     expect(chipOf(ui.host).querySelector(".se-glyph--chevron")).not.toBeNull();
@@ -106,16 +124,12 @@ describe("the receipt's label (T-30)", () => {
     ).not.toBeNull();
   });
 
-  it("keeps a slot of its own, at the ledger pill's end, right before the status slot", () => {
+  it("keeps a slot of its own, right after the status slot", () => {
     const ui = after("coinflip-won");
     const slot = chipOf(ui.host).closest(".se-chip-anchor")?.parentElement;
     expect(slot?.classList.contains("se-proof-slot")).toBe(true);
-    expect(slot?.parentElement?.classList.contains("se-ledger")).toBe(true);
-    expect(slot?.nextElementSibling).toBeNull();
     expect(
-      slot?.parentElement?.nextElementSibling?.classList.contains(
-        "se-status-slot",
-      ),
+      slot?.previousElementSibling?.classList.contains("se-status-slot"),
     ).toBe(true);
   });
 });

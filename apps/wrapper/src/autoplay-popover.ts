@@ -61,6 +61,8 @@ const limitField = (
   ];
   const input = el("input", {
     id,
+    // Kept focused when the controls are drawn again (dom.ts).
+    "data-focus-key": id,
     type: "text",
     inputmode: "decimal",
     autocomplete: "off",

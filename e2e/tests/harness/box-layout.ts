@@ -124,10 +124,10 @@ export const expectResultFits = (box: Box, layout: Layout): void => {
 };
 
 /**
- * The alert sits above the bar (W-57, decided 2026-12-11): first in the bar,
- * the first of the lines above it, its box wholly above the bar and inside the
- * page, over the stage's bottom edge, its text in full (or, past its own
- * height, scrolling as a tab stop).
+ * The alert sits above the bar (W-57): first in the bar, the first of the lines
+ * above it, its box wholly above the bar and inside the page, over the stage's
+ * bottom edge, its text in full (or, past its own height, scrolling as a tab
+ * stop).
  */
 export const alertAboveBar = (element: Element): boolean => {
   const bar = document.querySelector(".se-bar");

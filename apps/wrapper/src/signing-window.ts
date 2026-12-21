@@ -1,5 +1,5 @@
 // Opening the wallet's signing window (W-66, W-67): the plumbing the consent
-// dialog's confirm calls in its `click` handler (S6). It calls `window.open`
+// dialog's confirm calls in its `click` handler. It calls `window.open`
 // synchronously, with no `await` before it, so the window opens under the
 // click's transient user activation, at the signing page's origin plus `/`,
 // unnamed and without `noopener` (the Wrapper keeps the handle); it hands the

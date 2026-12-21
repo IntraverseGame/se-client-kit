@@ -1,8 +1,7 @@
 # ADR-002 — Spec-Driven Development and an agent-agnostic knowledge layer
 
-- Status: accepted. Amended by
-  [ADR-003](./ADR-003-agent-workflow-and-approvals.md) (workflow and adapters).
-- Date: 2026-10-16 (proposed 2026-10-15)
+- Status: accepted
+- Date: 2026-10-16
 
 ## Context
 
@@ -37,16 +36,7 @@ operators, and auditors, so they must stand on their own.
   another repository are referred to by name and copied as documents under a
   lock file, never linked to private sources.
 
-## Alternatives considered
-
-- **Code as the only documentation** — cheap, but contracts (signature encoding,
-  error semantics, what may be logged) are invisible until broken.
-- **Tool-specific instruction files** (one per AI tool) — duplicated and
-  divergent content.
-- **Wiki outside the repo** — drifts from code; not reviewed with changes; not
-  publicly auditable alongside the code.
-
-## Consequences / tradeoffs
+## Consequences
 
 - More documentation work per PR; reviewers must block on drift.
 - Any tool that reads `AGENTS.md` or the open skills layout works without
@@ -56,4 +46,5 @@ operators, and auditors, so they must stand on their own.
 
 ## References
 
-- `AGENTS.md`, `.ai/README.md`, `CONTRIBUTING.md`
+- `AGENTS.md`, `.ai/README.md`, `CONTRIBUTING.md`; roles and approvals:
+  [ADR-003](./ADR-003-agent-workflow-and-approvals.md)

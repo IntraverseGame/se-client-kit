@@ -1,10 +1,9 @@
 # Client kit (`se-client-kit`)
 
-Status: **Draft, for human review.** The repository exists (public, default
-branch `main`) and holds this knowledge layer, the toolchain, and the packages
-and apps, which are built and tested; nothing is released. The decisions behind
-it are [ADR-001](../decisions/ADR-001-toolchain-and-signing.md). The Wrapper's
-behavior is [wrapper.md](./wrapper.md).
+The repository is public (default branch `main`) and holds this knowledge layer,
+the toolchain, and the packages and apps. The toolchain decisions are
+[ADR-001](../decisions/ADR-001-toolchain-and-signing.md). The Wrapper's behavior
+is [wrapper.md](./wrapper.md).
 
 ## Purpose
 
@@ -54,12 +53,10 @@ The kit is a repository of packages and apps. These are its ownership lines.
     set), and their golden vectors;
   - the signed-action spec and its vectors;
   - the key-delegation contract `key-delegation/v1`: its notices and their
-    vectors ([RFC-006](../rfcs/archived/RFC-006-wallet-delegated-action-key.md),
-    accepted; vendored since slice S2 of #220);
+    vectors
+    ([RFC-006](../rfcs/archived/RFC-006-wallet-delegated-action-key.md));
   - the signed start's vectors `player-start/v1` (its `PlayerStart` vectors and
-    the engine's receipt vectors;
-    [RFC-008](../rfcs/active/RFC-008-signed-start-for-book-rounds.md); vendored
-    since its `signing` slice);
+    the engine's receipt vectors);
   - the player-seeded start's vectors (RFC-009, ADR-015): `round-commitment/v1`,
     `player-start/v2` (its vectors and the engine's receipt vectors), and the
     kernel's `round-seed` file in `kernel/public/v1`; the retirement rule for
@@ -83,7 +80,7 @@ se-client-kit/
   packages/
     contracts/      DATA ONLY: the vendored contracts, generated types, the lock file
     signing/        EIP-712 and secp256k1
-    snapshot/       validator and render helpers for se.snapshot/2
+    snapshot/       validator for se.snapshot/2
     play-client/    typed /play/v1 client
     shell/          headless part of the Wrapper
   apps/
@@ -126,11 +123,11 @@ and `check:readmes`. The pull request that adds a package's first test adds its
 `test` script and its entry in the root `test` dependencies.
 
 Directories are `packages/<name>` and `apps/<name>`. The npm names are
-`@intraverse/se-client-<name>` (scope `@intraverse`, decided in
+`@intraverse/se-client-<name>` (scope `@intraverse`,
 [ADR-001](../decisions/ADR-001-toolchain-and-signing.md)); the apps keep the
 prefix and are never published. The `intraverse` npm organization is claimed and
-owned by the org owners; nothing is published yet, and the packages publish
-through npm trusted publishing ([Supply chain](./client-kit/supply-chain.md)).
+owned by the org owners, and the packages publish through npm trusted publishing
+([Supply chain](./client-kit/supply-chain.md)).
 
 ### Packages
 
@@ -164,26 +161,24 @@ Play API document, and their fake-server tests. See
 
 ### The `shell` package
 
-The first slice of the headless shell: its public API, the redacting types and
-logger, key custody, the signer lock, the transcript state, and what is
-provisional. See
+The headless shell: its public API, the redacting types and logger, key custody,
+the signer lock, the transcript state, and what is provisional. See
 [`client-kit/the-shell-package.md`](./client-kit/the-shell-package.md).
 
 ### The reference game
 
 The minimal Coin Flip game the e2e suite runs and game developers read, how it
-checks every message, and what it shows per status and per reject. Where the
-controller protocol's types live is decided: a type-only subpath of `shell`
-(`@intraverse/se-client-shell/controller`) now, split into a `controller`
-package when a second consumer appears; the lint, the game's build, and
+checks every message, and what it shows per status and per reject. The
+controller protocol's types live in a type-only subpath of `shell`
+(`@intraverse/se-client-shell/controller`); the lint, the game's build, and
 `pnpm check:build-output` enforce that it is type-only. See
 [`client-kit/the-reference-game.md`](./client-kit/the-reference-game.md).
 
 ### The cryptography
 
 The fixed-type EIP-712 encoder and secp256k1 signing in `signing`: what it
-encodes today, key custody in the signer, the `SigningError` codes, the
-transcript helper, the action grammar, and the vectors. See
+encodes, key custody in the signer, the `SigningError` codes, the transcript
+helper, the action grammar, and the vectors. See
 [`client-kit/the-cryptography.md`](./client-kit/the-cryptography.md).
 
 ### The design tokens
@@ -221,13 +216,7 @@ and for the scheduled comparison with what each environment serves,
   [How the kit gets its contracts](./client-kit/how-the-kit-gets-its-contracts.md)).
   A breaking change is a new surface prefix (`/play/v2`) or `se.snapshot/2`,
   served alongside the old one for a deprecation window, and a new **major** of
-  the affected kit packages. **One pre-release exception** (decided with
-  [OQ-7](./wrapper.md#decided-questions), before any release): `se.snapshot/1`
-  made `proofs.createRoundAuth` required on a config Snapshot that carries
-  `proofs`, and existing `valid/` and `invalid/` vectors were changed or removed
-  with it; the kit vendored that change as is
-  ([rule 4](./client-kit/how-the-kit-gets-its-contracts.md)). After the first
-  release, `/1` takes additive changes only.
+  the affected kit packages. `/1` takes additive changes only.
 - The kit states what it was built against in `contracts.lock.json` and in each
   release's notes: the Play API prefix, the Snapshot schema id, and the signing
   vector set. A Wrapper release is served only against a matching backend
@@ -277,100 +266,90 @@ another origin.
    ([ADR-005](../decisions/ADR-005-release-attestation-and-artifact-upload.md);
    [Supply chain](./client-kit/supply-chain.md), Provenance).
 2. This repository's CI **deploys `main` to Cloudflare Pages**
-   ([ADR-008](../decisions/ADR-008-pages-deploy-with-wrangler.md), which
-   supersedes ADR-001 decision 9; `.github/workflows/pages.yml`), to four
-   staging projects on four hostnames: the Wrapper's, the verifier's, the
-   reference game's (at its own origin, on another registrable domain than the
-   Wrapper's, W-37; see [The game's site](#the-games-site)), and the signing
-   page's (at its own origin, with no custom domain, on another registrable
-   domain than the Wrapper's; see
-   [The signing page's site](#the-signing-pages-site)), the last only when its
-   origin is configured (`PAGES_SIGNER_ORIGIN`). **Every push to `main` deploys
-   staging**, with no switch (no repository variable gates a job; the human,
-   2026-10-27). **Production**
+   ([ADR-008](../decisions/ADR-008-pages-deploy-with-wrangler.md);
+   `.github/workflows/pages.yml`) to staging projects on their own hostnames:
+   the Wrapper's, the verifier's, the reference game's (its own origin, on
+   another registrable domain than the Wrapper's, W-37;
+   [The game's site](#the-games-site)), and the signing page's (its own origin,
+   no custom domain, another registrable domain;
+   [The signing page's site](#the-signing-pages-site)), the last only when
+   `PAGES_SIGNER_ORIGIN` is set. Every push to `main` deploys staging, with no
+   switch.
+
+   **Production**
    ([ADR-009](../decisions/ADR-009-production-pages-deploy-trigger-and-source.md);
    `.github/workflows/pages-prod.yml`): the release workflow runs
    `changesets/action` on every push to `main`; with pending changesets it opens
    or updates the bump pull request, and on the push that merges it, it
    publishes and creates a tag and a GitHub release per released package. In the
    same run, separate jobs attest the Wrapper tar, attach it and its `.sha256`
-   to the Wrapper's release, and deploy production (no reference game:
-   production frames the real game origins; the signing page's site, the
-   production project (the `pages-prod` secret `PAGES_SIGNER_PROJECT`), only
-   when production's `PAGES_SIGNER_ORIGIN` is set): a job with no secret
-   downloads the tar by tag, checks its digest, and runs `gh attestation verify`
-   against the tag's commit; the proxy worker is built with `tsc` at the tag's
-   commit; the configuration is built in the environment `pages-prod-config`,
-   which holds no deploy credential, in production mode (below); and the deploy
-   job (`pages-prod`, no required reviewer for a release's own deploy, alone in
-   the concurrency group `pages-prod`) refuses any other digest. Production's
-   signing page project name is the `pages-prod` secret `PAGES_SIGNER_PROJECT`,
-   beside the two others, and is required only with `PAGES_SIGNER_ORIGIN`.
-   **Before it publishes**, the release checks production's settings
-   (`.github/workflows/pages-prod-check.yml`, which the `publish` job needs;
-   ADR-009, amendment notes of 2026-11-17 and 2026-11-21): the same production
-   configuration build in the same environment at the release commit, followed
-   by the deploy's own headers step on the documents (which also refuses a
-   `_headers` line over the Pages limit of 2,000 characters), and, in
-   `pages-prod` with no repository code, the deploy's own settings step (the
-   token, the account id, and the two project names set, the names Pages project
-   names, and different; and, when production names a signing page,
-   `PAGES_SIGNER_PROJECT` set, a Pages project name, and different from the
-   other two). The settings check runs after the configuration check
-   (`deploy-check` needs `config-check`, whose one output is the digest of the
-   signing page's document, empty without one), so a missing
-   `PAGES_SIGNER_PROJECT` stops the release too. A missing or refused production
-   value stops the release before anything reaches npm. A person can redeploy a
-   released tag by dispatching the same workflow, which refuses while a release
-   run is not completed, a prerelease tag, a tag that is not a published
-   release, and a tag older than the latest published release (a roll back is a
-   Pages rollback), and whose deploy refuses a tar whose version is not the
-   tag's (ADR-009, amendment note of 2026-11-30); a required reviewer on
-   `pages-prod` is a required setting, the human gate of a dispatch. Production
-   cannot deploy before the publish path is on (#154). Staging:
+   to the Wrapper's release, and deploy production (no reference game, since
+   production frames the real game origins; the signing page's site only when
+   production's `PAGES_SIGNER_ORIGIN` is set). A job with no secret downloads
+   the tar by tag, checks its digest, and runs `gh attestation verify` against
+   the tag's commit; the proxy worker is built with `tsc` at the tag's commit;
+   the configuration is built in the environment `pages-prod-config`, which
+   holds no deploy credential, in production mode (below); and the deploy job
+   (`pages-prod`, alone in the concurrency group `pages-prod`) refuses any other
+   digest.
+   - **Before it publishes**, the release checks production's settings
+     (`.github/workflows/pages-prod-check.yml`, which `publish` needs): the same
+     configuration build at the release commit, then the deploy's own headers
+     step on the documents (which also refuses a `_headers` line over the Pages
+     limit of 2,000 characters), then, in `pages-prod` with no repository code,
+     the deploy's own settings step: the token, the account id, and the project
+     names set, each a Pages project name, all different (and
+     `PAGES_SIGNER_PROJECT` set exactly when production names a signing page). A
+     missing or refused value stops the release before anything reaches npm.
+   - A person can redeploy a released tag by dispatching the same workflow. It
+     refuses while a release run is not completed, a prerelease tag, a tag that
+     is not a published release, and a tag older than the latest published
+     release (a roll back is a Pages rollback), and its deploy refuses a tar
+     whose version is not the tag's. A required reviewer on `pages-prod` is the
+     human gate of a dispatch.
+
+   Staging:
    - A build job with a read-only token and no secret builds the Wrapper
      artifact twice (the release dry run) and requires one digest, makes the
-     reference game's artifact from the dry run's two builds and requires one
-     digest, and builds the [API proxy](#the-pages-api-proxy) worker with `tsc`.
+     reference game's artifact from the same two builds and requires one digest,
+     and builds the [API proxy](#the-pages-api-proxy) worker with `tsc`.
    - A config job, in the same environment, referencing only its configuration
      secrets and never the token, builds and validates the
      [sites' configuration documents](#the-pages-sites-configuration), the
-     signing page's with `apps/signing-page/config-check-cli.ts` on the written
-     document (no app may import the page, so its own validator runs there). It
-     runs repository code in the environment that holds the token: accepted for
-     staging only (ADR-008, Risks accepted); production builds its configuration
-     in a separate environment with no deploy credential. It uploads the
-     documents **encrypted** (`openssl enc`, AES-256-CBC, PBKDF2) with
-     `PAGES_CONFIG_KEY`, a secret of the environment of exactly 64 lowercase
-     hexadecimal characters (`openssl rand -hex 32`), never in the clear (an
-     Actions artifact of this public repository can be downloaded by anyone),
-     and outputs the digests of the encrypted files.
+     signing page's with `apps/signing-page/config-check-cli.ts` (no app may
+     import the page, so its own validator runs there). It runs repository code
+     in the environment that holds the token: accepted for staging only
+     (ADR-008, Risks accepted); production builds its configuration in a
+     separate environment with no deploy credential. It uploads the documents
+     **encrypted** (`openssl enc`, AES-256-CBC, PBKDF2) with `PAGES_CONFIG_KEY`,
+     a secret of exactly 64 lowercase hexadecimal characters
+     (`openssl rand -hex 32`), never in the clear (an Actions artifact of this
+     public repository can be downloaded by anyone), and outputs the digests of
+     the encrypted files.
    - A deploy job that runs no repository script downloads all of them, refuses
      any whose SHA-256 is not its job's digest, decrypts the configuration
-     documents with its own copy of the key (a JSON object is required), and
-     lays out the sites from the unchanged artifacts. The Wrapper's site is the
-     Wrapper artifact: the Wrapper at `/`, and its copy of the verify page at
-     `/verify/`. The verifier's site is the artifact's `verify/` directory plus
-     a copy of its page at the root (the page's files are referenced under
-     `/verify/`, its build base, and Pages serves the root page for every path
-     that is not a file). The game's site is the reference game's artifact,
-     unchanged. The signing page's site is the artifact's `signer/` directory
-     plus a copy of its page at the root, as the verifier's is; the Wrapper's
-     and the verifier's sites leave `signer/` out, and the deploy refuses an
-     upload of either that holds it (SP-15). Before any upload, the layout step
-     also refuses a Wrapper document that names `signingPageOrigin` with no
-     signing page document, and a signing page document with a Wrapper document
-     that names none (SP-15; decided by the human, 2026-11-21).
+     documents (a JSON object is required), and lays out the sites from the
+     unchanged artifacts: the Wrapper's site is the Wrapper artifact (the
+     Wrapper at `/`, its copy of the verify page at `/verify/`); the verifier's
+     is the artifact's `verify/` directory plus a copy of its page at the root
+     (its files are referenced under `/verify/`, its build base, and Pages
+     serves the root page for every path that is not a file); the game's is the
+     reference game's artifact; the signing page's is the artifact's `signer/`
+     directory plus a copy of its page at the root. The Wrapper's and the
+     verifier's sites leave `signer/` out, and the deploy refuses an upload of
+     either that holds it (SP-15). Before any upload, the layout step also
+     refuses a Wrapper document that names `signingPageOrigin` with no signing
+     page document, and a signing page document with a Wrapper document that
+     names none (SP-15).
 
-   The Wrapper's and the verifier's sites also get the proxy as their
-   `_worker.js`, their own `environment-config.json`, and a `_routes.json` that
-   sends only their API paths to the proxy; every site gets its `_headers`
-   (below). The signing page's site gets its own `environment-config.json` and
-   its `_headers`, and no proxy, `_routes.json`, or `_redirects`
-   ([The signing page's site](#the-signing-pages-site)). The job uploads each
-   site, unbundled, with the `wrangler` the lockfile pins, and logs every
-   digest. A released version keeps its tag, digest, and attestation (step 1);
-   Pages serves `main`.
+   The Wrapper's and the verifier's sites also get the proxy as `_worker.js`,
+   their own `environment-config.json`, and a `_routes.json` that sends only
+   their API paths to the proxy; every site gets its `_headers` (below). The
+   signing page's site gets its own `environment-config.json` and `_headers`,
+   and no proxy, `_routes.json`, or `_redirects`. The job uploads each site,
+   unbundled, with the `wrangler` the lockfile pins, and logs every digest.
+   Pages serves `main`; a released version keeps its tag, digest, and
+   attestation (step 1).
 
 3. The **deploy credential** (a Cloudflare API token scoped to Pages) exists
    only as a secret of the protected GitHub environment `pages-stage`,
@@ -382,11 +361,11 @@ another origin.
    name), the configuration key `PAGES_CONFIG_KEY`, the site origins, and the
    origin lists are secrets of the same environment (deployment configuration;
    the logs mask them as incidental hygiene, not as a control, and a site origin
-   is not confidential: ADR-008, amendment note of 2026-12-01). The environments
-   `pages-stage`, `pages-prod-config`, `pages-prod`, and `release` are
-   restricted to `main`, a required setting. The API's origin is a variable of
-   each Pages project, never in this repository or CI. No hostname and no Pages
-   project name is written in this repository.
+   is not confidential: ADR-008). The environments `pages-stage`,
+   `pages-prod-config`, `pages-prod`, and `release` are restricted to `main`, a
+   required setting. The API's origin is a variable of each Pages project, never
+   in this repository or CI. No hostname and no Pages project name is written in
+   this repository.
 4. A rollback is a Pages rollback to an earlier deployment, per project
    ([runbook](../runbook/client-kit-release.md#deploy-to-cloudflare-pages)). The
    Wrapper's and the signing page's projects are rolled back together, to
@@ -488,9 +467,9 @@ verifier's without `earlierPins`, below; the signing page's with the signing
 page's, SP-3); any issue fails the job, naming an input or a field, never a
 value.
 
-**The tool's own rules** (`apps/wrapper/pages-config-rules.ts`; ADR-009,
-amendment note of 2026-11-17), beyond the validator's, so that a configuration
-job refuses what its deploy would refuse later:
+**The tool's own rules** (`apps/wrapper/pages-config-rules.ts`; ADR-009, beyond
+the validator's, so that a configuration job refuses what its deploy would
+refuse later:
 
 - **In both modes**, every origin the deploy's headers step reads from the
   Wrapper's document must match that step's `origin` pattern (code
@@ -516,20 +495,19 @@ code, never a value.
 - `PAGES_CHAIN_PINS` holds the pins only (`environment`, `runtimeSigner`,
   `registryDomain`, and the optional `demoSigner`, `drawRegistryDomain`,
   `earlierPins`, and `recordEndpoint`; `CHAIN_PIN_FIELDS` in
-  `apps/wrapper/pages-config.ts`). A field of the removed chain reads
-  (`entropyChainKind`, `entropyChainId`, `minRpcQuorum`, `tipLagMargin`) fails
-  the job (`field ... is not a chain pin`).
+  `apps/wrapper/pages-config.ts`). Any other field fails the job
+  (`field ... is not a chain pin`).
 - `demoSigner` (ADR-021), when set, goes into both documents right after
   `runtimeSigner`, under the validators' rule for it (a non-zero address; a
   malformed one fails the job as `invalid-signer` at `demoSigner`, for each
   site). It is never a field of an `earlierPins` entry: an entry that carries
   one is not a pair and fails the job. Unset, the documents are what they are
   without it.
-- `drawRegistryDomain` (W-75, RFC-008), when set, goes into both documents right
-  after `registryDomain`, under the validators' rule for it (`chainId` an
-  integer from 1 to 2^53 - 1, `verifyingContract` a non-zero address; a
-  malformed one fails the job as `invalid-domain` at `drawRegistryDomain`, for
-  each site). Unset, the documents are what they are without it.
+- `drawRegistryDomain` (W-75), when set, goes into both documents right after
+  `registryDomain`, under the validators' rule for it (`chainId` an integer from
+  1 to 2^53 - 1, `verifyingContract` a non-zero address; a malformed one fails
+  the job as `invalid-domain` at `drawRegistryDomain`, for each site). Unset,
+  the documents are what they are without it.
 - `earlierPins`, a list of `{ registryDomain, runtimeSigner }` pairs
   ([verify page](./verify-page.md), V-3b), goes into the verifier's document
   only, as its last field, since the Wrapper's validator refuses it. An absent
@@ -574,10 +552,9 @@ code, never a value.
   offers no delegation (W-62); `PAGES_ACCEPT_PENDING_NOTICES` alone changes
   nothing. Production mode refuses `PAGES_ACCEPT_PENDING_NOTICES` set to `true`,
   with or without `PAGES_SIGNER_ORIGIN` (the validators'
-  `pending-notices-in-production`; decided by the human, 2026-11-21), so
-  production never offers a `pending` notice. The values are set in the
-  deployment's configuration, never written in this repository; the release
-  runbook says when to set them
+  `pending-notices-in-production`), so production never offers a `pending`
+  notice. The values are set in the deployment's configuration, never written in
+  this repository; the release runbook says when to set them
   ([Turning on the wallet delegation](../runbook/client-kit-release.md#turning-on-the-wallet-delegation)).
 
 The Wrapper's build produces these files itself (`apps/wrapper`,
@@ -593,8 +570,7 @@ would need a looser policy:
   a split chunk fetches it again without the integrity of the chunk's own script
   tag, so a chunk with changed bytes would run. Only Chromium holds the `import`
   to that tag's SRI, and `modulepreload` and import-map integrity do not reach
-  Safari 16, which the build targets (decided by the human, 2026-12-11). A
-  `crypto` chunk split out of the entry (#391) was reverted before any release;
+  Safari 16, which the build targets;
 - the page carries the environment-independent part of the policy in a `<meta>`
   element
   (`script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'`),
@@ -682,8 +658,8 @@ This site is the reference game's only: other staging games that share one
 origin under `/<slug>/` paths are deployed from their own source to their own
 Pages project and origin, never to the reference game's, so the two deploys
 never overwrite each other, and that origin is added to the staging Wrapper's
-`gameOrigins` (decided 2026-10-28; W-37). A shared origin is accepted for
-staging; production should give each game its own origin.
+`gameOrigins` (W-37). A shared origin is accepted for staging; production should
+give each game its own origin.
 
 - **Layout.** The reference game's `vite build` output (`index.html`, one
   script, one stylesheet), as one deterministic tar,
@@ -698,9 +674,9 @@ staging; production should give each game its own origin.
 - **Which games.** The one page plays every `steps` round: the catalog's
   `coin-flip-v1` and `cash-or-crash-v1` both name this origin. `book-slot-v1`
   names it too, and the same page plays its book rounds in the game's base mode
-  (issue #146, decided 2026-10-28; W-50 to W-56), with no change to the layout
-  or the headers: the shell checks a book round under W-52, and signs nothing
-  for it ([Book playback](./wrapper/book-playback.md),
+  (W-50 to W-56), with no change to the layout or the headers: the shell checks
+  a book round under W-52, and signs nothing for it
+  ([Book playback](./wrapper/book-playback.md),
   [the reference game](./client-kit/the-reference-game.md)).
 - **Headers** (`_headers`, on `/*`), written by the deploy: the page's own
   `<meta>` policy with `frame-ancestors` added, which a `<meta>` cannot carry
@@ -708,17 +684,17 @@ staging; production should give each game its own origin.
   `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors <the Wrapper's origin> <the operator origins>`,
   the Wrapper's own `Permissions-Policy` (read from its `headers.json` `/*`
   rule, so the two cannot drift; a `headers.json` without one fails the step),
-  `Referrer-Policy: no-referrer`, and `X-Content-Type-Options: nosniff`. Decided
-  by the human, 2026-10-27 (W-37 and W-38 leave the game host's headers to the
-  host). The Wrapper's origin is the origin of the Wrapper site's validated
-  configuration document's `playApiBaseUrl`, so no new value or hostname is
-  needed; a document without an `https` origin there fails the step. The
-  operator origins are the same document's `operatorOrigins`, sorted and unique,
-  as in the Wrapper's own `frame-ancestors`: `frame-ancestors` checks every
-  ancestor ([operator embedding](./wrapper/operator-embedding.md#security)), so
-  an operator page that embeds the Wrapper, which embeds the game, must be
-  listed too. With no operator origin the list is the Wrapper's origin alone
-  (never `'none'` beside an origin).
+  `Referrer-Policy: no-referrer`, and `X-Content-Type-Options: nosniff` (W-37
+  and W-38 leave the game host's headers to the host). The Wrapper's origin is
+  the origin of the Wrapper site's validated configuration document's
+  `playApiBaseUrl`, so no new value or hostname is needed; a document without an
+  `https` origin there fails the step. The operator origins are the same
+  document's `operatorOrigins`, sorted and unique, as in the Wrapper's own
+  `frame-ancestors`: `frame-ancestors` checks every ancestor
+  ([operator embedding](./wrapper/operator-embedding.md#security)), so an
+  operator page that embeds the Wrapper, which embeds the game, must be listed
+  too. With no operator origin the list is the Wrapper's origin alone (never
+  `'none'` beside an origin).
 - **What the policy does not do.** It cannot stop an allowed ancestor, an
   operator origin included, from framing the game directly. What keeps such a
   frame from playing is the game's own parent check (`parentOrigin` against
@@ -730,22 +706,19 @@ staging; production should give each game its own origin.
 - **Configuration.** `PAGES_GAME_ORIGINS` (the Wrapper's `gameOrigins`, and so
   its `frame-src`) holds this origin; the deployment's configuration sets it.
 
-<!-- TODO(hosting, #133): deferred to #133 (owner: the deployment). Production hosting: its Pages projects and hostnames, the secrets of `pages-prod` and of the separate configuration environment, which holds no deploy credential, and the real operator origins behind `frame-ancestors` (staging's list holds the staging operators' origins). Hostnames are shared out of band, never written in this repository. Reason: ADR-008 deploys staging only; production is to come. -->
-
 #### The signing page's site
 
-The wallet signing page ([signing-page.md](./signing-page.md);
-se-client-kit#220, slice S6b) has a site of its own per environment, on another
-registrable domain than the Wrapper's (SP-2, ADR-012).
+The wallet signing page ([signing-page.md](./signing-page.md)) has a site of its
+own per environment, on another registrable domain than the Wrapper's (SP-2,
+ADR-012).
 
-- **Projects and origins** (decided by the human, 2026-11-20): one Pages project
-  for staging and one for production, each served at its own origin, with no
-  custom domain. The origins are configuration (`PAGES_SIGNER_ORIGIN` in
-  `pages-stage` and in `pages-prod-config`), set in the deployment's
-  configuration, never written in this repository; the project names are
-  deployment configuration too (not confidential), set as secrets,
-  `PAGES_SIGNER_PROJECT` in `pages-prod` and in `pages-stage`, as the other
-  names are.
+- **Projects and origins** one Pages project for staging and one for production,
+  each served at its own origin, with no custom domain. The origins are
+  configuration (`PAGES_SIGNER_ORIGIN` in `pages-stage` and in
+  `pages-prod-config`), set in the deployment's configuration, never written in
+  this repository; the project names are deployment configuration too (not
+  confidential), set as secrets, `PAGES_SIGNER_PROJECT` in `pages-prod` and in
+  `pages-stage`, as the other names are.
 - **Layout.** From the attested Wrapper artifact, unchanged: `signer/` at
   `/signer/`, a copy of `signer/index.html` at the root, its
   `environment-config.json` (the configuration job's third document), and
@@ -821,26 +794,19 @@ The verifier's document carries the record endpoint and its chain id (V-40,
 [the player-seed rule set](./verify-page/the-player-seed-rule-set.md)); the
 Wrapper's never does. Every field is in each closed list at once: the Wrapper's
 validator, the verifier's, the Pages configuration tool's `CHAIN_PIN_FIELDS`,
-and the config parity test. The fields of the removed chain reads
-(`rpcEndpoints`, `entropyChainKind`, `entropyChainId`, `minRpcQuorum`,
-`tipLagMargin`, `refuseOldRuleStarts`) are in none of them, and the secrets
-change in the runbook's lockstep order. The Wrapper's `connect-src` is `'self'`
-and the Play origin, and the verifier's is its own origin and the record
-endpoint's, from configuration, in the headers step (kept in step in all three
-workflow copies).
+and the config parity test. The secrets change in the runbook's lockstep order.
+The Wrapper's `connect-src` is `'self'` and the Play origin, and the verifier's
+is its own origin and the record endpoint's, from configuration, in the headers
+step (kept in step in all three workflow copies).
 
 ### Bootstrap
 
-The repository exists. Bootstrap is the scaffolding that follows this knowledge
-layer: the workspace, the six packages and apps (`contracts`, `signing`,
-`snapshot`, `play-client`, `shell`, `wrapper`) and the reference game, the lint
-and format configuration, the CI workflows, the CODEOWNERS file, and the pinned
-versions (ADR-001's table). The toolchain pull request landed the workspace, the
-empty skeletons, the lint and format configuration, the CI workflows,
-dependabot, changesets, and the pinned versions; CODEOWNERS names one code
-owner, a repository admin. Its checklist, and the repository settings the org
-owners apply (the `main` ruleset, secret scanning with push protection, private
-vulnerability reporting, the publishing environment), are in the
+The workspace, the packages and apps, the lint and format configuration, the CI
+workflows, dependabot, changesets, and the pinned versions (ADR-001's table) are
+the repository's scaffolding; CODEOWNERS names one code owner, a repository
+admin. The checklist, and the repository settings the org owners apply (the
+`main` ruleset, secret scanning with push protection, private vulnerability
+reporting, the publishing environment), are in the
 [release runbook](../runbook/client-kit-release.md#bootstrap-the-toolchain).
 
 ## Errors and edge cases
@@ -868,20 +834,16 @@ and the runbook's escalation steps.
 
 ## Observability
 
-The kit has no runtime component of its own: the Wrapper emits no telemetry in
-the first release ([wrapper.md](./wrapper.md#observability)). The release
-workflow's logs are public and hold no secret.
+The kit has no runtime component of its own: the Wrapper emits no telemetry
+([wrapper.md](./wrapper.md#observability)). The release workflow's logs are
+public and hold no secret.
 
-## Open items
+## Preview stack
 
-| Item                                                                                                                                                                                                                                                                                                                                                                       | Owner                                               | Marker                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Turning the publish path on (#154): the npm trusted publishers, an org owner's confirmation of the OIDC precondition and of a `github-actions[bot]` approval not satisfying the `main` ruleset's code-owner review, and `RELEASE_PUBLISH_ENABLED` (only once the production environments hold their secrets, which #133 sets). The release workflow itself is built (#134) | org owners, with the TPO                            | <!-- TODO(release, #154): org-owner settings (runbook, Bootstrap steps 4 and 6 to 8) -->                                                                                                                                                                                                                                                                                                                                                                                                  |
-| The first-publish rehearsal (#208): once, after the first publish, the npm deprecation and dist-tag steps on the first published version and a Pages rollback                                                                                                                                                                                                              | org owners, with the TPO                            | <!-- TODO(release, #208): the first-publish rehearsal, after the first publish (runbook, Roll back or deprecate) -->                                                                                                                                                                                                                                                                                                                                                                      |
-| Hosting of the released Wrapper and its deploy credentials (decided for staging: ADR-008's push to Cloudflare Pages; the account, projects, token, and DNS stay the deployment's)                                                                                                                                                                                          | the deployment                                      | <!-- TODO(hosting, #133): deferred to #133; production hosting and the production environments' secrets, `frame-ancestors` source. Reason: staging only; production is to come. -->                                                                                                                                                                                                                                                                                                       |
-| Turning the `contracts-drift` job on (#138; the locations and the job are specified and built): the two origin secrets, and a check through the production hostname (staging's edge is verified by a fetch; production's configuration is meant to forward `/swagger` by one prefix rule, not yet applied or fetched)                                                      | org owners, the deployment                          | `CONTRACTS_ORIGIN_STAGING` and `CONTRACTS_ORIGIN_PRODUCTION` ([runbook](../runbook/client-kit-release.md#set-up-the-contracts-drift-job)); at production cutover and after each deploy, fetch the manifest and every listed file through the production hostname and compare each SHA-256 (not yet run; a precondition, and bringing up the production edge is the infrastructure owner's step, which stays open until the check passes); until the origin is set, production is skipped. |
-| The preview-stack pin and job                                                                                                                                                                                                                                                                                                                                              | backend repository                                  | the kit's side is the preview mode of the e2e suite ([testing-and-ci.md](./client-kit/testing-and-ci.md), [runbook](../runbook/preview-e2e.md)); the pin and the job live in the backend repository                                                                                                                                                                                                                                                                                       |
-| Type-aware lint (`oxlint-tsgolint`, for rules such as `no-floating-promises`)                                                                                                                                                                                                                                                                                              | follow-up pull request (needs an ADR-001 amendment) | <!-- TODO(follow-up): add `oxlint-tsgolint` to the allow-list and enable the type-aware rules -->                                                                                                                                                                                                                                                                                                                                                                                         |
+The kit's side is the preview mode of the e2e suite
+([testing-and-ci.md](./client-kit/testing-and-ci.md),
+[runbook](../runbook/preview-e2e.md)); the preview stack and its job live in the
+backend repository.
 
 ## References
 

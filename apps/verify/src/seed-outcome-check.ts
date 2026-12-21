@@ -2,7 +2,7 @@
 // keyed on the round's kernel version (V-12a): the seed and each played step's
 // losers hold for any shape of terms; the status and the payout are Coin Flip's
 // own rule (a one-step, two-option round) or, over the signed path, the steps
-// payout schedule's (#290). Check 5 and the shared helpers are in
+// payout schedule's. Check 5 and the shared helpers are in
 // `fairness-checks.ts`.
 
 import { STATUS_COMPARISON } from "./check-result.ts";
@@ -80,7 +80,7 @@ const NOT_COVERED =
 /**
  * The status a pick gives against the losing index, or `undefined` when there
  * is no pick or it is not a whole number in [0, n): such a pick fails the
- * status comparison (decided by the human, 2026-10-19).
+ * status comparison.
  */
 const outcomeOf = (
   selectedIndex: number | undefined,
@@ -140,12 +140,12 @@ export const compareLosers = (
  * `won` and `lost`, the payout follows from that outcome: 0 when the pick
  * loses, Coin Flip's schedule over `game.terms` and the bet when it survives,
  * written in the bet's decimals and currency and compared with the body's
- * `payout` (decided by the human, 2026-10-29, OQ-B9). The bet is the signed
- * `newRound`'s: the body's `bet` must equal its amount and currency, or the bet
- * comparisons fail and no payout is derived from it. A round of another shape
- * with a signed path (`signedSteps`) is compared the same way over its signed
- * actions' end (#290); without one, or with an end the sources do not cover,
- * the status and the payout are not recomputed, and the result says so.
+ * `payout`. The bet is the signed `newRound`'s: the body's `bet` must equal its
+ * amount and currency, or the bet comparisons fail and no payout is derived
+ * from it. A round of another shape with a signed path (`signedSteps`) is
+ * compared the same way over its signed actions' end; without one, or with an
+ * end the sources do not cover, the status and the payout are not recomputed,
+ * and the result says so.
  */
 export const checkSeedAndOutcome = (
   kernelVersion: number,

@@ -1,31 +1,32 @@
-// An amount as the Wrapper shows it (W-34): the figure of the Snapshot's
-// `formatted`, its currency sign or code taken off, then the unit's code up to
-// its first "-", in capitals ("1.94 EUR"); a `formatted` with anything else
-// beside its figure shows whole. The e2e suite cannot import the Wrapper, so
-// this is its own reading of the same rule.
+// An amount as the Wrapper shows it (W-34): the figure, then the amount's
+// currency code ("1.94 EUR"). The e2e suite cannot import the Wrapper, and this
+// is deliberately not a copy of its rule: it knows only the exact served forms
+// the suite's engines and vectors write, each tied to its one currency, and
+// throws on any other form, so a test never passes on the Wrapper's own reading
+// of an amount (a "$1.00" served for EUR fails here instead of agreeing).
 
-const FIGURE = /^(\D*)(\d(?:[\d.,'’\s]*\d)?(?:e[+-]?\d+)?)(.*)$/isu;
-const SIGNED = /^([+\-−]?)\s*(.*?)\s*([+\-−]?)$/su;
+/** A currency mark the suite's engines write, and the one code it belongs to. */
+const MARKS: Readonly<Record<string, string>> = { "€": "EUR", $: "USD" };
+
+/** "€1.94", "-€1.00", "$25.00": a mark before a point-decimal figure. */
+const MARK_FIRST = /^([+-]?)([€$])(\d{1,3}(?:,\d{3})*(?:\.\d+)?)$/u;
+/** "1.00 USDT", "1 ETH", "1.1579e59 ETH": a figure, then the code. */
+const CODE_LAST = /^(\d+(?:\.\d+)?(?:e\d+)?) ([A-Z]+)$/u;
 
 /** `amount`'s `formatted` and `unit` as the Wrapper shows them. */
 export const shownAmount = (amount: unknown): string => {
   const record = (amount ?? {}) as Record<string, unknown>;
   const formatted = String(record["formatted"]);
   const unit = String(record["unit"]);
-  const match = FIGURE.exec(formatted);
-  if (match === null) return formatted;
-  const [, before = "", digits = "", after = ""] = match;
-  const [, lead = "", mark = "", trail = ""] = SIGNED.exec(before.trim()) ?? [];
   const code = (unit.split("-")[0] ?? "").toUpperCase();
-  const plain = [mark, after].every(text => {
-    const beside = text.trim().toUpperCase();
-    return (
-      /^\p{Sc}*$/u.test(beside) ||
-      beside === code ||
-      beside === unit.toUpperCase()
-    );
-  });
-  if (!plain || (lead !== "" && trail !== "")) return formatted;
-  const figure = `${lead}${trail}${digits}`;
-  return code === "" ? figure : `${figure} ${code}`;
+  if (!/\d/u.test(formatted)) return formatted;
+  const marked = MARK_FIRST.exec(formatted);
+  if (marked !== null && MARKS[marked[2] ?? ""] === code) {
+    return `${marked[1] ?? ""}${marked[3] ?? ""} ${code}`;
+  }
+  const coded = CODE_LAST.exec(formatted);
+  if (coded !== null && coded[2] === code) return `${coded[1] ?? ""} ${code}`;
+  throw new Error(
+    `shownAmount: no known served form for ${JSON.stringify({ formatted, unit })}`,
+  );
 };

@@ -2,7 +2,7 @@
 // cases are T-67 and T-68 (t67-*, t68-*) and VT-25.
 //
 // The canned book rounds of the fake verify API (specs/verify-page.md, "The
-// e2e fake of the verify API", #156): the vendored `valid/book-lifecycle-won`
+// e2e fake of the verify API"): the vendored `valid/book-lifecycle-won`
 // and `-lost` rounds as a book round's `RoundVerification` body, their
 // commitment and seed computed from the vector's secret and block value, and a
 // tampered copy of each that changes one field. No page is loaded (the browser rows are

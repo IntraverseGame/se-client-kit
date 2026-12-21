@@ -1,4 +1,4 @@
-// The texts of the player-seed rule set (W-83 to W-90, W-98, W-99, OQ-20: PROVISIONAL):
+// The texts of the player-seed rule set (W-83 to W-90, W-98, W-99; provisional):
 // the round rules, the refused and failed-round states, the refusals of a bet,
 // the balance line while it is updating (W-34, W-86), the session-ended page,
 // and a new launch's wait. Per language, like

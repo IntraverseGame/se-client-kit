@@ -7,7 +7,7 @@ import {
 } from "./environment-config.ts";
 import { environmentDocument, SE_ORIGIN } from "./fixtures/environment.ts";
 
-// `drawRegistryDomain` (W-75, RFC-008): optional, under `registryDomain`'s
+// `drawRegistryDomain` (W-75): optional, under `registryDomain`'s
 // rule, in the Wrapper's validator and in the Pages sites' documents. The
 // hosts are reserved example names; the addresses are of the fixtures' style.
 

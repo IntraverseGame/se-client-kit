@@ -149,7 +149,8 @@ const EN: Messages = {
   "label.requestId": "Reference",
   "action.placeBet": "Place bet",
   "action.playAgain": "Play again",
-  // The split controller's book-round start, and beside an overlapping result.
+  // Beside a result when bets overlap (W-100): rounds run side by side, so
+  // there is no "again".
   "action.play": "Play",
   "action.cashOut": "Cash out",
   "action.copyRoundId": "Copy round ID",
@@ -174,7 +175,7 @@ const EN: Messages = {
     "To play again, relaunch the game from the lobby.",
   "state.sessionLapsedDetail":
     "To play again, relaunch the game from the lobby. A round still in play ends by its rules, and its result reaches your balance.",
-  // An earlier page's round, as the redeem answer named it (W-40a, OQ-13).
+  // An earlier page's round, as the redeem answer named it (W-40a).
   "earlier.starting":
     "A round of yours was in progress when you left. As of launch: starting. Verify it here.",
   "earlier.active":

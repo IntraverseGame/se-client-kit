@@ -1,6 +1,5 @@
 ---
 description: What se-client-kit is, why it is public, the package map, and its boundary to the backend. Read first on any task.
-last-verified: 2026-11-20 (overview and package map reviewed)
 ---
 
 # Overview
@@ -54,8 +53,7 @@ repository and are **copied** here as documents: the Play API document, the
 Snapshot schema and vectors, the signing vectors, the public vector bundle of
 the SuperEngine fairness kernel, kernelVersion 1 (its sets
 `kernel/public/v1/*`), and the key-delegation
-contract `key-delegation/v1` (its notices and their vectors; RFC-006, accepted
-2026-11-20, vendored in slice S2).
+contract `key-delegation/v1` (its notices and their vectors; RFC-006).
 The signed-action specification is not copied: the kit refers to it by name and
 implements it, and its vectors are copied (the signing vectors and the
 `signed-action/` Snapshot vector). Neither side imports the other's code. Refer
@@ -64,7 +62,7 @@ repositories.
 
 ## Current state
 
-Pre-release, nothing published yet. The repository holds the license, the
+The repository holds the license, the
 agent-agnostic knowledge layer (this directory), the specs (`specs/`), the
 decisions (`decisions/`), and the toolchain (pnpm workspace,
 TypeScript, Vite, Vitest, Playwright, oxlint, oxfmt, changesets, wireit, CI).
@@ -75,8 +73,7 @@ Play API operations, and the verify API read), `shell` (key custody, the
 transcript, the player-seeded start (the seed, the commitment check, the one
 signed start, the evidence), the `T_0` and the round's verdict, the game bridge and the operator channel, the start, move,
 cash-out, and cancel flows, and the session), the Wrapper UI, the reference game,
-the verify page, and `pages-proxy`. The wallet delegation (#220: S3 merged;
-S2, S4 to S7, and the `signing-page` app built by #220's pull request) is
+the verify page, and `pages-proxy`. The wallet delegation is
 specified in `specs/wrapper/the-wallet-delegation.md` and
 `specs/signing-page.md`; production offers it only once a release vendors an
 `approved` notice.

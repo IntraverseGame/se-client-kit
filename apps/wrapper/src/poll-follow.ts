@@ -29,10 +29,9 @@ export const followed = (state: WrapperState): Followed =>
 /**
  * Which cause a change of the UI is shown with (W-46, W-55): a poll never moves
  * focus, except the poll that brings the result of the book round the player
- * just started (decided by the human, 2026-10-28): its start answered
- * `starting` and the round's result arrives by a poll, so the result heading
- * takes focus as it would after the player's own action. Only that round's
- * first shown result, and only once.
+ * just started: its start answered `starting` and the round's result arrives by
+ * a poll, so the result heading takes focus as it would after the player's own
+ * action. Only that round's first shown result, and only once.
  */
 export type ResultFocus = {
   /** The player asked to start a round. */

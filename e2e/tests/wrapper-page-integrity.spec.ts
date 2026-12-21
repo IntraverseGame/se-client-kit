@@ -3,7 +3,7 @@
 // is one script because, in Firefox and WebKit, the entry's `import` of a split
 // chunk fetches it again without the chunk tag's integrity, so a chunk with
 // changed bytes would run; `modulepreload` and import-map integrity do not
-// reach Safari 16 (decided by the human, 2026-12-11). An entry with changed
+// reach Safari 16. An entry with changed
 // bytes stops at its tag's integrity check and never runs.
 
 import { readFileSync } from "node:fs";

@@ -1,4 +1,4 @@
-// T-56b, the Wrapper's half (W-40a, #247; OQ-12 to OQ-15, OQ-17, OQ-18): the
+// T-56b, the Wrapper's half (W-40a): the
 // round the redeem answer named is a note at `idle`, worded from its status as
 // of the launch and led by "As of launch", with the shortened round id, its
 // copy control, and the verify page's link (W-39); a launch that names none
@@ -53,7 +53,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("what the idle bar says of an earlier round (W-40a, OQ-13)", () => {
+describe("what the idle bar says of an earlier round (W-40a)", () => {
   it.each([
     ["starting", "starting"],
     ["active", "in play"],

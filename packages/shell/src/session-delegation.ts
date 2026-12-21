@@ -258,7 +258,7 @@ export const createSessionDelegation = (
     carried: (): ExpectedDelegation | undefined =>
       state.state === "registered" ? registered : undefined,
     // A "Sign again" attempt keeps the refused delegation: starts stay held
-    // until it registers, or returns to `refused` (decided 2026-11-20).
+    // until it registers, or returns to `refused`.
     refusesStart: (): boolean =>
       state.state === "refused" || kept !== undefined,
     startRefused: (

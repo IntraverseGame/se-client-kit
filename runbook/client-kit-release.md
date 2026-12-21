@@ -52,39 +52,35 @@ org owners apply the settings; ask them for each.
      `.github/CODEOWNERS` naming the code owner;
    - the real script list in `AGENTS.md`, `CONTRIBUTING.md`, and the memories.
 
-   Landed by the toolchain pull request: everything above except the release
-   workflow and the real CODEOWNERS. Nothing in it needs a repository secret: CI
-   runs with no wireit task cache (`WIREIT_CACHE=none`, #53) and caches only the
-   pnpm store, with the job's own cache credentials. The release workflow
-   (`.github/workflows/release.yml`) and the release dry run landed with the
-   publishing work (#12), and its publish path with #134; the publish path stays
-   off until steps 5 to 8 are done.
+   Nothing in it needs a repository secret: CI runs with no wireit task cache
+   (`WIREIT_CACHE=none`) and caches only the pnpm store, with the job's own
+   cache credentials. The release workflow (`.github/workflows/release.yml`)
+   holds the release dry run and the publish path; the publish path stays off
+   until steps 5 to 8 are done.
 
    `.github/CODEOWNERS` names one code owner for `*` and, explicitly, for every
-   path that can reach the supply chain or a credential (#3).
+   path that can reach the supply chain or a credential.
 
-2. **The `main` ruleset** (in place; decided by the org owners, 2026-10-27): a
-   pull request is required, with review from code owners and every review
-   thread resolved; stale approvals are dismissed when new commits are pushed
-   (the `version` job force-pushes `changeset-release/main`, so an approval must
-   not outlive the commit it saw); force-pushes and deletion are blocked.
-   Decided deliberately: the required approval count is 0 (the code owner's
-   approval is the required review), no status check is required (keep `ci-ok`
-   green before merging; the ruleset does not enforce it), and organization
-   admins and repository admins may bypass the ruleset. GitHub never lets an
-   author approve their own pull request, and there is one code owner, so a pull
-   request the code owner authors merges only through the repository-admin
-   bypass. Also a **tag ruleset** on the release tag pattern
-   **`@intraverse/*@*`** (ADR-009; decided by the human, 2026-10-28): it blocks
-   updating and deleting those tags for everyone but the org owners, so a
-   released tag never moves and a tag reliably marks "released", and it allows
-   creating them, so the release workflow's `publish` job (through
-   `changesets/action`) tags each released package with the job's own token
-   (Release, step 3). `changesets-mode` and `publish` read the tags before
-   releasing, so a run never tries to overwrite one. The `version` and `publish`
-   jobs run repository tooling and hold `contents: write` (accepted by ADR-009).
-   Keep **immutable releases** off (off as of 2026-11-17;
-   `gh api 'repos/{owner}/{repo}/immutable-releases'` reads it): `publish`
+2. **The `main` ruleset**: a pull request is required, with review from code
+   owners and every review thread resolved; stale approvals are dismissed when
+   new commits are pushed (the `version` job force-pushes
+   `changeset-release/main`, so an approval must not outlive the commit it saw);
+   force-pushes and deletion are blocked. The required approval count is 0 (the
+   code owner's approval is the required review), no status check is required
+   (keep `ci-ok` green before merging; the ruleset does not enforce it), and
+   organization admins and repository admins may bypass the ruleset. GitHub
+   never lets an author approve their own pull request, and there is one code
+   owner, so a pull request the code owner authors merges only through the
+   repository-admin bypass. Also a **tag ruleset** on the release tag pattern
+   **`@intraverse/*@*`** (ADR-009): it blocks updating and deleting those tags
+   for everyone but the org owners, so a released tag never moves and a tag
+   reliably marks "released", and it allows creating them, so the release
+   workflow's `publish` job (through `changesets/action`) tags each released
+   package with the job's own token (Release, step 3). `changesets-mode` and
+   `publish` read the tags before releasing, so a run never tries to overwrite
+   one. The `version` and `publish` jobs run repository tooling and hold
+   `contents: write` (ADR-009). Keep **immutable releases** off
+   (`gh api 'repos/{owner}/{repo}/immutable-releases'` reads it): `publish`
    creates each release published, and `wrapper-assets` attaches the Wrapper's
    tar afterwards with `gh release upload`, which an immutable release refuses.
 3. **Secret scanning and push protection** on (they are). Dependabot alerts and
@@ -100,29 +96,26 @@ org owners apply the settings; ask them for each.
    approve a pull request, but a `github-actions[bot]` approval is not a code
    owner's approval, so the `main` ruleset still holds; an org owner confirms
    it.
-   <!-- TODO(org owners, #154): confirm that a `github-actions[bot]` approval cannot satisfy the `main` ruleset's code-owner review. -->
-5. **The publishing environment `release`** (decided by the org owners,
-   2026-10-27): there are two required reviewers, self-review is allowed (a
-   reviewer may approve a deployment they started), and deployments are
-   restricted to `main`. It must exist **before** anyone sets the variable in
-   step 8: GitHub creates an environment that a running job names and that does
-   not exist yet, without any protection. No publishing credential is stored in
-   it (step 6).
+5. **The publishing environment `release`**: there are two required reviewers,
+   self-review is allowed (a reviewer may approve a deployment they started),
+   and deployments are restricted to `main`. It must exist **before** anyone
+   sets the variable in step 8: GitHub creates an environment that a running job
+   names and that does not exist yet, without any protection. No publishing
+   credential is stored in it (step 6).
 6. **npm:** the `intraverse` organization is claimed (scope `@intraverse`,
    packages `@intraverse/se-client-<name>`, decided in ADR-001). It is owned by
    the org owners, not a person; two-factor required. The publish credential is
    **npm trusted publishing (OIDC)** from `release.yml` in the `release`
-   environment (decided by the org owners, 2026-10-27): no npm token is stored
-   anywhere. Trusted publishing is configured per package on npmjs.com, for each
-   of the five packages, trusting this repository, the workflow `release.yml`,
-   and the environment `release` (the environment is required: ADR-005's
-   precondition). The workflow's `publish` job publishes through its publish
-   command (`tools/release-publish.ts --publish`, run by `changesets/action`)
-   with the npm CLI that comes with the pinned Node (decided by the human,
-   2026-10-28), which exchanges the OIDC token itself; trusted publishing needs
-   npm 11.5.1 or later. The workflow file keeps its name, `release.yml`: a
-   rename changes every trusted publisher and ADR-005's `--signer-workflow`.
-   <!-- TODO(org owners, #154): configure the npm trusted publisher of each of the five packages (repository, `release.yml`, environment `release`). -->
+   environment: no npm token is stored anywhere. Trusted publishing is
+   configured per package on npmjs.com, for each of the five packages, trusting
+   this repository, the workflow `release.yml`, and the environment `release`
+   (the environment is required: ADR-005's precondition). The workflow's
+   `publish` job publishes through its publish command
+   (`tools/release-publish.ts --publish`, run by `changesets/action`) with the
+   npm CLI that comes with the pinned Node, which exchanges the OIDC token
+   itself; trusted publishing needs npm 11.5.1 or later. The workflow file keeps
+   its name, `release.yml`: a rename changes every trusted publisher and
+   ADR-005's `--signer-workflow`.
 7. **The attestation environment `attest` and the OIDC precondition**
    ([ADR-005](../decisions/ADR-005-release-attestation-and-artifact-upload.md),
    decision 2). The environment `attest` exists: there is no secret and no
@@ -135,12 +128,10 @@ org owners apply the settings; ask them for each.
    another OIDC consumer is added. Like `release`, `attest` must exist before
    step 8: GitHub creates an environment that a running job names, and that does
    not exist yet, without any protection.
-   <!-- TODO(org owners, #154): confirm the precondition. -->
 8. **Turn the publish path on**, only after steps 5 to 7 and the trusted
    publishers exist:
    - the five libraries' `package.json` have no `"private": true` and their
-     READMEs no "not published to npm yet" line (done: the libraries were made
-     publishable in a reviewed pull request, and `pnpm check:readmes` holds the
+     READMEs no "not published to npm yet" line (`pnpm check:readmes` holds the
      README rule; the Wrapper stays `private`, it is never on npm). The publish
      command still refuses a private package or a version still at `0.0.0`, but
      the variable below, not `private`, is the switch. The first version comes
@@ -155,7 +146,7 @@ org owners apply the settings; ask them for each.
      `pages-prod-config` exist, protected, restricted to `main` (a required
      setting, as for `release`), `pages-prod` with a required reviewer (the gate
      of a redeploy by dispatch), and hold their secrets, among them
-     `PAGES_CONFIG_KEY`, with one value in both, set under #133
+     `PAGES_CONFIG_KEY`, with one value in both
      ([Deploy to Cloudflare Pages](#deploy-to-cloudflare-pages), Production):
      the first release deploys production in the same run. A missing or refused
      value in either environment fails the release's `prod-check` job before
@@ -165,9 +156,8 @@ org owners apply the settings; ask them for each.
      after npm has published;
    - `pages-prod-config`'s values are production's first document, and the
      variable waits for them too;
-   - after the first real publish, the one-time rehearsal in
-     [Roll back or deprecate](#roll-back-or-deprecate) (#208).
-   <!-- TODO(org owners, #154): before RELEASE_PUBLISH_ENABLED is set to `true`: the npm trusted publisher of each of the five packages (step 6), the OIDC precondition (step 7), the production Pages projects and the secrets of `pages-prod` and `pages-prod-config` (#133, the production checklist under Deploy to Cloudflare Pages), and production's first chain document (above). The environments `release`, `attest`, `pages-prod` and `pages-prod-config` exist, restricted to `main`; `release` and `pages-prod` have their required reviewers. -->
+   - after the first real publish, rehearse once
+     [Roll back or deprecate](#roll-back-or-deprecate).
 
 ### Sync a contract into the kit
 
@@ -205,9 +195,9 @@ A sync touches **one package**, `contracts` (`packages/contracts/`).
    renames an entry, changes an entry's text or hash, moves a status back, holds
    an unknown status, or repeats an `id` or a hash, and no flag lifts that; a
    new entry may appear anywhere, and the order does not matter. **A notice that
-   turns `approved`** (after the backend's legal review) reaches players only
-   with a kit release that syncs it: production offers the wallet delegation
-   from that release's deploy on, where `PAGES_SIGNER_ORIGIN` is set
+   turns `approved`** reaches players only with a kit release that syncs it:
+   production offers the wallet delegation from that release's deploy on, where
+   `PAGES_SIGNER_ORIGIN` is set
    ([Turning on the wallet delegation](#turning-on-the-wallet-delegation)).
 3. Run `pnpm exec tsx tools/sync-contracts.ts --sources <file>`. It copies the
    files and rewrites `packages/contracts/contracts.lock.json` together. It
@@ -217,8 +207,7 @@ A sync touches **one package**, `contracts` (`packages/contracts/`).
    keeps the ref it was last synced at: name that commit as its `ref`. A file
    the backend only moved to another path reports the move's commit as its last
    commit though its content (SHA-256) is the same: the entry keeps the commit
-   it had, so a sync that adds a file moves no other entry (the Solana entropy
-   sync did so for the kernel sets).
+   it had, so a sync that adds a file moves no other entry.
 4. Run `pnpm exec tsx tools/generate-contracts.ts --write` to regenerate the
    types and the vector catalog, then `pnpm check`. Vectors stay on the
    test-only entry; the lint rule, `check:contracts`, and `check:build-output`
@@ -226,10 +215,8 @@ A sync touches **one package**, `contracts` (`packages/contracts/`).
 5. Open a pull request. In the description, say what changed and why; the
    reviewers check every copied file against the never-public checklist.
 
-Before the first production release (decided by the human, 2026-11-17): the
-contracts were synced from the backend's `main` ahead of the release; sync them
-again, the same way, from the backend's release commit before cutover, so the
-lock names what production serves.
+Before a production cutover, sync from the backend's release commit, so the lock
+names what production serves.
 
 ### Set up the contracts drift job
 
@@ -248,16 +235,12 @@ repository.
    schedule and by hand, from `main`; it never runs on a pull request, which
    from a fork would have no secrets.
 2. Staging's edge is verified by a real fetch (the manifest's 192 files, every
-   SHA-256 matching; #138). Production's configuration is meant to forward
-   `/swagger` by one prefix rule, not a list of files, but that is not yet
-   applied or fetched, and production's edge is not brought up. A check is a
-   precondition: at production cutover and after each deploy, fetch the manifest
-   and every file it lists through the production hostname and compare each
-   SHA-256 (not yet run). Bringing up the production edge is the infrastructure
-   owner's step, and that action stays open until the check passes. Leave
-   production's secret unset until then: the job skips an unset origin with a
-   notice. Set while production does not serve the files, the job fails for
-   production as an environment it could not check.
+   SHA-256 matching). Production's edge forwards `/swagger` by one prefix rule,
+   not a list of files. At production cutover and after each deploy, fetch the
+   manifest and every file it lists through the production hostname and compare
+   each SHA-256. Leave production's secret unset until production serves the
+   files: the job skips an unset origin with a notice, and fails for an origin
+   it could not check.
 3. Run the workflow once by hand (Actions, `contracts-drift`, Run workflow, on
    `main`) and read its summary: every backend entry in sync, or each finding
    explained (below). From then on it runs every weekday at 09:23 UTC, inside
@@ -280,183 +263,140 @@ The workflow starts with `permissions: {}` and has **no concurrency group**:
 each push's run is independent and checks out its own commit, so a later push
 never cancels the bump merge's run. Its jobs:
 
-| Job               | Runs                                                                         | Permissions                                                     | Environment                                                         | Repository tooling                                                                                                                                           |
-| ----------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `changesets-mode` | every push to `main`                                                         | `contents: read`, `pull-requests: read`                         | none                                                                | no (shell, git, gh, jq)                                                                                                                                      |
-| `version`         | changesets pending                                                           | `contents: write`, `pull-requests: write`                       | none                                                                | yes (`changeset version`, the version-file guard)                                                                                                            |
-| `prod-check`      | as `publish` (`.github/workflows/pages-prod-check.yml`)                      | `contents: read` (`deploy-check`: none)                         | `pages-prod-config` (`config-check`), `pages-prod` (`deploy-check`) | `config-check` yes (the shell and Wrapper builds, the configuration builder in production mode, the deploy's headers script); `deploy-check` no (shell only) |
-| `publish`         | a release candidate and `RELEASE_PUBLISH_ENABLED` `true`, after `prod-check` | `contents: write`, `id-token: write`                            | `release`                                                           | yes (`pnpm check`, the dry run, the publish command)                                                                                                         |
-| `wrapper-build`   | the Wrapper's release has no tar yet                                         | `contents: read`                                                | none                                                                | yes (the dry run)                                                                                                                                            |
-| `attest`          | after `wrapper-build`                                                        | `contents: read`, `id-token: write`, `attestations: write`      | `attest`                                                            | no (`attest-build-provenance` only)                                                                                                                          |
-| `wrapper-assets`  | after `attest`                                                               | `contents: write`                                               | none                                                                | no (`gh release upload`)                                                                                                                                     |
-| `production`      | after `wrapper-assets` (`.github/workflows/pages-prod.yml`)                  | at most `contents: read`, `attestations: read`, `actions: read` | its jobs'                                                           | see [Deploy to Cloudflare Pages](#deploy-to-cloudflare-pages)                                                                                                |
+| Job               | Runs                                                                         | Permissions                                                     | Environment                                                         |
+| ----------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `changesets-mode` | every push to `main`                                                         | `contents: read`, `pull-requests: read`                         | none                                                                |
+| `version`         | changesets pending                                                           | `contents: write`, `pull-requests: write`                       | none                                                                |
+| `prod-check`      | as `publish` (`.github/workflows/pages-prod-check.yml`)                      | `contents: read` (`deploy-check`: none)                         | `pages-prod-config` (`config-check`), `pages-prod` (`deploy-check`) |
+| `publish`         | a release candidate and `RELEASE_PUBLISH_ENABLED` `true`, after `prod-check` | `contents: write`, `id-token: write`                            | `release`                                                           |
+| `wrapper-build`   | the Wrapper's release has no tar yet                                         | `contents: read`                                                | none                                                                |
+| `attest`          | after `wrapper-build`                                                        | `contents: read`, `id-token: write`, `attestations: write`      | `attest`                                                            |
+| `wrapper-assets`  | after `attest`                                                               | `contents: write`                                               | none                                                                |
+| `production`      | after `wrapper-assets` (`.github/workflows/pages-prod.yml`)                  | at most `contents: read`, `attestations: read`, `actions: read` | its jobs'                                                           |
 
 `changesets-mode` decides, read-only. A changeset is pending when `.changeset/`
 holds a `*.md` file other than its `README.md`: then `version` runs. With none
 pending, the pushed commit is **the bump merge** when a pull request associated
-with it (`GET /repos/{owner}/{repo}/commits/{sha}/pulls`) has head
-`changeset-release/main` in this repository (a fork's branch of the same name
-never matches), base `main`, was merged, and was merged as this very commit (the
-repository squash-merges). For the bump merge, it reads `name` and `version` of
-the five libraries and the Wrapper and looks up each `<name>@<version>` tag with
-`git ls-remote --tags` on the public URL (no registry, no token; a version
-`0.0.0` never counts). The run is a **release candidate** when at least one of
-those versions has no tag. Otherwise the run ends there with a "nothing to
+with it has head `changeset-release/main` in this repository, base `main`, and
+was merged as this very commit (the repository squash-merges). The run is then a
+**release candidate** when at least one of the five libraries' or the Wrapper's
+`<name>@<version>` tags is missing (`git ls-remote --tags` on the public URL; a
+version `0.0.0` never counts). Otherwise the run ends with a "nothing to
 release" notice; a release candidate while `RELEASE_PUBLISH_ENABLED` is not
 `true` ends with a "publishing was off" notice. Any API or git error fails the
-job instead.
+job.
 
-The jobs that run repository tooling use the setup action with `cache: "false"`:
-no pnpm store cache, and no wireit task cache, so nothing is restored from a
-cache into a release build. Lifecycle scripts stay off throughout
-(`allowBuilds`, `--ignore-scripts`, and the tarball check refuses any lifecycle
-script in a published manifest).
+The jobs that run repository tooling use the setup action with `cache: "false"`
+and no wireit task cache. Lifecycle scripts stay off throughout (`allowBuilds`,
+`--ignore-scripts`, and the tarball check refuses any lifecycle script in a
+published manifest).
 
-**Rule** (decided by the human, 2026-10-28): **do not merge a bump pull request
-while publishing is off, and re-run a failed release run within 30 days**
-(GitHub's re-run limit). Later pushes are never the bump merge, so they never
-publish it; the recovery is always a manual re-run of the bump merge's run (a
-re-run keeps its commit but reads the variables as they are then). After 30
-days, a library version already on npm stays published but never gets its tag or
-GitHub release, and a version not yet published is skipped; the next bump moves
-past both.
+**Rule:** **do not merge a bump pull request while publishing is off, and re-run
+a failed release run within 30 days** (GitHub's re-run limit). Later pushes are
+never the bump merge, so they never publish it; the recovery is always a manual
+re-run of the bump merge's run (a re-run keeps its commit but reads the
+variables as they are then). After 30 days, a library version already on npm
+stays published but never gets its tag or GitHub release, and a version not yet
+published is skipped; the next bump moves past both.
 
 1. A pull request that changes a published package or the Wrapper includes a
    changeset (`pnpm changeset`) naming the packages and the bump (major for a
    break, minor for an addition, patch for a fix) and a note for the release. A
    change to a contract's version (a new Play prefix, a new Snapshot schema) is
-   a **major**. Before 1.0, a breaking change is a **minor** bump (decided by
-   the human, 2026-10-28). Its CI runs `release-dry-run` (below), so a changeset
-   that would break a tarball fails before merge.
+   a **major**. Before 1.0, a breaking change is a **minor** bump. Its CI runs
+   `release-dry-run` (below), so a changeset that would break a tarball fails
+   before merge.
 2. **The bump pull request.** On every push to `main` with changesets pending,
-   `version` runs the action in version mode: its version script
-   (`tools/release-version.sh`) runs `changeset version` (versions and
-   changelogs, from `@changesets/changelog-github`, which calls the GitHub API
-   with the job token the action passes it) and then the **version-file guard**
+   `version` runs `tools/release-version.sh`: `changeset version` (versions and
+   changelogs) and then the **version-file guard**
    (`tools/release-version-guard.sh`), which refuses anything but a modified
    `package.json`, an added or modified `CHANGELOG.md` (neither inside
    `.changeset/` nor under `.github/`), or a changeset deleted directly under
-   `.changeset/` (never its `README.md`), all regular files: a rename counts as
-   a deletion and an addition, and a type or mode change or a path with a
-   character outside `A-Z a-z 0-9 . _ / @ -` is refused. The action then commits
-   the result to `changeset-release/main` (through the API, signed by GitHub)
-   and opens or updates the pull request **"chore: bump versions"**. It runs in
-   the same job as the tooling, so the guard is a sanity check, not an isolation
-   boundary. The job has no environment and no OIDC token, so the code it runs
-   can never publish or attest.
+   `.changeset/`, all regular files with paths in `A-Z a-z 0-9 . _ / @ -`. The
+   action commits the result to `changeset-release/main` and opens or updates
+   the pull request **"chore: bump versions"**. The guard is a sanity check, not
+   an isolation boundary; the job has no environment and no OIDC token, so the
+   code it runs can never publish or attest.
 
    The bump pull request gets **no CI** (made with the job token, it starts no
-   workflow run; accepted by the human): CI runs on `main` after the merge, and
-   `publish` runs `pnpm check` again before it publishes. Review it: the
-   versions, the changelogs, and that the lock file's contract entries match
-   what the notes say. Never commit to the branch by hand (the next push to
-   `main` regenerates it); fix a note in its changeset on `main`.
+   workflow run): CI runs on `main` after the merge, and `publish` runs
+   `pnpm check` again before it publishes. Review it: the versions, the
+   changelogs, and that the lock file's contract entries match what the notes
+   say. Never commit to the branch by hand (the next push to `main` regenerates
+   it); fix a note in its changeset on `main`.
 
-3. **Publish.** Merge the bump pull request (squash). Its push is the bump
-   merge; when a version is untagged, the run is a release candidate. First,
-   **`prod-check`** checks production's settings
-   (`.github/workflows/pages-prod-check.yml`;
-   [Deploy to Cloudflare Pages](#deploy-to-cloudflare-pages), Production;
-   ADR-009, amendment note of 2026-11-17), in two jobs:
-   - `config-check`, in `pages-prod-config` (no deploy credential) at the merge
-     commit, builds and validates the two production configuration documents
-     from that environment's seven secrets in production mode, with the
-     production deploy's own `config-prod` steps, then builds the Wrapper and
-     runs the deploy's own headers step on the documents;
-   - `deploy-check`, in `pages-prod`, with no checkout and no repository code,
-     runs the deploy's own "Require the Pages settings" step: the token, the
-     account id, both project names, and the configuration key set, the names
-     Pages project names, and different, and the key the one `config-check`
-     encrypted with (compared by fingerprint, never printed).
+3. **Publish.** Merge the bump pull request (squash). When a version is
+   untagged, the run is a release candidate. First, **`prod-check`** checks
+   production's settings in two jobs
+   ([Deploy to Cloudflare Pages](#deploy-to-cloudflare-pages), Production;
+   ADR-009): `config-check` (in `pages-prod-config`, no deploy credential)
+   builds and validates the production configuration documents in production
+   mode and runs the deploy's own headers step on them; `deploy-check` (in
+   `pages-prod`, no checkout, no repository code) runs the deploy's "Require the
+   Pages settings" step (token, account id, both project names, and the
+   configuration key set; project names valid and different; the key the one
+   `config-check` encrypted with, compared by fingerprint).
 
    Its failure means a production value is missing or would be refused at deploy
-   time (`environment` not `production`, an origin the headers step refuses, a
-   `_headers` line over 2,000 characters, a missing or malformed deploy setting,
-   or any of the validator's issues): **nothing was published**, `publish` did
-   not start, and no approval was asked. Fix the value (the errors name the
-   input or setting, the field or header, and a code, never a value) and use
-   "Re-run failed jobs" on the run within 30 days. `pages-prod-config` has no
-   required reviewer, so `config-check` asks for no approval; `pages-prod` has
-   one (the gate of a redeploy by dispatch), which `deploy-check` waits for too.
-   Only when it passes does `publish` wait for a required reviewer of `release`.
-   On approval:
-   - it checks again, with `git ls-remote --tags`, that a version is still
-     untagged (the job may have waited); if every one is tagged by now, it ends
-     with an "already released" notice and runs nothing else;
-   - it runs `pnpm check`, requires npm 11.5.1 or later (the first npm with
-     trusted publishing), and runs the release dry run (the Wrapper built twice
-     with one digest);
-   - it runs the action in publish mode with the publish command
-     `tools/release-publish.ts --publish`, which builds from the lockfile
-     without the task cache, packs the five libraries, runs the same tarball and
-     consumer checks as the dry run, and refuses to go on
-     (`tools/release-readiness.ts`) while a changeset is pending, a library is
-     still `private` or at `0.0.0`, the Wrapper is at `0.0.0`, or the Wrapper
-     build differs from the dry run's digest. A version the registry already has
-     is skipped only when the registry's `dist.integrity` equals the local
-     tarball's SHA-512; other bytes under the same version fail. It publishes
-     **the checked tarballs** with the npm CLI of the pinned Node
+   time: **nothing was published**, `publish` did not start, and no approval was
+   asked. Fix the value (the errors name the input or setting, the field or
+   header, and a code, never a value) and use "Re-run failed jobs" within 30
+   days. `pages-prod` has a required reviewer (the gate of a redeploy by
+   dispatch), which `deploy-check` waits for too. Only when `prod-check` passes
+   does `publish` wait for a required reviewer of `release`. On approval:
+   - it checks again that a version is still untagged; if every one is tagged,
+     it ends with an "already released" notice and runs nothing else;
+   - it runs `pnpm check`, requires npm 11.5.1 or later, and runs the release
+     dry run;
+   - it runs the action in publish mode with
+     `tools/release-publish.ts --publish`, which builds from the lockfile, packs
+     the five libraries, runs the dry run's tarball and consumer checks, and
+     refuses to go on (`tools/release-readiness.ts`) while a changeset is
+     pending, a library is still `private` or at `0.0.0`, the Wrapper is at
+     `0.0.0`, or the Wrapper build differs from the dry run's digest. A version
+     the registry already has is skipped only when its `dist.integrity` equals
+     the local tarball's SHA-512; other bytes under the same version fail. It
+     publishes **the checked tarballs** in dependency order
      (`npm publish <tarball> --provenance --access public --ignore-scripts`, npm
-     trusted publishing: no npm token anywhere), in dependency order, then runs
-     `changeset git-tag`, which tags every package whose version has no tag yet:
-     the published libraries, the Wrapper (private: never on npm, its tag is
-     what marks it released), and a library a failed run published without its
-     tag. The action pushes those tags on the merge commit; it creates no GitHub
-     release (`create-github-releases: false`). Packages that are never released
+     trusted publishing: no npm token anywhere), then runs `changeset git-tag`
+     (every package whose version has no tag: the published libraries, the
+     Wrapper, whose tag is what marks it released, and a library a failed run
+     published without its tag). The action pushes those tags on the merge
+     commit and creates no GitHub release. Packages that are never released
      (`e2e`, `reference-game`, `verify`, `pages-proxy`) are in the changesets
-     `ignore` list, so nothing tags them.
-   - The job's last step, **"Create the GitHub releases"**, then requires every
-     tag the action reported to exist on the merge commit (an annotated tag is
-     peeled to its commit); a missing or misplaced tag fails the job before any
-     release is made. Only then does it create **a GitHub release per tag** on
-     that commit
-     (`gh release create <tag> --verify-tag --target <commit> --title <tag>`, so
-     it never creates a tag), with the package's `CHANGELOG.md` section for the
-     version as notes, as the action would have written them, and a prerelease
-     for a prerelease version. A release that exists is skipped, so "Re-run
-     failed jobs" on the run finishes a partial release. The workflow does this
-     itself because the action, when a tag push fails, only warns and then
-     creates the release anyway, which makes GitHub create the tag at the
-     default branch's head instead of the merge commit (decided by the human,
-     2026-10-28).
-   - When the Wrapper's release has no tar yet, **`wrapper-build`** builds its
-     artifact twice at the same commit (one digest required, and its name must
-     be the released version) and uploads the tar and its `.sha256` (kept 14
-     days); **`attest`** attests that name and digest
-     (`actions/attest-build-provenance`, in the `attest` environment; stored on
-     the repository and in the public Sigstore transparency log); and
-     **`wrapper-assets`** downloads both files, checks them against the attested
-     digest, requires exactly one release for the tag with neither file attached
-     yet (it lists every release with `gh api --paginate` and compares each
-     `tag_name` exactly), attaches them (`gh release upload`), and then appends
-     to the release's notes, after the version's CHANGELOG section that the
-     releases step wrote, the artifact's name and digest and the
+     `ignore` list;
+   - **"Create the GitHub releases"** requires every reported tag to exist on
+     the merge commit (an annotated tag is peeled), failing before any release
+     otherwise, then creates a release per tag
+     (`gh release create <tag> --verify-tag --target <commit> --title <tag>`),
+     with the package's `CHANGELOG.md` section as notes and a prerelease for a
+     prerelease version. An existing release is skipped. The workflow does this
+     itself because the action only warns when a tag push fails and then creates
+     the release anyway, which would tag the default branch's head;
+   - when the Wrapper's release has no tar yet, **`wrapper-build`** builds its
+     artifact twice at the same commit (one digest, name equal to the released
+     version) and uploads the tar and `.sha256` (14 days); **`attest`** attests
+     that name and digest in the `attest` environment; **`wrapper-assets`**
+     checks both files against the attested digest, requires exactly one release
+     for the tag with neither file attached, attaches them
+     (`gh release upload`), and appends the artifact's name and digest and the
      `gh attestation verify` command of
-     [Verify before and after](#verify-before-and-after) for the release's
-     commit (`gh release edit --notes-file`; the release is read and edited by
-     its exact tag). The release asset is the released Wrapper's durable home
-     (ADR-005). These jobs run while the Wrapper's release has no tar attached,
-     so "Re-run failed jobs" on a run that failed after the tags still attests
-     and attaches the Wrapper, and a duplicate of a complete release does not.
+     [Verify before and after](#verify-before-and-after) to the release's notes.
+     The release asset is the Wrapper's durable home (ADR-005);
    - **`production`** then deploys that release
      ([Deploy to Cloudflare Pages](#deploy-to-cloudflare-pages), Production).
 
    **Published but not tagged.** If the run fails after `npm publish` and before
    the tags, re-run the bump merge's run by hand within 30 days: it is still a
-   release candidate, the reviewers approve again, the versions already on npm
-   with the same bytes are skipped, and `changeset git-tag` tags them. **Tagged
-   but without its releases.** If the run fails after every tag exists (in the
-   releases step), use **"Re-run failed jobs"** on the bump merge's run, within
-   GitHub's 30 days, never "Re-run all jobs": a full re-run runs
-   `changesets-mode` again, which finds every publishable version tagged and
-   ends with "nothing to release", so `publish` and its releases step never run,
-   while "Re-run failed jobs" keeps `changesets-mode`'s earlier
-   `release-candidate=true`. With every version tagged, `publish` then publishes
-   nothing, and the releases step checks the tags again, creates the missing
-   releases, and starts the Wrapper's jobs if its release has no tar yet. A tag
-   the action failed to push leaves its version untagged, so either kind of
-   re-run works there, as for "Published but not tagged": the re-run's
-   `changeset git-tag` and the action push it on the merge commit.
+   release candidate, the reviewers approve again, versions already on npm with
+   the same bytes are skipped, and `changeset git-tag` tags them. **Tagged but
+   without its releases.** If the run fails after every tag exists, use
+   **"Re-run failed jobs"**, never "Re-run all jobs": a full re-run runs
+   `changesets-mode` again, which finds every version tagged and ends with
+   "nothing to release", while "Re-run failed jobs" keeps its earlier
+   `release-candidate=true`; `publish` then publishes nothing, creates the
+   missing releases, and starts the Wrapper's jobs if its release has no tar
+   yet.
 
 4. Record in the release notes the contracts the release was built against: the
    Play API prefix, the Snapshot schema id, and the signing vector set (edit the
@@ -470,55 +410,43 @@ past both.
 workflow's `publish` and `wrapper-build` jobs run `tools/release-dry-run.ts`. It
 needs no credential and no network, and publishes nothing:
 
-1. It copies the working tree (the files git would commit, so uncommitted
-   changes are included locally; in CI it is the commit) into two scratch
-   directories, and installs each from the lockfile offline with lifecycle
+1. It copies the working tree (the files git would commit) into two scratch
+   directories and installs each from the lockfile offline with lifecycle
    scripts off. Its commands get an environment without token-like variables,
-   with pnpm's install-before-run off and an empty npm user configuration (no
-   `~/.npmrc` is read). That keeps them from using a credential by accident; it
-   is not a security boundary. Since ADR-009, the release workflow's `publish`
-   job runs `pnpm check`, the dry run, and `tools/release-publish.ts` while it
-   holds `id-token: write` (and `contents: write`): a residual risk ADR-009
-   accepted, kept small by the `release` environment's reviewers, two jobs that
-   never hold both the pull-request write and the OIDC token, lifecycle scripts
-   off, and the lockfile pins (Release).
-2. In each copy it runs `changeset version` (with the changelog generator off,
-   since that one calls the GitHub API) and `pnpm build` without the task cache.
+   with pnpm's install-before-run off and an empty npm user configuration. That
+   keeps them from using a credential by accident; it is not a security
+   boundary. The release workflow's `publish` job runs `pnpm check`, the dry
+   run, and `tools/release-publish.ts` while it holds `id-token: write`: a
+   residual risk ADR-009 accepted, kept small by the `release` environment's
+   reviewers, jobs that never hold both the pull-request write and the OIDC
+   token, and lifecycle scripts off.
+2. In each copy it runs `changeset version` (changelog generator off) and
+   `pnpm build` without the task cache.
 3. In the first copy it runs `check:build-output` and `check:package-files`,
-   packs the five libraries (`pnpm pack`), and checks each tarball
+   packs the five libraries, and checks each tarball
    (`tools/package-tarball.ts`): only `package.json`, `README.md`, `LICENSE`,
    and the `dist/` files `files` selects; the right name and version; exact
-   dependency versions (no `workspace:` left); no `devDependencies` (the pack
-   strips them and restores the file); no lifecycle script; every `exports`
-   target present except the `contracts` test-only entry, which must be absent
-   along with any `testing` or `vectors` path; the build-output checks and the
-   vector canary over every packed file. It then unpacks the tarballs into a
-   consumer `node_modules`, imports every runtime `exports` entry of every
-   package in Node, requires of each type-only entry (a `types` condition and
-   nothing else, such as `@intraverse/se-client-shell/controller`) that its
-   `.d.ts` target is in the tarball and that importing it fails with
-   `ERR_PACKAGE_PATH_NOT_EXPORTED`, and requires
-   `@intraverse/se-client-contracts/testing` not to resolve. Last, it runs
+   dependency versions; no `devDependencies`; no lifecycle script; every
+   `exports` target present except the `contracts` test-only entry, which must
+   be absent along with any `testing` or `vectors` path. It unpacks the tarballs
+   into a consumer `node_modules`, imports every runtime `exports` entry in
+   Node, requires of each type-only entry (such as
+   `@intraverse/se-client-shell/controller`) that its `.d.ts` is in the tarball
+   and that importing it fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`, and
+   requires `@intraverse/se-client-contracts/testing` not to resolve. Last, it
+   runs
    `pnpm publish <tarball> --access public --ignore-scripts --no-git-checks --dry-run --registry http://127.0.0.1:9/`
-   for each tarball, so pnpm's own publish checks run against an address nothing
-   listens on, with no network. Provenance is exercised only in Actions, where
-   the OIDC token exists: the dry run cannot show it.
+   for each tarball. Provenance is exercised only in Actions.
 4. It builds the Wrapper release artifact in each copy (the second with another
    time zone and locale): `se-client-wrapper-<version>.tar`, a deterministic tar
-   of `apps/wrapper/dist/` (sorted, fixed metadata, uncompressed), whose SRI,
-   policy, and manifest the Wrapper's build already enforced. The artifact is
-   the same for every environment and holds no configuration document (the
-   deploys write each site's), so the dry run reads no chain pins and has none
-   to keep up to date. Production's pins are checked by the release's
-   `prod-check` (Release, step 3). Its **digest** is the SHA-256 of that file
-   (`sha256:<hex>`). The two digests must be equal, and the two copies' package
-   tarballs byte-identical.
+   of `apps/wrapper/dist/`. The artifact is the same for every environment and
+   holds no configuration document (the deploys write each site's). Its
+   **digest** is the SHA-256 of that file (`sha256:<hex>`). The two digests must
+   be equal, and the two copies' package tarballs byte-identical.
 5. It holds the first copy's Wrapper output to its size budget
-   (`tools/size-budget.ts`: every file uncompressed, and the page with its
-   scripts and stylesheets gzip-compressed), and the verify page under `verify/`
-   to its own, measured apart (specs/verify-page.md, V-16); a measurement over
-   its limit is a problem, listed once. (`pnpm check:size-budget` applies the
-   same check in `pnpm check` and the `build` CI job.)
+   (`tools/size-budget.ts`) and the verify page under `verify/` to its own,
+   measured apart (specs/verify-page.md, V-16); a measurement over its limit is
+   a problem, listed once.
 6. It writes to `--out` the artifact and its `.sha256`, the five tarballs, and
    `release-dry-run.json` (source commit, versions, tarball hashes, digests, the
    size budget, problems), and prints the same summary (in CI, also to the job
@@ -526,8 +454,8 @@ needs no credential and no network, and publishes nothing:
 
 Run it locally. `--out` must be an empty directory outside the repository; by
 default it is a new temporary directory. Give options to the CLI itself, not
-through `pnpm release:dry-run -- ...`: wireit hands extra arguments to a
-`shell: true` spawn unescaped (Node's DEP0190 warning).
+through `pnpm release:dry-run -- ...` (wireit hands extra arguments to a
+`shell: true` spawn unescaped):
 
 ```sh
 pnpm release:dry-run                                        # output in a new temporary directory
@@ -616,9 +544,8 @@ the specs, and the workflow call the projects by their role.
   catalog names this origin for `coin-flip-v1`, `cash-or-crash-v1`, and
   `book-slot-v1`. Coin Flip and Cash or Crash are `steps` rounds; a
   `book-slot-v1` launch is a book round, which the Wrapper and the reference
-  game play in the game's base mode (W-50 to W-56, issue #146): the shell checks
-  it under W-52, which replaced W-26's `missing` refusal, and signs nothing for
-  it;
+  game play in the game's base mode (W-50 to W-56): the shell checks it under
+  W-52 and signs nothing for it;
 - `<signer project>`: the wallet signing page
   ([specs/signing-page.md](../specs/signing-page.md)), at the root of its own
   Pages origin (no custom domain; its origin is deployment configuration, a
@@ -639,48 +566,29 @@ operator origins (every ancestor of the game), from the Wrapper's configuration
 document. It cannot stop a listed operator from framing the game directly; the
 game's own parent check and the Wrapper's bridge keep such a frame from playing.
 
-Three jobs:
-
-- `build`: the release dry run (the Wrapper artifact built twice, one digest
-  required), the reference game's artifact, `se-client-reference-game.tar`, from
-  the dry run's two kept builds (one digest required), and the proxy worker
-  (`tsc`), with a read-only token and no secret.
-- `config-stage`: the sites' configuration documents (the Wrapper's, the
-  verifier's, and, with `PAGES_SIGNER_ORIGIN` set, the signing page's), built
-  from the `pages-stage` configuration secrets with
-  `apps/wrapper/pages-config-cli.ts`, the Wrapper's and the verifier's validated
-  with the Wrapper's own validator, which also refuses an origin the headers
-  step would (Production, below), and the signing page's with the page's own
-  (`apps/signing-page/config-check-cli.ts`, run on the written file). Each
-  document is encrypted with the environment's `PAGES_CONFIG_KEY` and uploaded
-  with the digest of the encrypted file, the signing page's only when it was
-  written (an Actions artifact of this public repository can be downloaded by
-  anyone, so no document is ever uploaded in the clear; ADR-008, amendment note
-  of 2026-11-30). It references only those secrets and the key, never the token,
-  but it runs in the same environment: an accepted risk for staging only
-  (ADR-008, Risks accepted).
-- `deploy-stage`: checks every download against its digest, decrypts the
-  configuration documents with the same key (the runner's `openssl`; no
-  repository code), lays out the sites (the signing page's, only with its
-  document, from the artifact's `signer/` with a root copy of its page and its
-  own `environment-config.json`; `signer/` then leaves the Wrapper's site),
-  writes the Wrapper's and the verifier's `_routes.json` and every site's
-  `_headers` (the CSP lists and the Wrapper's origin read from the configuration
-  documents; the signing page's from the `/signer/*` rule of `headers.json`; a
-  `Cross-Origin-Opener-Policy` other than `same-origin-allow-popups` on `/*` and
-  `same-origin` on `/verify/*`, so any on `/signer/*`, is refused), refuses,
-  right before the upload, a Wrapper or verifier site that holds `signer/` and a
-  signing page site with a `_worker.js`, `_routes.json`, or `_redirects`, and
-  runs `wrangler pages deploy --no-bundle --branch main` (pinned by the
-  lockfile) once per project, the signing page's first. It runs no repository
-  script.
+Three jobs: `build` (the release dry run, the reference game's artifact from the
+dry run's two kept builds, and the proxy worker; read-only token, no secret),
+`config-stage` (builds each site's configuration document from the `pages-stage`
+secrets with `apps/wrapper/pages-config-cli.ts`, validates the Wrapper's and the
+verifier's with the Wrapper's own validator and the signing page's with
+`apps/signing-page/config-check-cli.ts`, encrypts each with `PAGES_CONFIG_KEY`
+and uploads it with the digest of the encrypted file: an Actions artifact of
+this public repository can be downloaded by anyone, so no document is ever
+uploaded in the clear; it runs in the token's environment, an accepted
+staging-only risk, ADR-008), and `deploy-stage` (checks every download against
+its digest, decrypts the documents, lays out the sites, writes the routes and
+every site's `_headers`, refuses a Wrapper or verifier site that holds `signer/`
+and a signing page site with a `_worker.js`, `_routes.json`, or `_redirects`,
+and runs `wrangler pages deploy --no-bundle --branch main` once per project, the
+signing page's first; it runs no repository script). A
+`Cross-Origin-Opener-Policy` other than `same-origin-allow-popups` on `/*` and
+`same-origin` on `/verify/*`, so any on `/signer/*`, is refused.
 
 **Every push to `main` deploys staging.** There is no switch: no repository
-variable gates a job (the human, 2026-10-27), and every job runs only from
-`main`. The setup below must therefore be complete before a push reaches `main`;
-a run that names an environment that does not exist creates it unprotected. To
-stop deploying (to hold a rollback, or while something is fixed), disable the
-workflow (below).
+variable gates a job, and every job runs only from `main`. The setup below must
+therefore be complete before a push reaches `main`; a run that names an
+environment that does not exist creates it unprotected. To stop deploying (to
+hold a rollback, or while something is fixed), disable the workflow (below).
 
 **Setup, once, by the Pages administrator** (names only here; the values never
 enter this repository, an issue, or a log):
@@ -751,26 +659,12 @@ enter this repository, an issue, or a log):
      any page that can hold an `<iframe>` opens the Wrapper with no script of
      its own (ADR-011), so an origin that serves user content or could take
      injected HTML is never listed. `gh secret set` replaces the whole value,
-     and nobody can read a secret back. The current list is `operatorOrigins` in
-     the Wrapper site's served `<site>/environment-config.json` (public by
-     design); the live game page's `frame-ancestors` shows it too, sorted, after
-     the Wrapper's origin. Both show the list of the deployment now live, which
-     during a rollback is older than the last successful run, and not
-     necessarily the secret. To see a rollback, open the Wrapper and game
-     projects' Deployments, or ask the Pages administrator: each live production
-     deployment should be the newest successful one. If either is rolled back,
-     do not build the value from it: it can lack newer origins or hold one
-     removed on purpose. Agree the value with whoever set the secret, and
-     redeploy `main` first only when it is safe to end the rollback. Until a
-     value is agreed, leave the secret as it is. If neither is rolled back,
-     compare the secret's update time in `gh secret list --env pages-stage` with
-     the start time of the `config-stage` job in the last successful Pages run.
-     If the secret was updated at or after that time, or the timing is unclear,
-     the two may differ, so redeploy `main` first to serve the secret's value,
-     or ask whoever set it. Nobody else should change the secret between this
-     check and setting the new value. To add an operator, first confirm with the
-     operator that the new origin serves no user content and is fully under its
-     control (above), then set the secret to the current list plus the new
+     and nobody can read a secret back: rebuild it from the served document
+     (**Rebuilding a list secret**, below). The current list is
+     `operatorOrigins` in the Wrapper site's served
+     `<site>/environment-config.json`. To add an operator, first confirm with
+     the operator that the new origin serves no user content and is fully under
+     its control (above), then set the secret to the current list plus the new
      origin (`gh secret set PAGES_OPERATOR_ORIGINS --env pages-stage`), then
      redeploy `main` (**Redeploy**, below): the configuration documents and the
      Wrapper's and the game's `frame-ancestors` carry it only from that
@@ -787,7 +681,7 @@ enter this repository, an issue, or a log):
    - **`PAGES_ACCEPT_PENDING_NOTICES`** (optional): `true`, or unset. With
      `true`, the Wrapper and the signing page may offer and sign a `pending`
      notice while none is `approved` (staging, so the delegation can be tried
-     before the legal review approves a text). It takes effect only with
+     before a text is `approved`). It takes effect only with
      `PAGES_SIGNER_ORIGIN`, but any other value (`false`, `TRUE`, a space) fails
      the configuration job either way. Set it to `true` only where the
      environment's backend accepts pending notices (ask the backend team);
@@ -803,10 +697,10 @@ enter this repository, an issue, or a log):
      `registryDomain` is the registry's chain; take the values from the backend
      for that environment's engine.
 
-     `drawRegistryDomain` (optional; W-75, RFC-008) is the draw registry's
-     EIP-712 domain, `{"chainId":<number>,"verifyingContract":"<address>"}`, the
-     domain a book round's signed start is checked and signed under. Take both
-     values from the backend for that environment's engine (its deployed draw
+     `drawRegistryDomain` (optional; W-75) is the draw registry's EIP-712
+     domain, `{"chainId":<number>,"verifyingContract":"<address>"}`, the domain
+     a book round's signed start is checked and signed under. Take both values
+     from the backend for that environment's engine (its deployed draw
      registry); never copy them from `registryDomain`, which is another
      contract. The chain id is a whole number from 1 to 2^53 - 1 and the
      contract a non-zero address; anything else fails the config job
@@ -838,29 +732,12 @@ enter this repository, an issue, or a log):
      - **The list may hold more than one pair.** Each change of domain or signer
        appends the pair it leaves and keeps the entries already there. Order
        does not affect matching: a round's domain and signer select the pair.
-       `gh secret set` replaces the whole value and nobody can read a secret
-       back, so build the new value from the verifier's served
-       `environment-config.json`, the one document that holds the list (that of
-       the deployment now live, which during a rollback is older than the last
-       successful run). Take only the fields of `PAGES_CHAIN_PINS`
-       (`environment`, `runtimeSigner`, `registryDomain`, `drawRegistryDomain`
-       when present, `earlierPins`, `recordEndpoint` when present): the
-       document's other fields fail the config job. No `earlierPins` field means
-       an empty list. To see a rollback, open the verifier project's
-       Deployments, or ask the Pages administrator: the live production
-       deployment should be the newest successful one. If the verifier is rolled
-       back, do not build the value from it: it can lack newer entries or hold a
-       pair removed because its key leaked or was revoked. Agree the value with
-       whoever set the secret, and redeploy `main` first only when it is safe to
-       end the rollback. Until a value is agreed, leave the secret as it is. If
-       the verifier is not rolled back, compare the secret's update time in
-       `gh secret list --env pages-stage` with the start time of the
-       `config-stage` job in the last successful Pages run. If the secret was
-       updated at or after that time, or the timing is unclear, the two may
-       differ, so redeploy `main` first to serve the secret's value, or ask
-       whoever set it. Nobody else should change the secret between this check
-       and setting the new value, because `gh secret set` replaces the whole
-       value.
+       Build the new value from the verifier's served `environment-config.json`
+       (**Rebuilding a list secret**, below), taking only the fields of
+       `PAGES_CHAIN_PINS` (`environment`, `runtimeSigner`, `registryDomain`,
+       `drawRegistryDomain` when present, `earlierPins`, `recordEndpoint` when
+       present): the document's other fields fail the config job. No
+       `earlierPins` field means an empty list.
      - **Never list a leaked or revoked key's pair.** Its rounds then fail check
        3 on purpose; the page has no other handling for them. A pair already
        listed whose key leaks or is revoked comes off the list as soon as that
@@ -887,6 +764,24 @@ enter this repository, an issue, or a log):
        earlier pair; the Wrapper's verify link opens the verifier's site.
      - The list covers check 3 only.
 
+**Rebuilding a list secret** (`PAGES_OPERATOR_ORIGINS`, `PAGES_CHAIN_PINS`).
+`gh secret set` replaces the whole value and nobody can read a secret back, so
+the new value is built from the served `environment-config.json` (public by
+design; the Wrapper's for the operator list, the verifier's for the pins). That
+document is the deployment now live, which during a rollback is older than the
+last successful run and can lack newer entries or hold one removed on purpose (a
+leaked or revoked key's pair). To see a rollback, open the project's
+Deployments, or ask the Pages administrator: each live production deployment
+should be the newest successful one. If it is rolled back, do not build the
+value from it: agree the value with whoever set the secret, and redeploy `main`
+first only when it is safe to end the rollback; until a value is agreed, leave
+the secret as it is. If it is not rolled back, compare the secret's update time
+in `gh secret list --env pages-stage` with the start time of the `config-stage`
+job in the last successful Pages run; if the secret was updated at or after that
+time, or the timing is unclear, the two may differ, so redeploy `main` first or
+ask whoever set it. Nobody else should change the secret between this check and
+setting the new value.
+
 **The Pages projects may be managed as code by the Pages administrator**: their
 environment variables, bindings, and compatibility date. Ask the Pages
 administrator for any change to a project setting; never make it in the
@@ -899,71 +794,6 @@ No repository variable is needed. A run with the token or the account id missing
 fails in its first deploy step, naming what is missing. A configuration value
 that is missing or makes an invalid document fails the config job, naming the
 input or the field and the issue, never a value.
-
-**Removing the chain fields and secrets** (once, with the kit change that
-deletes the kit's chain reads, rollout step 4 of
-[Rolling out the player-seeded start](#rolling-out-the-player-seeded-start)).
-For a human maintainer with the secrets of `pages-stage` and
-`pages-prod-config`. The kit reads no chain, so four fields of
-`PAGES_CHAIN_PINS` go (`entropyChainKind`, `entropyChainId`, `minRpcQuorum`,
-`tipLagMargin`), and three secrets are no longer read (`PAGES_RPC_ENDPOINTS`,
-`PAGES_RPC_ORIGINS`, `PAGES_REFUSE_OLD_RULE_STARTS`). The field list of the
-configuration tool is closed, so the kit before the change refuses a
-`PAGES_CHAIN_PINS` without the four fields, and the kit with it refuses one that
-still has them (`field entropyChainKind is not a chain pin`); the pins and the
-code change in one step. The secrets that are no longer read are deleted last,
-because every older build still names them. Secrets are deleted only after the
-rollback window of the backend has passed.
-
-1. Wait until the pull request is approved by every gate and ready to merge, and
-   until the backend has stopped using chain-read entropy through its rollback
-   window, with no open `block` round. Agree who sets the secrets and who
-   merges, and hold every other merge to `main` (every push deploys staging)
-   from step 2 until step 4 is done.
-2. Build the new `PAGES_CHAIN_PINS` for each environment from the verifier's
-   served `environment-config.json`, as for `earlierPins` (above, after checking
-   for a rollback and for a newer secret): the same value without
-   `entropyChainKind`, `entropyChainId`, `minRpcQuorum`, and `tipLagMargin`;
-   `environment`, `runtimeSigner`, `registryDomain`, `drawRegistryDomain`,
-   `earlierPins`, and `recordEndpoint` stay as they are. Never paste a value
-   into an issue, a pull request, or a log.
-3. **Staging.** Right before the merge, set `PAGES_CHAIN_PINS` in `pages-stage`
-   to the new value (`gh secret set PAGES_CHAIN_PINS --env pages-stage`), and
-   merge the pull request at once. Its push to `main` runs the Pages workflow:
-   `config-stage` builds both documents with the new code and the new secret,
-   and `deploy-stage` deploys them. Verify both sites'
-   `<site>/environment-config.json` has none of the removed fields (nor
-   `rpcEndpoints` nor `refuseOldRuleStarts`), every other value is what it was,
-   the Wrapper's `Content-Security-Policy` `connect-src` is `'self'` and the
-   Wrapper's own origin, and the verifier's lists the record endpoint's origin
-   alone. Then open a new Wrapper session from a fresh launch and start a round.
-4. **Production.** `config-prod` and the release's `prod-check` run at the
-   release commit, so set `PAGES_CHAIN_PINS` in `pages-prod-config` to the new
-   value no earlier than when the release that first carries the change is about
-   to be cut, and cut it at once. A dispatch of "Pages production" to an earlier
-   tag then fails in `config-prod` (`field entropyChainKind is not a chain pin`)
-   until the secret is set back to its old value. After the deploy, verify both
-   sites as in step 3.
-5. **After the rollback window** of a Pages rollback (a rollback serves that
-   deployment's own files and runs no configuration job, so it needs no secret):
-   delete `PAGES_RPC_ENDPOINTS`, `PAGES_RPC_ORIGINS`, and
-   `PAGES_REFUSE_OLD_RULE_STARTS` from `pages-stage` and `pages-prod-config`
-   (`gh secret delete <name> --env <environment>`). No workflow reads them any
-   more.
-
-If the change will not merge after all, set `PAGES_CHAIN_PINS` back to its
-previous value, with the four fields, before any other merge to `main`.
-
-**A failed configuration job in this window** means the secret and the code
-disagree: one has landed without the other. A run of the old code with the new
-pins fails `config-stage` in the Wrapper's validator, naming the missing chain
-fields; a run of the new code with the old pins fails it with
-`PAGES_CHAIN_PINS: field entropyChainKind is not a chain pin`. Either way the
-job stops the deploy before anything is uploaded: the deployed sites stay as
-they were, and sessions keep the configuration they booted with. Complete the
-step that is missing (set the secret, or merge the pull request), then redeploy
-`main` (**Redeploy**, below) once both have landed: a new run, never "Re-run
-failed jobs" on the failed one, which keeps its old commit.
 
 **Production** (`.github/workflows/pages-prod.yml`;
 [ADR-009](../decisions/ADR-009-production-pages-deploy-trigger-and-source.md),
@@ -1002,9 +832,9 @@ after the configuration check, whose output says whether production names a
 signing page; `publish` needs it. So a missing or refused value in either
 environment stops the release before npm publishes; `config-prod` and
 `deploy-prod` check the values again at deploy time. The token is only required
-to be set, not verified with Cloudflare (ADR-009, amendment note), so an expired
-token still fails `deploy-prod`: rotate it (Rotate the Pages token, below), then
-dispatch "Pages production" from `main` with the release's tag. After changing a
+to be set, not verified with Cloudflare (ADR-009), so an expired token still
+fails `deploy-prod`: rotate it (Rotate the Pages token, below), then dispatch
+"Pages production" from `main` with the release's tag. After changing a
 production secret, the next release checks it before it publishes; a redeploy by
 tag checks it in `config-prod` and `deploy-prod` before it deploys. A project
 name must be a Pages project name (lowercase letters, digits, and inner dashes,
@@ -1027,26 +857,25 @@ no other human gate, and the guards `release-check` adds to a dispatch are code
 only. A release's own deploy, and `deploy-check` before `publish`, run in the
 same environment, so they wait for the same approval; a dispatch-only
 environment would avoid that, at the price of a workflow change and a second
-copy of the deploy secrets, and is not built (ADR-009, amendment note of
-2026-11-30). `pages-prod` holds the secrets `CLOUDFLARE_API_TOKEN`,
-`CLOUDFLARE_ACCOUNT_ID`, `PAGES_WRAPPER_PROJECT`, and `PAGES_VERIFIER_PROJECT`
-(the production project names), and `PAGES_SIGNER_PROJECT` (the signing page's
-production project name; required only once `PAGES_SIGNER_ORIGIN` is set), and
-`PAGES_CONFIG_KEY`; `pages-prod-config` holds `PAGES_WRAPPER_ORIGIN`,
-`PAGES_VERIFIER_ORIGIN`, `PAGES_CHAIN_PINS`, `PAGES_GAME_ORIGINS`, and
-`PAGES_OPERATOR_ORIGINS`, and, once production turns the wallet delegation on,
-`PAGES_SIGNER_ORIGIN` (never `PAGES_ACCEPT_PENDING_NOTICES`), and
-`PAGES_CONFIG_KEY` with the same value as `pages-prod`'s: 64 lowercase
-hexadecimal characters from `openssl rand -hex 32`, generated for this one
-purpose (never another secret reused), as secret as the token, with which
-`config-prod` encrypts the documents it hands to `deploy-prod`. Set it in both
-before publishing is turned on (a missing or different copy stops the release in
-`prod-check`, by name). Both environments, and `release`, are created, protected
-and **restricted to `main`** (deployment branches and tags: selected branches,
-rule `main`; a required setting, as for `pages-stage` above, since a workflow
-file on another branch could otherwise name the environment and read its
-secrets), before publishing is turned on (Bootstrap step 8). Nothing reaches
-production until the publish path is on (#154).
+copy of the deploy secrets, and is not built (ADR-009). `pages-prod` holds the
+secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`,
+`PAGES_WRAPPER_PROJECT`, and `PAGES_VERIFIER_PROJECT` (the production project
+names), and `PAGES_SIGNER_PROJECT` (the signing page's production project name;
+required only once `PAGES_SIGNER_ORIGIN` is set), and `PAGES_CONFIG_KEY`;
+`pages-prod-config` holds `PAGES_WRAPPER_ORIGIN`, `PAGES_VERIFIER_ORIGIN`,
+`PAGES_CHAIN_PINS`, `PAGES_GAME_ORIGINS`, and `PAGES_OPERATOR_ORIGINS`, and,
+once production turns the wallet delegation on, `PAGES_SIGNER_ORIGIN` (never
+`PAGES_ACCEPT_PENDING_NOTICES`), and `PAGES_CONFIG_KEY` with the same value as
+`pages-prod`'s: 64 lowercase hexadecimal characters from `openssl rand -hex 32`,
+generated for this one purpose (never another secret reused), as secret as the
+token, with which `config-prod` encrypts the documents it hands to
+`deploy-prod`. Set it in both before publishing is turned on (a missing or
+different copy stops the release in `prod-check`, by name). Both environments,
+and `release`, are created, protected and **restricted to `main`** (deployment
+branches and tags: selected branches, rule `main`; a required setting, as for
+`pages-stage` above, since a workflow file on another branch could otherwise
+name the environment and read its secrets), before publishing is turned on
+(Bootstrap step 8). Nothing reaches production until the publish path is on.
 
 **Redeploy or roll forward by tag; never roll back.** Run the "Pages production"
 workflow by hand from `main` with the tag
@@ -1084,16 +913,18 @@ one day: after a day it fails at the download. "Re-run all jobs" runs
 to release", so `publish` and every job after it (`production` included) are
 skipped and the run ends green with nothing deployed. Fix the cause (a missing
 `pages-prod` secret, a configuration value, the Pages project), then dispatch
-"Pages production" from `main` with the release's tag, as above.
-<!-- TODO(hosting, #133): deferred to #133 (owner: the Pages administrator). The production projects and hostnames, the secrets of the `pages-prod` and configuration environments, the operator and game origins; shared out of band, never written in this repository. -->
+"Pages production" from `main` with the release's tag, as above. The production
+projects and hostnames, the secrets of the `pages-prod` and configuration
+environments, and the operator and game origins are shared out of band, never
+written in this repository.
 
 **Before the first deploy: each production project's default hostname.** A Pages
 project is reachable at its default `<project>.pages.dev` hostname as well as at
-any custom domain, and the origin is not confidential (ADR-008, amendment note
-of 2026-12-01): the controls are the CSP lists, the origin allowlists, W-37, the
-signing page's origin check, and the backend's checks. For each production Pages
-project, the Pages administrator records, before the first deploy, whether that
-default hostname is acceptable (ADR-009, amendment note of 2026-12-01):
+any custom domain, and the origin is not confidential (ADR-008): the controls
+are the CSP lists, the origin allowlists, W-37, the signing page's origin check,
+and the backend's checks. For each production Pages project, the Pages
+administrator records, before the first deploy, whether that default hostname is
+acceptable (ADR-009):
 
 1. With the Cloudflare API,
    `GET /accounts/<account id>/pages/projects/<project>` and read `subdomain`
@@ -1189,24 +1020,20 @@ request, or a log.
 
 #### Turning on the wallet delegation
 
-The wallet delegation (se-client-kit#220;
-[specs/wrapper/the-wallet-delegation.md](../specs/wrapper/the-wallet-delegation.md),
+The wallet delegation
+([specs/wrapper/the-wallet-delegation.md](../specs/wrapper/the-wallet-delegation.md),
 [specs/signing-page.md](../specs/signing-page.md)) is offered in an environment
 only when its Wrapper's configuration names the signing page
 (`signingPageOrigin`, from `PAGES_SIGNER_ORIGIN`) **and** the release holds a
 notice the environment accepts. Production accepts only `approved` notices, and
-the backend's list holds only `en-draft-1`, `pending` until its legal review: so
 production plays exactly as before until a release vendors an `approved` notice,
 whatever its secrets say.
 
-**Staging, with the pull request that builds it (#220).** For a human maintainer
-with the `pages-stage` secrets, or the Pages administrator. Staging needs only
-three secrets, all in `pages-stage`: `PAGES_SIGNER_ORIGIN`,
-`PAGES_ACCEPT_PENDING_NOTICES`, and `PAGES_SIGNER_PROJECT` (the signing page's
-Pages project name; `pages.yml` reads it from a secret, as it reads the names of
-staging's other projects. The secrets are set **before the merge**: the Pages
-workflow before #220 does not pass them to any job, so setting them early
-changes nothing, and the push that merges #220 deploys the signing page at once.
+**Staging.** For a human maintainer with the `pages-stage` secrets, or the Pages
+administrator. Staging needs only three secrets, all in `pages-stage`:
+`PAGES_SIGNER_ORIGIN`, `PAGES_ACCEPT_PENDING_NOTICES`, and
+`PAGES_SIGNER_PROJECT` (the signing page's Pages project name; `pages.yml` reads
+it from a secret, as it reads the names of staging's other projects).
 
 1. Ask the backend team to confirm that staging's backend accepts
    `keyDelegation` on a start and accepts pending notices (its own setting); if
@@ -1262,7 +1089,7 @@ production signer secret:
    and the header's of SP-17); they are reviewed (and changed in a kit release
    if the review asks) before production's `PAGES_SIGNER_ORIGIN` is set, and
    before this release is deployed to a production that already has it set. The
-   notice itself is the backend's and goes through its own legal review.
+   notice itself is the backend's.
 2. **The backend is ready.** The backend team confirms that production's first
    backend release is live and accepts `keyDelegation` on a start.
 
@@ -1290,15 +1117,11 @@ key-delegation additions (the `KEY_DELEGATION_*` codes,
 backend emits them in that environment (RFC-006's kit-first rule): ask the
 backend team first.
 
-### Rolling out the player-seeded start
+### Setting the optional chain-pin fields
 
-The kit's side of the backend's four steps
-([RFC-009](../rfcs/active/RFC-009-one-player-seeded-start-in-the-kit.md),
-Migration;
-[ADR-015](../decisions/ADR-015-the-player-seeded-start-in-the-kit.md)). Old
-rounds stay verifiable from their stored `block` value for good; nothing here
-changes how one is verified. The kit reads no chain and the engine starts every
-round under the one rule, so there is no switch left in the kit.
+`recordEndpoint` and `demoSigner`, two optional fields of `PAGES_CHAIN_PINS`
+([ADR-015](../decisions/ADR-015-the-player-seeded-start-in-the-kit.md)). The kit
+reads no chain.
 
 **Setting `recordEndpoint`** (V-40): the verify page reads a contract record
 through one public endpoint, a field of `PAGES_CHAIN_PINS` written into the
@@ -1344,10 +1167,6 @@ malformed value stops the release before npm publishes
 (`wrapper document: invalid-signer at demoSigner`). A leaked demo key is
 replaced the same way, by pinning the new address.
 
-**The chain fields and secrets** are removed with the kit change that deletes
-the chain reads, in the order of **Removing the chain fields and secrets**
-(under **Deploy to Cloudflare Pages**).
-
 ### Roll back or deprecate
 
 - **A bad Wrapper deploy:** roll the Pages projects back to the previous
@@ -1372,8 +1191,6 @@ the chain reads, in the order of **Removing the chain fields and secrets**
   org owner, within npm's rules, as part of the incident below.
 - **A contract mismatch** (the backend moved): sync the contract, release a
   patch or minor, promote; until then keep the previous Wrapper digest in place.
-
-<!-- TODO(release, #208): deferred to #208 (owner: TPO, with an org owner for npm; reason: it needs the first published version, and nothing is published yet). Rehearse once: the npm deprecation and dist-tag steps on the first published version, and a Pages rollback. The npm steps cannot be exercised before the first publish; the dry run covers everything up to the publish. -->
 
 ### Rotate the npm credential
 
@@ -1605,8 +1422,7 @@ token:
     environment runs; ask the backend). Read the diff of the synced document: it
     should be additive.
   - `not-vendored` (a warning): a new vector or kernel set, or a contract the
-    kit does not use (the PlayerStart vectors, for now). Sync what the kit
-    needs.
+    kit does not use. Sync what the kit needs.
   - `drift-vector` (the run fails): a vector is append-only, so ask the backend
     maintainers which side is wrong before syncing; after the first release the
     kit never edits a vector it released.

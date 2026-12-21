@@ -1,9 +1,9 @@
-// W-42's row for a refused delegated start (RFC-006, slice S4; W-71): each of
+// W-42's row for a refused delegated start (RFC-006; W-71): each of
 // `KEY_DELEGATION_INVALID`, `KEY_DELEGATION_EXPIRED`, and
 // `KEY_DELEGATION_NOTICE_UNKNOWN` has its own label, never the code, and is
 // never retried, whatever `retryable` says. The line that the round did not
 // start, and the "Sign again" and "Continue without" controls, follow the
-// shell's `refused` state, not the code (S6, delegation-refusal.test.ts): with
+// shell's `refused` state, not the code (delegation-refusal.test.ts): with
 // no delegation refused, the code is shown as any typed error. A 409
 // `CONFLICT` is "any other" code.
 

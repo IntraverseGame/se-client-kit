@@ -10,7 +10,7 @@ Part of the [Client kit spec](../client-kit.md), section
   `v`, a high `s`, and the zero address; signing is deterministic (RFC 6979) and
   normalizes `s`. The one signature made canonical before that recovery is a
   wallet's `KeyDelegation` signature (its bullet below).
-- **What it encodes today.** The domain
+- **What it encodes.** The domain
   (`EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)`),
   `PlayerAction`, `PlayerCashOut`, and `PlayerCancel`
   (`(string action,uint8[] path,uint32 sequence,bytes32 round,bytes32 previous)`,
@@ -31,12 +31,11 @@ Part of the [Client kit spec](../client-kit.md), section
   public API: the Snapshot schema carries neither, and on a book round the shell
   checks no authorization at all (it checks the engine's commitment, W-84;
   [Book playback](../wrapper/book-playback.md)).
-- **The round's `abi.encode` hashes** (the `block` rule set's W-26, withdrawn:
-  the shell no longer calls them, and the verify page's checks of old rounds
-  keep them). Three tuples of static fields are hashed as
-  `keccak256(abi.encode(...))`, their 32-byte words concatenated with no type
-  hash: `hashNewRound` (`created`, over the 11 words of `newRound` in the
-  Snapshot schema's order: `bytes32 roundId`, `bytes32 playerRef`,
+- **The round's `abi.encode` hashes** (the verify page's checks of old rounds
+  use them; the shell does not call them). Three tuples of static fields are
+  hashed as `keccak256(abi.encode(...))`, their 32-byte words concatenated with
+  no type hash: `hashNewRound` (`created`, over the 11 words of `newRound` in
+  the Snapshot schema's order: `bytes32 roundId`, `bytes32 playerRef`,
   `bytes32 currency`, `uint128 betAmount`, `uint32 gameId`,
   `uint32 gameVersion`, `uint32 circuitVersion`, `bytes32 roundSecretHash`,
   `bytes32 randomnessTarget`, `address actionKey`, `bytes32 payoutTermsHash`),
@@ -50,14 +49,13 @@ Part of the [Client kit spec](../client-kit.md), section
   its `created` hash is signed (in `CreateRoundAuth`).
   - **`PlayerCancel`** is published in the signed-action specification and is a
     type of the contracts repository's registry (it records the player's cancel
-    of a `Ready` round; the shell signs none, W-25 is withdrawn, and the type
-    stays for the verify page's old rounds): the same fields as `PlayerAction`,
-    type hash
+    of a `Ready` round; the shell signs none, and the type stays for the verify
+    page's old rounds): the same fields as `PlayerAction`, type hash
     `0xacaf7a5ad98f54f1cf2ba32c94a782121894bc4306dbb28b7683c5ef579a9ce6`.
     `hashPlayerCancel` encodes it, pinned by the independent signer's
-    `signed-action/coinflip-cancel` Snapshot vector (Foundry cast; #41) and by
-    the signing vectors of contracts release 1.0.0 (their `types.PlayerCancel`
-    entry and their `player-cancel` round, below).
+    `signed-action/coinflip-cancel` Snapshot vector (Foundry cast) and by the
+    signing vectors of contracts release 1.0.0 (their `types.PlayerCancel` entry
+    and their `player-cancel` round, below).
   - **`PayoutTerms`** reaches the player only as `newRound.payoutTermsHash`,
     taken as signed. No player-facing document publishes a `PayoutTerms` type,
     so the kit has none to encode. The signing vectors list six named terms with
@@ -74,13 +72,13 @@ Part of the [Client kit spec](../client-kit.md), section
   tests check known answers and the seeds that the fairness kernel's public
   vectors name as `keccak256` of a text.
 - **`KeyDelegation`**
-  ([RFC-006](../../rfcs/archived/RFC-006-wallet-delegated-action-key.md),
-  accepted 2026-11-20; its slices S3 and S2). What a player's browser wallet
-  signs, once per session, for the shell's action key; the values are the
-  backend's published `key-delegation/v1`. `signing` builds the typed data and
-  the digest, recovers the wallet's signature, and reads the notices list; the
-  shell ([The wallet delegation](../wrapper/the-wallet-delegation.md)), the
-  signing page ([Signing page](../signing-page.md)), and the verify page
+  ([RFC-006](../../rfcs/archived/RFC-006-wallet-delegated-action-key.md)). What
+  a player's browser wallet signs, once per session, for the shell's action key;
+  the values are the backend's published `key-delegation/v1`. `signing` builds
+  the typed data and the digest, recovers the wallet's signature, and reads the
+  notices list; the shell
+  ([The wallet delegation](../wrapper/the-wallet-delegation.md)), the signing
+  page ([Signing page](../signing-page.md)), and the verify page
   ([Verify page](../verify-page.md), V-22) use them.
   - **Type and domain.**
     `KeyDelegation(string notice,address actionKey,bytes32 sessionId,uint64 expiry)`,
@@ -122,12 +120,12 @@ Part of the [Client kit spec](../client-kit.md), section
     EIP-55, `sessionId` in lowercase hex, and `expiry` as a decimal string (for
     example `"1795000000"`), in that order. The decimal string is the form the
     spike sent, which MetaMask 13.57 and Rabby signed with signatures that
-    verified; a JSON number is untested with real wallets (decided by the code
-    owner, 2026-11-17). Only the output is a string: the input `expiry` stays a
-    `number`, and the string encodes to the same `uint64` word, so the struct
-    hash is the same either way. It checks its four fields as the digest does
-    (the notice for a lone surrogate), copies no other field, and returns new
-    objects on every call; the same input gives the same JSON.
+    verified; a JSON number is untested with real wallets. Only the output is a
+    string: the input `expiry` stays a `number`, and the string encodes to the
+    same `uint64` word, so the struct hash is the same either way. It checks its
+    four fields as the digest does (the notice for a lone surrogate), copies no
+    other field, and returns new objects on every call; the same input gives the
+    same JSON.
   - **The wallet's signature.** `recoverKeyDelegation(delegation, signature)`
     takes the 65-byte signature the wallet returned, in either hex case, and
     normalizes it, and only it: `v` 0 or 1 becomes 27 or 28, and an `s` above
@@ -148,7 +146,7 @@ Part of the [Client kit spec](../client-kit.md), section
     `signature`, and the session's `bytes32` by value (RFC-006 section 7), and
     the verify page, which cannot take the shell. It is not constant-time: it is
     for public values only (an address, a hash, a signature), never a secret.
-  - **The notices list** (slice S2). `readKeyDelegationNotices(value)` reads the
+  - **The notices list.** `readKeyDelegationNotices(value)` reads the
     `key-delegation/v1` notices document, which its callers take from
     `contracts`' runtime entry (`keyDelegationNotices`, of unknown shape, since
     `contracts` holds no logic), and returns a frozen array of
@@ -173,32 +171,26 @@ Part of the [Client kit spec](../client-kit.md), section
     and `NoticeStatus`. The struct hash, the domain separator, and the digest
     are internal and tested.
   - **Vectors.** The tests replay the backend's `key-delegation/v1 vectors`,
-    vendored in `contracts` (slice S2) and read through its test-only entry: the
-    domain's and the type's `encodeType` and hashes and the separator; the
-    accepted vector's `typedData` (rebuilt by `keyDelegationTypedData`), struct
-    hash, digest, and signature, which recovers to its `wallet` (the public
+    vendored in `contracts` and read through its test-only entry: the domain's
+    and the type's `encodeType` and hashes and the separator; the accepted
+    vector's `typedData` (rebuilt by `keyDelegationTypedData`), struct hash,
+    digest, and signature, which recovers to its `wallet` (the public
     development account the backend signs its vectors with; no key is held for
     it, and the vectors file holds only its address); the refused vectors'
     high-`s` twin and `v` 0 normalized to the accepted signature's canonical
     bytes, `v` 1 read as 28 (which recovers to another wallet), and their other
-    cases. S3 landed before the vendoring on provisional constants
-    (`src/fixtures/provisional-key-delegation.ts`), copied from the backend's
-    published vectors and re-derived; S2 deleted that file and moved its tests
-    to the vendored file. `noticeHash` and the typed data are also tested with a
-    text of their own, a round trip signs with the `player` test key, and the
-    zero-address case replaces Keccak-256 in one test file, as for
-    `recoverAddress`. `readKeyDelegationNotices` is tested on the vendored
-    notices and on refused variants of them. Rows T-37, T-38, and T-51 of the
+    cases. `noticeHash` and the typed data are also tested with a text of their
+    own, a round trip signs with the `player` test key, and the zero-address
+    case replaces Keccak-256 in one test file, as for `recoverAddress`.
+    `readKeyDelegationNotices` is tested on the vendored notices and on refused
+    variants of them. Rows T-37, T-38, and T-51 of the
     [Wrapper test plan](../wrapper.md#test-plan).
   - **What it emits.** Nothing; an error carries its code's fixed message, never
     a signature, an address, or a session.
-- **The `block` signed start**
-  ([RFC-008](../../rfcs/active/RFC-008-signed-start-for-book-rounds.md); its
-  `signing` slice). The start of a signed-start book round and the engine's two
-  statements on it, the values of the backend's published `player-start/v1`
-  contract. The shell no longer uses them (W-76, W-79, and W-80 are withdrawn,
-  [The signed start](../wrapper/the-signed-start.md)); they stay for the verify
-  page's check of old rounds.
+- **The `player-start/v1` signed start.** The start of a signed-start book round
+  and the engine's two statements on it, the values of the backend's published
+  `player-start/v1` contract. The shell does not use them; the verify page's
+  check of old rounds does.
   - **Types and domain.**
     `PlayerStart(bytes32 round,bytes32 session,bytes32 currency,uint128 stake,bytes32 secretHash,bytes32 clientSeed,bytes32 cluster,uint64 slot,bytes32 blockhash,uint8 slotSource)`,
     type hash
@@ -235,7 +227,7 @@ Part of the [Client kit spec](../client-kit.md), section
     `verifyStartIssued(domain, issued, signature, signer)` and
     `verifyStartReceived(domain, received, signature, signer)` are true only
     when the signature over the message's digest recovers to `signer`, the
-    trusted runtime signer (compared by bytes, in either case). A canonical
+    engine's runtime signer (compared by bytes, in either case). A canonical
     signature by anyone else, or over any other domain or message, is `false`; a
     field outside its type, a `signer` that is not 20 bytes of `0x` hex, or a
     signature `recoverAddress` refuses throws its `SigningError`. For a receipt
@@ -302,9 +294,9 @@ Part of the [Client kit spec](../client-kit.md), section
   encoding carries all of `kind`, `action`, `sequence`, and `previous`. The
   vectors name each kind by its published enum name and number:
   `ACTION_KIND_ACTION` = 1, `ACTION_KIND_CASH_OUT` = 2, and
-  `ACTION_KIND_CANCEL` = 3. These names are part of the published contract
-  (decided by human review, 2026-10-17), so the vendored files keep them as they
-  are; the encoder takes the kind as `action`, `cash-out`, or `cancel`.
+  `ACTION_KIND_CANCEL` = 3. These names are part of the published contract, so
+  the vendored files keep them as they are; the encoder takes the kind as
+  `action`, `cash-out`, or `cancel`.
 
   | Field | Tag    | Encoding                                                                   |
   | ----- | ------ | -------------------------------------------------------------------------- |
@@ -327,7 +319,7 @@ Part of the [Client kit spec](../client-kit.md), section
   cancel link to the `readyHash` of `valid/coinflip-active-ready-hash`. The
   shell must base64-encode the bytes and apply the Play API document's
   `typedData` limit (4096 base64 characters); that wiring belongs to the shell's
-  round flows (#8), not to this package.
+  round flows, not to this package.
 
 - **Action grammar.** The canonical action text and path are built by a small,
   separate module, `actionGrammar`, to the grammar the signed-action
@@ -344,63 +336,46 @@ Part of the [Client kit spec](../client-kit.md), section
   paths; nothing else in the package depends on it.
 - No general EIP-712 library (`viem`, `ethers`) is a dependency. They are used
   only as the independent generator of the vectors in the contracts repository.
-- **Vectors.** The package's tests replay `test/vectors/signing.json` from the
-  contracts repository (the file `viem` generated, so an independent
-  implementation checks this one) and the worked-round vectors, read through the
-  test-only entry of the `contracts` package, where they are copied with their
-  source commit noted. The signed-action specification publishes no separate
-  player-facing vector file: its independent vectors for `PlayerAction` and
-  `PlayerCashOut` are these signing vectors. `PlayerCashOut` also has the
-  backend's `signed-action/cashorcrash-cash-out` Snapshot vector (Foundry cast,
-  the same `PLAYER_KEY`), the cash-out of the vendored Cash or Crash round after
-  its first pick, replayed the same way as the cancel below
-  (`cash-out-vector.test.ts`), with its chain: the pick
-  (`typed-data/cashorcrash-pick`) links to the round's `readyHash`, and the
-  cash-out's `previous` is the pick's struct hash. A whole round's chain of
-  `PlayerAction`s has the vendored Cash or Crash round won on its last row: its
-  three picks (`typed-data/cashorcrash-last-row-pick-row0` to `-row2`) are
-  replayed byte for byte, the first links to the round's `readyHash` and each
-  later one to the struct hash of the pick before it on that round
-  (`last-row-vector.test.ts`); no signature of them is vendored, and nothing
-  follows the last. `PlayerCancel`'s independent signature is the backend's
-  `signed-action/coinflip-cancel` Snapshot vector, vendored and read through the
-  same entry (`snapshotVectors.signedAction["coinflip-cancel"]`, signed with
-  `PLAYER_KEY`) and replayed: the tests reproduce its type hash, domain
-  separator, struct hash, and digest, sign the digest with the `player` key (its
-  test key, the same public account) to its exact bytes, and recover both that
-  signature and the vector's to its address (#41). That vector file carries its
-  test key (`testKey`), as the cash-out's does: the tests read its address, a
-  contracts test checks that each is the same public key as `PLAYER_KEY`, and
-  the tests sign with the fixture below, not with it. The signing vector file
-  names its two signing keys (the action key `player` and the admin `engine`) as
-  the well-known local development accounts but does not carry them, so the
-  tests hold those two keys in a test fixture
-  (`packages/signing/src/fixtures/keys.ts`). They are the vectors' test keys
-  (the AGENTS.md exception): public by design, the default accounts of the local
-  Ethereum development node, holding nothing and never used outside tests. The
-  tests prove each derives the address the vectors give. **Since contracts
-  release 1.0.0** (`1.0.0`, vendored by the re-vendor of the signing vectors;
-  the file keeps its older fields as they were and adds three things) the file
-  also holds a `PlayerCancel` entry in `types`, `payoutTerms` (six named terms
-  with their hashes), and `closes` (nine full rounds on the same domain and
-  keys, one per way a round ends, each ending in `closed`, or in
-  `canceled = keccak256(abi.encode(ready, T_1))` for the `player-cancel` round).
-  `close-vectors.test.ts` replays every round of `closes` with the kit's own
-  encoders: `created`, `T_0`, each action's struct hash (a move, a cash-out, or
-  a cancel by its kind), digest, exact signature, and recovered signer, the
-  `CloseRoundAuth` of a `closeRound`, `lastActionHash`, and the `closed` and
-  `canceled` hashes (through the internal `abi.encode` helper, with tuples held
-  in the test: the shell never computes either hash). `vectors.test.ts` now
-  reproduces the `PlayerCancel` type string and type hash as it does the other
-  types. The kit has no encoder for `PayoutTerms` (see above), so
-  `hashPayoutTerms` is not replayed. The negative cases (a high `s`, a bad `v`,
-  a wrong length, `r` or `s` out of range, a changed `previous`) are derived
-  from the vector signatures; the zero-address case replaces Keccak-256 in one
-  test file, since no key with the zero address is known.
+- **Vectors.** The tests replay `test/vectors/signing.json` (generated with
+  `viem`, so an independent implementation checks this one) and the vendored
+  Snapshot vectors, read through `contracts`' test-only entry. The signing
+  vectors are the independent vectors for `PlayerAction` and `PlayerCashOut`;
+  `PlayerCancel`'s is `signed-action/coinflip-cancel`, and
+  `signed-action/cashorcrash-cash-out` is a second `PlayerCashOut` (both signed
+  by Foundry `cast` with `PLAYER_KEY`).
+  - Each signed-action vector is replayed: the type hash, domain separator,
+    struct hash, and digest are reproduced, the digest is signed with the
+    `player` key to the vector's exact bytes, and both signatures recover to its
+    address. A vector carries its public test key (`testKey`); a contracts test
+    checks it is `PLAYER_KEY`, and the tests sign with the fixture, not with it.
+  - A round's chain is replayed byte for byte: the Cash or Crash pick and
+    cash-out (`typed-data/cashorcrash-pick`, `-cash-out`; the pick links to the
+    round's `readyHash`, the cash-out's `previous` is the pick's struct hash)
+    and the picks of the round won on its last row
+    (`typed-data/cashorcrash-last-row-pick-row0` to `-row2`; nothing follows the
+    last). No signature of the picks is vendored.
+  - The signing vector file names its two keys (the action key `player` and the
+    admin `engine`) as the well-known local development accounts but does not
+    carry them, so the tests hold them in
+    `packages/signing/src/fixtures/keys.ts` (the AGENTS.md exception: public,
+    never funded, used only in tests), and prove each derives the address the
+    vectors give.
+  - `close-vectors.test.ts` replays every round of the file's `closes` (nine
+    full rounds, each ending in `closed`, or in
+    `canceled = keccak256(abi.encode(ready, T_1))` for the `player-cancel`
+    round) with the kit's own encoders: `created`, `T_0`, each action's struct
+    hash, digest, exact signature, and recovered signer, the `CloseRoundAuth`,
+    `lastActionHash`, and the `closed` and `canceled` hashes (through the
+    internal `abi.encode` helper; the shell never computes either hash).
+    `vectors.test.ts` reproduces every type string and hash, `PlayerCancel`
+    included. `payoutTerms` hashes are not replayed (no encoder).
+  - The negative cases (a high `s`, a bad `v`, a wrong length, `r` or `s` out of
+    range, a changed `previous`) are derived from the vector signatures; the
+    zero-address case replaces Keccak-256 in one test file.
 
-## Amended 2026-12-08: the player-seed rule set (RFC-009, ADR-015)
+## The player-seed rule set
 
-`signing` gains the rule set's hashes and three messages, for
+`signing` holds the rule set's hashes and three messages, for
 [the signed start](../wrapper/the-signed-start.md) (W-83, W-84, W-86), each
 added only together with its vendored vectors (the package's rule), and no new
 dependency:

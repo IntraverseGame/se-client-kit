@@ -19,7 +19,6 @@
 //     beside the colour;
 //   - every control and state has a text label in the session's language.
 
-import { troubleOf } from "./app-extras.ts";
 import { limitStopText } from "./bar-state.ts";
 import { createBarView } from "./bar-view.ts";
 import { createSections, elementBuilder, shortRoundId } from "./dom.ts";
@@ -49,6 +48,8 @@ export type View = {
   readonly update: (state: WrapperState, cause: ChangeCause) => void;
   /** The player started a round: the frame takes the focus once it is ready. */
   readonly started: () => void;
+  /** Stops listening to the page's width (the app is disposed). */
+  readonly dispose: () => void;
 };
 
 const languageOf = (state: WrapperState): Localized =>
@@ -113,26 +114,29 @@ export const createView = (
   // Whether the free-bet switch was on at the last update (W-74).
   let freeOn = false;
 
-  // The controller variants' own controls are only in the page from 62rem
-  // (W-104). Below that the bar is W-57's, whole.
+  // The vertical controller's own controls (the mode switch) are in the page
+  // only while its column shows, from 62rem (W-104): under that the bar is
+  // W-57's, whole. A page with no `matchMedia` is taken
+  // as wide.
   const wide = doc.defaultView?.matchMedia?.("(width >= 62rem)");
   let last: WrapperState | undefined;
-  wide?.addEventListener?.("change", () => {
-    if (last !== undefined) update(last, "poll");
-  });
+  const listening = new AbortController();
+  wide?.addEventListener?.(
+    "change",
+    () => {
+      if (last !== undefined) update(last, "poll");
+    },
+    { signal: listening.signal },
+  );
 
   // oxlint-disable-next-line func-style -- hoisted: the width's listener calls it
   function update(state: WrapperState, cause: ChangeCause): void {
     last = state;
     const given = currentOptions();
     const options =
-      wide?.matches === false
-        ? given
-        : state.controller === "vertical"
-          ? { ...given, vertical: true, troubled: troubleOf(state) }
-          : state.controller === "split"
-            ? { ...given, split: true }
-            : given;
+      state.controller === "vertical" && wide?.matches !== false
+        ? { ...given, vertical: true }
+        : given;
     const localized = languageOf(state);
     const m = localized.messages;
     root.setAttribute("lang", localized.language);
@@ -241,5 +245,8 @@ export const createView = (
     stage: stage.element,
     update,
     started: intoGame.started,
+    dispose: (): void => {
+      listening.abort();
+    },
   });
 };

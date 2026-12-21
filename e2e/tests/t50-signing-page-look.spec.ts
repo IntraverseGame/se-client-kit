@@ -1,7 +1,6 @@
 // T-90, in a browser (specs/signing-page/the-look.md, SP-17 to SP-23), under
 // the release's real headers: the header with and without script; the state
-// fade and the spinner, and under reduced motion the spinner alone (decided by
-// the human, 2026-12-11); no policy violation and no console error; no scroll
+// fade and the spinner, and under reduced motion the spinner alone; no policy violation and no console error; no scroll
 // at 480 by 720 with two wallets, none sideways at 240 wide, and every wallet
 // reached by keyboard, ringed.
 

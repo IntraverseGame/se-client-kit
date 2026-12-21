@@ -1,5 +1,5 @@
 // Glue for VT-19's check 7 tests over a signed path (specs/verify-page.md,
-// V-12 item 7, #290), written by this page: the `[3, 3, 4]` board of the
+// V-12 item 7), written by this page: the `[3, 3, 4]` board of the
 // vendored `kernel/public/v1/derive` vectors under the kernel's reference
 // reveals, with signed actions, the bet, and the amounts of the vendored
 // `steps-payout` vectors (bet 1,000,000, 2 decimals). Under that seed the losers

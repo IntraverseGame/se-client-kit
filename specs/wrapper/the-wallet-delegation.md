@@ -6,14 +6,12 @@ Part of the [Wrapper spec](../wrapper.md), section
 A player who opts in signs, once per session and with their browser wallet, a
 `KeyDelegation`: a statement that the shell's own action key acts for that
 wallet in this session. The shell sends it with every start of the session, and
-the round's evidence then names the wallet. The design was decided by the human
-on 2026-11-17 and accepted with the specs on 2026-11-20
-([RFC-006](../../rfcs/archived/RFC-006-wallet-delegated-action-key.md),
-archived;
-[ADR-012](../../decisions/ADR-012-the-signing-page-on-its-own-origin.md),
-accepted). The wallet itself is reached only from the signing page, on its own
-origin ([Signing page](../signing-page.md)); the Wrapper has no wallet code and
-never holds a wallet connection. The typed data, its digest, the recovery of the
+the round's evidence then names the wallet. The design is
+[RFC-006](../../rfcs/archived/RFC-006-wallet-delegated-action-key.md) (archived)
+and [ADR-012](../../decisions/ADR-012-the-signing-page-on-its-own-origin.md).
+The wallet itself is reached only from the signing page, on its own origin
+([Signing page](../signing-page.md)); the Wrapper has no wallet code and never
+holds a wallet connection. The typed data, its digest, the recovery of the
 wallet's signature, and the notice list's reader are `signing`'s
 ([The cryptography](../client-kit/the-cryptography.md)); the contract is the
 backend's published `key-delegation/v1`, vendored in `contracts`
@@ -23,24 +21,21 @@ A player-supplied key (a key the player imports) stays out of scope.
 
 ## Opt-in, and where it is offered
 
-- **W-62. Opt-in, and production today.** Delegation is optional. A player
-  without a wallet, or who declines, plays exactly as before, on the shell's
-  key. The Wrapper offers it only when the build holds an accepted notice for
-  its environment (W-63) **and** the environment configuration names the signing
-  page (`signingPageOrigin`, [Configuration](../wrapper.md#configuration);
-  without it nothing is offered: fail closed). **Production today:** the only
-  notice in the backend's published list is `en-draft-1`, with status `pending`
-  (its text waits for the backend's legal review), and a production document may
-  not accept a pending notice (`acceptPendingNotices` is refused there, W-63).
-  So a production build of this kit holds all the delegation code and offers no
-  menu entry, opens no window, and sends no `keyDelegation`: it plays exactly as
-  before this change. It offers the entry only once a kit release vendors a list
-  with an `approved` notice, and the environment's `signingPageOrigin` is set
-  (the release runbook,
+- **W-62. Opt-in.** Delegation is optional. A player without a wallet, or who
+  declines, plays on the shell's key. The Wrapper offers it only when the build
+  holds an accepted notice for its environment (W-63) **and** the environment
+  configuration names the signing page (`signingPageOrigin`,
+  [Configuration](../wrapper.md#configuration); without it nothing is offered:
+  fail closed). A production document may not accept a pending notice
+  (`acceptPendingNotices` is refused there, W-63). While the backend's published
+  list holds no `approved` notice, a production build of this kit holds all the
+  delegation code and offers no menu entry, opens no window, and sends no
+  `keyDelegation`. It offers the entry once a kit release vendors a list with an
+  `approved` notice and the environment's `signingPageOrigin` is set (the
+  release runbook,
   [Turning on the wallet delegation](../../runbook/client-kit-release.md#turning-on-the-wallet-delegation)).
   An environment's `signingPageOrigin` is set only once that environment's
-  backend accepts `keyDelegation` on a start (RFC-006, Migration; the backend's
-  published rollout rule).
+  backend accepts `keyDelegation` on a start (RFC-006, Migration).
 - **W-63. Which notice.** The shell reads the notices, their status, and their
   `keccak256` (the delegation's `noticeHash`) from `contracts`' runtime entry,
   through `signing`'s notice reader, never from the network. It offers the most
@@ -69,15 +64,12 @@ A player-supplied key (a key the player imports) stays out of scope.
 
   2. the game is not a book game: the latest Snapshot is not `playback` (the
      test autoplay's `not-book` uses). The backend refuses a book start that
-     carries a delegation (its own rule; the vendored Play API document no
-     longer states it since the sync of `submitStart`), and the kit never sends
-     one;
+     carries a delegation (its own rule), and the kit never sends one;
   3. `matchMedia("(pointer: fine)")` and `matchMedia("(hover: hover)")` both
      match, read when the menu opens: desktop only, since the popup and the
      browser wallet are a desktop flow. This condition gates "Link a wallet"
-     only (decided by the human, 2026-11-21): "Signing window open" and the
-     linked line below show whatever the two queries say, since they report a
-     window or a link that already exists;
+     only: "Signing window open" and the linked line below show whatever the two
+     queries say, since they report a window or a link that already exists;
   4. the dialog and the window are not already open: while the state is
      `signing`, the item reads **"Signing window open"** and, when chosen,
      focuses that window (`focus()` on its handle) rather than opening another
@@ -96,11 +88,10 @@ A player-supplied key (a key the player imports) stays out of scope.
   included, is inert while it is open). It explains, in the session's language
   (W-48; English is the fallback), what the player signs and what it allows, and
   then shows the exact English notice text that will be signed. Its texts, in
-  English, are **staging drafts** (decided by the human, 2026-11-20): they are
-  used on staging as written, and reviewed before production offers the
-  delegation (the release runbook's precondition for production's
-  `PAGES_SIGNER_ORIGIN`); the review may change them, never the notice, which is
-  the backend's:
+  English, are **staging drafts**: they are used on staging as written, and
+  reviewed before production offers the delegation (the release runbook's
+  precondition for production's `PAGES_SIGNER_ORIGIN`); the review may change
+  them, never the notice, which is the backend's:
   - heading: "Link a wallet to this session";
   - "Your wallet signs one statement: that the moves this game session's key
     signs are yours. It gives no access to your funds and sends no
@@ -121,10 +112,10 @@ A player-supplied key (a key the player imports) stays out of scope.
     [W-92](./the-consent-look.md#the-dialogs-content-w-92)'s).
 
   The notice's text is always shown in English, whatever the session's language:
-  it is the exact bytes the wallet signs, and the first increment has English
-  notices only. The other texts follow W-48's catalogue. This spec gives
-  behavior, texts, and accessibility. The designed look of the dialog and of
-  W-64's entry is [The consent look](./the-consent-look.md) (se-client-kit#256).
+  it is the exact bytes the wallet signs. The other texts follow W-48's
+  catalogue. This spec gives behavior, texts, and accessibility. The designed
+  look of the dialog and of W-64's entry is
+  [The consent look](./the-consent-look.md).
 
   **Accessibility.** The dialog is labelled by its heading (`aria-labelledby`)
   and described by its first paragraph (`aria-describedby`). Opening it moves
@@ -150,8 +141,8 @@ A player-supplied key (a key the player imports) stays out of scope.
      [the `shell` package](../client-kit/the-shell-package.md)).
 
   Steps 2 and 3, and the third route of W-67 for the attempt, are the Wrapper's
-  `openSigningWindow` (`apps/wrapper/src/signing-window.ts`, slice S5), which
-  the confirm's handler calls (S6: `delegation-wiring.ts`, with the dialog in
+  `openSigningWindow` (`apps/wrapper/src/signing-window.ts`), which the
+  confirm's handler calls (`delegation-wiring.ts`, with the dialog in
   `consent-dialog.ts`, the menu's entry in `bar-menu.ts`, and W-69's and W-71's
   alert in `delegation-alert.ts`).
   - **`null` is blocked.** A `null` return is a blocked window, whether a popup
@@ -179,7 +170,7 @@ A player-supplied key (a key the player imports) stays out of scope.
     answer and then closes itself (SP-9), so `closed` can read true before the
     answer's queued `message` event has run; one more read's time lets it
     arrive, and a window the player closed is still `declined` at most one read
-    later (decided by the human, 2026-11-21).
+    later.
   - **The Wrapper closes the window** (`close()` on its handle) as soon as an
     answer (`result` or `failed`) arrives, whatever it says, and when the
     session ends while the window is open (the state then becomes `failed` with
@@ -189,7 +180,7 @@ A player-supplied key (a key the player imports) stays out of scope.
     WebKit no longer let the opener close a window that has dropped it (the
     Wrapper's `close()` then does nothing; Firefox still closes it). Either
     close ends the window's reference to the Wrapper's frame (RFC-006, Residual
-    risk). Decided by the human, 2026-11-21.
+    risk).
   - **The answer's timing.** The signing page revokes its wallet connection
     before it answers (best effort, at most about 3 s; SP-9), so the answer can
     arrive up to about 3 s after the player signed in the wallet. Nothing in the
@@ -298,16 +289,15 @@ A player-supplied key (a key the player imports) stays out of scope.
 
   A failure's alert is dismissed by the player's next action (a start, the
   menu); it is never shown with the wallet's own message, a code, or an address.
-  **The alert line's priority** (as built, 2026-11-21; the refused alert's top
-  rank decided by the human, 2026-11-21): the line shows one error, the first of
-  W-71's refused delegated start (while `refused`, or while a "Sign again"
-  attempt begun from `refused` is open), a typed error (W-42, with W-71's
-  "Continue without a wallet" when it refused a delegated start), the generic
-  error, a failed attempt (this table's `failed`), and the connection problem
-  (W-43). A lower one shows again once those above it are gone. The Wrapper
-  never moves the focus for a state change of the delegation other than W-65's
-  dialog and the controls of W-71, which take the focus as the player's own
-  action's error does (W-46).
+  **The alert line's priority:** the line shows one error, the first of W-71's
+  refused delegated start (while `refused`, or while a "Sign again" attempt
+  begun from `refused` is open), a typed error (W-42, with W-71's "Continue
+  without a wallet" when it refused a delegated start), the generic error, a
+  failed attempt (this table's `failed`), and the connection problem (W-43). A
+  lower one shows again once those above it are gone. The Wrapper never moves
+  the focus for a state change of the delegation other than W-65's dialog and
+  the controls of W-71, which take the focus as the player's own action's error
+  does (W-46).
 
 ## Every start carries it
 
@@ -337,43 +327,29 @@ A player-supplied key (a key the player imports) stays out of scope.
     with the attempt's own message shown first) and **"Continue without"** (the
     shell forgets the delegation and the state becomes `offered` again). While
     the state is `refused`, and while a "Sign again" attempt begun from
-    `refused` is open (decided by the human, 2026-11-20: the start stays held
-    until the attempt registers or returns to `refused`), the start control is
-    disabled and the shell refuses a `start` (`refused` with
-    `delegation-refused`) and sends nothing, so the player chooses before the
-    next round. Only a 422 with one of the three codes is this refusal: the same
-    code on another status is "any other refusal" (below). No code is retried as
-    it is: the backend says none is retryable.
+    `refused` is open (the start stays held until the attempt registers or
+    returns to `refused`), the start control is disabled and the shell refuses a
+    `start` (`refused` with `delegation-refused`) and sends nothing, so the
+    player chooses before the next round. Only a 422 with one of the three codes
+    is this refusal: the same code on another status is "any other refusal"
+    (below). No code is retried as it is: the backend says none is retryable.
 
-  - **The two controls** (decided by the human, 2026-11-21). "Sign again" shows
-    only while W-64 offers its item (all four of its conditions hold, the
-    pointer and hover queries included); "Continue without" always shows, also
-    while a "Sign again" attempt begun from `refused` is open, where it releases
-    the held start. Choosing "Continue without" clears the alert line: the
-    refusal and its typed error (the 422) are set aside, and the line shows
-    nothing more for them.
+  - **The two controls**. "Sign again" shows only while W-64 offers its item
+    (all four of its conditions hold, the pointer and hover queries included);
+    "Continue without" always shows, also while a "Sign again" attempt begun
+    from `refused` is open, where it releases the held start. Choosing "Continue
+    without" clears the alert line: the refusal and its typed error (the 422)
+    are set aside, and the line shows nothing more for them.
   - **Any other refusal of a delegated start** (a 400 `INVALID_ARGUMENT` from a
     backend that does not take the field yet, which refuses it as a schema
-    error, or any other typed error) is shown as that refusal is today (W-42),
-    with a **"Continue without a wallet"** control beside it. The delegation
-    stays registered, and the next start carries it again, until the player
-    chooses that control: it is dropped only by the player's choice, never
-    silently. Choosing it drops the delegation and removes the control; the
-    refusal itself stays shown until the player's next action, as W-42's errors
-    do.
+    error, or any other typed error) is shown as W-42 shows it, with a
+    **"Continue without a wallet"** control beside it. The delegation stays
+    registered, and the next start carries it again, until the player chooses
+    that control: it is dropped only by the player's choice, never silently.
+    Choosing it drops the delegation and removes the control; the refusal itself
+    stays shown until the player's next action, as W-42's errors do.
   - A 409 `CONFLICT` cannot come from the kit's own resend (W-70); one that
     comes anyway is "any other refusal".
-
-## The delegation check
-
-- **W-72. Withdrawn** with the `block` rule set (RFC-009 step 4, ADR-015
-  decision 7). The shell compared the delegation a round's Snapshot published
-  (`proofs.keyDelegation`) with the one it sent, beside W-26's checks, and
-  signed a `PlayerCancel` when they differed. The checks of the player-seed rule
-  set (W-84 to W-88) do not cover it, the shell signs no cancel (W-25), and the
-  Wrapper shows no delegation failure: no round fails for a delegation, and the
-  delegation's state (W-69) is changed by no round's Snapshot. The id is not
-  reused.
 
 ## What is stored, logged, and sent
 
@@ -391,7 +367,7 @@ A player-supplied key (a key the player imports) stays out of scope.
 
 Rows T-43 to T-51 of the [test plan](../wrapper.md#test-plan): the vendored
 contract (T-51), the start's field and codes (T-43), the shell's delegation use
-case and `se.delegation/1` (T-44; T-45, the delegation check, is withdrawn with
-W-72), the Wrapper's entry, dialog, window, and configuration (T-46), the
-signing page (T-47 and T-48, [Signing page](../signing-page.md)), the release
-and the deploy (T-49), and the browser flow (T-50).
+case and `se.delegation/1` (T-44), the Wrapper's entry, dialog, window, and
+configuration (T-46), the signing page (T-47 and T-48,
+[Signing page](../signing-page.md)), the release and the deploy (T-49), and the
+browser flow (T-50).

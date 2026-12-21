@@ -1,4 +1,4 @@
-// T-50's delegated session (S6b): the round tests' harness (round-play.ts: the
+// T-50's delegated session: the round tests' harness (round-play.ts: the
 // scripted key, the page's clock) with the wallet delegation on. The
 // key-delegation vector was signed for the action key of the
 // `signed-action/coinflip-cancel` vector's test key (anvil account 3, the round

@@ -42,8 +42,7 @@ name: Pages
 # release tar, deployed by the release workflow after a release, or redeployed
 # by its tag by hand, in the `pages-prod` environment and concurrency group;
 # a staging run never touches it.
-# Every push to `main` deploys staging; there is no switch (the human,
-# 2026-10-27). Every job runs only from `main`, and the `pages-stage`
+# Every push to `main` deploys staging; there is no switch. Every job runs only from `main`, and the `pages-stage`
 # environment must exist, protected, before this runs (a run that names an
 # environment that does not exist creates it unprotected). To hold a Pages
 # rollback, disable this workflow (runbook). The site origins and the origin

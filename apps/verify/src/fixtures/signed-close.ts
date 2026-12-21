@@ -1,7 +1,7 @@
 // Test-only: rounds whose list of signed actions is closed by the engine's
 // signed close statement (`closeAuthorization`, check 10's item 10, V-23): the
 // six `closeRound` rounds of the vendored `signing.json`, and ephemeral rounds
-// whose close statement an ephemeral `createSigner` key signs (OQ-SA15: no key
+// whose close statement an ephemeral `createSigner` key signs (no key
 // is written into a file, and the vendored test key is never read).
 
 import { signingVectors } from "@intraverse/se-client-contracts/testing";

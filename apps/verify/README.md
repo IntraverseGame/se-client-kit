@@ -78,9 +78,9 @@ the block in a public explorer.
 
 Checks 2 to 4 do not apply to a book round (it has no signed creation
 authorization and no ready evidence). Check 9 (the wallet link) appears for a
-config round whose player linked a wallet, and never for a book round. The open
-follow-up is the closing rules of the signed actions that the verify API
-document does not state (#292: item 8 of check 10 checks the part it states).
+config round whose player linked a wallet, and never for a book round. Closing
+rules of the signed actions that the verify API document does not state are not
+checked (item 8 of check 10 checks the part it states).
 
 **The signed actions** (check 10) are authenticated for a config round that has
 ended, by the page's own recomputation: action k has sequence k; the first
@@ -155,7 +155,7 @@ And, for a round of any shape, under kernelVersion 1:
   terms for that step; they must equal the ones the verification service's
   replay of the round lists. A step's node and which option was taken are the
   signed actions' own when check 10 reads them (a Coin Flip's pick too), and the
-  replay's otherwise (#292). A `canceled` round's seed and losing options are
+  replay's otherwise. A `canceled` round's seed and losing options are
   recomputed and shown; a `canceled` round that carries neither reveal shows
   these two checks as "not checked".
 

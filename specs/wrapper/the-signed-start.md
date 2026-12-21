@@ -3,17 +3,12 @@
 Part of the [Wrapper spec](../wrapper.md), section
 [Contract](../wrapper.md#contract).
 
-Status: **accepted from
-[RFC-008](../../rfcs/active/RFC-008-signed-start-for-book-rounds.md)**
-(se-client-kit#320; the backend's player-seeded book start decision, ADR-068),
-its question 1 decided on 2026-12-02 (W-75), **and replaced by
-[RFC-009](../../rfcs/active/RFC-009-one-player-seeded-start-in-the-kit.md) and
-[ADR-015](../../decisions/ADR-015-the-player-seeded-start-in-the-kit.md)**:
-every round, book and config, starts under one rule, the **player-seed** rule
-(W-82 to W-90 below), and W-98 and W-99 are its link and rules. The shell reads
-no chain. The `block` rule set's requirements (W-76 to W-80, and W-81's block
-text), its slot, its client seed, and its tip check are **withdrawn** with the
-kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
+Status: **built**
+([RFC-009](../../rfcs/active/RFC-009-one-player-seeded-start-in-the-kit.md),
+[ADR-015](../../decisions/ADR-015-the-player-seeded-start-in-the-kit.md)). Every
+round, book and config, starts under one rule, the **player-seed** rule (W-82 to
+W-90 below); W-98 and W-99 are its link and rules. The shell reads no chain.
+W-75 pins the draw registry's trust anchor.
 
 ## The rule
 
@@ -26,10 +21,10 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   W-83. A game kind does not choose a rule: a config game and a book game start
   the same way, W-83 to W-90.
 
-- **W-75. The draw registry's trust anchor** (RFC-008 question 1, decided
-  2026-12-02). The shell checks the engine's commitment (W-84) and receipt
-  (W-86) and signs the start (W-86) under the operator's **draw registry**
-  EIP-712 domain: `name` and `version` as for every SuperEngine domain
+- **W-75. The draw registry's trust anchor**. The shell checks the engine's
+  commitment (W-84) and receipt (W-86) and signs the start (W-86) under the
+  operator's **draw registry** EIP-712 domain: `name` and `version` as for every
+  SuperEngine domain
   ([What this spec does not own](../wrapper.md#what-this-spec-does-not-own)),
   and the `chainId` and `verifyingContract` the environment configuration pins
   in the optional top-level **`drawRegistryDomain`**
@@ -42,9 +37,8 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   and has no default: a configuration without `drawRegistryDomain` signs no
   start of a real book round (a demo book round is checked against `demoSigner`
   and the demo domain, W-102), and a Snapshot carrying a commitment under it
-  fails the round as W-84's failures do. The field is optional so that documents
-  written before it stay valid. The verifier's `earlierPins` entries may carry
-  it too ([verify page](../verify-page.md), V-3b).
+  fails the round as W-84's failures do. The verifier's `earlierPins` entries
+  may carry it too ([verify page](../verify-page.md), V-3b).
 
 - **W-81. The backend's refusal, shown as data** (the rule W-86 to W-88 apply).
   A timeout or a network error in the shell is not a void: the round's state is
@@ -119,9 +113,8 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
      (the redeem gives `gameOrigin` and `gamePath` only), so the shell compares
      them with an expectation the embedder supplies when there is one; otherwise
      it pins the session's first committed `{ gameId, gameVersion }` and refuses
-     any later commitment that differs (a session plays one game version;
-     OQ-24). For a book game the terms hash is the package hash the shell
-     verified (W-52);
+     any later commitment that differs (a session plays one game version). For a
+     book game the terms hash is the package hash the shell verified (W-52);
   3. the key it names is **this session's action key**;
   4. the seed hash it carries is the one the shell sent;
   5. `H(s)` differs from the seed hash (the shell refuses a commitment in which
@@ -185,12 +178,12 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   (W-83), the commitment before the start is signed, the signed start before it
   is first sent, then the receipt, then `s` as soon as it is revealed (before
   W-87's check, so a failed round's link shows what the player saw). **Size
-  cap**: the store holds at most a fixed number of rounds and bytes (OQ-19),
-  each record counted as at least the size reserved for it. The open round and
-  any round with a start that has no receipt are never evicted; finished rounds
-  leave oldest first. If a write would pass the cap and nothing may be evicted,
-  or storage refuses the write, **the bet is refused** with a message (W-99's)
-  and no reserve is sent. A reload keeps the evidence and ends the session: the
+  cap**: the store holds at most a fixed number of rounds and bytes, each record
+  counted as at least the size reserved for it. The open round and any round
+  with a start that has no receipt are never evicted; finished rounds leave
+  oldest first. If a write would pass the cap and nothing may be evicted, or
+  storage refuses the write, **the bet is refused** with a message (W-99's) and
+  no reserve is sent. A reload keeps the evidence and ends the session: the
   action key is gone, so a config round in play is abandoned (the engine ends it
   by its rules); the page says so before the first bet (W-99). Game code runs on
   another origin and cannot read the store; the commitment is signed, so a
@@ -275,22 +268,21 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   reload abandons the round. After the deadline with no receipt the shell stops
   resending and reads the round before the page shows anything (book and config
   alike). No receipt proves nothing about the outcome: the engine may have
-  accepted the start and every answer been lost (RFC-011 decision 21, decided
-  2026-12-14). The refused state's line "The start did not arrive in time; the
-  round is cancelled and your stake is returned." shows only for a signed
-  receipt that refuses the start as late (`late`, or `not open` after the
-  deadline) or when that read shows a config round `canceled`. A book round
-  never shows `canceled`, so for it only a signed late receipt claims the
-  refund; a read that shows the session `idle` proves nothing for it and is
-  treated as a failed read. A read that shows the round over otherwise shows its
-  result. When the read fails, or shows the round not over with no receipt, the
-  shell marks the round `endedAtReceipt` and the page shows decision 19's state
-  instead: "Round over" and "Result not shown here — open the verify link to
-  check it.", with the round id and verify link, no amount, and the balance as
-  updating (W-34); it claims no refund. A later read that shows the round
-  `canceled` or over replaces that state. This holds with overlap and without (a
-  change for pages without overlap, which showed the refund line on any deadline
-  with no receipt).
+  accepted the start and every answer been lost (RFC-011 decision 21). The
+  refused state's line "The start did not arrive in time; the round is cancelled
+  and your stake is returned." shows only for a signed receipt that refuses the
+  start as late (`late`, or `not open` after the deadline) or when that read
+  shows a config round `canceled`. A book round never shows `canceled`, so for
+  it only a signed late receipt claims the refund; a read that shows the session
+  `idle` proves nothing for it and is treated as a failed read. A read that
+  shows the round over otherwise shows its result. When the read fails, or shows
+  the round not over with no receipt, the shell marks the round `endedAtReceipt`
+  and the page shows decision 19's state instead: "Round over" and "Result not
+  shown here — open the verify link to check it.", with the round id and verify
+  link, no amount, and the balance as updating (W-34); it claims no refund. A
+  later read that shows the round `canceled` or over replaces that state. This
+  holds with overlap and without (a change for pages without overlap, which
+  showed the refund line on any deadline with no receipt).
 
   With overlapping book rounds (W-100), each round's result is its own start's
   answer, released to the UI and the game in bet order (a `reveal` game's
@@ -345,13 +337,13 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   this page** until it is reloaded or relaunched; and sends **one message on the
   operator channel** for the round, `se.operator/2`'s "a round failed its check"
   ([ADR-016](../../decisions/ADR-016-the-operator-protocol-se-operator-2.md),
-  W-49b's amendment). The message names no round and carries no id, token, key,
-  seed, amount, or evidence. A round is reported at most once. The state uses
-  W-46's alert and W-45 to W-48's rules (focus, live region, contrast,
-  keyboard); its words are PROVISIONAL (OQ-20). A round that fails once a next
-  bet made another round the shell's (W-86's read of an earlier round landing
-  late) is the round the state names, with its own check and verify link, not
-  the round shown: the Wrapper takes it from the shell's `onRoundFailed` event,
+  W-49b). The message names no round and carries no id, token, key, seed,
+  amount, or evidence. A round is reported at most once. The state uses W-46's
+  alert and W-45 to W-48's rules (focus, live region, contrast, keyboard); its
+  words are staging drafts, as W-65's are. A round that fails once a next bet
+  made another round the shell's (W-86's read of an earlier round landing late)
+  is the round the state names, with its own check and verify link, not the
+  round shown: the Wrapper takes it from the shell's `onRoundFailed` event,
   since the reads it gets carry checks of the current round only.
 
   With overlapping book rounds (W-100), a failed check also gives up every round
@@ -370,14 +362,13 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   control, the verify link, the download), which stack full width on a narrow
   card and share one compact row where the card has room (a card listing kept
   rounds is up to 34rem wide); a long list scrolls inside it, never the page;
-  the bar keeps only the menu (decided by the human, 2026-12-11). Each link is
-  the player's own copy, so the page may show a round id here, unlike W-40a's
-  notice, which named no round. The page **resends a kept book start that has no
-  receipt**, with the same bytes and W-86's rules, until a receipt arrives or
-  its start deadline passes, so the round completes without a session. It does
-  not resend a config start: the round cannot be played without the action key,
-  which is gone, and the engine ends it by its rules. It signs nothing and
-  starts no round.
+  the bar keeps only the menu. Each link is the player's own copy, so the page
+  may show a round id here, unlike W-40a's notice, which named no round. The
+  page **resends a kept book start that has no receipt**, with the same bytes
+  and W-86's rules, until a receipt arrives or its start deadline passes, so the
+  round completes without a session. It does not resend a config start: the
+  round cannot be played without the action key, which is gone, and the engine
+  ends it by its rules. It signs nothing and starts no round.
 
 - **W-90. A new launch resends first.** A launch in a tab whose store holds
   evidence first resends each kept book start that has no receipt and waits for
@@ -388,10 +379,6 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   and boot. The launch shows none of the earlier evidence, so the next person on
   a shared device sees nothing of a finished round. A start that cannot be
   delivered by its deadline is dropped with the rest.
-
-- **W-97. Withdrawn** with the `block` rule set (RFC-009 step 4): the
-  `refuseOldRuleStarts` setting is gone and its refusal is the only behaviour
-  (W-82). The id is not reused.
 
 - **W-98. The verify link's evidence, and the download.** The round's **verify
   link** (W-39) carries the round's evidence in its **URL fragment**, which a
@@ -418,18 +405,8 @@ kit's chain reads (see **Withdrawn ids**, below); their ids are never reused.
   is refused with a message and nothing is reserved (the backend's problem for
   "the last round is still being paid" and for a missing seed hash are mapped in
   [the request layer](../client-kit/the-play-client-request-layer.md)). The kit
-  states the rule itself and names no backend document. The words are
-  PROVISIONAL (OQ-20).
-
-## Withdrawn ids
-
-W-76 (the issuance), W-77 (the client seed), W-78 (the slot), W-79 (the signed
-start under the `block` rule), W-80 (submission and receipts under it), and the
-`block` text of W-81 are withdrawn with the kit's chain reads (RFC-009 step 4,
-ADR-015 decision 7); W-97 is withdrawn above. A round started under the `block`
-rule is still verified from its stored value, by the verify page
-([verify page](../verify-page.md)), and the Wrapper starts none. No withdrawn id
-is reused.
+  states the rule itself and names no backend document. The words are staging
+  drafts.
 
 ## Tests
 
@@ -439,5 +416,4 @@ W-83), T-63 (the commitment check, W-84), T-64 (the evidence store, W-85), T-65
 (the start, the receipt, and the resend, W-86), T-66 (the reveal check and the
 failed-round state, W-87, W-88), T-67 and T-68 (the browser runs, W-85 to W-90),
 and T-69 (the link's evidence, W-98), on the test plan's table. The verify
-page's are VT-23 (unit), VT-24 (the fragment), and VT-25 (browser). T-58 to T-61
-were the `block` start's and are withdrawn with it.
+page's are VT-23 (unit), VT-24 (the fragment), and VT-25 (browser).

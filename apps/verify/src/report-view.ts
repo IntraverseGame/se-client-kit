@@ -153,7 +153,7 @@ export const reportView = (p: Parts, report: RoundReport): View => {
             body: receipt(false),
           };
         default:
-          // "payout-not-recomputed": V-8, #290; nothing to check again.
+          // "payout-not-recomputed": V-8; nothing to check again.
           return {
             heading: M["payoutNotRecomputed.heading"],
             icon: "info",

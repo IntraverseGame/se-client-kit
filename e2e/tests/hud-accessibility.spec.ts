@@ -194,6 +194,21 @@ test.describe("T-14b: the HUD's accessibility", () => {
     }
   });
 
+  test("the start control keeps a visible edge under forced colours", async ({
+    page,
+    fakePlayApi,
+  }) => {
+    await page.setViewportSize(WIDE);
+    await page.emulateMedia({ forcedColors: "active" });
+    await idle(page, fakePlayApi);
+    const edge = await page.locator(".se-start").evaluate(element => {
+      const style = getComputedStyle(element);
+      return [style.borderTopStyle, style.borderTopWidth];
+    });
+    expect(edge[0]).toBe("solid");
+    expect(edge[1]).not.toBe("0px");
+  });
+
   test("a switch keeps its state visible under forced colours", async ({
     page,
     fakePlayApi,
@@ -212,7 +227,6 @@ test.describe("T-14b: the HUD's accessibility", () => {
           trackStyle.outlineStyle,
           trackStyle.backgroundColor,
           getComputedStyle(thumb).backgroundColor,
-          String(Math.round(thumb.getBoundingClientRect().left)),
         ];
       });
     const off = await look();
@@ -220,12 +234,9 @@ test.describe("T-14b: the HUD's accessibility", () => {
     await expect(turbo).toHaveAttribute("aria-checked", "true");
     const on = await look();
     expect(off[0]).toBe("solid");
-    // The thumb, the raised half, stands out from its track, and moves to the
-    // other half with the state (the two-speed switch of the pills and the
-    // vertical controller, decided by the human, 2026-12-18).
+    // The thumb stands out from its track, and the track changes with the state.
     expect(off[2]).not.toBe(off[1]);
     expect(on[2]).not.toBe(on[1]);
-    // Read once its slide (0.15 s) is over.
-    await expect.poll(async () => (await look())[3]).not.toBe(off[3]);
+    expect(on[1]).not.toBe(off[1]);
   });
 });

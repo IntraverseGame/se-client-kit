@@ -55,8 +55,7 @@ export type ControllerBridgeOptions = RevealOptions & {
   readonly onCopy?: (copied: boolean) => void;
   /**
    * Once, after a compatible `hello`, with its capabilities (RFC-005) and what
-   * else it asked for: the controller it named (ADR-022) and its offer of
-   * several rounds from one press (ADR-023), each if it gave one.
+   * else it asked for: the controller it named, if it gave one.
    */
   readonly onCapabilities?: (
     capabilities: readonly GameCapability[],

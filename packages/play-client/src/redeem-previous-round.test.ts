@@ -1,4 +1,4 @@
-// The redeem answer's optional earlier round (W-40a, #247; T-56): returned when
+// The redeem answer's optional earlier round (W-40a; T-56): returned when
 // it meets the backend's accepted design, dropped without failing the redeem
 // when it does not, and read by name only, so a kit that predates the member
 // ignores it and one that has it never returns what it does not read. The

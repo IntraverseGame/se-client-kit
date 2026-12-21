@@ -9,7 +9,7 @@ import { releaseIntegrity } from "./release-integrity.ts";
 // off there. That is decided by Vitest itself, which loads this file with
 // `command: "serve"`. A build can never turn the guard off, by mode or by
 // environment, and the release artifact is only ever one production build with
-// one digest (decided in human review, 2026-10-19). So a build is refused
+// one digest. So a build is refused
 // outright, in this order:
 // - in any mode but `production`, Vite's build default (`--mode test` would
 //   also have meant a test build);

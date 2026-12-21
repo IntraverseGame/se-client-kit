@@ -1,4 +1,4 @@
-// T-52 (W-31, W-47; changed by the human, 2026-12-09): a `won` or `lost`
+// T-52 (W-31, W-47): a `won` or `lost`
 // result is neutral, whatever its status, when the Wrapper cannot compare its
 // payout with a stake (a round the shell does not hold) or the Snapshot carries
 // no payout: "Round over", the information icon, no outcome colour, no flash.

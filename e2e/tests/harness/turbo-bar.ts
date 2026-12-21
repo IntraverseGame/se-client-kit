@@ -34,6 +34,12 @@ export const heldAutoplaySegment = (frame: Frame): Locator =>
     includeHidden: true,
   });
 
+/** The autoplay segment shows once the game's `hello` shows the bar. */
+export const autoplayShown = (frame: Frame): Promise<void> =>
+  expect(
+    frame.getByRole("button", { name: "Autoplay", exact: true }),
+  ).toBeVisible();
+
 /** The bar's height, in CSS pixels. */
 export const barHeight = (frame: Frame): Promise<number> =>
   frame.locator(".se-bar").evaluate(bar => bar.getBoundingClientRect().height);
@@ -57,13 +63,13 @@ export const shownTurbo = async (frame: Frame): Promise<Locator> => {
 };
 
 /**
- * What keeps its width when the Turbo switch shows (W-57's pills, decided by
- * the human, 2026-12-18): the start control, one width in every state from
- * 40rem; the action pill around it widens by the switch.
+ * What keeps its width when the Turbo switch shows, in a box `width` CSS pixels
+ * wide (W-57): under 50rem the start slot (the square comes out of the start
+ * control); from 50rem the start control (the slot widens by the switch).
  */
-export const keptWidth = (frame: Frame): Promise<number> =>
+export const keptWidth = (frame: Frame, width: number): Promise<number> =>
   frame
-    .locator(".se-start")
+    .locator(width < 800 ? ".se-start-slot" : ".se-start")
     .evaluate(kept => kept.getBoundingClientRect().width);
 
 /** The height of `control`'s text, all its lines, in CSS pixels. */

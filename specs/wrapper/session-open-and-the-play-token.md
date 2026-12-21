@@ -20,21 +20,20 @@ defaults.
   the DOM), and never stores it: it ignores the query string and treats the
   launch as having no code (W-1a). The operator launch contract (owned
   elsewhere, named here only) places the launch code in the fragment, in the
-  form the operator launch already uses (decided by human review, 2026-10-17):
-  `launchUrl` is the play launch URL, then `#`, then the launch code, so the
-  code is the **whole fragment**, with no parameter name (for example
-  `https://play.example/l#lc_…`). A code starts with `lc_` today (the Play API
-  document gives `lc_` and 43 base64url characters), and the redeem accepts 1 to
-  128 characters. The Wrapper checks the length only, never the prefix, which
-  the backend may change (decided by human review, 2026-10-17): it measures the
-  raw `location.hash` without its `#`, with no decoding, and an empty value or
-  one of more than 128 characters is no code (W-1a). It is single use, with a
-  short expiry the backend sets; the Wrapper does not rely on its length. The
-  Wrapper reads the fragment without its `#`, strips it with
-  `history.replaceState`, and sends it as `launchCode` to the Play API's
-  `POST /play/v1/sessions:redeem` (W-2). The operator launch serves the Play API
-  on the Wrapper's own origin; the Wrapper does not enforce that, and
-  `playApiBaseUrl` stays a configured `https:` base (W-3).
+  form the operator launch already uses: `launchUrl` is the play launch URL,
+  then `#`, then the launch code, so the code is the **whole fragment**, with no
+  parameter name (for example `https://play.example/l#lc_…`). A code starts with
+  `lc_` (the Play API document gives `lc_` and 43 base64url characters), and the
+  redeem accepts 1 to 128 characters. The Wrapper checks the length only, never
+  the prefix, which the backend may change: it measures the raw `location.hash`
+  without its `#`, with no decoding, and an empty value or one of more than 128
+  characters is no code (W-1a). It is single use, with a short expiry the
+  backend sets; the Wrapper does not rely on its length. The Wrapper reads the
+  fragment without its `#`, strips it with `history.replaceState`, and sends it
+  as `launchCode` to the Play API's `POST /play/v1/sessions:redeem` (W-2). The
+  operator launch serves the Play API on the Wrapper's own origin; the Wrapper
+  does not enforce that, and `playApiBaseUrl` stays a configured `https:` base
+  (W-3).
 - **W-1a.** **No launch code.** When the fragment holds no launch code (it is
   absent or empty, more than 128 characters of the raw `location.hash` without
   its `#`, or the code was placed only in the query string), the Wrapper MUST
@@ -56,9 +55,9 @@ defaults.
   rejected code is a `401` (`UNAUTHENTICATED`); a `503` to a redeem carries
   `retryable: false`, and is not repeated either. Every launch opens a new
   session, whose first Snapshot read is `idle` (no round yet): a session never
-  sees an earlier session's rounds (the backend, 2026-10-19), so a relaunch
-  after a reload never shows an earlier round's result as new. The read keeps
-  answering the session's most recent round once it has ended (W-31).
+  sees an earlier session's rounds, so a relaunch after a reload never shows an
+  earlier round's result as new. The read keeps answering the session's most
+  recent round once it has ended (W-31).
 - **W-3.** The play token MUST live only in a JavaScript variable inside the
   shell, for the lifetime of the page. It MUST NOT be written to any storage
   (`localStorage`, `sessionStorage`, IndexedDB, Cache Storage, cookies, the
@@ -105,19 +104,18 @@ defaults.
   the session-ended state when it learns that. The close of W-103 is sent once,
   when the player leaves, and keeps nothing alive.
 
-**How it is built (#42).** Before the session opens, a framed Wrapper decides
-its framing and, where `location.ancestorOrigins` does not prove a single listed
+**How it is built.** Before the session opens, a framed Wrapper decides its
+framing and, where `location.ancestorOrigins` does not prove a single listed
 parent, waits for the operator handshake
 ([Operator embedding](./operator-embedding.md), W-49a to W-49c; ADR-011):
 refused, or with no valid `hello` within the handshake timeout, it redeems
 nothing (the code is never sent) and shows the configuration-error state. The
-launch code lives 60 s from the operator's Launch call (the backend's TPO,
-2026-10-18), which covers that wait. That 60 s holds only while the Wrapper's
-default, configurable timeouts stay at or below their defaults, W-43's 15 s for
-the configuration and the 10 s handshake; raising either, by a change of the
-default or by an environment's configuration, requires telling the backend first
-(the backend's TPO, 2026-10-18). The Wrapper's entry calls the shell's
-`takeLaunchCode` first, before it fetches the environment configuration
+launch code lives 60 s from the operator's Launch call, which covers that wait.
+That 60 s holds only while the Wrapper's default, configurable timeouts stay at
+or below their defaults, W-43's 15 s for the configuration and the 10 s
+handshake; raising either, by a change of the default or by an environment's
+configuration, requires telling the backend first. The Wrapper's entry calls the
+shell's `takeLaunchCode` first, before it fetches the environment configuration
 document, so the fragment is gone before any request or log line (W-1). The code
 stays sealed (it prints `[redacted]`) and only the shell's `openPlaySession`
 reveals it, for the one redeem, then forgets it. When the Wrapper opens no

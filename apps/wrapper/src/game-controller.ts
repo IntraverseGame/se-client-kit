@@ -1,22 +1,26 @@
-// The controller the game asks for (W-104, ADR-022). The Wrapper knows
-// `vertical` (a side column) and `split` (two clusters below the game).
-// Any other well-formed name means the default bar. The bar is hidden from
-// the frame's mount until the first valid `hello` is answered or the wait
-// runs out, so it is first drawn in the right place.
+// The controller the game asks for (W-104). A game's `hello` may name
+// a controller; the Wrapper knows one name, `vertical`, the bar standing at
+// the side of the game on a wide screen, and takes any other well-formed name
+// as its default, the bar under the game. So that the bar is drawn once, in
+// its place, it is hidden from the game frame's mount until the first valid
+// `hello` is answered (accepted, or the game found incompatible) or the wait
+// runs out. The state's `controller` says which: "pending" while it is hidden,
+// "vertical" at the side, absent for the bar under the game.
 
 import type { GameCapability, HelloAsks } from "@intraverse/se-client-shell";
 
-import type { Timers } from "./timers.ts";
+import type { TimerHandle, Timers } from "./timers.ts";
 import type { ChangeCause } from "./view-options.ts";
 import type { WrapperState } from "./wrapper-state.ts";
 
 /**
  * How long the bar stays hidden for a game that has not said `hello` (W-104;
- * provisional). A late `hello` can still choose a different controller.
+ * provisional). A `hello` that comes later is still taken, and moves the bar if
+ * it names the vertical controller.
  */
 export const HELLO_WAIT_MS = 5000;
 
-/** The name of the controller the Wrapper lays out at the side. */
+/** The name of the one controller the Wrapper lays out at the side. */
 export const VERTICAL_CONTROLLER = "vertical";
 
 /** The state once the wait is over: the bar shows, where it was. */
@@ -36,22 +40,12 @@ const helloAnswered = (
   capabilities: readonly GameCapability[],
   asks: HelloAsks = {},
 ): WrapperState => {
-  const {
-    gameInset: _inset,
-    controller: _controller,
-    multiBet: _multi,
-    ...rest
-  } = state;
-  const { controller } = asks;
+  const { gameInset: _inset, controller: _controller, ...rest } = state;
   return {
     ...rest,
     ...(capabilities.includes("inset") ? { gameInset: true as const } : {}),
-    ...(controller === VERTICAL_CONTROLLER || controller === "split"
-      ? { controller }
-      : {}),
-    // Several rounds from one press need rounds that overlap (ADR-023).
-    ...(asks.multiBet !== undefined && capabilities.includes("overlap")
-      ? { multiBet: asks.multiBet }
+    ...(asks.controller === VERTICAL_CONTROLLER
+      ? { controller: "vertical" as const }
       : {}),
   };
 };
@@ -64,9 +58,9 @@ const awaitHello = (
   timers: Pick<Timers, "setTimeout">,
   current: () => WrapperState,
   apply: (next: WrapperState, cause: ChangeCause) => void,
-): void => {
+): TimerHandle => {
   apply({ ...current(), controller: "pending" }, "poll");
-  timers.setTimeout(() => {
+  return timers.setTimeout(() => {
     apply(waitOver(current()), "poll");
   }, HELLO_WAIT_MS);
 };
@@ -77,3 +71,27 @@ export const helloWait = Object.freeze({
   answered: helloAnswered,
   over: waitOver,
 });
+
+/**
+ * One app's wait for the `hello`, its timer kept: a new wait, and `stop` (the
+ * app is disposed), drop the old one's end.
+ */
+export const createHelloWait = (
+  timers: Pick<Timers, "setTimeout" | "clearTimeout">,
+) => {
+  let handle: TimerHandle | undefined;
+  const stop = (): void => {
+    if (handle !== undefined) timers.clearTimeout(handle);
+    handle = undefined;
+  };
+  return Object.freeze({
+    begin: (
+      current: () => WrapperState,
+      apply: (next: WrapperState, cause: ChangeCause) => void,
+    ): void => {
+      stop();
+      handle = awaitHello(timers, current, apply);
+    },
+    stop,
+  });
+};

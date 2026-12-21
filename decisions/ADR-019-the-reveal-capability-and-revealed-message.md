@@ -1,19 +1,7 @@
 # ADR-019 — The `reveal` capability and the `revealed` message, within `se.controller/1`
 
-- Status: accepted (a straight decision by the TPO on 2026-12-15, with no RFC:
-  the Wrapper holds a result until the game releases it, with a 10 s deadline,
-  and the release may name a round, to cover rounds in flight together; it
-  records and extends the hold of one round with a 10 s cap that the human
-  decided on 2026-12-11, W-38 and W-101)
+- Status: accepted
 - Date: 2026-12-15
-- Relates to: [ADR-014](./ADR-014-controller-capabilities-and-layout.md) (whose
-  decisions 1 and 3 it extends);
-  [ADR-017](./ADR-017-the-turbo-capability-and-settings-message.md);
-  [ADR-018](./ADR-018-the-overlap-capability-and-rounds-message.md) (overlapping
-  book rounds);
-  [W-38](../specs/wrapper/the-game-iframe-and-the-controller-boundary.md);
-  [W-101](../specs/wrapper/the-single-screen.md);
-  [W-61](../specs/wrapper/the-single-screen.md) (autoplay)
 
 ## Context
 
@@ -24,14 +12,22 @@ before the game shows it. Only the game knows when its reveal is done. The bar
 must not wait forever on a game that never says so, and a game given results of
 several rounds in flight together (ADR-018's `overlap`) reveals each one in
 turn. W-38's schema is closed and versioned, and games and Wrappers deploy
-independently, so the opt-in is carried the way ADR-014 set up and ADR-017 and
-ADR-018 used: a capability in `hello`.
+independently, so the opt-in is carried the way ADR-014 set up: a capability in
+`hello`.
+
+Relates to: [ADR-014](./ADR-014-controller-capabilities-and-layout.md) (the
+capability mechanism and the fallback);
+[ADR-017](./ADR-017-the-turbo-capability-and-settings-message.md);
+[ADR-018](./ADR-018-the-overlap-capability-and-rounds-message.md) (overlapping
+book rounds);
+[W-38](../specs/wrapper/the-game-iframe-and-the-controller-boundary.md);
+[W-101](../specs/wrapper/the-single-screen.md);
+[W-61](../specs/wrapper/the-single-screen.md) (autoplay)
 
 ## Decision
 
-1. The addition stays on **`se.controller/1`**. The closed capability list grows
-   by `"reveal"`: it becomes `["inset", "turbo", "overlap", "reveal"]`. The
-   list's rules are unchanged.
+1. The addition stays on **`se.controller/1`**. ADR-014's closed capability list
+   includes `"reveal"`.
 2. **The hold.** When the Wrapper sends a game that declared `reveal` a Snapshot
    whose `status` is `won`, `lost`, or `canceled` and that carries a `roundId`,
    it holds that round's result in its bar: once per round, never for the
@@ -68,32 +64,16 @@ ADR-018 used: a capability in `hello`.
    its own round's hold ended (W-61); with `overlap`, the next bet stays open.
    For a `reveal` game the bar shows no book round's result from its start's
    answer (W-86): it waits for the Snapshot the game is sent.
-8. **Compatibility runs one way**, as in ADR-014, ADR-017, and ADR-018: a game
-   without `reveal` is unaffected. `reveal` has no acknowledgement message of
-   its own, so a game that declares it on an older Wrapper would get no answer:
-   it declares `inset`, `turbo`, or `overlap` beside it, whose acknowledgement
-   drives ADR-014 decision 3's fallback.
+8. **Compatibility** is ADR-014 decision 3: a game without `reveal` is
+   unaffected. `reveal` has no acknowledgement message of its own, so a game
+   that declares it on an older Wrapper would get no answer: it declares
+   `inset`, `turbo`, `overlap`, or `sound` beside it, whose acknowledgement
+   drives the fallback.
 9. The reference game declares `reveal` and shows how: it says `revealed` with
    each round's id after that round's motion (150 ms, none with turbo on), one
    round never cancelling another's.
 
-## Alternatives considered
-
-- An RFC first: not taken; the TPO decided it directly.
-- `roundId` required on every `revealed`: a game that reveals one round at a
-  time, or reveals everything at once, would have to track ids it does not
-  otherwise need. Optional, with "none means all", covers both.
-- One hold at a time, a later round replacing it: breaks with `overlap`, whose
-  rounds' results come back to back; the earlier result would show before the
-  game revealed it.
-- One deadline for all held rounds: a stream of results would keep extending or
-  cutting short each other's wait; a deadline per round bounds each.
-- No deadline: a game that crashes or never says `revealed` would freeze the bar
-  and a run of autoplay.
-- Holding the money or a check on the game's word: the game is not trusted; the
-  hold changes only what the bar shows and when.
-
-## Consequences / tradeoffs
+## Consequences
 
 - A `reveal` game shows its result up to 10 s before the bar does, never after.
 - A `reveal` game sees no early result from the start's answer in the bar; the
@@ -101,8 +81,6 @@ ADR-018 used: a capability in `hello`.
 - For a game with `overlap`, a run of results each waits on its own deadline: a
   game that reveals them one after another must release each in time, or the
   later ones show at their deadline.
-- A later capability needs a spec change; a breaking change needs
-  `se.controller/2` and a superseding ADR.
 
 ## References
 

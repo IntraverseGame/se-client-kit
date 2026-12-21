@@ -286,7 +286,7 @@ export const roundView = (
   return {
     status: [title, resultAmount, ...own.multiplier],
     note,
-    // The cash-out control or pick prompt replaces the start and its autoplay.
+    // The cash-out control or the pick prompt takes the start control's place.
     ...(own.controls.length > 0
       ? { bet: next.bet, controls: own.controls }
       : next),

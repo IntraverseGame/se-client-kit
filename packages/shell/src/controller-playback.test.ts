@@ -1,4 +1,4 @@
-// T-23 (#146, W-38, RFC-003): forwarding a book round over the controller
+// T-23 (W-38, RFC-003): forwarding a book round over the controller
 // boundary. The bridge sends a `playback` Snapshot only to a game that
 // declared `playback`, as its `playback` copy (playback-copy.test.ts); a copy
 // that fails closes: nothing is forwarded, the game keeps its last copy, and

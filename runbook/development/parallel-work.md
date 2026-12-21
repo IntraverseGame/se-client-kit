@@ -74,13 +74,6 @@ needs the same approval as any push.
 git worktree list     # your task has exactly one worktree
 ```
 
-To preview Wrapper designs from two worktrees, leave the existing server on 5180
-and run `pnpm dev:design --port 5181` in the other worktree. The gallery is at
-`/dev/` on the selected port. Choose **Split** under **HUD states** and a frame
-width of at least 992 px to see the two groups; smaller frames show the default
-bar. Open the **Won, with autoplay offered** state to see the result, Play,
-Turbo, Autoplay, and the bet stepper together.
-
 ## Troubleshooting
 
 | Symptom                                                                       | Cause / fix                                                          |

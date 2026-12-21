@@ -1,5 +1,4 @@
-// VT-11, check 8's payout and won or lost label (specs/verify-page.md, V-19,
-// OQ-B12, #291) end to end through `verifyBookRound`, over page-written glue
+// VT-11, check 8's payout and won or lost label (specs/verify-page.md, V-19) end to end through `verifyBookRound`, over page-written glue
 // bodies whose table, seed, label, and payout the page's own kernel code gives
 // (the vendored `book-draw` payouts are replayed by `weighted-draw.test.ts`).
 

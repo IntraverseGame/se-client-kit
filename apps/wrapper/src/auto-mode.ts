@@ -1,13 +1,12 @@
-// The vertical controller's Manual / Auto switch (W-104, W-61; decided by the
-// human, 2026-12-18): where autoplay is offered, the column's start control
-// has two modes in place of the bar's autoplay segment and its popover. In
-// Manual it places one bet. In Auto the run's settings show in the column (the
-// limit fields, then the rule's counts, one of them chosen) and the start
-// control reads "Start autoplay" and begins a run of the chosen count. The
-// mode and the count are kept in memory with the limit fields' text, for the
-// session only. The switch keeps its row in every state: it is locked while a
-// round is in play or a run goes, and Auto is off, and says why, while the
-// free-bet switch is on (W-74).
+// The vertical controller's Manual / Auto switch (W-104, W-61): where autoplay
+// is offered, the column's start control has two modes in place of the bar's
+// autoplay segment and its popover. In Manual it places one bet. In Auto the
+// run's settings show in the column (the limit fields, then the rule's counts,
+// one of them chosen) and the start control reads "Start autoplay" and begins
+// a run of the chosen count. The mode and the count are kept in memory with
+// the limit fields' text, for the session only. The switch keeps its row in
+// every state: it is locked while a round is in play or a run goes, and Auto is
+// off, and says why, while the free-bet switch is on (W-74).
 
 import {
   autoplayForm,
@@ -61,28 +60,33 @@ const press = (parts: Switch, auto: boolean): void => {
 
 /**
  * The switch while nothing can be chosen (a round in play): both options
- * disabled, showing the mode the player left.
+ * disabled, showing the mode the player left, or Manual while the free-bet
+ * switch is on (`free`, W-74).
  */
 export const lockedMode = (
   el: Builder,
   doc: Document,
   m: Messages,
   view: AutoplayView,
+  free: boolean,
 ): HTMLElement => {
   const parts = modeSwitch(el, doc, m);
-  press(parts, view.run !== undefined || view.draft().auto === true);
+  press(parts, view.run !== undefined || (view.draft().auto === true && !free));
   parts.manual.disabled = true;
   parts.auto.disabled = true;
   return parts.element;
 };
 
 export type AutoMode = {
-  /** The switch, then the run's settings (hidden in Manual). */
-  readonly before: readonly HTMLElement[];
+  /** The switch: the column places it over the bet (W-104). */
+  readonly switch: HTMLElement;
+  /**
+   * The run's settings (hidden in Manual): the column places them under the
+   * bet.
+   */
+  readonly settings: HTMLElement;
   /** The start control was pressed: true when Auto took the press. */
   readonly pressed: () => boolean;
-  /** Whether the switch is on Auto now. */
-  readonly auto: () => boolean;
 };
 
 /**
@@ -95,8 +99,6 @@ export const autoMode = (
   view: AutoplayView,
   label: HTMLElement,
   manualLabel: string,
-  /** Told after the mode changed. */
-  changed: () => void,
 ): AutoMode => {
   const { el, doc, m } = args;
   const running = view.run !== undefined;
@@ -151,9 +153,13 @@ export const autoMode = (
       ...(free || running ? {} : { auto }),
       ...(count === undefined ? {} : { count }),
     });
-    changed();
   }
-  const locked = running || options.calling === true;
+  // Locked while a round is in play: a run, a start call, or an overlapping
+  // round in flight, whose next bet stays open in Manual (W-100, W-104).
+  const locked =
+    running ||
+    options.calling === true ||
+    options.overlap?.fullForFree === true;
   parts.manual.disabled = locked;
   parts.auto.disabled = locked;
   if (free && !locked) {
@@ -177,12 +183,12 @@ export const autoMode = (
   });
   show();
   return {
-    before: [parts.element, panel],
+    switch: parts.element,
+    settings: panel,
     pressed: (): boolean => {
       if (!auto) return false;
       if (count !== undefined) form.begin(count);
       return true;
     },
-    auto: (): boolean => auto,
   };
 };

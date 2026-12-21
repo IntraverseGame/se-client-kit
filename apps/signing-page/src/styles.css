@@ -308,7 +308,7 @@ h1 {
   }
 }
 
-/* The busy spinner keeps turning: it shows work is ongoing (decided by the human, 2026-12-11). */
+/* The busy spinner keeps turning: it shows work is ongoing. */
 @media (prefers-reduced-motion: reduce) {
   .sp-page--enter {
     animation: none;

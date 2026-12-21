@@ -11,7 +11,6 @@ import { balanceFigure, balanceLook, barParts } from "./bar-parts.ts";
 import {
   arrangeSlots,
   createBarSlots,
-  createStartSlot,
   markOverflow,
   spaceStarts,
 } from "./bar-slots.ts";
@@ -88,7 +87,7 @@ export const createBarView = (
   ]);
   const balance = el("div", { class: "se-balance" });
   const betSlot = el("div", { class: "se-bet-slot" });
-  const start = createStartSlot(el, section, chrome.turbo);
+  const controls = el("div", { class: "se-controls" });
   const slots = createBarSlots(el, {
     lines: [alert, note],
     menu: chrome.menu,
@@ -96,7 +95,7 @@ export const createBarView = (
     bet: betSlot,
     status: statusSlot,
     chip: chrome.chip,
-    start: start.element,
+    start: el("div", { class: "se-start-slot" }, [chrome.turbo, controls]),
   });
   const element = slots.bar;
   spaceStarts(element);
@@ -149,7 +148,8 @@ export const createBarView = (
     element.setAttribute("aria-label", m["bar.label"]);
     // A state on the cover has no round: its empty slots give way.
     element.toggleAttribute("data-cover", state.blocking !== undefined);
-    // The default bar's pills, or a controller the game named (W-57, W-104).
+    // The slot order of the controller the game named, or the default's (W-57,
+    // W-104).
     arrangeSlots(slots, options);
     // The start control keeps its autoplay segment's width for the session
     // when autoplay is offered (book rounds, and the configuration's field).
@@ -205,11 +205,11 @@ export const createBarView = (
     // control only (busy), never the status line, whose heading keeps the
     // focus it holds.
     const controlsKey = JSON.stringify([
-      [key, options.vertical, options.split, options.troubled, state.multiBet],
+      [key, options.vertical],
       options.calling === true,
-      // The overlap view: a free bet waits while a round is in flight (W-74,
-      // W-100: betBusy), and the places free bound the count of rounds.
-      options.overlap ?? null,
+      options.overlap?.full ?? null,
+      // A free bet waits while a round is in flight (W-74, W-100: betBusy).
+      options.overlap?.fullForFree ?? null,
       options.autoplay ?? null,
       options.delegation?.holdsStart === true,
       options.freeBet === undefined
@@ -232,7 +232,9 @@ export const createBarView = (
       );
       section(status, key, () => shown.status);
       section(betSlot, controlsKey, () => shown.bet);
-      start.show(controlsKey, shown, options.split === true);
+      section(controls, controlsKey, () => shown.controls);
+      section(slots.mode, controlsKey, () => shown.mode ?? []);
+      section(slots.settings, controlsKey, () => shown.settings ?? []);
       section(roundLine, key, () => shown.round);
       section(kept, key, () => keptView(el, m, state, options, announce));
       section(note, key, () => shown.note.map(line => el("p", {}, [line])));

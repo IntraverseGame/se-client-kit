@@ -1,4 +1,4 @@
-// The shared cases of the draw registry's domain (W-75, RFC-008):
+// The shared cases of the draw registry's domain (W-75):
 // `drawRegistryDomain`, optional, under `registryDomain`'s rule, and in an
 // `earlierPins` entry, run through both validators and the Pages tool by
 // `tools/config-parity.test.ts` with the other shared documents (V-3, V-3b). A

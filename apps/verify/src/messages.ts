@@ -135,8 +135,8 @@ export const MESSAGES = {
   "check.earlierContract": "Earlier registry's address",
   "check.earlierSigner": "Earlier signer",
 
-  // Check 9's texts (V-22) and its V-13 rows below: staging drafts (decided by
-  // the human, 2026-11-20), reviewed before production offers the delegation.
+  // Check 9's texts (V-22) and its V-13 rows below: staging drafts,
+  // reviewed before production offers the delegation.
   "delegation.statement":
     "This wallet signed, for this round's key, the text below.",
   "delegation.means":

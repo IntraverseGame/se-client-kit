@@ -1,4 +1,4 @@
-// The "move not confirmed" state (W-16; decided in human review, 2026-10-19):
+// The "move not confirmed" state (W-16):
 // a move or a cash-out whose one resend was lost too, while the round is still
 // `active` and the action neither applied nor refused. Only a lost resend gives
 // it, never a first lost send, a resend in flight, a resend refused (a 400 or a

@@ -104,8 +104,6 @@ export const wireOverlap = (
     port.show({
       full: session.full(),
       fullForFree: session.full(true),
-      places: Math.max(0, session.depth() - session.inFlight().count),
-      depth: session.depth(),
       ...(shown === undefined ? {} : { result: shown }),
       recent,
     });

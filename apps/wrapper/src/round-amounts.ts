@@ -1,10 +1,10 @@
 // What the round shows of its amounts and display values (W-31, W-34): the
 // payout a result shows, the result's words from that payout against the
-// round's stake (#246) or, on a free bet, from its credit alone (#278, #280),
+// round's stake or, on a free bet, from its credit alone (#278),
 // the cash-out value the cash-out control shows, and the
 // multiplier's display form. Money is the Snapshot's `formatted`, shown as its
 // figure without its currency sign or code, then the amount's currency code,
-// smaller and muted ("10.00 EUR"; decided by the human, 2026-12-18): the code
+// smaller and muted ("10.00 EUR"): the code
 // is the `unit` up to its first "-" (a token's network is not shown, so
 // "USDT-TRON" is "USDT"). A `formatted` with anything else beside its figure
 // shows whole, as served. A decision compares `value` as a `bigint`; nothing is
@@ -33,13 +33,13 @@ export type Result =
  * whatever the stake (a zero bet included); otherwise a win only when the
  * payout is above the stake, the bet returned when it equals it, and part of
  * the bet returned below it. A free bet (`freeBet`: the start carried a
- * `grantId`, #280): its `payout` is the credit, the winnings only, so it is
- * never compared with a stake, a win above 0, whatever the `status`. When
- * either amount is unknown (a round the shell does not hold, an absent
- * `payout`, a value that is not base units) or their units differ, the round is
- * `settled` whatever its `status` (changed by the human, 2026-12-09): a payout
- * below the stake cannot be told from a win or a loss, so no verdict is given.
- * A known payout of 0 is still a loss. `undefined` on any other status.
+ * `grantId`): its `payout` is the credit, the winnings only, so it is never
+ * compared with a stake, a win above 0, whatever the `status`. When either
+ * amount is unknown (a round the shell does not hold, an absent `payout`, a
+ * value that is not base units) or their units differ, the round is `settled`
+ * whatever its `status`: a payout below the stake cannot be told from a win or
+ * a loss, so no verdict is given. A known payout of 0 is still a loss.
+ * `undefined` on any other status.
  */
 export const resultOf = (
   snapshot: Pick<SnapshotInput, "status" | "payout">,
@@ -135,14 +135,48 @@ export type AmountParts = {
 const FIGURE = /^(\D*)(\d(?:[\d.,'’\s]*\d)?(?:e[+-]?\d+)?)(.*)$/isu;
 // What stands before a figure: a sign before or after the currency's mark.
 const SIGNED = /^([+\-−]?)\s*(.*?)\s*([+\-−]?)$/su;
-const SYMBOLS = /^\p{Sc}*$/u;
+// What stands after it: the currency's mark, then a sign.
+const SIGN_LAST = /^\s*(.*?)\s*([+\-−]?)$/su;
+
+const SYMBOLS = new Map<string, readonly string[]>();
+
+// The symbols `Intl` writes for `code`, wide and narrow ("€" for EUR, "$" for
+// USD); none for a code that is not ISO 4217 ("USDT"), which `Intl` refuses.
+const symbolsOf = (code: string): readonly string[] => {
+  const known = SYMBOLS.get(code);
+  if (known !== undefined) return known;
+  let found: readonly string[] = [];
+  try {
+    found = (["symbol", "narrowSymbol"] as const).map(
+      currencyDisplay =>
+        new Intl.NumberFormat("en", {
+          style: "currency",
+          currency: code,
+          currencyDisplay,
+        })
+          .formatToParts(0)
+          .find(part => part.type === "currency")?.value ?? "",
+    );
+  } catch {
+    // Not an ISO 4217 code: only the code or the unit names it.
+  }
+  SYMBOLS.set(code, found);
+  return found;
+};
 
 // Whether `mark`, the text beside a figure, is the amount's currency and
-// nothing else: a currency symbol, or the unit, whole or as its code. A
-// magnitude ("K", "Mio."), a bracket, or another currency's code is not.
+// nothing else: nothing, a symbol `Intl` writes for its code, or the unit,
+// whole or as its code. A magnitude ("K", "Mio."), a bracket, or another
+// currency's code or symbol ("$" for EUR) is not.
 const namesCurrency = (mark: string, unit: string, code: string): boolean => {
-  const text = mark.trim().toUpperCase();
-  return SYMBOLS.test(text) || text === code || text === unit.toUpperCase();
+  const text = mark.trim();
+  const upper = text.toUpperCase();
+  return (
+    text === "" ||
+    symbolsOf(code).includes(text) ||
+    upper === code ||
+    upper === unit.toUpperCase()
+  );
 };
 
 /** An amount, or a text that stands in its place ("–"), shown as it is. */
@@ -161,12 +195,15 @@ export const amountParts = (amount: Shown): AmountParts => {
   if (match === null) return whole;
   const [, before = "", digits = "", after = ""] = match;
   const [, lead = "", mark = "", trail = ""] = SIGNED.exec(before.trim()) ?? [];
+  const [, suffix = "", last = ""] = SIGN_LAST.exec(after) ?? [];
   const code = (amount.unit.split("-")[0] ?? "").toUpperCase();
-  const plain = [mark, after].every(text =>
+  const plain = [mark, suffix].every(text =>
     namesCurrency(text, amount.unit, code),
   );
-  if (!plain || (lead !== "" && trail !== "")) return whole;
-  return { figure: `${lead}${trail}${digits}`, code };
+  // One sign at most, wherever the served form puts it.
+  const signs = [lead, trail, last].filter(sign => sign !== "");
+  if (!plain || signs.length > 1) return whole;
+  return { figure: `${signs.join("")}${digits}`, code };
 };
 
 /** The amount as one line of text ("10.00 EUR"), for a name or a sentence. */

@@ -1,5 +1,5 @@
 // VT-2 (specs/verify-page.md): check 7's payout comparison for a Coin Flip
-// round (OQ-B9): the payout follows from the recomputed outcome, Coin Flip's
+// round : the payout follows from the recomputed outcome, Coin Flip's
 // terms, and the bet; a value the kernel cannot take is refused, never thrown.
 
 import { describe, expect, it } from "vitest";

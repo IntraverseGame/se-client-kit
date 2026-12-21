@@ -1,4 +1,4 @@
-// The optional earlier round of a redeem answer (W-40a, #247): the player's
+// The optional earlier round of a redeem answer (W-40a): the player's
 // latest round of the same game from an earlier session, which the backend
 // names in the redeem answer, and only there, while it is open and for 24
 // hours after it closes. The member is absent when there is nothing to show.
@@ -32,7 +32,7 @@ export type PreviousRoundStatus =
  * The player's latest earlier round of this game, as of the launch: its status
  * is the backend's at the redeem and is not updated in the session. The
  * member's `verifyPath` is checked against `roundId` and not passed on: the
- * Wrapper builds the verify page's link from the round id (W-39, OQ-18).
+ * Wrapper builds the verify page's link from the round id (W-39).
  */
 export type PreviousRound = {
   readonly roundId: RoundId;
@@ -102,8 +102,8 @@ const readAmount = (value: unknown): Amount | undefined => {
  * `status` the Wrapper does not word (`idle` included, which is never sent), a
  * `payout` on a status other than `won` or `lost` or one that is not an
  * `Amount`, a `closeReason` other than `expired`, or a `verifyPath` that is not
- * `/verify/v1/rounds/` and the same `roundId` (OQ-16). Keys it does not read
- * are ignored.
+ * `/verify/v1/rounds/` and the same `roundId` . Keys it does not read are
+ * ignored.
  */
 export const readPreviousRound = (
   value: unknown,

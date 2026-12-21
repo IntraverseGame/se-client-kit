@@ -44,9 +44,8 @@ const fitsAt = async (page: Page, width: number): Promise<boolean> => {
 };
 
 /**
- * How a kept round's controls sit on the card (W-89, decided by the human,
- * 2026-12-11): `full` when each takes the list's width, `row` when they share
- * one row at their own widths.
+ * How a kept round's controls sit on the card (W-89): `full` when each takes
+ * the list's width, `row` when they share one row at their own widths.
  */
 const keptControls = (page: Page): Promise<string> =>
   page.evaluate(() => {

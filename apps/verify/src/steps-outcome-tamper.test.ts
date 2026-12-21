@@ -1,4 +1,4 @@
-// VT-19 (specs/verify-page.md, V-12 item 7, #290): a tampered round fails check 7 (a payout, a
+// VT-19 (specs/verify-page.md, V-12 item 7): a tampered round fails check 7 (a payout, a
 // status, a bet, or the terms off the signed ones) and never reads "matches";
 // glue in `fixtures/steps-rounds.ts`.
 

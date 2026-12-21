@@ -1,4 +1,4 @@
-// VT-19 (specs/verify-page.md, V-12 item 7, #290): check 7's status and payout
+// VT-19 (specs/verify-page.md, V-12 item 7): check 7's status and payout
 // for a round of more than one step over its signed path, through the page's own
 // code (`recomputeFairness` and `verdictOf`), over the glue of
 // `fixtures/steps-rounds.ts`.

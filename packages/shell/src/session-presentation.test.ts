@@ -1,4 +1,4 @@
-// T-22 (#146, W-53): one presentation per session. The first validated
+// T-22 (W-53): one presentation per session. The first validated
 // Snapshot fixes the session's presentation, model, `config.kind`, and
 // `config.model`; a later one in which any of the four differs is a changed
 // session, kept once with the first and the differing values only, and final.

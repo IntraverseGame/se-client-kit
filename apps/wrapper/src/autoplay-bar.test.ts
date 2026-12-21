@@ -47,16 +47,6 @@ describe("autoplay in the bar (T-31, W-61)", () => {
     ).toBe("");
   });
 
-  it("keeps Autoplay focused when the controller moves it beside Turbo and back", async () => {
-    const ui = await atBook();
-    segment(ui)?.focus();
-    ui.app.gameCapable(["turbo"], { controller: "split" });
-    expect(document.activeElement).toBe(segment(ui));
-
-    ui.app.gameCapable(["turbo"]);
-    expect(document.activeElement).toBe(segment(ui));
-  });
-
   it("offers none without the Snapshot's policy (fail closed), and none on a steps game", async () => {
     expect(
       segment(await atBook(bookRead("book-lifecycle-idle", null))),

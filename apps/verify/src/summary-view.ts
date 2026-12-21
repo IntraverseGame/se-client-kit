@@ -66,10 +66,10 @@ const reported = (report: RoundReport): Detail[] => {
 
 /**
  * V-6: the round id, the shape, the result, and the payout (a `won` or `lost`
- * payout was recomputed by check 7, OQ-B9 and #290, or by check 8 for a book
- * round, and is labelled the game's full payout, never the credit; any other
- * payout is labelled not checked); for V-20's book reason (`asReported`), the
- * result and the payout labelled as the verify API's.
+ * payout was recomputed by check 7, or by check 8 for a book round, and is
+ * labelled the game's full payout, never the credit; any other payout is
+ * labelled not checked); for V-20's book reason (`asReported`), the result and
+ * the payout labelled as the verify API's.
  */
 export const summary = (
   p: Parts,

@@ -8,7 +8,6 @@ import { type BetModel, betStepper } from "./bet-stepper.ts";
 import { type BarParts, button, type Builder } from "./dom.ts";
 import { fixedBet, freeBetControl } from "./free-bet-control.ts";
 import type { Localized } from "./messages.ts";
-import { multiSelector, offered, placesOf } from "./multi-bet.ts";
 import {
   amountNodes,
   formatMultiplier,
@@ -44,18 +43,17 @@ export const nextBet = (
   label: "action.placeBet" | "action.playAgain" = snapshot.status === "idle"
     ? "action.placeBet"
     : "action.playAgain",
-): Pick<BarParts, "bet" | "controls" | "autoplay"> => {
+): Pick<BarParts, "bet" | "controls" | "mode" | "settings"> => {
   bar.model.sync(snapshot.bet);
   const busy = betBusy(bar.options);
-  // Use "Play" for book rounds in split and beside an overlapping result.
+  // Beside a result "Play again" is "Play" when bets overlap (W-100): the
+  // rounds run side by side, so none is played again.
   const book = snapshot.presentation === "playback";
   const shown =
-    (bar.options.split === true && book) ||
-    (label === "action.playAgain" && bar.options.overlap !== undefined)
+    label === "action.playAgain" && bar.options.overlap !== undefined
       ? "action.play"
       : label;
   const free = bar.options.freeBet;
-  const multi = offered(bar.options);
   return {
     // The free-bet switch beside the stepper; on, the grant's stake replaces
     // the stepper (W-74).
@@ -64,17 +62,6 @@ export const nextBet = (
         ? fixedBet(el, m, free)
         : betStepper(el, doc, m, bar.model, busy),
       free !== undefined && freeBetControl(el, m, free, busy),
-      // The game's counts of rounds, in the vertical controller (ADR-023).
-      multi !== undefined &&
-        multiSelector(
-          el,
-          m,
-          bar.model,
-          multi,
-          snapshot.bet.balance,
-          busy,
-          placesOf(bar.options),
-        ),
     ],
     ...(intents.start === undefined
       ? { controls: [] }
@@ -87,7 +74,6 @@ export const nextBet = (
           options: bar.options,
           label: shown,
           book,
-          balance: snapshot.bet.balance,
         })),
   };
 };
@@ -106,7 +92,7 @@ export const lockedBet = (
   snapshot: SnapshotInput,
   stake: RoundCheck["bet"],
   bar: BarContext,
-): Pick<BarParts, "bet" | "controls"> => {
+): Pick<BarParts, "bet" | "controls" | "mode"> => {
   const { bet } = snapshot;
   const shown = [
     bet.defaultBet,
@@ -125,21 +111,12 @@ export const lockedBet = (
       free !== undefined && freeBetControl(el, m, free, true),
     ],
     // The vertical controller's mode switch keeps its row, locked (W-104).
-    controls: [
+    mode: [
       view !== undefined &&
         modeOffered(bar.options, snapshot.presentation === "playback") &&
-        lockedMode(el, doc, m, view),
-      lockedStart(
-        el,
-        doc,
-        m[
-          bar.options.split === true && snapshot.presentation === "playback"
-            ? "action.play"
-            : "action.placeBet"
-        ],
-        bar.options.split === true,
-      ),
+        lockedMode(el, doc, m, view, bar.options.freeBet?.on === true),
     ],
+    controls: [lockedStart(el, m)],
   };
 };
 

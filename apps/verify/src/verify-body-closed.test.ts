@@ -1,5 +1,5 @@
 // VT-16 and VT-3: the body's reading is closed to the vendored verify API
-// document since slice S7 of #220 (The evidence). Every object of the document
+// document since the vendored document closed it (The evidence). Every object of the document
 // is closed, so a field it does not define fails the body (V-10) at any level;
 // so does a check name outside its list. A body with both `book` and
 // `keyDelegation` fails (a book round cannot carry a delegation), and so does

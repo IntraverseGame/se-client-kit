@@ -38,11 +38,17 @@ export type ChipPlan = {
   readonly rtp?: string;
 };
 
-/** `plan` with the session's book game's return to player, if it has one. */
+/**
+ * `plan` with the session's book game's return to player, if it has one and the
+ * chip draws it (`drawn`: the vertical controller's, W-104); a chip that does
+ * not draw it does not name it either (WCAG 2.5.3).
+ */
 export const withRtp = (
   plan: ChipPlan | undefined,
   { snapshot }: WrapperState,
+  drawn: boolean,
 ): ChipPlan | undefined => {
+  if (!drawn) return plan;
   const decimal =
     snapshot?.presentation === "playback"
       ? snapshot.config.rtp?.decimal

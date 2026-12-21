@@ -80,7 +80,7 @@ test.describe("the reference game", () => {
         data: {
           schema: SCHEMA,
           type: "hello",
-          // Both presentations since the book-slot page (#146).
+          // Both presentations since the book-slot page.
           presentations: ["steps", "playback"],
           // It draws under the Wrapper's bar (RFC-005, W-38), honours the
           // player's turbo switch (RFC-010), plays book rounds back to back

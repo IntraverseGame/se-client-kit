@@ -1,4 +1,4 @@
-// T-43: the start's wallet delegation (RFC-006, slice S4; W-22, W-70, W-71).
+// T-43: the start's wallet delegation (RFC-006; W-22, W-70, W-71).
 // `startRound` sends `keyDelegation` as the caller built it, byte for byte, and
 // a start without one has no such field; a repeat sends the same bytes, the
 // delegation included; the three `KEY_DELEGATION_*` codes and a `409`

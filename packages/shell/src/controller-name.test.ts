@@ -1,4 +1,4 @@
-// T-95, the shell's half (W-38's `hello`, ADR-022): the optional `controller`
+// T-95, the shell's half (W-38's `hello`): the optional `controller`
 // of a `hello` is an open name, 1 to 32 characters from `[a-z0-9-]`. A
 // well-formed name is accepted whether or not a Wrapper knows it, alone or
 // beside `capabilities`; anything else fails the whole `hello`, as an unknown
@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import { createFakeGame, HELLO, mount } from "./fixtures/fake-game.ts";
 import { parseGameMessage } from "./game-message.ts";
 
-describe("the hello's `controller` (ADR-022)", () => {
+describe("the hello's `controller`", () => {
   it.each(["vertical", "horizontal", "a", "side-2", "x".repeat(32)])(
     "accepts the well-formed name %s, known or not",
     controller => {
@@ -70,7 +70,7 @@ const told = (hello: unknown): unknown[] => {
   return seen;
 };
 
-describe("the bridge and the hello's `controller` (ADR-022)", () => {
+describe("the bridge and the hello's `controller`", () => {
   it("passes the name on once, with the capabilities", () => {
     expect(
       told({ ...HELLO, capabilities: ["turbo"], controller: "vertical" }),
@@ -87,64 +87,5 @@ describe("the bridge and the hello's `controller` (ADR-022)", () => {
     mount(game);
     game.send({ ...HELLO, controller: "vertical" });
     expect(game.posted).toEqual([]);
-  });
-});
-
-describe("the hello's `multiBet` (ADR-023)", () => {
-  const OFFER = { unit: "balls", counts: [1, 2, 5, 10] };
-
-  it("accepts a unit name and 2 to 6 ascending counts, alone or beside the rest", () => {
-    for (const hello of [
-      { ...HELLO, multiBet: OFFER },
-      { ...HELLO, multiBet: { unit: "side-2", counts: [2, 100] } },
-      {
-        ...HELLO,
-        capabilities: ["overlap"],
-        controller: "vertical",
-        multiBet: OFFER,
-      },
-    ]) {
-      expect(parseGameMessage(hello)).toEqual({
-        kind: "hello",
-        message: hello,
-      });
-    }
-  });
-
-  it.each([
-    ["a missing unit", { counts: [1, 2] }],
-    ["a missing list", { unit: "balls" }],
-    ["an extra field", { ...OFFER, total: "50.00" }],
-    ["a unit that is not a name", { unit: "Free bonus", counts: [1, 2] }],
-    ["one count", { unit: "balls", counts: [1] }],
-    ["seven counts", { unit: "balls", counts: [1, 2, 3, 4, 5, 6, 7] }],
-    ["a count of 0", { unit: "balls", counts: [0, 1] }],
-    ["a count above 100", { unit: "balls", counts: [1, 101] }],
-    ["a count that is not whole", { unit: "balls", counts: [1, 2.5] }],
-    ["a count as text", { unit: "balls", counts: [1, "2"] }],
-    ["counts that do not ascend", { unit: "balls", counts: [2, 1] }],
-    ["a repeated count", { unit: "balls", counts: [1, 1] }],
-    ["a list that is not one", { unit: "balls", counts: "1,2" }],
-    ["text", "balls"],
-    ["null", null],
-  ])("ignores a hello whose multiBet has %s", (_name, multiBet) => {
-    expect(parseGameMessage({ ...HELLO, multiBet }).kind).toBe("ignored");
-  });
-
-  it("passes the offer to the Wrapper with the capabilities, and sends the game nothing for it", () => {
-    const seen: unknown[] = [];
-    const game = createFakeGame({
-      onCapabilities: (capabilities, asks) => {
-        seen.push([capabilities, asks]);
-      },
-    });
-    mount(game);
-    game.send({ ...HELLO, capabilities: ["overlap"], multiBet: OFFER });
-    expect(seen).toEqual([[["overlap"], { multiBet: OFFER }]]);
-    expect(
-      game.posted.filter(
-        ({ message }) => (message as { type?: unknown }).type !== "rounds",
-      ),
-    ).toEqual([]);
   });
 });

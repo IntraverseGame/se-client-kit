@@ -1,6 +1,6 @@
 // Check 10, item 10 (V-23, VT-17): the engine's signed close statement over a
 // list of signed actions. The lists and the close statement are signed here by
-// ephemeral `createSigner` keys (OQ-SA15), so each field is changed on its own:
+// ephemeral `createSigner` keys, so each field is changed on its own:
 // `signed` is what the statement signs (a valid signature over other values),
 // `after` what is changed once it is signed. The recorded bodies' own close
 // statements are in `recorded-steps-check10.test.ts`.

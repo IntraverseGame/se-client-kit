@@ -1,7 +1,7 @@
 // The wallet delegation's texts (W-64, W-65, W-69, W-71; W-48's catalogue):
 // the menu's entry, the consent dialog, the outcomes, and the refusal's two
 // controls. Per language, like messages.ts, whose catalogue they join. Every
-// text is a staging draft (decided by the human, 2026-11-20): used on staging
+// text is a staging draft: used on staging
 // as written, and reviewed before production offers the delegation. The
 // notice a wallet signs is never one of them: it is shown in English, exactly
 // as the vendored list holds it (W-65). The refused start's line and its codes'

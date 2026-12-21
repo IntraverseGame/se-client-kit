@@ -1,9 +1,8 @@
-// T-95, the vertical controller's Manual / Auto switch (W-104, W-61; decided
-// by the human, 2026-12-18): only in the vertical controller and only where
-// autoplay is offered, in place of the bar's autoplay segment; Manual places
-// one bet; Auto shows the run's settings in the column, one count chosen, and
-// the start control begins a run of it with the chosen bet and the policy's
-// interval; a limit that does not read is flagged and nothing is sent; the
+// T-95, the vertical controller's Manual / Auto switch (W-104, W-61): only in
+// the vertical controller and only where autoplay is offered, in place of the
+// bar's autoplay segment; Manual places one bet; Auto shows the run's settings
+// in the column, one count chosen, and the start control begins a run of it with
+// the chosen bet and the policy's interval; a limit that does not read is flagged and nothing is sent; the
 // mode and the count are kept across a rebuild of the controls; the switch is
 // locked while a run goes, with the run's stop in the start control.
 

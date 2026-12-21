@@ -1,10 +1,10 @@
-// An earlier page's round at `idle` (W-40a, #247; OQ-12 to OQ-18): what the
+// An earlier page's round at `idle` (W-40a): what the
 // redeem answer named of the player's latest round of the game, a note in the
 // bar's status area at `idle` until a round of this page shows. Its words are
 // the backend's status as of the launch, led by "As of launch". An ended
 // round shows its own formatted payout if available, without a verdict:
 // the earlier stake is unknown and amounts are never compared or converted.
-// The round id, its copy control, and the verify page's link (W-39, OQ-18) are
+// The round id, its copy control, and the verify page's link (W-39) are
 // in the round line, built from the round id as for the Wrapper's own rounds.
 
 import type { Builder, Child } from "./dom.ts";
@@ -22,7 +22,7 @@ const withTimeLimit = (
 ): string =>
   round.closeReason === "expired" ? `${words} ${m["detail.expired"]}` : words;
 
-/** The note's words for the earlier round's status (W-40a, OQ-13). */
+/** The note's words for the earlier round's status (W-40a). */
 export const earlierRoundDetail = (
   m: Messages,
   round: EarlierRound,

@@ -1,4 +1,4 @@
-// Check 10 over lists signed by an ephemeral `createSigner` key (OQ-SA15: no
+// Check 10 over lists signed by an ephemeral `createSigner` key (no
 // key is written into a file): a long list, a failure beyond the displayed
 // rows, and the 1000-action limit (V-23, VT-17).
 
@@ -24,7 +24,7 @@ const survivingLosers = (count: number): number[][] =>
 // that read it time only the check. The check itself recovers every signature
 // (pure-JS secp256k1, about 0.5 s for 250 alone), and a CI runner with every
 // test file in parallel once took the first test over Vitest's 5 s default
-// (#343). The lists and assertions are fixed; only the time limit of the tests
+// default. The lists and assertions are fixed; only the time limit of the tests
 // that check the long list is raised.
 const LONG_LIST_TIMEOUT_MS = 30_000;
 

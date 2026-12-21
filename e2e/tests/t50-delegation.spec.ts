@@ -1,4 +1,4 @@
-// T-50, the Wrapper's half (slice S6; W-62 to W-66, W-69, W-70): the wallet
+// T-50, the Wrapper's half (W-62 to W-66, W-69, W-70): the wallet
 // delegation in a browser, on the release bundle, against the fake Play API,
 // with a preview configuration that names a signing page and accepts the
 // vendored `pending` notice. The menu offers "Link a wallet" on a desktop
@@ -12,7 +12,7 @@
 // T-91: the entry's name is its text, the audit runs once the dialog has
 // arrived, and its arrival is still under reduced motion.
 //
-// The rest of T-50 runs with the signing page (slice S6b) served from the
+// The rest of T-50 runs with the signing page served from the
 // release's `signer/` at its own origin, with the replay wallet:
 // `t50-signing-page.spec.ts` (the page's states and their audit, from a
 // stand-in opener, and T-49's browser half, a COOP header cutting the opener)

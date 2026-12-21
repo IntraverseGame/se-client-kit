@@ -1,4 +1,4 @@
-// The backend's `player-start/v1 vectors` (RFC-008), replayed byte for byte: the type and its hash, the draw
+// The backend's `player-start/v1 vectors`, replayed byte for byte: the type and its hash, the draw
 // registry's domain separator, the struct hash, the `startHash` (the start's
 // EIP-712 digest), and the exact signature bytes of the deterministic (RFC 6979)
 // signer with the vector's key, which recover to the vector's signer.

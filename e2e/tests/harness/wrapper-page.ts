@@ -62,9 +62,9 @@ export const TEXT = {
 } as const;
 
 /**
- * Opens the round receipt's popover (W-59, W-39; decided by the human,
- * 2026-11-13), as the player's click does, when it is closed: the round id, its
- * copy control, and the verify link are in it once the round has ended.
+ * Opens the round receipt's popover (W-59, W-39), as the player's click does,
+ * when it is closed: the round id, its copy control, and the verify link are in
+ * it once the round has ended.
  */
 export const openReceipt = async (page: Page | Frame): Promise<void> => {
   const chip = page.locator(".se-receipt");

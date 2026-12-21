@@ -1,14 +1,11 @@
 # ADR-NNN — <Title>
 
-- Status: proposed # proposed | accepted | superseded by ADR-NNN
-- Date: YYYY-MM-DD
+- Status: proposed # proposed | accepted
+- Date: YYYY-MM-DD # the decision date
+<!-- Supersedes: ADR-NNN (only if relevant). State the current decision; change it in place. -->
 
 ## Context
 
 ## Decision
 
-## Alternatives considered
-
-## Consequences / tradeoffs
-
-## References
+## Consequences

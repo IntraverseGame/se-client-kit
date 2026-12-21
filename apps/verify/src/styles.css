@@ -26,7 +26,7 @@
   --vp-focus: #14181e;
 }
 
-/* Paper is always light (OQ-L6). */
+/* Paper is always light . */
 @media screen and (prefers-color-scheme: dark) {
   :root {
     --vp-bg: #101318;
@@ -749,7 +749,7 @@ button:active:not(:disabled, [aria-disabled="true"]) {
   }
 }
 
-/* The busy spinner keeps turning: its class outranks the * rule below (decided by the human, 2026-12-11). */
+/* The busy spinner keeps turning: its class outranks the * rule below. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

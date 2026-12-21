@@ -63,7 +63,7 @@ const ok = (id: CheckResult["id"]): CheckResult => ({
 
 const verdict = async (evidence: RoundEvidence) => {
   const [five, seven] = await recomputeFairness(evidence, BLOCK_VALUE);
-  // Check 10 matches: the verdict is then the payout's (V-8, #290).
+  // Check 10 matches: the verdict is then the payout's (V-8).
   return verdictOf(evidence, [
     ok(1),
     ok(2),

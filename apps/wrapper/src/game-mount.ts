@@ -30,10 +30,10 @@ export type GameMountWiring = {
 /**
  * The game frame's URL: the game's page on D, at the redeem answer's `gamePath`
  * (`/`, D's root, when it has none), with the Wrapper's own origin as
- * `parentOrigin` (decided in human review, 2026-10-17), which the game checks
- * against `location.ancestorOrigins[0]` where that exists. It is not a secret.
- * Built with the `URL` API, never by joining strings; the path is an absolute
- * path that play-client checked, so the URL stays on D.
+ * `parentOrigin`, which the game checks against `location.ancestorOrigins[0]`
+ * where that exists. It is not a secret. Built with the `URL` API, never by
+ * joining strings; the path is an absolute path that play-client checked, so
+ * the URL stays on D.
  */
 export const gameUrlOf = (
   gameOrigin: string,

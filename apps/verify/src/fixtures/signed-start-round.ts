@@ -1,7 +1,7 @@
 // Test-only. PAGE-WRITTEN FIXTURE (glue only) of a signed-start book round
 // (specs/verify-page.md, V-24): no vendored verify body is one. The vendored
 // won book round (`bookBody`) with a one-row table at x2, its start signed by
-// an ephemeral key (OQ-SA15) under the `player-start/v1` vector's domain, over
+// an ephemeral key under the `player-start/v1` vector's domain, over
 // the stored slot N (`SLOT`) and block value (`VALUE_A`) on mainnet-beta. Its seed is the page's
 // own `bookSeedOf` and its result hash the page's `resultHashOf`, each pinned
 // against the vendored sets by `signed-start-vectors.test.ts`. A start field

@@ -175,12 +175,10 @@ export const createControllerBridge = (
     const capabilities = hello.capabilities ?? [];
     reveal.accepted(capabilities, sent);
     if (capabilities.includes("overlap")) versions.perRound();
-    onCapabilities?.(capabilities, {
-      ...(hello.controller === undefined
-        ? {}
-        : { controller: hello.controller }),
-      ...(hello.multiBet === undefined ? {} : { multiBet: hello.multiBet }),
-    });
+    onCapabilities?.(
+      capabilities,
+      hello.controller === undefined ? {} : { controller: hello.controller },
+    );
     layout.acknowledge(capabilities, insetBottom);
     settings.acknowledge(capabilities, playSettings);
     if (options.presented?.() === true) rounds.presented();

@@ -1,12 +1,9 @@
 # Signing page
 
-Status: **accepted with RFC-006 and ADR-012 on 2026-11-20; built in slice S6b of
-se-client-kit#220.** This is the contract the signing page is built and tested
-to. The design was decided by the human on 2026-11-17
-([RFC-006](../rfcs/archived/RFC-006-wallet-delegated-action-key.md), archived:
-its sections 3 to 6, the spike's evidence, and the residual risk;
-[ADR-012](../decisions/ADR-012-the-signing-page-on-its-own-origin.md),
-accepted).
+Status: **built.** This is the contract the signing page is built and tested to.
+Design: [RFC-006](../rfcs/archived/RFC-006-wallet-delegated-action-key.md)
+(archived) and
+[ADR-012](../decisions/ADR-012-the-signing-page-on-its-own-origin.md).
 
 ## Purpose
 
@@ -33,8 +30,8 @@ Out of scope: any wallet other than an injected browser wallet found through
 EIP-6963 (no WalletConnect, no `window.ethereum` fallback); a contract wallet
 (ERC-1271: its signature does not recover to it, so the shell refuses it); any
 other signature or transaction; mobile (the Wrapper offers the entry on a fine
-pointer with hover only, W-64); languages other than English. The designed look
-(se-client-kit#256) is [The look](#the-look-sp-16-to-sp-23).
+pointer with hover only, W-64); languages other than English. The look is
+[The look](#the-look-sp-16-to-sp-23).
 
 ## Boundary
 
@@ -85,16 +82,14 @@ pointer with hover only, W-64); languages other than English. The designed look
   ([Configuration](./wrapper.md#configuration)). A `signingPageOrigin` equal to
   the Wrapper's own origin is refused (`signing-page-same-site`) in every
   environment, loopback included: `local`'s loopback exception covers only two
-  different loopback origins (decided by the human, 2026-11-21).
-  - **Hosting** (decided by the human, 2026-11-20): Cloudflare Pages, the the
-    staging signing page project (the `pages-stage` secret
-    `PAGES_SIGNER_PROJECT`) and, for production, the production project (the
-    `pages-prod` secret `PAGES_SIGNER_PROJECT`), each served at its own origin,
-    with **no custom domain**. Its comparison key is not the Wrapper's, whose
-    custom hostname differs from it, so it passes the rule above. The staging
-    game's origin may share the signing page's registrable domain; that is
-    allowed (the rule compares the signing page with the Wrapper, and with the
-    game origins exactly).
+  different loopback origins.
+  - **Hosting:** Cloudflare Pages, one project per environment (the
+    `PAGES_SIGNER_PROJECT` secret of the `pages-stage` and `pages-prod`
+    environments), each served at its own origin with **no custom domain**. Its
+    comparison key is not the Wrapper's, whose custom hostname differs from it,
+    so it passes the rule above. The staging game's origin may share the signing
+    page's registrable domain (the rule compares the signing page with the
+    Wrapper, and with the game origins exactly).
   - **The origins are configuration values**, set in the deployment's
     configuration (the Wrapper's `signingPageOrigin`, the signing page's
     `wrapperOrigins`), never written in this repository. They are deployment
@@ -161,7 +156,7 @@ pointer with hover only, W-64); languages other than English. The designed look
     with `invalid-request` (SP-9's order). So is an `expiry` later than
     8640000000000 (unix seconds), the latest a JavaScript `Date` can hold: the
     page shows the expiry as a date and time (SP-10) and never as raw seconds,
-    so it refuses one it cannot show (decided by the human, 2026-11-21).
+    so it refuses one it cannot show.
   - **Its own wait.** With no `request` within 10 s of `ready` (on its own
     clock, injected in tests), the page stops listening and shows "Close this
     window and try again from the game." This also covers a popup the player
@@ -242,15 +237,13 @@ pointer with hover only, W-64); languages other than English. The designed look
     WebKit no longer let the opener close a window that has dropped its opener
     (the Wrapper's `close()` on its handle then does nothing; Firefox still
     closes it); the Wrapper's close when the answer arrives (W-66) stays as the
-    fallback (decided by the human, 2026-11-21). A page that never answers (no
-    opener, a refused configuration, no request in time) never closes itself;
-    the player or the Wrapper closes it.
+    fallback. A page that never answers (no opener, a refused configuration, no
+    request in time) never closes itself; the player or the Wrapper closes it.
 
 ### States and texts (SP-10, SP-11)
 
 - **SP-10. States.** Each state's text, in English (the page has no session
-  language; English only in the first increment). The texts are **staging
-  drafts** (decided by the human, 2026-11-20), as W-65's are: used on staging as
+  language). The texts are **staging drafts**, as W-65's are: used on staging as
   written and reviewed before production offers the delegation; the notice
   itself is the backend's and is never reworded. Every outcome that answers the
   Wrapper ends with the page closing its own window (SP-9; the Wrapper's close
@@ -270,8 +263,8 @@ pointer with hover only, W-64); languages other than English. The designed look
   Discovery (the 1 s wait of SP-8) shows "Looking for your browser wallet…". An
   answer posted with no wallet asked (`invalid-request`, `unknown-notice`,
   `no-wallet`) shows "Finishing…" too, as every answer does once it is sent. The
-  look is [The look](#the-look-sp-16-to-sp-23) (se-client-kit#256). SP-10 and
-  SP-11 give behavior, texts, and accessibility, not the visual design.
+  look is [The look](#the-look-sp-16-to-sp-23). SP-10 and SP-11 give behavior,
+  texts, and accessibility, not the visual design.
 
 - **SP-11. Accessibility.** WCAG 2.2 level AA, as the Wrapper's own UI (W-45 to
   W-47): the page's `lang` is `en`; each state's heading is announced through a
@@ -316,82 +309,60 @@ pointer with hover only, W-64); languages other than English. The designed look
 
 ### Build, release, and deploy (SP-14, SP-15)
 
-- **SP-14. Build and release.** The page ships **inside** the Wrapper's release
-  artifact, under `signer/`, as the verify page does under `verify/` (V-16), so
-  one digest and one attestation cover all three. Its Vite build has the base
-  `/signer/`, so its files are referenced under `/signer/`. The Wrapper's
-  release build copies it into its output with the same rules
-  (`release-signer.ts`, beside `release-verify.ts`): SRI on its `<script src>`
-  and `<link href>`, which must lie under `signer/`; its files in
-  `integrity-manifest.json`; the same file-type allow-list, with
-  `signer/index.html` as a third allowed HTML file; no symbolic link or stray
-  file; and a `headers.json` rule for `/signer/*` holding SP-13's headers. The
-  release dry run builds it in both copies and the digests must match. **Its own
-  size budget:** its bytes do not count toward the Wrapper's or the verify
-  page's, and it has two measurements of its own, "signer output" (every file
-  under `signer/`, uncompressed) and "signer page, gzip" (`signer/index.html`
-  and every `.js` and `.css` file under `signer/`, each gzipped at zlib's
-  default level and summed), checked by `pnpm check:size-budget`, the release
-  dry run, and the publish step, with the Wrapper's rules (a missing measurement
-  fails). Their limits are set by the human from the first build's measurement,
-  about 25 % over it, as for the verify page
-  ([Testing and CI](./client-kit/testing-and-ci.md)). The first build, on
-  2026-11-21, measured 62565 and 23469 bytes; the limits set from it are 78848
-  and 29696 bytes (approved by the human, 2026-11-21; written here, in
+- **SP-14. Build and release.** The page ships inside the Wrapper's release
+  artifact under `signer/`, as the verify page does under `verify/` (V-16), so
+  one digest and one attestation cover all three. The Vite base is `/signer/`.
+  The release build (`release-signer.ts`, beside `release-verify.ts`) applies
+  the verify page's rules: SRI on every `<script src>` and `<link href>` (all
+  under `signer/`); its files in `integrity-manifest.json`; the file-type
+  allow-list with `signer/index.html` as a third HTML file; no symbolic link or
+  stray file; a `headers.json` rule for `/signer/*` holding SP-13's headers; and
+  the dry run builds it in both copies with matching digests. **Size budget:**
+  its bytes count toward neither the Wrapper's nor the verify page's. Two
+  measurements of its own, "signer output" (every file under `signer/`,
+  uncompressed) and "signer page, gzip" (`signer/index.html` and every `.js` and
+  `.css` file, each gzipped at zlib's default level and summed), are checked by
+  `pnpm check:size-budget`, the dry run, and the publish step (a missing
+  measurement fails). The limits are 78848 and 29696 bytes; raising one is the
+  human's decision, written here, in
   [Testing and CI](./client-kit/testing-and-ci.md), and in
-  `tools/size-budget.ts` together).
-- **SP-15. The deploy.** Each environment's signing page site is laid out by the
-  Pages deploy from the attested artifact, unchanged: the artifact's `signer/`
-  directory at `/signer/`, plus a copy of its `index.html` at the root (Pages
-  serves the root page for every path that is not a file), its
-  `environment-config.json` at the root, and its `_headers` (`/*` gets the
-  `/signer/*` rule's headers). The Wrapper opens the root,
-  `<signingPageOrigin>/` (W-66). **The Wrapper's site never serves `signer/`:**
-  the deploy leaves the directory out of the Wrapper's site, and of the
-  verifier's, and refuses an upload of either that holds it, or the Wrapper's
-  origin would serve the wallet page. **The two documents go together:** the
-  layout step fails the deploy job, before any upload, when the Wrapper's
-  document names a `signingPageOrigin` and the configuration job made no signing
-  page document, or when there is a signing page document and the Wrapper's
-  document names no `signingPageOrigin` (decided by the human, 2026-11-21), so a
-  deploy never offers a delegation with no signing page behind it, nor deploys a
-  signing page no Wrapper opens.
+  `tools/size-budget.ts` together.
+- **SP-15. The deploy.** The Pages deploy lays out each environment's signing
+  page site from the attested artifact, unchanged: `signer/` at `/signer/`, a
+  copy of its `index.html` at the root (Pages serves it for every path that is
+  not a file), `environment-config.json` at the root, and `_headers` (`/*` gets
+  the `/signer/*` headers). The Wrapper opens `<signingPageOrigin>/` (W-66).
+  - **The Wrapper's site and the verifier's never serve `signer/`:** the deploy
+    leaves it out and refuses an upload of either that holds it.
+  - **The two documents go together:** the layout step fails the deploy job,
+    before any upload, when the Wrapper's document names a `signingPageOrigin`
+    and there is no signing page document, or the reverse.
   - **One input for both documents.** The Pages configuration job builds the
-    Wrapper's `signingPageOrigin` and `acceptPendingNotices`, and the signing
-    page's whole document, from one set of inputs, as it builds the sites'
-    policies from the Wrapper's document, so they cannot disagree:
-    `signingPageOrigin` and the signing page's own origin are
-    `PAGES_SIGNER_ORIGIN`; the signing page's `wrapperOrigins` is the Wrapper's
-    site's origin alone (`PAGES_WRAPPER_ORIGIN`; the verifier never opens it);
-    both documents carry `acceptPendingNotices: true` when
-    `PAGES_ACCEPT_PENDING_NOTICES` is `true`, and no such field when it is unset
-    (absent reads as `false`; the job writes an optional field only when it
-    holds something, as it does `earlierPins` and `autoplay`); the signing
-    page's `environment` is `PAGES_CHAIN_PINS`' `environment`. Without
-    `PAGES_SIGNER_ORIGIN` the job writes no `signingPageOrigin`, no
-    `acceptPendingNotices`, and no signing page document, and the deploy uploads
-    no signing page site: the environment offers no delegation (W-62). The job
-    validates the signing page's document with the page's own validator
-    (`apps/signing-page/config-check-cli.ts`, run on the written document, since
-    no app may import the page), as it validates the others
+    Wrapper's `signingPageOrigin` and `acceptPendingNotices` and the signing
+    page's whole document from one set of inputs: `signingPageOrigin` and the
+    signing page's own origin are `PAGES_SIGNER_ORIGIN`; `wrapperOrigins` is the
+    Wrapper's site origin alone (`PAGES_WRAPPER_ORIGIN`); both documents carry
+    `acceptPendingNotices: true` when `PAGES_ACCEPT_PENDING_NOTICES` is `true`
+    and no such field when it is unset; the signing page's `environment` is
+    `PAGES_CHAIN_PINS`' `environment`. Without `PAGES_SIGNER_ORIGIN` the job
+    writes none of these, no signing page site is uploaded, and the environment
+    offers no delegation (W-62). The job validates the signing page's document
+    with the page's own validator (`apps/signing-page/config-check-cli.ts`; no
+    app may import the page)
     ([The Pages sites' configuration](./client-kit.md#the-pages-sites-configuration)).
-  - **Deployed and rolled back together.** The signing page's site is uploaded
-    in the same deploy job as the Wrapper's, from the same artifact, and a
-    rollback of one is a rollback of both to the same release (the release
-    runbook). A per-project Pages rollback must not leave a Wrapper whose
-    `signingPageOrigin` names a signing page of another release, nor take the
-    Wrapper or the verify page below the release that accepts the backend's
-    key-delegation additions while the backend emits them (RFC-006, the
-    kit-first rule).
+  - **Deployed and rolled back together** from the same artifact (the release
+    runbook): a rollback must not leave a Wrapper whose `signingPageOrigin`
+    names a signing page of another release, nor take the Wrapper or the verify
+    page below the release that accepts the backend's key-delegation additions
+    while the backend emits them (RFC-006, the kit-first rule).
 
 ### The look (SP-16 to SP-23)
 
-se-client-kit#256, built from the human's design. One dark theme on a darker
-ground with a header, the states' spinners and glyphs, the notice and the wallet
-rows, a state fade with its reduced-motion form, the layout at 480 by 720 and
-under zoom, and what the look may use under SP-13's policy and SP-14's budget.
-It changes no state, message, wallet call, or text of SP-10. See
-[`signing-page/the-look.md`](./signing-page/the-look.md).
+One dark theme on a darker ground with a header, the states' spinners and
+glyphs, the notice and the wallet rows, a state fade with its reduced-motion
+form, the layout at 480 by 720 and under zoom, and what the look may use under
+SP-13's policy and SP-14's budget. It changes no state, message, wallet call, or
+text of SP-10. See [`signing-page/the-look.md`](./signing-page/the-look.md).
 
 ## Errors and edge cases
 
@@ -440,12 +411,11 @@ the Wrapper's states (W-69) and the round's evidence.
 
 ## Test plan
 
-Rows T-47 (the page's unit and component tests, its validator included), T-48
-(the configuration job), T-49 (the release and the deploy), and T-50 (the
-browser flow, with the page served under its real headers) of the
-[Wrapper's test plan](./wrapper.md#test-plan), and T-90 for the look. No real
-wallet and no real network: the wallet is a stub provider announced through
-EIP-6963.
+Rows T-47 (unit and component, the validator included), T-48 (the configuration
+job), T-49 (release and deploy), T-50 (the browser flow under the page's real
+headers), and T-90 (the look) of the
+[Wrapper's test plan](./wrapper.md#test-plan). The wallet is a stub provider
+announced through EIP-6963; no real network.
 
 ## References
 

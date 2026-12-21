@@ -21,7 +21,7 @@ import { jobRange, keyLines, scalarAt, stepRanges } from "./workflow-text.ts";
 // notes, keeping the version's CHANGELOG section that the `publish` job's
 // "Create the GitHub releases" step wrote as the notes
 // (.github/workflows/release.yml, step "Add the verify command to the release
-// notes"; the human, 2026-10-28). This test runs the step's own script as
+// notes"; the human). This test runs the step's own script as
 // Actions runs it (`bash --noprofile --norc -eo pipefail`;
 // tools/fixtures/workflow-step.ts) with a stub `gh` that serves the release's
 // notes by tag and records what an edit writes.

@@ -1,6 +1,6 @@
 // The verify API's `game` (`Game` and `PayoutTerms` of the vendored
 // document): the package hash, the terms' nodes the shape test reads (A-3),
-// and the house edge and multiplier cap check 7's payout reads (OQ-B9). `terms`
+// and the house edge and multiplier cap check 7's payout reads . `terms`
 // is optional here; whether a body may leave it out is V-18's rule, which needs
 // the body's `book` (`verify-book.ts`).
 

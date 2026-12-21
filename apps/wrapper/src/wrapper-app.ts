@@ -7,7 +7,7 @@
 // shell's checks with its reads (W-19, W-84), and the states it decides at open
 // through `block`.
 
-import { createAppExtras, helloWait } from "./app-extras.ts";
+import { createAppExtras, createHelloWait, helloWait } from "./app-extras.ts";
 import { createPlaySettings } from "./play-settings.ts";
 import { createResultFocus, followed, revealing } from "./poll-follow.ts";
 import { createView } from "./render.ts";
@@ -53,12 +53,11 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
   let calling = false;
   let delegation: DelegationView | undefined;
   // The turbo switch (RFC-010): memory only, off on every page.
-  const playSettings = createPlaySettings(() => {
-    view.update(state, "poll");
-  });
+  const playSettings = createPlaySettings(() => view.update(state, "poll"));
   const extras = createAppExtras(options.timers.now, () => {
     view.update(state, "poll");
   });
+  const hello = createHelloWait(options.timers);
   let readSnapshot: (() => Promise<SnapshotRead>) | undefined;
   let roundIntents: RoundIntents = {};
   // The ended round the player started another round from (W-40): its panel
@@ -229,13 +228,12 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
           ? others
           : {
               ...others,
-              start: (bet, grantId, count) => {
+              start: (bet, grantId) => {
                 if (!extras.admitStart()) return;
                 startedFrom = state.endedRound?.roundId;
                 focus.started();
                 view.started();
                 start(bet, grantId);
-                extras.again(options.timers, count, () => start(bet, grantId));
               },
             };
       view.update(state, "poll");
@@ -269,10 +267,10 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
     },
     gameCapable: (capabilities, asks): void => {
       playSettings.capable(capabilities.includes("turbo"));
+      hello.stop();
       apply(helloWait.answered(state, capabilities, asks), "poll");
     },
-    gameAwaited: (): void =>
-      helloWait.begin(options.timers, () => state, apply),
+    gameAwaited: (): void => hello.begin(() => state, apply),
     playSettings: playSettings.current,
     onPlaySettings: playSettings.onChange,
     delegation: (next): void => {
@@ -293,7 +291,8 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
     dispose: (): void => {
       poller.stop();
       reread.stop();
-      extras.stop();
+      hello.stop();
+      view.dispose();
       unsubscribe?.();
     },
   });

@@ -42,7 +42,7 @@ const ownFormatted = (snapshot: SnapshotInput): string[] => [
 
 /**
  * The amount labelled "Payout" after the result's heading (its label read, not
- * shown; decided by the human, 2026-11-13), or `undefined`.
+ * shown), or `undefined`.
  */
 const payoutField = (host: HTMLElement): string | undefined =>
   [...host.querySelectorAll(".se-status .se-amount")]

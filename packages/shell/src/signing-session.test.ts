@@ -1,5 +1,5 @@
 // W-9 to W-14: the key is generated in the shell at the open, once the page
-// holds the lock (since #220's slice S5), from the injected random source; it
+// holds the lock, from the injected random source; it
 // is used only while this page holds the lock; the session's end destroys it.
 
 import { recoverAddress } from "@intraverse/se-client-signing";

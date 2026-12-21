@@ -1,4 +1,4 @@
-// Check 7's payout (specs/verify-page.md, V-12, OQ-B9, #290): what a `won` or
+// Check 7's payout (specs/verify-page.md, V-12): what a `won` or
 // `lost` round settles with, from its recomputed outcome, the body's
 // `game.terms`, and its bet, under the round's kernel.
 

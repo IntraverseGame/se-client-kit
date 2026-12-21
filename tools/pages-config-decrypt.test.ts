@@ -17,8 +17,7 @@ import { runStep } from "./fixtures/workflow-step.ts";
 import { prod, stepRun, workflow } from "./release-workflow-lines.ts";
 
 // The deploy jobs' "Check and decrypt the configuration documents" step
-// (.github/workflows/pages.yml and pages-prod.yml; ADR-008 and ADR-009,
-// amendment notes of 2026-11-30), run as Actions runs it
+// (.github/workflows/pages.yml and pages-prod.yml; ADR-008 and ADR-009), run as Actions runs it
 // (tools/fixtures/workflow-step.ts): the configuration jobs hand the documents
 // on as encrypted artifacts (an Actions artifact of this public repository can
 // be downloaded by anyone), so the deploy job checks each download against its

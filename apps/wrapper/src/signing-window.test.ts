@@ -1,4 +1,4 @@
-// The signing window's plumbing (W-66, W-67; S5): `window.open` is called
+// The signing window's plumbing (W-66, W-67): `window.open` is called
 // synchronously with exactly the signing page's origin plus `/`, `"_blank"`,
 // and the features; its handle (or `null`) goes to the shell's `begin`; and the
 // handle's messages reach `receiveDelegation` only while the attempt runs.

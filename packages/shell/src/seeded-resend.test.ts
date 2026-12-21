@@ -1,5 +1,4 @@
-// W-16's one resend of a lost move or cash-out (decided in human review,
-// 2026-10-18): an action whose send had an unknown outcome (no response, or a
+// W-16's one resend of a lost move or cash-out: an action whose send had an unknown outcome (no response, or a
 // 503) is sent again, once, with the same bytes and idempotency key, when a
 // later read of the round shows it `active` at the step before the move, the
 // move not applied. Never re-signed, never twice, and never once a read shows

@@ -1,4 +1,4 @@
-// T-24 (#146, W-50 to W-56, W-39, W-84 to W-88): a book round, in the Wrapper's
+// T-24 (W-50 to W-56, W-39, W-84 to W-88): a book round, in the Wrapper's
 // release bundle against the fake Play API's player-seed engine, on the
 // `book-on-config` round (player-seed-round.ts says why: a book game's
 // Snapshots over the config round's commitment and receipts), played twice: once

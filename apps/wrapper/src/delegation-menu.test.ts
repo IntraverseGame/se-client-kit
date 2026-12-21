@@ -127,7 +127,7 @@ describe("the menu's wallet entry (T-46, W-64)", () => {
     expect(line?.querySelector("button, a")).toBeNull();
   });
 
-  it('reads "Signing window open" whatever the media queries say (decided 2026-11-21)', async () => {
+  it('reads "Signing window open" whatever the media queries say', async () => {
     let desktop = true;
     const ui = await delegationUi({ matches: () => desktop });
     buttonIn(openMenu(ui.host), LINK)?.click();
@@ -139,7 +139,7 @@ describe("the menu's wallet entry (T-46, W-64)", () => {
     expect(ui.handle.focused()).toBe(1);
   });
 
-  it("shows the linked line whatever the media queries say (decided 2026-11-21)", async () => {
+  it("shows the linked line whatever the media queries say", async () => {
     const ui = await delegationUi({ matches: () => false });
     ui.fake.delegation.set({ state: "registered", wallet: WALLET });
     expect(openMenu(ui.host).querySelector(".se-wallet")?.textContent).toBe(

@@ -2,7 +2,7 @@
 // for, and the pins of the configuration each needs:
 // - `canned`: the vendored round (verify-rounds.ts);
 // - `recorded`: the backend's recorded rounds (recorded-rounds.ts);
-// - `book`: the canned book rounds (verify-book-rounds.ts, #156), the vendored
+// - `book`: the canned book rounds (verify-book-rounds.ts), the vendored
 //   round's pins.
 
 import type { RoundPins } from "./environment-config.ts";

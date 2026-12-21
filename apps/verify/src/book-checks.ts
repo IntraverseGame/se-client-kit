@@ -8,7 +8,7 @@
 // their commitments only). The API's recorded row and its own redraw
 // (`recomputed.draw`) are compared with each other only, never trusted.
 // Check 8 also compares the round's payout and its won or lost label with what
-// the redrawn row gives (#291), so an ended `won` or `lost` round reaches
+// the redrawn row gives, so an ended `won` or `lost` round reaches
 // `matches` when all of its checks ran and matched; it is V-8's book reason
 // while any check is not checked (V-20).
 
@@ -135,7 +135,7 @@ const recomputeBook = async (
  * a config round (V-8); then `canceled` matches, qualified as unsigned (V-6a),
  * and an ended `won` or `lost` round matches when no check is "not checked"
  * (check 8 compared its payout and label), and is V-8's book reason otherwise
- * (#291).
+ * .
  */
 export const bookVerdictOf = (
   evidence: RoundEvidence,

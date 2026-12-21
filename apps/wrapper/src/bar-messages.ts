@@ -16,13 +16,6 @@ export type BarMessageKey =
   | "start.shortcut"
   | "start.pickPrompt"
   | "autoplay.open"
-  | "multi.rounds"
-  | "multi.balls"
-  | "multi.spins"
-  | "multi.drops"
-  | "multi.cards"
-  | "multi.bets"
-  | "multi.times"
   | "autoplay.mode"
   | "autoplay.manual"
   | "autoplay.auto"
@@ -109,13 +102,6 @@ export const EN_BAR: BarMessages = {
   "start.shortcut": "Shortcut: Space, while the bar has the focus",
   "start.pickPrompt": "Make your pick",
   "autoplay.open": "Autoplay",
-  "multi.rounds": "Rounds",
-  "multi.balls": "Balls",
-  "multi.spins": "Spins",
-  "multi.drops": "Drops",
-  "multi.cards": "Cards",
-  "multi.bets": "Bets",
-  "multi.times": "{n} × {bet}",
   "autoplay.mode": "Bet mode",
   "autoplay.manual": "Manual",
   "autoplay.auto": "Auto",

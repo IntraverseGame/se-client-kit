@@ -88,15 +88,7 @@ describe("the single screen, a round's rows (T-25)", () => {
     expect(bar?.firstElementChild).toBe(lines);
     expect(lines?.firstElementChild).toBe(alert);
     expect(slot?.querySelector(".se-alert")).toBeNull();
-    // The default bar's pills: the receipt ends the ledger pill, before the
-    // status slot, which the bet pill follows (W-57).
-    expect(
-      bar?.querySelector(":scope > .se-ledger > .se-proof-slot:last-child"),
-    ).not.toBeNull();
-    expect(slot?.previousElementSibling?.classList.contains("se-ledger")).toBe(
-      true,
-    );
-    expect(slot?.nextElementSibling?.classList.contains("se-bet-slot")).toBe(
+    expect(slot?.nextElementSibling?.classList.contains("se-proof-slot")).toBe(
       true,
     );
     screen.app.accept(
@@ -222,7 +214,7 @@ describe("the single screen, a round's rows (T-25)", () => {
       expect(shown.controls).toContain(m["action.playAgain"]);
       expect(shown.controls).not.toContain(m["action.placeBet"]);
       // The round id, its copy control, and the verify link: one click away,
-      // in the round receipt (W-39, decided by the human, 2026-11-13).
+      // in the round receipt (W-39).
       expect(shown.controls).not.toContain(m["action.copyRoundId"]);
       const panel = openReceipt(screen.host);
       expect(panel?.textContent).toContain(m["label.roundId"]);
