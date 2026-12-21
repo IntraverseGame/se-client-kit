@@ -182,6 +182,13 @@ export const SCENES: Readonly<Record<string, Scene>> = {
     turbo: "off",
     autoplay: POLICY,
   },
+  "autoplay-won": {
+    title: "Won, with autoplay offered",
+    vector: "book-lifecycle-won",
+    check: ENDED,
+    turbo: "off",
+    autoplay: POLICY,
+  },
   "autoplay-open": {
     title: "Autoplay popover",
     vector: "book-lifecycle-idle",

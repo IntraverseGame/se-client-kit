@@ -88,6 +88,11 @@ about the link is stored.
 - The game shows in one place for the whole session and takes input only in a
   round the shell has checked and found ready; it is never sent a round in play
   before that.
+- The controls are a bar under the game, shown once the game has said `hello`. A
+  game can name another controller in its `hello`: with `vertical`, on a page at
+  least 62rem wide, the bar stands in a column at the side of the game. On a
+  narrower page, and for a name the Wrapper does not know, the bar stays under
+  the game.
 - The Wrapper renders only a Snapshot that has been validated.
 - The Wrapper writes nothing to `localStorage`, cookies, or any persistent
   storage unless its specification says so; the key is never persisted.

@@ -1,7 +1,7 @@
-// Two behaviours of the bar's slots (W-57, RFC-005): a slot whose text
-// overflows takes a tab stop while it does, and Space starts a round while the
-// focus is on the bar itself (Q5), never on one of its controls, a field, or
-// the game frame, and never cashes out.
+// The bar's slots (W-57): keyboard access to overflowing text, Space to start
+// while the bar itself has focus, and focus-preserving controller layout changes.
+
+import type { Builder } from "./dom.ts";
 
 /**
  * A slot whose text does not fit scrolls inside the bar and is reachable by
@@ -38,4 +38,107 @@ export const spaceStarts = (bar: HTMLElement): void => {
     event.preventDefault();
     start.click();
   });
+};
+
+/** Reorder a slot to follow the visual order, without dropping its focus. */
+export const placeSlot = (
+  parent: HTMLElement,
+  slot: HTMLElement,
+  before: HTMLElement | null,
+): void => {
+  if (slot.nextElementSibling === before) return;
+  const active = slot.ownerDocument.activeElement;
+  parent.insertBefore(slot, before);
+  if (active instanceof HTMLElement && slot.contains(active)) {
+    active.focus({ preventScroll: true });
+  }
+};
+
+/** The bar's slots, in the order the controllers place them. */
+export type BarSlots = {
+  readonly bar: HTMLElement;
+  readonly status: HTMLElement;
+  readonly bet: HTMLElement;
+  readonly proof: HTMLElement;
+  /** The vertical controller's Manual / Auto switch, over the bet. */
+  readonly mode: HTMLElement;
+  /** The vertical controller's run settings, under the bet. */
+  readonly settings: HTMLElement;
+  readonly start: HTMLElement;
+};
+
+/** The bar's parts, built by bar-view.ts and bar-chrome.ts. */
+export type BarSlotParts = {
+  /** The alert line and the note line. */
+  readonly lines: readonly HTMLElement[];
+  readonly menu: HTMLElement;
+  readonly balance: HTMLElement;
+  readonly bet: HTMLElement;
+  readonly status: HTMLElement;
+  /** The round receipt's chip. */
+  readonly chip: HTMLElement;
+  readonly start: HTMLElement;
+};
+
+/**
+ * The bar and its slots, in the default bar's order (W-57); the vertical
+ * controller's mode and settings slots join it only there (arrangeSlots).
+ */
+export const createBarSlots = (el: Builder, parts: BarSlotParts): BarSlots => {
+  const proof = el("div", { class: "se-proof-slot" }, [parts.chip]);
+  const bar = el("div", { class: "se-bar", tabindex: "-1", role: "region" }, [
+    // The lines above the bar (W-57), over the stage's bottom edge, their text
+    // in full: the alert line, then the note line. First in the bar, as they
+    // are seen first.
+    el("div", { class: "se-lines" }, [...parts.lines]),
+    el("div", { class: "se-menu-slot" }, [parts.menu]),
+    parts.balance,
+    parts.bet,
+    parts.status,
+    proof,
+    parts.start,
+  ]);
+  return {
+    bar,
+    status: parts.status,
+    bet: parts.bet,
+    proof,
+    mode: el("div", { class: "se-mode-slot" }),
+    settings: el("div", { class: "se-settings-slot" }),
+    start: parts.start,
+  };
+};
+
+/**
+ * The slots in the visual order of the bar's layout, so the focus order follows
+ * it (W-57): in the default bar the menu, the balance, the bet, the status, the
+ * receipt, and the start; in the vertical controller the column's, top to
+ * bottom: the menu, the balance (drawn at the foot, no control), the receipt,
+ * the Manual / Auto switch, the bet, the run's settings, the start (Turbo, then
+ * the start control), and the status. The switch and the settings have slots
+ * only in the vertical controller. `options` name a controller only where its
+ * layout shows (render.ts).
+ */
+export const arrangeSlots = (
+  slots: BarSlots,
+  options: { readonly vertical?: boolean },
+): void => {
+  const { bar, status, bet, proof, mode, settings, start } = slots;
+  if (options.vertical === true) {
+    // Built from the last up: each slot goes before the one after it.
+    placeSlot(bar, status, null);
+    placeSlot(bar, start, status);
+    placeSlot(bar, settings, start);
+    placeSlot(bar, bet, settings);
+    placeSlot(bar, mode, bet);
+    placeSlot(bar, proof, mode);
+    return;
+  }
+  mode.remove();
+  settings.remove();
+  // From the last up, as above: placing two slots before the same one would
+  // swap them on every update and close an open popover in the one moved.
+  placeSlot(bar, proof, start);
+  placeSlot(bar, status, proof);
+  placeSlot(bar, bet, status);
 };

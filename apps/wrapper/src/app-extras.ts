@@ -15,6 +15,10 @@ import {
   autoplayPolicyOf,
 } from "@intraverse/se-client-shell";
 
+// The bar's place and its wait for the game's `hello` (W-104), passed on from
+// here so the app's module takes them with its other extras.
+export { createHelloWait, helloWait } from "./game-controller.ts";
+
 import { type GrantsPort, createFreeBets } from "./free-bets.ts";
 import type {
   AutoplayDraft,
@@ -91,7 +95,7 @@ export const createAppExtras = (
   let limitStop: AutoplayLimitStop | undefined;
   let draft: AutoplayDraft = Object.freeze({ loss: "", win: "" });
   const keepDraft = (next: AutoplayDraft): void => {
-    draft = Object.freeze({ loss: next.loss, win: next.win });
+    draft = Object.freeze({ ...next });
   };
   let openedAt: number | undefined;
   const played = new Set<string>();

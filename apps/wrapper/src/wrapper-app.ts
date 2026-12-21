@@ -7,7 +7,7 @@
 // shell's checks with its reads (W-19, W-84), and the states it decides at open
 // through `block`.
 
-import { createAppExtras } from "./app-extras.ts";
+import { createAppExtras, createHelloWait, helloWait } from "./app-extras.ts";
 import { createPlaySettings } from "./play-settings.ts";
 import { createResultFocus, followed, revealing } from "./poll-follow.ts";
 import { createView } from "./render.ts";
@@ -53,12 +53,11 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
   let calling = false;
   let delegation: DelegationView | undefined;
   // The turbo switch (RFC-010): memory only, off on every page.
-  const playSettings = createPlaySettings(() => {
-    view.update(state, "poll");
-  });
+  const playSettings = createPlaySettings(() => view.update(state, "poll"));
   const extras = createAppExtras(options.timers.now, () => {
     view.update(state, "poll");
   });
+  const hello = createHelloWait(options.timers);
   let readSnapshot: (() => Promise<SnapshotRead>) | undefined;
   let roundIntents: RoundIntents = {};
   // The ended round the player started another round from (W-40): its panel
@@ -253,7 +252,7 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
     gameIncompatible: (): void => {
       // An incompatible game is sent nothing more: no turbo button.
       playSettings.capable(false);
-      apply({ ...state, gameIncompatible: true }, "poll");
+      apply(helloWait.over({ ...state, gameIncompatible: true }), "poll");
     },
     gameRevealing: revealing(() => state, apply, focus),
     gameCopied: (copied: boolean): void =>
@@ -266,14 +265,12 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
       extras.setRun(next, limitStop);
       view.update(state, "poll");
     },
-    gameCapable: (capabilities): void => {
+    gameCapable: (capabilities, asks): void => {
       playSettings.capable(capabilities.includes("turbo"));
-      const { gameInset: _was, ...rest } = state;
-      apply(
-        capabilities.includes("inset") ? { ...state, gameInset: true } : rest,
-        "poll",
-      );
+      hello.stop();
+      apply(helloWait.answered(state, capabilities, asks), "poll");
     },
+    gameAwaited: (): void => hello.begin(() => state, apply),
     playSettings: playSettings.current,
     onPlaySettings: playSettings.onChange,
     delegation: (next): void => {
@@ -294,6 +291,8 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
     dispose: (): void => {
       poller.stop();
       reread.stop();
+      hello.stop();
+      view.dispose();
       unsubscribe?.();
     },
   });

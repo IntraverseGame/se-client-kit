@@ -12,6 +12,7 @@ import {
   type SeededState,
 } from "./round-input.ts";
 import type { RoundVerdict } from "./round-verdict.ts";
+import { rtpPercent } from "./rtp.ts";
 import type { OverlapResult } from "./view-options.ts";
 import { isFinal, type WrapperState } from "./wrapper-state.ts";
 
@@ -33,6 +34,27 @@ export type ChipPlan = {
   readonly seeded?: SeededState;
   /** When `not-verified`: which check refused it (W-88). */
   readonly seededFailure?: SeededFailure;
+  /** A book game's return to player, as a percent, beside the label (W-104). */
+  readonly rtp?: string;
+};
+
+/**
+ * `plan` with the session's book game's return to player, if it has one and the
+ * chip draws it (`drawn`: the vertical controller's, W-104); a chip that does
+ * not draw it does not name it either (WCAG 2.5.3).
+ */
+export const withRtp = (
+  plan: ChipPlan | undefined,
+  { snapshot }: WrapperState,
+  drawn: boolean,
+): ChipPlan | undefined => {
+  if (!drawn) return plan;
+  const decimal =
+    snapshot?.presentation === "playback"
+      ? snapshot.config.rtp?.decimal
+      : undefined;
+  const rtp = decimal === undefined ? undefined : rtpPercent(decimal);
+  return plan === undefined || rtp === undefined ? plan : { ...plan, rtp };
 };
 
 const failed = (verdict: RoundVerdict): boolean =>

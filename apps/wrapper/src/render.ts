@@ -48,6 +48,8 @@ export type View = {
   readonly update: (state: WrapperState, cause: ChangeCause) => void;
   /** The player started a round: the frame takes the focus once it is ready. */
   readonly started: () => void;
+  /** Stops listening to the page's width (the app is disposed). */
+  readonly dispose: () => void;
 };
 
 const languageOf = (state: WrapperState): Localized =>
@@ -101,10 +103,8 @@ export const createView = (
   };
   const bar = createBarView(doc, el, section, announce);
   const stage = createStageView(doc, el, section, bar.relaunch, bar.kept);
-  const root = el("div", { class: "se-wrapper" }, [
-    el("main", { class: "se-main" }, [stage.element, bar.element]),
-    live,
-  ]);
+  const main = el("main", { class: "se-main" }, [stage.element, bar.element]);
+  const root = el("div", { class: "se-wrapper" }, [main, live]);
   host.replaceChildren(root);
   const intoGame = createIntoGame();
   // Whether a run of autoplay went at the last update (W-46, W-61).
@@ -114,8 +114,29 @@ export const createView = (
   // Whether the free-bet switch was on at the last update (W-74).
   let freeOn = false;
 
-  const update = (state: WrapperState, cause: ChangeCause): void => {
-    const options = currentOptions();
+  // The vertical controller's own controls (the mode switch) are in the page
+  // only while its column shows, from 62rem (W-104): under that the bar is
+  // W-57's, whole. A page with no `matchMedia` is taken
+  // as wide.
+  const wide = doc.defaultView?.matchMedia?.("(width >= 62rem)");
+  let last: WrapperState | undefined;
+  const listening = new AbortController();
+  wide?.addEventListener?.(
+    "change",
+    () => {
+      if (last !== undefined) update(last, "poll");
+    },
+    { signal: listening.signal },
+  );
+
+  // oxlint-disable-next-line func-style -- hoisted: the width's listener calls it
+  function update(state: WrapperState, cause: ChangeCause): void {
+    last = state;
+    const given = currentOptions();
+    const options =
+      state.controller === "vertical" && wide?.matches !== false
+        ? { ...given, vertical: true }
+        : given;
     const localized = languageOf(state);
     const m = localized.messages;
     root.setAttribute("lang", localized.language);
@@ -145,6 +166,13 @@ export const createView = (
     // A frame of a game that draws under the bar spans the stage (RFC-005).
     stage.element.dataset["frame"] =
       state.gameInset === true ? "inset" : "apron";
+    // The bar hidden until the game's `hello`, or standing at the side: the
+    // stylesheet's, from this one attribute (W-104).
+    if (state.controller === undefined) {
+      delete main.dataset["controller"];
+    } else {
+      main.dataset["controller"] = state.controller;
+    }
 
     // The polite announcement: the status line's heading, the slow notice, or
     // the heading of a cover that is not the alert. A run of autoplay is
@@ -208,7 +236,7 @@ export const createView = (
       target.focus();
     }
     intoGame.after(doc, input, stage.frame());
-  };
+  }
 
   return Object.freeze({
     root,
@@ -217,5 +245,8 @@ export const createView = (
     stage: stage.element,
     update,
     started: intoGame.started,
+    dispose: (): void => {
+      listening.abort();
+    },
   });
 };

@@ -8,6 +8,7 @@ import type {
   PlaySettings,
 } from "@intraverse/se-client-shell";
 
+import type { ColumnOptions } from "./column-options.ts";
 import type { LinkRules } from "./operator-links.ts";
 import type {
   ProblemInput,
@@ -104,10 +105,12 @@ export type AutoplayAnswer =
 /** Which of the player's limits stopped the last run (W-61). */
 export type AutoplayLimitStop = "loss-limit" | "win-limit";
 
-/** The limit fields' text, kept in memory while the session lasts. */
+/** The limit fields' text, and the vertical controller's mode and count. */
 export type AutoplayDraft = {
   readonly loss: string;
   readonly win: string;
+  readonly auto?: boolean;
+  readonly count?: number;
 };
 
 /**
@@ -269,7 +272,7 @@ export type ViewOptions = {
   readonly settings?: SettingsView;
   /** Overlapping book rounds, for a game that declared `overlap` (W-100). */
   readonly overlap?: OverlapView;
-};
+} & ColumnOptions;
 
 /**
  * Why the state changed: only a player's own action moves focus (W-46). `pick`

@@ -57,3 +57,14 @@ export const CAPABILITIES: ReadonlySet<string> = new Set<GameCapability>([
   "overlap",
   "reveal",
 ]);
+
+/** What a `hello` may ask for beside its capabilities; each is optional. */
+export type HelloAsks = {
+  /**
+   * The controller the game asks the Wrapper for, a name of 1 to 32 characters
+   * from `[a-z0-9-]`. An open name, not a closed list: a well-formed name this
+   * Wrapper does not know is accepted and means the default controller; one
+   * that is not well formed fails the `hello`.
+   */
+  readonly controller?: string;
+};

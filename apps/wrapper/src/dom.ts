@@ -19,19 +19,20 @@ export const NOTE_ID = "se-note";
 export const COVER_HEADING_ID = "se-cover-heading";
 
 /**
- * What the control bar's slots hold (W-57, RFC-005): the status line (its
- * heading, and the multiplier or a result's payout), the note line's words
- * (each a line, shown in full above the bar), the bet stepper, the start slot's
- * control (the start control, the cash-out, "check again", or the pick prompt),
- * and the round line (the round id with its copy control and the verify link,
- * after the status line). The alert line, the balance, the chip, and the menu
- * are bar-view.ts's own.
+ * What the control bar's slots hold (W-57, RFC-005): the status line, the note
+ * line's words (each a line, shown in full above the bar), the bet stepper, the
+ * start slot's control (the start control, the cash-out, "check again", or the
+ * pick prompt), the vertical controller's Manual / Auto switch (`mode`, over
+ * the bet) and run settings (`settings`, under it; W-104), and the round line.
+ * The alert line, the balance, the chip, and the menu are bar-view.ts's own.
  */
 export type BarParts = {
   readonly status: readonly Child[];
   readonly note: readonly string[];
   readonly bet: readonly Child[];
   readonly controls: readonly Child[];
+  readonly mode?: readonly Child[];
+  readonly settings?: readonly Child[];
   readonly round: readonly Child[];
 };
 

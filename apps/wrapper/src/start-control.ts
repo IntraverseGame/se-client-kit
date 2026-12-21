@@ -14,10 +14,11 @@
 // a control and is hidden from assistive technology; the status line says the
 // same.
 
+import { autoMode, modeOffered } from "./auto-mode.ts";
 import { autoplayContent } from "./autoplay-popover.ts";
 import { withCount } from "./bar-messages.ts";
 import type { BetModel } from "./bet-stepper.ts";
-import type { Builder } from "./dom.ts";
+import type { BarParts, Builder } from "./dom.ts";
 import { glyph } from "./icons.ts";
 import type { Messages } from "./messages.ts";
 import { popover } from "./popover.ts";
@@ -103,11 +104,31 @@ const stopSegment = (
   return button;
 };
 
-/** The start control, with its autoplay segment when offered. */
-export const startControl = (args: StartArgs): HTMLElement => {
-  const { el, m, model, intents, options } = args;
-  const run = options.autoplay?.run;
+/**
+ * The start control, with its autoplay segment when offered; in the vertical
+ * controller, with its Manual / Auto switch and the run's settings, parts of
+ * their own that the bar places over and under the bet, in place of the segment
+ * (W-104, auto-mode.ts).
+ */
+export const startControl = (
+  args: StartArgs,
+): Pick<BarParts, "controls" | "mode" | "settings"> => {
+  const { el, doc, m, model, intents, options } = args;
+  const view = options.autoplay;
+  const run = view?.run;
   const busy = betBusy(options);
+  const begin = intents.autoplay;
+  const label = el("span", { class: "se-start__label" }, [m[args.label]]);
+  const mode =
+    view !== undefined && begin !== undefined && modeOffered(options, args.book)
+      ? autoMode(
+          { el, doc, m, model, begin },
+          options,
+          view,
+          label,
+          m[args.label],
+        )
+      : undefined;
   const start = el(
     "button",
     {
@@ -117,10 +138,7 @@ export const startControl = (args: StartArgs): HTMLElement => {
       "aria-keyshortcuts": "Space",
       "data-focus-key": "start",
     },
-    [
-      el("span", { class: "se-start__label" }, [m[args.label]]),
-      el("span", { class: "se-spinner", "aria-hidden": "true" }),
-    ],
+    [label, el("span", { class: "se-spinner", "aria-hidden": "true" })],
   );
   // Busy, not removed: the control keeps its place and width (RFC-005).
   start.setAttribute("aria-disabled", String(busy));
@@ -134,6 +152,8 @@ export const startControl = (args: StartArgs): HTMLElement => {
     options.delegation?.holdsStart === true;
   start.addEventListener("click", () => {
     if (busy) return;
+    // In Auto the press begins a run of the chosen count (W-104).
+    if (mode?.pressed() === true) return;
     if (free !== undefined) {
       intents.start?.(free.chosen.stake, free.chosen.grantId);
       return;
@@ -141,9 +161,10 @@ export const startControl = (args: StartArgs): HTMLElement => {
     const bet = model.selected();
     if (bet !== undefined) intents.start?.(bet);
   });
-  const segment =
-    run === undefined ? autoplaySegment(args) : stopSegment(args, run.left);
-  return el(
+  // The switch takes the segment's place at rest; a run keeps its stop.
+  const resting = mode === undefined ? autoplaySegment(args) : undefined;
+  const segment = run === undefined ? resting : stopSegment(args, run.left);
+  const group = el(
     "div",
     {
       class: "se-start-group",
@@ -151,6 +172,12 @@ export const startControl = (args: StartArgs): HTMLElement => {
     },
     [start, segment],
   );
+  return {
+    controls: [group],
+    ...(mode === undefined
+      ? {}
+      : { mode: [mode.switch], settings: [mode.settings] }),
+  };
 };
 
 /**

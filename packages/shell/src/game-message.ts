@@ -82,14 +82,29 @@ const readPick = (value: unknown): Pick | undefined => {
 
 const HELLO_FIELDS = ["schema", "type", "presentations", "statuses"];
 
+/** A controller's name: open, so the list grows without a break. */
+const CONTROLLER_NAME = /^[a-z0-9-]{1,32}$/u;
+
 const parseHello = (fields: Fields): ParsedGameMessage => {
-  // `capabilities` is optional (RFC-005): with it, exactly five fields.
+  // `capabilities` (RFC-005) and `controller` are optional: the four
+  // fields, and each of the two that is there, and no other.
   const declares = fields.has("capabilities");
+  const names = fields.has("controller");
   if (
-    !hasExactly(
-      fields,
-      declares ? [...HELLO_FIELDS, "capabilities"] : HELLO_FIELDS,
-    )
+    !hasExactly(fields, [
+      ...HELLO_FIELDS,
+      ...(declares ? ["capabilities"] : []),
+      ...(names ? ["controller"] : []),
+    ])
+  ) {
+    return IGNORED;
+  }
+  // A well-formed name is taken whether or not the Wrapper knows it; anything
+  // else fails the `hello`.
+  const controller: unknown = fields.get("controller");
+  if (
+    names &&
+    (typeof controller !== "string" || !CONTROLLER_NAME.test(controller))
   ) {
     return IGNORED;
   }
@@ -116,6 +131,7 @@ const parseHello = (fields: Fields): ParsedGameMessage => {
     presentations,
     statuses,
     ...(capabilities === undefined ? {} : { capabilities }),
+    ...(typeof controller === "string" ? { controller } : {}),
   });
   return Object.freeze({ kind: "hello", message });
 };

@@ -2,6 +2,7 @@
 // from validated Snapshots and typed errors (W-28, W-29) or from the shell's
 // verdicts; nothing here holds or sees a key or a token.
 
+import type { GameAsked } from "./column-options.ts";
 import type { EarlierRound } from "./earlier-round-input.ts";
 import {
   type ProblemInput,
@@ -74,8 +75,6 @@ export type WrapperState = {
   readonly refusal?: string | undefined;
   /** The game's `hello` did not declare what the Wrapper sends (W-38). */
   readonly gameIncompatible?: true;
-  /** The game declared `inset`: it draws under the bar (RFC-005, W-38). */
-  readonly gameInset?: true;
   /** The rounds whose result the game reveals (W-101; poll-follow.ts). */
   readonly revealing?: readonly string[];
   /** The latest `playback` copy failed closed (W-38, W-55; stage-plan.ts). */
@@ -93,7 +92,7 @@ export type WrapperState = {
   readonly offline: boolean;
   /** Polling has gone on longer than expected (W-35). */
   readonly slow: boolean;
-};
+} & GameAsked;
 
 export const initialState: WrapperState = Object.freeze({
   blocking: "loading",

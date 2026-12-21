@@ -12,7 +12,7 @@
 import { createMenuView, type RecentRound } from "./bar-menu.ts";
 import type { Builder, Sections } from "./dom.ts";
 import { createChipView } from "./fairness-view.ts";
-import { chipOf, releasedChipOf } from "./fairness.ts";
+import { chipOf, releasedChipOf, withRtp } from "./fairness.ts";
 import { glyph } from "./icons.ts";
 import type { Localized } from "./messages.ts";
 import { linkPlan, linkView } from "./operator-links.ts";
@@ -91,13 +91,20 @@ export const createBarChrome = (
     ],
   );
   turbo.addEventListener("click", () => {
+    // Pressed at least once: the vertical controller's switch says the speed
+    // it turned to, in words, for a moment (W-104; the stylesheet's).
+    turbo.dataset["toggled"] = "";
     turboView?.setTurbo(!turboView.current().turbo);
   });
   const turboSlot = el("div", { class: "se-turbo-slot" });
   const showTurbo = (state: WrapperState, options: ViewOptions): void => {
     turboView = state.blocking === undefined ? options.settings : undefined;
     if (turboView === undefined) turbo.remove();
-    else if (!turbo.isConnected) turboSlot.append(turbo);
+    else if (!turbo.isConnected) {
+      // Back in the page: no word until it is pressed again (W-104).
+      delete turbo.dataset["toggled"];
+      turboSlot.append(turbo);
+    }
     turbo.setAttribute(
       "aria-checked",
       String(turboView?.current().turbo === true),
@@ -149,12 +156,29 @@ export const createBarChrome = (
     // round id and verify link, as soon as it shows (W-100).
     const released = options.overlap?.result;
     chip.show(
-      released === undefined ? chipOf(state) : releasedChipOf(state, released),
+      withRtp(
+        released === undefined
+          ? chipOf(state)
+          : releasedChipOf(state, released),
+        state,
+        options.vertical === true,
+      ),
       { el, doc, m, options, announce },
     );
     turboLabel.textContent = m["turbo.label"];
     turbo.title = m["turbo.hint"];
     showTurbo(state, options);
+    // The word of the chosen speed, on the thumb, inside the hidden track:
+    // never part of the switch's name (W-104).
+    const thumb = turbo.querySelector<HTMLElement>(".se-switch-thumb");
+    if (thumb !== null) {
+      thumb.dataset["word"] =
+        m[
+          turbo.getAttribute("aria-checked") === "true"
+            ? "turbo.fast"
+            : "turbo.normal"
+        ];
+    }
   };
   return Object.freeze({
     menu: menu.element,

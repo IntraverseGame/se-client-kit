@@ -71,6 +71,7 @@ export {
   type GamePlaybackSnapshot,
   type GameSnapshot,
   type GameStep,
+  type HelloAsks,
   type HelloMessage,
   type LayoutMessage,
   type Pick,

@@ -125,11 +125,11 @@ the specs' headings.
     (RFC-011, ADR-018): the `overlap` capability and the `rounds` message,
     manual bets beside the rounds in flight, results in bet order
   - [The single screen](./wrapper/the-single-screen.md) — W-57 to W-61, W-74,
-    and W-101 (RFC-004; RFC-005's control bar, version 2; ADR-019): the stage
-    over one control bar, every state's place in it, the height and the floating
-    bar, when the frame takes input, the round receipt (W-59), the result held
-    while the game reveals it (W-101), autoplay (W-61), the free-bet picker
-    (W-74)
+    W-101, and W-104 (RFC-004; RFC-005's control bar, version 2; ADR-019,
+    ADR-022): the stage over one control bar, every state's place in it, the
+    height and the floating bar, when the frame takes input, the round receipt
+    (W-59), the result held while the game reveals it (W-101), autoplay (W-61),
+    the free-bet picker (W-74), the vertical controller (W-104)
   - [Error and degraded states](./wrapper.md#error-and-degraded-states) — W-41
     to W-44
   - [Accessibility](./wrapper.md#accessibility) — W-45 to W-48

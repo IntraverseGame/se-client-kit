@@ -69,9 +69,14 @@ export const receiptName = (m: Messages, plan: ChipPlan): string => {
       : `${words}, ${m["receipt.round"]} ${plan.endedRoundId}: ${m["receipt.openEnded"]}`;
   const label = receiptLabel(m, plan);
   // A trailing ellipsis ("Checking…") is not a word of the label.
-  return meaning.startsWith(label.replace(/…$/u, ""))
+  const named = meaning.startsWith(label.replace(/…$/u, ""))
     ? meaning
     : `${label}. ${meaning}`;
+  // The return to player the chip shows (the vertical controller only, so the
+  // plan carries it only there) is in its name too, so what a player sees can be said (WCAG 2.5.3).
+  return plan.rtp === undefined
+    ? named
+    : `${named}. ${m["label.rtpShort"]} ${plan.rtp}%`;
 };
 
 /** The player label of a failure's machine code (W-48). */
@@ -174,6 +179,7 @@ export const createChipView = (el: Builder, doc: Document): ChipView => {
         return;
       }
       shown = { plan, context };
+      const { rtp } = plan;
       const next = JSON.stringify(plan);
       if (next === signature) return;
       signature = next;
@@ -184,6 +190,17 @@ export const createChipView = (el: Builder, doc: Document): ChipView => {
       button.replaceChildren(
         glyph(doc, chip.glyph),
         el("span", { class: "se-receipt__label" }, [receiptLabel(m, plan)]),
+        // The return to player beside the label, where the stylesheet shows it
+        // (the vertical controller, W-104); the round line says it in words.
+        // Drawn by the stylesheet from this attribute, so the chip's text is
+        // its label alone; the name says it too (`receiptName`).
+        rtp === undefined
+          ? ""
+          : el("span", {
+              class: "se-receipt__rtp",
+              "aria-hidden": "true",
+              "data-rtp": `${rtp}%`,
+            }),
         glyph(doc, "chevron"),
       );
       pop.refresh();

@@ -84,8 +84,10 @@ them and holds only boundaries and traps. Flag any divergence from it.
   autoplay's interval or a check; `rounds` (`{ depth }`) once, after the first
   `snapshot` that follows the accepted `hello`, only to `overlap` games (depth
   8 in a book session, else 1). Only the first valid `hello` counts. Without a
-  capability every path is the one-round path unchanged: keep it so. Specs:
-  RFC-005/010/011, ADR-014/017/018/019.
+  capability every path is the one-round path unchanged: keep it so. The
+  optional `controller` is an open name (1 to 32 of `[a-z0-9-]`): an unknown one
+  is accepted and means the default bar, never a failed `hello`. Specs:
+  RFC-005/010/011, ADR-014/017/018/019/022.
 - **Overlapping book rounds** (W-100): manual bets go beside the rounds in
   flight, each held by round id; results reach the UI and game in bet order;
   autoplay stays serial; the evidence store never evicts a round in flight or
@@ -194,7 +196,10 @@ style, or let a state change a slot's height. The page keeps exactly one
 `role="alert"`. No text in the bar is cut short. The bar floats over the stage
 from 62rem (and from 40rem over an `inset` game); `stage-layout.ts` sets
 `data-bar` and computes the `inset` band and `H_min` per capability; `resize`
-reports `H_min = ceil(B') + S`, never the body's box (ADR-010). Paper
+reports `H_min = ceil(B') + S`, never the body's box (ADR-010). The bar is
+hidden (`data-controller="pending"`) until the game's `hello` is answered, 5 s
+at most (`game-controller.ts`); a `hello` naming `vertical` puts it in a column
+at the inline start from 62rem, never floating (W-104). Paper
 (`--se-accent`) is the action colour and mint (`--se-win`) means a checked proof
 or a win only. Rules:
 [the single screen](../../specs/wrapper/the-single-screen.md),

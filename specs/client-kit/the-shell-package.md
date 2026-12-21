@@ -477,54 +477,55 @@ below). The Wrapper requirements each rule serves are in brackets.
   page's `message` events and returns the unsubscribe, the pick use case, and
   `onIncompatible`, and optionally `onCopy`, `onCapabilities` (called once,
   right after the first valid compatible `hello`, with its capabilities, an
-  empty list when it declared none), `insetBottom` (the first `layout` value;
-  RFC-005), `playSettings` (the first `settings` value, turbo off without it;
-  RFC-010), `depth` (the depth `rounds` carries, 1 without it; W-100), and
-  `presented` (whether the session already has its first validated Snapshot, for
-  the `rounds` due at the `hello`; W-100), and `onRounds` (called once `rounds`
-  went, or a depth the schema refuses sent nothing: the session gives the game
-  then the copies the fixed depth made due, so none goes before `rounds`;
-  W-100), and `onRevealing` and `onRevealed` (the `reveal` capability, W-38,
-  ADR-019: a reveal of a round's result begins when the bridge sends a `reveal`
-  game a `won`, `lost`, or `canceled` Snapshot with a `roundId`, once per round
-  and never for the Snapshot that answers the `hello`; several may run at once;
-  each ends on the game's `revealed` naming its round or naming none, `close()`,
-  the game found not compatible, or, for a game that did not declare `overlap`,
-  a Snapshot of another round sent). It touches no global. It returns
-  `{ ok: false, refusal }` without listening when D or the Wrapper's origin is
-  not a serialized origin as `event.origin` gives it (a malformed host, a port
-  above 65535, or an explicit default port included; `invalid-origin`), D is the
-  Wrapper's origin (`same-origin`), D's host shares its comparison key (its last
-  two labels; an IP literal or a single label is its own key) with the Wrapper's
-  (`same-site`, W-37's registrable-domain rule without a public suffix list,
-  ADR-007), except two loopback hosts when `environment` is `local`, or D is not
-  on the allow-list (`origin-not-allowed`). The session gives the bridge the
-  `environment` of the configuration it was opened with, beside the allow-list
-  and its own origin; the UI's mount cannot. Otherwise it returns
-  `{ ok: true, bridge }`: `sendSnapshot` takes a validated Snapshot (ignored
-  when its `version` is below the latest given; its type is unchanged by W-38's
-  hold (RFC-004), which is the session's: one rule, `game-hold.ts`'s
-  `givenToGame`, gives `sendSnapshot` an `active` Snapshot only when its round
-  is the session's current round with the verdict `ready` and not out of sync,
-  evaluated after the round observed it, in `session-reads.ts`'s `show` and
-  `session-play.ts`'s `mountGame` (its `atMount`); every other Snapshot is given
-  as before), `state()` is `awaiting-hello`, `ready`, `incompatible`, or
-  `closed`, `layout(insetBottom)` sends `layout` to a game whose accepted
-  `hello` declared `inset` (`controller-layout.ts`: only once acknowledged, only
-  on a change, rounded up, a value not finite or below 0 ignored; never before
-  the `hello`, to an incompatible game, or once closed; the acknowledgement is
-  sent right after the `hello` is accepted, after the `snapshot` due then),
-  `settings(playSettings)` sends `settings` to a game whose accepted `hello`
-  declared `turbo` (`controller-settings.ts`: exactly `turbo`, only once
-  acknowledged, only on a change, a `turbo` that is not a boolean ignored; the
-  same never-cases as `layout`; the acknowledgement is sent right after the
-  `hello` is accepted, after the `snapshot` and the `layout` due then; the types
-  `PlaySettings` and `SettingsMessage`, in `play-settings.ts` and
-  `controller-protocol.ts` (whose vocabulary, the schema name, the
-  presentations, the statuses, and the closed capability list, is in
-  `controller-vocabulary.ts`, re-exported there), and the runtime value
-  `DEFAULT_PLAY_SETTINGS`, the frozen `{ turbo: false }` sent when no
-  `playSettings` is given, in `play-settings.ts` and on the main entry only),
+  empty list when it declared none, and its other asks as one object,
+  `HelloAsks`: the `controller` it named (ADR-022), if it gave one),
+  `insetBottom` (the first `layout` value; RFC-005), `playSettings` (the first
+  `settings` value, turbo off without it; RFC-010), `depth` (the depth `rounds`
+  carries, 1 without it; W-100), and `presented` (whether the session already
+  has its first validated Snapshot, for the `rounds` due at the `hello`; W-100),
+  and `onRounds` (called once `rounds` went, or a depth the schema refuses sent
+  nothing: the session gives the game then the copies the fixed depth made due,
+  so none goes before `rounds`; W-100), and `onRevealing` and `onRevealed` (the
+  `reveal` capability, W-38, ADR-019: a reveal of a round's result begins when
+  the bridge sends a `reveal` game a `won`, `lost`, or `canceled` Snapshot with
+  a `roundId`, once per round and never for the Snapshot that answers the
+  `hello`; several may run at once; each ends on the game's `revealed` naming
+  its round or naming none, `close()`, the game found not compatible, or, for a
+  game that did not declare `overlap`, a Snapshot of another round sent). It
+  touches no global. It returns `{ ok: false, refusal }` without listening when
+  D or the Wrapper's origin is not a serialized origin as `event.origin` gives
+  it (a malformed host, a port above 65535, or an explicit default port
+  included; `invalid-origin`), D is the Wrapper's origin (`same-origin`), D's
+  host shares its comparison key (its last two labels; an IP literal or a single
+  label is its own key) with the Wrapper's (`same-site`, W-37's
+  registrable-domain rule without a public suffix list, ADR-007), except two
+  loopback hosts when `environment` is `local`, or D is not on the allow-list
+  (`origin-not-allowed`). The session gives the bridge the `environment` of the
+  configuration it was opened with, beside the allow-list and its own origin;
+  the UI's mount cannot. Otherwise it returns `{ ok: true, bridge }`:
+  `sendSnapshot` takes a validated Snapshot (ignored when its `version` is below
+  the latest given; its type is unchanged by W-38's hold (RFC-004), which is the
+  session's: one rule, `game-hold.ts`'s `givenToGame`, gives `sendSnapshot` an
+  `active` Snapshot only when its round is the session's current round with the
+  verdict `ready` and not out of sync, evaluated after the round observed it, in
+  `session-reads.ts`'s `show` and `session-play.ts`'s `mountGame` (its
+  `atMount`); every other Snapshot is given as before), `state()` is
+  `awaiting-hello`, `ready`, `incompatible`, or `closed`, `layout(insetBottom)`
+  sends `layout` to a game whose accepted `hello` declared `inset`
+  (`controller-layout.ts`: only once acknowledged, only on a change, rounded up,
+  a value not finite or below 0 ignored; never before the `hello`, to an
+  incompatible game, or once closed; the acknowledgement is sent right after the
+  `hello` is accepted, after the `snapshot` due then), `settings(playSettings)`
+  sends `settings` to a game whose accepted `hello` declared `turbo`
+  (`controller-settings.ts`: exactly `turbo`, only once acknowledged, only on a
+  change, a `turbo` that is not a boolean ignored; the same never-cases as
+  `layout`; the acknowledgement is sent right after the `hello` is accepted,
+  after the `snapshot` and the `layout` due then; the types `PlaySettings` and
+  `SettingsMessage`, in `play-settings.ts` and `controller-protocol.ts` (whose
+  vocabulary, the schema name, the presentations, the statuses, and the closed
+  capability list, is in `controller-vocabulary.ts`, re-exported there), and the
+  runtime value `DEFAULT_PLAY_SETTINGS`, the frozen `{ turbo: false }` sent when
+  no `playSettings` is given, in `play-settings.ts` and on the main entry only),
   `presented()` (W-100, additive) is the session saying it validated its first
   Snapshot, given to the game or not: `rounds` goes once to a game whose
   accepted `hello` declared `overlap`, as soon as both came (at the `hello`,

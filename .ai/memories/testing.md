@@ -339,7 +339,10 @@ their own cases; this note holds only the conventions and traps.
   the start control, never the status heading that holds the focus. The
   reference game declares `inset`, so every e2e Wrapper session gets `layout`
   and, from 62rem, a floating bar over the whole frame; `H_min` changes once
-  after the game's `hello`.
+  after the game's `hello`. `t95-vertical-controller.spec.ts` adds `controller`
+  to the reference game's `hello` (`harness/game-with-controller.ts`); while a
+  test holds the game's page the bar is hidden, so a role query there needs
+  `includeHidden`.
 - Browser CI jobs, for reference: `lint`, `format`, `typecheck`, `unit`,
   `allow-list`, `contracts`, `build`, `e2e-fake (chromium|firefox|webkit)`,
   `audit` (`pnpm audit --audit-level high`, every dependency; the weekly

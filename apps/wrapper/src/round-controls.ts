@@ -3,6 +3,7 @@
 // control's place, and whether the player owes the first pick. Money is the
 // Snapshot's `formatted`; never an amount the Wrapper computed (W-34).
 
+import { lockedMode, modeOffered } from "./auto-mode.ts";
 import { type BetModel, betStepper } from "./bet-stepper.ts";
 import { type BarParts, button, type Builder } from "./dom.ts";
 import { fixedBet, freeBetControl } from "./free-bet-control.ts";
@@ -42,11 +43,12 @@ export const nextBet = (
   label: "action.placeBet" | "action.playAgain" = snapshot.status === "idle"
     ? "action.placeBet"
     : "action.playAgain",
-): Pick<BarParts, "bet" | "controls"> => {
+): Pick<BarParts, "bet" | "controls" | "mode" | "settings"> => {
   bar.model.sync(snapshot.bet);
   const busy = betBusy(bar.options);
   // Beside a result "Play again" is "Play" when bets overlap (W-100): the
   // rounds run side by side, so none is played again.
+  const book = snapshot.presentation === "playback";
   const shown =
     label === "action.playAgain" && bar.options.overlap !== undefined
       ? "action.play"
@@ -61,9 +63,9 @@ export const nextBet = (
         : betStepper(el, doc, m, bar.model, busy),
       free !== undefined && freeBetControl(el, m, free, busy),
     ],
-    controls: [
-      intents.start !== undefined &&
-        startControl({
+    ...(intents.start === undefined
+      ? { controls: [] }
+      : startControl({
           el,
           doc,
           m,
@@ -71,9 +73,8 @@ export const nextBet = (
           intents,
           options: bar.options,
           label: shown,
-          book: snapshot.presentation === "playback",
-        }),
-    ],
+          book,
+        })),
   };
 };
 
@@ -91,7 +92,7 @@ export const lockedBet = (
   snapshot: SnapshotInput,
   stake: RoundCheck["bet"],
   bar: BarContext,
-): Pick<BarParts, "bet" | "controls"> => {
+): Pick<BarParts, "bet" | "controls" | "mode"> => {
   const { bet } = snapshot;
   const shown = [
     bet.defaultBet,
@@ -101,12 +102,19 @@ export const lockedBet = (
   ].find(a => a.value === stake?.value && a.unit === stake.unit);
   bar.model.sync(bet);
   const free = bar.options.freeBet;
+  const view = bar.options.autoplay;
   return {
     bet: [
       free?.on === true
         ? fixedBet(el, m, free)
         : betStepper(el, doc, m, bar.model, true, shown ?? "–"),
       free !== undefined && freeBetControl(el, m, free, true),
+    ],
+    // The vertical controller's mode switch keeps its row, locked (W-104).
+    mode: [
+      view !== undefined &&
+        modeOffered(bar.options, snapshot.presentation === "playback") &&
+        lockedMode(el, doc, m, view, bar.options.freeBet?.on === true),
     ],
     controls: [lockedStart(el, m)],
   };
