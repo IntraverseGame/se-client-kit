@@ -203,10 +203,18 @@ test.describe("T-14b: the HUD's accessibility", () => {
     await idle(page, fakePlayApi);
     const edge = await page.locator(".se-start").evaluate(element => {
       const style = getComputedStyle(element);
-      return [style.borderTopStyle, style.borderTopWidth];
+      return {
+        style: style.borderTopStyle,
+        width: style.borderTopWidth,
+        colour: style.borderTopColor,
+        fill: style.backgroundColor,
+      };
     });
-    expect(edge[0]).toBe("solid");
-    expect(edge[1]).not.toBe("0px");
+    expect(edge.style).toBe("solid");
+    expect(edge.width).not.toBe("0px");
+    // A transparent border, or one in the control's own fill, is no edge.
+    expect(edge.colour).not.toMatch(/^(?:transparent|rgba\(.*,\s*0\))$/u);
+    expect(edge.colour).not.toBe(edge.fill);
   });
 
   test("a switch keeps its state visible under forced colours", async ({
