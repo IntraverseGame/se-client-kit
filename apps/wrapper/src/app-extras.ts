@@ -20,6 +20,7 @@ import {
 export { createHelloWait, helloWait } from "./game-controller.ts";
 
 import { type GrantsPort, createFreeBets } from "./free-bets.ts";
+import type { Timers } from "./timers.ts";
 import type {
   AutoplayDraft,
   AutoplayLimitStop,
@@ -45,6 +46,23 @@ export type AppExtras = {
    * limit stop is cleared.
    */
   readonly admitStart: () => boolean;
+  /**
+   * The rest of a press that starts `count` rounds: `start` is called up to
+   * `count - 1` times more, `START_THROTTLE_MS` apart, each counted as a start
+   * that went on, so no two bets leave closer than the throttle. Never more
+   * than the places the overlap view leaves free, and none while trouble shows
+   * (`troubleOf`): such a press starts one round. The starts still to come are
+   * dropped, never sent, as soon as the state shows trouble or a typed error
+   * that was not showing at the press (`follow`), a run of autoplay goes, or
+   * the app is disposed.
+   */
+  readonly again: (
+    timers: Pick<Timers, "setTimeout" | "clearTimeout">,
+    count: number | undefined,
+    start: () => void,
+  ) => void;
+  /** Drops the starts still to come of a press of several rounds. */
+  readonly stop: () => void;
   readonly running: () => boolean;
   /** The policy's interval and loss-limit gate, for a count it offers only. */
   readonly rule: (
@@ -83,6 +101,17 @@ export type AppExtras = {
  */
 export const START_THROTTLE_MS = 80;
 
+/**
+ * Trouble in which a press starts one round only, and which ends a press of
+ * several: a blocking state, a refused request, a request with no response, or
+ * the browser offline.
+ */
+export const troubleOf = (state: WrapperState): boolean =>
+  state.blocking !== undefined ||
+  state.refused === true ||
+  state.connectionProblem ||
+  state.offline;
+
 export const createAppExtras = (
   now: () => number,
   /** The bar shows what changed (the free-bet switch). */
@@ -102,6 +131,20 @@ export const createAppExtras = (
   let evidence: EvidenceView | undefined;
   let overlap: OverlapView | undefined;
   let lastStartAt: number | undefined;
+  // A press of several rounds: drops its starts still to come.
+  const pending: unknown[] = [];
+  let clearPending: ((handle: unknown) => void) | undefined;
+  // Whether the press's starts still to come were dropped.
+  let stopped = true;
+  const stopBurst = (): void => {
+    stopped = true;
+    for (const handle of pending.splice(0)) clearPending?.(handle);
+  };
+  // The state as `follow` last saw it: a press made while trouble shows
+  // starts one round, and the typed error showing at a press is not news.
+  let troubled = true;
+  let shownProblem: WrapperState["problem"];
+  let pressProblem: WrapperState["problem"];
   const autoplayOf = (): AutoplayView | undefined =>
     rule === undefined
       ? undefined
@@ -128,6 +171,8 @@ export const createAppExtras = (
       stop?: AutoplayLimitStop,
     ): void => {
       run = next;
+      // A run plays one round at a time: it ends a press of several rounds.
+      if (next !== undefined) stopBurst();
       // A run that goes clears the last one's stop; a stop names its limit.
       limitStop = next === undefined ? stop : undefined;
     },
@@ -142,6 +187,30 @@ export const createAppExtras = (
       limitStop = undefined;
       return true;
     },
+    again: (timers, count = 1, start): void => {
+      stopBurst();
+      clearPending = handle => {
+        timers.clearTimeout(handle);
+      };
+      pressProblem = shownProblem;
+      const most = troubled ? 1 : Math.min(count, overlap?.places ?? 1);
+      let left = most - 1;
+      // Each start is timed from the one before it, as it actually left, so a
+      // late timer never sends two closer than the throttle; a stop between
+      // them (`follow`, at the start's answer) ends the chain.
+      const next = (): void => {
+        pending.shift();
+        lastStartAt = now();
+        start();
+        left -= 1;
+        if (left > 0 && pending.length === 0 && !stopped) {
+          pending.push(timers.setTimeout(next, START_THROTTLE_MS));
+        }
+      };
+      stopped = false;
+      if (left > 0) pending.push(timers.setTimeout(next, START_THROTTLE_MS));
+    },
+    stop: stopBurst,
     running: (): boolean => run !== undefined,
     rule: (count: number) =>
       rule?.counts.includes(count) === true
@@ -156,6 +225,19 @@ export const createAppExtras = (
     },
     freeBet: freeBets.view,
     follow: (state: WrapperState): WrapperState => {
+      // A press of several rounds ends at the first trouble: its
+      // starts still to come are never sent. It only ever begins from a
+      // state with no trouble but, at most, an older typed error, so any
+      // trouble now, or a typed error that is not that one, is new.
+      troubled = troubleOf(state);
+      shownProblem = state.problem;
+      if (
+        troubled ||
+        run !== undefined ||
+        (shownProblem !== undefined && shownProblem !== pressProblem)
+      ) {
+        stopBurst();
+      }
       // The policy is the latest Snapshot's: a later one that removes or
       // changes it takes effect at once (the shell stops a run it no longer
       // allows).

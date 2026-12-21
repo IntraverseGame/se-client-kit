@@ -74,6 +74,7 @@ export {
   type HelloAsks,
   type HelloMessage,
   type LayoutMessage,
+  type MultiBet,
   type Pick,
   type Presentation,
   type RejectMessage,

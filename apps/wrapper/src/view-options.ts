@@ -8,7 +8,7 @@ import type {
   PlaySettings,
 } from "@intraverse/se-client-shell";
 
-import type { ColumnOptions } from "./column-options.ts";
+import type { ColumnOptions, StartIntent } from "./column-options.ts";
 import type { LinkRules } from "./operator-links.ts";
 import type {
   ProblemInput,
@@ -22,11 +22,8 @@ import type {
  * wired: the start, cash-out, and "check again" intents come from the session.
  */
 export type Intents = {
-  /**
-   * Starts a round; with a `grantId` it is a free bet at the grant's stake
-   * (W-74).
-   */
-  readonly start?: (bet: ShownAmount, grantId?: string) => void;
+  /** Starts a round; with a `grantId`, a free bet at the grant's stake (W-74). */
+  readonly start?: StartIntent;
   /** Cashes out the round, on the player's request only (W-24). */
   readonly cashOut?: () => void;
   /**
@@ -240,6 +237,9 @@ export type OverlapView = {
   readonly full: boolean;
   /** The shell refuses a free bet now: a round is in flight (W-74, W-100). */
   readonly fullForFree: boolean;
+  /** The places of the depth still free (the shell's count, queued ones too). */
+  readonly places?: number;
+  readonly depth?: number;
   readonly result?: OverlapResult;
   readonly recent: () => readonly string[];
 };

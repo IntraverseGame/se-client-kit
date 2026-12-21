@@ -236,6 +236,7 @@ export const createOverlap = (host: OverlapHost): Overlap => {
     of,
     inFlight: inFlightCount,
     taken,
+    places: (): number => Math.max(0, (fixed ?? 1) - taken()),
     full: (free: boolean): boolean =>
       taken() >= (fixed ?? 1) || (free && inFlightCount() > 0),
     ids,

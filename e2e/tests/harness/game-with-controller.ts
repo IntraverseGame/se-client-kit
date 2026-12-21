@@ -3,10 +3,10 @@
 // the game's frame before its code, puts a stand-in for `window.parent` whose
 // `postMessage` adds `controller` to a `hello` that declares capabilities (the
 // game's fallback, its plain `hello`, never names one) and passes everything
-// else on; a test may also make sure `overlap` is among the capabilities. The
-// game takes a message only from its parent, so a message from the real parent
-// is given the stand-in as its source before the game's own listener sees it:
-// the game hears the Wrapper as it would unwrapped.
+// else on; a test may also add the game's `multiBet` offer and make
+// sure `overlap` is among the capabilities. The game takes a message only from its parent, so a message from
+// the real parent is given the stand-in as its source before the game's own
+// listener sees it: the game hears the Wrapper as it would unwrapped.
 
 import type { BrowserContext } from "@playwright/test";
 
@@ -16,10 +16,12 @@ import { GAME_ORIGIN } from "./origins.ts";
 const nameController = ({
   gameOrigin,
   controller,
+  multiBet,
   overlap,
 }: {
   readonly gameOrigin: string;
   readonly controller: string;
+  readonly multiBet?: unknown;
   readonly overlap?: boolean;
 }): void => {
   if (location.origin !== gameOrigin || window.parent === window) return;
@@ -36,6 +38,7 @@ const nameController = ({
         {
           ...record,
           controller,
+          ...(multiBet === undefined ? {} : { multiBet }),
           ...(overlap === true && !capabilities.includes("overlap")
             ? { capabilities: [...capabilities, "overlap"] }
             : {}),
@@ -57,6 +60,11 @@ const nameController = ({
 
 /** What a test adds to the game's `hello` besides the controller's name. */
 export type HelloExtras = {
+  /** The game's offer of several rounds from one press. */
+  readonly multiBet?: {
+    readonly unit: string;
+    readonly counts: readonly number[];
+  };
   /** Declare `overlap` too, whatever the game's own `hello` declares. */
   readonly overlap?: boolean;
 };

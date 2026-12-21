@@ -87,6 +87,8 @@ export type AutoMode = {
   readonly settings: HTMLElement;
   /** The start control was pressed: true when Auto took the press. */
   readonly pressed: () => boolean;
+  /** Whether the switch is on Auto now. */
+  readonly auto: () => boolean;
 };
 
 /**
@@ -99,6 +101,8 @@ export const autoMode = (
   view: AutoplayView,
   label: HTMLElement,
   manualLabel: string,
+  /** Told after the mode changed. */
+  changed: () => void,
 ): AutoMode => {
   const { el, doc, m } = args;
   const running = view.run !== undefined;
@@ -153,6 +157,7 @@ export const autoMode = (
       ...(free || running ? {} : { auto }),
       ...(count === undefined ? {} : { count }),
     });
+    changed();
   }
   // Locked while a round is in play: a run, a start call, or an overlapping
   // round in flight, whose next bet stays open in Manual (W-100, W-104).
@@ -190,5 +195,6 @@ export const autoMode = (
       if (count !== undefined) form.begin(count);
       return true;
     },
+    auto: (): boolean => auto,
   };
 };

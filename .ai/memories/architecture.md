@@ -86,8 +86,10 @@ them and holds only boundaries and traps. Flag any divergence from it.
   8 in a book session, else 1). Only the first valid `hello` counts. Without a
   capability every path is the one-round path unchanged: keep it so. The
   optional `controller` is an open name (1 to 32 of `[a-z0-9-]`): an unknown one
-  is accepted and means the default bar, never a failed `hello`. Specs:
-  RFC-005/010/011, ADR-014/017/018/019/022.
+  is accepted and means the default bar, never a failed `hello`. The optional
+  `multiBet` (`{ unit, counts }`: a unit name the Wrapper has its own word for,
+  and counts) is checked and kept, never an error. Specs:
+  RFC-005/010/011, ADR-014/017/018/019/022/023.
 - **Overlapping book rounds** (W-100): manual bets go beside the rounds in
   flight, each held by round id; results reach the UI and game in bet order;
   autoplay stays serial; the evidence store never evicts a round in flight or
@@ -199,7 +201,11 @@ from 62rem (and from 40rem over an `inset` game); `stage-layout.ts` sets
 reports `H_min = ceil(B') + S`, never the body's box (ADR-010). The bar is
 hidden (`data-controller="pending"`) until the game's `hello` is answered, 5 s
 at most (`game-controller.ts`); a `hello` naming `vertical` puts it in a column
-at the inline start from 62rem, never floating (W-104). Paper
+at the inline start from 62rem, never floating (W-104). A `hello` offering
+`multiBet` with `overlap` shows the counts the depth holds; one press starts that
+many rounds, 80 ms apart; the start control shows the total (`bigint` base units,
+`stake-total.ts`), and a count the balance cannot pay is disabled (`multi-bet.ts`;
+ADR-023). Paper
 (`--se-accent`) is the action colour and mint (`--se-win`) means a checked proof
 or a win only. Rules:
 [the single screen](../../specs/wrapper/the-single-screen.md),

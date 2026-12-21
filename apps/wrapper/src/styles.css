@@ -3055,6 +3055,69 @@ h2.se-heading {
     background: var(--se-control-hover);
   }
 
+  /* The number of rounds: the unit's label and the count times the
+     bet, over one pill of the counts, the chosen one raised. It gives way in
+     Auto, where a run plays one round at a time. */
+  .se-main[data-controller="vertical"] .se-multi {
+    display: grid;
+    gap: var(--ds-space-2);
+    margin-block-start: var(--ds-space-4);
+  }
+
+  .se-main[data-controller="vertical"]
+    .se-bar:has(.se-mode__option:last-child[aria-pressed="true"])
+    .se-multi {
+    display: none;
+  }
+
+  .se-main[data-controller="vertical"] .se-multi__head {
+    display: flex;
+    justify-content: space-between;
+    padding-inline: var(--ds-space-0-5);
+    color: var(--se-muted);
+    font-size: var(--ds-text-2xs);
+    line-height: 1;
+  }
+
+  .se-main[data-controller="vertical"] .se-multi__head .se-label {
+    font-size: inherit;
+    font-weight: 700;
+  }
+
+  .se-main[data-controller="vertical"] .se-multi__times {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .se-main[data-controller="vertical"] .se-multi__counts {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    gap: var(--ds-space-1);
+    padding: var(--ds-space-1);
+    border: var(--ds-hairline) solid var(--se-rail-past);
+    border-radius: var(--ds-radius-pill);
+    background: var(--se-control);
+  }
+
+  .se-main[data-controller="vertical"] .se-multi .se-count {
+    min-width: 0;
+    min-height: 2.125rem;
+    border-color: transparent;
+    border-radius: var(--ds-radius-pill);
+    background: transparent;
+    font-size: var(--ds-text-sm);
+    font-weight: 700;
+  }
+
+  .se-main[data-controller="vertical"] .se-multi .se-count:disabled {
+    opacity: 0.4;
+  }
+
+  .se-main[data-controller="vertical"] .se-start__times:not(:empty) {
+    margin-inline-start: var(--ds-space-2);
+    opacity: 0.65;
+  }
+
   /* Auto: the run's settings, in the column. */
   .se-main[data-controller="vertical"] .se-auto-panel[hidden] {
     display: none;

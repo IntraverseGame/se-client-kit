@@ -9,6 +9,7 @@ import {
   CONTROLLER_SCHEMA,
   type GameCapability,
   type HelloMessage,
+  type MultiBet,
   type Pick,
   type Presentation,
   PRESENTATIONS,
@@ -85,20 +86,61 @@ const HELLO_FIELDS = ["schema", "type", "presentations", "statuses"];
 /** A controller's name: open, so the list grows without a break. */
 const CONTROLLER_NAME = /^[a-z0-9-]{1,32}$/u;
 
+/**
+ * A `hello`'s `multiBet`: exactly a `unit` name and `counts`, 2 to 6 whole
+ * numbers from 1 to 100, strictly ascending, read as data.
+ */
+const readMultiBet = (value: unknown): MultiBet | undefined => {
+  const fields = plainFields(value);
+  if (fields === undefined || !hasExactly(fields, ["unit", "counts"])) {
+    return undefined;
+  }
+  const unit = fields.get("unit");
+  const list = fields.get("counts");
+  if (typeof unit !== "string" || !CONTROLLER_NAME.test(unit)) return undefined;
+  try {
+    if (!Array.isArray(list) || list.length < 2 || list.length > 6) {
+      return undefined;
+    }
+    const descriptors = Object.getOwnPropertyDescriptors(list);
+    if (Reflect.ownKeys(descriptors).length !== list.length + 1) {
+      return undefined;
+    }
+    const counts: number[] = [];
+    for (let index = 0; index < list.length; index += 1) {
+      const descriptor = descriptors[index];
+      if (descriptor === undefined || !("value" in descriptor)) {
+        return undefined;
+      }
+      const count: unknown = descriptor.value;
+      const last = counts.at(-1) ?? 0;
+      if (!isIndex(count) || count > 100 || count <= last) return undefined;
+      counts.push(count);
+    }
+    return Object.freeze({ unit, counts: Object.freeze(counts) });
+  } catch {
+    return undefined;
+  }
+};
+
 const parseHello = (fields: Fields): ParsedGameMessage => {
-  // `capabilities` (RFC-005) and `controller` are optional: the four
-  // fields, and each of the two that is there, and no other.
+  // `capabilities` (RFC-005), `controller`, and `multiBet` are optional: the
+  // four fields, and each of the three that is there, and no other.
   const declares = fields.has("capabilities");
   const names = fields.has("controller");
+  const offers = fields.has("multiBet");
   if (
     !hasExactly(fields, [
       ...HELLO_FIELDS,
       ...(declares ? ["capabilities"] : []),
       ...(names ? ["controller"] : []),
+      ...(offers ? ["multiBet"] : []),
     ])
   ) {
     return IGNORED;
   }
+  const multiBet = offers ? readMultiBet(fields.get("multiBet")) : undefined;
+  if (offers && multiBet === undefined) return IGNORED;
   // A well-formed name is taken whether or not the Wrapper knows it; anything
   // else fails the `hello`.
   const controller: unknown = fields.get("controller");
@@ -132,6 +174,7 @@ const parseHello = (fields: Fields): ParsedGameMessage => {
     statuses,
     ...(capabilities === undefined ? {} : { capabilities }),
     ...(typeof controller === "string" ? { controller } : {}),
+    ...(multiBet === undefined ? {} : { multiBet }),
   });
   return Object.freeze({ kind: "hello", message });
 };

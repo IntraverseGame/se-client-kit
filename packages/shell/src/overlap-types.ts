@@ -63,6 +63,8 @@ export type Overlap = {
    * the ended ones still queued, and the released results not yet shown.
    */
   readonly taken: () => number;
+  /** The places of the depth still free: the depth less `taken()`, never below 0. */
+  readonly places: () => number;
   /**
    * A bet would find no place: every place of the depth is taken, or, for a
    * free bet, a round is in flight.
