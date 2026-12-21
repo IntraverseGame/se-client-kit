@@ -71,7 +71,7 @@ options) and says what to do on a host that lacks it.
      contradicts an accepted spec or ADR, say so in your report and update the
      spec in the same change (ADR-002; the implementer hands that to the
      [documenter](../../agents/documenter.md)); if an accepted ADR is affected,
-     open an RFC or supersede it with a new ADR rather than leaving it stale.
+     open an RFC or replace it with a new ADR rather than leaving it stale.
      Explicit developer instructions outrank specs and decisions (AGENTS.md
      precedence).
    - "You decide" means take the recommended option, or your best-grounded one,

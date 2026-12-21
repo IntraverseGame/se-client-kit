@@ -7,31 +7,24 @@ The operator page (origin A) embeds the Wrapper (the SE origin) in an iframe,
 and the Wrapper hosts the game (origin D) in a second iframe. This file is the
 operator side: how the Wrapper checks who frames it, the `se.operator/1`
 handshake, `resize`, the lobby and deposit controls, and the embedding page's
-opener policy (W-49g). The decisions behind it were taken in human review on
-2026-10-18 (RFC-001,
-[`rfcs/active/RFC-001-operator-launch-contract.md`](../../rfcs/active/RFC-001-operator-launch-contract.md),
-section Decisions) and are recorded in
-[ADR-006](../../decisions/ADR-006-the-operator-protocol-se-operator-1.md). The
-launch URL, the launch code's form, and the operator's side of the backend's
-launch are the backend's launch URL contract and are only named here (W-1).
+opener policy (W-49g). It follows
+[RFC-001](../../rfcs/active/RFC-001-operator-launch-contract.md) and
+[ADR-006](../../decisions/ADR-006-the-operator-protocol-se-operator-1.md) (with
+[ADR-016](../../decisions/ADR-016-the-operator-protocol-se-operator-2.md),
+proposed, for `roundFailed`). The launch URL, the launch code's form, and the
+operator's side of the backend's launch are the backend's launch URL contract
+and are only named here (W-1).
 
-**What is built.** The requirements below are built (#42). They replaced the
-fail-closed minimum of 2026-10-17 (#58, summarized at the end of this file) and
-tightened it in two ways: a framed page whose `location.ancestorOrigins` lists
-more than one origin is refused under W-49a (direct embedding only), and a
-framed page on a browser with `location.ancestorOrigins` waited for the
-handshake of W-49c before it opened a session. That second tightening was
-narrowed on 2026-11-10 (decided by the human;
-[ADR-011](../../decisions/ADR-011-no-hello-where-the-parent-is-proven.md),
-accepted): where `location.ancestorOrigins` proves a single listed parent, the
-session opens without `hello`; where the list is missing, the handshake is still
-required. Where the code is: the shell's operator channel
-(`operator-channel.ts`, `operator-protocol.ts`) holds the handshake and
-`resize`; the Wrapper app holds the framing decision (`embedding.ts`), the one
-`message` listener (`message-dispatch.ts`), the gate that opens to a proven
-parent origin or awaits the handshake before the session opens
-(`operator-gate.ts`), the height observer (`height-observer.ts`), and the lobby
-and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
+**Where the code is.** The shell's operator channel (`operator-channel.ts`,
+`operator-protocol.ts`) holds the handshake and `resize`; the Wrapper app holds
+the framing decision (`embedding.ts`), the one `message` listener
+(`message-dispatch.ts`), the gate that opens to a proven parent origin or awaits
+the handshake before the session opens (`operator-gate.ts`), the height observer
+(`height-observer.ts`), and the lobby and deposit anchors (`operator-links.ts`).
+Where `location.ancestorOrigins` proves a single listed parent, the session
+opens without `hello`
+([ADR-011](../../decisions/ADR-011-no-hello-where-the-parent-is-proven.md));
+where the list is missing, the handshake is required.
 
 ## The rule
 
@@ -51,9 +44,7 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
 - **W-49a.** Once the environment configuration document is validated, the
   Wrapper MUST decide its framing before it opens a session:
   - **Not framed** (`window.parent === window`): a standalone launch. There is
-    no handshake and no operator channel, and the Wrapper continues as today.
-    Whether a standalone launch stays supported is RFC-001's open question Q4;
-    today it is.
+    no handshake and no operator channel, and the Wrapper continues.
   - **Framed and nested** (`window.parent !== window.top`): the
     configuration-error state; nothing is redeemed or signed. Only direct
     embedding is supported: where `location.ancestorOrigins` is missing, only
@@ -63,29 +54,22 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
     configuration-error state; nothing is redeemed or signed. A masked entry
     (`"null"`) refuses, and so does an empty list.
   - **Framed, not nested, and `location.ancestorOrigins` holds exactly one entry
-    on `operatorOrigins`** (the **proven** path, decided 2026-11-10, ADR-011):
-    the parent's origin is proven by the browser, so the session opens **without
-    waiting for `hello`**. The operator origin is fixed to that entry for the
-    life of the document, and the Wrapper posts `welcome` to it once,
-    unsolicited, then `resize` (W-49c, W-49d). A `hello` recorded before the
-    configuration was validated is still checked at once (W-49c, step 2): from
-    that entry it is accepted, from any other origin it is
-    `operator-not-allowed`, final.
-  - **Framed, and `location.ancestorOrigins` is missing** (no browser the suite
-    runs; Firefox has it too, as its first run there showed, 2026-10-18): the
-    handshake is required (W-49c).
+    on `operatorOrigins`** (the **proven** path, ADR-011): the parent's origin
+    is proven by the browser, so the session opens **without waiting for
+    `hello`**. The operator origin is fixed to that entry for the life of the
+    document, and the Wrapper posts `welcome` to it once, unsolicited, then
+    `resize` (W-49c, W-49d). A `hello` recorded before the configuration was
+    validated is still checked at once (W-49c, step 2): from that entry it is
+    accepted, from any other origin it is `operator-not-allowed`, final.
+  - **Framed, and `location.ancestorOrigins` is missing** (a browser that lacks
+    it): the handshake is required (W-49c).
 
   **`ancestorOrigins` masking.** The HTML standard masks an ancestor's origin
   when the embedding iframe's referrer policy is `no-referrer`, or `same-origin`
   for a cross-origin parent: the entry reads `"null"`. An operator page that
   sets either value on the Wrapper's iframe is refused on that path (the
-  operator guidance below). T-9a's e2e case records what each engine does
-  (2026-10-19, Playwright 1.64.0): its Firefox build masks the entry and
-  refuses; its WebKit build, and an installed Google Chrome 155 run as the
-  Chromium project through the opt-in `SE_E2E_BROWSER_CHANNEL=chrome`, keep the
-  operator's origin, so the session opens there (the proven path, `hello` or
-  not). Playwright's own Chromium build was not observed locally; CI's Chromium
-  job records it. An operator page must not rely on either.
+  operator guidance below). T-9a's e2e case records what each engine does. An
+  operator page must not rely on masking either way.
 
 ## The `se.operator/1` protocol
 
@@ -140,17 +124,15 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
   gates the session; the Wrapper app holds the dispatch, the `ResizeObserver`,
   and the lobby and deposit anchors.
 
-  **Amended 2026-12-08 (RFC-009,
-  [ADR-016](../../decisions/ADR-016-the-operator-protocol-se-operator-2.md),
-  which supersedes ADR-006).** `se.operator/1` stays frozen at `hello`,
-  `welcome`, and `resize`, and the Wrapper sends those messages unchanged, with
-  `schema: "se.operator/1"`. The channel gains `se.operator/2`: everything in
-  version 1, plus one Wrapper-to-operator message saying that a round failed its
+  `se.operator/1` is frozen at `hello`, `welcome`, and `resize`
+  ([ADR-006](../../decisions/ADR-006-the-operator-protocol-se-operator-1.md)).
+  The channel also carries `se.operator/2`: everything in version 1, plus one
+  Wrapper-to-operator message, `roundFailed`, saying that a round failed its
   check (the failed-round state, W-88). It is sent with
   `schema: "se.operator/2"` only, once for each failed round, and **names no
   round**: no round id, session id, token, key, seed, amount, or evidence, so
-  the rule above holds for it too. The Wrapper still parses the parent's
-  messages as version 1 only. Its provisional type name is in OQ-21.
+  the rule above holds for it too. The Wrapper parses the parent's messages as
+  version 1 only.
 
 ## The handshake
 
@@ -159,13 +141,13 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
   before the gate opens. On the proven path of W-49a (not nested, exactly one
   entry, on `operatorOrigins`) the handshake is optional: the gate opens once
   the framing is decided, with the operator origin fixed to that entry, and the
-  Wrapper posts `welcome` to it once, unsolicited (decided 2026-11-10, ADR-011),
-  so an operator that runs the handshake sees the same messages in the same
-  order on either path. Steps 1, 2, and 4 still apply there: a recorded `hello`
-  is checked, and a later one is answered. The operator page sends first where
-  the handshake is required: the Wrapper never posts to a window whose origin it
-  has not verified, and where `location.ancestorOrigins` is missing it cannot
-  learn the parent's origin until the parent writes to it.
+  Wrapper posts `welcome` to it once, unsolicited (ADR-011), so an operator that
+  runs the handshake sees the same messages in the same order on either path.
+  Steps 1, 2, and 4 still apply there: a recorded `hello` is checked, and a
+  later one is answered. The operator page sends first where the handshake is
+  required: the Wrapper never posts to a window whose origin it has not
+  verified, and where `location.ancestorOrigins` is missing it cannot learn the
+  parent's origin until the parent writes to it.
   1. **Record, then check.** The Wrapper installs its `message` listener at
      boot, before it reads the environment configuration document. Until the
      document is validated it cannot check an origin, so it records the first
@@ -181,9 +163,9 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
      was recorded, it is checked at once as in step 3: an origin that passes
      step 3's check completes the handshake, and any other (unlisted, or not
      equal to `location.ancestorOrigins[0]` where that exists) is the
-     configuration-error state with the reason `operator-not-allowed` (decided
-     2026-10-19; the parent's origin cannot change, so waiting would not help).
-     Otherwise, on the proven path the gate opens at once (no timer), and where
+     configuration-error state with the reason `operator-not-allowed` (the
+     parent's origin cannot change, so waiting would not help). Otherwise, on
+     the proven path the gate opens at once (no timer), and where
      `location.ancestorOrigins` is missing the handshake timer starts.
   3. **Accept the first valid `hello`** (the recorded one, or the first after
      validation) with `event.source === window.parent`, an `event.origin` on
@@ -210,26 +192,23 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
   **The timeout.** The timer starts only once the configuration document is
   validated, no `hello` was recorded, and the parent's origin is not proven
   (`location.ancestorOrigins` is missing). If no valid `hello` is accepted
-  within **10 s** of its start (SHOULD: 10 s, Wrapper configuration,
-  provisional), the Wrapper shows the configuration-error state. That is final
-  for the page: a late `hello` is ignored, nothing is redeemed, and the operator
-  reloads the iframe to retry. The launch code is never sent and expires on the
-  backend's schedule.
+  within **10 s** of its start (SHOULD: 10 s, Wrapper configuration), the
+  Wrapper shows the configuration-error state. That is final for the page: a
+  late `hello` is ignored, nothing is redeemed, and the operator reloads the
+  iframe to retry. The launch code is never sent and expires on the backend's
+  schedule.
 
-  **The launch code's lifetime.** The backend's TPO stated on 2026-10-18 that a
-  launch code lives 60 s from the operator's Launch call (not from the page's
-  load). The kit's worst case before the redeem, with a reachable configuration
-  document, is about 25 s (the 15 s configuration timeout, W-43, plus the 10 s
-  handshake timer, which runs only where the handshake is required), which
-  leaves a margin of about 35 s. No contract change. Both are the Wrapper's
-  default, configurable timeouts (the 10 s is provisional), and the 60 s holds
-  only while they stay at or below those defaults: if they are raised, the
-  launch code's lifetime must be raised too. So the backend MUST be told first
-  whenever either is raised, whether by a change of the Wrapper's default or by
-  an environment's configuration (the backend's TPO, 2026-10-18). A
-  configuration document that stays unreachable can still outlast the code; the
-  redeem is then refused and the Wrapper shows the session-ended state with the
-  relaunch instruction (W-2).
+  **The launch code's lifetime.** A launch code lives 60 s from the operator's
+  Launch call, not from the page's load (the backend's launch contract). The
+  kit's worst case before the redeem, with a reachable configuration document,
+  is about 25 s (the 15 s configuration timeout, W-43, plus the 10 s handshake
+  timer, which runs only where the handshake is required), which leaves a margin
+  of about 35 s. Both are the Wrapper's default, configurable timeouts, and the
+  60 s holds only while they stay at or below those defaults: the backend MUST
+  be told first whenever either is raised, whether by a change of the Wrapper's
+  default or by an environment's configuration. A configuration document that
+  stays unreachable can still outlast the code; the redeem is then refused and
+  the Wrapper shows the session-ended state with the relaunch instruction (W-2).
 
   **A missing or invalid handshake.** Every message that fails a check (source,
   origin, schema) is ignored and the timer keeps running; nothing is ever posted
@@ -239,15 +218,14 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
 
 - **W-49d.** After `welcome` (the answer to an accepted `hello`, or the
   unsolicited one of the proven path, W-49c), the Wrapper SHOULD tell the
-  operator page the least height its content needs (RFC-004 Q11, decided
-  2026-10-29; [ADR-010](../../decisions/ADR-010-resize-height-is-a-minimum.md),
-  accepted):
+  operator page the least height its content needs
+  ([ADR-010](../../decisions/ADR-010-resize-height-is-a-minimum.md)):
 
-  | Field    | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-  | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | `schema` | `"se.operator/1"`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-  | `type`   | `"resize"`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-  | `height` | the least height the Wrapper's content needs at its current width and text size, `H_min = ceil(B') + S`: the band the bar takes under the game's view, measured and rounded up (the docked bar; where the bar floats, RFC-005, the bar and its gaps, which depend on the game's `inset` capability, [W-57](./the-single-screen.md#the-height)), plus the stage's minimum (provisionally 270 CSS pixels); never the viewport's height or the `<body>`'s box; an integer from 1 to 16384; a larger value is sent as 16384 (the bound is provisional, decided 2026-10-18, RFC-001 Q15) |
+  | Field    | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+  | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `schema` | `"se.operator/1"`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+  | `type`   | `"resize"`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+  | `height` | the least height the Wrapper's content needs at its current width and text size, `H_min = ceil(B') + S`: the band the bar takes under the game's view, measured and rounded up (the docked bar; where the bar floats, RFC-005, the bar and its gaps, which depend on the game's `inset` capability, [W-57](./the-single-screen.md#the-height)), plus the stage's minimum (270 CSS pixels); never the viewport's height or the `<body>`'s box; an integer from 1 to 16384; a larger value is sent as 16384 |
   - The Wrapper fills its iframe's viewport
     ([W-57](./the-single-screen.md#the-height)), so the `<body>`'s box would
     only echo the iframe's height, and could loop with a page that sets the
@@ -267,11 +245,8 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
     follows it (W-47's 200 % zoom rule).
   - It is the only message the Wrapper sends on its own. No game message and no
     Snapshot field changes it except through the Wrapper's own layout.
-  - The message, its fields, and the meaning in W-49b's table are those of
-    `se.operator/1`, and ADR-006 is unchanged. An operator page that set the
-    iframe's height from `resize` would now shrink it to the minimum, so the
-    guidance below says `min-height`, and the Wrapper's release notes name the
-    change.
+  - The message, its fields, and the meaning are W-49b's table's. An operator
+    page sets the iframe's `min-height` from `height`, never its `height`.
 
 ## Lobby and deposit
 
@@ -299,12 +274,12 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
     fails to parse, whose `protocol` is not `https:`, or that carries a
     non-empty `username` or `password` shows no control. The anchor's `href` is
     the parsed URL's `href`.
-  - **The link's origin** (decided 2026-10-18, RFC-001 Q12). The lobby replaces
-    the operator's page, so its `new URL(link).origin` MUST be on
-    `operatorOrigins` (exact match); otherwise no lobby control is shown. An
-    operator whose lobby lives on another origin lists it, which also lets that
-    origin frame the Wrapper. The deposit opens apart from the operator's page
-    and may be a payment provider's, so it needs only the URL rule.
+  - **The link's origin**. The lobby replaces the operator's page, so its
+    `new URL(link).origin` MUST be on `operatorOrigins` (exact match); otherwise
+    no lobby control is shown. An operator whose lobby lives on another origin
+    lists it, which also lets that origin frame the Wrapper. The deposit opens
+    apart from the operator's page and may be a payment provider's, so it needs
+    only the URL rule.
   - **Present or not.** A control is shown only when its link is present in the
     latest validated Snapshot and passes the rules above. With no link there is
     no control; the Wrapper never builds or guesses a URL.
@@ -317,16 +292,16 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
     forms, and `base-uri` and has no navigation directive; the links are not
     fetched, framed, or posted to.
   - **Leaving ends the session.** A lobby navigation discards the key and the
-    token with the page (OQ-1), hence W-49f; the Wrapper closes the session on
-    the backend before it navigates (W-103).
+    token with the page, hence W-49f; the Wrapper closes the session on the
+    backend before it navigates (W-103).
 
-- **W-49f.** Which Wrapper states offer the controls (decided 2026-10-18,
-  RFC-001 Q8). The state names are those of W-44 and the status table of W-31.
+- **W-49f.** Which Wrapper states offer the controls. The state names are those
+  of W-44 and the status table of W-31.
 
   | Wrapper state                                                                                                                                                   | Lobby                                   | Deposit |
   | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- | ------- |
   | before `welcome` (framed), loading, the configuration-error state                                                                                               | no                                      | no      |
-  | a start or cash-out call in flight, in any state (decided 2026-10-19), and a run of autoplay from its start to its stop (W-61)                                  | no                                      | no      |
+  | a start or cash-out call in flight, in any state, and a run of autoplay from its start to its stop (W-61)                                                       | no                                      | no      |
   | `idle`, and a typed error or the generic error shown at `idle`, `INSUFFICIENT_FUNDS` included (W-42)                                                            | yes                                     | yes     |
   | `starting`, `active`, `resolving`, or any state with a signed action not yet seen applied (W-15)                                                                | no                                      | no      |
   | `won`, `lost`, `canceled` (the round id and verify link shown, W-39), and a typed error shown beside them (`INSUFFICIENT_FUNDS` on the next start, for example) | yes                                     | yes     |
@@ -343,10 +318,10 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
   player's request, or the use case failed), shown as "Something went wrong"; a
   typed error is a Play API problem with its `code`. **A call in flight**: from
   the player's start or cash-out until its answer is shown, neither control is
-  offered, since leaving would end the session before the answer (decided
-  2026-10-19); "check again", a read only, hides nothing. **A run of autoplay**
-  (W-61) counts as a call in flight as a whole, between its rounds too: no lobby
-  and no deposit until it stops.
+  offered, since leaving would end the session before the answer; "check again",
+  a read only, hides nothing. **A run of autoplay** (W-61) counts as a call in
+  flight as a whole, between its rounds too: no lobby and no deposit until it
+  stops.
 
   **Where they show** (RFC-005 section 8): in the bar's menu, each exactly when
   this table offers it, beside the session summary; in the session-ended state
@@ -354,15 +329,14 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
   stage's cover, after its lines, not in the bar and not an item of the menu.
 
   During a round the controls are hidden because leaving ends the session and
-  the round then runs to its expiry rule (OQ-1); the operator's own page may
-  still offer its lobby. In the session-ended state the lobby is the "ask the
+  the round then runs to its expiry rule; the operator's own page may still
+  offer its lobby. In the session-ended state the lobby is the "ask the
   operator's page for a new launch" step the Play API document describes for
   `SESSION_EXPIRED` and `SESSION_REVOKED`. A state reached before any Snapshot
   was validated (a refused redeem, for example) has no `context.links` and so no
   control: it shows the relaunch instruction as text.
 
-  **The balance after a deposit in another tab** (decided by the human,
-  2026-10-20, RFC-001 Q16 option A, narrowed; #96). At `idle` and on a round's
+  **The balance after a deposit in another tab**. At `idle` and on a round's
   result the Wrapper does not poll (W-35), so the balance can be out of date
   after a deposit made in another tab. When the page becomes visible again
   (`visibilitychange` to `visible`), the Wrapper reads the Snapshot once, after
@@ -384,8 +358,8 @@ and deposit anchors (`operator-links.ts`). ADR-006 is accepted.
 ## The embedding page's opener policy
 
 - **W-49g.**
-  ([RFC-006](../../rfcs/archived/RFC-006-wallet-delegated-action-key.md),
-  accepted 2026-11-20.) The operator page that embeds the Wrapper MUST NOT send
+  ([RFC-006](../../rfcs/archived/RFC-006-wallet-delegated-action-key.md).) The
+  operator page that embeds the Wrapper MUST NOT send
   `Cross-Origin-Opener-Policy: same-origin`; `same-origin-allow-popups`, or no
   such header, is allowed. Under `same-origin`, a window the Wrapper opens is
   cut off from it: `window.open` returns `null`, yet the window may still open,
@@ -418,7 +392,7 @@ content. The reasons:
 | `ancestor-masked`      | an entry of `location.ancestorOrigins` is `"null"`                                                                                                                               |
 | `ancestors-unknown`    | framed, with an empty `location.ancestorOrigins`; or the framing is unknown (none was read from the platform, or a page held framed has no operator channel or no parent window) |
 | `nested`               | framed, with `window.parent !== window.top` or more than one `location.ancestorOrigins` entry                                                                                    |
-| `operator-not-allowed` | a recorded `hello` (W-49c, step 1) came from an origin that is not on `operatorOrigins`, or is not `location.ancestorOrigins[0]` where that list exists (decided 2026-10-19)     |
+| `operator-not-allowed` | a recorded `hello` (W-49c, step 1) came from an origin that is not on `operatorOrigins`, or is not `location.ancestorOrigins[0]` where that list exists                          |
 | `handshake-timeout`    | no valid `hello` within the handshake timeout, where `location.ancestorOrigins` is missing (never on the proven path, W-49a)                                                     |
 
 Nothing is logged for an ignored message, so a hostile page cannot flood the
@@ -465,22 +439,18 @@ handshake (W-49c).
 - **A listed operator page** is trusted to embed, not with secrets. It can send
   `hello` (required only where its origin is not proven, W-49a) and nothing else
   the Wrapper reads; it receives `welcome` and heights; it can reload or
-  re-point the iframe, which ends the session (OQ-1); and, as an ancestor, it
-  can navigate or post to the game frame, which reaches no secret and no
-  signature: the Wrapper accepts game messages only from the game frame and D
-  (W-38) and re-checks every pick against its own validated Snapshot (W-23).
+  re-point the iframe, which ends the session; and, as an ancestor, it can
+  navigate or post to the game frame, which reaches no secret and no signature:
+  the Wrapper accepts game messages only from the game frame and D (W-38) and
+  re-checks every pick against its own validated Snapshot (W-23).
 - **Residual risk: a listed operator that disguises the Wrapper** (overlays or
   restyles it). `frame-ancestors` cannot help, and no cross-browser API detects
-  it today; the first release has no technical control, only the operator's
-  contractual obligations. Recorded as a residual risk; whether a technical
-  control is added later is RFC-001's open question Q10.
+  it today, so there is no technical control, only the operator's contractual
+  obligations. Recorded as a residual risk.
 - **Any listed origin may frame any launch.** The Wrapper does not bind a
-  session to the operator origin that launched it. Decided "not now" on
-  2026-10-18 (RFC-001 Q11, confirmed by the backend's TPO, and recorded in the
-  backend's documentation): there is no operator-origin binding in the first
-  release; a later contract change may serve the session's operator origin on
-  `sessions:redeem`. The single-use launch code, which only the launching
-  operator receives, is the guard.
+  session to the operator origin that launched it: there is no operator-origin
+  binding. The single-use launch code, which only the launching operator
+  receives, is the guard.
 - **Spoofing from the game.** A game message has the game frame as its source
   and D as its origin: dispatch routes it to the controller bridge only, and D
   is never on `operatorOrigins`. The game can post to the operator page
@@ -581,8 +551,8 @@ than `se.operator/1`.
 height you want (16:9 is recommended; theater and fullscreen work too). `resize`
 carries `height`, the CSS pixels the Wrapper's content needs, an integer from 1
 to 16384: keep your box at least that tall with `min-height`, and never set the
-iframe's `height` from it. Once the Wrapper ships the single screen it fills
-your box, and `height` is the least height it needs (W-49d).
+iframe's `height` from it. The Wrapper fills your box, and `height` is the least
+height it needs (W-49d).
 
 **Lobby and deposit.** Supply both links when you launch the session; the
 Wrapper shows them to the player as its own links, never as messages. The
@@ -593,117 +563,74 @@ open. The Wrapper hides both while a round is in play.
 
 ## The test plan for T-9a
 
-T-9a is unit and e2e. Every case is hermetic: an injected clock for the timeout,
-the in-repo fake Play API, and a fake operator page on a third test origin (and
-an unlisted fourth). Its e2e cases run in the Chromium, Firefox, and WebKit
-projects ([testing-and-ci.md](../client-kit/testing-and-ci.md)):
-`t9a-embedding.spec.ts`, `t9a-navigations.spec.ts`, and
-`t9a-operator-round.spec.ts`. The unit cases are the shell's
-`operator-channel.test.ts`, `operator-protocol.test.ts` (1 to 3, 5, 8, 10), and
-the Wrapper's `operator-gate.test.ts`, `operator-gate-proven.test.ts`,
-`operator-gate-guards.test.ts`, `operator-gate-closed.test.ts`,
-`embedding.test.ts`, `environment-config.test.ts`, `operator-links.test.ts`,
-`operator-links-calls.test.ts`, `operator-no-secret.test.ts`, and
-`message-dispatch.test.ts` (4 to 12).
+Unit and e2e, hermetic: an injected clock, the in-repo fake Play API, a fake
+operator page (`e2e/tests/operator`) on a third origin and an unlisted fourth.
+The e2e cases run in Chromium, Firefox, and WebKit
+([testing-and-ci.md](../client-kit/testing-and-ci.md)).
 
-**Unit** (the operator channel in the `shell`; the dispatch and the controls in
-the Wrapper app):
+**Unit** (the operator channel in `shell`; dispatch and controls in the
+Wrapper):
 
-1. **Source and origin.** A valid `hello` is accepted only with
-   `source === window.parent` and a listed origin. Ignored: a listed origin with
-   another source (a sibling frame, a popup, the game frame), an unlisted origin
-   from the parent, `"null"`, and an origin that differs from
-   `location.ancestorOrigins[0]`.
-2. **Schema.** Ignored, and never answered: a JSON string, an array, a non-plain
-   object, an accessor property, a symbol key, a missing or extra field, a
-   `schema` other than `se.operator/1` (including `se.controller/1`), and a
-   `type` the operator may not send.
+1. **Source and origin.** A `hello` is accepted only with
+   `source === window.parent` and a listed origin; a listed origin from another
+   source, an unlisted origin, `"null"`, and an origin differing from
+   `location.ancestorOrigins[0]` are ignored.
+2. **Schema.** A non-object, array, non-plain object, accessor, symbol key,
+   missing or extra field, a `schema` other than `se.operator/1`, and a `type`
+   the operator may not send are ignored and never answered.
 3. **First one counts.** Only the first valid `hello` opens the handshake;
-   `welcome` goes to that origin, never `"*"` or `"/"`. A later valid `hello`
-   from the fixed origin and the parent is answered with `welcome` again and
-   changes nothing else; one from any other origin or source is ignored.
-4. **The gate.** Before the framing is decided: no redeem, no start, no
-   signature, no game iframe, and no control, on either path. On the proven path
-   (one listed entry, not nested), the session opens with no `hello`, `welcome`
-   is posted once to that entry and no timer starts; a later valid `hello` from
-   it and the parent is answered with `welcome` again, and one from another
-   origin or source is ignored. Where the list is missing (a component test:
-   every project's browser has the list), nothing opens before an accepted
-   `hello`, and after 10 s on the injected clock with no valid `hello`, the
-   configuration-error state, and a later valid `hello` changes nothing.
-5. **Record, then check.** A well-formed `hello` from the parent before the
-   configuration is validated is recorded and not answered; once validated, a
-   listed recorded origin completes the handshake without another `hello`, and
-   an unlisted one, or one other than the proven entry, is the
-   configuration-error state. Only the first is recorded, and nothing from
-   another source. With a configuration read longer than the operator's whole
-   repeat window, the handshake still completes and the round plays; with no
-   `hello` at all, the timeout counts from the validation, not from boot.
-6. **Framing.** With `ancestorOrigins`: one listed entry is the proven path; an
-   unlisted entry, a `"null"` entry, an empty list, or more than one entry
-   refuses before any handshake, a perfect `hello` included. Nested framing
-   (`parent !== top`) is refused on every path. A standalone launch needs no
-   handshake and never posts to `window.parent`. A proven framing with no parent
-   window from the platform is refused (`ancestors-unknown`), never opened.
-7. **Configuration.** An `operatorOrigins` that holds the SE origin or an entry
-   of `gameOrigins`, or a `gameOrigins` that holds the SE origin, is refused.
+   `welcome` goes to that origin, never `"*"`. A later valid `hello` from the
+   fixed origin and parent is answered with `welcome` and changes nothing else.
+4. **The gate.** Before the framing is decided: no redeem, start, signature,
+   game iframe, or control. Proven path: the session opens with no `hello`,
+   `welcome` is posted once, no timer. Missing list: nothing opens before a
+   `hello`; with none after 10 s on the injected clock, the configuration-error
+   state, which a later `hello` does not change.
+5. **Record, then check.** A well-formed `hello` before the configuration is
+   validated is recorded, not answered; once validated, a listed recorded origin
+   completes the handshake, an unlisted one or one other than the proven entry
+   is the configuration-error state. A configuration read longer than the repeat
+   window still completes; with no `hello`, the timeout counts from validation.
+6. **Framing.** One listed `ancestorOrigins` entry is the proven path; an
+   unlisted entry, `"null"`, an empty list, or more than one entry refuses
+   before any handshake; nested framing is refused on every path; a standalone
+   launch never posts to `window.parent`; a proven framing with no parent window
+   is `ancestors-unknown`.
+7. **Configuration.** An `operatorOrigins` holding the SE origin or a
+   `gameOrigins` entry, or a `gameOrigins` holding the SE origin, is refused.
 8. **`resize`.** Only after `welcome`, only to the fixed origin, an integer
-   within the bound, coalesced, never the same value twice in a row. The value
+   within the bound, coalesced, never the same value twice in a row; the value
    is `H_min`, the same in every state and for every iframe height at one width;
-   a change of the iframe's height alone, or the Wrapper's scroll bar below the
-   minimum, sends nothing; a width or text-size change sends the new minimum; a
-   fake operator page that sets `min-height` from it settles with no further
-   message.
+   an iframe height or scroll bar change alone sends nothing; a width or
+   text-size change sends the new minimum.
 9. **Lobby and deposit.** Each control only in the states W-49f allows and only
-   when its link is present in the latest validated Snapshot; the lobby only on
-   a listed origin. No control for a link that fails `new URL`, is not `https:`,
-   or carries a username or a password. The anchors carry exactly the attributes
-   of W-49e. No navigation follows a game message, a poll, or a timer; the game
-   never receives `context.links`.
-10. **No secret.** A property test over recorded sessions (the golden and
-    `signature/` Snapshots): no operator message holds the key, the token, the
-    launch code, a signature, a proof, a session id, a round id, or an amount.
-11. **Channel separation.** A valid `se.operator/1` `hello` from the game frame
-    is dropped, an `se.controller/1` message from the parent is dropped, and
-    neither channel's state changes.
+   with its link in the latest validated Snapshot; the lobby only on a listed
+   origin; none for a link failing `new URL`, not `https:`, or with credentials;
+   anchors carry the attributes of W-49e; no navigation follows a game message,
+   poll, or timer; the game never receives `context.links`.
+10. **No secret.** Over recorded sessions, no operator message holds a key,
+    token, launch code, signature, proof, session id, round id, or amount.
+11. **Channel separation.** An `se.operator/1` `hello` from the game frame and
+    an `se.controller/1` message from the parent are dropped; neither channel's
+    state changes.
 12. **Logging.** Each refusal logs `embedding.refused` once with its reason
     only; an ignored message logs nothing.
 
-**E2E** (the release bundle and a fake operator page):
+**E2E** (the release bundle and the fake operator page):
 
-13. **With the `frame-ancestors` header**, an unlisted framer gets no Wrapper
+13. With the `frame-ancestors` header, an unlisted framer gets no Wrapper
     document.
-14. **Without the header** (served so on purpose, to prove the JavaScript layer
-    alone): in every project (each browser has `location.ancestorOrigins`,
-    Firefox's included) an unlisted framer gets the configuration-error state
-    and the fake Play API sees no redeem; where the list is missing, an unlisted
-    framer that sends a perfect `hello` unlocks nothing and nothing is redeemed
-    (a component test, since no project lacks the list). A listed framer whose
-    iframe has `referrerpolicy="no-referrer"` is refused where the engine masks
-    the entry; the test records what each engine does.
-15. **A listed operator** that sends `hello`: `welcome` arrives, a round plays,
-    and `resize` arrives with exactly its fields. One that sends nothing (every
-    project's browser proves its origin) still gets the session, `welcome` once,
-    then `resize`, and a `hello` it sends later is answered with `welcome`
-    again. The timeout of a silent operator where the list is missing is a
-    component test (4). A page that nests the Wrapper is refused, `hello` or
-    not.
-16. **The navigations**, on each engine the suite runs: the lobby control
-    navigates the top-level window to the fake operator's lobby URL; the deposit
-    control opens a new page with no `window.opener` and no `Referer`, and the
-    Wrapper's session stays open.
-17. **The secret scan** (T-13's) also runs over every message the fake operator
-    page received and every navigation URL.
-
-The e2e harness has the fake operator page (`e2e/tests/operator`,
-`harness/operator-page.ts`) on a third origin (with a lobby and a deposit page)
-and on an unlisted fourth, a Snapshot answer that carries the operator's
-`context.links`, and a way to serve the bundle with the `frame-ancestors` header
-(without it is the suite's default).
-
-## The minimum it replaced
-
-From 2026-10-17 (#58) until #42, the Wrapper applied a fail-closed minimum: a
-framed page opened a session only where `location.ancestorOrigins` existed and
-every entry was on `operatorOrigins`, and refused everywhere else; it sent and
-accepted no operator message. W-49a to W-49f replaced it.
+14. Without it (served so to prove the JavaScript layer alone): an unlisted
+    framer gets the configuration-error state and the fake Play API sees no
+    redeem; a listed framer with `referrerpolicy="no-referrer"` is refused where
+    the engine masks the entry. Where the list is missing, an unlisted framer's
+    perfect `hello` unlocks nothing (a component test).
+15. A listed operator that sends `hello` gets `welcome`, a round, and `resize`
+    with exactly its fields; a silent one still gets the session, `welcome`
+    once, then `resize`, and answers a later `hello` with `welcome`; a page that
+    nests the Wrapper is refused.
+16. Navigations: the lobby control navigates the top-level window to the lobby
+    URL; the deposit control opens a page with no `window.opener` and no
+    `Referer`; the session stays open.
+17. T-13's secret scan also covers every message the operator page received and
+    every navigation URL.

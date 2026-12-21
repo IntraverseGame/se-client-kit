@@ -1,4 +1,4 @@
-// RFC-011 decision 21 (decided 2026-12-14), W-86: after a start deadline with
+// RFC-011 decision 21, W-86: after a start deadline with
 // no receipt, the newest round, and the one round of a page without overlap,
 // is read before anything shows. A read that shows it over settles it; a read
 // that fails, or shows it not over with no receipt, proves nothing, so the

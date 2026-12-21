@@ -11,20 +11,16 @@ is missing, although the build that makes it reported success:
   (`Cannot find module '@intraverse/se-client-...'`, `TS2307`, or Vite's or
   Vitest's "Failed to resolve import").
 
-This was issue #53. In CI, wireit restored scripts from the GitHub Actions cache
-(`WIREIT_CACHE=github`). wireit 0.14.13 deletes a script's output before it
-downloads the cached tarball; when the download fails, it logs one `cache-info`
-line (`Failed to download GitHub Actions cache tarball: ...`) and then reports
-the script as restored from the cache, with no output at all, and records it as
-fresh. Every script after it that reads its `dist/` then fails. It was logged in
-CI on #102 and reported upstream (google/wireit#1536, fixed in wireit 0.15.0 by
-google/wireit#1542; the kit is on 0.15.0 since #143). The maintainers' fix: CI
-runs with no task cache (`WIREIT_CACHE=none` in every workflow, and no wireit
-cache helper in `.github/actions/setup`), so every job builds what it reads. It
-stays off after the upgrade (#143): every CI run is a clean build, with no
-third-party cache helper and no cache credentials. The guard before each script
-that reads a kit `dist/` stays, and now points at a missing wireit dependency
-first.
+Cause: wireit's GitHub Actions cache (`WIREIT_CACHE=github`) deletes a script's
+output before it downloads the cached tarball; when the download fails, it logs
+one `cache-info` line (`Failed to download GitHub Actions cache tarball: ...`)
+and then reports the script as restored from the cache, with no output at all,
+and records it as fresh. Every script after it that reads its `dist/` then
+fails. CI therefore runs with no task cache (`WIREIT_CACHE=none` in every
+workflow, and no wireit cache helper in `.github/actions/setup`): every CI run
+is a clean build, with no third-party cache helper and no cache credentials. The
+guard before each script that reads a kit `dist/` points at a missing wireit
+dependency first.
 
 ## Prerequisites
 
@@ -68,9 +64,9 @@ pnpm clean:cache && WIREIT_CACHE=none WIREIT_LOGGER=simple pnpm run <script>
 ```
 
 A failed restore from a GitHub Actions cache (a run with `WIREIT_CACHE=github`,
-such as a reproduction of #53) leaves wireit's record of the build as fresh with
-no output: `pnpm build` then reports the build "Already fresh" and skips it
-until `pnpm clean:cache`.
+such as a reproduction of the failure above) leaves wireit's record of the build
+as fresh with no output: `pnpm build` then reports the build "Already fresh" and
+skips it until `pnpm clean:cache`.
 
 ## Verification
 
@@ -98,12 +94,12 @@ until `pnpm clean:cache`.
 - **"its package.json has no exports".** A kit package must name its entry
   points in `exports`; the guard and the tools resolve through it.
 - **`lint:ts` fails with `Failed to open file …/packages/<name>/dist/index.js`
-  (`No such file or directory`).** Not #53, and not a lint finding: oxlint's
-  import plugin follows an import of a kit package through its `exports` into
-  its `dist/` and opens the files, and a package build ran at the same time
-  (wireit deletes a script's output before it runs). `lint:ts` depends on the
-  five package builds so that never overlaps; if it fails this way, check that
-  its `dependencies` still name every `./packages/<name>:build`
+  (`No such file or directory`).** Not the cache failure, and not a lint
+  finding: oxlint's import plugin follows an import of a kit package through its
+  `exports` into its `dist/` and opens the files, and a package build ran at the
+  same time (wireit deletes a script's output before it runs). `lint:ts` depends
+  on the five package builds so that never overlaps; if it fails this way, check
+  that its `dependencies` still name every `./packages/<name>:build`
   (`tools/wireit-edges.test.ts` holds it to that).
 - **A Dependabot pull request that bumps an Action fails
   `tools/actions-allow-list.test.ts`.** The Actions allow-list (the table in
@@ -121,10 +117,9 @@ until `pnpm clean:cache`.
 ## Escalation
 
 Open an issue with the run ID, the job, the script, and the log lines from step
-1 (never a signed cache URL or a token from a log). The kit is on a wireit with
-the fix (0.15.0), and CI keeps its task cache off by decision (#143). Turning
-wireit's GitHub Actions cache back on in CI is a new decision for the
-maintainers: it reverses #143's and must update
+1 (never a signed cache URL or a token from a log). CI keeps its task cache off.
+Turning wireit's GitHub Actions cache back on in CI is a decision for the
+maintainers and must update
 [testing and CI](../../specs/client-kit/testing-and-ci.md) with its reason, and
 bringing back a cache helper Action is a supply-chain decision too
 ([ADR-005](../../decisions/ADR-005-release-attestation-and-artifact-upload.md)).

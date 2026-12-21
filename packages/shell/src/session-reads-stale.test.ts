@@ -1,4 +1,4 @@
-// W-29 at an action's answer (#146): `settle` shows the action's own stale
+// W-29 at an action's answer: `settle` shows the action's own stale
 // answer (so the UI drops it and reads again), never a stale read left from an
 // earlier action, as when an action is decided only through reads that
 // observe nothing. A stand-in round and reader; no Play API.

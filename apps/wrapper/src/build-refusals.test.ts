@@ -1,6 +1,5 @@
 // @vitest-environment node
-// The Wrapper's build is only ever one production build (decided in human
-// review, 2026-10-19), and it can never switch the test-only-entry guard off:
+// The Wrapper's build is only ever one production build, and it can never switch the test-only-entry guard off:
 // `vite.config.ts` refuses a build in any mode but `production`, with `VITEST`
 // set, or with `NODE_ENV` set to anything but `production` (unset and empty
 // count as unset), or with `VITE_USER_NODE_ENV` set (Vite would make a

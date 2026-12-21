@@ -44,6 +44,11 @@ and [AGENTS.md](../../AGENTS.md). **Block** on:
   identifier, personal data, or unpublished backend internal; a link to a
   private repository; a file copied from a private source that was not
   reviewed against the never-public list;
+- documentation: a spec, ADR, runbook, or memory carrying dates, decision
+  history, amendment or errata logs, "decided by", issue or PR numbers (except
+  `TODO(#N)` on an open issue), milestones or increments, or narrative; a code
+  comment that says what instead of why or tells an issue, ADR, date, or person
+  story;
 - spec drift: behavior or contract changed without the spec (or vice versa);
   an undocumented change to a package's public API or to what the Wrapper emits;
 - missing tests: unit for new logic, vector replay for wire or signing changes,

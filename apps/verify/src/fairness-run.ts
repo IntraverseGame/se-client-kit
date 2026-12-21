@@ -125,9 +125,9 @@ export const outcomeInputsOf = (
  * Checks 5 and 7 of an ended config round of a known kernel version, of any
  * shape, with block N's agreed hash (`undefined` when check 6 has none). Check
  * 7 derives the path the signed actions play when check 10's items 5 to 7
- * matched, and the API's replay otherwise (V-23, OQ-SA10). Check 7's status and
- * payout are recomputed for a one-step, two-option round (Coin Flip's rule) and
- * for any other shape over the signed path only (#290).
+ * matched, and the API's replay otherwise (V-23). Check 7's status and payout
+ * are recomputed for a one-step, two-option round (Coin Flip's rule) and for
+ * any other shape over the signed path only.
  */
 export const recomputeFairness = async (
   evidence: RoundEvidence,

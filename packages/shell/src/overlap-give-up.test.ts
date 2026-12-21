@@ -86,7 +86,7 @@ describe("giving a round up (RFC-011 section B)", () => {
     const bets = [session.start(BET), session.start(BET)];
     await pass(ctx, 35_000);
     // The second ended, and the page holds it: the first is not the newest,
-    // and is given up at the end of its wait (decided 2026-12-14).
+    // and is given up at the end of its wait.
     expect(session.inFlight().roundIds).toEqual([]);
     late.show();
     await session.read();

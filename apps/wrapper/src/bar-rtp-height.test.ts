@@ -1,8 +1,7 @@
 // W-56, W-57: the bar's slot for the return to player's row is marked
 // (`data-rtp`, a taller status slot under 62rem) only in a book game whose
 // Snapshot carries `config.rtp`, in every state of that game; a steps game, and
-// a book game without an RTP, keep the slim slot (decided by the human,
-// 2026-12-11). The row's words are its text in full; a compact round line's
+// a book game without an RTP, keep the slim slot. The row's words are its text in full; a compact round line's
 // short form is hidden from assistive technology (W-40a).
 
 import { describe, expect, it } from "vitest";

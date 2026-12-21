@@ -15,8 +15,12 @@ spec, and a behavior change updates its spec in the same pull request
   heading, so its anchor still resolves, with a one-paragraph summary and a
   relative link to the file. The file opens with its title and a link back to
   the spec; its text is part of the spec, under the same rules.
-- A spec describes accepted behavior, not wishes; proposals live in
-  [`rfcs/`](../rfcs/). Unknowns are `<!-- TODO -->` markers, never invented.
+- A spec states current behavior in the present tense, and nothing else: no
+  dates, decision history, "decided by", issue or pull request numbers (except
+  `TODO(#N)` on an open issue), milestones, increments, or narrative. A
+  rationale is one line, only where a rule looks wrong without it. Proposals
+  live in [`rfcs/`](../rfcs/). Unknowns are `<!-- TODO -->` markers, never
+  invented.
 - Contracts owned by the backend (the Play API at `/play/v1`, the Snapshot
   schema bundle, the signed-action specification, the signing vectors, the
   key-delegation contract `key-delegation/v1`) are referred to by name. The Play
@@ -34,8 +38,7 @@ spec, and a behavior change updates its spec in the same pull request
 - [`wrapper.md`](./wrapper.md) — the Wrapper's behavior: sessions, key custody,
   the transcript, checks, the UI.
 - [`verify-page.md`](./verify-page.md) — the verify page: a round id in, the
-  round recomputed in the browser (specified; only the fairness kernel's
-  derivations of checks 5 and 7 are built).
+  round recomputed in the browser.
 - [`signing-page.md`](./signing-page.md) — the wallet signing page: the one page
   that talks to a browser wallet, on its own origin, opened by the Wrapper as a
   popup (RFC-006, ADR-012).
@@ -86,7 +89,7 @@ the specs' headings.
 - [Errors and edge cases](./client-kit.md#errors-and-edge-cases) ·
   [Security](./client-kit.md#security) ·
   [Observability](./client-kit.md#observability) ·
-  [Open items](./client-kit.md#open-items) ·
+  [Preview stack](./client-kit.md#preview-stack) ·
   [References](./client-kit.md#references)
 
 ### [Wrapper](./wrapper.md)
@@ -110,25 +113,23 @@ the specs' headings.
     W-28 to W-36
   - [The game iframe and the controller boundary](./wrapper/the-game-iframe-and-the-controller-boundary.md)
     — W-37 to W-40
-  - [Book playback](./wrapper/book-playback.md) — W-50 to W-56 (#146, decided
-    2026-10-28): a book round's base-mode playback, nothing signed, its checks,
-    the RTP
+  - [Book playback](./wrapper/book-playback.md) — W-50 to W-56: a book round's
+    base-mode playback, nothing signed, its checks, the RTP
   - [The signed start](./wrapper/the-signed-start.md) — W-75 to W-90 and W-97 to
-    W-99 (RFC-008, RFC-009; ADR-015): the `player-seed` rule set for every game
-    (W-82 to W-90; the `block` rule set's W-76 to W-80 and W-97 are withdrawn;
-    W-75 pins the draw registry domain): the seed before the bet, the commitment
-    check, the evidence store, the start and its resend, the reveal check, the
-    failed-round state, the session-ended page, the new-launch resend, the
-    verify link's evidence, and the round rules
+    W-99 (RFC-009; ADR-015): the `player-seed` rule set for every game (W-82 to
+    W-90; W-75 pins the draw registry domain): the seed before the bet, the
+    commitment check, the evidence store, the start and its resend, the reveal
+    check, the failed-round state, the session-ended page, the new-launch
+    resend, the verify link's evidence, and the round rules
   - [Overlapping book rounds](./wrapper/overlapping-book-rounds.md) — W-100
     (RFC-011, ADR-018): the `overlap` capability and the `rounds` message,
     manual bets beside the rounds in flight, results in bet order
   - [The single screen](./wrapper/the-single-screen.md) — W-57 to W-61, W-74,
-    and W-101 (RFC-004, decided 2026-10-30; RFC-005's control bar, version 2,
-    decided 2026-11-30; ADR-019): the stage over one control bar, every state's
-    place in it, the height and the floating bar, when the frame takes input,
-    the round receipt (W-59), the result held while the game reveals it (W-101),
-    autoplay (W-61), the free-bet picker (W-74)
+    and W-101 (RFC-004; RFC-005's control bar, version 2; ADR-019): the stage
+    over one control bar, every state's place in it, the height and the floating
+    bar, when the frame takes input, the round receipt (W-59), the result held
+    while the game reveals it (W-101), autoplay (W-61), the free-bet picker
+    (W-74)
   - [Error and degraded states](./wrapper.md#error-and-degraded-states) — W-41
     to W-44
   - [Accessibility](./wrapper.md#accessibility) — W-45 to W-48
@@ -137,11 +138,10 @@ the specs' headings.
     deposit navigations, the embedding page's opener policy (W-49g), the
     operator guidance, and T-9a's test plan
   - [The wallet delegation](./wrapper/the-wallet-delegation.md) — W-62 to W-73
-    (#220, RFC-006, accepted 2026-11-20): the opt-in and production's gating,
-    the notice, the menu entry and the consent dialog, the signing window,
-    `se.delegation/1`, the states, every start carrying it, a refused delegated
-    start, and the delegation check
-  - [The consent look](./wrapper/the-consent-look.md) — W-91 to W-96 (#256; the
+    (RFC-006): the opt-in and production's gating, the notice, the menu entry
+    and the consent dialog, the signing window, `se.delegation/1`, the states,
+    every start carrying it, a refused delegated start, and the delegation check
+  - [The consent look](./wrapper/the-consent-look.md) — W-91 to W-96 (the
     consent dialog and the menu's wallet entry)
   - [Configuration](./wrapper.md#configuration)
 - [Errors and edge cases](./wrapper.md#errors-and-edge-cases) ·
@@ -149,7 +149,7 @@ the specs' headings.
   [Observability](./wrapper.md#observability) ·
   [Test plan](./wrapper.md#test-plan) (T-1 to T-69) ·
   [What this spec does not own](./wrapper.md#what-this-spec-does-not-own) ·
-  [Decided questions](./wrapper.md#decided-questions) (OQ-1 to OQ-24) ·
+
   [References](./wrapper.md#references)
 
 ### [Verify page](./verify-page.md)
@@ -169,18 +169,13 @@ the specs' headings.
   - [The key delegation](./verify-page.md#the-key-delegation-v-22) — V-22, check
     9
   - [The signed actions](./verify-page/the-signed-actions.md) — V-23, check 10
-    (#292; items 1 to 10 built, item 8 over the closing-rules sentence the
-    document carries, item 10 over the engine's signed close statement; six
-    decisions of 2026-11-30, two settled by the backend with its text vendored
-    at the synced version, fifteen open questions)
-  - [The look](./verify-page/the-look.md) — V-25 to V-35 (#256; specified from
-    the design; built on 2026-12-04; eleven decisions of 2026-12-04, no open
-    question)
+  - [The look](./verify-page/the-look.md) — V-25 to V-35
   - [The player-seed rule set](./verify-page/the-player-seed-rule-set.md) — V-36
-    to V-40 and D-11 (RFC-009; ADR-015): the link's evidence, the rule-set
-    table, the checks of a `player-seed` round, the contract record, and the
-    record endpoint's configuration
-  - [What is built](./verify-page.md#what-is-built)
+    to V-41 (RFC-009; ADR-015): the link's evidence, the rule-set table, the
+    checks of a `player-seed` round, the contract record, and the record
+    endpoint's configuration
+  - [Coverage at launch](./verify-page.md#coverage-at-launch)
+
   - [Accessibility](./verify-page.md#accessibility-v-14) — V-14
   - [Build and release](./verify-page.md#build-and-release-v-15-to-v-17) — V-15
     to V-17
@@ -188,7 +183,7 @@ the specs' headings.
   [Security](./verify-page.md#security) ·
   [Observability](./verify-page.md#observability) ·
   [Test plan](./verify-page.md#test-plan) (VT-1 to VT-25) ·
-  [Decisions](./verify-page.md#decisions) (D-1 to D-11) ·
+
   [References](./verify-page.md#references)
 
 ### [Signing page](./signing-page.md)
@@ -210,7 +205,7 @@ the specs' headings.
     — SP-12, SP-13
   - [Build, release, and deploy](./signing-page.md#build-release-and-deploy-sp-14-sp-15)
     — SP-14, SP-15
-  - [The look](./signing-page/the-look.md) — SP-16 to SP-23 (#256)
+  - [The look](./signing-page/the-look.md) — SP-16 to SP-23
 - [Errors and edge cases](./signing-page.md#errors-and-edge-cases) ·
   [Security](./signing-page.md#security) ·
   [Observability](./signing-page.md#observability) ·

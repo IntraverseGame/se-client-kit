@@ -8,7 +8,7 @@ import { prod } from "./release-workflow-lines.ts";
 import { jobRange, keyLine, scalarAt, stepNamed } from "./workflow-text.ts";
 
 // The Pages configuration tool (apps/wrapper/pages-config.ts, with
-// apps/wrapper/pages-config-rules.ts; ADR-009, amendment note of 2026-11-17)
+// apps/wrapper/pages-config-rules.ts; ADR-009)
 // refuses, in both modes, exactly the origins the deploy's headers step
 // (pages.yml and pages-prod.yml, "Write the Pages headers files", one script)
 // refuses, so the configuration job fails where the deploy would: for

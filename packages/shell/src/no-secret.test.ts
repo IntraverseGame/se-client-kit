@@ -16,7 +16,7 @@ import * as api from "./index.ts";
 import { createLogger, type LogRecord } from "./logger.ts";
 import { sealSecret } from "./redaction.ts";
 
-// What the shell must never touch in this slice: storage, cookies, the URL,
+// What the shell must never touch: storage, cookies, the URL,
 // the history, the network, a service worker, or another window.
 const WATCHED = [
   "localStorage",

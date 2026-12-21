@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { buildPagesConfigs, type PagesConfigInputs } from "../pages-config.ts";
 
 // The Pages configuration tool's own rules (pages-config.ts,
-// pages-config-rules.ts; ADR-009, amendment note of 2026-11-17): in both
+// pages-config-rules.ts; ADR-009): in both
 // modes, every origin the deploy's headers step reads must be one it accepts;
 // in production mode only, `environment` must be `production`, which
 // staging's mode does not require.

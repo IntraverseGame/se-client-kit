@@ -1,4 +1,4 @@
-// The canned book rounds the fake verify API serves (VT-5, VT-6, #156): the
+// The canned book rounds the fake verify API serves (VT-5, VT-6): the
 // vendored `valid/book-lifecycle-won` and `-lost` Snapshot vectors, read at run
 // time through `contracts`' test-only entry, written as the verify API
 // document's `RoundVerification` body for a book round: their round id,
@@ -192,7 +192,7 @@ export const tamperedBookRound = (
 };
 
 /**
- * The lost ending with a table the page recomputes (#291): the vendored
+ * The lost ending with a table the page recomputes: the vendored
  * `kernel/public/v1/book-table-commitment/one-row` (one row, id 10, weight 5,
  * multiplier 0, its leaf the root), so the seed draws row 0 whatever it is, a
  * multiplier of 0, a payout of 0 and `lost`. Check 8 recomputes the commitment,

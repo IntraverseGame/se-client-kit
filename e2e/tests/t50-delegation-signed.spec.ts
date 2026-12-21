@@ -1,4 +1,4 @@
-// T-50, the signing page's half (S6b; W-66 to W-71, SP-4 to SP-13): the
+// T-50, the signing page's half (W-66 to W-71, SP-4 to SP-13): the
 // delegation in a browser, on the release bundle, against the fake Play API,
 // with the signing page served from the release's `signer/` at its own origin
 // and the replay wallet (harness/delegation-round.ts). The confirm opens the

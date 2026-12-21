@@ -132,7 +132,7 @@ describe("the named keys (W-85)", () => {
   });
 });
 
-describe("the size cap and eviction (W-85; OQ-19)", () => {
+describe("the size cap and eviction (W-85)", () => {
   it("evicts finished rounds oldest first to make room", () => {
     const store = createEvidenceStore(createMemoryStorage(), { maxRounds: 3 });
     finished(store, 1);

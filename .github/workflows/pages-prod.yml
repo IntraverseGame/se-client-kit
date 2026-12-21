@@ -43,11 +43,10 @@ name: Pages production
 #     that environment's values at the tag's commit, in production mode
 #     (`--production`: `environment` must be `production`, and every origin
 #     must be one `deploy-prod`'s headers step accepts). The release ran the
-#     same check before it published (pages-prod-check.yml, ADR-009's
-#     amendment note of 2026-11-17); this one builds the documents deployed,
+#     same check before it published (pages-prod-check.yml, ADR-009); this one builds the documents deployed,
 #     and hands them on encrypted with the environment's `PAGES_CONFIG_KEY`
 #     (an Actions artifact of this public repository can be downloaded by
-#     anyone; ADR-009's amendment note of 2026-11-30);
+#     anyone; ADR-009);
 #   - `deploy-prod` (environment `pages-prod`; the human gate of a dispatched
 #     redeploy is a required reviewer on this environment, a GitHub setting
 #     (runbook), and the release path's is the `release` approval of
@@ -90,7 +89,7 @@ on:
 permissions: {}
 
 env:
-  # No task cache (#53).
+  # No task cache.
   WIREIT_CACHE: none
 
 jobs:

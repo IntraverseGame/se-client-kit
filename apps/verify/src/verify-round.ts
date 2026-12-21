@@ -62,7 +62,7 @@ export const verdictOf = (
   }
   // A-3 (specs/verify-page.md): a round of another shape than one step of two
   // options "matches" only when check 7 recomputed its status over the signed
-  // path, which it shows as a `status` comparison (V-12 item 7, #290); an end
+  // path, which it shows as a `status` comparison (V-12 item 7); an end
   // the vectors and the document do not cover has none and is
   // `payout-not-recomputed`.
   // A won or lost round whose check 5 or 7 did not run (a path too long to

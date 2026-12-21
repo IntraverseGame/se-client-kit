@@ -58,7 +58,7 @@ const stepEnv = (job: string, name: string): string[] => {
 };
 
 // Every push to main deploys staging, with no repository-variable switch
-// (the human, 2026-10-27; ADR-008).
+// (ADR-008).
 const GATE = "github.ref == 'refs/heads/main'";
 
 /** The lines at `indent` inside the block of line `index`, comments left out. */

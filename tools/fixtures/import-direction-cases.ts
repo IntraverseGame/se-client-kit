@@ -82,7 +82,7 @@ export const cases: readonly Case[] = [
   ),
 
   // shell: signing, snapshot, play-client, and contracts' runtime entry for the
-  // key-delegation notices (#220, slice S5), by that one name only
+  // key-delegation notices, by that one name only
   // (shell-contracts-cases.ts); never its test-only entry.
   ...["signing", "snapshot", "play-client"].map(p =>
     importing(src("packages/shell"), `@intraverse/se-client-${p}`, false),

@@ -7,8 +7,7 @@
 // (apps/wrapper/pages-config-cli.ts) reads the environment and writes the
 // files.
 //
-// Beyond the validator (pages-config-rules.ts; ADR-009, amendment note of
-// 2026-11-17): in both modes, every origin the deploy's headers step reads must
+// Beyond the validator (pages-config-rules.ts; ADR-009): in both modes, every origin the deploy's headers step reads must
 // be one that step accepts; production mode (`production: true`) also requires
 // `environment` to be `production`.
 //

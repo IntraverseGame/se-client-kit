@@ -43,7 +43,7 @@ export type RedeemSession = {
 };
 
 /**
- * The redeem answer's optional `previousRound` (W-40a, #247), as the backend's
+ * The redeem answer's optional `previousRound` (W-40a), as the backend's
  * accepted design gives it. It is NOT in the vendored Play API document yet, so
  * it is the one member the fake writes from outside the contract, and only when
  * a test asks (`redeemNaming`); it goes when the document is re-vendored with

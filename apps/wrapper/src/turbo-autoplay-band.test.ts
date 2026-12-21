@@ -3,10 +3,9 @@
 // that slot too, the segment narrows to the 2.75rem target and the start
 // control's label is set smaller, so the segment stays inside the slot at rest
 // and while a run goes, the busy label clear of its spinner, which every busy
-// start control in the band keeps room for, with autoplay or without (decided
-// by the human, 2026-12-11). From 50rem to 62rem the segment narrows the same
+// start control in the band keeps room for, with autoplay or without. From 50rem to 62rem the segment narrows the same
 // beside the Turbo switch, so the row fits a floating bar at 50rem beside a
-// 15 px scroll bar gutter (decided by the human, 2026-12-11). The browser rows
+// 15 px scroll bar gutter. The browser rows
 // (T-27, T-70) check the layout.
 
 import { readFileSync } from "node:fs";

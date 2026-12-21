@@ -214,7 +214,7 @@ describe("the single screen, a round's rows (T-25)", () => {
       expect(shown.controls).toContain(m["action.playAgain"]);
       expect(shown.controls).not.toContain(m["action.placeBet"]);
       // The round id, its copy control, and the verify link: one click away,
-      // in the round receipt (W-39, decided by the human, 2026-11-13).
+      // in the round receipt (W-39).
       expect(shown.controls).not.toContain(m["action.copyRoundId"]);
       const panel = openReceipt(screen.host);
       expect(panel?.textContent).toContain(m["label.roundId"]);

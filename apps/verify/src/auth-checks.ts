@@ -1,7 +1,7 @@
 // Checks 1 to 4 of V-12 over the fetched evidence: the round id, the entropy
 // target, the backend's signature, and the ready evidence. They use `signing`
 // for every keccak256 hash and the signature recovery, and the environment
-// configuration as the only trust anchor (OQ-7): the evidence's domain and
+// configuration as the only trust anchor : the evidence's domain and
 // signer are compared with it, and every digest is built with the configured
 // values, never one taken from the evidence. The evidence only selects among
 // the configured pairs (V-3b); it never adds one. The entropy chain id is the
@@ -173,10 +173,10 @@ const recoverSigner = (
  * current pair, or the one earlier pair the round's domain and signer together
  * name (V-3b); with neither, the comparisons are against the current pair.
  *
- * A-4 (specs/verify-page.md, decided 2026-10-20): `newRound.actionKey` is
- * compared with nothing, and is shown as not checked (V-13). The page has no
- * player key, so it cannot make the shell's cross-field check (the
- * `create-round-auth-action-key` vector passes here).
+ * A-4 (specs/verify-page.md): `newRound.actionKey` is compared with nothing,
+ * and is shown as not checked (V-13). The page has no player key, so it cannot
+ * make the shell's cross-field check (the `create-round-auth-action-key` vector
+ * passes here).
  */
 export const checkSignature = (
   evidence: RoundEvidence,

@@ -3,11 +3,10 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-// S3 landed on provisional constants copied from the backend's published
-// vectors; S2 deleted them and moved their tests onto the vendored
-// `key-delegation/v1 vectors` (fixtures/key-delegation-vectors.ts).
+// The key-delegation tests run on the vendored `key-delegation/v1 vectors`
+// (fixtures/key-delegation-vectors.ts), never on provisional constants.
 
-describe("the provisional constants S3 used", () => {
+describe("the provisional constants", () => {
   // Spelled in parts, so this file does not name them itself.
   const name = ["provisional", "key-delegation"].join("-");
 

@@ -18,7 +18,7 @@ import { runStep } from "./fixtures/workflow-step.ts";
 import { stepRun, workflow } from "./release-workflow-lines.ts";
 
 // config-stage's "Build and validate the configuration documents" step
-// (.github/workflows/pages.yml; ADR-008, amendment note of 2026-11-30), run
+// (.github/workflows/pages.yml; ADR-008), run
 // as Actions runs it (tools/fixtures/workflow-step.ts) from the repository
 // root: it writes the Wrapper's, the verifier's, and, with
 // `PAGES_SIGNER_ORIGIN`, the signing page's documents, validates them, and

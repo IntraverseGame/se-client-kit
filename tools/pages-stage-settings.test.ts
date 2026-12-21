@@ -8,7 +8,7 @@ import { runStep } from "./fixtures/workflow-step.ts";
 import { stepRun, workflow } from "./release-workflow-lines.ts";
 
 // The staging deploy's "Require the Pages settings" step
-// (.github/workflows/pages.yml; ADR-008, amendment note of 2026-11-30), run as
+// (.github/workflows/pages.yml; ADR-008), run as
 // Actions runs it (tools/fixtures/workflow-step.ts): the four Pages project
 // names are secrets of `pages-stage`, as production's are of `pages-prod`
 // (a project name is its `<name>.pages.dev` label, so a name written in this

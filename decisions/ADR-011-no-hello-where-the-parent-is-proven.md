@@ -1,42 +1,29 @@
 # ADR-011 — No `hello` where `location.ancestorOrigins` proves the parent
 
-- Status: accepted (the rule decided by the human on 2026-11-10; this record
-  accepted by the human on 2026-11-10)
+- Status: accepted
 - Date: 2026-11-10
-- Supersedes, in part:
-  [ADR-006](./ADR-006-the-operator-protocol-se-operator-1.md) decision 2's
-  sentence "The handshake is required on every framed browser, not only where
-  `location.ancestorOrigins` is missing", and the alternative it rejected, "The
-  handshake only where `location.ancestorOrigins` is missing". ADR-006's
-  protocol (its message set and fields), its record-then-check rule, its
-  direct-embedding rule, and its lobby and deposit decision are unchanged.
-- Relates to: [W-49a, W-49c, W-49d](../specs/wrapper/operator-embedding.md),
-  [RFC-001](../rfcs/active/RFC-001-operator-launch-contract.md) Q2
 
 ## Context
 
-ADR-006 requires every framed Wrapper to wait for the operator page's
-`se.operator/1` `hello` before it opens a session, and shows the
-configuration-error state ("The game cannot start", `handshake-timeout`) when
-none arrives within 10 s. It chose one behaviour everywhere over fewer messages
-on Chromium and WebKit, so that an operator that forgot the handshake would fail
-on every browser, not only on one without `location.ancestorOrigins`.
-
-Two things changed. First, every browser engine the kit's suite runs has
-`location.ancestorOrigins`, Firefox's included (observed on its first e2e run,
-2026-10-18; the spec records it), so the path ADR-006 feared, an operator that
-works everywhere except Firefox, is narrowed to browsers older than those the
-suite runs (an older or extended-support Firefox, for example). Second,
-operators that come from other aggregator integrations embed the Wrapper in an
-iframe on their own page and send no message to it, because those integrations
-have no such message; every such launch fails with `handshake-timeout`.
+The operator protocol's handshake (ADR-006, decision 2) has the operator page
+send `hello` before a framed Wrapper opens a session. Every browser engine the
+kit's suite runs has `location.ancestorOrigins`, Firefox's included, so only an
+older or extended-support browser lacks it. Operators that come from other
+aggregator integrations embed the Wrapper in an iframe on their own page and
+send no message to it, because those integrations have no such message; if the
+handshake were required everywhere, every such launch would fail with
+`handshake-timeout`.
 
 Where `location.ancestorOrigins` holds exactly one entry, that entry is set by
-the browser, cannot be written by the parent, and names the parent's origin.
-ADR-006's handshake then already required the `hello`'s `event.origin` to equal
-that entry: the `hello` proves nothing the list does not, except that the parent
-runs a script. The clickjacking defence comes from which origin frames the
-Wrapper, never from whether that origin runs a script.
+the browser, cannot be written by the parent, and names the parent's origin. The
+handshake then required the `hello`'s `event.origin` to equal that entry: the
+`hello` proves nothing the list does not, except that the parent runs a script.
+The clickjacking defence comes from which origin frames the Wrapper, never from
+whether that origin runs a script.
+
+Relates to: [ADR-006](./ADR-006-the-operator-protocol-se-operator-1.md) (the
+operator protocol and its handshake),
+[W-49a, W-49c, W-49d](../specs/wrapper/operator-embedding.md)
 
 ## Decision
 
@@ -93,45 +80,27 @@ Wrapper, never from whether that origin runs a script.
 - Nesting and masking stay refused, so the cases where the list cannot prove a
   single listed parent are still not opened. Where the list is missing, the
   handshake is still required.
-- No message gains a field or a meaning: `se.operator/1` is unchanged, so this
-  is not `se.operator/2`.
+- No message gains a field or a meaning.
 
-## Alternatives considered
-
-- **Keep ADR-006 as it is.** One behaviour everywhere, but every operator coming
-  from an integration without the message fails to launch, for no security gain.
-  Rejected.
-- **Drop the handshake everywhere.** Where `location.ancestorOrigins` is
-  missing, the Wrapper cannot learn its parent's origin any other way; it would
-  open for any framer that passed `frame-ancestors`, leaving the JavaScript
-  layer with nothing to check. Rejected.
-- **Accept a nested page whose every ancestor is listed** (an aggregator that
-  frames the Wrapper inside its own page). Out of scope: the parent, not only
-  the top, would need its own proof, and ADR-006's direct-embedding rule is not
-  revisited here.
-- **Send no `welcome` on the proven path.** Fewer messages, but `resize` would
-  then come without `welcome` (or never), and an operator running the handshake
-  would see a different order on different browsers. Rejected.
-
-## Consequences / tradeoffs
+## Consequences
 
 - An operator page needs no script to launch on a browser with
   `location.ancestorOrigins`; the handshake remains recommended, since it is
   required where the list is missing and is answered everywhere.
 - An operator page that sends no `hello` still fails, with `handshake-timeout`,
   on a browser without `location.ancestorOrigins` (an older or extended-support
-  Firefox, for example): the behaviour ADR-006 avoided, now on fewer browsers.
-  The operator guidance says to send `hello` everywhere for that reason.
-- Two paths to test (proven and handshake), which ADR-006 avoided: the proven
-  path is covered by the e2e suite on every engine it runs, the handshake path
-  by component tests (no engine the suite runs lacks the list).
+  Firefox, for example). The operator guidance says to send `hello` everywhere
+  for that reason.
+- Two paths to test (proven and handshake): the proven path is covered by the
+  e2e suite on every engine it runs, the handshake path by component tests (no
+  engine the suite runs lacks the list).
 - The launch is faster on the proven path (no `postMessage` round trip); the
   launch code's worst case before the redeem (about 25 s) is unchanged, and so
   is the duty to tell the backend before raising either timeout.
 - An operator that sets `referrerpolicy="no-referrer"` (or `same-origin`) on the
   iframe is still refused where the engine masks the entry, `hello` or not.
 - An aggregator that nests the Wrapper inside its own page is still refused
-  (`nested`). Whether to support it is an open question for a later decision.
+  (`nested`).
 - Listing an origin on `operatorOrigins` now trusts every page on it, scripted
   or not: an origin that serves user content or has an HTML injection that can
   place an `<iframe>` must not be listed (the operator guidance says so). This

@@ -1,4 +1,4 @@
-// T-23 (#146, W-56): the RTP as a percent, from `rtp.decimal` by string
+// T-23 (W-56): the RTP as a percent, from `rtp.decimal` by string
 // operations only: the spec's five examples, and a value outside the schema's
 // pattern shows nothing.
 

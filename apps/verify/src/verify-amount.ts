@@ -43,7 +43,7 @@ export const formatAmount = (
   return `${whole}${fraction === "" ? "" : `.${fraction}`} ${currency}`;
 };
 
-/** The round's `bet`, as check 7's payout reads it (OQ-B9). */
+/** The round's `bet`, as check 7's payout reads it . */
 export const bet = (v: unknown): Read<BetEvidence> => {
   const read = amount(v);
   return read === Bad

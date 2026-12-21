@@ -1,4 +1,4 @@
-// ADR-016, W-49b's amendment: the failed-round message of `se.operator/2`.
+// ADR-016, W-49b: the failed-round message of `se.operator/2`.
 // One call of the gate's `roundFailed` posts one message, exactly
 // `{ schema: "se.operator/2", type: "roundFailed" }`, to the operator origin
 // once the gate is open; before that, or on a page that is not framed, nothing.

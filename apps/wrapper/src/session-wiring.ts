@@ -186,7 +186,7 @@ export const wireSession = (
       ? (call: () => Promise<SessionRead>) => call()
       : wireDelegation({ app, doc: options.doc, messages, platform }, session);
   // The earlier round the redeem answer named, when it named one: shown at
-  // `idle` until a round of this page shows (W-40a, #247).
+  // `idle` until a round of this page shows (W-40a).
   const earlier = session.previousRound();
   if (earlier !== undefined) app.earlierRound(earlier);
   app.connect({

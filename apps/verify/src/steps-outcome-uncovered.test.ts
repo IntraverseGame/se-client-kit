@@ -1,4 +1,4 @@
-// VT-19 (specs/verify-page.md, V-12 item 7, #290): an end the vendored vectors and the
+// VT-19 (specs/verify-page.md, V-12 item 7): an end the vendored vectors and the
 // verify API document do not cover is not recomputed, never a match or a
 // mismatch; Coin Flip's own rule is unchanged; glue in
 // `fixtures/steps-rounds.ts`.

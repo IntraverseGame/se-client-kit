@@ -1,4 +1,4 @@
-// VT-19 (specs/verify-page.md, V-12 item 7, #290): the five recorded verify
+// VT-19 (specs/verify-page.md, V-12 item 7): the five recorded verify
 // bodies `verify/v1/<case>` (vendored, test-only) reach "matches" end to end
 // through the page's own check functions, with checks 2 and 6 as stand-ins (their
 // inputs come from the backend's local test stack and cannot be reproduced

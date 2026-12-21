@@ -1,5 +1,4 @@
-// T-30's browser row and T-34 (W-59, W-39, W-57; decided by the human,
-// 2026-11-13): a result shows its payout and the round receipt at the end of
+// T-30's browser row and T-34 (W-59, W-39, W-57): a result shows its payout and the round receipt at the end of
 // the status line, its label the check state rather than a round id. In boxes of
 // 320, 400, 900, and 1280 CSS pixels the result's status slot fits, with no
 // overflow, and the receipt sits on the heading's row. Its popover (in the

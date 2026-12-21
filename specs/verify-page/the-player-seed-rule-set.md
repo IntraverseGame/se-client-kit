@@ -3,26 +3,22 @@
 Part of the [Verify page spec](../verify-page.md), section
 [Contract](../verify-page.md#contract).
 
-Status: **built; RFC-009 and ADR-015 proposed**
+This page handles two **rule sets**
 ([RFC-009](../../rfcs/active/RFC-009-one-player-seeded-start-in-the-kit.md),
-[ADR-015](../../decisions/ADR-015-the-player-seeded-start-in-the-kit.md),
-awaiting the human's acceptance). This page handles two **rule sets**: `block`,
-today's rules, whose checks 1 to 11 are unchanged by this change and are for old
-rounds only, and `player-seed`, the rules of every round the engine starts under
-the player's seed (the backend's accepted decision, cited by name). A round
-never changes rule set. The new rule set has no block read: nothing in this file
-reads a chain except the contract record, and the page's one chain read is
-V-39's.
+[ADR-015](../../decisions/ADR-015-the-player-seeded-start-in-the-kit.md)):
+`block`, whose checks 1 to 11 are for old rounds only, and `player-seed`, the
+rules of every round the engine starts under the player's seed. A round never
+changes rule set. The new rule set has no block read: nothing in this file reads
+a chain except the contract record, and the page's one chain read is V-39's.
 
-The page's three sources, as before: the verify API's data for the round
-(untrusted), the page's own configuration (V-3), and now the **player's
-evidence**, carried in the link (V-36).
+The page's three sources: the verify API's data for the round (untrusted), the
+page's own configuration (V-3), and the **player's evidence**, carried in the
+link (V-36).
 
 - **V-36. The link's evidence** (the Wrapper's side is W-98). The verify link
   may carry the round's evidence in its **URL fragment**. The page, at load:
   1. reads the fragment with a new `PageLocation.hash()` and **bounds its size**
-     (at most 16 KiB of fragment; PROVISIONAL, set from the measured size of the
-     evidence when built) **before any decoding**;
+     (at most 16 KiB of fragment) **before any decoding**;
   2. decodes it: the fragment is `se.evidence.v1.` followed by the base64url (no
      padding) of an ASCII JSON text (non-ASCII characters as `\u` escapes), and
      validates it **field by field** against a closed list: `roundId`, `fresh`,
@@ -62,8 +58,7 @@ evidence**, carried in the link (V-36).
   the page does not know is shown as not recomputable (V-8), as an unknown
   kernel version is (V-12a). The kernel version still keys the derivations
   (V-12a); a new round-seed tag is a new rule set, not a new kernel version. Old
-  rounds are unchanged by this change: they still read the block from the
-  providers (the switch to a stored block value is a later step, ADR-015).
+  rounds are checked from the block value stored with them (V-12, check 6).
 
 - **V-38. The checks of a `player-seed` round.** Each is a named row in the
   result, in this order, with the page's own computation and no input taken from
@@ -105,7 +100,10 @@ evidence**, carried in the link (V-36).
   **one `eth_call`** to the public endpoint V-40 configures, and compares the
   record's hash with the one it computes from the evidence and the engine's
   served record fields. The encoding of the call and the decoding of the answer
-  are hand-written against recorded fixtures (D-11); no library is added. The
+  are hand-written against recorded fixtures; no library is added, so the origin
+  that renders a player's evidence gains no dependency, and there is no second
+  endpoint for a quorum (the record is the engine's public copy, so a differing
+  answer is a failure the player can re-check later, not a trust anchor). The
   outcomes:
 
   | Situation                                                                                               | Row says                            | Verdict                  |
@@ -124,7 +122,7 @@ evidence**, carried in the link (V-36).
 - **V-40. Configuration for the record read.** The environment configuration
   document of the verify site gains an optional field naming the record endpoint
   and its chain id (provisionally **`recordEndpoint`**, `{ url, chainId }`; the
-  name is OQ-21). The URL is `https:` (`http:` on a loopback host in a `local`
+  name is). The URL is `https:` (`http:` on a loopback host in a `local`
   document only, V-3c) with no credentials and no query; `chainId` is an integer
   from 1 to 2^53 - 1. A malformed value refuses the document
   (`invalid-record-endpoint`, at the field). It is optional so a document
@@ -138,7 +136,7 @@ evidence**, carried in the link (V-36).
   configuration tool's `CHAIN_PIN_FIELDS`, and the config parity test, all with
   closed field lists.
 
-## Decisions
+## A demo round
 
 - **V-41. A demo round** (Fun Mode, ADR-076; the pin is ADR-021). The body's
   `demo` is `true` only for a demo round (absent otherwise: the backend never
@@ -162,14 +160,6 @@ evidence**, carried in the link (V-36).
   verdict (V-38's list of unrun checks leaves it out for a demo round). The
   summary carries a "Mode" row saying "Demo round (play money, not recorded on
   chain)".
-
-- **D-11. One `eth_call`, hand-written encoding, no library** (V-39, ADR-001).
-  The page needs one read of one registry method. Hand-written ABI encoding over
-  recorded fixtures adds no dependency to the origin that renders a player's
-  evidence. Rejected: an Ethereum library (a new runtime dependency), and a
-  second endpoint for a quorum (the record is the engine's public copy, so a
-  differing answer is a failure the player can re-check later, not a trust
-  anchor).
 
 ## Tests
 

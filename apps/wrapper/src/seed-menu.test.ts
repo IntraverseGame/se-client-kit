@@ -1,4 +1,4 @@
-// T-60, the menu's "My seed" (W-83, OQ-22): in every game, a labelled field
+// T-60, the menu's "My seed" (W-83): in every game, a labelled field
 // with its hint and a status line, a submit and a clear control, not a dialog;
 // the typed text is set as typed, a bad one is refused by the shell and logs
 // nothing, and the field reads empty once a player-seed round consumed it.

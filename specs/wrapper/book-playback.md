@@ -3,14 +3,12 @@
 Part of the [Wrapper spec](../wrapper.md), section
 [Contract](../wrapper.md#contract).
 
-Status: **decided by the human, 2026-10-28 (issue #146)**, built. The
-controller-protocol part was decided in
+Status: **built.** The controller-protocol part is in
 [RFC-003](../../rfcs/archived/RFC-003-book-playback-over-the-controller-protocol.md)
-(archived). The backend answered on 2026-10-28 which statuses a book round shows
-(W-54) and that a session's presentation never changes (W-53); the Snapshot
-contract states both since the contract's source, which the kit vendors
+(archived). The Snapshot contract, which the kit vendors
 ([How the kit gets its contracts](../client-kit/how-the-kit-gets-its-contracts.md),
-rule 4).
+rule 4), states which statuses a book round shows (W-54) and that a session's
+presentation never changes (W-53).
 
 A **book round** is a round of a book game: its Snapshot has
 `presentation: "playback"`, `model: "book"`, and a `BookConfig` as `config`
@@ -19,17 +17,11 @@ of the game's math package, and the Snapshot of the ended round carries that
 draw: its `index`, its display `payoutMultiplier`, and its `events`, which the
 game plays back. The player makes no move during the round.
 
-- **W-50. Scope of the first version.** The Wrapper plays a book round in the
-  game's one mode, the one its version names in `config.model` (the base mode):
-  a bet, the start, the draw, and the result. Out of scope until a later change
-  of this spec:
-  - any player input to a book round other than the start: the first version has
-    none, and one is added only later, once the vendored contract defines it;
-  - a book round on the verify page ([verify-page.md](../verify-page.md), out of
-    scope there). The verify link (W-39) is still shown after a book round ends
-    (decided by the human, 2026-10-28); what the page shows for it is that
-    issue's
-    <!-- TODO(#156): book rounds on the verify page; the vendored verify API document carries a book round's `book` and `recomputed.draw` since the contract's source, which the page does not read yet. -->.
+- **W-50. Scope.** The Wrapper plays a book round in the game's one mode, the
+  one its version names in `config.model` (the base mode): a bet, the start, the
+  draw, and the result. Out of scope: any player input to a book round other
+  than the start. The verify link (W-39) is shown after a book round ends
+  ([verify-page.md](../verify-page.md#book-rounds-v-18-to-v-21)).
 
 - **W-51. Start, and nothing signed but the player-seed start.** A book round
   starts as any round does (W-22): the Play API's `start` verb with a fresh
@@ -41,8 +33,8 @@ game plays back. The player makes no move during the round.
   that needs no session (W-86): no `PlayerAction`, no `PlayerCashOut`, and no
   `PlayerCancel`. The transcript (W-15 to W-19) is not used, and the shell
   refuses a pick or a cash-out of a book round with no request sent: a pick and
-  a cash-out are answered `not_legal` (decided by the human, 2026-10-28). The
-  result comes in the start's answer (W-86).
+  a cash-out are answered `not_legal`. The result comes in the start's answer
+  (W-86).
 - **W-52. What the shell checks on a book round.** A book Snapshot never carries
   `proofs.createRoundAuth` or `proofs.fairnessProof`; the schema rejects one
   that does (W-28). So:
@@ -50,29 +42,22 @@ game plays back. The player makes no move during the round.
     W-84 to W-88: the engine's commitment, whose terms hash must equal the
     package hash the shell verified, the receipt, and the reveal check of `H(s)`
     (W-87). No `T_0` exists for a book round. The shell does not recompute the
-    draw or the payout from `roundSecret`: that is the verify page's, for a book
-    round a later issue (W-50).
-  - **Consistency of one round: withdrawn** with the `block` rule set (RFC-009
-    step 4). The rule that a later Snapshot of the round must carry the same
-    `randomnessProof` `source`, `blockNumber`, and `roundSecretHash`, and the
-    same `config.packageHash`, and the "changed round" state it led to (the
-    round shown as "this round failed verification", and its line beside the
-    result), are gone; the shell keeps no such evidence. A change of
-    `config.model` or of the presentation is still W-53's. The id is not reused.
+    draw or the payout from `roundSecret`: that is the verify page's
+    ([verify-page.md](../verify-page.md#book-rounds-v-18-to-v-21)).
+  - The shell keeps no cross-Snapshot consistency evidence for the round; a
+    change of `config.model` or of the presentation is W-53's.
   - The round's evidence (W-27) is the closed list of W-85.
 - **W-53. One presentation per session** (the kit's own rule). The session's
   `presentation`, `model`, `config.kind`, and `config.model` are those of its
-  first validated Snapshot. The backend has stated that `presentation`,
-  `config.kind`, and `config.model` never change within a session, and the
-  vendored Snapshot schema and Play API document say so (the contract's source:
-  "a client may treat a change as a verification failure"). A later Snapshot in
-  which any of the four differs is a **changed session**, final for the session
-  like the final states of W-44 (decided by the human, 2026-10-28):
+  first validated Snapshot. The vendored Snapshot schema and Play API document
+  state that `presentation`, `config.kind`, and `config.model` never change
+  within a session ("a client may treat a change as a verification failure"). A
+  later Snapshot in which any of the four differs is a **changed session**,
+  final for the session like the final states of W-44:
   - the Snapshot is not read into the session, and the Wrapper shows "this round
     failed verification", with the detail "The game changed during this session.
-    Reload to continue." (a label under W-48's language rule, decided by the
-    human, 2026-10-28), in place of the round or, at `idle`, of the bet
-    selector;
+    Reload to continue." (a label under W-48's language rule), in place of the
+    round or, at `idle`, of the bet selector;
   - from then until the page is reloaded the session reads nothing more (no
     poll, no re-read, no "check again"), signs nothing, starts nothing, and
     forwards nothing to the game, which is hidden;
@@ -82,9 +67,8 @@ game plays back. The player makes no move during the round.
 - **W-54. What the Wrapper shows.** A book round shows exactly four statuses:
   `idle`, `starting`, `won`, and `lost`. The draw closes the round from
   `starting` to `won` or `lost` in one step, with no state between; a void or a
-  refusal shows `idle` (the backend, 2026-10-28; the vendored Snapshot schema
-  and Play API document state it since the contract's source). W-31's table
-  applies, with these differences:
+  refusal shows `idle` (the vendored Snapshot schema and Play API document state
+  it). W-31's table applies, with these differences:
 
   | `status`      | The Wrapper shows on a book round                                                                                                                                                                                                                                                                                                                                                                                            | Input                                    |
   | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
@@ -94,13 +78,10 @@ game plays back. The player makes no move during the round.
 
   A book Snapshot whose `status` is `active`, `resolving`, or `canceled` fails
   validation (W-28: the generic error state; the shell's validation issue names
-  `/status`, and the Wrapper adds no log line for it, decided by the human,
-  2026-10-28). The vendored schema refuses the three on a book round (since the
-  contract's source), so the `snapshot` validator does, with its first issue at
-  `/status`, and the shell has no rule of its own for it. The sync that brought
-  the rule removed `valid/book-playback-resolving-placeholder` (a pre-release
-  change of a vendored vector, rule 1's `--allow-vector-change`) and added
-  `invalid/book-status-active`, `-resolving`, and `-canceled`.
+  `/status`, and the Wrapper adds no log line for it). The vendored schema
+  refuses the three on a book round, so the `snapshot` validator does, with its
+  first issue at `/status`, and the shell has no rule of its own for it
+  (`invalid/book-status-active`, `-resolving`, and `-canceled`).
 
   The result may come from the validated answer of the round's start instead of
   the Snapshot (W-86); the game still plays the draw back from the Snapshot
@@ -121,26 +102,24 @@ game plays back. The player makes no move during the round.
   while a place of the depth is free.
 
 - **W-55. The game frame on a book round.** A book round's frame is shown as on
-  any round ([W-57](./the-single-screen.md); RFC-004, decided 2026-10-30), inert
-  outside a playable round, which a book round never is (W-58): the game plays
-  the draw back in `won` and `lost` with no input, beside the Wrapper's result,
-  and stays in place through the next round's start (W-40). A `playback` copy
-  that fails closed shows the stage's cover in its place: for a copy that
-  failed, "The game can't show this round." until a Snapshot whose copy succeeds
+  any round ([W-57](./the-single-screen.md); RFC-004), inert outside a playable
+  round, which a book round never is (W-58): the game plays the draw back in
+  `won` and `lost` with no input, beside the Wrapper's result, and stays in
+  place through the next round's start (W-40). A `playback` copy that fails
+  closed shows the stage's cover in its place: for a copy that failed, "The game
+  can't show this round." until a Snapshot whose copy succeeds
   ([the controller boundary](./the-game-iframe-and-the-controller-boundary.md)).
   The notice is a label like any other: it follows W-48's language rule. Focus
   follows W-46, with its exception for a book round: the Wrapper's result
   heading takes it when the player's own start led to the result, also when the
   result arrives from the start's answer (W-86) or by the poll after that
   start's `starting` answer (once, for that round only; any other poll moves no
-  focus); the game never takes it from there. Decided by the human, 2026-10-28.
-  A round of a run of autoplay (W-61) is not the player's own start: the
-  exception does not fire on it, and its answers move no focus (RFC-005 section
-  6). The shell's own read after a result from the start's answer (W-86, source
-  `read`) moves no focus; but when it lands, about 0.3 s after the result, the
-  status heading is redrawn and the focus it held can fall to the page's body,
-  as on any poll's redraw today. A rule that a redrawn heading keeps the focus
-  is a known follow-up, not part of this change (issue #378).
+  focus); the game never takes it from there. A round of a run of autoplay
+  (W-61) is not the player's own start: the exception does not fire on it, and
+  its answers move no focus (RFC-005 section 6). The shell's own read after a
+  result from the start's answer (W-86, source `read`) moves no focus; but when
+  it lands, about 0.3 s after the result, the status heading is redrawn and the
+  focus it held can fall to the page's body, as on any poll's redraw.
 
   With overlapping book rounds (W-100), a round's playback comes from its own
   start's answer laid over its latest Snapshot, given to the game in bet order;
@@ -149,19 +128,18 @@ game plays back. The player makes no move during the round.
 - **W-56. The RTP.** When a book Snapshot carries `config.rtp`, the Wrapper
   shows the mode's return to player in the bar, in the round line of the status
   slot, at `idle` and after a result (`won`, `lost`), as small, quiet secondary
-  text "Return to player: <p>%", not in the menu (decided by the human,
-  2026-12-11; it was in the menu's round rules before), where `<p>` is
-  `rtp.decimal` turned into a percent with two fraction digits by string
-  operations only, never through a number. `rtp.decimal` is an integer digit
-  (`0` or `1`), a point, and four digits `abcd` (the schema's pattern); `<p>` is
-  the integer digit followed by `ab`, with leading zeros removed but at least
-  one digit kept, then a point, then `cd`. So `"0.9600"` is `96.00`, `"0.0500"`
-  is `5.00`, `"0.0050"` is `0.50`, `"0.0000"` is `0.00`, and `"1.0000"` is
-  `100.00`: the percent keeps the decimal's precision, four places of a fraction
-  being two of a percent. The Wrapper never shows or computes with
-  `rtp.fraction` (the value to verify against, which the verify page owns). An
-  absent `rtp` shows nothing and no error. The RTP is not forwarded to the game
-  (W-38). Present this disclosure as small, quiet secondary text.
+  text "Return to player: <p>%", not in the menu, where `<p>` is `rtp.decimal`
+  turned into a percent with two fraction digits by string operations only,
+  never through a number. `rtp.decimal` is an integer digit (`0` or `1`), a
+  point, and four digits `abcd` (the schema's pattern); `<p>` is the integer
+  digit followed by `ab`, with leading zeros removed but at least one digit
+  kept, then a point, then `cd`. So `"0.9600"` is `96.00`, `"0.0500"` is `5.00`,
+  `"0.0050"` is `0.50`, `"0.0000"` is `0.00`, and `"1.0000"` is `100.00`: the
+  percent keeps the decimal's precision, four places of a fraction being two of
+  a percent. The Wrapper never shows or computes with `rtp.fraction` (the value
+  to verify against, which the verify page owns). An absent `rtp` shows nothing
+  and no error. The RTP is not forwarded to the game (W-38). Present this
+  disclosure as small, quiet secondary text.
 
 - **The controller boundary on a book round** (W-38, decided in
   [RFC-003](../../rfcs/archived/RFC-003-book-playback-over-the-controller-protocol.md)).

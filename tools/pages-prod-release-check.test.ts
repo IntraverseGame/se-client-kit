@@ -11,7 +11,7 @@ import {
 import { prod, stepRun } from "./release-workflow-lines.ts";
 
 // The production deploy's `release-check` job (.github/workflows/pages-prod.yml;
-// ADR-009, decision 3 and the amendment note of 2026-11-30), run as Actions
+// ADR-009, decision 3), run as Actions
 // runs it (tools/fixtures/workflow-step.ts) with stub `gh` and `git`: it refuses
 // a dispatch while a release run is not completed (the release always wins),
 // refuses a dispatch of a prerelease, of a tag that is not a published release,

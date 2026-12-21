@@ -1,6 +1,6 @@
 // Check 7's amounts (specs/verify-page.md, V-12 item 7): the bet and payout
 // comparisons of a round that pays, and the status and payout of a round of
-// another shape than Coin Flip's over its signed path (#290).
+// another shape than Coin Flip's over its signed path.
 
 import { PAYOUT_COMPARISON, STATUS_COMPARISON } from "./check-result.ts";
 import { compare, type EndedStatus } from "./fairness-checks.ts";
@@ -31,8 +31,8 @@ export type AmountEvidence = {
 };
 
 /**
- * What a round of another shape is recomputed for over its signed path (#290):
- * how the signed actions end it, and the payout that gives.
+ * What a round of another shape is recomputed for over its signed path: how the
+ * signed actions end it, and the payout that gives.
  */
 export type StepsEvidence = AmountEvidence & StepsRound;
 
@@ -85,11 +85,11 @@ export const settle = (
 
 /**
  * The status and the payout of a round of another shape over its signed path
- * (#290, V-12 item 7), from how the actions end it, or `undefined` when they
- * end it in a way the sources do not cover. A cancel has a status and no
- * payout; a losing pick pays 0; a cash-out, a surviving last pick, and a time
- * limit after a surviving pick pay the schedule's payout after the survived
- * nodes, and at the time limit the status follows it against the bet.
+ * (V-12 item 7), from how the actions end it, or `undefined` when they end it
+ * in a way the sources do not cover. A cancel has a status and no payout; a
+ * losing pick pays 0; a cash-out, a surviving last pick, and a time limit after
+ * a surviving pick pay the schedule's payout after the survived nodes, and at
+ * the time limit the status follows it against the bet.
  */
 export const settleSteps = (
   kernel: Kernel,

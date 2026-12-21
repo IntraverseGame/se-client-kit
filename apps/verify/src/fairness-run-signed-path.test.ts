@@ -1,5 +1,5 @@
 // VT-17: check 7 reads the signed path when check 10's items 5 to 7 matched, and
-// the verify API's replay otherwise (V-23, OQ-SA10). Rounds are built from the
+// the verify API's replay otherwise (V-23). Rounds are built from the
 // vendored `kernel/public/v1/derive` `[3, 3, 4]` board with the kernel's
 // reference reveals; the signed actions are page-written picks on its terms.
 // The replay's losers are compared either way, and a Coin Flip's pick is the
@@ -21,7 +21,7 @@ import type { StepEvidence } from "./round-evidence.ts";
 
 const board = roundOf(vectorByName("derive", "derive/board-3-3-4"), SEED);
 // The comparisons of the seed and the played steps' losers: the path is what
-// these tests are about, not the status and the payout that follow it (#290).
+// these tests are about, not the status and the payout that follow it.
 const pathOf = (check: CheckResult) =>
   check.comparisons.filter(
     c => c.name === "seed" || c.name.endsWith(" losers"),

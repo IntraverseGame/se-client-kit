@@ -233,7 +233,7 @@ export const unknownKernelRound = (): Json => {
 
 /**
  * The matching round for a game of one step with three options, a shape other
- * than Coin Flip's (A-3, V-8, #290): `game.terms.nodes` has one node of three
+ * than Coin Flip's (A-3, V-8): `game.terms.nodes` has one node of three
  * options. The `shape` stays empty, as the matching round's does. It is
  * canceled and carries no reveal, so check 7 is not checked and its payout and
  * status are not recomputed.

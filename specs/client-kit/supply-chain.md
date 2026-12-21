@@ -27,22 +27,19 @@ the attack surface a player cannot see. The rules:
   exists (`overrides` in `pnpm-workspace.yaml`, checked by `check:deps` like any
   other): the `undici` of `openapi-typescript` 6.7.6, which it declares as
   `^5.28.4`, is held at exactly 6.29.1, outside that range, because every 5.x
-  release has published advisories (6.29.1 since 2026-11-11, for four advisories
-  that affect 6.29.0; it passed the release age and the trust policy with no
-  exception). The selector is scoped (`openapi-typescript>undici`), so every
-  other package keeps the `undici` it declares (`jsdom` its 8.x); it goes when
-  the generator no longer pulls `undici` or declares a range without them
-  (ADR-004). Dependabot's `cooldown` is 7 days to match, for the `npm` and the
-  `github-actions` ecosystems. The release age has no exception. One exception
-  to the trust policy exists, scoped to one exact version, accepted by the human
-  on 2026-10-28 for the wireit upgrade (#143) and listed with its reason in
+  release has published advisories (6.29.1 fixes four advisories that affect
+  6.29.0; it passes the release age and the trust policy with no exception). The
+  selector is scoped (`openapi-typescript>undici`), so every other package keeps
+  the `undici` it declares (`jsdom` its 8.x); it goes when the generator no
+  longer pulls `undici` or declares a range without them (ADR-004). Dependabot's
+  `cooldown` is 7 days to match, for the `npm` and the `github-actions`
+  ecosystems. The release age has no exception. One exception to the trust
+  policy exists, scoped to one exact version and listed with its reason in
   `pnpm-workspace.yaml`; the policy itself is unchanged:
   `trustPolicyExclude: [chokidar@4.0.3]`, an exception to `no-downgrade`: wireit
   0.15.0 needs `chokidar` `^4.0.3`, and 4.0.2 and 4.0.3 were published without
   provenance by the same maintainer who published 4.0.0 and 4.0.1 with it. The
-  entry goes when wireit moves off `chokidar` 4. The one-time waiver of the
-  release age for `wireit@0.15.0`, accepted with it, was removed on 2026-11-16,
-  once 0.15.0 was past the window.
+  entry goes when wireit moves off `chokidar` 4.
 - **Git hooks.** The repository has one git hook, `.githooks/commit-msg`, which
   refuses AI attribution in a commit message
   ([testing and CI](./testing-and-ci.md), The commit-msg hook). It runs on a
@@ -80,16 +77,16 @@ the attack surface a player cannot see. The rules:
   ADR-009) are exempt. Adding an Action needs a recorded decision; a Dependabot
   bump changes the table in the same pull request.
 
-  | Action                             | Version | Commit SHA                                 | Decided in |
-  | ---------------------------------- | ------- | ------------------------------------------ | ---------- |
-  | `actions/checkout`                 | v7.0.1  | `3d3c42e5aac5ba805825da76410c181273ba90b1` | ADR-001    |
-  | `actions/setup-node`               | v7.2.0  | `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce` | ADR-001    |
-  | `pnpm/action-setup`                | v6.1.1  | `73e46992e05b19abd31f2f3c20e0e7370d762115` | ADR-001    |
-  | `actions/dependency-review-action` | v5.0.1  | `bbc44d14a204704ccc493733616cd1e93a0321ec` | ADR-001    |
-  | `actions/upload-artifact`          | v7.0.2  | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` | ADR-005    |
-  | `actions/download-artifact`        | v8.0.2  | `9000827ccba6bdab643e8b6fd33ac0654aef8333` | ADR-008    |
-  | `actions/attest-build-provenance`  | v4.2.2  | `4d101475d8b20a2381f78447822ac1eab6504dd8` | ADR-005    |
-  | `changesets/action`                | v2.1.2  | `ae32849d5ba541f9ae29e40e22a623bc13562f51` | ADR-009    |
+  | Action                             | Version | Commit SHA                                 | ADR     |
+  | ---------------------------------- | ------- | ------------------------------------------ | ------- |
+  | `actions/checkout`                 | v7.0.1  | `3d3c42e5aac5ba805825da76410c181273ba90b1` | ADR-001 |
+  | `actions/setup-node`               | v7.2.0  | `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce` | ADR-001 |
+  | `pnpm/action-setup`                | v6.1.1  | `73e46992e05b19abd31f2f3c20e0e7370d762115` | ADR-001 |
+  | `actions/dependency-review-action` | v5.0.1  | `bbc44d14a204704ccc493733616cd1e93a0321ec` | ADR-001 |
+  | `actions/upload-artifact`          | v7.0.2  | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` | ADR-005 |
+  | `actions/download-artifact`        | v8.0.2  | `9000827ccba6bdab643e8b6fd33ac0654aef8333` | ADR-008 |
+  | `actions/attest-build-provenance`  | v4.2.2  | `4d101475d8b20a2381f78447822ac1eab6504dd8` | ADR-005 |
+  | `changesets/action`                | v2.1.2  | `ae32849d5ba541f9ae29e40e22a623bc13562f51` | ADR-009 |
 
   `actions/attest-build-provenance` v4.2.2 is a composite that runs
   `actions/attest` v4.2.1 (`508db95dd578ae2727ebd6217d5ba78e4fbda05d`), pinned
@@ -99,12 +96,12 @@ the attack surface a player cannot see. The rules:
 - **Provenance.** Packages are published from GitHub Actions with npm
   provenance, so each version links to the commit and workflow that built it.
   The release workflow (`.github/workflows/release.yml`;
-  [ADR-009](../../decisions/ADR-009-production-pages-deploy-trigger-and-source.md),
-  decided by the human 2026-10-28) runs `changesets/action` on **every push to
-  `main`**, starts with `permissions: {}`, and has **no concurrency group**
-  (GitHub keeps one pending run per group, so a group would let a later push
-  cancel the bump merge's waiting run; each push's run is independent and checks
-  out its own commit). Its jobs:
+  [ADR-009](../../decisions/ADR-009-production-pages-deploy-trigger-and-source.md))
+  runs `changesets/action` on **every push to `main`**, starts with
+  `permissions: {}`, and has **no concurrency group** (GitHub keeps one pending
+  run per group, so a group would let a later push cancel the bump merge's
+  waiting run; each push's run is independent and checks out its own commit).
+  Its jobs:
   - `changesets-mode` (`contents: read`, `pull-requests: read`; no environment,
     no secret, no repository tooling: the runner's shell, git, gh, and jq)
     outputs `pending` (a `.changeset/*.md` other than its `README.md` exists)
@@ -134,8 +131,7 @@ the attack surface a player cannot see. The rules:
     `changeset-release/main` through the API and opens or updates the pull
     request "chore: bump versions", which, made with the job token, gets no CI
     (accepted).
-  - `prod-check` (on `publish`'s own condition; `contents: read`; ADR-009,
-    amendment note of 2026-11-17, accepted by the human) calls
+  - `prod-check` (on `publish`'s own condition; `contents: read`; ADR-009) calls
     `.github/workflows/pages-prod-check.yml`, and `publish` needs it, so a
     missing or refused production value stops the release before anything
     reaches npm, instead of failing the deploy after. A run that publishes
@@ -151,7 +147,7 @@ the attack surface a player cannot see. The rules:
       which also refuses a `_headers` line over the Pages limit of 2,000
       characters. The commit is not attested first, unlike the deploy's: it is
       the release run's own, and `publish` runs its code next with more
-      privilege (accepted by the human, 2026-11-17).
+      privilege (accepted).
     - `deploy-check` (the environment `pages-prod`; `permissions: {}`; no
       checkout, no repository code, no network call) runs `deploy-prod`'s
       "Require the Pages settings" step word for word: the token, the account
@@ -173,16 +169,16 @@ the attack surface a player cannot see. The rules:
     registry holds the same bytes (`dist.integrity`), publishes the checked
     tarballs with the npm CLI of the pinned Node
     (`npm publish <tarball> --provenance --access public --ignore-scripts`; npm
-    trusted publishing exchanges the OIDC token itself; decided by the human,
-    2026-10-28), and then runs `changeset git-tag`, which tags every package
-    whose version has no tag (the Wrapper, which is private and never on npm,
-    and a library a failed run published without its tag). The action pushes
-    those tags through the API on the run's commit and creates no GitHub release
+    trusted publishing exchanges the OIDC token itself), and then runs
+    `changeset git-tag`, which tags every package whose version has no tag (the
+    Wrapper, which is private and never on npm, and a library a failed run
+    published without its tag). The action pushes those tags through the API on
+    the run's commit and creates no GitHub release
     (`create-github-releases: false`: v2.1.2 only warns when a tag push fails,
-    and a release created for a missing tag would tag the default branch's head;
-    decided by the human, 2026-10-28). The job's last step requires every tag
-    the action reported to exist on the run's commit (peeled when annotated),
-    failing before any release otherwise, then creates each missing release with
+    and a release created for a missing tag would tag the default branch's
+    head). The job's last step requires every tag the action reported to exist
+    on the run's commit (peeled when annotated), failing before any release
+    otherwise, then creates each missing release with
     `gh release create <tag> --verify-tag --target <commit>`, its notes the
     package's changelog entry for the version; it also runs when the re-check
     found everything tagged, so "Re-run failed jobs" on the bump merge's run,
@@ -239,14 +235,12 @@ the attack surface a player cannot see. The rules:
 - **Credentials.** The publishing credential is never in the repository. The
   packages publish to the `intraverse` npm organization (scope `@intraverse`,
   claimed, owned by the org owners) through **npm trusted publishing (OIDC)**
-  from `release.yml` in the protected `release` environment (decided by the org
-  owners, 2026-10-27): no npm token is stored anywhere, so there is none to
-  rotate. Each package's trusted publisher is to be configured on npmjs.com,
-  requiring the environment `release` (#154). The environment has two required
-  reviewers, self-review allowed, deployments from `main` only. The `attest`
-  environment holds no secret, and its deployments are restricted to `main`
-  (ADR-005, decision 2).
-  <!-- TODO(org owners, #154): configure the trusted publisher of each of the five packages on npmjs.com (runbook, Bootstrap step 6). -->
+  from `release.yml` in the protected `release` environment no npm token is
+  stored anywhere, so there is none to rotate. Each package's trusted publisher
+  on npmjs.com requires the environment `release`. The environment has two
+  required reviewers, self-review allowed, deployments from `main` only. The
+  `attest` environment holds no secret, and its deployments are restricted to
+  `main` (ADR-005, decision 2).
 - **The Pages deploy**
   ([ADR-008](../../decisions/ADR-008-pages-deploy-with-wrangler.md),
   `.github/workflows/pages.yml`). The Cloudflare API token and the account id
@@ -258,13 +252,13 @@ the attack surface a player cannot see. The rules:
   digest, and the API proxy worker with `tsc` alone; the config job
   (`contents: read`, referencing only the configuration secrets) builds the
   shell and runs the Wrapper's configuration builder and validator. **Accepted
-  risk** (the human, 2026-10-27, staging only): the config job runs in the same
-  `pages-stage` environment that holds the token. GitHub does not document that
-  secrets a job does not reference are withheld from its runner, and a job's
-  code has `sudo` on a hosted runner. Before production, configuration moves to
-  a separate environment with no deploy credential (ADR-008, Risks accepted).
-  The deploy job (`contents: read`) runs `actions/checkout`, the local setup
-  composite (`pnpm/action-setup`, `actions/setup-node`, and
+  risk** (staging only): the config job runs in the same `pages-stage`
+  environment that holds the token. GitHub does not document that secrets a job
+  does not reference are withheld from its runner, and a job's code has `sudo`
+  on a hosted runner. Production builds its configuration in a separate
+  environment with no deploy credential (ADR-008, Risks accepted). The deploy
+  job (`contents: read`) runs `actions/checkout`, the local setup composite
+  (`pnpm/action-setup`, `actions/setup-node`, and
   `pnpm install --frozen-lockfile --ignore-scripts`),
   `actions/download-artifact`, the runner's shell with `sha256sum`, `tar`, `cp`,
   and `jq` (it refuses any download whose SHA-256 is not its job's digest, lays
@@ -332,17 +326,17 @@ the attack surface a player cannot see. The rules:
   `tools/reference-game-artifact-cli.ts`), from each, requiring one digest; the
   game is never released, and only that workflow deploys it (ADR-008). The
   Wrapper's `vite.config.ts` makes the release artifact only ever the production
-  build (decided in human review, 2026-10-19): it refuses a build in any mode
-  but `production` (Vite's build default), with `VITEST` set, or with `NODE_ENV`
-  set to anything but `production` (unset and empty count as unset, since Vite
-  sets them to `production` for a build), or with `VITE_USER_NODE_ENV` set to
-  any non-empty value, and it reads no env files (`envDir: false`). A
-  `NODE_ENV=development` in the environment, a `VITE_USER_NODE_ENV` in the
-  environment (Vite applies it after the config loads, when `NODE_ENV` was not
-  set), or a `NODE_ENV` in an env file would each make a development build. The
-  packages (tsdown) are too: building the same sources twice from a clean state,
-  in two different directories, gave byte-identical `dist/` trees (JavaScript,
-  its source maps, and declarations; chunk names are content hashes).
+  build: it refuses a build in any mode but `production` (Vite's build default),
+  with `VITEST` set, or with `NODE_ENV` set to anything but `production` (unset
+  and empty count as unset, since Vite sets them to `production` for a build),
+  or with `VITE_USER_NODE_ENV` set to any non-empty value, and it reads no env
+  files (`envDir: false`). A `NODE_ENV=development` in the environment, a
+  `VITE_USER_NODE_ENV` in the environment (Vite applies it after the config
+  loads, when `NODE_ENV` was not set), or a `NODE_ENV` in an env file would each
+  make a development build. The packages (tsdown) are too: building the same
+  sources twice from a clean state, in two different directories, gave
+  byte-identical `dist/` trees (JavaScript, its source maps, and declarations;
+  chunk names are content hashes).
 - **Vulnerability and license checks** run in CI on every change and on a
   schedule (`pnpm audit` for every dependency, development ones included, since
   the build and deploy tooling runs in CI jobs: the CI job fails on high and

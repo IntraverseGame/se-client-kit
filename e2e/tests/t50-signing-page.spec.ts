@@ -1,4 +1,4 @@
-// T-50, the signing page's states (S6b; SP-4 to SP-13), and T-49's browser
+// T-50, the signing page's states (SP-4 to SP-13), and T-49's browser
 // half: the release's `signer/` served at its own origin under the `/signer/*`
 // rule's headers of `headers.json`, opened from a click by a stand-in for the
 // Wrapper (harness/signer-opener.ts), with the replay wallet. Each state shows
@@ -263,7 +263,7 @@ test.describe("T-50: the signing page's states (S6b)", () => {
     browserName,
   }) => {
     // Recorded per engine: Playwright's WebKit keeps the opener of a window
-    // whose routed response carries this header (seen 2026-11-21), so the
+    // whose routed response carries this header, so the
     // header's effect is shown in Chromium and Firefox.
     test.skip(
       browserName === "webkit",

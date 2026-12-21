@@ -794,7 +794,7 @@ h2.se-heading {
 }
 
 /* A card that lists kept rounds (W-89) is wider, so each round's controls can
-   share one row (decided by the human, 2026-12-11). */
+   share one row. */
 .se-cover:has(.se-kept) {
   width: min(34rem, 100%);
 }
@@ -890,8 +890,7 @@ h2.se-heading {
 }
 
 /* A kept round's controls stack, full width, on a narrow card, and share one
-   compact row where the card has room for it in a wide system face too
-   (decided by the human, 2026-12-11). */
+   compact row where the card has room for it in a wide system face too. */
 .se-kept .se-actions {
   flex-direction: column;
   align-items: stretch;
@@ -913,8 +912,7 @@ h2.se-heading {
 }
 
 /*
- * The round line in a status slot too narrow for its words (W-40a, decided by
- * the human, 2026-12-11): the copy control and the download show their glyph
+ * The round line in a status slot too narrow for its words (W-40a): the copy control and the download show their glyph
  * alone, the verify link says "Verify", and the return to player "RTP"; every
  * name and text stays whole for assistive technology. The controls come in the
  * order they show, the copy control first, so the tab order follows the line,
@@ -1982,7 +1980,7 @@ h2.se-heading {
 }
 
 /* Under 40rem, where the bar docks across the screen, the lines take its
-   width (decided by the human, 2026-12-11). */
+   width. */
 @media (width < 40rem) {
   .se-lines {
     align-items: stretch;
@@ -2631,8 +2629,7 @@ h2.se-heading {
 
   /* The universal rule loses to a class: each animated class it stops is named
      too. A busy indicator (the progress icon, the start control's spinner)
-     keeps turning: its motion shows the work goes on (W-47, decided by the
-     human, 2026-12-11). */
+     keeps turning: its motion shows the work goes on (W-47). */
   .se-amount {
     animation: none;
   }

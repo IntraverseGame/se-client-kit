@@ -1,5 +1,5 @@
 // The guard that runs before every script that reads a kit package's `dist/`
-// (issue #53): a workspace's `typecheck`, its `test`, and the Wrapper's Vite
+//: a workspace's `typecheck`, its `test`, and the Wrapper's Vite
 // `build`, and the e2e suite's run. Every file that the workspace's kit
 // dependencies name in `exports`, directly or through another kit package,
 // exists: the `types` targets that tsc resolves and the JavaScript targets that
@@ -8,7 +8,7 @@
 // (the e2e suite serves the apps' `dist/` by path, not through `exports`).
 //
 // Why the build's success is not enough: with `WIREIT_CACHE=github` (which CI
-// no longer uses, #53; it stays off on wireit 0.15.0, #143), wireit 0.14.13
+// no longer uses; it stays off on wireit 0.15.0), wireit 0.14.13
 // deleted a script's output before it downloaded the cached tarball, and when
 // the download failed it logged a `cache-info` line (which the default CI logger
 // drops) and then reported the script as restored from the cache, with no
@@ -218,7 +218,7 @@ export const formatMissingKitFiles = (
     `The ${script} of ${consumerDirectory} reads the build output of other workspaces, and these files are missing:`,
     ...problems.map(problem => `  ${problem}`),
     `Each comes from a wireit build that this ${script} depends on, which reported success without leaving it.`,
-    "With wireit's GitHub Actions cache (WIREIT_CACHE=github), a failed tarball download does this (#53); CI runs with no task cache, so there look first for a missing wireit dependency.",
+    "With wireit's GitHub Actions cache (WIREIT_CACHE=github), a failed tarball download does this; CI runs with no task cache, so there look first for a missing wireit dependency.",
     "The log of the job (WIREIT_LOGGER=simple) shows whether the build ran, was restored from a cache, or was already fresh.",
     "Locally: `pnpm clean:cache && pnpm build` (after a failed restore wireit records the build as fresh, so `pnpm build` alone skips it).",
     "See runbook/development/ci-failures.md.",

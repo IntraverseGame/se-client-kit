@@ -11,7 +11,7 @@
 //   Snapshot behind the shell's own progress (an older read) never makes a
 //   step it has signed legal again.
 // - A cash-out needs a step survived and a step left: the move that survives
-//   the last step ends the round `won` (W-24, OQ-8). Coin Flip has one step, so
+//   the last step ends the round `won` (W-24). Coin Flip has one step, so
 //   it never offers a cash-out.
 
 import {

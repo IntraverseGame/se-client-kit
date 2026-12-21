@@ -99,12 +99,12 @@ export type PlaySession = {
    */
   readonly read: () => Promise<SessionRead>;
   /**
-   * Sets the player's typed seed for the next bet (W-83, OQ-22): 1 to 64 UTF-8
-   * bytes of text, or `undefined` to clear it. The next bet consumes it, mixed
-   * with 32 fresh bytes; a round after it gets fresh bytes alone unless the
-   * player sets one again. `false`, with nothing changed, for any other value.
-   * Kept in memory only, until the bet stores it with the round's evidence
-   * (W-85); never read back.
+   * Sets the player's typed seed for the next bet (W-83): 1 to 64 UTF-8 bytes
+   * of text, or `undefined` to clear it. The next bet consumes it, mixed with
+   * 32 fresh bytes; a round after it gets fresh bytes alone unless the player
+   * sets one again. `false`, with nothing changed, for any other value. Kept in
+   * memory only, until the bet stores it with the round's evidence (W-85);
+   * never read back.
    */
   readonly setPlayerSeed: (text: string | undefined) => boolean;
   /**
@@ -255,7 +255,7 @@ export type PlaySession = {
   /**
    * The player's latest round in the game from an earlier session, as the
    * redeem answer named it, or `undefined` when it named none or a member
-   * play-client dropped (W-40a, #247): its id, its status as of the launch,
+   * play-client dropped (W-40a): its id, its status as of the launch,
    * `closeReason` (`expired`) and `payout` (on `won` and `lost`, in that
    * round's own currency) when present. Frozen, fixed at the open, never
    * refreshed: a pure read, nothing stored, logged, or sent. A session that

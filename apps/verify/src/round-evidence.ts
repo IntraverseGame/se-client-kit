@@ -81,8 +81,8 @@ export type PayoutEvidence = {
   /**
    * The amount in the currency's units, written by this page from the base
    * units and `decimals` (V-6). Compared with check 7's recomputed payout on a
-   * one-step, two-option `won` or `lost` round (OQ-B9); shown, not checked,
-   * otherwise (V-13).
+   * one-step, two-option `won` or `lost` round ; shown, not checked, otherwise
+   * (V-13).
    */
   readonly formatted: string;
   /** Base units, read as `bigint` (never a `number`). */
@@ -283,9 +283,9 @@ export type RoundEvidence = {
 /**
  * A one-step, two-option config round with one loser, the shape whose status
  * and payout the page recomputes from the signed move alone (A-3); any other
- * shape gets them over the signed path (check 7, #290). It reads the game's
- * payout terms (one last node of two options of which one loses) and the config
- * shape (empty, or the two options); no game is named.
+ * shape gets them over the signed path (check 7). It reads the game's payout
+ * terms (one last node of two options of which one loses) and the config shape
+ * (empty, or the two options); no game is named.
  */
 export const isOneStepTwoOptions = (evidence: RoundEvidence): boolean => {
   const [node] = evidence.terms;

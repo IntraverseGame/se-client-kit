@@ -1,4 +1,4 @@
-// VT-17, items 6 and 7 of check 10 (V-23) and the path check 7 reads (OQ-SA10),
+// VT-17, items 6 and 7 of check 10 (V-23) and the path check 7 reads,
 // over page-written action lists on the terms of the vendored
 // `kernel/public/v1/derive` vectors (the `[3, 3, 4]` board and the branching
 // board). The backend's path reading: a path entry is a node id, a pick's last
@@ -145,7 +145,7 @@ describe("item 7, a pick inside the terms", () => {
   });
 });
 
-describe("playedPathOf, the path check 7 reads (OQ-SA10)", () => {
+describe("playedPathOf, the path check 7 reads", () => {
   it("is the signed path when items 5 to 7 matched, even if the replay differs", () => {
     const list = picks([0, 1], [2, 0]);
     const lying = replayOf([{ node: 0, option: 0 }], BOARD);

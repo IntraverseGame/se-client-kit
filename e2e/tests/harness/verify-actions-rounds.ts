@@ -8,7 +8,7 @@ type Json = Record<string, unknown>;
 /**
  * The matching round without its signed cancel: nothing signed to check, so
  * check 10 is "not checked" and the round is V-8's `actions-not-checked` (V-23:
- * a `canceled` round with no action, OQ-SA8).
+ * a `canceled` round with no action).
  */
 export const noActionRound = (): Json => {
   const { transcriptHash: _head, ...round } = matchingRound();

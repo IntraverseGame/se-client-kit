@@ -1,5 +1,5 @@
 // W-49f: no lobby or deposit while a start or cash-out call is in flight
-// (decided 2026-10-19): leaving would end the session before the call's
+//: leaving would end the session before the call's
 // answer. The plan offers nothing while `calling`; the wired UI hides both
 // controls from the player's click until the answer is shown, and "check
 // again", a read only, hides nothing.

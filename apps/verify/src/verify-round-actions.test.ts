@@ -1,7 +1,7 @@
 // VT-17: check 10 in a round's run and verdict (V-23). The vendored
 // `valid/coinflip-active-ready-hash` round, as `canceled`, carries the vendored
 // `signed-action/coinflip-cancel` vector's own signed cancel over its T_0. The
-// round reaches V-6 only when check 10 matches (V-8, OQ-SA12): a round with no
+// round reaches V-6 only when check 10 matches (V-8): a round with no
 // action is V-8's `actions-not-checked`, and a mismatch of any item makes the
 // round V-7's.
 

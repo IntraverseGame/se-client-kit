@@ -126,7 +126,7 @@ export type DrawEvidence = {
   readonly merkleRoot: string;
   readonly entryCount: bigint;
   readonly totalWeight: bigint;
-  /** What the round settled with: its payout and its label (V-19, #291). */
+  /** What the round settled with: its payout and its label (V-19). */
   readonly settlement: {
     /** `bet`. */
     readonly bet: BetEvidence;

@@ -70,13 +70,11 @@ one look by contract, not by import:
 /* ds:shared-tokens:end */
 ```
 
-The type scale's steps are the sizes the apps used before it, with the outliers
-moved to the nearest step: 17 px to 18 px (`--ds-text-xl`), 21 px to 22 px
-(`--ds-text-3xl`), 24 px to 26 px (`--ds-text-4xl`). Two weights only, 400 and
-700 (decided by the human, 2026-12-11): DIN Alternate draws regular and bold
-alone, so a weight between them would render bold on macOS and as itself on
-Windows. The space scale is 2 px steps to 16 px, then 4 px steps to 32 px; a
-larger gap is a `calc()` of a step. `--ds-control-h` is the 44 px row of a
+The type scale includes 18 px (`--ds-text-xl`), 22 px (`--ds-text-3xl`), and 26
+px (`--ds-text-4xl`). Two weights only, 400 and 700: DIN Alternate draws regular
+and bold alone, so a weight between them would render bold on macOS and as
+itself on Windows. The space scale is 2 px steps to 16 px, then 4 px steps to 32
+px; a larger gap is a `calc()` of a step. `--ds-control-h` is the 44 px row of a
 control; `--ds-control-h-sm` is a secondary control inside a popover or a panel
 (still above W-47's 24 px).
 
@@ -143,4 +141,4 @@ The three apps build the same elements to the same measures:
 - **Field.** `--ds-control-h` high, `--ds-radius-md`, a hairline border; the
   error is tied to it and in the warning colour.
 - **Section label.** `--ds-text-xs`, the muted colour, in sentence case, with no
-  letter-spacing (decided by the human, 2026-12-11).
+  letter-spacing.

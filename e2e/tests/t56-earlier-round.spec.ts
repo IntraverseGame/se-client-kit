@@ -1,4 +1,4 @@
-// T-56c, the browser row (W-40a, #247): a player reloads with a round in play
+// T-56c, the browser row (W-40a): a player reloads with a round in play
 // and is launched again. The reload shows the session-ended cover with the
 // relaunch line alone and no round (no session was open), and the relaunch,
 // whose redeem answer names the earlier round, shows it on the start screen
@@ -162,8 +162,7 @@ test.describe("an earlier page's round after a relaunch (W-40a)", () => {
     await expect(page.locator(".se-round-id")).toHaveCount(0);
   });
 
-  // The line never scrolls inside the status slot (W-40a, decided by the
-  // human, 2026-12-11): a phone, the band from 40rem to 62rem, and the
+  // The line never scrolls inside the status slot (W-40a): a phone, the band from 40rem to 62rem, and the
   // one-line bar where the slot was too narrow for its words; its controls
   // keep their full names and share one row.
   for (const width of [320, 800, 992, 1280]) {

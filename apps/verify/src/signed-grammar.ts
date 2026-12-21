@@ -2,7 +2,7 @@
 // the canonical text of its kind and path: the page reads `r` and `o` with a
 // fixed pattern and rebuilds the text with `actionGrammar`, byte for byte. A
 // text outside the grammar leaves items 5 to 9 "not checked", never a mismatch
-// (OQ-SA5). Pure: no signature is read here, no clock, no fetch.
+// (V-23). Pure: no signature is read here, no clock, no fetch.
 
 import { actionGrammar, SigningError } from "@intraverse/se-client-signing";
 

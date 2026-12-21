@@ -107,7 +107,7 @@ confirm drafts and settle choices).
   replies.
 - Every draft shows the text exactly as it will be posted. Nothing posted
   carries an agent footer or any other attribution to an AI model or agent
-  (ADR-003, amendment note of 2026-11-18).
+  (ADR-003).
 - After posting: links to what was posted and what is still open.
 
 ## References

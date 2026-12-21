@@ -21,11 +21,10 @@
 //
 // Before a scan, every pending random-draw report and console serialization is
 // settled. A channel, a frame, or a console argument that cannot be read is an
-// `unreadable` finding naming the channel and the error's name (decided
-// 2026-10-17). Two excuses, and only these: a `SecurityError` in a frame whose
+// `unreadable` finding naming the channel and the error's name. Two excuses, and only these: a `SecurityError` in a frame whose
 // origin is "null" (secret-scan-page.ts), and, in WebKit only, an origin
 // private file system read that fails with `UnknownError` in a frame where the
-// write probe failed too (`isExcusedOpfs`, decided 2026-10-18).
+// write probe failed too (`isExcusedOpfs`).
 //
 // Storage is held to a rule beside the secrets (storage-rule.ts): the tab's
 // `sessionStorage` may hold the evidence store's named keys (W-85), each value

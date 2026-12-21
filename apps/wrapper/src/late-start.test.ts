@@ -1,4 +1,4 @@
-// RFC-011 decision 21 (decided 2026-12-14), W-86, on a page without overlap:
+// RFC-011 decision 21, W-86, on a page without overlap:
 // after a start deadline with no receipt the round is read first. W-86's refund
 // line shows only for a signed late receipt or a read that shows the round
 // cancelled; a read that failed, or showed the round not over, with no receipt,

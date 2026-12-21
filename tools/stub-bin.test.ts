@@ -9,7 +9,7 @@ import { installStub, requirePrivateDirectory } from "./fixtures/stub-bin.ts";
 
 // The store of stubs (tools/fixtures/stub-bin.ts): one executable file per
 // distinct body, kept across runs, that every test's directory links to, so
-// the OS assesses a stub once (#192) and no test can change it.
+// the OS assesses a stub once and no test can change it.
 
 const directories: string[] = [];
 afterEach(() => {

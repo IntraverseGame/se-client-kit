@@ -56,7 +56,7 @@ Part of the [Client kit spec](../client-kit.md), section
   so an unknown field, an unknown `status`, and an unknown error `code` are
   rejected, as the `invalid/` vectors require. Tolerance (W-29) applies only to
   what the schema allows: absent optional fields and the members of the objects
-  the schema leaves open (decided by human review, 2026-10-16).
+  the schema leaves open.
 - **Narrowing.** The generated contract types are flat. The validator checks the
   schema's conditional rules, so an accepted Snapshot is typed
   `ValidSnapshotV2`, a union discriminated by `status` that carries what each
@@ -82,22 +82,22 @@ Part of the [Client kit spec](../client-kit.md), section
   (retryable by default, but `false` on a call that is never repeated, the
   launch-code redeem); every other code has `retryable: false` and no
   `snapshot`.
-- **A book round's `BookConfig`** (issue #146). The validator enforces it
-  through the schema alone, with no rule of its own (above): `kind` `book`, a
-  `packageHash`, a `model` of 1 to 64 characters, and nothing else but `rtp` and
-  `draw`; `rtp`, when present, is exactly `fraction` (`"n"` or `"n/d"`, at most
-  201 characters) and `decimal` (`0.` and four digits, or `1.0000`, a string,
-  never a number); `draw` (`index`, `payoutMultiplier`, `events` of `index`,
-  `type` of 1 to 64 characters, and an open `data`) only on `won` and `lost`,
-  never on `canceled`; the Snapshot of a book round has no `step`, no
-  `proofs.fairnessProof`; and its `status` is never `active`, `resolving`, or
-  `canceled` (W-54). That the fraction is reduced, at most 1, and agrees with
-  `decimal` is not checked: the schema does not say it, and the kit computes
-  nothing from either (the Wrapper shows `decimal` only, W-56). Decided by the
-  human, 2026-10-28: no check on `rtp.fraction` beyond the schema.
-  `PlaybackPresentation` (what `isPlaybackPresentation` narrows to) types
-  `config` as `BookConfig` and `model` as `book`; the narrowing by `status` says
-  the rest (no `draw` before `won` and `lost` is the schema's, not typed).
+- **A book round's `BookConfig`**. The validator enforces it through the schema
+  alone, with no rule of its own (above): `kind` `book`, a `packageHash`, a
+  `model` of 1 to 64 characters, and nothing else but `rtp` and `draw`; `rtp`,
+  when present, is exactly `fraction` (`"n"` or `"n/d"`, at most 201 characters)
+  and `decimal` (`0.` and four digits, or `1.0000`, a string, never a number);
+  `draw` (`index`, `payoutMultiplier`, `events` of `index`, `type` of 1 to 64
+  characters, and an open `data`) only on `won` and `lost`, never on `canceled`;
+  the Snapshot of a book round has no `step`, no `proofs.fairnessProof`; and its
+  `status` is never `active`, `resolving`, or `canceled` (W-54). That the
+  fraction is reduced, at most 1, and agrees with `decimal` is not checked: the
+  schema does not say it, and the kit computes nothing from either (the Wrapper
+  shows `decimal` only, W-56), so there is no check on `rtp.fraction` beyond the
+  schema. `PlaybackPresentation` (what `isPlaybackPresentation` narrows to)
+  types `config` as `BookConfig` and `model` as `book`; the narrowing by
+  `status` says the rest (no `draw` before `won` and `lost` is the schema's, not
+  typed).
 - **Money.** `parseBaseUnits` is the package's one reader of `Amount.value`: a
   base-10 string without sign or leading zero, at most 2^256 - 1, read as a
   `bigint` (`undefined` otherwise). `compareAmounts` compares two amounts of the
@@ -130,23 +130,15 @@ Part of the [Client kit spec](../client-kit.md), section
 - **Tests.** The vector runner (T-5) replays every `valid/` and `invalid/`
   vector through the validator its `definition` names, and accepts every
   `signature/` vector as a Snapshot (their verdicts are the verify page's);
-  seeded property tests (a small mulberry32 generator in the package's test
-  helpers, no new dependency) check that the validators never throw, never
-  modify the input, are deterministic, and never reach the fail-closed paths on
-  arbitrary JSON or on mutations of the vectors; T-6a's `snapshot` half covers
-  amounts above 2^53 and at 2^256 - 1. The book vectors
-  (`valid/book-playback-*`, `valid/book-lifecycle-*`, `invalid/book-rtp-*`,
-  `invalid/book-status-*`, `invalid/create-round-auth-on-book-starting`,
-  `invalid/allowlist-fairness-proof-on-book`) are among those T-5 replays; a
-  narrowing test takes each valid book vector through `isPlaybackPresentation`.
-  The vendored schema refuses a book round at `active`, `resolving`, or
-  `canceled`, so the validator does, with its first issue at `/status`
-  (`/snapshot/status` in a typed error), with no rule of its own (W-54; T-22,
-  `book-status.test.ts`).
-- **Not yet.** The render helpers named in [Packages](./packages.md) follow with
-  the Wrapper's rendering work.
+  seeded property tests check that the validators never throw, never modify the
+  input, are deterministic, and never reach the fail-closed paths on arbitrary
+  JSON or mutations of the vectors; T-6a's `snapshot` half covers amounts above
+  2^53 and at 2^256 - 1; a narrowing test takes each valid book vector through
+  `isPlaybackPresentation`. The schema refuses a book round at `active`,
+  `resolving`, or `canceled`, so the validator does, first at `/status`
+  (`/snapshot/status` in a typed error), with no rule of its own (W-54; T-22).
 
-## One schema (RFC-009, ADR-015)
+## One schema
 
 - **The validator is version 2 only.** It builds one evaluator for the vendored
   `se.snapshot/2` schema; there is no dispatch on the document's `schema`

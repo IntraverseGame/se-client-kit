@@ -154,11 +154,11 @@ Enforced by lint import-direction rules (`.oxlintrc.json`, proven by
   e2e suite: its fake Play API and its replay wallet; all development
   dependencies; the one consumer that is not a test is the Wrapper's local
   design system page, `apps/wrapper/dev/`, served by `pnpm dev:design`, whose
-  Vite config refuses a build, so it is never built or shipped; decided by the
-  human, 2026-12-11), and no vector may reach a bundle or a published tarball;
-  `pnpm check:contracts` also fails a non-test source file that reaches the
-  test-only entry through any chain of relative imports. A new package must pass
-  the checks in [`add-a-package`](./.ai/skills/add-a-package/SKILL.md).
+  Vite config refuses a build, so it is never built or shipped), and no vector
+  may reach a bundle or a published tarball; `pnpm check:contracts` also fails a
+  non-test source file that reaches the test-only entry through any chain of
+  relative imports. A new package must pass the checks in
+  [`add-a-package`](./.ai/skills/add-a-package/SKILL.md).
 - **The signing page is the only code that talks to a wallet**, on its own
   origin, through its wallet port's allow-list; the Wrapper has no wallet code
   and never holds a wallet connection
@@ -196,9 +196,8 @@ Enforced by lint import-direction rules (`.oxlintrc.json`, proven by
 ## Design work
 
 Any change to what a player sees (the Wrapper's HUD, the verify page, the
-signing page) is design work, and uses the two vendored design skills (decided
-by the human, 2026-12-11;
-[ADR-003](./decisions/ADR-003-agent-workflow-and-approvals.md), decision 8):
+signing page) is design work, and uses the two vendored design skills
+([ADR-003](./decisions/ADR-003-agent-workflow-and-approvals.md), decision 8):
 
 - **New UI, or a surface reshaped:**
   [`frontend-design`](./.ai/skills/frontend-design/SKILL.md) — ground the design
@@ -232,15 +231,14 @@ state at 1280, 1024, 768, and 360 CSS pixels.
   vectors in `packages/contracts` (`src/vectors/snapshot/signed-action/`), which
   embed the same public test key (anvil account 3, test-only, never funded) and
   cannot be edited; `keys.ts` also holds the secp256k1 secret keys 1 and 2, the
-  signers of the `player-start/v1` vectors, public by construction (decided
-  2026-12-02); key 1 (`START_ACTION_KEY`, also the signer of the
-  `player-start/v2` vectors) may also appear in
-  `e2e/tests/harness/player-seed-play.ts`, because e2e cannot import `signing`
-  and the vectors name only its address. The e2e suite and the `shell` package's
-  unit tests may pass the signed-action vector's test key to their seeded random
-  stub, read from `contracts`' test-only entry at run time, and never copy it
-  into a file. The one exception to "nothing persists" is the **evidence** of a
-  player-seeded start
+  signers of the `player-start/v1` vectors, public by construction; key 1
+  (`START_ACTION_KEY`, also the signer of the `player-start/v2` vectors) may
+  also appear in `e2e/tests/harness/player-seed-play.ts`, because e2e cannot
+  import `signing` and the vectors name only its address. The e2e suite and the
+  `shell` package's unit tests may pass the signed-action vector's test key to
+  their seeded random stub, read from `contracts`' test-only entry at run time,
+  and never copy it into a file. The one exception to "nothing persists" is the
+  **evidence** of a player-seeded start
   ([ADR-015](decisions/ADR-015-the-player-seeded-start-in-the-kit.md), W-85):
   both seed parts, the engine's commitment, the player's signed start, the
   engine's receipt, the round id, the game kind, and the round secret `s` only
@@ -349,6 +347,24 @@ every non-trivial change:
 5. **Telemetry docs, where applicable** — the Wrapper emits no telemetry unless
    a spec says so; anything that emits logs, metrics, or events is documented in
    its spec, with what is and is not allowed in them (never a secret).
+
+### Documentation rules
+
+- **Specs state current behavior only:** no dates, decision history, "decided
+  by", issue or PR numbers (except `TODO(#N)` on an open issue), milestones or
+  increments, or narrative. Rationale is one line, only where a rule looks wrong
+  without it.
+- **ADRs state the current decision.** Change it in place; no amendment or
+  errata log. A superseded ADR is deleted and its references point at the
+  successor.
+- **RFCs:** problem, proposal, open questions. Once accepted, the outcome moves
+  to an ADR or spec and the RFC is trimmed to that.
+- **Runbooks:** procedures only; no status reports or release records.
+- **Memories:** durable conventions and gotchas; no `last-verified` lines, no
+  history.
+- **Code comments say why, not what;** no issue, ADR, date, or person
+  narratives. Godoc-style doc comments on exported identifiers. Cite a spec
+  section only where code implements a spec rule.
 
 ## Knowledge maintenance
 

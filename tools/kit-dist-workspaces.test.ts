@@ -11,8 +11,7 @@ import {
   type KitPackage,
 } from "./kit-dist.ts";
 
-// The repository's own manifests against the guard (issue #53,
-// tools/kit-dist.ts). Every `typecheck`, `test`, and `build` of a workspace
+// The repository's own manifests against the guard (// tools/kit-dist.ts). Every `typecheck`, `test`, and `build` of a workspace
 // with a kit dependency runs the guard first, with its own script name, and
 // lists the guard's files, unless it is declared below not to read any kit
 // package's `dist/`. Its wireit dependencies build every kit package the guard

@@ -24,8 +24,7 @@ strictDepBuilds: true
 trustPolicy: no-downgrade
 # One exception, scoped to one exact version: wireit 0.15.0 needs chokidar
 # ^4.0.3. chokidar 4.0.2 and 4.0.3 were published without provenance by the same
-# maintainer who published 4.0.0 and 4.0.1 with it. The human accepted this on
-# 2026-10-28 (#143). Remove this entry when wireit moves off chokidar 4.
+# maintainer who published 4.0.0 and 4.0.1 with it. Remove this entry when wireit moves off chokidar 4.
 trustPolicyExclude:
   - chokidar@4.0.3
 # Dependencies are saved at an exact version.
@@ -33,8 +32,7 @@ savePrefix: ""
 # openapi-typescript 6.7.6 (the Play API document's generator) declares undici
 # ^5.28.4, and every 5.x has published advisories; it is held at 6.29.1,
 # outside that range, until the generator no longer pulls undici (ADR-004).
-# Raised from 6.29.0 on 2026-11-11 for four advisories that affect 6.29.0. The
-# selector is scoped: other packages keep their own undici (jsdom its 8.x).
+# The selector is scoped: other packages keep their own undici (jsdom its 8.x).
 overrides:
   openapi-typescript>undici: 6.29.1
   # wrangler's miniflare declares ws 8.x, and every release before 8.23.0 has an

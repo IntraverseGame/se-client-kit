@@ -1,6 +1,5 @@
 // The round id with its copy control and the verify link (W-39): in the round
-// receipt's popover once a round has ended (W-40; decided by the human,
-// 2026-11-13), and in the round line of a state on the cover that gives them
+// receipt's popover once a round has ended (W-40), and in the round line of a state on the cover that gives them
 // (out of sync, a failed check).
 
 import {
@@ -157,9 +156,9 @@ export const roundIdAndVerify = (
 ];
 
 /**
- * The round receipt's foot, once the round has ended (W-39, decided by the
- * human, 2026-11-13): the full round id (monospace, selectable), the verify
- * link first (the receipt's main action), then its copy control.
+ * The round receipt's foot, once the round has ended (W-39): the full round id
+ * (monospace, selectable), the verify link first (the receipt's main action),
+ * then its copy control.
  */
 export const receiptFoot = (
   el: Builder,

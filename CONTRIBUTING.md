@@ -51,7 +51,7 @@ pnpm contracts:drift             # the lock against what each environment serves
 `output`, and `dependencies` are declared in the `wireit` section of the
 `package.json` that owns it, so `pnpm check` runs only what changed. Skipped
 tasks are restored from the cache in `.wireit/` (not committed). CI runs with no
-task cache (`WIREIT_CACHE=none`, #53); there is no remote cache and no secret.
+task cache (`WIREIT_CACHE=none`); there is no remote cache and no secret.
 `node_modules` and `.wireit` are per worktree (run
 `pnpm install --frozen-lockfile` once in each). `pnpm clean:cache` forgets every
 cached result (also if you suspect a stale entry). When you add a file a script
@@ -167,7 +167,8 @@ rough PRD / raw requirement          external: issue tracker / product docs
 - A choice that is hard to reverse (new dependency, package structure, protocol,
   supply-chain tooling) → record an **ADR**.
 - Accepted RFCs never stay canonical: their durable content moves into `specs/`
-  and `decisions/`, and the RFC is archived.
+  and `decisions/`, and the RFC is trimmed to its problem, the proposal as
+  accepted, the outcome, and any open questions, then archived.
 
 **Stages and where their artifacts live.**
 
@@ -363,6 +364,21 @@ The four role agents (AI role definitions, not people) live in
 
 If you change behavior, update the spec in the same change. If you change
 operations, update the runbook. If you make a non-obvious choice, add an ADR.
+
+**Documentation rules.**
+
+- Specs state current behavior only: no dates, decision history, "decided by",
+  issue or PR numbers (except `TODO(#N)` on an open issue), milestones or
+  increments, or narrative. Rationale is one line, only where a rule looks wrong
+  without it.
+- ADRs state the current decision. Change it in place; no amendment or errata
+  log. A superseded ADR is deleted and its references point at the successor.
+- RFCs: problem, proposal, open questions. Once accepted, the outcome moves to
+  an ADR or spec and the RFC is trimmed to that.
+- Runbooks: procedures only; no status reports.
+- Code comments say why, not what; no issue, ADR, date, or person narratives.
+  Doc comments on exported identifiers. Cite a spec section only where code
+  implements a spec rule.
 
 ## Non-Negotiables
 

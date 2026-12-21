@@ -8,8 +8,7 @@
 // A book round shows four statuses (W-54): `idle`, `starting`, `won`, and
 // `lost`; a copy in any other status is refused. `config.draw` is taken only on
 // `won` and `lost`, and a `won` or `lost` copy without it is well formed. Every
-// event has a `type`, and its `data` is absent or a JSON object (the backend,
-// 2026-10-28). The `data` is copied as JSON data, within the bounds W-38 sets
+// event has a `type`, and its `data` is absent or a JSON object . The `data` is copied as JSON data, within the bounds W-38 sets
 // on the Wrapper's copy: at most 32 levels deep (the `data` object is level 1)
 // and at most 10 000 values over every event of the Snapshot. Each object of it
 // is created with a null prototype and its members are defined as data
