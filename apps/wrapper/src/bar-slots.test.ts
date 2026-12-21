@@ -56,7 +56,9 @@ describe("the bar's slots in each controller's order (W-57, W-104)", () => {
       observer.observe(slots.bar, { childList: true });
       arrangeSlots(slots, options);
       arrangeSlots(slots, options);
-      observer.takeRecords().forEach(record => moved.push(...record.addedNodes));
+      observer
+        .takeRecords()
+        .forEach(record => moved.push(...record.addedNodes));
       observer.disconnect();
       expect(moved).toEqual([]);
     }
