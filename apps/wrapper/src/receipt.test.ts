@@ -94,24 +94,28 @@ describe("the receipt's label (T-30)", () => {
     );
   });
 
-  it("names the return to player only where the chip draws it (W-104)", () => {
-    const book = "book-playback-won-rtp";
-    // The default bar's chip draws no figure, so its name has none.
-    expect(chipOf(after(book).host).getAttribute("aria-label")).not.toContain(
-      m["label.rtpShort"],
-    );
-    // The vertical controller draws it beside the label, and says it.
-    const column = mount();
-    column.app.gameAwaited();
-    column.app.gameCapable([], { controller: "vertical" });
-    column.app.accept(
-      { kind: "snapshot", snapshot: snapshotVector(book), check: HELD },
-      "poll",
-    );
-    expect(chipOf(column.host).getAttribute("aria-label")).toContain(
-      `${m["label.rtpShort"]} `,
-    );
-  });
+  it.each([
+    ["the default bar's pills", {}, true],
+    ["the vertical controller", { controller: "vertical" }, true],
+    ["the split controller", { controller: "split" }, false],
+  ] as const)(
+    "names the return to player only where the chip draws it: %s (W-57, W-104)",
+    (_name, asks, drawn) => {
+      const ui = mount();
+      ui.app.gameAwaited();
+      ui.app.gameCapable([], asks);
+      ui.app.accept(
+        {
+          kind: "snapshot",
+          snapshot: snapshotVector("book-playback-won-rtp"),
+          check: HELD,
+        },
+        "poll",
+      );
+      const name = String(chipOf(ui.host).getAttribute("aria-label"));
+      expect(name.includes(`${m["label.rtpShort"]} `)).toBe(drawn);
+    },
+  );
 
   it("keeps a chevron in every state, and the label in the bar", () => {
     const ui = after("coinflip-won");
@@ -124,12 +128,16 @@ describe("the receipt's label (T-30)", () => {
     ).not.toBeNull();
   });
 
-  it("keeps a slot of its own, right after the status slot", () => {
+  it("keeps a slot of its own, at the ledger pill's end, right before the status slot", () => {
     const ui = after("coinflip-won");
     const slot = chipOf(ui.host).closest(".se-chip-anchor")?.parentElement;
     expect(slot?.classList.contains("se-proof-slot")).toBe(true);
+    expect(slot?.parentElement?.classList.contains("se-ledger")).toBe(true);
+    expect(slot?.nextElementSibling).toBeNull();
     expect(
-      slot?.previousElementSibling?.classList.contains("se-status-slot"),
+      slot?.parentElement?.nextElementSibling?.classList.contains(
+        "se-status-slot",
+      ),
     ).toBe(true);
   });
 });

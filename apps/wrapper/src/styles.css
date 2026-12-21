@@ -73,6 +73,10 @@
   --se-start-w: 11rem;
   --se-autoplay-w: 3.75rem;
   --se-turbo-w: 2.75rem;
+  /* The default bar's pills (W-57): a pill's height, round chips of a
+     control's height inside it, and the start control's one width. */
+  --se-pill-h: 3.5rem;
+  --se-pill-start-w: 9.5rem;
   /* The vertical controller's card (W-104): the design's width. */
   --se-side-w: 21.25rem;
   /* The bet stepper and its MIN and MAX: taller than a row, so its label, its
@@ -272,6 +276,12 @@ body {
   grid-area: menu;
 }
 
+/* The ledger holds the menu and the balance: one pill in the default bar,
+   its slots the bar's own grid items in a controller the game named. */
+.se-ledger {
+  display: contents;
+}
+
 .se-balance {
   display: flex;
   align-items: center;
@@ -365,8 +375,8 @@ body {
   display: none;
 }
 
-/* The round receipt keeps one place, at the status line's end, whatever the
-   line says (W-59). */
+/* The round receipt keeps one place, in a slot of its own, whatever the
+   status line says (W-59). */
 .se-proof-slot {
   display: flex;
   justify-content: end;
@@ -946,7 +956,7 @@ h2.se-heading {
   display: none;
 }
 
-/* The receipt's return to player is drawn from its attribute (fairness-view
+/* The receipt's return to player is drawn from its attributes (fairness-view
    .ts), where a controller shows it. */
 .se-receipt__rtp::after {
   content: attr(data-rtp);
@@ -1144,6 +1154,7 @@ h2.se-heading {
   border-radius: 0;
   background: var(--se-accent);
   color: var(--se-on-accent);
+  font-family: inherit;
 }
 
 .se-controls > .se-start {
@@ -3169,143 +3180,6 @@ h2.se-heading {
     font-weight: 700;
   }
 
-  /* The Turbo switch: a row of its own that is the switch alone, at the
-     column's width: no outline, no bolt, no word. Two speeds, normal and fast, each a mark, the chosen one raised.
-     It is one switch still (`aria-checked`): the track holds the two marks
-     and the thumb is the raised half. Once pressed, the chosen half says its
-     speed in words for a moment, then shows its mark again. */
-  .se-main[data-controller="vertical"] .se-turbo {
-    grid-area: turbo;
-    width: auto;
-    height: 2.5rem;
-    min-height: 0;
-    margin-inline-end: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-  }
-
-  .se-main[data-controller="vertical"] .se-turbo .se-glyph {
-    display: none;
-  }
-
-  .se-main[data-controller="vertical"] .se-turbo__label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .se-main[data-controller="vertical"] .se-turbo .se-switch-track {
-    position: relative;
-    display: grid;
-    flex: 1 1 auto;
-    grid-template-columns: 1fr 1fr;
-    place-items: center;
-    width: auto;
-    height: 100%;
-    margin: 0;
-    padding: 0;
-    background: var(--se-control);
-    box-shadow: inset 0 0 0 var(--ds-hairline) var(--se-rail-past);
-    color: var(--se-muted);
-    font-size: 1.875rem;
-    font-weight: 700;
-    line-height: 1;
-  }
-
-  .se-main[data-controller="vertical"] .se-turbo .se-switch-track::before {
-    z-index: 1;
-    color: var(--se-fg);
-    content: "\203A";
-  }
-
-  .se-main[data-controller="vertical"] .se-turbo .se-switch-track::after {
-    z-index: 1;
-    content: "\BB";
-  }
-
-  .se-main[data-controller="vertical"] .se-turbo .se-switch-thumb {
-    position: absolute;
-    inset-block: var(--ds-space-1);
-    inset-inline-start: var(--ds-space-1);
-    width: calc(50% - var(--ds-space-1));
-    height: auto;
-    border: var(--ds-hairline) solid var(--se-muted);
-    border-radius: var(--ds-radius-pill);
-    background: var(--se-rail-past);
-    transform: none;
-  }
-
-  .se-main[data-controller="vertical"]
-    .se-turbo[aria-checked="true"]
-    .se-switch-thumb {
-    inset-inline-start: 50%;
-  }
-
-  .se-main[data-controller="vertical"]
-    .se-turbo[aria-checked="true"]
-    .se-switch-track::before {
-    color: var(--se-muted);
-  }
-
-  .se-main[data-controller="vertical"]
-    .se-turbo[aria-checked="true"]
-    .se-switch-track::after {
-    color: var(--se-fg);
-  }
-
-  /* The word of the speed just chosen, on the thumb, inside the track (which
-     is hidden from assistive technology, so the switch's name stays "Turbo"),
-     and its mark held back meanwhile; each speed names its own keyframes, so
-     a press starts them again. With reduced motion there is no word and no
-     slide: the mark stays and the thumb moves at once. */
-  .se-main[data-controller="vertical"]
-    .se-turbo[data-toggled]
-    .se-switch-thumb {
-    display: grid;
-    place-items: center;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .se-main[data-controller="vertical"] .se-turbo .se-switch-thumb {
-      transition: inset-inline-start 0.15s;
-    }
-
-    .se-main[data-controller="vertical"]
-      .se-turbo[data-toggled]
-      .se-switch-thumb::after {
-      position: relative;
-      z-index: 2;
-      color: var(--se-fg);
-      font-size: var(--ds-text-xs);
-      font-style: normal;
-      font-weight: 700;
-      content: attr(data-word);
-      opacity: 0;
-      animation: se-speed-normal 1.4s;
-    }
-
-    .se-main[data-controller="vertical"]
-      .se-turbo[data-toggled][aria-checked="true"]
-      .se-switch-thumb::after {
-      animation-name: se-speed-fast;
-    }
-
-    .se-main[data-controller="vertical"]
-      .se-turbo[data-toggled][aria-checked="false"]
-      .se-switch-track::before {
-      animation: se-mark-normal 1.4s;
-    }
-
-    .se-main[data-controller="vertical"]
-      .se-turbo[data-toggled][aria-checked="true"]
-      .se-switch-track::after {
-      animation: se-mark-fast 1.4s;
-    }
-  }
-
   /* The start control: the column's one large control. */
   .se-main[data-controller="vertical"]
     :is(.se-start-group, .se-controls > .se-start, .se-pick-prompt) {
@@ -3407,40 +3281,197 @@ h2.se-heading {
   .se-main[data-controller="vertical"] .se-lines > :is(.se-alert, .se-note) {
     max-width: none;
   }
+}
 
-  /* Under forced colours the two-speed switch is drawn in system colours: the
-     track outlined on the canvas, the raised half the highlight, its mark in
-     the highlight's text, the other mark in the canvas's, so the chosen speed
-     shows by place and by colour in any palette (WCAG 1.4.11). */
-  @media (forced-colors: active) {
-    .se-main[data-controller="vertical"] .se-turbo .se-switch-track {
-      outline: var(--ds-hairline) solid CanvasText;
-      background: Canvas;
-      box-shadow: none;
-    }
+/* The Turbo switch of the vertical controller (a row of its own that is the
+   switch alone, at the column's width) and of the default bar's pills (in the
+   action pill), one look: no outline, no bolt,
+   no word. Two speeds, normal and fast, each a mark, the chosen one raised.
+   It is one switch still (`aria-checked`): the track holds the two marks
+   and the thumb is the raised half. Once pressed, the chosen half says its
+   speed in words for a moment, then shows its mark again. */
+:is(.se-main[data-controller="vertical"], .se-main > .se-bar[data-pills])
+  .se-turbo {
+  grid-area: turbo;
+  width: auto;
+  height: 2.5rem;
+  min-height: 0;
+  margin-inline-end: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
 
-    .se-main[data-controller="vertical"] .se-turbo .se-switch-thumb {
-      border-color: Highlight;
-      background: Highlight;
-    }
+:is(.se-main[data-controller="vertical"], .se-main > .se-bar[data-pills])
+  .se-turbo
+  .se-glyph {
+  display: none;
+}
 
-    .se-main[data-controller="vertical"]
-      .se-turbo[aria-checked="false"]
-      .se-switch-track::before,
-    .se-main[data-controller="vertical"]
-      .se-turbo[aria-checked="true"]
-      .se-switch-track::after {
-      color: HighlightText;
-    }
+:is(.se-main[data-controller="vertical"], .se-main > .se-bar[data-pills])
+  .se-turbo__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 
-    .se-main[data-controller="vertical"]
-      .se-turbo[aria-checked="false"]
-      .se-switch-track::after,
-    .se-main[data-controller="vertical"]
-      .se-turbo[aria-checked="true"]
-      .se-switch-track::before {
-      color: CanvasText;
-    }
+:is(.se-main[data-controller="vertical"], .se-main > .se-bar[data-pills])
+  .se-turbo
+  .se-switch-track {
+  position: relative;
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: 1fr 1fr;
+  place-items: center;
+  width: auto;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: var(--se-control);
+  box-shadow: inset 0 0 0 var(--ds-hairline) var(--se-rail-past);
+  color: var(--se-muted);
+  font-size: 1.875rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+:is(.se-main[data-controller="vertical"], .se-main > .se-bar[data-pills])
+  .se-turbo
+  .se-switch-track::before {
+  z-index: 1;
+  color: var(--se-fg);
+  content: "\203A";
+}
+
+:is(.se-main[data-controller="vertical"], .se-main > .se-bar[data-pills])
+  .se-turbo
+  .se-switch-track::after {
+  z-index: 1;
+  content: "\BB";
+}
+
+:is(.se-main[data-controller="vertical"], .se-main > .se-bar[data-pills])
+  .se-turbo
+  .se-switch-thumb {
+  position: absolute;
+  inset-block: var(--ds-space-1);
+  inset-inline-start: var(--ds-space-1);
+  width: calc(50% - var(--ds-space-1));
+  height: auto;
+  border: var(--ds-hairline) solid var(--se-muted);
+  border-radius: var(--ds-radius-pill);
+  background: var(--se-rail-past);
+  transform: none;
+}
+
+:is(.se-main[data-controller="vertical"], .se-main > .se-bar[data-pills])
+  .se-turbo[aria-checked="true"]
+  .se-switch-thumb {
+  inset-inline-start: 50%;
+}
+
+:is(.se-main[data-controller="vertical"], .se-main > .se-bar[data-pills])
+  .se-turbo[aria-checked="true"]
+  .se-switch-track::before {
+  color: var(--se-muted);
+}
+
+:is(.se-main[data-controller="vertical"], .se-main > .se-bar[data-pills])
+  .se-turbo[aria-checked="true"]
+  .se-switch-track::after {
+  color: var(--se-fg);
+}
+
+/* The word of the speed just chosen, on the thumb, inside the track (which
+   is hidden from assistive technology, so the switch's name stays "Turbo"),
+   and its mark held back meanwhile; each speed names its own keyframes, so
+   a press starts them again. With reduced motion there is no word and no
+   slide: the mark stays and the thumb moves at once. */
+:is(.se-main[data-controller="vertical"], .se-main > .se-bar[data-pills])
+  .se-turbo[data-toggled]
+  .se-switch-thumb {
+  display: grid;
+  place-items: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.se-main[data-controller="vertical"], .se-main > .se-bar[data-pills])
+    .se-turbo
+    .se-switch-thumb {
+    transition: inset-inline-start 0.15s;
+  }
+
+  :is(.se-main[data-controller="vertical"], .se-main > .se-bar[data-pills])
+    .se-turbo[data-toggled]
+    .se-switch-thumb::after {
+    position: relative;
+    z-index: 2;
+    color: var(--se-fg);
+    font-size: var(--ds-text-xs);
+    font-style: normal;
+    font-weight: 700;
+    content: attr(data-word);
+    opacity: 0;
+    animation: se-speed-normal 1.4s;
+  }
+
+  :is(.se-main[data-controller="vertical"], .se-main > .se-bar[data-pills])
+    .se-turbo[data-toggled][aria-checked="true"]
+    .se-switch-thumb::after {
+    animation-name: se-speed-fast;
+  }
+
+  :is(.se-main[data-controller="vertical"], .se-main > .se-bar[data-pills])
+    .se-turbo[data-toggled][aria-checked="false"]
+    .se-switch-track::before {
+    animation: se-mark-normal 1.4s;
+  }
+
+  :is(.se-main[data-controller="vertical"], .se-main > .se-bar[data-pills])
+    .se-turbo[data-toggled][aria-checked="true"]
+    .se-switch-track::after {
+    animation: se-mark-fast 1.4s;
+  }
+}
+
+/* Under forced colours the two-speed switch is drawn in system colours: the
+   track outlined on the canvas, the raised half the highlight, its mark in
+   the highlight's text, the other mark in the canvas's, so the chosen speed
+   shows by place and by colour in any palette (WCAG 1.4.11). */
+@media (forced-colors: active) {
+  :is(.se-main[data-controller="vertical"], .se-main > .se-bar[data-pills])
+    .se-turbo
+    .se-switch-track {
+    outline: var(--ds-hairline) solid CanvasText;
+    background: Canvas;
+    box-shadow: none;
+  }
+
+  :is(.se-main[data-controller="vertical"], .se-main > .se-bar[data-pills])
+    .se-turbo
+    .se-switch-thumb {
+    border-color: Highlight;
+    background: Highlight;
+  }
+
+  :is(.se-main[data-controller="vertical"], .se-main > .se-bar[data-pills])
+    .se-turbo[aria-checked="false"]
+    .se-switch-track::before,
+  :is(.se-main[data-controller="vertical"], .se-main > .se-bar[data-pills])
+    .se-turbo[aria-checked="true"]
+    .se-switch-track::after {
+    color: HighlightText;
+  }
+
+  :is(.se-main[data-controller="vertical"], .se-main > .se-bar[data-pills])
+    .se-turbo[aria-checked="false"]
+    .se-switch-track::after,
+  :is(.se-main[data-controller="vertical"], .se-main > .se-bar[data-pills])
+    .se-turbo[aria-checked="true"]
+    .se-switch-track::before {
+    color: CanvasText;
   }
 }
 
@@ -3941,6 +3972,501 @@ h2.se-heading {
   .se-main[data-controller="split"] .se-controls .se-start .se-spinner {
     display: none;
   }
+}
+
+/*
+ * The default bar as pills (W-57): where the
+ * game's `hello` names no controller, and under 62rem for every game
+ * (`data-pills`, bar-slots.ts). Each pill is a fully rounded surface of its
+ * own with a soft shadow, and the bar between them is no surface and no hit
+ * target: the ledger pill (the menu, the balance, the round receipt with the
+ * return to player), the status (a pill only while it shows a line), the bet
+ * pill (the stepper, Min and Max), and the action pill (Turbo, the start
+ * control, the autoplay chip). From 62rem the four stand in one row, the
+ * status taking the room between the ledger and the bet; from 40rem the
+ * ledger and the status share the first row and the bet and the action the
+ * second; under 40rem each has a row of its own, the action pill last, at the
+ * thumb. Docked, the pills are the bar's colour on the page; floating, each is
+ * the bar's glass, so its text keeps 4.5:1 over a white game. Every round chip is a control's height (2.75rem); Min and Max are drawn
+ * slimmer, with a 2.75rem hit area. The theme is the kit's: the shapes follow
+ * the design, the colours, the type, and the spacing are the tokens.
+ */
+.se-main > .se-bar[data-pills] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "ledger" "status" "bet" "start";
+  grid-template-rows: none;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-2);
+  border-color: transparent;
+  background: var(--se-page);
+  pointer-events: none;
+}
+
+.se-main > .se-bar[data-pills] > :not(.se-lines) {
+  pointer-events: auto;
+}
+
+/* The status: one height in every state (a size container), a pill only
+   while it shows a line (below). */
+.se-main > .se-bar[data-pills] .se-status-slot {
+  align-self: center;
+  justify-self: stretch;
+  height: var(--ds-control-h);
+  max-height: none;
+  padding: 0 var(--ds-space-4);
+  border: var(--ds-hairline) solid transparent;
+}
+
+.se-main > .se-bar[data-pills] .se-ledger,
+.se-main > .se-bar[data-pills] .se-bet-slot,
+.se-main > .se-bar[data-pills] .se-start-slot,
+.se-main
+  > .se-bar[data-pills]
+  .se-status-slot:is(
+    :focus-within,
+    :has(> .se-status > :not(.se-heading--quiet), > .se-round > :not(.se-rtp))
+  ) {
+  border: var(--ds-hairline) solid var(--se-line);
+  border-radius: var(--ds-radius-pill);
+  background: var(--se-bar);
+  box-shadow:
+    inset 0 var(--ds-hairline) 0 var(--se-glass-line),
+    0 var(--ds-space-2) var(--ds-space-5) var(--se-shadow);
+}
+
+.se-main > .se-bar[data-pills] .se-ledger {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2-5);
+  grid-area: ledger;
+  min-width: 0;
+  height: var(--se-pill-h);
+  padding: 0 var(--ds-space-3) 0 var(--ds-space-1-5);
+}
+
+.se-main > .se-bar[data-pills] .se-balance {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.se-main > .se-bar[data-pills] .se-balance .se-field {
+  gap: var(--ds-space-0-5);
+  flex-wrap: nowrap;
+}
+
+.se-main > .se-bar[data-pills] .se-balance .se-field__label,
+.se-main > .se-bar[data-pills] .se-stepper__field .se-label {
+  font-size: var(--ds-text-2xs);
+  line-height: 1.1;
+}
+
+.se-main > .se-bar[data-pills] .se-balance .se-field__value {
+  font-size: var(--ds-text-xl);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* The round chips: the menu, the bet's steps, and autoplay. */
+.se-main > .se-bar[data-pills] .se-menu-button,
+.se-main > .se-bar[data-pills] .se-stepper__step,
+.se-main > .se-bar[data-pills] .se-autoplay {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: var(--ds-control-h);
+  height: var(--ds-control-h);
+  min-height: var(--ds-control-h);
+  padding: 0;
+  border: var(--ds-hairline) solid var(--se-line);
+  border-radius: var(--ds-radius-pill);
+  background: var(--se-control);
+  color: var(--se-fg);
+}
+
+.se-main > .se-bar[data-pills] .se-proof-slot {
+  flex: none;
+  padding: 0;
+}
+
+/* The receipt is the ledger's compact inner chip: the check state as its
+   glyph alone (its shape and colour; the words are its name and its
+   popover's), then the return to player after a hairline, "RTP" before it
+   where the row has room (W-56). Its hit area stays 2.75rem tall. */
+.se-main > .se-bar[data-pills] .se-chip {
+  gap: var(--ds-space-1-5);
+  min-height: var(--ds-control-h-sm);
+  padding-inline: var(--ds-space-2-5);
+}
+
+.se-main
+  > .se-bar[data-pills]
+  .se-chip:not(
+    [data-kind="checked"],
+    [data-kind="dev"],
+    [data-kind="not-verified"]
+  ) {
+  color: var(--se-fg);
+}
+
+.se-main > .se-bar[data-pills] .se-receipt__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.se-main > .se-bar[data-pills] .se-receipt__rtp {
+  display: inline;
+  padding-inline-start: var(--ds-space-1-5);
+  border-inline-start: var(--ds-hairline) solid var(--se-rail-past);
+  color: var(--se-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* While its checks run the shield is dashed, so a round being checked does
+   not read as no round yet by its mark alone (W-59). */
+.se-main
+  > .se-bar[data-pills]
+  .se-chip[data-kind="checking"]
+  .se-glyph--shield {
+  stroke-dasharray: 3 2.5;
+}
+
+/* The round line's return to player is the chip's: its words stay for
+   assistive technology (W-56). */
+.se-main > .se-bar[data-pills] .se-rtp {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.se-main > .se-bar[data-pills] .se-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* The bet pill: round steps either side of the stake, its dots under it;
+   Min and Max after them where the row has room. */
+.se-main > .se-bar[data-pills] .se-bet-slot {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  height: var(--se-pill-h);
+  min-height: 0;
+  padding: 0 var(--ds-space-2) 0 var(--ds-space-1-5);
+}
+
+.se-main > .se-bar[data-pills] .se-bet {
+  gap: var(--ds-space-1-5);
+}
+
+.se-main > .se-bar[data-pills] .se-stepper {
+  align-items: center;
+  height: auto;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+}
+
+.se-main > .se-bar[data-pills] .se-stepper__field {
+  row-gap: var(--ds-space-0-5);
+  border-inline: 0;
+}
+
+.se-main > .se-bar[data-pills] .se-stepper__value {
+  font-size: var(--ds-text-xl);
+  font-weight: 700;
+}
+
+.se-main > .se-bar[data-pills] .se-rail {
+  gap: var(--ds-space-1);
+  height: var(--ds-space-1);
+  margin-block-start: var(--ds-space-0-5);
+}
+
+.se-main > .se-bar[data-pills] .se-rail__mark {
+  width: var(--ds-space-1);
+  height: var(--ds-space-1);
+  border-radius: var(--ds-radius-pill);
+}
+
+.se-main > .se-bar[data-pills] .se-rail__mark--on {
+  width: var(--ds-space-3);
+  background: var(--se-accent);
+}
+
+.se-main > .se-bar[data-pills] .se-quick {
+  position: relative;
+  min-height: var(--ds-control-h-sm);
+  padding: 0 var(--ds-space-3);
+  border: var(--ds-hairline) solid var(--se-line);
+  border-radius: var(--ds-radius-pill);
+  background: var(--se-control);
+  color: var(--se-fg);
+}
+
+.se-main > .se-bar[data-pills] .se-quick::after {
+  position: absolute;
+  inset: calc((100% - var(--ds-control-h)) / 2) 0;
+  content: "";
+}
+
+/* The action pill: Turbo, the start control at one width in every state, and
+   the autoplay chip apart from it. */
+.se-main > .se-bar[data-pills] .se-start-slot {
+  align-items: center;
+  gap: var(--ds-space-1-5);
+  justify-self: stretch;
+  width: auto;
+  height: var(--se-pill-h);
+  min-height: 0;
+  padding: 0 var(--ds-space-1-5) 0 var(--ds-space-2);
+}
+
+.se-main > .se-bar[data-pills] .se-controls {
+  gap: var(--ds-space-1-5);
+}
+
+/* Turbo is the vertical controller's two-speed switch (above), sized to the
+   action pill: a control's height, the two marks side by side. */
+.se-main > .se-bar[data-pills] .se-turbo {
+  flex: none;
+  flex-direction: row;
+  width: 5.5rem;
+  height: var(--ds-control-h);
+}
+
+.se-main > .se-bar[data-pills] .se-start-group {
+  gap: var(--ds-space-1-5);
+  overflow: visible;
+  border-radius: var(--ds-radius-pill);
+}
+
+.se-main > .se-bar[data-pills] .se-start,
+.se-main > .se-bar[data-pills] .se-button--wide,
+.se-main > .se-bar[data-pills] .se-pick-prompt {
+  min-height: var(--ds-control-h);
+  padding-inline: var(--ds-space-4);
+  border-radius: var(--ds-radius-pill);
+  font-size: var(--ds-text-md);
+}
+
+/* In the start slot, so the one-panel bar's narrow band (40rem to 50rem,
+   above) never sets the pill's label smaller beside Turbo and autoplay. */
+.se-main > .se-bar[data-pills][data-autoplay] .se-start-slot .se-start {
+  font-size: var(--ds-text-md);
+}
+
+.se-main > .se-bar[data-pills] .se-pick-prompt {
+  border-color: transparent;
+}
+
+/* The start control's play mark, drawn, not a glyph: only on the control that
+   places a bet, never on a cash-out or a busy control. */
+.se-main
+  > .se-bar[data-pills]
+  .se-start[data-focus-key="start"]:not([aria-busy="true"])
+  .se-start__label::before {
+  display: inline-block;
+  width: 0.5625rem;
+  height: 0.625rem;
+  margin-inline-end: var(--ds-space-2);
+  background: currentcolor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  content: "";
+}
+
+.se-main > .se-bar[data-pills] .se-autoplay--running {
+  gap: var(--ds-space-1);
+  padding-inline: var(--ds-space-2-5);
+  border-color: var(--se-accent);
+  color: var(--se-accent);
+}
+
+/* Hover lightens a chip's fill and its edge, the same on every control. */
+.se-main > .se-bar[data-pills] .se-menu-button:hover,
+.se-main > .se-bar[data-pills] .se-stepper__step:hover:not(:disabled),
+.se-main > .se-bar[data-pills] .se-quick:hover:not(:disabled),
+.se-main
+  > .se-bar[data-pills]
+  .se-autoplay:hover:not(:disabled, [aria-disabled="true"]) {
+  border-color: var(--se-rail-past);
+  background: var(--se-control-hover);
+}
+
+/* A state on the cover keeps the same rows: the slots it does not use give
+   way (below). */
+.se-main > .se-bar[data-pills][data-cover] {
+  grid-template-areas: "ledger" "status" "bet" "start";
+}
+
+/* A result is the status pill's one large figure, sized to its row. */
+.se-main > .se-bar[data-pills] .se-status .se-amount[data-result] {
+  font-size: var(--ds-text-2xl);
+}
+
+/* Under 40rem the pills take the bar's width: the receipt at the ledger's
+   end, the stake between its steps, the start control the action's room. */
+@media (width < 40rem) {
+  .se-main > .se-bar[data-pills] .se-stepper,
+  .se-main > .se-bar[data-pills] .se-bet {
+    flex: 1 1 auto;
+  }
+
+  .se-main > .se-bar[data-pills] .se-stepper__field {
+    flex: 1 1 auto;
+  }
+
+  .se-main > .se-bar[data-pills] .se-controls {
+    flex: 1 1 auto;
+  }
+}
+
+/* From 40rem the ledger and the status share a row, the bet and the action
+   pills the next; from 62rem the four stand in one row. */
+@media (width >= 40rem) {
+  .se-main > .se-bar[data-pills],
+  .se-main > .se-bar[data-pills][data-cover] {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "ledger status" "bet start";
+    gap: var(--ds-space-2) var(--ds-space-3);
+    padding: var(--ds-space-2) var(--ds-space-3);
+  }
+
+  .se-main > .se-bar[data-pills] .se-bet-slot {
+    justify-self: start;
+  }
+
+  .se-main > .se-bar[data-pills] .se-start-slot {
+    justify-self: end;
+  }
+
+  .se-main > .se-bar[data-pills] .se-controls {
+    flex: none;
+    width: var(--se-pill-start-w);
+  }
+
+  .se-main > .se-bar[data-pills][data-autoplay] .se-controls {
+    width: calc(
+      var(--se-pill-start-w) + var(--ds-control-h) + var(--ds-space-1-5)
+    );
+  }
+
+  .se-main > .se-bar[data-pills][data-cover] .se-controls {
+    width: auto;
+  }
+
+  .se-main > .se-bar[data-pills] .se-status-slot {
+    height: var(--se-pill-h);
+  }
+}
+
+@media (width >= 62rem) {
+  .se-main:has(> .se-bar[data-pills]) {
+    --se-bar-h: calc(var(--se-pill-h) + 2 * var(--ds-space-1-5));
+  }
+
+  .se-main > .se-bar[data-pills],
+  .se-main > .se-bar[data-pills][data-cover] {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "ledger status bet start";
+    grid-template-rows: var(--se-pill-h);
+    column-gap: var(--ds-space-3);
+    padding: var(--ds-space-1-5) var(--ds-space-3);
+  }
+
+  .se-main > .se-bar[data-pills] .se-status-slot {
+    justify-self: center;
+    width: min(100%, 30rem);
+    padding-inline: var(--ds-space-3);
+  }
+}
+
+/* From 62rem to 80rem the row is tight: the pills and their parts stand a
+   little closer, so the status keeps room for its words. */
+@media (62rem <= width < 80rem) {
+  .se-main > .se-bar[data-pills],
+  .se-main > .se-bar[data-pills][data-cover] {
+    column-gap: var(--ds-space-2);
+  }
+
+  .se-main > .se-bar[data-pills] .se-ledger {
+    gap: var(--ds-space-2);
+  }
+}
+
+/* "RTP" before the chip's figure, and Min and Max, where the one row has room
+   for them beside the status (W-57). */
+@media (width >= 80rem) {
+  .se-main > .se-bar[data-pills] .se-receipt__rtp::before {
+    content: attr(data-key) " ";
+  }
+}
+
+/* Floating, the bar is no surface: each pill is the bar's glass. */
+.se-main[data-bar="float"] > .se-bar[data-pills] {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.se-main[data-bar="float"] > .se-bar[data-pills] .se-ledger,
+.se-main[data-bar="float"] > .se-bar[data-pills] .se-bet-slot,
+.se-main[data-bar="float"] > .se-bar[data-pills] .se-start-slot,
+.se-main[data-bar="float"]
+  > .se-bar[data-pills]
+  .se-status-slot:is(
+    :focus-within,
+    :has(> .se-status > :not(.se-heading--quiet), > .se-round > :not(.se-rtp))
+  ) {
+  border-color: var(--se-glass-line);
+  background: var(--se-glass);
+  backdrop-filter: blur(var(--se-glass-blur)) saturate(1.6)
+    brightness(var(--se-glass-dim));
+}
+
+@supports not (backdrop-filter: blur(1rem)) {
+  .se-main[data-bar="float"] > .se-bar[data-pills] .se-ledger,
+  .se-main[data-bar="float"] > .se-bar[data-pills] .se-bet-slot,
+  .se-main[data-bar="float"] > .se-bar[data-pills] .se-start-slot,
+  .se-main[data-bar="float"]
+    > .se-bar[data-pills]
+    .se-status-slot:is(
+      :focus-within,
+      :has(> .se-status > :not(.se-heading--quiet), > .se-round > :not(.se-rtp))
+    ) {
+    background: var(--se-bar);
+  }
+}
+
+/* A state on the cover drops the bet pill, and a pill with nothing in it is
+   not drawn (W-57). */
+.se-main > .se-bar[data-pills][data-cover] .se-bet-slot,
+.se-main
+  > .se-bar[data-pills]
+  .se-ledger:not(
+    :has(
+      .se-menu:not([hidden]),
+      .se-field,
+      .se-demo-badge,
+      .se-chip-anchor:not([hidden])
+    )
+  ),
+.se-main
+  > .se-bar[data-pills]
+  .se-start-slot:not(:has(.se-controls > *, .se-turbo, .se-autoplay)) {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

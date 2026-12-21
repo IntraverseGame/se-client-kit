@@ -227,6 +227,7 @@ test.describe("T-14b: the HUD's accessibility", () => {
           trackStyle.outlineStyle,
           trackStyle.backgroundColor,
           getComputedStyle(thumb).backgroundColor,
+          String(Math.round(thumb.getBoundingClientRect().left)),
         ];
       });
     const off = await look();
@@ -234,9 +235,12 @@ test.describe("T-14b: the HUD's accessibility", () => {
     await expect(turbo).toHaveAttribute("aria-checked", "true");
     const on = await look();
     expect(off[0]).toBe("solid");
-    // The thumb stands out from its track, and the track changes with the state.
+    // The thumb, the raised half, stands out from its track, and moves to the
+    // other half with the state (the two-speed switch of the pills and the
+    // vertical controller).
     expect(off[2]).not.toBe(off[1]);
     expect(on[2]).not.toBe(on[1]);
-    expect(on[1]).not.toBe(off[1]);
+    // Read once its slide (0.15 s) is over.
+    await expect.poll(async () => (await look())[3]).not.toBe(off[3]);
   });
 });

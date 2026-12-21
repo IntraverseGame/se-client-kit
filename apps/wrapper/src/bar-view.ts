@@ -149,8 +149,7 @@ export const createBarView = (
     element.setAttribute("aria-label", m["bar.label"]);
     // A state on the cover has no round: its empty slots give way.
     element.toggleAttribute("data-cover", state.blocking !== undefined);
-    // The slot order of the controller the game named, or the default's (W-57,
-    // W-104).
+    // The default bar's pills, or a controller the game named (W-57, W-104).
     arrangeSlots(slots, options);
     // The start control keeps its autoplay segment's width for the session
     // when autoplay is offered (book rounds, and the configuration's field).

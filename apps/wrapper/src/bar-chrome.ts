@@ -161,7 +161,7 @@ export const createBarChrome = (
           ? chipOf(state)
           : releasedChipOf(state, released),
         state,
-        options.vertical === true,
+        options.split !== true,
       ),
       { el, doc, m, options, announce },
     );

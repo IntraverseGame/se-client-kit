@@ -205,13 +205,13 @@ describe("releaseSizeReport", () => {
     const report = releaseSizeReport(
       new Map([
         ["index.html", new Uint8Array(1)],
-        ["headers.json", new Uint8Array(356_352)],
+        ["headers.json", new Uint8Array(366_592)],
         VERIFY_PAGE,
         SIGNER_PAGE,
       ]),
     );
     expect(report.problems).toEqual([
-      "wrapper output: 356353 bytes, over its size budget of 356352 bytes by 1",
+      "wrapper output: 366593 bytes, over its size budget of 366592 bytes by 1",
     ]);
   });
 

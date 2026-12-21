@@ -88,7 +88,15 @@ describe("the single screen, a round's rows (T-25)", () => {
     expect(bar?.firstElementChild).toBe(lines);
     expect(lines?.firstElementChild).toBe(alert);
     expect(slot?.querySelector(".se-alert")).toBeNull();
-    expect(slot?.nextElementSibling?.classList.contains("se-proof-slot")).toBe(
+    // The default bar's pills: the receipt ends the ledger pill, before the
+    // status slot, which the bet pill follows (W-57).
+    expect(
+      bar?.querySelector(":scope > .se-ledger > .se-proof-slot:last-child"),
+    ).not.toBeNull();
+    expect(slot?.previousElementSibling?.classList.contains("se-ledger")).toBe(
+      true,
+    );
+    expect(slot?.nextElementSibling?.classList.contains("se-bet-slot")).toBe(
       true,
     );
     screen.app.accept(
