@@ -45,6 +45,23 @@ describe("the bar's slots in each controller's order (W-57, W-104)", () => {
     ]);
   });
 
+  it("moves no slot when the order already holds, so an open popover stays open", () => {
+    for (const options of [{}, { vertical: true }, { split: true }]) {
+      const { slots } = slotsOf();
+      arrangeSlots(slots, options);
+      const moved: Node[] = [];
+      const observer = new MutationObserver(records => {
+        for (const record of records) moved.push(...record.addedNodes);
+      });
+      observer.observe(slots.bar, { childList: true });
+      arrangeSlots(slots, options);
+      arrangeSlots(slots, options);
+      observer.takeRecords().forEach(record => moved.push(...record.addedNodes));
+      observer.disconnect();
+      expect(moved).toEqual([]);
+    }
+  });
+
   it("puts the vertical controller in the column's order", () => {
     const { slots } = slotsOf();
     arrangeSlots(slots, {});

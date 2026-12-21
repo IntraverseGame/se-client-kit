@@ -142,9 +142,13 @@ export const arrangeSlots = (
   }
   mode.remove();
   settings.remove();
-  placeSlot(bar, status, start);
+  // From the last up, as above: placing two slots before the same one would
+  // swap them on every update and close an open popover in the one moved.
+  // The split controller's bet comes last.
+  if (options.split === true) placeSlot(bar, bet, null);
   placeSlot(bar, proof, start);
-  placeSlot(bar, bet, options.split === true ? null : status);
+  placeSlot(bar, status, proof);
+  if (options.split !== true) placeSlot(bar, bet, status);
 };
 
 /** Persistent Turbo beside the start, with a second slot for split autoplay. */
