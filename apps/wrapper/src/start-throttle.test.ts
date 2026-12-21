@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import { START_THROTTLE_MS } from "./app-extras.ts";
 import { mount } from "./fixtures/app.ts";
 import { snapshotVector } from "./fixtures/vectors.ts";
+import { amountText } from "./round-amounts.ts";
 import type { RoundCheck } from "./round-input.ts";
 import type { OverlapView } from "./view-options.ts";
 
@@ -33,7 +34,7 @@ const idle = async (overlapping: boolean) => {
     readSnapshot: () => new Promise(() => {}),
     intents: {
       start: bet => {
-        sent.push(bet.formatted);
+        sent.push(amountText(bet));
       },
     },
   });

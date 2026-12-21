@@ -210,10 +210,21 @@ Part of the [Wrapper spec](../wrapper.md), section
 
 - **W-34.** Money: the Wrapper MUST read `Amount.value` as a string and use
   `BigInt` for any comparison (for example the bet against the balance), and
-  MUST display `Amount.formatted`. It MUST NOT compute money from `normalized`
-  or from a multiplier, and MUST NOT use a floating-point number for an amount.
-  After a book start's answer (W-86) the Wrapper derives no balance: the balance
-  line shows the latest figure read, the Snapshot's own `bet.balance.formatted`
+  MUST display `Amount.formatted`: its figure, with the currency sign or code
+  around it taken off, then the amount's currency code, smaller and muted
+  ("10.00 EUR", never "€10.00"). The code is `Amount.unit` up to its first "-",
+  in capitals (a token's network is not shown: "USDT-TRON" is "USDT"). What
+  stands beside the figure is taken off only when it is the amount's currency
+  and nothing else: a symbol the platform's `Intl.NumberFormat` writes for that
+  code, wide or narrow ("€" for EUR; none for a code that is not ISO 4217, such
+  as USDT), or the `unit`, whole or as that code, with one sign before or after
+  the figure. Any other `formatted` shows whole, as served, with no code after
+  it: one with no digit, and one whose figure has other text beside it ("1.5K
+  EUR" is never "1.5 EUR", "(1.00)" is never "1.00", and "$1.00" served for EUR
+  is never "1.00 EUR"). It MUST NOT compute money from `normalized` or from a
+  multiplier, and MUST NOT use a floating-point number for an amount. After a
+  book start's answer (W-86) the Wrapper derives no balance: the balance line
+  shows the latest figure read, the Snapshot's own `bet.balance.formatted`
   (W-32), and tells assistive technology it is updating until the Snapshot read
   lands, in text of its own ("updating"); the figure stays still, and the word
   "Updating…" is not shown in its place. The figure beats only while a round is

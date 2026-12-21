@@ -252,7 +252,9 @@ string, not the backend's JSON number. Rules:
   `cashOutValue` is the same kind of field on an `active` steps round after its
   first step (`narrowing.ts` types both `?: never` elsewhere). The Wrapper shows
   them as served (`shownPayout`, `shownCashOutValue` in `round-amounts.ts`),
-  never computed (W-34), and the game's copy drops `cashOutValue` (W-38). Never
+  never computed (W-34), as the figure and then the currency code
+  (`amountParts`, `amountText`, `amountNodes`), and the game's copy drops
+  `cashOutValue` (W-38). Never
   derive it from `currentMultiplier`. The generator emits `Amount1`, a structural
   copy that, like `Snapshot1`, is not exported
   (`tools/contracts-public-types.test.ts`).

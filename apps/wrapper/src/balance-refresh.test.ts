@@ -17,6 +17,7 @@ import {
   snapshotVector,
   withFields,
 } from "./fixtures/vectors.ts";
+import { amountText } from "./round-amounts.ts";
 import type { SnapshotRead } from "./round-input.ts";
 import { initialState, type WrapperState } from "./wrapper-state.ts";
 
@@ -119,7 +120,7 @@ describe("the balance after the page returns (RFC-001 Q16)", () => {
     await ui.step(BALANCE_REFRESH_DEBOUNCE_MS);
     expect(ui.reads()).toBe(before + 1);
     expect(alertText(ui.host)).toBe("");
-    expect(ui.host.textContent).toContain(idle.bet.balance.formatted);
+    expect(ui.host.textContent).toContain(amountText(idle.bet.balance));
   });
 
   it("takes no second read while one is in flight", async () => {

@@ -12,6 +12,7 @@ import { bookRead } from "./fixtures/autoplay-reads.ts";
 import { snapshotVector } from "./fixtures/vectors.ts";
 import { wired } from "./fixtures/wired.ts";
 import { messagesFor } from "./messages.ts";
+import { amountText } from "./round-amounts.ts";
 import type { RoundCheck, SnapshotInput } from "./round-input.ts";
 import type { OverlapView } from "./view-options.ts";
 
@@ -74,7 +75,7 @@ describe("when the balance beats (W-34)", () => {
   it("beats while the round is in play, the figure being the Snapshot's own", async () => {
     const line = await balanceOf(STARTING);
     expect(line.querySelector(".se-beat")?.textContent).toBe(
-      STARTING.bet.balance.formatted,
+      amountText(STARTING.bet.balance),
     );
     expect(toldUpdating(line)).toBe(true);
   });
@@ -90,7 +91,7 @@ describe("when the balance beats (W-34)", () => {
     expect(beats(line)).toBe(false);
     expect(toldUpdating(line)).toBe(true);
     expect(line.querySelector(".se-field__value")?.textContent).toBe(
-      STARTING.bet.balance.formatted,
+      amountText(STARTING.bet.balance),
     );
   });
 

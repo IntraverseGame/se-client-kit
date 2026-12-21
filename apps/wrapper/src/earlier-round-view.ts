@@ -10,7 +10,7 @@
 import type { Builder, Child } from "./dom.ts";
 import type { EarlierRound } from "./earlier-round-input.ts";
 import type { Messages } from "./messages.ts";
-import { shownPayout } from "./round-amounts.ts";
+import { amountText, shownPayout } from "./round-amounts.ts";
 import { roundIdAndVerify } from "./round-id-view.ts";
 import type { ViewOptions } from "./view-options.ts";
 
@@ -41,7 +41,7 @@ export const earlierRoundDetail = (
       const amount =
         payout === undefined
           ? ""
-          : ` ${m["label.payout"]}: ${payout.formatted}`;
+          : ` ${m["label.payout"]}: ${amountText(payout)}`;
       return withTimeLimit(m, round, `${m["earlier.ended"]}${amount}`);
     }
   }

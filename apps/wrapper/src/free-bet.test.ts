@@ -17,6 +17,7 @@ import { bookRead } from "./fixtures/autoplay-reads.ts";
 import { type FakeSession, snapshotRead } from "./fixtures/fake-session.ts";
 import { type Wired, wired } from "./fixtures/wired.ts";
 import { messagesFor } from "./messages.ts";
+import { amountText } from "./round-amounts.ts";
 
 const m = messagesFor("en").messages;
 
@@ -125,7 +126,7 @@ describe("the free-bet switch (W-74)", () => {
     expect(switchOf(ui)?.textContent).toBe("Free bet · 2 left");
     expect(stepper(ui)).toBeNull();
     expect(ui.host.querySelector(".se-bet--free")?.textContent).toContain(
-      FIRST.stake.formatted,
+      amountText(FIRST.stake),
     );
     startButton(ui)?.click();
     await ui.settle();
@@ -147,7 +148,7 @@ describe("the free-bet switch (W-74)", () => {
     const ui = await at([[FIRST, SECOND]]);
     const select = selectOf(ui);
     expect(select?.getAttribute("aria-label")).toBe(m["freeBet.choose"]);
-    expect(optionsOf(ui)).toEqual(["€0.20 · 2 left", "€0.50 · 3 left"]);
+    expect(optionsOf(ui)).toEqual(["0.20 EUR · 2 left", "0.50 EUR · 3 left"]);
     expect(select?.value).toBe(FIRST.grantId);
   });
 
@@ -157,7 +158,7 @@ describe("the free-bet switch (W-74)", () => {
     choose(ui, SECOND.grantId);
     expect(switchOf(ui)?.textContent).toBe("Free bet · 3 left");
     expect(ui.host.querySelector(".se-bet--free")?.textContent).toContain(
-      SECOND.stake.formatted,
+      amountText(SECOND.stake),
     );
     startButton(ui)?.click();
     await ui.settle();

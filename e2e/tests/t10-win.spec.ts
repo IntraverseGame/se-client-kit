@@ -11,6 +11,7 @@ import { expect, test } from "./harness/player-seed-play.ts";
 import { amountOf } from "./harness/player-seed-snapshot.ts";
 import { checkMove, startCalls, toPlay } from "./harness/player-seed-ui.ts";
 import { callTails } from "./harness/round-play.ts";
+import { shownAmount } from "./harness/shown-amount.ts";
 import {
   openReceipt,
   servedFor,
@@ -38,7 +39,7 @@ test.describe("T-10: a win", () => {
       round.currency,
     );
     await expect(page.locator(".se-status")).toContainText(
-      `${TEXT.payout} +${payout["formatted"]}`,
+      `${TEXT.payout} +${shownAmount(payout)}`,
     );
     await openReceipt(page);
     await expect(page.getByText(round.roundId)).toBeVisible();

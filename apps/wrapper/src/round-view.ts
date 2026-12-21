@@ -31,6 +31,7 @@ import {
 import type { IconName } from "./icons.ts";
 import type { Localized, MessageKey } from "./messages.ts";
 import {
+  amountNodes,
   formatMultiplier,
   resultOf,
   resultWords,
@@ -229,8 +230,8 @@ export const roundView = (
   // At `idle` the start control says it: the heading is for assistive
   // technology only, unless it holds the focus (W-57).
   if (shownStatus === "idle") title.classList.add("se-heading--quiet");
-  // A result is one coloured amount (W-31, W-47): "+€1.20" green above the
-  // stake, "+€0.70" yellow below it, "€0.00" red on a loss. Its heading stays
+  // A result is one coloured amount (W-31, W-47): "+1.20 EUR" green above the
+  // stake, "+0.70 EUR" yellow below it, "0.00 EUR" red on a loss. Its heading stays
   // for assistive technology only; the icon keeps colour from carrying it alone.
   let resultAmount: HTMLElement | undefined;
   if (result !== undefined) {
@@ -251,7 +252,7 @@ export const roundView = (
           el("span", { class: "se-visually-hidden" }, [
             `${m["label.payout"]} `,
           ]),
-          `${plus}${payout.formatted}`,
+          ...amountNodes(el, payout, plus),
         ],
       );
     }

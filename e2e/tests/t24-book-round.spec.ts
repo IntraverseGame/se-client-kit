@@ -23,6 +23,7 @@ import { expect, test } from "./harness/player-seed-play.ts";
 import type { SeedCase } from "./harness/player-seed-round.ts";
 import { snapshotAt } from "./harness/player-seed-snapshot.ts";
 import { advanceUntil, shows, gameFrame } from "./harness/round-play.ts";
+import { shownAmount } from "./harness/shown-amount.ts";
 import {
   coverHeading,
   launch,
@@ -74,7 +75,7 @@ const endingOf = (round: SeedCase, stage: "won" | "lost") => {
     stage,
     heading: stage === "won" ? TEXT.won : TEXT.lost,
     // A payout above 0 is led by "+" (W-31).
-    payoutFormatted: `${BigInt(String(payout["value"])) > 0n ? "+" : ""}${String(payout["formatted"])}`,
+    payoutFormatted: `${BigInt(String(payout["value"])) > 0n ? "+" : ""}${shownAmount(payout)}`,
     drawIndex: Number(draw["index"]),
     eventTypes: events.map((event: unknown) =>
       isRecord(event)

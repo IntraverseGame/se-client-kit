@@ -399,7 +399,7 @@ body {
   margin: 0;
   color: var(--se-strong);
   font-variant-numeric: tabular-nums;
-  font-size: var(--ds-text-xl);
+  font-size: var(--ds-text-2xl);
   font-weight: 700;
   line-height: 1.2;
   overflow-wrap: anywhere;
@@ -416,7 +416,7 @@ body {
   color: var(--se-win);
 }
 
-/* A win is the bar's one large figure. */
+/* A win is as large as the balance's figure. */
 .se-amount[data-result="won"] {
   font-size: var(--ds-text-4xl);
 }
@@ -744,6 +744,21 @@ h2.se-heading {
   overflow-wrap: anywhere;
 }
 
+/* An amount's currency code after its figure (W-34): no sign, the code
+   smaller and muted, so the figure carries the line. */
+.se-currency {
+  color: var(--se-muted);
+  font-size: 0.6em;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+/* On a control's own ground (the paper start and cash-out), the code takes the
+   control's ink: the muted tone is for the bar's dark surfaces (W-47). */
+:is(.se-start, .se-button--wide) .se-currency {
+  color: inherit;
+}
+
 /*
  * The balance while a round is in play (W-34): the latest figure read, beating
  * slowly like a heartbeat, two soft beats and a long rest every 4 s. Only the
@@ -865,14 +880,14 @@ h2.se-heading {
   min-width: 0;
 }
 
-/* The balance: its label over its value (21 CSS pixels). */
+/* The balance: its label over its value (26 CSS pixels). */
 .se-balance .se-field {
   flex-direction: column;
   gap: var(--ds-space-1-5);
 }
 
 .se-balance .se-field__value {
-  font-size: var(--ds-text-3xl);
+  font-size: var(--ds-text-4xl);
   font-weight: 400;
   line-height: 1;
 }
@@ -1332,6 +1347,13 @@ h2.se-heading {
         var(--ds-space-1-5)
     );
   }
+
+  /* The labelled Turbo switch and the autoplay segment share the row with the
+     bet here: the stepper's field gives half a rem back, so the row stays
+     inside the bar at 50rem (T-70). */
+  .se-bar[data-autoplay]:has(.se-turbo) .se-stepper__field {
+    width: 6.5rem;
+  }
 }
 
 .se-autoplay--running {
@@ -1493,7 +1515,7 @@ h2.se-heading {
   align-content: center;
   justify-items: center;
   row-gap: var(--ds-space-1-5);
-  width: 6rem;
+  width: 7rem;
   border-inline: var(--ds-hairline) solid var(--se-line);
   cursor: ns-resize;
   user-select: none;
@@ -1505,15 +1527,16 @@ h2.se-heading {
 }
 
 .se-stepper__value {
-  height: 1.125rem;
+  height: 1.375rem;
   overflow: hidden;
-  font-size: var(--ds-text-xl);
+  font-size: var(--ds-text-2xl);
   font-variant-numeric: tabular-nums;
   font-weight: 400;
-  line-height: 1.125rem;
+  line-height: 1.375rem;
+  white-space: nowrap;
 }
 
-.se-stepper__value span {
+.se-stepper__value > span {
   display: block;
 }
 

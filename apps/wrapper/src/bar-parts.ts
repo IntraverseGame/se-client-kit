@@ -8,8 +8,14 @@
 import type { BalanceLook, BarParts, Builder } from "./dom.ts";
 import { earlierRoundDetail, earlierRoundLine } from "./earlier-round-view.ts";
 import { endedAtReceiptView } from "./ended-at-receipt-view.ts";
-import type { Localized } from "./messages.ts";
-import { endedUnread, resultHeld, roundIsOver } from "./round-input.ts";
+import type { Localized, Messages } from "./messages.ts";
+import {
+  endedUnread,
+  resultHeld,
+  roundIsOver,
+  type ShownAmount,
+  type SnapshotInput,
+} from "./round-input.ts";
 import { type BarContext, roundView } from "./round-view.ts";
 import { rtpPercent } from "./rtp.ts";
 import { blockingView } from "./state-views.ts";
@@ -88,6 +94,22 @@ export const balanceHeld = (
   options: ViewOptions,
 ): boolean =>
   resultHeld(state, options.overlap?.result?.snapshot ?? state.snapshot);
+
+/**
+ * What the balance line shows (W-34, W-101): "updating" while the bar holds a
+ * result, else the latest read's balance, only the fields the line shows (never
+ * `normalized`); none before any read.
+ */
+export const balanceFigure = (
+  state: WrapperState,
+  options: ViewOptions,
+  m: Messages,
+  snapshot: SnapshotInput | undefined,
+): Pick<ShownAmount, "formatted" | "unit"> | string | undefined => {
+  if (balanceHeld(state, options)) return m["label.balanceUpdating"];
+  const balance = snapshot?.bet.balance;
+  return balance && { formatted: balance.formatted, unit: balance.unit };
+};
 
 /** How the balance line shows in a state (W-34): beating, updating, or plain. */
 export const balanceLook = (

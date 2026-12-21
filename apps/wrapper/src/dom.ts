@@ -5,6 +5,8 @@
 
 import { glyph, icon, type IconName } from "./icons.ts";
 import type { MessageKey, Messages } from "./messages.ts";
+import { amountNodes } from "./round-amounts.ts";
+import type { ShownAmount } from "./round-input.ts";
 
 /** A child of an element; `undefined` and `false` are left out. */
 export type Child = Node | string | undefined | false;
@@ -138,19 +140,20 @@ export type BalanceLook = "plain" | "updating" | "beating";
 
 /**
  * The bar's balance line (W-34, W-57): the latest balance the page has read,
- * `bet.balance.formatted` of its Snapshot as it is, never one the Wrapper works
- * out. While it is `updating` (a round's result came from its start's answer,
- * W-86, or a round ended with no read to show it over, W-100) assistive
- * technology is told "updating", in text only it reads; the figure stays still.
- * While it is `beating` (a round is in play) it beats slowly, like a heartbeat,
- * in colour alone (`.se-beat`, styles.css), and is told the same. Under reduced
- * motion the beat stops. The figure is the same text in every look, so the line
- * never changes size.
+ * `bet.balance` of its Snapshot shown by `amountNodes` (its `formatted` figure,
+ * then its currency code), never one the Wrapper works out. While it is
+ * `updating` (a round's result came from its start's answer, W-86, or a round
+ * ended with no read to show it over, W-100) assistive technology is told
+ * "updating", in text only it reads; the figure stays still. While it is
+ * `beating` (a round is in play) it beats slowly, like a heartbeat, in colour
+ * alone (`.se-beat`, styles.css), and is told the same. Under reduced motion
+ * the beat stops. The figure is the same text in every look, so the line never
+ * changes size.
  */
 export const balanceField = (
   el: Builder,
   m: Messages,
-  formatted: string,
+  figure: Pick<ShownAmount, "formatted" | "unit"> | string,
   look: BalanceLook,
 ): HTMLElement =>
   el(
@@ -167,11 +170,11 @@ export const balanceField = (
           class:
             look === "beating" ? "se-field__value se-beat" : "se-field__value",
         },
-        [formatted],
+        amountNodes(el, figure),
       ),
       // A held balance's figure already says it is updating (W-101).
       look !== "plain" &&
-        formatted !== m["label.balanceUpdating"] &&
+        figure !== m["label.balanceUpdating"] &&
         el("span", { class: "se-visually-hidden" }, [
           ` ${m["label.balanceUpdating"]}`,
         ]),

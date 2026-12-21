@@ -14,7 +14,7 @@
 // has it, Space starts a round (Q5), never a cash-out.
 
 import { createBarChrome } from "./bar-chrome.ts";
-import { balanceHeld, balanceLook, barParts } from "./bar-parts.ts";
+import { balanceFigure, balanceLook, barParts } from "./bar-parts.ts";
 import { markOverflow, spaceStarts } from "./bar-slots.ts";
 import { waitingDetail } from "./bar-state.ts";
 import { createBetModel } from "./bet-stepper.ts";
@@ -249,12 +249,10 @@ export const createBarView = (
       // overlapping round (W-100); a held result shows no figure (W-101). Its
       // look is in its signature: autoplay starting or ending changes it.
       const look = balanceLook(state, options);
-      const figure = balanceHeld(state, options)
-        ? m["label.balanceUpdating"]
-        : snapshot?.bet.balance.formatted;
+      const figure = balanceFigure(state, options, m, snapshot);
       const demo = snapshot?.context.mode === "demo";
       balance.toggleAttribute("data-demo", demo);
-      section(balance, `${key}|${look}|${figure ?? ""}|${String(demo)}`, () => [
+      section(balance, JSON.stringify([key, look, figure, demo]), () => [
         demo && demoBadge(el, m),
         showsRound &&
           snapshot !== undefined &&

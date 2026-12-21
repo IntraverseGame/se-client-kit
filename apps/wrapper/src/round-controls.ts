@@ -7,7 +7,11 @@ import { type BetModel, betStepper } from "./bet-stepper.ts";
 import { type BarParts, button, type Builder } from "./dom.ts";
 import { fixedBet, freeBetControl } from "./free-bet-control.ts";
 import type { Localized } from "./messages.ts";
-import { formatMultiplier, shownCashOutValue } from "./round-amounts.ts";
+import {
+  amountNodes,
+  formatMultiplier,
+  shownCashOutValue,
+} from "./round-amounts.ts";
 import type { RoundCheck, SnapshotInput } from "./round-input.ts";
 import { lockedStart, startControl } from "./start-control.ts";
 import { betBusy, type Intents, type ViewOptions } from "./view-options.ts";
@@ -94,7 +98,7 @@ export const lockedBet = (
     bet.minBet,
     bet.maxBet,
     ...bet.suggestedBets,
-  ].find(a => a.value === stake?.value && a.unit === stake.unit)?.formatted;
+  ].find(a => a.value === stake?.value && a.unit === stake.unit);
   bar.model.sync(bet);
   const free = bar.options.freeBet;
   return {
@@ -130,12 +134,13 @@ export const cashOutButton = (
   control.classList.add("se-start");
   const value = shownCashOutValue(snapshot);
   const shown =
-    value?.formatted ??
-    (snapshot.currentMultiplier === undefined
-      ? undefined
-      : formatMultiplier(localized.language, snapshot.currentMultiplier));
+    value === undefined
+      ? snapshot.currentMultiplier === undefined
+        ? undefined
+        : [formatMultiplier(localized.language, snapshot.currentMultiplier)]
+      : amountNodes(el, value);
   if (shown !== undefined) {
-    control.append(" ", el("span", { class: "se-button__value" }, [shown]));
+    control.append(" ", el("span", { class: "se-button__value" }, shown));
   }
   return control;
 };
