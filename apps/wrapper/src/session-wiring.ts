@@ -194,8 +194,9 @@ export const wireSession = (
       uiReadOf(session, await session.read(), reveals),
     readGrants: (): Promise<readonly FreeBetGrant[]> => session.grants(),
     intents: {
-      start: (bet: ShownAmount, grantId?: string): void => {
-        const call = () => guard(() => session.start(betOf(bet), grantId));
+      start: (bet: ShownAmount, grantId?: string, _count?, batch?): void => {
+        const call = () =>
+          guard(() => session.start(betOf(bet), grantId, batch));
         const free = grantId !== undefined;
         // With overlap a bet goes beside the ones in flight (W-100).
         if (overlap.on()) {

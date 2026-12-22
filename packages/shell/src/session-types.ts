@@ -90,8 +90,16 @@ export type PlaySession = {
    * free bet: `bet` is the grant's stake and the body carries `grantId`.
    * Refused `delegation-refused`, with nothing sent, while the delegation's
    * state is `refused` or a "Sign again" attempt begun from it is open (W-71).
+   * `batch` is the caller's label of the press the start belongs to: with
+   * overlap, the round's result gives it back (`RoundState.batch`), so the
+   * starts of one press of several rounds are told apart (W-104). It is never
+   * sent, signed, or stored.
    */
-  readonly start: (bet: Bet, grantId?: string) => Promise<SessionRead>;
+  readonly start: (
+    bet: Bet,
+    grantId?: string,
+    batch?: string,
+  ) => Promise<SessionRead>;
   /**
    * The player's usable free-bet grants (W-74), every page of the Play API's
    * `listGrants` in its order (soonest `expiresAt`, then `grantId`), followed

@@ -1,13 +1,15 @@
 // The vertical controller's number of rounds (W-104): a game whose `hello`
 // offers several rounds from one press (`multiBet`) gets a row of its counts
 // under the bet. One press of the start control then starts that many rounds
-// of the chosen bet, each its own start (W-22, W-100). The row's label is the Wrapper's own word for the
-// game's unit, from a closed list: the game supplies a name, never the text.
-// Only the counts the session's depth holds are offered. A count the balance
-// does not cover is disabled, by a `bigint` comparison in base units (W-34);
-// the row shows the count and the bet, and the start control the total the
-// press stakes, multiplied in base units (stake-total.ts). The chosen count is
-// kept in memory for the page only.
+// of the chosen bet, each its own start (W-22, W-100). The row's label is the
+// Wrapper's own word for the game's unit, from a closed list: the game supplies
+// a name, never the text. Only the counts the session's depth holds are
+// offered. A count the balance does not cover is disabled, by a `bigint`
+// comparison in base units (W-34); the row shows the count and the bet, and
+// the start control the total the press stakes, multiplied in base units
+// (stake-total.ts). The chosen count stays chosen: while the balance or the
+// free places do not hold it, the start control waits (`fits`). It is kept in
+// memory for the page only.
 
 import { withCount } from "./bar-messages.ts";
 import type { BetModel } from "./bet-stepper.ts";
@@ -80,39 +82,49 @@ export const onRounds = (model: BetModel, listener: () => void): void => {
   told.set(model, listener);
 };
 
-/**
- * The places a press may take: those no round in flight holds, as the overlap
- * view counts them, and one while trouble shows.
- */
+/** The places a press may take: those the overlap view leaves free. */
 export const placesOf = (options: ViewOptions): number =>
-  options.troubled === true ? 1 : (options.overlap?.places ?? 1);
+  options.overlap?.places ?? 1;
 
 /**
- * The count a press starts now: the chosen one when the offer has it, the
- * balance covers it, and that many places are free, else the highest offered
- * count below it for which all three hold, else 1.
+ * The count a press starts: the chosen one when the offer has it, else 1; 1
+ * while trouble shows (`troubled`), where a press starts one round.
  */
 export const roundsOf = (
   model: BetModel,
   offer: MultiOffer | undefined,
+  troubled: boolean,
+): number => {
+  const wanted = chosen.get(model) ?? 1;
+  return offer === undefined || troubled || !offer.counts.includes(wanted)
+    ? 1
+    : wanted;
+};
+
+/**
+ * Whether a press of `count` rounds can go now: one round always can (the start
+ * control's own rules decide it); more need a bet, the balance to cover them
+ * all, and that many free places.
+ */
+export const fits = (
+  model: BetModel,
   balance: ShownAmount,
   places: number,
-): number => {
+  count: number,
+): boolean => {
   const bet = model.selected();
-  if (offer === undefined || bet === undefined) return 1;
-  const wanted = chosen.get(model) ?? 1;
   return (
-    offer.counts.findLast(
-      count =>
-        count <= wanted && count <= places && covers(balance, bet, count),
-    ) ?? 1
+    count <= 1 ||
+    (bet !== undefined && count <= places && covers(balance, bet, count))
   );
 };
 
 /**
  * The row: the unit's label and, beside it, the count and the bet ("5 × 1.00
  * EUR") over the counts, the one a press starts pressed. `changed` is told
- * after a choice. It follows the bet as the stepper moves.
+ * after a choice. It follows the bet as the stepper moves. A count the balance
+ * does not cover is disabled; the free places disable none, as rounds in flight
+ * give them back.
  */
 export const multiSelector = (
   el: Builder,
@@ -121,7 +133,7 @@ export const multiSelector = (
   offer: MultiOffer,
   balance: ShownAmount,
   locked: boolean,
-  places: number,
+  troubled: boolean,
 ): HTMLElement => {
   const label = unitLabel(m, offer.unit);
   const times = el("span", { class: "se-multi__times" });
@@ -146,15 +158,15 @@ export const multiSelector = (
   // oxlint-disable-next-line func-style -- hoisted: the choices call it before it is defined
   function show(): void {
     const bet = model.selected();
-    const now = roundsOf(model, offer, balance, places);
+    const now = roundsOf(model, offer, troubled);
     for (const [count, choice] of choices) {
       choice.setAttribute("aria-pressed", String(count === now));
       // One round is never disabled here: the start control's own rules
-      // decide it. A higher count needs the balance and the free places.
+      // decide it. While trouble shows a press starts one round (W-104).
       choice.disabled =
         locked ||
         bet === undefined ||
-        (count > 1 && (count > places || !covers(balance, bet, count)));
+        (count > 1 && (troubled || !covers(balance, bet, count)));
     }
     times.textContent =
       bet === undefined

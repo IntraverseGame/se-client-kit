@@ -21,7 +21,7 @@ import {
   readOfError,
   refused,
 } from "./session-reads.ts";
-import { type Bet, createSeededUse } from "./session-seeded.ts";
+import { createSeededUse } from "./session-seeded.ts";
 import type {
   ChangeSource,
   PlaySession,
@@ -106,14 +106,11 @@ export const createPlaySession = (
     }
   };
 
-  const startOnce = async (
-    bet: Bet,
-    grantId?: string,
-  ): Promise<SessionRead> => {
+  const startOnce: PlaySession["start"] = async (bet, grantId, batch) => {
     // With overlap the depth is the rule (`startNow`), not the open round.
     if (!overlap.on() && holdsOpenRound()) return refused("round-exists");
     const carried = delegation.carried();
-    const ticket = overlap.bet();
+    const ticket = overlap.bet(batch);
     try {
       const flow = await seededUse.start({
         randomUuid: parts.randomUuid,
@@ -161,7 +158,7 @@ export const createPlaySession = (
     return changed() ? CHANGED : undefined;
   };
 
-  const startNow = (bet: Bet, grantId?: string): Promise<SessionRead> => {
+  const startNow: PlaySession["start"] = (bet, grantId, batch) => {
     // No start after a delegated refusal (W-71) or a failed round (W-88).
     const answer =
       closed() ??
@@ -169,7 +166,7 @@ export const createPlaySession = (
       (delegation.refusesStart() ? refused("delegation-refused") : undefined);
     if (answer !== undefined) return Promise.resolve(answer);
     if (!overlap.on())
-      return oneAtATime(() => startOnce(bet, grantId), "start");
+      return oneAtATime(() => startOnce(bet, grantId, batch), "start");
     // Overlap (W-100): bets go in parallel up to the depth (a result not yet
     // shown holds its place); a free bet only with no round in flight.
     if (overlap.full(grantId !== undefined)) {
@@ -177,7 +174,7 @@ export const createPlaySession = (
     }
     // A cash-out is `busy`; a start sent before the depth was fixed is not.
     if (acting === "other") return Promise.resolve(refused("busy"));
-    return startOnce(bet, grantId);
+    return startOnce(bet, grantId, batch);
   };
 
   // Autoplay (RFC-005, W-61): the run starts through `startNow` and sees every
@@ -208,10 +205,10 @@ export const createPlaySession = (
   };
 
   // The player's own start is refused while a run goes.
-  const start = (bet: Bet, grantId?: string): Promise<SessionRead> =>
+  const start: PlaySession["start"] = (bet, grantId, batch) =>
     autoplay.running()
       ? Promise.resolve(refused("busy"))
-      : seen(startNow(bet, grantId));
+      : seen(startNow(bet, grantId, batch));
 
   const actions = createSessionActions({
     reader,

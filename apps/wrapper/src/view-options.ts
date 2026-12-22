@@ -214,6 +214,15 @@ export type OverlapResult = {
    * W-86's line (the stake is returned), its round id, and its verify link.
    */
   readonly refusedLate?: true;
+  /**
+   * A round of a press of several rounds (W-104): what that press's rounds
+   * shown so far, this one's included, paid and staked in all (press-total.ts).
+   * The result shows the sum, worded against the stakes.
+   */
+  readonly total?: {
+    readonly payout: ShownAmount;
+    readonly stake: { readonly value: string; readonly unit: string };
+  };
 };
 
 /**

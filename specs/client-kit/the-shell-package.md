@@ -136,16 +136,16 @@ below). The Wrapper requirements each rule serves are in brackets.
     data and carries no secret; the Wrapper tells the operator channel and shows
     the round's verify link. A round is reported once, and a refused evidence
     write (`evidence`) is reported to no one;
-  - `start(bet, grantId?)`: the round flow's start. With a `grantId` (a free-bet
-    grant's id) the round is a free bet: `bet` must be the grant's stake and the
-    body carries `grantId`, which the one resend repeats (W-22, W-36); without
-    one the body has no such field and the round is paid from the balance. An
-    empty or whitespace-only `grantId` is `refused` `invalid-input` with nothing
-    sent; any other value is the server's to judge (`FAILED_PRECONDITION` for a
-    grant that cannot be used). The bet carries the hash of the player's seed
-    (W-83). The answer is the round's Snapshot, a typed error (a `ROUND_ACTIVE`
-    round is shown but not held: nothing is signed in it), `rejected`,
-    `network`, or `refused` with a `ShellErrorCode`:
+  - `start(bet, grantId?, batch?)`: the round flow's start. With a `grantId` (a
+    free-bet grant's id) the round is a free bet: `bet` must be the grant's
+    stake and the body carries `grantId`, which the one resend repeats (W-22,
+    W-36); without one the body has no such field and the round is paid from the
+    balance. An empty or whitespace-only `grantId` is `refused` `invalid-input`
+    with nothing sent; any other value is the server's to judge
+    (`FAILED_PRECONDITION` for a grant that cannot be used). The bet carries the
+    hash of the player's seed (W-83). The answer is the round's Snapshot, a
+    typed error (a `ROUND_ACTIVE` round is shown but not held: nothing is signed
+    in it), `rejected`, `network`, or `refused` with a `ShellErrorCode`:
     - `busy`: another start or a cash-out is in flight;
     - `round-exists`: the held round is not over (the round's `over()`) and the
       latest Snapshot is of that round;
@@ -173,7 +173,9 @@ below). The Wrapper requirements each rule serves are in brackets.
       id; `depth()`, `inFlight()`, `places()` (the depth less the places taken:
       rounds in flight, ended rounds queued, and results not yet shown), and
       `onRoundResult()` give the depth, the rounds in flight, and each round's
-      result in bet order.
+      result in bet order. A `batch` given to `start` (the caller's label of the
+      press the start belongs to, W-104) comes back with that round's result as
+      `RoundState.batch`; it is never sent, signed, or stored.
     - A round with no commitment is given up and never signed as soon as it is
       both no longer the newest and past W-84's 30 s wait, and, after a failed
       check (W-88), so is every round in flight not yet signed. A book round

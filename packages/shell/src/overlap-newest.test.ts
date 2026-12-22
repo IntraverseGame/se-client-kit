@@ -185,3 +185,25 @@ describe("a bet sent before the depth is fixed (RFC-011 section B)", () => {
     expect(overlap.taken()).toBe(0);
   });
 });
+
+/** A round over for the page with its result, as round `roundId`. */
+const ended = (roundId: string): SessionRound => ({
+  ...endedWithResult(),
+  roundId,
+});
+
+describe("a press's label (W-104)", () => {
+  it("is given back with each of its rounds' results, and none without one", () => {
+    const overlap = fixedAtDepth();
+    const told: RoundResult[] = [];
+    overlap.onResult(result => told.push(result));
+    overlap.bet("press-1").hold(ended("a"));
+    overlap.bet("press-1").hold(ended("b"));
+    overlap.bet().hold(ended("c"));
+    expect(told.map(({ round }) => [round.roundId, round.batch])).toEqual([
+      ["a", "press-1"],
+      ["b", "press-1"],
+      ["c", undefined],
+    ]);
+  });
+});

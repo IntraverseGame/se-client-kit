@@ -1,8 +1,8 @@
 // T-96, the places free of a press of several rounds (W-100, W-104):
 // the Wrapper takes them from the shell's own count, which also holds the
 // ended rounds queued behind an earlier one and the results not yet shown, not
-// only the rounds in flight. A press never offers or starts more rounds than
-// the shell will accept.
+// only the rounds in flight. A press never starts more rounds than the shell
+// will accept: a count it has no places for keeps the start control waiting.
 
 import { describe, expect, it } from "vitest";
 
@@ -34,11 +34,21 @@ describe("the places free, with ended rounds waiting", () => {
     ui.fake.overlap.setQueued(5);
     expect(ui.fake.session.places()).toBe(2);
     ui.fake.overlap.fixDepth(8);
-    expect(counts().map(count => count.disabled)).toEqual([false, false, true]);
+    expect(counts().map(count => count.disabled)).toEqual([
+      false,
+      false,
+      false,
+    ]);
     expect(ui.host.querySelector(".se-start__times")?.textContent).toBe(
-      "2.00 EUR",
+      "5.00 EUR",
     );
-    ui.host.querySelector<HTMLButtonElement>(".se-start")?.click();
+    const start = (): HTMLButtonElement | null =>
+      ui.host.querySelector<HTMLButtonElement>(".se-start");
+    expect(start()?.disabled).toBe(true);
+    // The player picks a count the places hold: the press starts it.
+    counts()[1]?.click();
+    expect(start()?.disabled).toBe(false);
+    start()?.click();
     ui.timers.advance(START_THROTTLE_MS * 10);
     expect(ui.fake.starts).toHaveLength(2);
   });

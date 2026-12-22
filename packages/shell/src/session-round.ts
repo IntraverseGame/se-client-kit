@@ -103,6 +103,12 @@ export type RoundState = {
    * otherwise.
    */
   readonly endedAtReceipt?: true;
+  /**
+   * The caller's label of the press whose start sent the round (`start`'s
+   * `batch`): the starts of one press of several rounds share it (W-104). Given
+   * back as it was given, with overlap only. Absent otherwise.
+   */
+  readonly batch?: string;
 };
 
 /** A held round's result, as the UI is told it (RFC-011 section F). */
@@ -191,8 +197,14 @@ export type SessionRound = {
   readonly lastOpen: () => ValidSnapshotV2;
 };
 
-/** The UI's read-only state of the round: no key, and no bytes it signed. */
-export const roundStateOf = (flow: SessionRound): RoundState => {
+/**
+ * The UI's read-only state of the round: no key, and no bytes it signed;
+ * `batch`, the label of the press that sent it, when its start had one.
+ */
+export const roundStateOf = (
+  flow: SessionRound,
+  batch?: string,
+): RoundState => {
   const verdict = flow.verdict();
   const unconfirmed = flow.unconfirmed();
   const pending = flow.pending();
@@ -203,6 +215,7 @@ export const roundStateOf = (flow: SessionRound): RoundState => {
     roundId: flow.roundId,
     bet: Object.freeze({ value: flow.bet.value, unit: flow.bet.unit }),
     ...(flow.grantId === undefined ? {} : { grantId: flow.grantId }),
+    ...(batch === undefined ? {} : { batch }),
     verdict: verdict.state,
     ...(verdict.state === "failed"
       ? { seededFailure: verdict.seededFailure }

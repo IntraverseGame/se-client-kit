@@ -30,6 +30,7 @@ export const OVERLAP_MAX_DEPTH = 8;
 
 type Entry = {
   readonly seq: number;
+  readonly batch: string | undefined;
   flow?: SessionRound;
   settled: boolean;
 };
@@ -97,7 +98,7 @@ export const createOverlap = (host: OverlapHost): Overlap => {
     bridge.sendSnapshot(copy);
   };
 
-  const release = (flow: SessionRound): void => {
+  const release = (flow: SessionRound, batch: string | undefined): void => {
     released.add(flow);
     held.delete(flow.roundId);
     releasedIds = [...releasedIds, flow.roundId].slice(-RELEASED_KEPT);
@@ -106,7 +107,7 @@ export const createOverlap = (host: OverlapHost): Overlap => {
       unshown = [...unshown, flow.roundId];
     }
     const result: RoundResult = Object.freeze({
-      round: roundStateOf(flow),
+      round: roundStateOf(flow, batch),
       snapshot: flow.latest(),
     });
     for (const listener of listeners) safely(() => listener(result));
@@ -156,7 +157,7 @@ export const createOverlap = (host: OverlapHost): Overlap => {
       entries = entries.slice(1);
       if (head.flow !== undefined) {
         give(head.flow);
-        release(head.flow);
+        release(head.flow, head.batch);
       }
       head = entries[0];
     }
@@ -164,9 +165,9 @@ export const createOverlap = (host: OverlapHost): Overlap => {
     if (head !== undefined) give(head);
   };
 
-  const bet = (): BetTicket => {
+  const bet = (batch?: string): BetTicket => {
     seq += 1;
-    const entry: Entry = { seq, settled: false };
+    const entry: Entry = { seq, batch, settled: false };
     // Once a later bet's round is held, this round is never the newest again.
     let superseded = false;
     // Overlapping rounds wait in bet order to be released; a bet sent before

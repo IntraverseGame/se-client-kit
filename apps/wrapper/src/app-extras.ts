@@ -28,6 +28,7 @@ import type {
   AutoplayView,
   EvidenceView,
   FreeBetView,
+  Intents,
   OverlapView,
   SessionSummary,
   ViewOptions,
@@ -48,19 +49,22 @@ export type AppExtras = {
    */
   readonly admitStart: () => boolean;
   /**
-   * The rest of a press that starts `count` rounds: `start` is called up to
-   * `count - 1` times more, `START_THROTTLE_MS` apart, each counted as a start
-   * that went on, so no two bets leave closer than the throttle. Never more
-   * than the places the overlap view leaves free, and none while trouble shows
-   * (`troubleOf`): such a press starts one round. The starts still to come are
-   * dropped, never sent, as soon as the state shows trouble or a typed error
-   * that was not showing at the press (`follow`), a run of autoplay goes, or
-   * the app is disposed.
+   * A press that starts `count` rounds of `bet`: `start` now, then up to `count -
+   * 1` times more, `START_THROTTLE_MS` apart, each counted as a start that went
+   * on, so no two bets leave closer than the throttle. Never more than the
+   * places the overlap view leaves free, and none while trouble shows
+   * (`troubleOf`): such a press starts one round. The starts of a press of
+   * several rounds share one label (`batch`), so their results add up (W-104).
+   * The starts still to come are dropped, never sent, as soon as the state
+   * shows trouble or a typed error that was not showing at the press
+   * (`follow`), a run of autoplay goes, or the app is disposed.
    */
-  readonly again: (
+  readonly press: (
     timers: Pick<Timers, "setTimeout" | "clearTimeout">,
+    start: NonNullable<Intents["start"]>,
+    bet: Parameters<NonNullable<Intents["start"]>>[0],
+    grantId: string | undefined,
     count: number | undefined,
-    start: () => void,
   ) => void;
   /** Drops the starts still to come of a press of several rounds. */
   readonly stop: () => void;
@@ -140,6 +144,8 @@ export const createAppExtras = (
   let clearPending: ((handle: unknown) => void) | undefined;
   // Whether the press's starts still to come were dropped.
   let stopped = true;
+  // The presses so far: each press of several rounds is labelled by its own.
+  let presses = 0;
   const stopBurst = (): void => {
     stopped = true;
     for (const handle of pending.splice(0)) clearPending?.(handle);
@@ -191,13 +197,16 @@ export const createAppExtras = (
       limitStop = undefined;
       return true;
     },
-    again: (timers, count = 1, start): void => {
+    press: (timers, start, bet, grantId, count = 1): void => {
       stopBurst();
       clearPending = handle => {
         timers.clearTimeout(handle);
       };
       pressProblem = shownProblem;
       const most = troubled ? 1 : Math.min(count, overlap?.places ?? 1);
+      presses += 1;
+      const batch = most > 1 ? `press-${String(presses)}` : undefined;
+      start(bet, grantId, undefined, batch);
       let left = most - 1;
       // Each start is timed from the one before it, as it actually left, so a
       // late timer never sends two closer than the throttle; a stop between
@@ -205,7 +214,7 @@ export const createAppExtras = (
       const next = (): void => {
         pending.shift();
         lastStartAt = now();
-        start();
+        start(bet, grantId, undefined, batch);
         left -= 1;
         if (left > 0 && pending.length === 0 && !stopped) {
           pending.push(timers.setTimeout(next, START_THROTTLE_MS));
