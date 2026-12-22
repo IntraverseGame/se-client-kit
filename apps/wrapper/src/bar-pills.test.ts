@@ -206,7 +206,7 @@ describe("the pills' stylesheet (W-57)", () => {
   it("puts each floating pill on the bar's glass, dimmed and blurred as the bar was", () => {
     const glass = stylesheet
       .split(
-        '.se-main[data-bar="float"] > .se-bar[data-pills] .se-ledger,\n',
+        '.se-main[data-bar="float"] > .se-bar[data-pills] .se-ledger::before,\n',
       )[1]
       ?.split("\n}")[0];
     expect(glass).toContain("background: var(--se-glass);");

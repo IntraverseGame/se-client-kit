@@ -15,6 +15,7 @@ import { advanceUntil, callTails, shows } from "./harness/round-play.ts";
 import { shownAmount } from "./harness/shown-amount.ts";
 import {
   launch,
+  resultPayout,
   servedFor,
   statusHeading,
   TEXT,
@@ -37,12 +38,11 @@ test.describe("T-71: the bar waits for the game's reveal", () => {
       (BigInt(round.stake) * 2n).toString(),
       round.currency,
     );
-    const status = page.locator(".se-status");
-    await expect(status).not.toContainText(TEXT.payout);
+    await expect(resultPayout(page)).toHaveCount(0);
     await page.clock.runFor(500);
     await expect(statusHeading(page)).toHaveText(TEXT.won);
-    await expect(status).toContainText(
-      `${TEXT.payout} +${shownAmount(payout)}`,
+    await expect(resultPayout(page)).toHaveText(
+      `${TEXT.win} +${shownAmount(payout)}`,
     );
   });
 });
@@ -67,7 +67,7 @@ test.describe("T-71: a book round of a game that reveals", () => {
       .toBe(readsBefore + 1);
     // The start's answer came with the result, and the bar does not show it.
     await expect(statusHeading(page)).toHaveText(TEXT.starting);
-    await expect(page.locator(".se-status")).not.toContainText(TEXT.payout);
+    await expect(resultPayout(page)).toHaveCount(0);
     // The held read times out; the shell reads again, the game is sent the
     // result and reveals it, and the bar shows it.
     await advanceUntil(page, shows(statusHeading(page), TEXT.won));
@@ -87,7 +87,7 @@ test.describe("T-71: a book round of a game that reveals", () => {
     await page.getByRole("button", { name: TEXT.placeBet }).click();
     // The game was sent the answer's result (ADR-018) and plays its reveal.
     await expect(statusHeading(page)).toHaveText(TEXT.revealing);
-    await expect(page.locator(".se-status")).not.toContainText(TEXT.payout);
+    await expect(resultPayout(page)).toHaveCount(0);
     await page.clock.runFor(500);
     await expect(statusHeading(page)).toHaveText(TEXT.won);
   });

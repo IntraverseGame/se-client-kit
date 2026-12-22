@@ -5,7 +5,7 @@
 // verify link in the round line. A released round that ended at its receipt
 // has its own slots (ended-at-receipt-view.ts, W-100).
 
-import type { BalanceLook, BarParts, Builder } from "./dom.ts";
+import type { BalanceLook, Builder } from "./dom.ts";
 import { earlierRoundDetail, earlierRoundLine } from "./earlier-round-view.ts";
 import { endedAtReceiptView } from "./ended-at-receipt-view.ts";
 import type { Localized, Messages } from "./messages.ts";
@@ -16,7 +16,7 @@ import {
   type ShownAmount,
   type SnapshotInput,
 } from "./round-input.ts";
-import { type BarContext, roundView } from "./round-view.ts";
+import { type BarContext, type RoundParts, roundView } from "./round-view.ts";
 import { rtpPercent } from "./rtp.ts";
 import { blockingView } from "./state-views.ts";
 import type { ViewOptions } from "./view-options.ts";
@@ -130,7 +130,7 @@ export const barParts = (
   { state, options: given, localized }: PartsInput,
   showsRound: boolean,
   detail: string | undefined,
-): BarParts => {
+): RoundParts => {
   const m = localized.messages;
   // The vertical controller's bet has the game's counts of rounds (W-104):
   // only while its column shows (render.ts sets `vertical`).

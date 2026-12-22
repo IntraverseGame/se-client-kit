@@ -1,13 +1,11 @@
 // T-27 and T-34 (W-57 "Overflow stays in the bar", RFC-005): the status slot
-// is a tab stop exactly while its text overflows, with no change of the bar's
-// height, in the real layout of every browser project. In a box of 320 CSS
-// pixels, the narrowest the Wrapper supports, a loss's one-row result (its
-// heading and the round receipt) fits: no tab stop. At three times the text
-// size of its words alone (a text-only zoom: the slot's own size, set in rem,
-// stays) the result no longer fits, so it overflows for sure: a tab stop,
-// kept when a typed error joins it. A larger root text size scales the slot
-// with its words, so the result still fits at 320 CSS pixels: no case of it
-// overflows to test there (T-27's 200 % zoom row covers the zoom).
+// takes a tab stop exactly while its text overflows, in a controller the game
+// named; in the default bar's pills it is unseen (W-57), so it never takes
+// one, whatever its words, with no change of the bar's height, in the real
+// layout of every browser project. In a box of 320 CSS pixels, the narrowest
+// the Wrapper supports, a loss's result shows; at three times the text size of
+// the slot's words (a text-only zoom) the unseen slot still takes no tab stop,
+// nor when a typed error joins the result, and the bar keeps its height.
 
 import type { Frame } from "@playwright/test";
 
@@ -29,14 +27,10 @@ const tripleText = (): void => {
   );
 };
 
-/** Whether the status slot's text overflows it, in one synchronous read. */
-const overflows = (slot: Element): boolean =>
-  slot.scrollHeight > slot.clientHeight || slot.scrollWidth > slot.clientWidth;
-
 const heading = (frame: Frame): ReturnType<Frame["locator"]> =>
   frame.locator(".se-status h1");
 
-test("the status slot takes its tab stop while it overflows, and the bar's height stays", async ({
+test("the pills' unseen status slot takes no tab stop, and the bar's height stays", async ({
   context,
   page,
   fakePlayApi,
@@ -60,13 +54,11 @@ test("the status slot takes its tab stop while it overflows, and the bar's heigh
     .click();
   await expect(heading(frame)).toHaveText(TEXT.lost);
   const slot = frame.locator(".se-status-slot");
-  // The one-row result fits: no tab stop.
-  expect(await slot.evaluate(overflows)).toBe(false);
+  // In the default bar's pills the status is unseen (W-57): whatever its
+  // words, it never takes a tab stop.
   await expect(slot).not.toHaveAttribute("tabindex");
-  // Three times the size of its words: the result no longer fits.
   await frame.evaluate(tripleText);
-  await expect(slot).toHaveAttribute("tabindex", "0");
-  expect(await slot.evaluate(overflows)).toBe(true);
+  await expect(slot).not.toHaveAttribute("tabindex");
   const bar = frame.locator(".se-bar");
   const before = await bar.boundingBox();
   // The next start is refused: the error joins the result.
@@ -78,7 +70,6 @@ test("the status slot takes its tab stop while it overflows, and the bar's heigh
   await expect(frame.locator(".se-alert")).toContainText(
     "Add funds or lower your bet.",
   );
-  expect(await slot.evaluate(overflows)).toBe(true);
-  await expect(slot).toHaveAttribute("tabindex", "0");
+  await expect(slot).not.toHaveAttribute("tabindex");
   expect((await bar.boundingBox())?.height).toBe(before?.height);
 });

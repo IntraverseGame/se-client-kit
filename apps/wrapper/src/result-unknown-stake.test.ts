@@ -54,7 +54,7 @@ const outcome = (host: HTMLElement): string | undefined =>
 
 /** The outcome the result's amount is coloured by, when it shows one. */
 const amountOutcome = (host: HTMLElement): string | undefined =>
-  host.querySelector<HTMLElement>(".se-status .se-amount")?.dataset["result"];
+  host.querySelector<HTMLElement>("#se-result-payout")?.dataset["result"];
 
 describe("a result the Wrapper cannot compare (W-31)", () => {
   it("a lost round the shell does not hold, paid something: neutral", () => {
@@ -62,7 +62,7 @@ describe("a result the Wrapper cannot compare (W-31)", () => {
     expect(statusHeading(ui.host)).toBe(m["status.settled"]);
     expect(iconLabel(ui.host)).toBe(m["icon.info"]);
     expect(amountOutcome(ui.host)).toBe("settled");
-    expect(allText(ui.host)).toContain(`${m["label.payout"]} +0.97 EUR`);
+    expect(allText(ui.host)).toContain(`${m["label.win"]} +0.97 EUR`);
   });
 
   it("a lost round without a payout, its stake held: Round over, neutral", () => {

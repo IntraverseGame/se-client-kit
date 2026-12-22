@@ -41,19 +41,12 @@ const ownFormatted = (snapshot: SnapshotInput): string[] => [
 ];
 
 /**
- * The amount labelled "Payout" after the result's heading (its label read, not
- * shown), or `undefined`.
+ * The payout the result heading's description names: in the default bar's
+ * pills, the win line under the balance (W-57); `undefined` when none.
  */
 const payoutField = (host: HTMLElement): string | undefined =>
-  [...host.querySelectorAll(".se-status .se-amount")]
-    .filter(
-      amount =>
-        amount.querySelector(".se-visually-hidden")?.textContent?.trim() ===
-        m["label.payout"],
-    )
-    .map(amount =>
-      (amount.textContent ?? "").replace(`${m["label.payout"]} `, ""),
-    )[0];
+  host.querySelector("#se-result-payout .se-field__value")?.textContent ??
+  undefined;
 
 /** The bar without the round receipt, which is not an amount (W-59). */
 const amountsOf = (host: HTMLElement): Element | null => {

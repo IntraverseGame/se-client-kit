@@ -5,6 +5,7 @@
 // failed check the bar keeps the round line. The
 // round id and the verify link (W-39) are round-id-view.ts's.
 
+import { alertToggle } from "./alert-toggle.ts";
 import {
   type DelegationAction,
   delegationActions,
@@ -223,6 +224,13 @@ export const alertView = (
   plain = false,
 ): Child[] => {
   const { retry } = options.intents;
+  // In the default bar's pills the alert is an accordion (W-57): its heading
+  // first, its detail and reference behind a toggle; they stay in the region,
+  // so an announcement still reads them in full.
+  const folds =
+    options.vertical !== true &&
+    options.split !== true &&
+    (error.lines.length > 0 || error.requestId !== undefined);
   return [
     heading(
       el,
@@ -233,6 +241,7 @@ export const alertView = (
       "error",
       m["icon.error"],
     ),
+    folds && alertToggle(el, doc, m, error.heading),
     ...error.lines.map(line => el("p", { class: "se-detail" }, [line])),
     error.requestId !== undefined &&
       field(el, m["label.requestId"], error.requestId),
@@ -243,6 +252,23 @@ export const alertView = (
       button(el, m[error.retryLabel ?? "action.retry"], "retry", retry),
     ...delegationActions(el, m, error.actions, options.delegation),
   ];
+};
+
+/**
+ * The accordion the player opened stays open while its error shows, through a
+ * change of its other lines; another error starts folded (W-57).
+ */
+export const keepAlertOpen = (
+  line: HTMLElement,
+  shown: string | undefined,
+): void => {
+  if (line.dataset["openFor"] !== shown) {
+    delete line.dataset["openFor"];
+    return;
+  }
+  line
+    .querySelector(".se-alert__toggle")
+    ?.setAttribute("aria-expanded", "true");
 };
 
 export { roundIdAndVerify };

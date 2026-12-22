@@ -16,7 +16,7 @@
 // wallet refused the session) ends the session with nothing more sent (W-42,
 // W-44).
 
-import type { Locator, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import { auditAccessibility } from "./harness/accessibility.ts";
 import { expect, test } from "./harness/player-seed-play.ts";
@@ -28,6 +28,7 @@ import {
   coverHeading,
   launch,
   openReceipt,
+  resultPayout,
   servedFor,
   statusHeading,
   TEXT,
@@ -111,16 +112,6 @@ const headingsSeen = (page: Page): Promise<readonly string[]> =>
     () => (window as unknown as { seHeadings: string[] }).seHeadings,
   );
 
-/** The result shows the Snapshot's own `formatted`, including a zero payout. */
-const expectPayoutLine = async (
-  status: Locator,
-  ending: ReturnType<typeof endingOf>,
-): Promise<void> => {
-  await expect(status.locator(".se-amount")).toHaveText(
-    `${TEXT.payout} ${ending.payoutFormatted}`,
-  );
-};
-
 test.describe("T-24: a book round", () => {
   test.use({ seedCaseName: "book-on-config" });
 
@@ -156,27 +147,14 @@ test.describe("T-24: a book round", () => {
       expect(
         (await headingsSeen(page)).filter(shown => shown !== TEXT.starting),
       ).toEqual([TEXT.idle, TEXT.revealing, ending.heading]);
-      // The result: the payout as its `formatted`, the
-      // round id, the verify link, and the next bet, and the RTP line in the bar
-      // (W-54, W-39, W-56).
-      await expectPayoutLine(page.locator(".se-status"), ending);
+      // The result: the payout as its `formatted` in the pills' win field
+      // (W-57), the round id, the verify link, and the next bet, and the RTP
+      // line in the bar (W-54, W-39, W-56).
+      await expect(resultPayout(page)).toHaveText(
+        `${TEXT.win} ${ending.payoutFormatted}`,
+      );
       await expectRtpInBar(page, rtpOf(round));
       expect(await barHeight()).toBe(idleBar);
-      // The result glyph is centred on its amount's line, not set on a
-      // baseline (a glyph has none): within 1.5 pixels of the digits' centre,
-      // once the amount's 320 ms rise-in has run.
-      const centreOf = async (selector: string): Promise<number> => {
-        const box = await page.locator(selector).boundingBox();
-        return (box?.y ?? 0) + (box?.height ?? 0) / 2;
-      };
-      await expect
-        .poll(async () =>
-          Math.abs(
-            (await centreOf(".se-status .se-icon")) -
-              (await centreOf(".se-status .se-amount")),
-          ),
-        )
-        .toBeLessThan(1.5);
       await openReceipt(page);
       await expect(page.getByText(round.roundId)).toBeVisible();
       await expect(page.getByRole("link", { name: TEXT.verify })).toBeVisible();
