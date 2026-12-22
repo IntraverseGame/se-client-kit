@@ -231,6 +231,17 @@ export const alertView = (
     options.vertical !== true &&
     options.split !== true &&
     (error.lines.length > 0 || error.requestId !== undefined);
+  const actions = [
+    error.deposit !== undefined &&
+      externalLink(el, m, error.deposit, "action.deposit", "deposit-alert"),
+    error.retry &&
+      retry !== undefined &&
+      button(el, m[error.retryLabel ?? "action.retry"], "retry", retry),
+    ...delegationActions(el, m, error.actions, options.delegation),
+  ].filter(action => action !== undefined && action !== false);
+  // The toggle follows the first action in the focus order, as it is drawn
+  // at the heading row's end beside it; a second action comes under them.
+  const [first, ...rest] = actions;
   return [
     heading(
       el,
@@ -244,14 +255,9 @@ export const alertView = (
     ...error.lines.map(line => el("p", { class: "se-detail" }, [line])),
     error.requestId !== undefined &&
       field(el, m["label.requestId"], error.requestId),
-    error.deposit !== undefined &&
-      externalLink(el, m, error.deposit, "action.deposit", "deposit-alert"),
-    error.retry &&
-      retry !== undefined &&
-      button(el, m[error.retryLabel ?? "action.retry"], "retry", retry),
-    ...delegationActions(el, m, error.actions, options.delegation),
-    // Last in the focus order, as it is drawn: at the heading row's end.
+    first,
     folds && alertToggle(el, doc, m, error.key),
+    ...rest,
   ];
 };
 

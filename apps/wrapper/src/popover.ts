@@ -83,6 +83,18 @@ export const popover = (
   const view = doc.defaultView;
   const GAP = 10;
   const MARGIN = 8;
+  // Where a panel opening above its button starts: clear of the button's card,
+  // when it sits in one (the receipt under the menu in the pills' ledger,
+  // W-57), so the panel never covers the card's other controls.
+  const topOf = (anchor: DOMRect): number => {
+    const card =
+      options.clearOf === undefined
+        ? undefined
+        : button.closest(options.clearOf)?.getBoundingClientRect();
+    return card !== undefined && card.height > 0
+      ? Math.min(card.top, anchor.top)
+      : anchor.top;
+  };
   const place = (): void => {
     if (view === null) return;
     const anchor = button.getBoundingClientRect();
@@ -101,17 +113,7 @@ export const popover = (
       panel.style.setProperty("--se-pop-bottom", "auto");
       panel.style.setProperty("--se-pop-max", px(below - GAP - MARGIN));
     } else {
-      // Above: clear of the button's card, when it sits in one (the receipt
-      // under the menu in the pills' ledger, W-57), so the panel never covers
-      // the card's other controls.
-      const card =
-        options.clearOf === undefined
-          ? undefined
-          : button.closest(options.clearOf)?.getBoundingClientRect();
-      const top =
-        card !== undefined && card.height > 0
-          ? Math.min(card.top, anchor.top)
-          : anchor.top;
+      const top = topOf(anchor);
       panel.style.removeProperty("--se-pop-top");
       panel.style.removeProperty("--se-pop-max");
       panel.style.setProperty(
@@ -162,6 +164,10 @@ export const popover = (
     if (topLayer) {
       panel.showPopover();
       place();
+    } else {
+      // In place, above its button: lifted clear of its card too.
+      const anchor = button.getBoundingClientRect();
+      panel.style.setProperty("--se-pop-lift", px(anchor.top - topOf(anchor)));
     }
     button.setAttribute("aria-expanded", "true");
     listen(true);

@@ -1725,7 +1725,9 @@ h2.se-heading {
 
 .se-popover {
   position: absolute;
-  bottom: calc(100% + var(--ds-space-2-5));
+  /* Without the Popover API it stays in place: above its button, lifted clear
+     of its card (`--se-pop-lift`, popover.ts). */
+  bottom: calc(100% + var(--ds-space-2-5) + var(--se-pop-lift, 0rem));
   left: 0;
   z-index: 2;
   width: min(18.75rem, calc(100vw - var(--ds-space-8)));
