@@ -1,10 +1,67 @@
 // What the bar reads off the state besides its slots: the note that replaces a
 // state's own (a pending move's waiting detail, W-16; the slow notice, W-35;
-// the player's limit that stopped the last run of autoplay, W-61).
+// the player's limit that stopped the last run of autoplay, W-61), and the
+// balance slot (W-34, W-57).
 
+import { balanceFigure, balanceLook, type PartsInput } from "./bar-parts.ts";
+import { balanceField, type Builder, type Child, demoBadge } from "./dom.ts";
 import type { Messages } from "./messages.ts";
 import type { AutoplayLimitStop, ViewOptions } from "./view-options.ts";
+import { type ShownWin, winField } from "./win-line.ts";
 import type { WrapperState } from "./wrapper-state.ts";
+
+/** What the balance slot shows for one update: its signature and its nodes. */
+export type BalanceSlot = {
+  readonly demo: boolean;
+  readonly key: string;
+  readonly children: () => readonly Child[];
+};
+
+/**
+ * The balance slot (W-34, W-57, W-102): the play-money badge, the balance line
+ * while the bar shows the round, and in the default bar's pills the win field
+ * beside it, the last result's payout the bar showed until the next result
+ * replaces it (`win`, the shown result's), kept in memory only. The balance
+ * shows the latest figure read and derives none (W-34). It beats while a round
+ * is in play, and is told as updating, still, after a book round's early result
+ * (W-86) and beside a released result of an overlapping round (W-100); a held
+ * result shows no figure (W-101) and gives no win. Its look is in its `key`:
+ * autoplay starting or ending changes it.
+ */
+export const createBalanceSlot = (el: Builder) => {
+  let last: ShownWin | undefined;
+  return (
+    { state, options, localized }: PartsInput,
+    showsRound: boolean,
+    win: ShownWin | undefined,
+  ): BalanceSlot => {
+    if (win !== undefined) last = win;
+    const shownWin = last;
+    const m = localized.messages;
+    const { snapshot } = state;
+    const look = balanceLook(state, options);
+    const figure = balanceFigure(state, options, m, snapshot);
+    const demo = snapshot?.context.mode === "demo";
+    const pills = options.vertical !== true && options.split !== true;
+    const round = showsRound && snapshot !== undefined;
+    const current = win !== undefined;
+    return {
+      demo,
+      key: JSON.stringify([
+        look,
+        figure,
+        demo,
+        round,
+        pills && [last, current],
+      ]),
+      children: () => [
+        demo && demoBadge(el, m),
+        round && balanceField(el, m, figure ?? "", look),
+        round && pills && winField(el, m, shownWin, current),
+      ],
+    };
+  };
+};
 
 /**
  * The note of a pending move or cash-out (W-16, W-57): only while an error that

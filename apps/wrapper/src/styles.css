@@ -1725,7 +1725,9 @@ h2.se-heading {
 
 .se-popover {
   position: absolute;
-  bottom: calc(100% + var(--ds-space-2-5));
+  /* Without the Popover API it stays in place: above its button, lifted clear
+     of its card (`--se-pop-lift`, popover.ts). */
+  bottom: calc(100% + var(--ds-space-2-5) + var(--se-pop-lift, 0rem));
   left: 0;
   z-index: 2;
   width: min(18.75rem, calc(100vw - var(--ds-space-8)));
@@ -2869,7 +2871,7 @@ h2.se-heading {
 
   /* The column's controls stand out from its ground: an outline a step
      lighter than the bar's hairline, and their words in the text colour, not
-     the label's. Max has no outline: only a hover fills it (below). */
+     the label's; Max is a pill chip of its own (below). */
   .se-main[data-controller="vertical"]
     :is(
       .se-menu-button,
@@ -3050,25 +3052,18 @@ h2.se-heading {
     gap: var(--ds-space-1);
   }
 
-  /* A short rule between the plus step and Max. */
-  .se-main[data-controller="vertical"] .se-quick-group::before {
-    width: var(--ds-hairline);
-    height: 1.5rem;
-    background: var(--se-rail-past);
-    content: "";
-  }
-
+  /* Max is a pill chip as in the default bar's pills, no rule before it:
+     2.25rem tall in the control colours; its hit area is the column's (above). */
   .se-main[data-controller="vertical"] .se-quick {
-    width: 2.5rem;
+    width: auto;
     min-width: 0;
-    height: 2.5rem;
+    height: var(--ds-control-h-sm);
     min-height: 0;
-    padding: 0;
-    /* No outline at rest: only a hover fills it. */
-    border-color: transparent;
-    border-radius: 50%;
-    background: transparent;
-    font-size: var(--ds-text-2xs);
+    padding: 0 var(--ds-space-3);
+    border: var(--ds-hairline) solid var(--se-line);
+    border-radius: var(--ds-radius-pill);
+    background: var(--se-control);
+    color: var(--se-fg);
   }
 
   .se-main[data-controller="vertical"] .se-quick:first-child {
@@ -3076,6 +3071,7 @@ h2.se-heading {
   }
 
   .se-main[data-controller="vertical"] .se-quick:hover:not(:disabled) {
+    border-color: var(--se-rail-past);
     background: var(--se-control-hover);
   }
 
@@ -4026,13 +4022,64 @@ h2.se-heading {
   border: var(--ds-hairline) solid transparent;
 }
 
-.se-main > .se-bar[data-pills] .se-ledger,
+/* The default bar draws no status (W-57): the result is the ledger's win, the
+   round is the game's to show. The slot stays in the page, out of the bar's
+   flow and unseen, so its heading is still announced, named, and focusable
+   by script. A round line the player must read or reach keeps the pill: an
+   earlier page's round (W-40a), a move not confirmed (W-16), a round the
+   cover's state names. */
+.se-main
+  > .se-bar[data-pills]
+  .se-status-slot:not(:has(a, button, .se-round-id)) {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-end: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Under 40rem the bar keeps its rows in every state off the cover (the
+   ledger, the bet, the action): a status pill stands over the bar, as the
+   lines do, under them, so the docked bar never grows. On the cover the
+   status keeps a row of its own while the bet pill gives way. */
+@media (width < 40rem) {
+  .se-main > .se-bar[data-pills]:not([data-cover]),
+  .se-main
+    > .se-bar[data-pills][data-cover]:not(
+      :has(.se-status-slot :is(a, button, .se-round-id))
+    ) {
+    grid-template-areas: "ledger" "bet" "start";
+  }
+
+  .se-main
+    > .se-bar[data-pills]:not([data-cover])
+    .se-status-slot:has(a, button, .se-round-id) {
+    position: absolute;
+    right: var(--ds-space-2-5);
+    bottom: calc(100% + var(--ds-space-2));
+    left: var(--ds-space-2-5);
+    z-index: 3;
+  }
+
+  .se-main
+    > .se-bar[data-pills]:not([data-cover]):has(
+      .se-status-slot :is(a, button, .se-round-id)
+    )
+    > .se-lines {
+    bottom: calc(100% + var(--ds-control-h) + 2 * var(--ds-space-2));
+  }
+}
+
+.se-main > .se-bar[data-pills] .se-ledger::before,
+.se-main > .se-bar[data-pills] .se-ledger::after,
 .se-main > .se-bar[data-pills] .se-bet-slot,
 .se-main > .se-bar[data-pills] .se-start-slot,
+.se-main > .se-bar[data-pills] .se-note:not([data-empty]),
+.se-main > .se-bar[data-pills] .se-alert:not([data-empty]),
 .se-main
   > .se-bar[data-pills]
   .se-status-slot:is(
-    :focus-within,
+    :focus-within:not(:has(.se-result-heading.se-heading--quiet:focus)),
     :has(> .se-status > :not(.se-heading--quiet), > .se-round > :not(.se-rtp))
   ) {
   border: var(--ds-hairline) solid var(--se-line);
@@ -4043,24 +4090,180 @@ h2.se-heading {
     0 var(--ds-space-2) var(--ds-space-5) var(--se-shadow);
 }
 
-.se-main > .se-bar[data-pills] .se-ledger {
+/* The lines above the bar wear the pills' look (W-57): the note is a pill of
+   the pills' height, the alert the same surface with its error edge, rounded
+   as the ledger's pills where it runs to several lines. */
+.se-main > .se-bar[data-pills] .se-note:not([data-empty]) {
   display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: var(--se-pill-h);
+  padding: var(--ds-space-2) var(--ds-space-5);
+}
+
+/* The alert in the pills, an accordion: its icon and heading one row, the
+   action and the toggle at that row's end; opened, the detail and the
+   reference under them across its whole width, not indented. Folded, they
+   stay in the region for assistive technology only. */
+.se-main > .se-bar[data-pills] .se-alert:not([data-empty]) {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  row-gap: var(--ds-space-1);
+  min-width: min(20rem, 100%);
+  padding: var(--ds-space-3) var(--ds-space-3) var(--ds-space-3)
+    var(--ds-space-5);
+  border-color: var(--se-error);
+  border-radius: calc(var(--se-pill-h) / 2);
+  background: var(--se-error-bg);
+}
+
+.se-main > .se-bar[data-pills] .se-alert > :is(.se-detail, .se-field) {
+  grid-column: 1 / -1;
+  padding-inline-start: 0;
+}
+
+.se-main
+  > .se-bar[data-pills]
+  .se-alert:has(> .se-alert__toggle[aria-expanded="false"])
+  > :is(.se-detail, .se-field) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.se-main > .se-bar[data-pills] .se-alert > .se-alert__toggle {
+  display: inline-flex;
+  grid-row: 1;
+  grid-column: 3;
   align-items: center;
-  gap: var(--ds-space-2-5);
+  justify-content: center;
+  width: var(--ds-control-h-sm);
+  height: var(--ds-control-h-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--ds-radius-pill);
+  background: transparent;
+  color: var(--se-strong);
+  cursor: pointer;
+}
+
+.se-main > .se-bar[data-pills] .se-alert > .se-alert__toggle:hover,
+.se-main > .se-bar[data-pills] .se-alert > .se-alert__toggle:focus-visible {
+  background: var(--se-control-hover);
+}
+
+.se-main
+  > .se-bar[data-pills]
+  .se-alert
+  > .se-alert__toggle[aria-expanded="true"]
+  .se-glyph {
+  transform: rotate(180deg);
+}
+
+/* The first action stands at the heading's row's end; a second under it. */
+.se-main
+  > .se-bar[data-pills]
+  .se-alert
+  > :nth-child(1 of .se-button, .se-link) {
+  grid-row: 1;
+}
+
+/* The alert's action ("Try again", the deposit) is a ghost: its words in the
+   strong colour, underlined, no box; hover and focus give it a faint fill.
+   Its hit area stays a small control's height. */
+.se-main > .se-bar[data-pills] .se-alert > :is(.se-button, .se-link) {
+  grid-row: auto;
+  grid-column: 2;
+  justify-self: end;
+  min-height: var(--ds-control-h-sm);
+  padding-inline: var(--ds-space-2);
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--se-strong);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: var(--ds-hairline);
+  text-underline-offset: 0.2em;
+}
+
+.se-main
+  > .se-bar[data-pills]
+  .se-alert
+  > :is(.se-button, .se-link):is(:hover, :focus-visible) {
+  background: var(--se-control-hover);
+}
+
+/* The ledger is two pills, one over the other, each the pill's height: the
+   menu and the balance, then the receipt and the win, the last result's payout
+   in its colour (W-57). The ledger itself is no surface: its pills are drawn
+   behind its slots, and the gap between them is no hit target. */
+.se-main > .se-bar[data-pills] .se-ledger {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: repeat(2, var(--se-pill-h));
+  grid-template-areas: "menu balance demo" "proof win win";
+  align-items: center;
+  gap: var(--ds-space-2) var(--ds-space-2-5);
   grid-area: ledger;
   min-width: 0;
-  height: var(--se-pill-h);
-  padding: 0 var(--ds-space-3) 0 var(--ds-space-1-5);
+  pointer-events: none;
+}
+
+.se-main > .se-bar[data-pills] .se-ledger > *,
+.se-main > .se-bar[data-pills] .se-balance > * {
+  z-index: 1;
+  pointer-events: auto;
+}
+
+.se-main > .se-bar[data-pills] .se-ledger::before,
+.se-main > .se-bar[data-pills] .se-ledger::after {
+  z-index: 0;
+  align-self: stretch;
+  pointer-events: auto;
+  content: "";
+}
+
+.se-main > .se-bar[data-pills] .se-ledger::before {
+  grid-area: 1 / 1 / 2 / -1;
+}
+
+.se-main > .se-bar[data-pills] .se-ledger::after {
+  grid-area: 2 / 1 / 3 / -1;
+}
+
+.se-main > .se-bar[data-pills] .se-menu-slot {
+  grid-area: menu;
+  justify-self: start;
+  margin-inline-start: var(--ds-space-1-5);
 }
 
 .se-main > .se-bar[data-pills] .se-balance {
-  flex: 1 1 auto;
+  display: contents;
+}
+
+.se-main > .se-bar[data-pills] .se-balance > .se-field {
+  grid-area: balance;
+  gap: var(--ds-space-0-5);
+  flex-wrap: nowrap;
   min-width: 0;
 }
 
-.se-main > .se-bar[data-pills] .se-balance .se-field {
-  gap: var(--ds-space-0-5);
-  flex-wrap: nowrap;
+/* The play-money badge (W-102) stands after the balance, in its own column,
+   so it never covers the figure. */
+.se-main > .se-bar[data-pills] .se-balance > .se-demo-badge {
+  grid-area: demo;
+}
+
+.se-main > .se-bar[data-pills] .se-balance > .se-win {
+  grid-area: win;
+}
+
+/* Each pill's content stands inset from its rounded ends. */
+.se-main > .se-bar[data-pills] .se-balance > :is(.se-field, .se-demo-badge) {
+  margin-inline-end: var(--ds-space-4);
 }
 
 .se-main > .se-bar[data-pills] .se-balance .se-field__label,
@@ -4074,6 +4277,35 @@ h2.se-heading {
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
+}
+
+.se-main > .se-bar[data-pills] .se-win[data-result="won"] .se-field__value {
+  color: var(--se-win);
+}
+
+.se-main
+  > .se-bar[data-pills]
+  .se-win[data-result="part-returned"]
+  .se-field__value {
+  color: var(--se-loss);
+}
+
+.se-main > .se-bar[data-pills] .se-win[data-result="lost"] .se-field__value {
+  color: var(--se-lost);
+}
+
+/* The result heading stays quiet in the pills even while it holds the focus:
+   its amount is the win field's, so the status pill shows nothing (W-57). */
+.se-main > .se-bar[data-pills] .se-result-heading.se-heading--quiet:focus {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* The round chips: the menu, the bet's steps, and autoplay. */
@@ -4097,6 +4329,9 @@ h2.se-heading {
 
 .se-main > .se-bar[data-pills] .se-proof-slot {
   flex: none;
+  grid-area: proof;
+  justify-self: start;
+  margin-inline-start: var(--ds-space-1-5);
   padding: 0;
 }
 
@@ -4319,11 +4554,6 @@ h2.se-heading {
   grid-template-areas: "ledger" "status" "bet" "start";
 }
 
-/* A result is the status pill's one large figure, sized to its row. */
-.se-main > .se-bar[data-pills] .se-status .se-amount[data-result] {
-  font-size: var(--ds-text-2xl);
-}
-
 /* Under 40rem the pills take the bar's width: the receipt at the ledger's
    end, the stake between its steps, the start control the action's room. */
 @media (width < 40rem) {
@@ -4381,23 +4611,44 @@ h2.se-heading {
 }
 
 @media (width >= 62rem) {
+  /* The ledger's two rows set the bar's height; the other pills stand on its
+     bottom row. */
   .se-main:has(> .se-bar[data-pills]) {
-    --se-bar-h: calc(var(--se-pill-h) + 2 * var(--ds-space-1-5));
+    --se-bar-h: calc(
+      2 * var(--se-pill-h) + var(--ds-space-2) + 2 * var(--ds-space-1-5)
+    );
   }
 
   .se-main > .se-bar[data-pills],
   .se-main > .se-bar[data-pills][data-cover] {
     grid-template-columns: auto minmax(0, 1fr) auto auto;
     grid-template-areas: "ledger status bet start";
-    grid-template-rows: var(--se-pill-h);
+    grid-template-rows: calc(2 * var(--se-pill-h) + var(--ds-space-2));
+    align-items: end;
     column-gap: var(--ds-space-3);
     padding: var(--ds-space-1-5) var(--ds-space-3);
   }
 
+  /* The earlier round's pill stands on the pills' bottom row too. */
   .se-main > .se-bar[data-pills] .se-status-slot {
+    align-self: end;
     justify-self: center;
     width: min(100%, 30rem);
     padding-inline: var(--ds-space-3);
+  }
+
+  /* With no status pill, the lines (the alert, then the note) stand in the
+     bar's empty middle, their bottom on the pills' bottom row (W-57); taller
+     lines rise over the game, never clipped. */
+  .se-main
+    > .se-bar[data-pills]:not(
+      :has(.se-status-slot :is(a, button, .se-round-id))
+    )
+    > .se-lines {
+    position: static;
+    grid-area: status;
+    align-self: unsafe end;
+    min-width: 0;
   }
 }
 
@@ -4410,7 +4661,7 @@ h2.se-heading {
   }
 
   .se-main > .se-bar[data-pills] .se-ledger {
-    gap: var(--ds-space-2);
+    column-gap: var(--ds-space-2);
   }
 
   .se-main > .se-bar[data-pills] .se-status-slot {
@@ -4434,13 +4685,15 @@ h2.se-heading {
   backdrop-filter: none;
 }
 
-.se-main[data-bar="float"] > .se-bar[data-pills] .se-ledger,
+.se-main[data-bar="float"] > .se-bar[data-pills] .se-ledger::before,
+.se-main[data-bar="float"] > .se-bar[data-pills] .se-ledger::after,
 .se-main[data-bar="float"] > .se-bar[data-pills] .se-bet-slot,
 .se-main[data-bar="float"] > .se-bar[data-pills] .se-start-slot,
+.se-main[data-bar="float"] > .se-bar[data-pills] .se-note:not([data-empty]),
 .se-main[data-bar="float"]
   > .se-bar[data-pills]
   .se-status-slot:is(
-    :focus-within,
+    :focus-within:not(:has(.se-result-heading.se-heading--quiet:focus)),
     :has(> .se-status > :not(.se-heading--quiet), > .se-round > :not(.se-rtp))
   ) {
   border-color: var(--se-glass-line);
@@ -4450,17 +4703,38 @@ h2.se-heading {
 }
 
 @supports not (backdrop-filter: blur(1rem)) {
-  .se-main[data-bar="float"] > .se-bar[data-pills] .se-ledger,
+  .se-main[data-bar="float"] > .se-bar[data-pills] .se-ledger::before,
+  .se-main[data-bar="float"] > .se-bar[data-pills] .se-ledger::after,
   .se-main[data-bar="float"] > .se-bar[data-pills] .se-bet-slot,
   .se-main[data-bar="float"] > .se-bar[data-pills] .se-start-slot,
+  .se-main[data-bar="float"] > .se-bar[data-pills] .se-note:not([data-empty]),
   .se-main[data-bar="float"]
     > .se-bar[data-pills]
     .se-status-slot:is(
-      :focus-within,
+      :focus-within:not(:has(.se-result-heading.se-heading--quiet:focus)),
       :has(> .se-status > :not(.se-heading--quiet), > .se-round > :not(.se-rtp))
     ) {
     background: var(--se-bar);
   }
+}
+
+/* With neither a win nor a receipt (a state on the cover that keeps only the
+   menu), the second pill is not drawn and its row gives way. */
+.se-main
+  > .se-bar[data-pills]
+  .se-ledger:not(:has(.se-win, .se-chip-anchor:not([hidden]))) {
+  grid-template-rows: var(--se-pill-h);
+  grid-template-areas: "menu balance demo";
+}
+
+.se-main
+  > .se-bar[data-pills]
+  .se-ledger:not(:has(.se-win, .se-chip-anchor:not([hidden])))::after,
+.se-main
+  > .se-bar[data-pills]
+  .se-ledger:not(:has(.se-win, .se-chip-anchor:not([hidden])))
+  > .se-proof-slot {
+  display: none;
 }
 
 /* A state on the cover drops the bet pill, and a pill with nothing in it is

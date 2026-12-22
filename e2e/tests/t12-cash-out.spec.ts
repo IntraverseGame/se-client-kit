@@ -35,6 +35,7 @@ import { gameFrame } from "./harness/round-play.ts";
 import { shownAmount } from "./harness/shown-amount.ts";
 import {
   openReceipt,
+  resultPayout,
   servedFor,
   statusHeading,
   TEXT,
@@ -105,8 +106,8 @@ test.describe("T-12: a cash-out and a last-row win", () => {
     await cashOut.click();
 
     await expect(statusHeading(page)).toHaveText(TEXT.won);
-    await expect(page.locator(".se-status")).toContainText(
-      `${TEXT.payout} +${shownAmount(quote)}`,
+    await expect(resultPayout(page)).toHaveText(
+      `${TEXT.win} +${shownAmount(quote)}`,
     );
     await openReceipt(page);
     await expect(page.getByText(round.roundId)).toBeVisible();
@@ -167,8 +168,8 @@ test.describe("T-12: a cash-out and a last-row win", () => {
 
     await expect(statusHeading(page)).toHaveText(TEXT.won);
     // The payout is the Snapshot's own, never one computed from a multiplier.
-    await expect(page.locator(".se-status")).toContainText(
-      `${TEXT.payout} +${shownAmount(payout)}`,
+    await expect(resultPayout(page)).toHaveText(
+      `${TEXT.win} +${shownAmount(payout)}`,
     );
     await openReceipt(page);
     await expect(page.getByText(round.roundId)).toBeVisible();

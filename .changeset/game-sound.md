@@ -11,5 +11,3 @@ The Wrapper's menu gains a Sound switch right after "This session", on at every
 page load and kept in memory only; the game may sound while it is on and the
 page is visible, and the game frame gets `allow="autoplay"`. Games without the
 capability are unchanged.
-
-The Wrapper's uncompressed release limit rises by 1 KiB; the gzip limit is unchanged.

@@ -96,6 +96,21 @@ describe("a 422 KEY_DELEGATION_* refusal (T-46, W-71)", () => {
     },
   );
 
+  it("in the pills, the alert's Details toggle follows its first control and precedes the second (W-57)", async () => {
+    const ui = await refusedBy(
+      problem("KEY_DELEGATION_INVALID"),
+      "KEY_DELEGATION_INVALID",
+    );
+    const region = alertRegion(ui.host);
+    const controls = [...region.querySelectorAll("button")];
+    expect(controls.map(control => control.textContent)).toEqual([
+      m["delegation.signAgain"],
+      "",
+      m["delegation.continueWithout"],
+    ]);
+    expect(controls[1]).toBe(region.querySelector(".se-alert__toggle"));
+  });
+
   it('"Sign again" opens the consent dialog, and the start stays held', async () => {
     const ui = await refusedBy(
       problem("KEY_DELEGATION_INVALID"),

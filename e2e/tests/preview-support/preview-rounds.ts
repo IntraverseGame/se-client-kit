@@ -14,6 +14,7 @@ import { expect } from "../harness/worker-browser.ts";
 import {
   openReceipt,
   playableFrame,
+  resultPayout,
   statusHeading,
   TEXT,
 } from "../harness/wrapper-page.ts";
@@ -124,11 +125,12 @@ export const expectSettledRound = async (
       verification: verification.payout,
     }),
   ).toBe(true);
-  const line = page.locator(".se-status");
+  // The result's payout is the pills' win field (W-57): none without one.
+  const line = resultPayout(page);
   await (settled.payout === undefined
-    ? expect(line).not.toContainText(TEXT.payout)
-    : expect(line).toContainText(
-        `${TEXT.payout} ${settled.payout.value > 0n ? "+" : ""}${shownAmount(settled.payout)}`,
+    ? expect(line).toHaveCount(0)
+    : expect(line).toHaveText(
+        `${TEXT.win} ${settled.payout.value > 0n ? "+" : ""}${shownAmount(settled.payout)}`,
       ));
   return { roundId };
 };

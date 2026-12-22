@@ -104,7 +104,7 @@ describe("a start deadline with no receipt, without overlap (RFC-011 decision 21
       expect(statusHeading(host)).toBe(m["status.endedAtReceipt"]);
       expect(allText(host)).toContain(m["detail.endedAtReceipt"]);
       expect(allText(host)).not.toContain(m["round.refusedLate"]);
-      expect(host.querySelector(".se-amount")).toBeNull();
+      expect(host.querySelector("#se-result-payout")).toBeNull();
       expect(balanceText(host)).toContain(m["label.balanceUpdating"]);
       expect(receiptRoundId(host)).toBe(activeId);
     },

@@ -63,8 +63,11 @@ describe("what each delegation state shows (T-46, W-69)", () => {
         `${m["error.heading"]}${label}${m["delegation.playOn"]}`,
       );
       expect(allText(ui.host)).not.toContain(reason);
+      // No action: only the pills' disclosure of its detail (W-57).
       expect(
-        ui.host.querySelector('[role="alert"]')?.querySelector("button"),
+        ui.host
+          .querySelector('[role="alert"]')
+          ?.querySelector("button:not(.se-alert__toggle)"),
       ).toBeNull();
     },
   );

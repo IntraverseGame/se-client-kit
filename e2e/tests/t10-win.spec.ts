@@ -14,6 +14,7 @@ import { callTails } from "./harness/round-play.ts";
 import { shownAmount } from "./harness/shown-amount.ts";
 import {
   openReceipt,
+  resultPayout,
   servedFor,
   statusHeading,
   TEXT,
@@ -38,8 +39,8 @@ test.describe("T-10: a win", () => {
       (BigInt(round.stake) * 2n).toString(),
       round.currency,
     );
-    await expect(page.locator(".se-status")).toContainText(
-      `${TEXT.payout} +${shownAmount(payout)}`,
+    await expect(resultPayout(page)).toHaveText(
+      `${TEXT.win} +${shownAmount(payout)}`,
     );
     await openReceipt(page);
     await expect(page.getByText(round.roundId)).toBeVisible();

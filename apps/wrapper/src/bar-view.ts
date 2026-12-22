@@ -7,7 +7,7 @@
 // Space then starts a round (Q5), never a cash-out.
 
 import { createBarChrome } from "./bar-chrome.ts";
-import { balanceFigure, balanceLook, barParts } from "./bar-parts.ts";
+import { barParts } from "./bar-parts.ts";
 import {
   arrangeSlots,
   createBarSlots,
@@ -15,12 +15,10 @@ import {
   markOverflow,
   spaceStarts,
 } from "./bar-slots.ts";
-import { waitingDetail } from "./bar-state.ts";
+import { createBalanceSlot, waitingDetail } from "./bar-state.ts";
 import { createBetModel } from "./bet-stepper.ts";
 import {
   ALERT_HEADING_ID,
-  balanceField,
-  demoBadge,
   type Builder,
   NOTE_ID,
   type Sections,
@@ -31,6 +29,7 @@ import {
   type AlertContent,
   alertContent,
   alertView,
+  keepAlertOpen,
   keptView,
 } from "./state-views.ts";
 import type { ViewOptions } from "./view-options.ts";
@@ -100,6 +99,7 @@ export const createBarView = (
   });
   const element = slots.bar;
   spaceStarts(element);
+  const balanceSlot = createBalanceSlot(el);
   // Whether the session's game is a book game with a return to player: kept
   // while no Snapshot shows, so the bar's height never flips mid-session.
   let hasRtp = false;
@@ -124,6 +124,8 @@ export const createBarView = (
         error,
         coverOwnsAlert,
         options.intents.retry !== undefined,
+        // The pills fold the alert's detail; the other controllers do not.
+        options.vertical === true || options.split === true,
       ]),
       () =>
         error === undefined
@@ -138,6 +140,7 @@ export const createBarView = (
             ),
     );
     alert.toggleAttribute("data-empty", error === undefined);
+    keepAlertOpen(alert, error?.key);
     return changed;
   };
 
@@ -200,6 +203,8 @@ export const createBarView = (
         .map(id => [id, options.evidence?.fragment(id)]) ?? null,
       // A released result of an overlapping round, while it shows (W-100).
       options.overlap?.result?.roundId ?? null,
+      // The pills put a result's payout in the ledger, not the status line.
+      options.vertical === true || options.split === true,
     ]);
     // A call in flight or a run of autoplay changes the stepper and the start
     // control only (busy), never the status line, whose heading keeps the
@@ -238,21 +243,9 @@ export const createBarView = (
       section(roundLine, key, () => shown.round);
       section(kept, key, () => keptView(el, m, state, options, announce));
       section(note, key, () => shown.note.map(line => el("p", {}, [line])));
-      // The balance shows the latest figure read and derives none (W-34). It
-      // beats while a round is in play, and is told as updating, still, after
-      // a book round's early result (W-86) and beside a released result of an
-      // overlapping round (W-100); a held result shows no figure (W-101). Its
-      // look is in its signature: autoplay starting or ending changes it.
-      const look = balanceLook(state, options);
-      const figure = balanceFigure(state, options, m, snapshot);
-      const demo = snapshot?.context.mode === "demo";
-      balance.toggleAttribute("data-demo", demo);
-      section(balance, JSON.stringify([key, look, figure, demo]), () => [
-        demo && demoBadge(el, m),
-        showsRound &&
-          snapshot !== undefined &&
-          balanceField(el, m, figure ?? "", look),
-      ]);
+      const ledger = balanceSlot(input, showsRound, shown.win);
+      balance.toggleAttribute("data-demo", ledger.demo);
+      section(balance, JSON.stringify([key, ledger.key]), ledger.children);
     }
     note.toggleAttribute("data-empty", !note.hasChildNodes());
     chrome.show(state, options, localized);

@@ -211,11 +211,11 @@ describe("the stylesheet (W-104)", () => {
       /\.se-bet \{[^}]*height: 3\.125rem;[^}]*border-radius: var\(--ds-radius-pill\);/u,
     );
     expect(block).toMatch(/\.se-quick:first-child \{\s*display: none;/u);
-    // Max is round, as the steps are, with no rule before it.
+    // Max is a pill chip, as in the pills, with no rule before it.
     expect(block).toMatch(
-      /\.se-quick \{[^}]*width: 2\.5rem;[^}]*border-radius: 50%;/u,
+      /\.se-quick \{[^}]*height: var\(--ds-control-h-sm\);[^}]*border-radius: var\(--ds-radius-pill\);/u,
     );
-    expect(block).not.toMatch(/\.se-quick-group \{[^}]*border/u);
+    expect(block).not.toMatch(/\.se-quick-group(::before| \{[^}]*border)/u);
   });
 
   it("centres the status and shows a win without its tick, a loss with its mark", () => {

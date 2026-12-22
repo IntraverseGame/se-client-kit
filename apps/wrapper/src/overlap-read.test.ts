@@ -163,7 +163,7 @@ describe("a round that ended at its receipt (W-100, RFC-011 section D)", () => {
     await ui.settle();
     expect(statusHeading(host)).toBe(m["status.endedAtReceipt"]);
     expect(noteText(host)).toContain(m["detail.endedAtReceipt"]);
-    expect(host.querySelector(".se-amount")).toBeNull();
+    expect(host.querySelector("#se-result-payout")).toBeNull();
     // The balance is the latest figure the page read (the newest round's
     // Snapshot), beating while that round is in play, and told as updating to
     // assistive technology.
@@ -292,7 +292,7 @@ describe("a round refused as late (W-86, W-100, RFC-011 section F)", () => {
     expect(statusHeading(host)).toBe(m["status.endedAtReceipt"]);
     expect(noteText(host)).toContain(m["detail.endedAtReceipt"]);
     expect(noteText(host)).not.toContain(m["round.refusedLate"]);
-    expect(host.querySelector(".se-amount")).toBeNull();
+    expect(host.querySelector("#se-result-payout")).toBeNull();
     expect(balanceText(host)).toContain(m["label.balanceUpdating"]);
     expect(receiptRoundId(host)).toBe(ROUND_A);
     expect(liveText(host)).toBe(spoken(ROUND_A));
