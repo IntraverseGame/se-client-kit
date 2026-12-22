@@ -1,0 +1,75 @@
+// @vitest-environment jsdom
+// VT-27: which page the entry shows, and the link between the two (V-42).
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { configDocument, ROUND_ID } from "./fixtures/page.ts";
+import { statusBody } from "./fixtures/status.ts";
+import { startVerifyPage } from "./start-page.ts";
+
+const { origin } = window.location;
+
+const open = async (path: string): Promise<readonly string[]> => {
+  window.history.replaceState(null, "", path);
+  document.body.innerHTML =
+    '<main><div id="verify-root"></div></main><footer>static</footer>';
+  const urls: string[] = [];
+  const config = configDocument({
+    environment: "local",
+    playApiBaseUrl: `${origin}/play/v1`,
+    verifyBaseUrl: `${origin}/verify`,
+    verifyApiBaseUrl: `${origin}/verify/v1`,
+    gameOrigins: ["http://localhost:9000"],
+  });
+  vi.stubGlobal("fetch", (input: RequestInfo | URL) => {
+    const url = input instanceof Request ? input.url : String(input);
+    urls.push(new URL(url).pathname);
+    return Promise.resolve(
+      new Response(
+        JSON.stringify(url.endsWith("/status") ? statusBody() : config),
+      ),
+    );
+  });
+  startVerifyPage(window);
+  await vi.waitFor(() => {
+    expect(document.querySelector("main > p a")).not.toBeNull();
+  });
+  return urls;
+};
+
+const pageLink = (): string | undefined =>
+  document.querySelector<HTMLAnchorElement>("main > p a")?.href;
+
+describe("the entry's choice of page (V-42)", () => {
+  beforeEach(() => {
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("shows the status at /verify/status, with its own footer and a link back", async () => {
+    const urls = await open("/verify/status");
+    await vi.waitFor(() => {
+      expect(document.querySelector("h1")?.textContent).toBe(
+        "No mismatch is open",
+      );
+    });
+    expect(document.title).toBe("No mismatch is open | Verifier status");
+    expect(urls).toEqual(["/environment-config.json", "/verify/v1/status"]);
+    expect(document.querySelector("footer")?.textContent).toContain(
+      "Your browser recomputed nothing here.",
+    );
+    expect(pageLink()).toBe(`${origin}/verify/`);
+  });
+
+  it.each(["/verify/", `/verify/rounds/${ROUND_ID}`])(
+    "shows the round page at %s, with a link to the status",
+    async path => {
+      const urls = await open(path);
+      expect(urls).not.toContain("/verify/v1/status");
+      expect(document.querySelector("footer")?.textContent).toBe("static");
+      expect(pageLink()).toBe(`${origin}/verify/status`);
+    },
+  );
+});

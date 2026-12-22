@@ -3,14 +3,24 @@
 // It holds no key, no token, and no session, and it never imports `shell`. It
 // persists nothing: the round id lives only in the URL.
 
-import { ENVIRONMENT_CONFIG_PATH } from "./load-config.ts";
+import { appendPageLink, browserPorts, copyText } from "./browser-ports.ts";
+import { STATUS } from "./messages-status.ts";
 import { createVerifyPage, type VerifyPage } from "./page-state.ts";
 import { mountPage } from "./render.ts";
+import { isStatusPath, statusUrl } from "./round-id.ts";
+import { startStatusPage } from "./start-status-page.ts";
+
+/** Where the build serves the page (V-1). */
+const BASE_PATH = "/verify";
 
 export const startVerifyPage = (win: Window): void => {
   const doc = win.document;
   const host = doc.querySelector("#verify-root");
   if (host === null) return;
+  if (isStatusPath(win.location.pathname, BASE_PATH)) {
+    startStatusPage(win, host);
+    return;
+  }
   // A late-bound controller: the view's actions call into it.
   const ref: { page?: VerifyPage } = {};
   const view = mountPage(doc, host, {
@@ -20,24 +30,11 @@ export const startVerifyPage = (win: Window): void => {
     retry: () => {
       void ref.page?.retry();
     },
-    // Async, so a missing clipboard API rejects (handled quietly by the view)
-    // instead of throwing synchronously.
-    copy: async text => {
-      await win.navigator.clipboard.writeText(text);
-    },
+    copy: copyText(win),
   });
   const page = createVerifyPage(
     {
-      // Called unbound: a `fetch` taken off `window` must not be called as a method of another object.
-      fetch: (input, init) => win.fetch(input, init),
-      clock: {
-        setTimeout: (callback, ms) => win.setTimeout(callback, ms),
-        clearTimeout: handle => {
-          win.clearTimeout(handle as number);
-        },
-      },
-      origin: win.location.origin,
-      configUrl: new URL(ENVIRONMENT_CONFIG_PATH, win.location.origin).href,
+      ...browserPorts(win),
       location: {
         pathname: () => win.location.pathname,
         hash: () => win.location.hash,
@@ -57,6 +54,9 @@ export const startVerifyPage = (win: Window): void => {
         },
       },
       isOffline: () => !win.navigator.onLine,
+      onConfigured: ({ verifyBaseUrl }) => {
+        appendPageLink(host, STATUS.link, statusUrl(verifyBaseUrl));
+      },
     },
     view,
   );

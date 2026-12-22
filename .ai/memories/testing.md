@@ -319,7 +319,9 @@ their own cases; this note holds only the conventions and traps.
   a placeholder; the builder computes SHA-256). `verifyPolicy: true` serves the
   page with the built `headers.json` `/verify/*` policy and records
   `securitypolicyviolation` events. A route cannot `fetch()` a fake origin:
-  serve changed bytes from `WRAPPER_DIST`.
+  serve changed bytes from `WRAPPER_DIST`. The status page
+  (`VERIFY_STATUS_URL`) needs `answerStatus`: an unscripted status read is an
+  unexpected call and fails the test.
 - **Free bets (W-74):** the fake answers `listGrants` with `{ grants: [] }`
   when nothing is scripted, remembers served stakes (a start with a grant id
   must carry its stake as `bet`, else 400; a stale or never-served grant is 422

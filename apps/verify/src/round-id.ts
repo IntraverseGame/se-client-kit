@@ -1,21 +1,18 @@
-// The round id on the page (V-4): its normalization, the Snapshot schema's
-// `RoundId` pattern (read from the vendored schema, not retyped), its
-// `bytes32` form, and the page's route. The round id is public; it lives only
-// in the URL.
+// The round id on the page (V-4): its normalization, its `bytes32` form, and the
+// page's route. The round id is public; it lives only in the URL.
 
-import { snapshotPattern } from "./snapshot-patterns.ts";
+import { PATTERN } from "./verify-readers.ts";
 
-const ROUND_ID = snapshotPattern("RoundId");
 const WORD_HEX_LENGTH = 64;
 
 /**
  * The input trimmed and lower-cased (UUID text is case-insensitive), or
- * `undefined` when the result does not match the schema's `RoundId` (UUIDv7,
+ * `undefined` when the result does not match the document's `RoundId` (UUIDv7,
  * canonical).
  */
 export const normalizeRoundId = (input: string): string | undefined => {
   const roundId = input.trim().toLowerCase();
-  return ROUND_ID.test(roundId) ? roundId : undefined;
+  return PATTERN.roundId.test(roundId) ? roundId : undefined;
 };
 
 /** The round id as `bytes32`: the 16 bytes, left-aligned, zero-padded. */
@@ -29,6 +26,7 @@ export type Route =
   | { readonly kind: "round"; readonly roundId: string };
 
 const ROUNDS = "/rounds";
+const STATUS = "/status";
 
 const decode = (text: string): string => {
   try {
@@ -60,3 +58,11 @@ export const parseRoute = (pathname: string, basePath: string): Route => {
 /** The page's address for a round: `<verifyBaseUrl>/rounds/{roundId}`. */
 export const roundUrl = (verifyBaseUrl: string, roundId: string): string =>
   `${verifyBaseUrl.replace(/\/+$/u, "")}${ROUNDS}/${roundId}`;
+
+/** The verifier status page's address: `<verifyBaseUrl>/status` (V-42). */
+export const statusUrl = (verifyBaseUrl: string): string =>
+  `${verifyBaseUrl.replace(/\/+$/u, "")}${STATUS}`;
+
+/** Whether `pathname` is the status page's, under `basePath` (V-42). */
+export const isStatusPath = (pathname: string, basePath: string): boolean =>
+  pathname === statusUrl(basePath);

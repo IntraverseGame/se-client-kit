@@ -1,0 +1,163 @@
+// VT-27: the verifier status body (V-43), every refusal included.
+
+import { describe, expect, it } from "vitest";
+
+import {
+  type Body,
+  coverageOf,
+  FIRST_SEEN_AT,
+  mismatchBody,
+  mismatchOf,
+  statusBody,
+  SWEPT_AT,
+} from "./fixtures/status.ts";
+import { parseStatus } from "./status-body.ts";
+
+const without = (body: Body, key: string): Body =>
+  Object.fromEntries(Object.entries(body).filter(([name]) => name !== key));
+
+describe("the verifier status body (V-43)", () => {
+  it.each(["ok", "starting", "stale", "degraded"])("reads %s", state => {
+    expect(parseStatus(statusBody({ state }))?.state).toBe(state);
+  });
+
+  it("reads a mismatch with its rounds and an unknown check's name", () => {
+    const status = parseStatus(
+      mismatchBody(1, [mismatchOf("not-a-round", "a_new_check")]),
+    );
+    expect(status?.mismatches).toEqual({
+      count: 1,
+      rounds: [
+        {
+          roundId: "not-a-round",
+          check: "a_new_check",
+          firstSeenAt: new Date(FIRST_SEEN_AT),
+        },
+      ],
+    });
+  });
+
+  it("reads a body with every optional field absent", () => {
+    const status = parseStatus(
+      statusBody({
+        state: "starting",
+        coverage: without(without(coverageOf(), "scopeFrom"), "scopeTo"),
+        lastSweep: {},
+        tail: { lagSeconds: 0 },
+      }),
+    );
+    expect(status?.lastSweep.completedAt).toBeUndefined();
+    expect(status?.coverage.scopeFrom).toBeUndefined();
+    expect(status?.coverage.scopeTo).toBeUndefined();
+  });
+
+  it("reads a scope of one round, which starts where it ends", () => {
+    const at = "2026-01-02T03:00:00Z";
+    const status = parseStatus(
+      statusBody({ coverage: coverageOf({ scopeFrom: at, scopeTo: at }) }),
+    );
+    expect(status?.coverage.scopeTo).toEqual(new Date(at));
+  });
+
+  it("reads a time with a fraction and an offset", () => {
+    const status = parseStatus(
+      statusBody({
+        lastSweep: { completedAt: "2026-01-02T05:04:05.123456789+02:00" },
+      }),
+    );
+    expect(status?.lastSweep.completedAt).toEqual(new Date(SWEPT_AT));
+  });
+
+  it.each(["state", "mismatches", "coverage", "lastSweep", "tail", "kernel"])(
+    "refuses a body without %s",
+    key => {
+      expect(parseStatus(without(statusBody(), key))).toBeUndefined();
+    },
+  );
+
+  it.each<readonly [string, unknown]>([
+    ["null", null],
+    ["a list", []],
+    ["a text", "ok"],
+    ["an unknown state", statusBody({ state: "fine" })],
+    ["an inherited name as state", statusBody({ state: "toString" })],
+    ["an unknown field", { ...statusBody(), extra: 1 }],
+    [
+      "an unknown nested field",
+      statusBody({ kernel: { version: 1, name: "x" } }),
+    ],
+    [
+      "a negative count",
+      statusBody({ coverage: coverageOf({ roundsChecked: -1 }) }),
+    ],
+    [
+      "a fractional count",
+      statusBody({ coverage: coverageOf({ roundsChecked: 1.5 }) }),
+    ],
+    [
+      "a count as text",
+      statusBody({ coverage: coverageOf({ roundsChecked: "1" }) }),
+    ],
+    [
+      "a count past the safe integers",
+      statusBody({ coverage: coverageOf({ roundsChecked: 2 ** 60 }) }),
+    ],
+    ["a date alone", statusBody({ lastSweep: { completedAt: "2026-01-02" } })],
+    [
+      "a time that is no time",
+      statusBody({ lastSweep: { completedAt: "2026-13-02T00:00:00Z" } }),
+    ],
+    [
+      "a day that does not exist",
+      statusBody({ lastSweep: { completedAt: "2026-02-30T00:00:00Z" } }),
+    ],
+    [
+      "a scope that is no text",
+      statusBody({ coverage: coverageOf({ scope: 1 }) }),
+    ],
+    [
+      "more than 50 listed rounds",
+      mismatchBody(
+        60,
+        Array.from({ length: 51 }, () => mismatchOf()),
+      ),
+    ],
+  ])("refuses %s", (_name, body) => {
+    expect(parseStatus(body)).toBeUndefined();
+  });
+
+  it.each<readonly [string, Body]>([
+    ["ok with an open mismatch", { ...mismatchBody(), state: "ok" }],
+    ["stale with an open mismatch", { ...mismatchBody(), state: "stale" }],
+    ["mismatch with a count of zero", statusBody({ state: "mismatch" })],
+    [
+      "more listed rounds than counted",
+      mismatchBody(1, [mismatchOf(), mismatchOf()]),
+    ],
+    [
+      "a scope with no end",
+      statusBody({ coverage: without(coverageOf(), "scopeTo") }),
+    ],
+    [
+      "a scope with no start",
+      statusBody({ coverage: without(coverageOf(), "scopeFrom") }),
+    ],
+    [
+      "a scope that ends before it starts",
+      statusBody({ coverage: coverageOf({ scopeTo: "2025-11-30T23:59:59Z" }) }),
+    ],
+    ["ok before any full check", statusBody({ lastSweep: {} })],
+    [
+      "more rounds checked than in scope",
+      statusBody({ coverage: coverageOf({ roundsInScope: 0 }) }),
+    ],
+    [
+      "ok with checked rounds and no scope",
+      statusBody({
+        coverage: without(without(coverageOf(), "scopeFrom"), "scopeTo"),
+      }),
+    ],
+  ])("refuses a body that contradicts itself: %s", (_name, body) => {
+    expect(parseStatus(body)).toBeUndefined();
+  });
+});

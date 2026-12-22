@@ -246,6 +246,23 @@ version: a round of a version this page does not implement is reported as not
 recomputable, and nothing is derived for it. The derivations replay the kernel's
 public vectors.
 
+## The verifier status page
+
+At `/verify/status` the page shows what a separate process reports. That process
+keeps recomputing settled rounds from their public data; the browser recomputes
+nothing on this page, and the page says so. It reads `GET /verify/v1/status`
+about every 30 seconds while it is visible.
+
+- A count of zero is a clean result only while the process reports `ok`: a
+  recent full check ended and no round waits longer than it should. The rounds
+  not checked yet are counted beside it. While its first full check runs, when
+  it is behind, or when some rounds cannot be checked, the page says the result
+  is not complete.
+- A mismatch says that a round's public evidence does not recompute, not why.
+  Each listed round links to its own page, which recomputes it in the browser.
+- An error, no answer, or an answer the page cannot read is "Status
+  unavailable", never a number, and the last answer is taken down.
+
 ## What it shows without checking
 
 The page labels as not checked the binding of the payout terms (the signed

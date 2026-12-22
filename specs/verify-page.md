@@ -39,7 +39,9 @@ its labels are staging drafts, and the on-chain draw record is not read); **the
 look** ([V-25 to V-35](#the-look-v-25-to-v-35): the page as a receipt, each
 check's disclosure toggle, and a Copy control for the round id, with no change
 of check or verdict text); and **the player-seed rule**
-([V-36 to V-41](./verify-page/the-player-seed-rule-set.md)).
+([V-36 to V-41](./verify-page/the-player-seed-rule-set.md)). Beside the round
+page it holds **the verifier status page**
+([V-42 to V-45](./verify-page/the-verifier-status.md)).
 
 ## Purpose
 
@@ -108,6 +110,8 @@ In scope:
 
 - the page at `<verifyBaseUrl>/rounds/{roundId}` and at `<verifyBaseUrl>/` (no
   round id);
+- the verifier status page at `<verifyBaseUrl>/status`
+  ([V-42 to V-45](./verify-page/the-verifier-status.md));
 - config rounds of the Coin Flip game, in the states below, and config rounds of
   any shape for checks 5 and 7's seed and losing options, with their status and
   payout recomputed over the signed path where the kernel's steps payout vectors
@@ -187,16 +191,17 @@ Out of scope:
 - **V-2.** The page has one HTML file, `verify/index.html`, and its assets are
   referenced by absolute path under `/verify/` (the page's policy forbids
   `<base>`, and a relative path would resolve under `/verify/rounds/`). The host
-  serves `verify/index.html` for every path under `/verify/rounds/`, so a
-  round's URL needs a rewrite rule, not a file per round.
+  serves `verify/index.html` for every path under `/verify/rounds/` and for
+  `/verify/status` (V-42), so a round's URL needs a rewrite rule, not a file per
+  round.
   - **The edge rules.** On the Wrapper's origin, `/verify/v1/` stays the
     backend's: the edge routes it to the verify API. The edge rewrites
-    `/verify/rounds/*` to `/verify/index.html`. The page's files use only other
-    paths under `/verify/` and never `/verify/v1/`.
+    `/verify/rounds/*` and `/verify/status` to `/verify/index.html`. The page's
+    files use only other paths under `/verify/` and never `/verify/v1/`.
   - On staging's verifier site there is no rewrite rule: Pages serves the same
     page, copied to the site's root, for every path that is not a file
-    (`/verify/rounds/*` included), with the page's headers, and the site's API
-    proxy forwards `/verify/v1/` to the verify API
+    (`/verify/rounds/*` and `/verify/status` included), with the page's headers,
+    and the site's API proxy forwards `/verify/v1/` to the verify API
     ([client-kit.md](./client-kit.md#the-pages-api-proxy)).
   - The rewritten path is served with the same headers as the page (this spec's
     rule, V-16 and Security).
@@ -318,13 +323,14 @@ what happened, and, where the player can act, one control.
   the page shows a form with one labeled text field and a submit control. The
   input is trimmed of surrounding white space and its hexadecimal letters are
   lower-cased (UUID text is case-insensitive); the result MUST match the
-  Snapshot schema's `RoundId` pattern, read from the vendored schema in
-  `contracts` (its `snapshotValidationSchema`, the schema without its
-  annotations), not retyped. A value that does not match keeps the form, with an
-  error text tied to the field ("this is not a round id") and no request. A
-  value that matches navigates to `<verifyBaseUrl>/rounds/{roundId}`. A
-  `/rounds/` path whose id does not match shows the form with the same error and
-  the path's text in the field, and makes no request.
+  Snapshot schema's `RoundId` pattern. The page uses the verify document's,
+  which a test holds equal to it (`tools/verify-api-patterns.test.ts`), so the
+  bundle does not carry the Snapshot schema. A value that does not match keeps
+  the form, with an error text tied to the field ("this is not a round id") and
+  no request. A value that matches navigates to
+  `<verifyBaseUrl>/rounds/{roundId}`. A `/rounds/` path whose id does not match
+  shows the form with the same error and the path's text in the field, and makes
+  no request.
 - **V-5. Loading.** While the API read or the contract record read (V-40) is in
   flight, the page shows the round id and "checking this round", announced
   politely. A request times out after 15 s (as W-43's SHOULD). A read that a
@@ -1423,6 +1429,13 @@ link's evidence (V-36), the rule-set table (V-37), the checks of a `player-seed`
 round, the evidence against the engine's data, the record read (V-38 to V-40),
 and a demo round (V-41).
 
+### The verifier status (V-42 to V-45)
+
+[The verifier status page](./verify-page/the-verifier-status.md) shows what a
+separate process, which keeps recomputing settled rounds from public data, last
+reported: its address and its links (V-42), what each answer says (V-43), what
+it shows (V-44), and its refresh (V-45). It recomputes nothing.
+
 ### Accessibility (V-14)
 
 - **V-14.** The page targets WCAG 2.2 level AA, as the Wrapper's own UI does
@@ -1611,6 +1624,8 @@ never reported anywhere.
 | VT-23 | unit                | the checks of a `player-seed` round (V-38, checks 12 to 20), each against the vendored `round-commitment/v1` and `player-start/v2` vectors and the kernel's `round-seed` file, positive and negative; the rule-set table, including a disagreement between the evidence and `startRule` (V-37); the contract record's outcomes over recorded fixtures (V-39) and the configuration field's validation (V-40); a demo round's pins, check 20 and verdict (V-41)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | VT-24 | unit                | the link's fragment (V-36): the size bound, validation field by field, fuzzing with malformed and oversized input, the removal from the address bar after reading, and that no request the page makes carries any part of it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | VT-25 | e2e, browser        | the verify page for a `player-seed` round with evidence in the link and without it, with a missing record ("record not written yet"), with a differing record, and with engine data that differs from the evidence (each difference fails the round), on the recorded bodies the contracts package vendors                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| VT-27 | unit + component    | the verifier status page (V-42 to V-45; [the plan](./verify-page/the-verifier-status.md#test-plan-vt-27-vt-28))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| VT-28 | e2e, browser        | the same in a browser (`verify-page-status.spec.ts`; [the plan](./verify-page/the-verifier-status.md#test-plan-vt-27-vt-28))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 **The e2e fake of the verify API** joins the fake Play API in the e2e harness: a
 route at the configured verify API base on a `.test` origin, answering
