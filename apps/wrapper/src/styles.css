@@ -3149,6 +3149,56 @@ h2.se-heading {
     margin-bottom: var(--ds-space-3);
   }
 
+  /* The stop conditions: an info mark at the rounds' label, the words on
+     hover or focus, over the controls rather than in a row of their own. */
+  .se-main[data-controller="vertical"] .se-autoplay-rounds {
+    position: relative;
+    grid-column: 1 / -1;
+  }
+
+  .se-autoplay-tip {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+
+  .se-autoplay-tip__button {
+    display: grid;
+    place-items: center;
+    min-width: 1.5rem;
+    min-height: 1.5rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--se-muted);
+    cursor: help;
+  }
+
+  .se-autoplay-tip__button .se-icon {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  .se-autoplay-tip__text {
+    position: absolute;
+    z-index: 2;
+    right: 0;
+    bottom: calc(100% + var(--ds-space-2));
+    display: none;
+    width: 16rem;
+    padding: var(--ds-space-3);
+    border: var(--ds-hairline) solid var(--se-line);
+    border-radius: var(--ds-radius-lg);
+    background: var(--se-bar);
+    box-shadow: 0 var(--ds-space-2) var(--ds-space-6) var(--se-shadow);
+    color: var(--se-muted);
+    font-size: var(--ds-text-xs);
+  }
+
+  .se-autoplay-tip:is(:hover, :focus-within) .se-autoplay-tip__text {
+    display: block;
+  }
+
   .se-main[data-controller="vertical"]
     .se-auto-panel
     :is(.se-limits__hint, .se-limits__note, .se-autoplay-note) {
