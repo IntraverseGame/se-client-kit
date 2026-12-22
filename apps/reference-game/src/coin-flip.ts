@@ -81,3 +81,20 @@ export const coinFlipRound = (
     device: snapshot.context.device,
   });
 };
+
+/** A Coin Flip pick the game asked for and has not seen answered. */
+export type Pending = {
+  readonly id: string;
+  readonly side: Side;
+  /** The latest Snapshot's version when the pick was asked for. */
+  readonly version: number;
+};
+
+/** A tile pick the game asked for and has not seen answered. */
+export type PendingTile = {
+  readonly id: string;
+  readonly step: number;
+  readonly option: number;
+  /** The latest Snapshot's version when the pick was asked for. */
+  readonly version: number;
+};

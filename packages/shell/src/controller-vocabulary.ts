@@ -47,15 +47,19 @@ export const STATUSES: ReadonlySet<string> = new Set(ROUND_STATUSES);
  * `roundId`, and compares `version` only within one round; the `rounds` message
  * acknowledges it. `reveal` (ADR-019): the game plays each result's reveal and
  * says when it is done (`revealed`); until then, or the Wrapper's 10 s
- * deadline, the Wrapper holds that result in its bar.
+ * deadline, the Wrapper holds that result in its bar. `sound`: the game owns
+ * its audio playback and honours the `sound` message's effective audibility
+ * (the Wrapper's speaker preference and page visibility); it is muted until the
+ * first one.
  */
-export type GameCapability = "inset" | "turbo" | "overlap" | "reveal";
+export type GameCapability = "inset" | "turbo" | "overlap" | "reveal" | "sound";
 
 export const CAPABILITIES: ReadonlySet<string> = new Set<GameCapability>([
   "inset",
   "turbo",
   "overlap",
   "reveal",
+  "sound",
 ]);
 
 /** A game's offer of several rounds from one press of the start. */

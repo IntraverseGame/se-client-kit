@@ -16,7 +16,7 @@ import {
   sessionOf,
 } from "./fixtures/play-session.ts";
 import { sessionConfig } from "./fixtures/session-config.ts";
-import type { GameMountOptions } from "./session-types.ts";
+import type { GameMountOptions } from "./game-mount-types.ts";
 
 describe("the game's mount", () => {
   it("mounts the game at the redeem answer's gamePath on D, still checked by D alone (W-37)", async () => {
@@ -30,6 +30,8 @@ describe("the game's mount", () => {
       gamePath: "/coin-flip/",
       layout: expect.any(Function),
       settings: expect.any(Function),
+      sound: expect.any(Function),
+      answerSound: expect.any(Function),
     });
   });
 

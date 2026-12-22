@@ -476,6 +476,12 @@ HTML must not be listed. On that iframe set no `sandbox` attribute, no
 origin from the Wrapper, which refuses), and no `allow` feature the Wrapper's
 `Permissions-Policy` turns off.
 
+**Game sound.** Set `allow="autoplay"` on your iframe so a game that declares
+the `sound` capability can play its audio after a press on the Wrapper's
+controls: `autoplay`'s default allowlist is `'self'`, and the Wrapper can
+delegate to the game only what your iframe gives it. Without it the game is
+silent, not broken.
+
 **Linking a wallet.** A player may link a browser wallet to the session: the
 Wrapper opens a window on a separate SuperEngine page, where the player's wallet
 signs one statement for the session. For it to work, your page must not send

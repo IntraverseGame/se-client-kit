@@ -78,18 +78,21 @@ them and holds only boundaries and traps. Flag any divergence from it.
   `controller` subpath (no value; `check:build-output` proves the emitted module
   is empty): do not add a value to it.
 - **The `hello`'s `capabilities` is a closed list** (`inset`, `turbo`,
-  `overlap`, `reveal`; an unknown one fails the `hello`). `layout` goes only to a
+  `overlap`, `reveal`, `sound`; an unknown one fails the `hello`). `layout` goes only to a
   game that declared `inset` (the value is the Wrapper's own, never a game's);
   `settings` (`{ turbo }`) only to `turbo` games, and is a hint, never
   autoplay's interval or a check; `rounds` (`{ depth }`) once, after the first
   `snapshot` that follows the accepted `hello`, only to `overlap` games (depth
-  8 in a book session, else 1). Only the first valid `hello` counts. Without a
+  8 in a book session, else 1); `sound` (`{ on }`, both directions, ADR-020)
+  goes to `sound` games after `settings` and before `rounds`, on change only
+  except as the answer to a game's request, which the bridge only hands to the
+  shell's `onSoundRequest`. Only the first valid `hello` counts. Without a
   capability every path is the one-round path unchanged: keep it so. The
   optional `controller` is an open name (1 to 32 of `[a-z0-9-]`): an unknown one
   is accepted and means the default bar, never a failed `hello`. The optional
   `multiBet` (`{ unit, counts }`: a unit name the Wrapper has its own word for,
   and counts) is checked and kept, never an error. Specs:
-  RFC-005/010/011, ADR-014/017/018/019/022/023.
+  RFC-005/010/011/012, ADR-014/017/018/019/020/022/023.
 - **Overlapping book rounds** (W-100): manual bets go beside the rounds in
   flight, each held by round id; results reach the UI and game in bet order;
   autoplay stays serial; the evidence store never evicts a round in flight or

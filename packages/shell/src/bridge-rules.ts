@@ -16,9 +16,9 @@ import {
   type Pick,
   type RejectReason,
   type RoundsMessage,
-  toGameSnapshot,
 } from "./controller-protocol.ts";
 import { toPlaybackCopy } from "./playback-copy.ts";
+import { toGameSnapshot } from "./steps-copy.ts";
 
 /** A Snapshot whose copy was built, with that copy. */
 export type HeldCopy = {

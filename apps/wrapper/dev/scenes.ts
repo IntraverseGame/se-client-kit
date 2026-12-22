@@ -7,6 +7,7 @@ import type {
   SnapshotInput,
 } from "../src/round-input.ts";
 import type { BlockingState } from "../src/wrapper-state.ts";
+import { MENU_SCENES } from "./menu-scenes.ts";
 import { type OverlapScene, overlapScenes } from "./overlap-scenes.ts";
 
 export type Scene = {
@@ -18,6 +19,8 @@ export type Scene = {
   readonly check?: RoundCheck;
   /** The game declared `turbo` (and `inset`), so the bar shows the switch. */
   readonly turbo?: "off" | "on";
+  /** The game declared `sound` (ADR-020), so the menu shows the Sound switch. */
+  readonly sound?: "off" | "on";
   /** The controls to press, in order, once they render, to open what they open. */
   readonly press?: string | readonly string[];
   readonly problem?: string;
@@ -71,18 +74,7 @@ export const RELEASED: RoundCheck = ENDED;
 export const SCENES: Readonly<Record<string, Scene>> = {
   idle: { title: "Idle", vector: "coinflip-idle", turbo: "off" },
   "turbo-on": { title: "Turbo on", vector: "coinflip-idle", turbo: "on" },
-  menu: {
-    title: "Menu open",
-    vector: "coinflip-idle",
-    turbo: "off",
-    press: ".se-menu-button",
-  },
-  fairness: {
-    title: "Fairness popover",
-    vector: "coinflip-idle",
-    turbo: "off",
-    press: ".se-receipt",
-  },
+  ...MENU_SCENES,
   demo: {
     title: "Demo idle",
     vector: "coinflip-idle",

@@ -9,7 +9,9 @@
 // declared the `turbo` capability, the `settings` message (the player's play
 // settings, RFC-010), to a game that declared `overlap`, the `rounds` message
 // (RFC-011), and tells the session when a `reveal` game's reveal of a result
-// begins and ends (controller-reveal.ts, ADR-019), always with
+// begins and ends (controller-reveal.ts, ADR-019), to a game that declared
+// `sound`, the `sound` message (ADR-020), and passes the game's `sound`
+// request on to the shell (`onSoundRequest`), always with
 // `targetOrigin = D`, and hands an accepted pick to the use case. It touches
 // no global: the window and the listener are injected.
 
@@ -44,7 +46,10 @@ import {
   createRevealFollower,
   type RevealMountOptions,
 } from "./controller-reveal.ts";
-import { createSettingsSender } from "./controller-settings.ts";
+import {
+  createSettingsSender,
+  createSoundSender,
+} from "./controller-settings.ts";
 import { isCompatible, parseGameMessage } from "./game-message.ts";
 
 export type {
@@ -81,6 +86,7 @@ export const createControllerBridge = (
     onCapabilities,
     insetBottom,
     playSettings,
+    soundEnabled,
   } = options;
   let state: ControllerBridgeState = "awaiting-hello";
   // The `version` given, whether or not its copy could be built.
@@ -90,6 +96,7 @@ export const createControllerBridge = (
   let sent: ValidSnapshotV2 | undefined;
   let declared: readonly HelloMessage["presentations"][number][] = [];
   let inFlight = false;
+  let soundCapable = false;
   const reveal = createRevealFollower(options);
 
   const post = (message: WrapperMessage): void => {
@@ -155,6 +162,7 @@ export const createControllerBridge = (
 
   const layout = createLayoutSender(post, () => state === "ready");
   const settings = createSettingsSender(post, () => state === "ready");
+  const sound = createSoundSender(post, () => state === "ready");
   const rounds = createRoundsSender(options.depth, post, options.onRounds);
 
   const onHello = (hello: HelloMessage): void => {
@@ -168,8 +176,9 @@ export const createControllerBridge = (
     // The `snapshot` due now goes first, then the `layout` that acknowledges
     // `inset`, whether or not a `snapshot` went (RFC-005), then the
     // `settings` of a game that declared `turbo` (RFC-010), then the
-    // `rounds` of a game that declared `overlap` (ADR-018), which waits for
-    // the session's first validated Snapshot when it has none yet.
+    // `sound` of a game that declared `sound`, then the `rounds` of a game
+    // that declared `overlap` (ADR-018), which waits for the session's first
+    // validated Snapshot when it has none yet.
     forward();
     if (state !== "ready") return;
     const capabilities = hello.capabilities ?? [];
@@ -183,6 +192,8 @@ export const createControllerBridge = (
     });
     layout.acknowledge(capabilities, insetBottom);
     settings.acknowledge(capabilities, playSettings);
+    soundCapable = capabilities.includes("sound");
+    sound.acknowledge(capabilities, soundEnabled);
     if (options.presented?.() === true) rounds.presented();
     rounds.declare(capabilities);
   };
@@ -211,6 +222,15 @@ export const createControllerBridge = (
       onAction(parsed.message);
     } else if (parsed.kind === "revealed") {
       if (state === "ready") reveal.revealed(parsed.message.roundId);
+    } else if (parsed.kind === "sound") {
+      // A request only from a game whose accepted `hello` declared `sound`.
+      if (state === "ready" && soundCapable) {
+        try {
+          options.onSoundRequest?.(parsed.message.on);
+        } catch {
+          // A shell callback that throws does not break the bridge.
+        }
+      }
     } else if (parsed.kind === "invalid-action") {
       reject(parsed.id, "invalid");
     }
@@ -233,6 +253,8 @@ export const createControllerBridge = (
     state: (): ControllerBridgeState => state,
     layout: layout.send,
     settings: settings.send,
+    sound: sound.send,
+    answerSound: sound.answer,
     presented: (): void => {
       if (state === "closed" || state === "incompatible") return;
       rounds.presented();

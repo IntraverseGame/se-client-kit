@@ -60,19 +60,21 @@ describe("the game iframe (W-37, W-38)", () => {
         gamePath: "/",
         layout: () => {},
         settings: () => {},
+        sound: () => {},
+        answerSound: () => {},
       }));
     });
     const frame = ui.host.querySelector("iframe");
     expect(frame?.getAttribute("sandbox")).toBe(
       "allow-scripts allow-same-origin",
     );
+    expect(frame?.getAttribute("allow")).toBe("autoplay");
     expect(frame?.title).toBe(m["label.game"]);
     expect(frame?.getAttribute("src")).toBe(
       `${D}/?parentOrigin=${encodeURIComponent(SE_ORIGIN)}`,
     );
     // The allow-list and the Wrapper's own origin are the session's, fixed
-    // at open: the UI gives only the frame, its messages, the notices, and
-    // the inset capability's two hooks (RFC-005).
+    // at open: the UI gives only the frame, its messages, notices, and hooks.
     expect(
       ui.fake.mounts.map(options => Object.keys(options).toSorted()),
     ).toEqual([
@@ -84,7 +86,9 @@ describe("the game iframe (W-37, W-38)", () => {
         "onCopy",
         "onIncompatible",
         "onReveal",
+        "onSoundRequest",
         "playSettings",
+        "soundEnabled",
       ],
     ]);
   });
@@ -97,6 +101,8 @@ describe("the game iframe (W-37, W-38)", () => {
         gamePath: "/coin-flip/",
         layout: () => {},
         settings: () => {},
+        sound: () => {},
+        answerSound: () => {},
       }));
     });
     expect(ui.host.querySelector("iframe")?.getAttribute("src")).toBe(
@@ -142,6 +148,8 @@ describe("the game iframe (W-37, W-38)", () => {
           gamePath: "/",
           layout: () => {},
           settings: () => {},
+          sound: () => {},
+          answerSound: () => {},
         };
       });
     });

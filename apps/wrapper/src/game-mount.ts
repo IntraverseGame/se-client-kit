@@ -73,6 +73,8 @@ export const mountGame = (
     frame.remove();
     return;
   }
+  // A page that loads hidden tells the game it may not sound (ADR-020).
+  app.sound.visible(doc.visibilityState !== "hidden");
   const mounted = session.mountGame({
     frame: target,
     // Only the frame's own messages reach the bridge (W-38, W-49b).
@@ -80,6 +82,7 @@ export const mountGame = (
     // An incompatible game reveals nothing: the early result shows again.
     onIncompatible: () => {
       revealing?.(false);
+      app.sound.capable(false);
       app.gameIncompatible();
     },
     // A book round's `playback` copy that failed closed (W-38, W-55).
@@ -92,12 +95,20 @@ export const mountGame = (
     // named, if any: the bar shows from here, in its place (W-104).
     onCapabilities: (capabilities, asks) => {
       revealing?.(capabilities.includes("reveal"));
+      app.sound.capable(capabilities.includes("sound"));
       app.gameCapable(capabilities, asks);
     },
     // `reveal`: the bar holds each result the game is revealing (W-101).
     onReveal: app.gameRevealing,
     insetBottom: () => options.layout?.measure() ?? 0,
     playSettings: app.playSettings,
+    soundEnabled: app.sound.audible,
+    // `sound` (ADR-020): the game's own button counts only while the frame
+    // takes input (W-58); an accepted request is always answered.
+    onSoundRequest: on => {
+      if (frame.hasAttribute("inert") || !mounted.ok) return;
+      mounted.answerSound(app.sound.request(on));
+    },
   });
   if (!mounted.ok) {
     frame.remove();
@@ -107,6 +118,12 @@ export const mountGame = (
     mounted.layout(insetBottom);
   });
   app.onPlaySettings(mounted.settings);
+  app.sound.connect(mounted.sound);
+  doc.addEventListener("visibilitychange", () => {
+    app.sound.visible(doc.visibilityState !== "hidden");
+  });
+  // Set before `src`: the browser reads `allow` when the frame navigates.
+  frame.setAttribute("allow", "autoplay");
   frame.src = gameUrlOf(
     mounted.gameOrigin,
     mounted.gamePath,

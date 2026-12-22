@@ -4,8 +4,8 @@
 import type { ValidSnapshotV2 } from "@intraverse/se-client-snapshot";
 import { describe, expect, it } from "vitest";
 
-import { toGameSnapshot } from "./controller-protocol.ts";
 import { snapshot, validated } from "./fixtures/vectors.ts";
+import { toGameSnapshot } from "./steps-copy.ts";
 
 /** The vendored `active` Snapshot carrying `cashOutValue`, step 1. */
 const quotedStep1 = (): ValidSnapshotV2 => {

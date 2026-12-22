@@ -5,11 +5,11 @@
 import type {
   DelegationFailureReason,
   DelegationRefusalCode,
-  PlaySettings,
 } from "@intraverse/se-client-shell";
 
 import type { ColumnOptions, StartIntent } from "./column-options.ts";
 import type { LinkRules } from "./operator-links.ts";
+import type { SettingsView, SoundView } from "./play-settings.ts";
 import type {
   ProblemInput,
   RoundCheck,
@@ -59,16 +59,6 @@ export type SeedView = {
   readonly pending: () => string | undefined;
   /** The shell's `setPlayerSeed`: `false`, nothing changed, for a bad text. */
   readonly set: (text: string | undefined) => boolean;
-};
-
-/**
- * The player's turbo switch as the bar's button shows and sets it (RFC-010):
- * only for a game whose accepted `hello` declared `turbo`. Kept in memory
- * only.
- */
-export type SettingsView = {
-  readonly current: () => PlaySettings;
-  readonly setTurbo: (on: boolean) => void;
 };
 
 /**
@@ -270,6 +260,8 @@ export type ViewOptions = {
   readonly evidence?: EvidenceView;
   /** The bar's turbo button, for a game that declared `turbo`. */
   readonly settings?: SettingsView;
+  /** The menu's Sound switch, for a game that declared `sound`. */
+  readonly sound?: SoundView;
   /** Overlapping book rounds, for a game that declared `overlap` (W-100). */
   readonly overlap?: OverlapView;
 } & ColumnOptions;
