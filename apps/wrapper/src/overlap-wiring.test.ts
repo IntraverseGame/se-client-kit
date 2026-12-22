@@ -110,7 +110,9 @@ describe("the bar's result queue (W-100, RFC-011 section F)", () => {
       round: roundOf("round-open", { over: false }),
       snapshot: snapshotOf("round-open", STARTING),
     });
-    expect(last()).toBeUndefined();
+    // No result shows, but the places are told again: each skip freed one.
+    expect(last()).toBeDefined();
+    expect(last()?.result).toBeUndefined();
     // Neither shows a result: their records need not wait for one.
     expect(fake.overlap.shown).toEqual(["round-failed", "round-open"]);
   });

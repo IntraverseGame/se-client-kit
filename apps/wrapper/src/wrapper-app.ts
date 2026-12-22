@@ -232,8 +232,7 @@ export const createWrapperApp = (options: WrapperAppOptions): WrapperApp => {
                 startedFrom = state.endedRound?.roundId;
                 focus.started();
                 view.started();
-                start(bet, grantId);
-                extras.again(options.timers, count, () => start(bet, grantId));
+                extras.press(options.timers, start, bet, grantId, count);
               },
             };
       view.update(state, "poll");

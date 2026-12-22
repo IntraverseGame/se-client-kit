@@ -41,10 +41,12 @@ export type GameAsked = {
 /**
  * Starts a round; with a `grantId` it is a free bet at the grant's stake
  * (W-74); with a `count` above 1, that many rounds of the bet, each its own
- * start, no two less than the bets' throttle apart (W-100).
+ * start, no two less than the bets' throttle apart (W-100). `batch` labels each
+ * start of one such press, so their results add up (W-104).
  */
 export type StartIntent = (
   bet: ShownAmount,
   grantId?: string,
   count?: number,
+  batch?: string,
 ) => void;

@@ -1,9 +1,10 @@
 // T-96, a press of several rounds that cannot go on as shown (W-104):
 // the starts still to come are dropped, never sent, when a typed error, a
-// refusal, a start with no response, or a blocking state shows; no more rounds
-// are offered or started than the places free; in Auto the start control names
-// no count and a press begins a run; and under 62rem, where the bar is under
-// the game, neither the row nor the mode switch is in the page.
+// refusal, a start with no response, or a blocking state shows; a count the
+// places free do not hold keeps the start control waiting, the count kept; in
+// Auto the start control names no count and a press begins a run; and under
+// 62rem, where the bar is under the game, neither the row nor the mode switch
+// is in the page.
 
 import { describe, expect, it } from "vitest";
 
@@ -143,23 +144,37 @@ describe("a press that cannot go on as shown", () => {
     expect(ui.fake.starts).toHaveLength(1);
   });
 
-  it("offers and starts no more rounds than the places free", async () => {
+  it("keeps the chosen count and waits for its places, never starting fewer", async () => {
     const ui = await vertical();
     counts(ui)[2]?.click();
     // Five of the eight places are taken: three are free.
     ui.fake.overlap.setInFlight(["a", "b", "c", "d", "e"]);
     ui.fake.overlap.fixDepth(8);
+    const start = (): HTMLButtonElement | null =>
+      ui.host.querySelector<HTMLButtonElement>(".se-start");
     expect(counts(ui).map(count => count.disabled)).toEqual([
       false,
       false,
-      true,
+      false,
     ]);
-    expect(ui.host.querySelector(".se-start__times")?.textContent).toBe(
-      "2.00 EUR",
+    expect(counts(ui).map(count => count.getAttribute("aria-pressed"))).toEqual(
+      ["false", "false", "true"],
     );
-    ui.host.querySelector<HTMLButtonElement>(".se-start")?.click();
+    expect(ui.host.querySelector(".se-start__times")?.textContent).toBe(
+      "5.00 EUR",
+    );
+    expect(start()?.disabled).toBe(true);
+    start()?.click();
     ui.timers.advance(START_THROTTLE_MS * 10);
-    expect(ui.fake.starts).toHaveLength(2);
+    expect(ui.fake.starts).toHaveLength(0);
+
+    // Two rounds land: five places are free, and the press starts five.
+    ui.fake.overlap.setInFlight(["a", "b", "c"]);
+    ui.fake.overlap.fixDepth(8);
+    expect(start()?.disabled).toBe(false);
+    start()?.click();
+    ui.timers.advance(START_THROTTLE_MS * 10);
+    expect(ui.fake.starts).toHaveLength(5);
   });
 
   it("names no count in Auto, where a press begins a run", async () => {

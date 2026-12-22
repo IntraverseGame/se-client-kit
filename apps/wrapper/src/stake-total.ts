@@ -1,7 +1,7 @@
-// What several rounds of one bet stake in all, for the start control (W-104):
-// the bet's `value` times the count as `bigint` base units, written as the
-// bet's own figure writes its digits, never a JS number and never rounded
-// (W-34).
+// What several rounds of one bet stake in all, for the start control, and what
+// the rounds of one press paid in all, for its result (W-104): `bigint` base
+// units, written as the amounts' own figures write their digits, never a JS
+// number and never rounded (W-34).
 
 import { type AmountParts, amountParts } from "./round-amounts.ts";
 import type { ShownAmount } from "./round-input.ts";
@@ -110,4 +110,61 @@ export const totalParts = (
   return format === undefined
     ? undefined
     : { figure: written(units * BigInt(count), bet.decimals, format), code };
+};
+
+/**
+ * What `amounts` come to in all (the payouts of one press's rounds, W-104):
+ * their `value`s summed as `bigint` base units, written in a reading of one of
+ * their figures that writes every one of them back exactly, so nothing is
+ * rounded; the code is the first one's. `undefined` for none, when a `value` is
+ * not base units, when their units or decimals differ, or when no reading
+ * agrees with them all.
+ */
+export const sumParts = (
+  amounts: readonly Pick<
+    ShownAmount,
+    "value" | "decimals" | "formatted" | "unit"
+  >[],
+): AmountParts | undefined => {
+  const [first] = amounts;
+  if (
+    first === undefined ||
+    amounts.some(
+      each =>
+        !/^\d+$/u.test(each.value) ||
+        each.unit !== first.unit ||
+        each.decimals !== first.decimals,
+    )
+  ) {
+    return undefined;
+  }
+  const read = amounts.map(each => ({
+    units: BigInt(each.value),
+    figure: amountParts(each).figure,
+  }));
+  const format = read
+    .flatMap(each => figureFormats(each.figure, first.decimals))
+    .find(candidate =>
+      read.every(
+        // The figure writes the value whole: the digits it leaves off are zero.
+        each =>
+          each.units %
+            10n **
+              BigInt(
+                first.decimals - Math.min(candidate.fraction, first.decimals),
+              ) ===
+            0n &&
+          written(each.units, first.decimals, candidate) === each.figure,
+      ),
+    );
+  return format === undefined
+    ? undefined
+    : {
+        figure: written(
+          read.reduce((sum, each) => sum + each.units, 0n),
+          first.decimals,
+          format,
+        ),
+        code: amountParts(first).code,
+      };
 };
