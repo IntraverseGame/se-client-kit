@@ -3514,6 +3514,18 @@ h2.se-heading {
     pointer-events: none;
   }
 
+  /* The lines (the alert, then the note) stand at the bar's bottom, in the
+     empty column between the ledger and the disc, not over the stage's
+     middle; a taller alert rises from there, never cut short (W-104). */
+  .se-main[data-controller="split"] > .se-bar > .se-lines {
+    position: static;
+    grid-area: 1 / 3 / 4 / 4;
+    align-self: unsafe end;
+    justify-content: flex-end;
+    min-width: 0;
+    padding-inline: var(--ds-space-3);
+  }
+
   /* Over the game (a floating bar) the ledger is the bar's glass (RFC-005
      section 9), which keeps its muted labels and a win's mint at 4.5:1 over a
      white game. The round's controls are a thinner glass: the game shows

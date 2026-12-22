@@ -874,6 +874,13 @@ the stage's ratio follows it.
     Home and End still select its bounds. It shows no sound control, payline
     count, or retained last-win value: none is supplied by the controller
     protocol or the Snapshot. No game rule, policy, check, or signature changes.
+  - **The lines** (the alert, then the note) stand at the split bar's bottom, in
+    the empty column between the ledger and the disc, not over the stage's
+    middle; a taller alert rises from there, never cut short. While the game
+    reveals a result (W-101) the ledger's status already reads "Revealing"
+    beside the turning disc, so no note repeats it ("The game is showing the
+    result." is not shown there); any other detail (the slow notice, a run's
+    limit) still shows.
   - The two groups use the kit's tokens. Where the bar floats over the game
     (RFC-005 section 9), the ledger is the floating bar's glass, dimmed and
     blurred the same way, so its muted labels and a win's mint keep 4.5:1 over a
