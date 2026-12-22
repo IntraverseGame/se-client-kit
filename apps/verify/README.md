@@ -259,7 +259,8 @@ about every 30 seconds while it is visible.
   it is behind, or when some rounds cannot be checked, the page says the result
   is not complete.
 - A mismatch says that a round's public evidence does not recompute, not why.
-  Each listed round links to its own page, which recomputes it in the browser.
+  Each listed round with a well-formed id links to its own page, which
+  recomputes it in the browser; any other id is plain text.
 - An error, no answer, or an answer the page cannot read is "Status
   unavailable", never a number, and the last answer is taken down.
 

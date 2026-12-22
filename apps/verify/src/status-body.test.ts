@@ -9,7 +9,6 @@ import {
   mismatchBody,
   mismatchOf,
   statusBody,
-  SWEPT_AT,
 } from "./fixtures/status.ts";
 import { parseStatus } from "./status-body.ts";
 
@@ -65,7 +64,9 @@ describe("the verifier status body (V-43)", () => {
         lastSweep: { completedAt: "2026-01-02T05:04:05.123456789+02:00" },
       }),
     );
-    expect(status?.lastSweep.completedAt).toEqual(new Date(SWEPT_AT));
+    expect(status?.lastSweep.completedAt).toEqual(
+      new Date("2026-01-02T03:04:05.123Z"),
+    );
   });
 
   it.each(["state", "mismatches", "coverage", "lastSweep", "tail", "kernel"])(
@@ -141,6 +142,15 @@ describe("the verifier status body (V-43)", () => {
     [
       "a scope with no start",
       statusBody({ coverage: without(coverageOf(), "scopeFrom") }),
+    ],
+    [
+      "a scope that ends before it starts, within one second",
+      statusBody({
+        coverage: coverageOf({
+          scopeFrom: "2026-12-01T00:00:00.9Z",
+          scopeTo: "2026-12-01T00:00:00.1Z",
+        }),
+      }),
     ],
     [
       "a scope that ends before it starts",

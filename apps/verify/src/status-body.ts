@@ -20,13 +20,13 @@ const STATES = ["mismatch", "starting", "stale", "degraded", "ok"] as const;
 export const MISMATCHES_LISTED_MAX = 50;
 
 const DATE_TIME =
-  /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.\d+)?(Z|[+-]\d{2}:\d{2})$/u;
+  /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:(\.\d{1,3})\d*)?(Z|[+-]\d{2}:\d{2})$/u;
 
-/** An RFC 3339 date and time, to the second. */
+/** An RFC 3339 date and time, to the millisecond. */
 const dateTime = (v: unknown): Read<Date> => {
   if (typeof v !== "string") return Bad;
-  const [, local = "", zone = ""] = DATE_TIME.exec(v) ?? [];
-  const date = new Date(local + zone);
+  const [, local = "", fraction = "", zone = ""] = DATE_TIME.exec(v) ?? [];
+  const date = new Date(local + fraction + zone);
   const days = new Date(`${local}Z`);
   if (Number.isNaN(date.getTime()) || Number.isNaN(days.getTime())) return Bad;
   // A date that does not exist, such as 30 February, rolls into the next month.
