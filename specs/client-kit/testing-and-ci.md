@@ -109,7 +109,7 @@ limit passes):
 
 - wrapper output: 376832 bytes (368 KiB). Every file of `apps/wrapper/dist/`,
   uncompressed: what the release artifact holds.
-- wrapper page, gzip: 109568 bytes (107 KiB). `index.html` and every `.js` and
+- wrapper page, gzip: 110592 bytes (108 KiB). `index.html` and every `.js` and
   `.css` file, each compressed on its own with gzip at zlib's default level and
   summed: about what a player's browser downloads. Another Node's zlib can
   differ by a few bytes; the measurement CI makes, with the pinned Node, is the

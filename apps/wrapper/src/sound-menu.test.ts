@@ -158,22 +158,39 @@ describe("the game's own sound button (T-99, ADR-020)", () => {
     const show = visibility();
     const ui = await mountedGame();
     ui.mount.onCapabilities?.(["sound"]);
-    ui.host.querySelector("iframe")?.toggleAttribute("inert", false);
-    ui.mount.onSoundRequest?.(false);
+    // The idle frame is inert; each update of the view sets it so again.
+    const ask = (on: boolean): void => {
+      ui.host.querySelector("iframe")?.toggleAttribute("inert", false);
+      ui.mount.onSoundRequest?.(on);
+    };
+    ask(false);
     expect(ui.answerSound).toHaveBeenLastCalledWith(false);
-    ui.mount.onSoundRequest?.(false);
+    ask(false);
     expect(ui.answerSound).toHaveBeenCalledTimes(2);
     show("hidden");
-    ui.mount.onSoundRequest?.(true);
+    ask(true);
     expect(ui.answerSound).toHaveBeenLastCalledWith(false);
     show("visible");
     expect(ui.sound).toHaveBeenLastCalledWith(true);
     ui.openMenu();
     expect(required(ui.switchOf()).getAttribute("aria-checked")).toBe("true");
     // A request away from the default shows in the menu too.
-    ui.mount.onSoundRequest?.(false);
+    ask(false);
     ui.openMenu();
     ui.openMenu();
     expect(required(ui.switchOf()).getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("updates an open switch, so the player's next press mutes", async () => {
+    const ui = await mountedGame();
+    ui.mount.onCapabilities?.(["sound"]);
+    ui.openMenu();
+    ui.host.querySelector("iframe")?.toggleAttribute("inert", false);
+    ui.mount.onSoundRequest?.(false);
+    const control = required(ui.switchOf());
+    expect(control.getAttribute("aria-checked")).toBe("false");
+    control.click();
+    expect(ui.sound).toHaveBeenLastCalledWith(true);
+    expect(required(ui.switchOf()).getAttribute("aria-checked")).toBe("true");
   });
 });

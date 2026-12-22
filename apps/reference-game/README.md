@@ -51,8 +51,11 @@ How a game talks to the Wrapper through the controller protocol
   `{ schema, type: "sound", on }` says whether sound is audible now (the
   player's choice, and the page visible); the game sets `data-sound` on its root
   to match (`false` from the start). It starts muted, stops on mute, and plays
-  nothing retroactively. It has no sound button of its own, so it never sends a
-  `sound` request.
+  nothing retroactively. A result cues once per round, as its reveal begins.
+- Its own Sound button, a switch shown while a round is `active`: while the
+  Wrapper answers `sound`, a press asks for the opposite and the button follows
+  the answer; after the fallback it flips the game's own sound and sends
+  nothing.
 - Fallback: once, if an expected `layout`, `settings`, `rounds`, or `sound` is
   missing after 2 seconds (an older Wrapper ignores an unknown capability), it
   sends a plain `hello` and defaults only what did not arrive (no band, turbo

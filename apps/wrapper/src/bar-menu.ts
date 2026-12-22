@@ -267,7 +267,8 @@ export const createMenuView = (el: Builder, doc: Document): MenuView => {
         shown.links,
         shown.delegation?.key ?? null,
         shown.seed !== undefined,
-        shown.sound !== undefined,
+        // The choice too: a game's request may change it while the menu is open.
+        shown.sound?.enabled() ?? null,
         shown.recent?.() ?? null,
       ]);
       if (next !== signature) {

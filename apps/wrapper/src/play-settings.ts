@@ -92,7 +92,10 @@ export type GameSound = {
   readonly connect: (listener: (on: boolean) => void) => void;
 };
 
-export const createGameSound = (): GameSound => {
+export const createGameSound = (
+  /** The menu shows a choice the game's request changed. */
+  changed: () => void,
+): GameSound => {
   let capable = false;
   let on = true;
   let visible = true;
@@ -120,9 +123,13 @@ export const createGameSound = (): GameSound => {
       visible = next;
       publish();
     },
-    // The caller answers the game itself, so no change is published here.
+    // The caller answers the game itself, so no change is published here;
+    // the menu is told, so an open switch shows the new choice.
     request: (next: boolean): boolean => {
-      on = next;
+      if (next !== on) {
+        on = next;
+        changed();
+      }
       return audible();
     },
     connect: (listener: (next: boolean) => void): void => {

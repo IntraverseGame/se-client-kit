@@ -96,6 +96,13 @@ export const actionMessage = (
 export const revealedMessage = (roundId: string): RevealedMessage =>
   Object.freeze({ schema: SCHEMA, type: "revealed", roundId });
 
+/**
+ * The `sound` request (the `sound` capability, ADR-020): the player pressed the
+ * game's own button; the Wrapper answers with the `sound` to follow.
+ */
+export const soundMessage = (on: boolean): SoundMessage =>
+  Object.freeze({ schema: SCHEMA, type: "sound", on });
+
 const parseSnapshotMessage = (fields: Fields): SnapshotMessage | undefined => {
   if (!hasFields(fields, ["schema", "type", "snapshot"])) return undefined;
   const data = fields.get("snapshot");

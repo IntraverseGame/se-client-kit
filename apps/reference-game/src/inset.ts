@@ -56,7 +56,12 @@ export const sayHello = (options: {
   readonly onLayout: (insetBottom: number) => void;
   readonly onSettings?: (settings: PlaySettings) => void;
   readonly onRounds?: (depth: number) => void;
-  readonly onSound?: (on: boolean) => void;
+  /**
+   * Each sound value: from the Wrapper's `sound` (`fromWrapper` true), or the
+   * fallback's muted default, after which the game's own button is its
+   * control.
+   */
+  readonly onSound?: (on: boolean, fromWrapper: boolean) => void;
 }): Inset => {
   let laidOut = false;
   let set = false;
@@ -80,7 +85,7 @@ export const sayHello = (options: {
     if (!set) options.onSettings?.(DEFAULT_SETTINGS);
     if (!counted) options.onRounds?.(1);
     // Muted unless the Wrapper says otherwise: a late `sound` is still taken.
-    if (!sounded) options.onSound?.(false);
+    if (!sounded) options.onSound?.(false, false);
   }, LAYOUT_TIMEOUT_MS);
   const answered = (): void => {
     if (laidOut && set && counted && sounded) stop();
@@ -104,7 +109,7 @@ export const sayHello = (options: {
     sound: (on: boolean): void => {
       sounded = true;
       answered();
-      options.onSound?.(on);
+      options.onSound?.(on, true);
     },
     close: stop,
   });

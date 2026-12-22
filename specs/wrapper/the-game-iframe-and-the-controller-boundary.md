@@ -4,7 +4,8 @@ Part of the [Wrapper spec](../wrapper.md), section
 [Contract](../wrapper.md#contract).
 
 - **W-37.** The game runs in
-  `<iframe sandbox="allow-scripts allow-same-origin">` served from game origin
+  `<iframe sandbox="allow-scripts allow-same-origin" allow="autoplay">` (the
+  `allow` for a game's sound: W-38's `sound`, ADR-020) served from game origin
   D, which MUST differ from the SE origin and MUST be on a different registrable
   domain, so a script in the game can never reach the Wrapper's storage or code.
   The Wrapper MUST refuse to mount a game whose origin equals its own, MUST take

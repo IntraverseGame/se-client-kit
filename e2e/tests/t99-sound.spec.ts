@@ -3,13 +3,16 @@
 // "This session"; the game is told it may sound at first (the first `sound`,
 // right after its `hello`) and takes each press of the switch; the frame is
 // given `allow="autoplay"`; the open menu passes the accessibility audit, off
-// and on. Every browser project.
+// and on. In an active round the game's own Sound button asks the Wrapper over
+// a real `postMessage`, follows its answer, and the menu's switch shows the
+// same choice. Every browser project.
 
 import type { Locator, Page } from "@playwright/test";
 
 import { auditAccessibility } from "./harness/accessibility.ts";
 import { serveListing } from "./harness/operator-page.ts";
 import { expect, seededConfig, test } from "./harness/player-seed-play.ts";
+import { toPlay } from "./harness/player-seed-ui.ts";
 import { gameFrame } from "./harness/round-play.ts";
 import { launch, TEXT } from "./harness/wrapper-page.ts";
 
@@ -72,4 +75,28 @@ test("the open menu with the Sound switch, off and on, passes the accessibility 
   await sound.click();
   await expect(sound).toHaveAttribute("aria-checked", "false");
   expect(await auditAccessibility(page)).toEqual([]);
+});
+
+test("the game's own Sound button asks the Wrapper in an active round, and both follow the answer", async ({
+  page,
+  fakePlayApi,
+}) => {
+  await toPlay(page, fakePlayApi);
+  const own = gameFrame(page).getByRole("switch", {
+    name: "Sound",
+    exact: true,
+  });
+  await expect(own).toBeVisible();
+  await expect(own).toHaveAttribute("aria-checked", "true");
+
+  await own.click();
+  await expect(own).toHaveAttribute("aria-checked", "false");
+  await expectSound(page, false);
+
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  const menu = page.getByRole("switch", { name: "Sound", exact: true });
+  await expect(menu).toHaveAttribute("aria-checked", "false");
+  await menu.click();
+  await expect(own).toHaveAttribute("aria-checked", "true");
+  await expectSound(page, true);
 });

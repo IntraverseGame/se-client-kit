@@ -117,11 +117,11 @@ export const troubleOf = (state: WrapperState): boolean =>
 
 export const createAppExtras = (
   now: () => number,
-  /** The bar shows what changed (the free-bet switch). */
+  /** The bar shows what changed (the free-bet switch, the Sound switch). */
   changed: () => void,
 ): AppExtras => {
   const freeBets = createFreeBets(changed);
-  const sound = createGameSound();
+  const sound = createGameSound(changed);
   // The policy of the latest Snapshot shown; none before one (fail closed).
   let rule: AutoplayPolicy | undefined;
   let run: { readonly left: number } | undefined;

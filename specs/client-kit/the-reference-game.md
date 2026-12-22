@@ -56,9 +56,11 @@ else.
     oxlint cannot catch without type information, fails
     `tools/type-re-exports.ts`, which runs over the whole repository in
     `pnpm test`.
-- **Declarations.** Only the main entry's declarations import the `snapshot`
-  package's types; the `./controller` subpath's declarations, and the chunk they
-  share with the main entry, import no other package.
+- **Declarations.** In the current build, only the main entry's declarations
+  import the `snapshot` package's types; the `./controller` subpath's
+  declarations, and the chunk they share with the main entry, import no other
+  package. No check holds this: `tools/build-output-type-only.ts` reads
+  `controller.d.ts` itself, not the chunks it imports.
 
 ## The game
 
@@ -187,10 +189,22 @@ else.
   and resumed when sound becomes audible, so the first cue finds it running; a
   cue that finds it not running plays once resume resolves, only if still
   audible and still the latest cue asked for. Playback is best effort under
-  browser audio policies and never gates a pick, a result, or `revealed`. The
-  game has no sound button of its own, so it never sends a `sound` request. If
-  no `sound` arrives in time, the fallback keeps the game's own default, muted,
-  and a late `sound` is still taken.
+  browser audio policies and never gates a pick, a result, or `revealed`. A
+  result cues once per round, as its reveal begins (`reveal.ts`'s rule), so a
+  later copy of an ended round never cues again.
+
+  **Its own Sound button** (`render.ts`, `mount.ts`; ADR-020, RFC-012): a switch
+  (`role="switch"`, `aria-checked`) named "Sound", shown only while the copy's
+  status is `active` (Coin Flip and boards; a book round never shows it), when
+  the frame takes input (W-58). Its `aria-checked` and `data-sound` follow the
+  sound the game plays with. While the Wrapper answers `sound`, a press sends
+  `{ schema: "se.controller/1", type: "sound", on }` with the opposite of the
+  current value to the parent's origin and changes nothing: the button follows
+  only the `sound` the game then receives. If no `sound` arrives in time, the
+  fallback keeps the game's own default, muted, and the button is the game's own
+  control: a press flips its sound directly and sends nothing. A late `sound` is
+  still taken, and the Wrapper's control comes back.
+
 - **The `reveal` capability** (W-38, W-101, ADR-019). After it shows a result
   (`won`, `lost`, or `canceled`) of a round, the game plays its reveal, its
   motion (`motionMs`: 150 ms, 0 with turbo on), on the injected timers, and then

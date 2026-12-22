@@ -16,12 +16,16 @@
 /** The sounds the game makes, each tied to a real change of a round. */
 export type Cue = "pick" | "win" | "loss";
 
-/** The cue for a result (`won` or `lost`) of a round with an id, else none. */
+/**
+ * The cue for a result (`won` or `lost`) the game began revealing, else none:
+ * the reveal's once-per-round rule, so a later copy of an ended round never
+ * cues again.
+ */
 export const resultCue = (
-  roundId: string | undefined,
   status: string,
+  revealed: boolean,
 ): Cue | undefined => {
-  if (roundId === undefined) return undefined;
+  if (!revealed) return undefined;
   return status === "won" ? "win" : status === "lost" ? "loss" : undefined;
 };
 

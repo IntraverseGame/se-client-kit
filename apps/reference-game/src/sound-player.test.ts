@@ -68,17 +68,18 @@ describe("the first cue (a context that starts suspended)", () => {
 
   it("plays only the latest of the cues asked while audio was blocked", async () => {
     const { context, tones } = fakeContext("suspended");
-    let allow: (() => void) | undefined;
+    // Every resume pending, as a browser keeps them until audio may start.
+    const allows: (() => void)[] = [];
     context.resume = () =>
       new Promise<void>(resolve => {
-        allow = resolve;
+        allows.push(resolve);
       });
     const player = createSound(() => context);
     player.enabled(true);
     player.cue("pick");
     player.cue("loss");
     player.cue("win");
-    allow?.();
+    for (const allow of allows) allow();
     await flush();
     // The win's three notes only, not the pick's or the loss's.
     expect(tones).toHaveLength(3);

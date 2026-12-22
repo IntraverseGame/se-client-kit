@@ -53,9 +53,11 @@ export type GamePage = {
   readonly settings: (settings: PlaySettings) => void;
   /**
    * Whether sound is audible now (ADR-020): `data-sound` on the root, "false"
-   * from the start, for tests.
+   * from the start, for tests, and the Sound button's `aria-checked`.
    */
   readonly sound: (on: boolean) => void;
+  /** Called when the player presses the game's own Sound button. */
+  readonly onSoundPress: (handler: () => void) => void;
 };
 
 /** Builds the page into `host` and returns how to update it. */
@@ -91,6 +93,24 @@ export const createPage = (doc: Document, host: HTMLElement): GamePage => {
       ...buttons,
     ],
   );
+  // The game's own Sound button (ADR-020, RFC-012), shown while the round is
+  // `active`, when the frame takes input (W-58). The menu's switch is the
+  // control in every other state.
+  let soundHandler: (() => void) | undefined;
+  const soundButton = el(
+    "button",
+    {
+      type: "button",
+      role: "switch",
+      class: "rg-button rg-sound",
+      "aria-checked": "false",
+    },
+    ["Sound"],
+  );
+  soundButton.hidden = true;
+  soundButton.addEventListener("click", () => {
+    soundHandler?.();
+  });
   const board = createBoard(el);
   const book = createBookPage(el);
   const main = el("main", { class: "rg-game" }, [
@@ -101,6 +121,7 @@ export const createPage = (doc: Document, host: HTMLElement): GamePage => {
     ),
     alert,
     calls,
+    soundButton,
     board.element,
     book.element,
   ]);
@@ -135,6 +156,8 @@ export const createPage = (doc: Document, host: HTMLElement): GamePage => {
     const drawn = view.kind === "book" ? view : undefined;
     const shown = round ?? rows ?? drawn;
     const rejected = (round ?? rows)?.rejected;
+    const soundFocused = active === soundButton;
+    soundButton.hidden = (round ?? rows)?.round.status !== "active";
     alert.textContent = rejected === undefined ? "" : REJECTED[rejected];
     main.dataset["view"] = view.kind;
     if (shown === undefined) delete main.dataset["status"];
@@ -185,6 +208,11 @@ export const createPage = (doc: Document, host: HTMLElement): GamePage => {
     ) {
       heading.focus({ preventScroll: true });
     }
+    // The Sound button hides when the round leaves `active`: the heading takes
+    // the focus it held.
+    if (soundFocused && soundButton.hidden && doc.hasFocus()) {
+      heading.focus({ preventScroll: true });
+    }
   };
 
   return Object.freeze({
@@ -207,6 +235,10 @@ export const createPage = (doc: Document, host: HTMLElement): GamePage => {
     },
     sound: (on: boolean): void => {
       root.dataset["sound"] = String(on);
+      soundButton.setAttribute("aria-checked", String(on));
+    },
+    onSoundPress: (next: () => void): void => {
+      soundHandler = next;
     },
   });
 };

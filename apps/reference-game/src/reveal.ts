@@ -22,8 +22,11 @@ import { motionMs } from "./turbo.ts";
 const REVEALED: ReadonlySet<string> = new Set(["won", "lost", "canceled"]);
 
 export type Reveal = {
-  /** A Snapshot the game showed: a new result is revealed, then announced. */
-  readonly shown: (snapshot: GameSnapshot | GamePlaybackSnapshot) => void;
+  /**
+   * A Snapshot the game showed: a new result is revealed, then announced.
+   * Answers whether a reveal began (once per round).
+   */
+  readonly shown: (snapshot: GameSnapshot | GamePlaybackSnapshot) => boolean;
   /** The player's settings, for the reveal's length. */
   readonly settings: (settings: PlaySettings) => void;
   /** Says nothing more. */
@@ -45,10 +48,10 @@ export const createReveal = (options: {
   const playing = new Map<string, unknown>();
   let closed = false;
   return Object.freeze({
-    shown: (snapshot: GameSnapshot | GamePlaybackSnapshot): void => {
+    shown: (snapshot: GameSnapshot | GamePlaybackSnapshot): boolean => {
       const { roundId } = snapshot;
-      if (closed || roundId === undefined || seen.has(roundId)) return;
-      if (!REVEALED.has(snapshot.status)) return;
+      if (closed || roundId === undefined || seen.has(roundId)) return false;
+      if (!REVEALED.has(snapshot.status)) return false;
       seen.add(roundId);
       if (seen.size > REMEMBERED) {
         const [oldest] = seen;
@@ -61,6 +64,7 @@ export const createReveal = (options: {
       const { timers } = options;
       if (timers === undefined) say();
       else playing.set(roundId, timers.setTimeout(say, motionMs(settings)));
+      return true;
     },
     settings: (next: PlaySettings): void => {
       settings = next;

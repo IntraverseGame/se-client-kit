@@ -164,8 +164,10 @@ describe("the cues", () => {
     const { context, calls } = fakeContext("suspended");
     const { parent } = mounted(() => context);
     parent.send(sound(true));
+    // `sound(true)` resumed already: only the gesture's own call counts.
+    calls.length = 0;
     document.dispatchEvent(new Event("pointerdown"));
-    expect(calls).toContain("resume");
+    expect(calls).toEqual(["resume"]);
   });
 
   it("still shows the result without Web Audio or with a failing context factory", () => {

@@ -88,8 +88,8 @@ export type GameOptions = {
   readonly onLayout?: (insetBottom: number) => void;
   /** The play settings, on each `settings` (RFC-010). */
   readonly onSettings?: (settings: PlaySettings) => void;
-  /** Whether sound is audible now, on each `sound`; muted until one comes. */
-  readonly onSound?: (on: boolean) => void;
+  /** Whether sound is audible now, and whether the Wrapper said so (inset.ts). */
+  readonly onSound?: (on: boolean, fromWrapper: boolean) => void;
   /** A cue for a real round change: a pick asked for, a result shown. */
   readonly onCue?: (cue: Cue) => void;
   /** The capabilities' fallback timers (inset.ts); without them, none. */
@@ -203,8 +203,7 @@ export const createGame = (options: GameOptions): Game => {
     if (answered || rows === undefined) pendingTile = undefined;
     if (admitted.advanced) rejected = undefined;
     emit(answered ? "answered" : "update");
-    reveal.shown(snapshot);
-    const cue = resultCue(snapshot.roundId, snapshot.status);
+    const cue = resultCue(snapshot.status, reveal.shown(snapshot));
     if (cue !== undefined) options.onCue?.(cue);
   };
 
@@ -242,7 +241,7 @@ export const createGame = (options: GameOptions): Game => {
       reveal.settings(settings);
       options.onSettings?.(settings);
     },
-    onSound: on => options.onSound?.(on),
+    onSound: (on, fromWrapper) => options.onSound?.(on, fromWrapper),
   });
   emit("update");
 
