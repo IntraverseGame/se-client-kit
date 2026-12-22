@@ -11,6 +11,7 @@ import { markOverflow } from "./bar-slots.ts";
 import { mount } from "./fixtures/app.ts";
 import { problemVector, snapshotVector } from "./fixtures/vectors.ts";
 import { messagesFor } from "./messages.ts";
+import { keepAlertOpen } from "./state-views.ts";
 
 const m = messagesFor("en").messages;
 
@@ -110,6 +111,40 @@ describe("the pills' alert (W-57)", () => {
   it("has no toggle in a controller the game named", () => {
     const ui = alerted("vertical");
     expect(ui.host.querySelector(".se-alert__toggle")).toBeNull();
+  });
+
+  it("starts another error folded, and draws the toggle last, after its action", () => {
+    const ui = alerted();
+    const line = ui.host.querySelector(".se-alert");
+    const first = line?.querySelector<HTMLButtonElement>(".se-alert__toggle");
+    // Last in the focus order, as it is drawn: after its action (the deposit).
+    expect(line?.querySelector(".se-link")).not.toBeNull();
+    expect(line?.lastElementChild).toBe(first);
+    first?.click();
+    expect(first?.getAttribute("aria-expanded")).toBe("true");
+    ui.app.accept(
+      {
+        kind: "problem",
+        problem: problemVector("problem-default-code-unavailable"),
+      },
+      "poll",
+    );
+    const toggle = line?.querySelector(".se-alert__toggle");
+    expect(toggle).not.toBe(first);
+    expect(toggle?.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("keeps the alert the player opened open through a re-render of the same error", () => {
+    const line = globalThis.document.createElement("div");
+    const toggle = globalThis.document.createElement("button");
+    toggle.className = "se-alert__toggle";
+    toggle.setAttribute("aria-expanded", "false");
+    line.append(toggle);
+    line.dataset["openFor"] = "problem:A";
+    keepAlertOpen(line, "problem:A");
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    keepAlertOpen(line, "problem:B");
+    expect(line.dataset["openFor"]).toBeUndefined();
   });
 });
 

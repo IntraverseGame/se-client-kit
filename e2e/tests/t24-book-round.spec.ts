@@ -199,7 +199,8 @@ test.describe("T-24: a book round", () => {
       1,
     );
     await expect(statusHeading(page)).toHaveText(TEXT.idle);
-    await page.getByRole("button", { name: TEXT.placeBet }).click();
+    // The split controller's disc says "Play" for a book round (W-104).
+    await page.getByRole("button", { name: TEXT.play, exact: true }).click();
     await advanceUntil(page, shows(statusHeading(page), ending.heading));
     // The payout is the status line's, not a win field (W-57, W-104).
     await expect(page.locator(".se-status .se-amount")).toHaveText(
