@@ -100,7 +100,7 @@ export const createStageLayout = (platform: LayoutPlatform): StageLayout => {
     const stage = doc.querySelector<HTMLElement>(".se-stage");
     if (main === null || bar === null || stage === null) return 0;
     const height = main.getBoundingClientRect().height;
-    const sideOverlay = main.hasAttribute("data-vertical-overlay");
+    const sideOverlay = main.dataset["verticalOverlay"] !== undefined;
     const layout = layoutOf({
       wide: platform.floatable(bar),
       beside: platform.beside?.(bar) === true,

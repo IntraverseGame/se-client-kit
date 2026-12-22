@@ -148,7 +148,7 @@ describe("createStageLayout (T-33)", () => {
     it("floats over an inset frame with a band of 0, as over an apron", () => {
       const { main, stage, layout } = page("inset", 720);
       viewport(720);
-      main.setAttribute("data-vertical-overlay", "");
+      main.dataset["verticalOverlay"] = "";
       expect(layout.measure()).toBe(0);
       expect(main.dataset["bar"]).toBe("float");
       expect(stage.dataset["frame"]).toBe("inset");
@@ -157,7 +157,7 @@ describe("createStageLayout (T-33)", () => {
 
     it("takes no more than the viewport as room to float, however tall the dock left the page", () => {
       const { main, layout, size } = page("inset", 720);
-      main.setAttribute("data-vertical-overlay", "");
+      main.dataset["verticalOverlay"] = "";
       size.main = 1400;
       viewport(116 + 269);
       expect(layout.measure()).toBe(0);

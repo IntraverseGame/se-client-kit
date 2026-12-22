@@ -163,7 +163,6 @@ test.describe("vertical overlay", () => {
     expect(boxes.bar.top).toBeGreaterThan(boxes.game.top);
     await expect.poll(async () => await game.evaluate(insetOf)).toBe("0");
     await expect(page.getByRole("button", { name: "8 Balls" })).toBeVisible();
-
     await page.setViewportSize({ width: 1280, height: 390 });
     await expect(page.locator('.se-main[data-bar="dock"]')).toHaveCount(1);
     await expect.poll(async () => await game.evaluate(insetOf)).toBe("0");
