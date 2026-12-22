@@ -3288,49 +3288,44 @@ h2.se-heading {
     max-width: none;
   }
 
-  /* The opt-in side overlay uses the entire stage; dock when space is tight. */
-  .se-main[data-controller="vertical"][data-vertical-overlay] {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .se-main[data-controller="vertical"][data-vertical-overlay]:not(
-      [data-bar="float"]
-    ) {
-    grid-template-rows: minmax(var(--se-stage-min), 1fr) auto;
-  }
-
-  .se-main[data-controller="vertical"][data-vertical-overlay] > .se-stage {
-    grid-area: 1 / 1;
-  }
-
-  .se-main[data-controller="vertical"][data-vertical-overlay]::before {
-    content: none;
-  }
-
+  /* The opt-in overlay floats its column over a stage as wide as the page.
+     When it cannot float it is the plain vertical controller, beside the
+     stage, so only the float changes the layout. */
   .se-main[data-controller="vertical"][data-vertical-overlay]
     > .se-stage
     ~ .se-bar {
     --se-floatable: 0;
-    --se-foot: 4.5rem;
-    --se-beside: 0;
-    grid-area: 2 / 1;
-    /* Docked, its height is all the row takes: `layoutOf` measures the bar's
-       box, so no block margin may stand outside it. */
-    margin-block: 0;
-    width: var(--se-side-w);
-    border-radius: var(--ds-radius-xl);
-    border-color: var(--se-glass-line);
-    background: var(--se-bar);
+  }
+
+  .se-main[data-controller="vertical"][data-vertical-overlay][data-bar="float"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .se-main[data-controller="vertical"][data-vertical-overlay][data-bar="float"]
+    > .se-stage {
+    grid-area: 1 / 1;
+  }
+
+  .se-main[data-controller="vertical"][data-vertical-overlay][data-bar="float"]::before {
+    content: none;
   }
 
   .se-main[data-controller="vertical"][data-vertical-overlay][data-bar="float"]
     > .se-stage
     ~ .se-bar {
+    --se-beside: 0;
+
     position: absolute;
     grid-area: auto;
     right: auto;
+    top: 50%;
+    bottom: auto;
+    translate: 0 -50%;
     left: var(--se-gap);
+    width: var(--se-side-w);
     margin: 0;
+    border-color: var(--se-glass-line);
+    border-radius: var(--ds-radius-xl);
     background: var(--se-glass);
   }
 
@@ -3343,7 +3338,8 @@ h2.se-heading {
     }
   }
 
-  .se-main[data-controller="vertical"][data-vertical-overlay] .se-balance {
+  .se-main[data-controller="vertical"][data-vertical-overlay][data-bar="float"]
+    .se-balance {
     position: absolute;
     inset-inline-start: var(--ds-space-4);
     inset-block-end: var(--ds-space-4);

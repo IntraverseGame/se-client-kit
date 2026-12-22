@@ -21,6 +21,8 @@ export type LayoutInput = {
   readonly wide: boolean;
   /** The bar stands beside the stage, not under it (W-104). */
   readonly beside?: boolean;
+  /** The `vertical-overlay` column, which floats at the side (ADR-025). */
+  readonly overlay?: boolean;
   readonly frame: "inset" | "apron";
   /** The height of the page's main element: the stage and the bar. */
   readonly mainHeight: number;
@@ -42,6 +44,16 @@ export type Layout = {
 /** Where the bar sits, and what that leaves of the game (RFC-005). */
 export const layoutOf = (input: LayoutInput): Layout => {
   const { wide, frame, mainHeight, barHeight, gap, stageMinimum } = input;
+  // The overlay's column floats at the stage's side when it fits the stage's
+  // height; otherwise it stands beside the stage. Either way no band is
+  // covered across the frame's bottom (ADR-025).
+  if (input.overlay === true) {
+    return {
+      floating: wide && barHeight + 2 * gap <= mainHeight,
+      insetBottom: 0,
+      minimum: Math.max(Math.ceil(barHeight), Math.ceil(stageMinimum)),
+    };
+  }
   // Beside the stage the bar takes no height from it: the taller of the two.
   if (input.beside === true) {
     return {
@@ -104,13 +116,9 @@ export const createStageLayout = (platform: LayoutPlatform): StageLayout => {
     const layout = layoutOf({
       wide: platform.floatable(bar),
       beside: platform.beside?.(bar) === true,
-      // The side column does not occlude a band across the bottom of the frame.
-      frame:
-        !sideOverlay && stage.dataset["frame"] === "inset" ? "inset" : "apron",
-      // The dock can grow the document; that extra height is not room to float.
-      mainHeight: sideOverlay
-        ? Math.min(height, doc.documentElement.clientHeight)
-        : height,
+      overlay: sideOverlay,
+      frame: stage.dataset["frame"] === "inset" ? "inset" : "apron",
+      mainHeight: height,
       barHeight: bar.getBoundingClientRect().height,
       gap: platform.gapOf(bar),
       stageMinimum: platform.minHeightOf(stage),

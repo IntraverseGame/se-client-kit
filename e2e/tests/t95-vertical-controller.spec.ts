@@ -141,7 +141,7 @@ test("the bar is hidden until the game's hello, then stands in a column at the l
 test.describe("vertical overlay", () => {
   test.use({ seedCaseName: "book-on-config" });
 
-  test("floats with the ball selector without reserving a bottom band", async ({
+  test("floats with the ball selector, and stands beside the stage when too short", async ({
     page,
     context,
     fakePlayApi,
@@ -166,8 +166,8 @@ test.describe("vertical overlay", () => {
     await page.setViewportSize({ width: 1280, height: 390 });
     await expect(page.locator('.se-main[data-bar="dock"]')).toHaveCount(1);
     await expect.poll(async () => await game.evaluate(insetOf)).toBe("0");
-    const docked = await page.evaluate(boxesOf);
-    expect(docked.bar.top).toBeGreaterThanOrEqual(docked.game.bottom);
+    const beside = await page.evaluate(boxesOf);
+    expect(beside.game.left).toBeGreaterThanOrEqual(beside.bar.right);
   });
 });
 
