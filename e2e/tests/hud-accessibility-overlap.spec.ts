@@ -107,7 +107,12 @@ overlapTest.describe("T-14b: overlapping book rounds (W-100)", () => {
             snapshot: seededDocument(round, "waiting", engine.version()),
           },
         });
-        await page.getByRole("button", { name: TEXT.placeBet }).click();
+        // The first start's call may still be in flight: its control is busy
+        // and ignores a press (start-control.ts), so the second bet waits
+        // for it to settle.
+        const start = page.getByRole("button", { name: TEXT.placeBet });
+        await expect(start).not.toHaveAttribute("aria-busy", "true");
+        await start.click();
         await expect
           .poll(() => servedFor(fakePlayApi, "startRound").length)
           .toBe(2);
