@@ -654,8 +654,10 @@ the stage's ratio follows it.
   `controller` of its `hello`
   ([W-38](./the-game-iframe-and-the-controller-boundary.md);
   [ADR-022](../../decisions/ADR-022-the-hello-controller-name.md)). The Wrapper
-  knows `vertical`, the bar at the side of the game, and `split`, the ledger and
-  controls in two groups at the bottom. Any other well-formed name, and no name,
+  knows `vertical` (a side column), `vertical-overlay` (that column over a stage
+  as wide as the page, for a game that declared `inset`;
+  [ADR-025](../../decisions/ADR-025-the-vertical-overlay-controller.md)), and
+  `split` (two groups at the bottom). Any other well-formed name, and no name,
   is W-57's bar.
   - **The bar waits for the `hello`.** From the moment the game's frame is
     pointed at the game, the bar is hidden, for every game, until the first
@@ -668,8 +670,9 @@ the stage's ratio follows it.
     (loading, the configuration error, no session) nothing is hidden. A `hello`
     after the 5 s is still taken and may then move the shown bar, once. The
     state is one attribute of the page's main element, `data-controller`:
-    `pending` while the bar waits, the known name when chosen, otherwise absent;
-    the layout is the stylesheet's.
+    `pending` while the bar waits, the known name when chosen, otherwise absent
+    (`vertical` for `vertical-overlay` too, which adds the attribute
+    `data-vertical-overlay` from 62rem); the layout is the stylesheet's.
   - **From 62rem** (992 CSS pixels at the default text size) the page is two
     columns: at the inline start a **card** 21.25rem wide (340 CSS pixels,
     `--se-side-w`), the page's whole height, set 0.75rem in from the page's
@@ -711,11 +714,12 @@ the stage's ratio follows it.
        round line's row). What the status would only repeat is not shown: at
        `idle` the heading ("Place your bet") is for assistive technology only,
        as in the bar, so the slot is blank until a round says something; the
-       status is centred under the start control, and a win shows its amount,
-       with its sign and its colour, without its tick (a loss keeps its mark,
-       W-47); and a book game's return to player is shown in the receipt's chip,
-       beside its label ("Fairness | 96.00%", `ChipPlan.rtp`), its words kept in
-       the round line for assistive technology only;
+       status is centred under the start control, and a result shows its amount,
+       with its sign and its colour, without the win or loss mark of its heading
+       (both marks keep their place elsewhere, W-47); and a book game's return
+       to player is shown in the receipt's chip, beside its label ("Fairness |
+       96.00%", `ChipPlan.rtp`), its words kept in the round line for assistive
+       technology only;
     8. at the column's foot, over a rule, **the balance**. It is fixed to the
        foot of the viewport, on the bar's colour, and the bar keeps its room
        under the controls (`--se-foot`), so nothing is under it at the least
@@ -848,14 +852,32 @@ the stage's ratio follows it.
     game, or under it when there is more room under it (`popover.ts`), as for
     the menu at the column's head; its height is then the room under the button.
     This holds for every popover of the bar, in either layout.
-  - **The bar never floats here** and has no glass: the game's frame is the
-    whole stage beside the column, and a game that declared `inset` is told a
-    band of 0 (W-38's `layout`), as under a docked bar. `data-bar` reads `dock`.
+  - **`vertical` never floats.** Its frame is the whole stage beside the column;
+    the `layout` message has `insetBottom: 0` and `data-bar` is `dock`.
+  - **`vertical-overlay`** (ADR-025) keeps the column's controls, the number of
+    rounds among them, and everything this section says of them, but not the two
+    columns: from 62rem the stage, and the frame of the game that declared
+    `inset`, are the page's whole width, with no card. From 68rem, at an aspect
+    ratio of 4:3 or wider, the column floats on the floating bar's glass at the
+    stage's bottom left, set in by the bar's gap (`data-bar` is `float`), when
+    floating leaves at least the stage's minimum (and 200 CSS pixels) of the
+    game above the column and both its gaps, the viewport's height and never
+    more counting as the room (`layoutOf` as over an apron). Otherwise it docks
+    under the stage, at the column's width (`data-bar` is `dock`). The balance
+    stands at the column's foot, inside the column (`--se-foot` 4.5rem). The
+    column covers no full-width band at the frame's bottom, so the `layout`
+    message has `insetBottom: 0`, floating or docked, and no lateral inset is
+    sent: the game keeps its interactive content clear of the left column, the
+    column's width and gap, up from the bottom by its tallest state and its gap.
+    A game that names `vertical-overlay` without declaring `inset` gets
+    `vertical`.
   - **The height** the operator page is told is the taller of the bar and the
     stage's minimum, `H_min = max(ceil(B), S)`, since the bar takes no height
     from the stage here (W-49d; `layoutOf`'s `beside`, from the stylesheet's
     `--se-beside`). Below it the document scrolls as a whole; the bar is not
-    sticky.
+    sticky. Under `vertical-overlay` the column does not stand beside the stage,
+    so `H_min` is that of a bar under it (W-49d): the column's height, with both
+    its gaps where the stylesheet lets it float, plus the stage's minimum.
   - **Under 62rem the name changes nothing**: the stage would be left too narrow
     beside the column, so the bar is W-57's, whole, docked or floating by its
     own rules. The column's own controls (the Manual / Auto switch, the run's
@@ -866,9 +888,10 @@ the stage's ratio follows it.
   - **What it changes beside the layout** is what this section names, and
     nothing else: the Manual / Auto switch in place of the autoplay segment, the
     number of rounds, Max without Min, the Turbo switch's look, the return to
-    player in the receipt's chip, and the status under the start control. No
-    round rule, check, signature, announcement, or message to the game differs,
-    and under 62rem nothing does.
+    player in the receipt's chip, the status under the start control, its result
+    without the win or loss mark, and no note while the game reveals a result
+    (W-101). No round rule, check, signature, announcement, or message to the
+    game differs, and under 62rem nothing does.
 
   - **Split controller (`split`).** From 62rem, place the menu, balance, receipt
     and current round status or result in a compact ledger at inline start. At
@@ -1086,32 +1109,32 @@ second action is signed at the sequence.
   released result, W-100), and no blocking state shows, the bar holds that
   result: the status line reads "Revealing" (`status.revealing`) with the
   progress icon, and the note line "The game is showing the result."
-  (`detail.revealing`; not in the split controller, whose ledger already reads
-  "Revealing", W-104), or the detail that replaces a state's own (W-61's
-  "Autoplay · n left"); there is no result amount and no payout; the next bet
-  keeps its place (the stepper and "Play again", or the start control with its
-  autoplay segment), busy as while a call is in flight, so the bar's layout does
-  not change (RFC-005), and during a run of autoplay its stop segment still
-  stops the run (W-61); for a game that declared `overlap` the next bet stays
-  open, as it is while a round plays (W-100); the balance reads "Updating…"
-  (`label.balanceUpdating`), since the new balance would tell the outcome. The
-  round receipt (W-59) stays. Several rounds may be held at once, each until its
-  own release or its own 10 s deadline (W-38); a result of a round that is not
-  held, a round that is not over, and a blocking state are shown as without the
-  hold. When the hold of the shown result's round ends (the game's `revealed`
-  naming it or naming no round, its deadline, another round for a game without
-  `overlap`, the bridge's close, or an incompatible game, after which a result
-  from a start's answer shows again, W-86; W-38), the bar shows the result as
-  W-31 gives it. The frame is inert at a result anyway (W-58). Focus (W-46): a
-  change the player's own action caused (their start's result, the answer to
-  their pick, or the book round's result W-46 treats as theirs) moves no focus
-  while the result is held, and moves it to the result's status heading when the
-  hold ends; a change of the hold itself is otherwise a poll. The polite live
-  region announces "Revealing", then the result's heading. For a game that
-  declared `reveal`, a book round's result from its start's answer is not shown
-  (W-86): the bar shows the round as the Snapshot does until the read that the
-  game is sent lands, and that result is then held. The hold is the shell's, in
-  memory only; the Wrapper only shows it.
+  (`detail.revealing`; not in the vertical or the split controller, whose status
+  already reads "Revealing" with the progress icon, W-104), or the detail that
+  replaces a state's own (W-61's "Autoplay · n left"); there is no result amount
+  and no payout; the next bet keeps its place (the stepper and "Play again", or
+  the start control with its autoplay segment), busy as while a call is in
+  flight, so the bar's layout does not change (RFC-005), and during a run of
+  autoplay its stop segment still stops the run (W-61); for a game that declared
+  `overlap` the next bet stays open, as it is while a round plays (W-100); the
+  balance reads "Updating…" (`label.balanceUpdating`), since the new balance
+  would tell the outcome. The round receipt (W-59) stays. Several rounds may be
+  held at once, each until its own release or its own 10 s deadline (W-38); a
+  result of a round that is not held, a round that is not over, and a blocking
+  state are shown as without the hold. When the hold of the shown result's round
+  ends (the game's `revealed` naming it or naming no round, its deadline,
+  another round for a game without `overlap`, the bridge's close, or an
+  incompatible game, after which a result from a start's answer shows again,
+  W-86; W-38), the bar shows the result as W-31 gives it. The frame is inert at
+  a result anyway (W-58). Focus (W-46): a change the player's own action caused
+  (their start's result, the answer to their pick, or the book round's result
+  W-46 treats as theirs) moves no focus while the result is held, and moves it
+  to the result's status heading when the hold ends; a change of the hold itself
+  is otherwise a poll. The polite live region announces "Revealing", then the
+  result's heading. For a game that declared `reveal`, a book round's result
+  from its start's answer is not shown (W-86): the bar shows the round as the
+  Snapshot does until the read that the game is sent lands, and that result is
+  then held. The hold is the shell's, in memory only; the Wrapper only shows it.
 
 ## Autoplay
 

@@ -126,15 +126,16 @@ Part of the [Wrapper spec](../wrapper.md), section
   the bet returned or an unknown stake. The amount slides in briefly, and does
   not move when reduced motion is requested. Keep a non-colour icon and an
   accessible outcome (the heading's words, read by assistive technology only),
-  never a visible verdict beside the amount. For a known paid stake compare base
-  units as `bigint` in the same unit: a zero payout is a loss, a positive payout
-  below the stake is a partial return, an equal payout returns the bet, and a
-  larger payout wins. Without a comparable stake (a round the shell does not
-  hold, or units that differ) the result is neutral on `won` and `lost` alike,
-  unless the payout is 0, which is a loss. On a free bet identified by the held
-  round's `grantId`, the payout already excludes the stake: positive credit wins
-  and zero loses. Without a comparable stake do not infer a win or a loss from
-  positive credit.
+  never a visible verdict beside the amount. In the vertical controller (W-104)
+  the icon is hidden: the signed amount, read against the bet shown above it, is
+  the non-colour cue. For a known paid stake compare base units as `bigint` in
+  the same unit: a zero payout is a loss, a positive payout below the stake is a
+  partial return, an equal payout returns the bet, and a larger payout wins.
+  Without a comparable stake (a round the shell does not hold, or units that
+  differ) the result is neutral on `won` and `lost` alike, unless the payout is
+  0, which is a loss. On a free bet identified by the held round's `grantId`,
+  the payout already excludes the stake: positive credit wins and zero loses.
+  Without a comparable stake do not infer a win or a loss from positive credit.
 
   **The cash-out value.** The Snapshot schema's `cashOutValue` field, in
   `se.snapshot/2`, is an `Amount` the server computes that says what

@@ -4,11 +4,13 @@
 // pixels) of the game in view, else it docks with an inset of 0; the inset is
 // the bar and its gap, rounded up, only over a game that declared `inset`;
 // `H_min` follows the capability (an apron adds the gap above the bar too).
+// Under the vertical overlay's column the frame is measured as an apron, so
+// the band is 0, and no more than the viewport counts as room (ADR-025).
 // And the wiring: a capable `hello` gives the frame the whole stage and sends
 // the band; a later change is sent through the mount's `layout`.
 
 import type { GameMountOptions } from "@intraverse/se-client-shell";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { type Wired, wired } from "./fixtures/wired.ts";
 import {
@@ -128,6 +130,42 @@ describe("createStageLayout (T-33)", () => {
     stage.dataset["frame"] = "apron";
     expect(layout.measure()).toBe(0);
     expect(layout.minimum()).toBe(116 + 270);
+  });
+
+  describe("under the vertical overlay's column (ADR-025)", () => {
+    const root = globalThis.document.documentElement;
+    afterEach(() => {
+      Reflect.deleteProperty(root, "clientHeight");
+    });
+    /** The viewport's height, as the document element's `clientHeight`. */
+    const viewport = (height: number): void => {
+      Object.defineProperty(root, "clientHeight", {
+        configurable: true,
+        get: () => height,
+      });
+    };
+
+    it("floats over an inset frame with a band of 0, as over an apron", () => {
+      const { main, stage, layout } = page("inset", 720);
+      viewport(720);
+      main.dataset["verticalOverlay"] = "";
+      expect(layout.measure()).toBe(0);
+      expect(main.dataset["bar"]).toBe("float");
+      expect(stage.dataset["frame"]).toBe("inset");
+      expect(layout.minimum()).toBe(116 + 270);
+    });
+
+    it("takes no more than the viewport as room to float, however tall the dock left the page", () => {
+      const { main, layout, size } = page("inset", 720);
+      main.dataset["verticalOverlay"] = "";
+      size.main = 1400;
+      viewport(116 + 269);
+      expect(layout.measure()).toBe(0);
+      expect(main.dataset["bar"]).toBe("dock");
+      viewport(116 + 270);
+      layout.measure();
+      expect(main.dataset["bar"]).toBe("float");
+    });
   });
 });
 

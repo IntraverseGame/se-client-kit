@@ -34,13 +34,16 @@ vertical controller)
    name: a game that sends it still plays on a Wrapper released before that
    name. A value that is not a well-formed name fails the whole `hello`, as any
    malformed field does.
-3. This Wrapper knows two names (W-104): **`vertical`**, the bar in a side
-   column, and **`split`**, two groups at opposite ends of the bottom band.
+3. This Wrapper knows three names (W-104): **`vertical`**, the bar in a side
+   column; **`vertical-overlay`**, that column over a stage as wide as the page,
+   for a game that declared `inset`
+   ([ADR-025](./ADR-025-the-vertical-overlay-controller.md)); and **`split`**,
+   two groups at opposite ends of the bottom band.
 4. The Wrapper sends the game **no new message** for it. The name chooses a
    controller of the Wrapper's: its layout, and the controls that layout has of
    its own (W-104 names them). No round rule, signature, check, or other message
    differs. A game that declared `inset` is told its band as before (0 beside
-   the column; the usual bottom band for split).
+   the column, and under the overlay's column; the usual bottom band for split).
 5. **The bar is hidden until the `hello` is answered**, for every game: from the
    moment the frame is pointed at the game until the first valid `hello` is
    accepted or found incompatible, and for 5 s at most (the Wrapper's
