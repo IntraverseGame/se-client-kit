@@ -50,8 +50,11 @@ export type Overlap = {
   readonly depth: () => number;
   /** Whether rounds overlap on this page (the depth is above 1). */
   readonly on: () => boolean;
-  /** A bet is about to be sent. */
-  readonly bet: () => BetTicket;
+  /**
+   * A bet is about to be sent; `batch`, the caller's label of its press, is
+   * given back with its round's result (`RoundState.batch`).
+   */
+  readonly bet: (batch?: string) => BetTicket;
   /** The session's round: the held round last in bet order. */
   readonly last: () => SessionRound | undefined;
   /** The held round `roundId` names, if the session holds it. */

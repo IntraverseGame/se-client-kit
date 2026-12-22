@@ -9,7 +9,7 @@
 // count and the bet show as the Snapshot formatted them, and no total is
 // computed; in Auto the start control names no count.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { START_THROTTLE_MS } from "./app-extras.ts";
 import { bookRead } from "./fixtures/autoplay-reads.ts";
@@ -165,5 +165,27 @@ describe("one press, several rounds (W-104)", () => {
     expect(ui.fake.starts).toHaveLength(5);
     // The same bet each time.
     expect(new Set(ui.fake.starts.map(bet => bet.value)).size).toBe(1);
+  });
+
+  it("labels one press's starts alike, each press its own, a single round none", async () => {
+    const ui = await vertical();
+    const start = vi.spyOn(ui.fake.session, "start");
+    const press = (): void => {
+      ui.host.querySelector<HTMLButtonElement>(".se-start")?.click();
+      ui.timers.advance(START_THROTTLE_MS * 10);
+    };
+    counts(ui)[1]?.click();
+    press();
+    press();
+    counts(ui)[0]?.click();
+    press();
+    const batches = start.mock.calls.map(([, , batch]) => batch);
+    expect(batches).toHaveLength(5);
+    expect(batches[0]).toBeDefined();
+    expect(batches[1]).toBe(batches[0]);
+    expect(batches[2]).toBeDefined();
+    expect(batches[3]).toBe(batches[2]);
+    expect(batches[2]).not.toBe(batches[0]);
+    expect(batches[4]).toBeUndefined();
   });
 });

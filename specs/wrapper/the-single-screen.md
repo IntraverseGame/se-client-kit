@@ -757,8 +757,8 @@ the stage's ratio follows it.
     pressed (`aria-pressed`).
     - Only the counts the session's depth holds are offered (W-100: of 1, 2, 5,
       10 at a depth of 8: 1, 2, 5), and one round always is; with fewer than two
-      counts, no row. A count above the places no round in flight holds is
-      disabled, as the overlap view counts them.
+      counts, no row. The places free disable no count: rounds in flight give
+      them back.
     - **One press of the start control starts the chosen count of rounds of the
       chosen bet**, each its own start by W-100's rules, 80 ms apart
       (`START_THROTTLE_MS`). Above 1, the start control names what the press
@@ -767,7 +767,7 @@ the stage's ratio follows it.
       page shows trouble (a blocking state, a refusal, a request with no
       response, or offline: `troubleOf`) or a typed error that was not showing
       at the press, a run of autoplay goes, or the app is disposed
-      (`app-extras.ts`, `again`). The starts leave 80 ms apart and do not wait
+      (`app-extras.ts`, `press`). The starts leave 80 ms apart and do not wait
       for one another's answer, so this stops what has not left yet: a quick no
       stops the rest, a slow one may find them gone. A second press while the
       first press's starts are still to come drops those starts, and the shell
@@ -784,10 +784,22 @@ the stage's ratio follows it.
       that is not plain grouped digits (an exponent, say), or that no reading
       agrees with (a figure the server rounded), shows no total, only the label.
       A count the balance does not cover is disabled, by a `bigint` comparison
-      in base units of the same unit; if the chosen count is no longer covered
-      or has no place (the bet was raised, rounds are in flight), the highest
-      count below it that is covered and has its places is the one pressed,
-      named, and started, and 1 at the least.
+      in base units of the same unit. **The chosen count stays chosen**: it is
+      never cut to a lower one. While the balance does not cover it (the bet was
+      raised) or the places the overlap view leaves free do not hold it (rounds
+      are in flight), the start control is disabled; it is enabled again once
+      they do, or once the player picks a count that fits.
+    - **A press's result is its rounds' together.** The starts of one press of
+      several rounds carry one label (the shell's `start` `batch`, given back as
+      `RoundState.batch`), and each of their released results shows what the
+      press's rounds shown so far paid in all, its own included
+      (`press-total.ts`): the payouts' `value`s summed as `bigint` base units,
+      written in a reading of their figures that writes each of them back
+      exactly, and worded (heading, icon, colour) against the sum of those
+      rounds' stakes by W-31's rule: "+2.44 EUR", "You won", after three balls
+      of 1.00 EUR that paid 0.50, 0.00, and 1.94. Each result keeps its own
+      round id and verify link. A sum no reading writes exactly shows the
+      round's own payout, as does a round of no such press.
     - The chosen count is kept in memory for the page only.
     - The row is not shown while the free-bet switch is on (a free bet starts
       one round, W-74), and gives way in Auto (a run plays one round at a time):

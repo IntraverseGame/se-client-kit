@@ -22,6 +22,7 @@ import type { BarParts, Builder } from "./dom.ts";
 import { glyph } from "./icons.ts";
 import type { Messages } from "./messages.ts";
 import {
+  fits,
   offered,
   onRounds,
   placesOf,
@@ -42,7 +43,7 @@ export type StartArgs = {
   /** The session's rounds are book rounds: autoplay may be offered. */
   readonly book: boolean;
   /** The balance, for the count of rounds a press starts. */
-  readonly balance: Parameters<typeof roundsOf>[2];
+  readonly balance: Parameters<typeof fits>[1];
 };
 
 const AUTOPLAY_REASON_ID = "se-autoplay-reason";
@@ -134,33 +135,6 @@ export const startControl = (
   // a time, so no total.
   const multi = offered(options);
   const times = el("span", { class: "se-start__times" });
-  const auto: { on?: () => boolean } = {};
-  const rounds = (): number =>
-    auto.on?.() === true
-      ? 1
-      : roundsOf(model, multi, args.balance, placesOf(options));
-  const showTimes = (): void => {
-    const count = rounds();
-    const bet = model.selected();
-    times.replaceChildren(
-      ...(count > 1 && bet !== undefined ? totalNodes(el, bet, count) : []),
-    );
-  };
-  const mode =
-    view !== undefined && begin !== undefined && modeOffered(options, args.book)
-      ? autoMode(
-          { el, doc, m, model, begin },
-          options,
-          view,
-          label,
-          m[args.label],
-          showTimes,
-        )
-      : undefined;
-  if (mode !== undefined) auto.on = mode.auto;
-  model.onChange(showTimes, "start");
-  onRounds(model, showTimes);
-  showTimes();
   const start = el(
     "button",
     {
@@ -179,16 +153,47 @@ export const startControl = (
       el("span", { class: "se-spinner", "aria-hidden": "true" }),
     ],
   );
+  // With the free-bet switch on, the bet is the chosen grant's stake (W-74).
+  const free = options.freeBet?.on === true ? options.freeBet : undefined;
+  const auto: { on?: () => boolean } = {};
+  const rounds = (): number =>
+    auto.on?.() === true
+      ? 1
+      : roundsOf(model, multi, options.troubled === true);
+  const showTimes = (): void => {
+    const count = rounds();
+    const bet = model.selected();
+    times.replaceChildren(
+      ...(count > 1 && bet !== undefined ? totalNodes(el, bet, count) : []),
+    );
+    // A refused delegated start holds the next one until the player chooses
+    // "Sign again" or "Continue without" (W-71). A count the balance or the
+    // free places do not hold yet keeps the control waiting; it is never cut
+    // to one that fits (W-104).
+    start.disabled =
+      (free === undefined &&
+        (bet === undefined ||
+          !fits(model, args.balance, placesOf(options), count))) ||
+      options.delegation?.holdsStart === true;
+  };
+  const mode =
+    view !== undefined && begin !== undefined && modeOffered(options, args.book)
+      ? autoMode(
+          { el, doc, m, model, begin },
+          options,
+          view,
+          label,
+          m[args.label],
+          showTimes,
+        )
+      : undefined;
+  if (mode !== undefined) auto.on = mode.auto;
+  model.onChange(showTimes, "start");
+  onRounds(model, showTimes);
+  showTimes();
   // Busy, not removed: the control keeps its place and width (RFC-005).
   start.setAttribute("aria-disabled", String(busy));
   if (busy) start.setAttribute("aria-busy", "true");
-  // With the free-bet switch on, the bet is the chosen grant's stake (W-74).
-  const free = options.freeBet?.on === true ? options.freeBet : undefined;
-  // A refused delegated start holds the next one until the player chooses
-  // "Sign again" or "Continue without" (W-71).
-  start.disabled =
-    (free === undefined && model.selected() === undefined) ||
-    options.delegation?.holdsStart === true;
   start.addEventListener("click", () => {
     if (busy) return;
     // In Auto the press begins a run of the chosen count (W-104).

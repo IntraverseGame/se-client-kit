@@ -216,8 +216,17 @@ export const roundView = (
     );
   }
   const shownStatus = verifying ? "starting" : snapshot.status;
-  const result = resultOf(snapshot, check?.bet, check?.grantId !== undefined);
-  const words = resultWords(snapshot, check?.bet, check?.grantId !== undefined);
+  // A round of a press of several rounds shows what the press paid in all so
+  // far, worded against what it staked (W-104, press-total.ts).
+  const released = bar.options.overlap?.result;
+  const total =
+    released?.roundId === snapshot.roundId ? released?.total : undefined;
+  const paid =
+    total === undefined ? snapshot : { ...snapshot, payout: total.payout };
+  const stake = total?.stake ?? check?.bet;
+  const free = check?.grantId !== undefined;
+  const result = resultOf(paid, stake, free);
+  const words = resultWords(paid, stake, free);
   const iconName = words?.icon ?? STATUS_ICON[shownStatus];
   const title = heading(
     el,
@@ -233,7 +242,7 @@ export const roundView = (
   if (shownStatus === "idle") title.classList.add("se-heading--quiet");
   const { amount: resultAmount, win } = resultPayout(
     { el, m, title },
-    snapshot,
+    paid,
     result,
     bar.options,
   );

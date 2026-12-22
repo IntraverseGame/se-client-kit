@@ -10,6 +10,7 @@
 
 import type { PlaySession, SessionRead } from "@intraverse/se-client-shell";
 
+import { createPressTotals } from "./press-total.ts";
 import {
   type ProblemInput,
   roundIsOver,
@@ -80,6 +81,8 @@ export const wireOverlap = (
 ): OverlapWiring => {
   const timers = injected ?? PLATFORM_TIMERS;
   const waiting: OverlapResult[] = [];
+  // A press of several rounds shows what its rounds paid in all (W-104).
+  const totals = createPressTotals();
   let shown: OverlapResult | undefined;
   let timer: unknown;
   const on = (): boolean => session.depth() > 1;
@@ -139,9 +142,11 @@ export const wireOverlap = (
         !roundIsOver(snapshot))
     ) {
       session.resultShown(round.roundId);
+      // Its place is free again: the start control may no longer wait.
+      publish();
       return;
     }
-    waiting.push(overlapResultOf(result));
+    waiting.push(totals.add(overlapResultOf(result), round));
     if (timer === undefined) next();
   });
   // A bet sent before the game's `hello`: the Bet control follows the depth

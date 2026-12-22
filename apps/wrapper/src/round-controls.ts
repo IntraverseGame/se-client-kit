@@ -8,7 +8,7 @@ import { type BetModel, betStepper } from "./bet-stepper.ts";
 import { type BarParts, button, type Builder } from "./dom.ts";
 import { fixedBet, freeBetControl } from "./free-bet-control.ts";
 import type { Localized } from "./messages.ts";
-import { multiSelector, offered, placesOf } from "./multi-bet.ts";
+import { multiSelector, offered } from "./multi-bet.ts";
 import {
   amountNodes,
   formatMultiplier,
@@ -73,7 +73,7 @@ export const nextBet = (
           multi,
           snapshot.bet.balance,
           busy,
-          placesOf(bar.options),
+          bar.options.troubled === true,
         ),
     ],
     ...(intents.start === undefined
