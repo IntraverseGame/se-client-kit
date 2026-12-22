@@ -165,9 +165,17 @@ export const popover = (
       panel.showPopover();
       place();
     } else {
-      // In place, above its button: lifted clear of its card too.
+      // In place, above its button: lifted clear of its card too, its height
+      // capped by the room above that card.
       const anchor = button.getBoundingClientRect();
-      panel.style.setProperty("--se-pop-lift", px(anchor.top - topOf(anchor)));
+      const top = topOf(anchor);
+      panel.style.setProperty("--se-pop-lift", px(anchor.top - top));
+      if (view !== null) {
+        panel.style.setProperty(
+          "--se-pop-bottom",
+          px(view.innerHeight - top + GAP),
+        );
+      }
     }
     button.setAttribute("aria-expanded", "true");
     listen(true);
