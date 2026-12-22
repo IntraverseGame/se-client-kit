@@ -37,8 +37,8 @@ export const WRAPPER_PAGE_GZIP = "wrapper page, gzip";
  * and the spec's together.
  */
 export const WRAPPER_BUDGET: readonly Budget[] = [
-  { name: WRAPPER_OUTPUT, limit: 366_592 },
-  { name: WRAPPER_PAGE_GZIP, limit: 108_544 },
+  { name: WRAPPER_OUTPUT, limit: 376_832 },
+  { name: WRAPPER_PAGE_GZIP, limit: 109_568 },
 ];
 
 /** Every file under `verify/`, uncompressed. */

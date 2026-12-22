@@ -1,9 +1,8 @@
 // T-30's browser row and T-34 (W-59, W-39, W-57): a result shows its payout and
 // the round receipt, which shows the check state rather than a round id. In
-// boxes of 320, 400, 900, and 1280 CSS pixels the result's status slot fits,
-// with no overflow; from 40rem the receipt, at the ledger pill's end, sits on
-// the status's row, and under 40rem the status pill is the row right under the
-// ledger pill (W-57's pills). Its popover (in the
+// boxes of 320, 400, 900, and 1280 CSS pixels the result's win field fits,
+// with no overflow, and the receipt stands under the menu, at the start of the
+// second ledger pill (W-57's pills). Its popover (in the
 // top layer) holds the full round id and the verify link with
 // `rel="noopener noreferrer"` and the round's URL; Escape closes it and gives
 // the focus back to the chip. Every browser project.
@@ -16,28 +15,24 @@ import { checkMove } from "./harness/player-seed-ui.ts";
 import { advanceUntil } from "./harness/round-play.ts";
 import { openReceipt, TEXT, WRAPPER_PAGE } from "./harness/wrapper-page.ts";
 
+/** The box widths, in CSS pixels. */
+const WIDTHS = [320, 400, 900, 1280] as const;
+
 /**
- * The box widths, and how far under the receipt's centre the status heading's
- * centre sits, in CSS pixels: on its row from 40rem; under 40rem a row lower
- * (the ledger pill, 3.5rem, and the bar's 0.5rem gap, to the 2.75rem status
- * row's centre).
+ * How far under the menu's centre the receipt's centre sits, in CSS pixels, at
+ * every width: a ledger pill (3.5rem) and the 0.5rem between the two.
  */
-const WIDTHS = [
-  { width: 320, below: 58 },
-  { width: 400, below: 58 },
-  { width: 900, below: 0 },
-  { width: 1280, below: 0 },
-] as const;
+const UNDER_MENU = 64;
 
 type Row = {
   readonly fits: boolean;
-  /** The vertical centres of the status heading and the receipt. */
+  /** The vertical centres of the menu and the receipt. */
   readonly centres: readonly number[];
 };
 
-/** The result's status slot, read inside the Wrapper's frame. */
+/** The result's win field and the ledger, read inside the Wrapper's frame. */
 const rowOf = (): Row => {
-  const slot = document.querySelector(".se-status-slot");
+  const win = document.querySelector(".se-win");
   // oxlint-disable-next-line unicorn/consistent-function-scoping -- runs in the page: `frame.evaluate` serializes only `rowOf`
   const centre = (selector: string): number => {
     const box = document.querySelector(selector)?.getBoundingClientRect();
@@ -45,10 +40,10 @@ const rowOf = (): Row => {
   };
   return {
     fits:
-      slot !== null &&
-      slot.scrollHeight <= slot.clientHeight &&
-      slot.scrollWidth <= slot.clientWidth,
-    centres: [centre(".se-status h1"), centre(".se-receipt")],
+      win !== null &&
+      win.scrollHeight <= win.clientHeight &&
+      win.scrollWidth <= win.clientWidth,
+    centres: [centre(".se-menu-button"), centre(".se-receipt")],
   };
 };
 
@@ -59,7 +54,7 @@ test.beforeEach(async ({ context, playApiBaseUrl, round, engine: _engine }) => {
   await serveListing(context, seededConfig(playApiBaseUrl, round));
 });
 
-for (const { width, below } of WIDTHS) {
+for (const width of WIDTHS) {
   test(`a win at ${String(width)} CSS pixels fits, its receipt in its place and one click from the verify link`, async ({
     page,
     fakePlayApi,
@@ -86,8 +81,10 @@ for (const { width, below } of WIDTHS) {
     await expect(chip).toHaveAccessibleName(new RegExp(round.roundId, "u"));
     const row = await frame.evaluate(rowOf);
     expect(row.fits).toBe(true);
-    const [headingCentre = 0, chipCentre = 0] = row.centres;
-    expect(Math.abs(headingCentre - chipCentre - below)).toBeLessThanOrEqual(8);
+    const [menuCentre = 0, chipCentre = 0] = row.centres;
+    expect(Math.abs(chipCentre - menuCentre - UNDER_MENU)).toBeLessThanOrEqual(
+      8,
+    );
 
     await openReceipt(frame);
     await expect(chip).toHaveAttribute("aria-expanded", "true");

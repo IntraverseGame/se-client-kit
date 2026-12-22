@@ -19,7 +19,6 @@
 // `config.rtp.decimal` by string operations (W-56); never an amount from the
 // draw's `payoutMultiplier`, the bet, or the RTP.
 
-import { unitsOf } from "./bet-options.ts";
 import {
   type BarParts,
   type Builder,
@@ -30,13 +29,7 @@ import {
 } from "./dom.ts";
 import type { IconName } from "./icons.ts";
 import type { Localized, MessageKey } from "./messages.ts";
-import {
-  amountNodes,
-  formatMultiplier,
-  resultOf,
-  resultWords,
-  shownPayout,
-} from "./round-amounts.ts";
+import { formatMultiplier, resultOf, resultWords } from "./round-amounts.ts";
 import {
   type BarContext,
   cashOutButton,
@@ -53,8 +46,12 @@ import {
 import { pickPrompt } from "./start-control.ts";
 import { unconfirmedView } from "./unconfirmed-view.ts";
 import type { Intents } from "./view-options.ts";
+import { resultPayout, type ShownWin } from "./win-line.ts";
 
 export type { BarContext };
+
+/** The round's slots, with its result's payout for the pills' win line. */
+export type RoundParts = BarParts & { readonly win?: ShownWin };
 
 const STATUS_ICON: Partial<Record<SnapshotInput["status"], IconName>> = {
   canceled: "info",
@@ -157,7 +154,7 @@ export const roundView = (
   bar: BarContext,
   check?: RoundCheck,
   detail?: string,
-): BarParts => {
+): RoundParts => {
   const m = localized.messages;
   // A result the game is still revealing is held (W-101, ADR-019): no result
   // and no payout until the reveal ends. The next bet keeps its place, busy
@@ -229,33 +226,12 @@ export const roundView = (
   // At `idle` the start control says it: the heading is for assistive
   // technology only, unless it holds the focus (W-57).
   if (shownStatus === "idle") title.classList.add("se-heading--quiet");
-  // A result is one coloured amount (W-31, W-47): "+1.20 EUR" green above the
-  // stake, "+0.70 EUR" yellow below it, "0.00 EUR" red on a loss. Its heading stays
-  // for assistive technology only; the icon keeps colour from carrying it alone.
-  let resultAmount: HTMLElement | undefined;
-  if (result !== undefined) {
-    const payout = shownPayout(snapshot);
-    title.classList.add("se-result-heading");
-    title.dataset["result"] = result;
-    if (payout === undefined) {
-      resultAmount = el("span", { "aria-hidden": "true" }, [
-        m["status.settled"],
-      ]);
-    } else {
-      title.setAttribute("aria-describedby", "se-result-payout");
-      const plus = (unitsOf(payout) ?? 0n) > 0n ? "+" : "";
-      resultAmount = el(
-        "p",
-        { class: "se-amount", "data-result": result, id: "se-result-payout" },
-        [
-          el("span", { class: "se-visually-hidden" }, [
-            `${m["label.payout"]} `,
-          ]),
-          ...amountNodes(el, payout, plus),
-        ],
-      );
-    }
-  }
+  const { amount: resultAmount, win } = resultPayout(
+    { el, m, title },
+    snapshot,
+    result,
+    bar.options,
+  );
   const own = ownOf(el, doc, localized, snapshot, intents, check, verifying);
   // A round that is over offers the next bet beside its result, from its own
   // Snapshot's `bet` (W-31, W-40): the read keeps showing the ended round until
@@ -291,5 +267,6 @@ export const roundView = (
       ? { bet: next.bet, controls: own.controls }
       : next),
     round: [],
+    ...(win === undefined ? {} : { win }),
   };
 };

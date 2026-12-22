@@ -19,12 +19,12 @@ export type Layout = {
   readonly stage: readonly number[];
   readonly bar: number;
   readonly sticky: boolean;
-  /** The centres of the menu, the status slot, and the start slot. */
+  /** The centres of the menu, the round receipt, and the start slot. */
   readonly centres: readonly number[];
   /** The primary controls and the round line fit their reserved rows. */
   readonly fits: boolean;
-  /** The status slot shows all it holds, with no overflow. */
-  readonly statusFits: boolean;
+  /** The default bar's win field shows all it holds, with no overflow. */
+  readonly winFits: boolean;
   /**
    * The visible texts cut short in the bar or the lines above it: clipped
    * across, or clamped to a number of lines (W-57: none is).
@@ -50,7 +50,7 @@ export const measure = (): Layout => {
     return moved;
   };
   const stage = rect(".se-stage");
-  const slots = [".se-menu-slot", ".se-status-slot", ".se-start-slot"];
+  const slots = [".se-menu-slot", ".se-proof-slot", ".se-start-slot"];
   return {
     scrollsX: scrolls(50, 0),
     scrollsY: scrolls(0, 50),
@@ -65,7 +65,7 @@ export const measure = (): Layout => {
       const box = rect(selector);
       return Math.round(box.top + box.height / 2);
     }),
-    statusFits: [".se-status-slot"].every(selector => {
+    winFits: [".se-win"].every(selector => {
       const slot = document.querySelector(selector);
       return (
         slot !== null &&
@@ -84,8 +84,10 @@ export const measure = (): Layout => {
           style.overflowX === "hidden" || style.overflowX === "clip";
         return (
           (element.textContent?.trim() ?? "") !== "" &&
-          // Visually hidden for assistive technology: not shown, so not cut.
+          // Visually hidden for assistive technology, or unseen (the pills'
+          // status, W-57): not shown, so not cut.
           style.clipPath === "none" &&
+          element.checkVisibility({ opacityProperty: true }) &&
           ((clipsAcross && element.scrollWidth > element.clientWidth + 1) ||
             (style.webkitLineClamp !== "none" &&
               element.scrollHeight > element.clientHeight + 1))
@@ -109,35 +111,43 @@ export const expectFills = (layout: Layout): void => {
   expect(layout.cut).toEqual([]);
 };
 
-/** From 62rem (992 CSS pixels): one line, one centre, 5.5rem (88) tall. */
+/**
+ * From 62rem (992 CSS pixels): the ledger's two pills set the bar, 8.25rem
+ * (132) tall; the receipt stands under the menu, and the start slot on the
+ * ledger's bottom row, with the receipt's centre.
+ */
 export const expectOneLine = (box: Box, layout: Layout): void => {
   if (box.width < 992) return;
-  const [menu = 0, status = 0, start = 0] = layout.centres;
-  expect([status, start]).toEqual([menu, menu]);
-  expect(layout.bar).toBeLessThanOrEqual(90);
+  const [menu = 0, receipt = 0, start = 0] = layout.centres;
+  expect(receipt).toBeGreaterThan(menu);
+  expect(Math.abs(start - receipt)).toBeLessThanOrEqual(1);
+  expect(layout.bar).toBeLessThanOrEqual(134);
 };
 
-/** At 400 and 1280 CSS pixels a result's status slot fits, with no overflow. */
+/** At 400 and 1280 CSS pixels a result's win field fits, with no overflow. */
 export const expectResultFits = (box: Box, layout: Layout): void => {
   if (box.width !== 400 && box.width !== 1280) return;
-  expect(layout.statusFits).toBe(true);
+  expect(layout.winFits).toBe(true);
 };
 
 /**
- * The alert sits above the bar (W-57): first in the bar, the first of the lines
- * above it, its box wholly above the bar and inside the page, over the stage's
- * bottom edge, its text in full (or, past its own height, scrolling as a tab
- * stop).
+ * The alert sits in its place (W-57): first in the bar, the first of its lines,
+ * inside the page and the bar's width, its text in full (or, past its own
+ * height, scrolling as a tab stop). Under 62rem (992 CSS pixels) it stands
+ * wholly above the bar, over the stage's bottom edge; from 62rem, in the
+ * default bar's pills, in the bar's empty middle, its bottom on the pills'
+ * bottom row, rising over the stage when taller.
  */
-export const alertAboveBar = (element: Element): boolean => {
+export const alertInPlace = (element: Element): boolean => {
   const bar = document.querySelector(".se-bar");
   if (bar === null || bar.firstElementChild?.firstElementChild !== element) {
     return false;
   }
   const own = bar.getBoundingClientRect();
   const box = element.getBoundingClientRect();
+  const floor = globalThis.innerWidth >= 992 ? own.bottom : own.top;
   return (
-    box.bottom <= own.top + 0.5 &&
+    box.bottom <= floor + 0.5 &&
     box.top >= -0.5 &&
     box.left >= own.left - 0.5 &&
     box.right <= own.right + 0.5 &&

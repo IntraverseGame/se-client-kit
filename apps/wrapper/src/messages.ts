@@ -37,6 +37,7 @@ export type MessageKey =
   | "label.betUnavailable"
   | "label.multiplier"
   | "label.payout"
+  | "label.win"
   | "label.rtp"
   | "label.rtpShort"
   | "label.game"
@@ -48,6 +49,7 @@ export type MessageKey =
   | "action.cashOut"
   | "action.copyRoundId"
   | "action.retry"
+  | "action.alertDetails"
   | "action.backToStart"
   | "action.checkAgain"
   | "action.verify"
@@ -142,6 +144,7 @@ const EN: Messages = {
   "label.betUnavailable": "above your balance",
   "label.multiplier": "Multiplier",
   "label.payout": "Payout",
+  "label.win": "Win",
   "label.rtp": "Return to player:",
   "label.rtpShort": "RTP",
   "label.game": "Game",
@@ -154,6 +157,7 @@ const EN: Messages = {
   "action.cashOut": "Cash out",
   "action.copyRoundId": "Copy round ID",
   "action.retry": "Try again",
+  "action.alertDetails": "Details",
   "action.backToStart": "Back to start",
   "action.checkAgain": "Check again",
   "action.verify": "Verify this round",

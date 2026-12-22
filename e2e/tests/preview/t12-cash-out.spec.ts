@@ -10,7 +10,7 @@
 // until it does, the row fails at the launch, which is the signal.
 
 import { expect } from "../harness/worker-browser.ts";
-import { statusHeading, TEXT } from "../harness/wrapper-page.ts";
+import { resultPayout, statusHeading, TEXT } from "../harness/wrapper-page.ts";
 import {
   expectAccessibleResult,
   expectNothingOffered,
@@ -41,9 +41,7 @@ test.describe("T-12 (preview): a cash-out", () => {
       timeout: STACK_STEP_TIMEOUT_MS,
     });
     await expectSettledRound(page, session, "won", endedBefore);
-    await expect(page.locator(".se-status")).toContainText(
-      `${TEXT.payout} +${quoted}`,
-    );
+    await expect(resultPayout(page)).toHaveText(`${TEXT.win} +${quoted}`);
     await expectNothingOffered(page);
     const callsAtClose = session.roundCalls();
     await expectAccessibleResult(page);

@@ -128,7 +128,7 @@ describe("the receipt's label (T-30)", () => {
     ).not.toBeNull();
   });
 
-  it("keeps a slot of its own, at the ledger pill's end, right before the status slot", () => {
+  it("keeps a slot of its own in the ledger, the last in its order, right before the status slot", () => {
     const ui = after("coinflip-won");
     const slot = chipOf(ui.host).closest(".se-chip-anchor")?.parentElement;
     expect(slot?.classList.contains("se-proof-slot")).toBe(true);

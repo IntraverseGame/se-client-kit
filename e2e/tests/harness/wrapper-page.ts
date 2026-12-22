@@ -44,6 +44,8 @@ export const TEXT = {
    */
   settled: "Round over",
   payout: "Payout",
+  /** The default bar's win field under the balance (W-57). */
+  win: "Win",
   lost: "You lost",
   canceled: "Round canceled",
   expired: "The time limit ended this round.",
@@ -91,6 +93,13 @@ export const launch = async (
 /** The heading of the bar's status line (W-57). */
 export const statusHeading = (page: Page): ReturnType<Page["locator"]> =>
   page.locator(".se-status h1");
+
+/**
+ * The shown result's payout, which its heading's description names: in the
+ * default bar's pills, the win field under the balance (W-57).
+ */
+export const resultPayout = (page: Page): ReturnType<Page["locator"]> =>
+  page.locator("#se-result-payout");
 
 /** The heading of the stage's cover, when one shows (W-57). */
 export const coverHeading = (page: Page): ReturnType<Page["locator"]> =>

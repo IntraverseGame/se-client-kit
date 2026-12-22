@@ -14,12 +14,16 @@ import {
  * keyboard while it overflows (W-57): `tabindex="0"` then, none otherwise. The
  * status slot and the alert line's own box are such slots. Checked on every
  * update and on every size change of the bar (height-observer.ts), since a
- * width, zoom, or text-size change can make it overflow with no state change.
+ * width, zoom, or text-size change can make it overflow with no state change. A
+ * slot the stylesheet keeps unseen (the default bar's status, W-57) is never a
+ * tab stop.
  */
 export const markOverflow = (slot: Element): void => {
+  const unseen = slot.checkVisibility?.({ opacityProperty: true }) === false;
   if (
-    slot.scrollHeight > slot.clientHeight ||
-    slot.scrollWidth > slot.clientWidth
+    !unseen &&
+    (slot.scrollHeight > slot.clientHeight ||
+      slot.scrollWidth > slot.clientWidth)
   ) {
     slot.setAttribute("tabindex", "0");
   } else {

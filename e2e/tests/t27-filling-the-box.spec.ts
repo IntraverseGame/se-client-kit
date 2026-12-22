@@ -3,12 +3,13 @@
 // pixels its document is exactly the box, with no scroll bar, in every state
 // of a round to a win, a loss, and a typed error, and the stage's box never
 // moves between states; no text in the bar or the lines above it is cut
-// short. From 62rem the bar is one line (RFC-005), floating over the stage's
-// apron, never over the game's frame; the controls always fit their slot.
+// short. From 62rem the bar is the ledger's two pills tall (RFC-005, W-57),
+// the start slot on their bottom row, floating over the stage's apron, never
+// over the game's frame; the controls always fit their slot.
 // Below `H_min` its document scrolls inside the iframe, the bar (docked)
 // sticky only while it takes at most half the viewport, and the scroll bar
 // does not change the content's width or send a `resize`. A long alert sits
-// above the bar, first in it, its box wholly above the bar and inside the
+// first in the bar, above it (from 62rem in its empty middle), inside the
 // page, its text in full, and leaves the bar's height as it was. At 200 % zoom
 // (a 640 by 360 box) every control stays usable. Every browser project.
 
@@ -16,7 +17,7 @@ import type { Frame, Page } from "@playwright/test";
 
 import {
   type Box,
-  alertAboveBar,
+  alertInPlace,
   expectFills,
   expectOneLine,
   expectResultFits,
@@ -104,7 +105,7 @@ for (const box of BOXES) {
     });
   }
 
-  test(`fills a ${size} box with a typed error, shown in full above the bar`, async ({
+  test(`fills a ${size} box with a typed error, shown in full in its place`, async ({
     page,
     fakePlayApi,
   }) => {
@@ -123,10 +124,10 @@ for (const box of BOXES) {
     expect(after.stage).toEqual(before.stage);
     expect(after.bar).toBe(before.bar);
     expectOneLine(box, after);
-    // The alert sits above the bar, over the stage's bottom edge; the bar
-    // keeps its height (above) and the alert its whole text.
-    const above = await alert.evaluate(alertAboveBar);
-    expect(above).toBe(true);
+    // The alert sits in its place (above the bar, or from 62rem in its empty
+    // middle); the bar keeps its height (above) and the alert its whole text.
+    const placed = await alert.evaluate(alertInPlace);
+    expect(placed).toBe(true);
   });
 }
 
