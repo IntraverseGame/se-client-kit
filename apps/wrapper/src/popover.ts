@@ -45,6 +45,11 @@ export const popover = (
      * the panel is open (the chip's, which would repeat the round id).
      */
     readonly prefill?: boolean;
+    /**
+     * An ancestor the panel clears when it opens above its button (a selector):
+     * it sits above that box's top rather than the button's.
+     */
+    readonly clearOf?: string;
   },
 ): Popover => {
   next += 1;
@@ -96,11 +101,22 @@ export const popover = (
       panel.style.setProperty("--se-pop-bottom", "auto");
       panel.style.setProperty("--se-pop-max", px(below - GAP - MARGIN));
     } else {
+      // Above: clear of the button's card, when it sits in one (the receipt
+      // under the menu in the pills' ledger, W-57), so the panel never covers
+      // the card's other controls.
+      const card =
+        options.clearOf === undefined
+          ? undefined
+          : button.closest(options.clearOf)?.getBoundingClientRect();
+      const top =
+        card !== undefined && card.height > 0
+          ? Math.min(card.top, anchor.top)
+          : anchor.top;
       panel.style.removeProperty("--se-pop-top");
       panel.style.removeProperty("--se-pop-max");
       panel.style.setProperty(
         "--se-pop-bottom",
-        px(view.innerHeight - anchor.top + GAP),
+        px(view.innerHeight - top + GAP),
       );
     }
   };

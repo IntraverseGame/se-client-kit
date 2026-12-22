@@ -341,20 +341,21 @@ lifecycle events to the operator page beyond `roundFailed`.
        and for a result whose payout is unknown, so the last round's figure
        never reads as this one's). With neither a win field nor a receipt (a
        state on the cover that keeps only the menu) the second pill is not
-       drawn. The menu and the receipt stand at the card's start. The round
-       receipt is the pill's compact inner chip, 2.25rem tall with a 2.75rem hit
-       area: its check state as its glyph alone, in every state, a failure
-       included: a shield before any round, a dashed shield while the checks
-       run, a shield with a check in the win colour once they pass, and a
-       warning mark in the problem colour after a failed one; its words
-       ("Fairness", "Checking…", "Checked", "Not verified") kept for assistive
-       technology only, in its name and its popover; then, after a hairline, the
-       return to player of a book game that carries `config.rtp` ("96.00%", with
-       "RTP" before it from 80rem), drawn by the stylesheet from the chip's
-       attributes and said at the end of its name ("RTP 96.00%"), so what a
-       player sees can be said (WCAG 2.5.3). The round line's return to player
-       stays in the page for assistive technology only, as the receipt shows it
-       (W-56);
+       drawn. The menu and the receipt stand at the card's start; the receipt's
+       popover, opening above, clears the whole ledger, so it never covers the
+       menu over the receipt. The round receipt is the pill's compact inner
+       chip, 2.25rem tall with a 2.75rem hit area: its check state as its glyph
+       alone, in every state, a failure included: a shield before any round, a
+       dashed shield while the checks run, a shield with a check in the win
+       colour once they pass, and a warning mark in the problem colour after a
+       failed one; its words ("Fairness", "Checking…", "Checked", "Not
+       verified") kept for assistive technology only, in its name and its
+       popover; then, after a hairline, the return to player of a book game that
+       carries `config.rtp` ("96.00%", with "RTP" before it from 80rem), drawn
+       by the stylesheet from the chip's attributes and said at the end of its
+       name ("RTP 96.00%"), so what a player sees can be said (WCAG 2.5.3). The
+       round line's return to player stays in the page for assistive technology
+       only, as the receipt shows it (W-56);
      - the **status**: no pill in a state the game shows. The result is the
        ledger's win field, and a round in play (its heading, its multiplier) is
        the game's to show. The status slot stays in the page, unseen and out of

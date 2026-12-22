@@ -164,6 +164,9 @@ export const createChipView = (el: Builder, doc: Document): ChipView => {
   });
   const pop: Popover = popover(el, doc, {
     className: "se-chip-anchor",
+    // In the pills the receipt is under the menu: its panel opens above the
+    // whole ledger, never over the menu (W-57).
+    clearOf: ".se-ledger",
     button,
     content: () =>
       shown === undefined ? [] : chipContent(shown.context, shown.plan),
