@@ -42,6 +42,22 @@ const roundOf = (snapshot: SnapshotInput): string => {
   return snapshot.roundId;
 };
 
+describe("the split controller during a reveal (W-104)", () => {
+  it("says Revealing in its ledger, with no note repeating it", () => {
+    const ui = mount();
+    ui.app.gameAwaited();
+    ui.app.gameCapable([], { controller: "split" });
+    ui.app.accept(
+      { kind: "snapshot", snapshot: starting(), check: READY },
+      "poll",
+    );
+    ui.app.gameRevealing([roundOf(WON)]);
+    ui.app.accept({ kind: "snapshot", snapshot: won(), check: READY }, "poll");
+    expect(statusHeading(ui.host)).toBe(m["status.revealing"]);
+    expect(allText(ui.host)).not.toContain(m["detail.revealing"]);
+  });
+});
+
 describe("the bar during a reveal (W-38, W-57)", () => {
   it("holds the result, the balance, and the next bet until the reveal ends", () => {
     const ui = mount();

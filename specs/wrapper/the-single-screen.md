@@ -880,6 +880,13 @@ the stage's ratio follows it.
     Its sound control is the menu's Sound switch (W-57), for a game that
     declared `sound`, not a control of the bar. No game rule, policy, check, or
     signature changes.
+  - **The lines** (the alert, then the note) stand at the split bar's bottom, in
+    the empty column between the ledger and the disc, not over the stage's
+    middle; a taller alert rises from there, never cut short. While the game
+    reveals a result (W-101) the ledger's status already reads "Revealing"
+    beside the turning disc, so no note repeats it ("The game is showing the
+    result." is not shown there); any other detail (the slow notice, a run's
+    limit) still shows.
   - The two groups use the kit's tokens. Where the bar floats over the game
     (RFC-005 section 9), the ledger is the floating bar's glass, dimmed and
     blurred the same way, so its muted labels and a win's mint keep 4.5:1 over a
@@ -888,9 +895,9 @@ the stage's ratio follows it.
     through more, and every label on them is paper, none muted, which keeps
     4.5:1 over a white game; there the blur alone is the anti-spoofing bound
     (W-47's exception). Without `backdrop-filter` both are solid. Docked, all
-    are solid. The gap takes no pointer input; the normal bar docking, floating,
-    and bottom-inset rules reserve the full height of the split controller.
-    Under 62rem the default bar returns.
+    are solid. Beside the lines' boxes the gap takes no pointer input; the
+    normal bar docking, floating, and bottom-inset rules reserve the full height
+    of the split controller. Under 62rem the default bar returns.
 
 ## When the frame takes input
 
@@ -1063,7 +1070,8 @@ second action is signed at the sequence.
   released result, W-100), and no blocking state shows, the bar holds that
   result: the status line reads "Revealing" (`status.revealing`) with the
   progress icon, and the note line "The game is showing the result."
-  (`detail.revealing`), or the detail that replaces a state's own (W-61's
+  (`detail.revealing`; not in the split controller, whose ledger already reads
+  "Revealing", W-104), or the detail that replaces a state's own (W-61's
   "Autoplay · n left"); there is no result amount and no payout; the next bet
   keeps its place (the stepper and "Play again", or the start control with its
   autoplay segment), busy as while a call is in flight, so the bar's layout does

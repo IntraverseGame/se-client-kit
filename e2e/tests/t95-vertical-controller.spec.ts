@@ -7,7 +7,8 @@
 // rest at the page's whole height; and the bar is docked, never floating, so
 // the game, which declares `inset`, is told a band of 0. At 800 by 900, under
 // 62rem, the name changes nothing. A name the Wrapper does not know leaves the
-// bar under the game. Every browser project.
+// bar under the game. In the split controller an alert stands at the bar's
+// bottom, between the ledger and the disc. Every browser project.
 
 import type { Page } from "@playwright/test";
 
@@ -232,4 +233,35 @@ test("the split controller reserves a bottom band and reflows to the default bar
   expect(narrow.y + narrow.height).toBeLessThanOrEqual(
     bar.y + bar.height + 0.5,
   );
+});
+
+test("the split controller's alert stands at the bar's bottom, between the ledger and the disc", async ({
+  page,
+  context,
+  fakePlayApi,
+}) => {
+  await gameWithController(context, "split");
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await launch(page, fakePlayApi);
+  await answered(page);
+  fakePlayApi.answer("startRound", {
+    kind: "problem",
+    vector: "problem-insufficient-funds",
+  });
+  await page.locator(".se-start").click();
+  const alert = page.locator(".se-alert");
+  await expect(alert).toContainText("Add funds or lower your bet.");
+  const [box, balance, disc, bar] = await Promise.all([
+    alert.boundingBox(),
+    page.locator(".se-balance").boundingBox(),
+    page.locator(".se-start").boundingBox(),
+    page.locator(".se-bar").boundingBox(),
+  ]);
+  if (box === null || balance === null || disc === null || bar === null) {
+    throw new Error("missing split boxes");
+  }
+  expect(box.x).toBeGreaterThanOrEqual(balance.x + balance.width);
+  expect(box.x + box.width).toBeLessThanOrEqual(disc.x);
+  expect(box.y + box.height).toBeLessThanOrEqual(bar.y + bar.height + 0.5);
+  expect(box.y + box.height).toBeGreaterThan(disc.y + disc.height);
 });

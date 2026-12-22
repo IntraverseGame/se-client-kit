@@ -174,6 +174,11 @@ export const roundView = (
         ? bar
         : { ...bar, options: { ...bar.options, calling: true } },
     );
+    // The split controller's ledger already says "Revealing" beside its
+    // spinning disc: no note repeats it (W-104); another detail still shows.
+    const revealNote =
+      detail ??
+      (bar.options.split === true ? undefined : m["detail.revealing"]);
     return {
       status: [
         heading(
@@ -186,7 +191,7 @@ export const roundView = (
           m[ICON_LABEL.progress],
         ),
       ],
-      note: [detail ?? m["detail.revealing"]],
+      note: [revealNote].filter(line => line !== undefined),
       ...next,
       round: [],
     };
