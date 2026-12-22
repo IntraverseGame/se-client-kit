@@ -859,17 +859,17 @@ the stage's ratio follows it.
     columns: from 62rem the stage, and the frame of the game that declared
     `inset`, are the page's whole width, with no card, while the column floats.
     From 68rem, at an aspect ratio of 4:3 or wider, the column floats on the
-    floating bar's glass at the stage's bottom left, set in by the bar's gap
-    (`data-bar` is `float`), when the column and both its gaps fit the page's
-    height (`layoutOf`'s `overlay`). Otherwise it is `vertical`'s column, beside
-    the stage (`data-bar` is `dock`); the column's height is the same in both,
-    so the choice does not flip at its threshold. Floating, the balance stands
-    at the column's foot, inside the column. The column covers no full-width
-    band at the frame's bottom, so the `layout` message has `insetBottom: 0`,
-    floating or beside, and no lateral inset is sent: the game keeps its
-    interactive content clear of the left column, the column's width and gap, up
-    from the bottom by its tallest state and its gap. A game that names
-    `vertical-overlay` without declaring `inset` gets `vertical`.
+    floating bar's glass at the stage's left, centred vertically, set in by the
+    bar's gap (`data-bar` is `float`), when the column and both its gaps fit the
+    page's height (`layoutOf`'s `overlay`). Otherwise it is `vertical`'s column,
+    beside the stage (`data-bar` is `dock`); the column's height is the same in
+    both, so the choice does not flip at its threshold. Floating, the balance
+    stands at the column's foot, inside the column. The column covers no
+    full-width band at the frame's bottom, so the `layout` message has
+    `insetBottom: 0`, floating or beside, and no lateral inset is sent: the game
+    keeps its interactive content clear of the left column, the column's width
+    and gap, up from the bottom by its tallest state and its gap. A game that
+    names `vertical-overlay` without declaring `inset` gets `vertical`.
   - **The height** the operator page is told is the taller of the bar and the
     stage's minimum, `H_min = max(ceil(B), S)`, since the bar takes no height
     from the stage here (W-49d; `layoutOf`'s `beside`, from the stylesheet's

@@ -3318,7 +3318,9 @@ h2.se-heading {
     position: absolute;
     grid-area: auto;
     right: auto;
-    bottom: var(--se-gap);
+    top: 50%;
+    bottom: auto;
+    translate: 0 -50%;
     left: var(--se-gap);
     width: var(--se-side-w);
     margin: 0;

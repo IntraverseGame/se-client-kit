@@ -33,10 +33,10 @@ Relates to: [ADR-014](./ADR-014-controller-capabilities-and-layout.md) (the
    over a stage as wide as the page. A game that names it without `inset` gets
    `vertical`, as if it had named that.
 3. From 68rem, at an aspect ratio of 4:3 or wider, the column **floats** on the
-   floating bar's glass at the bottom left of the stage, set in by the bar's
-   gap, when the column and both its gaps fit the page's height. Otherwise, from
-   62rem, it stands **beside** the stage, exactly as `vertical` does. Under
-   62rem the name changes nothing, as for `vertical`.
+   floating bar's glass at the left of the stage, centred vertically, set in by
+   the bar's gap, when the column and both its gaps fit the page's height.
+   Otherwise, from 62rem, it stands **beside** the stage, exactly as `vertical`
+   does. Under 62rem the name changes nothing, as for `vertical`.
 4. **No lateral inset is reported.** `insetBottom` keeps its meaning, the
    full-width band at the frame's bottom; the column covers no such band, so the
    game is told `insetBottom: 0`, floating or beside.
