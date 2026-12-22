@@ -254,6 +254,27 @@ body {
   color: var(--rg-fg);
 }
 
+/*
+ * The game's own Sound switch: outlined, beside the calls; on, it takes the
+ * pressed call's look. Its state is also its `aria-checked`.
+ */
+.rg-sound {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  border-color: var(--rg-accent);
+  background: var(--rg-bg);
+  color: var(--rg-fg);
+}
+
+.rg-sound[aria-checked="true"] {
+  background: var(--rg-accent);
+  color: var(--rg-accent-fg);
+}
+
+.rg-sound[hidden] {
+  display: none;
+}
+
 .rg-tile {
   flex: 1 1 5rem;
   padding-inline: 0.75rem;

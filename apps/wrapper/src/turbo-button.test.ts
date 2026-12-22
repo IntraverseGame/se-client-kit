@@ -43,6 +43,8 @@ const mountedGame = async (
         gamePath: "/",
         layout: () => {},
         settings: value => sent.push(value),
+        sound: () => {},
+        answerSound: () => {},
       };
     });
   });

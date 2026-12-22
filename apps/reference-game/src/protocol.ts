@@ -20,6 +20,7 @@ import type {
   RoundsMessage,
   SettingsMessage,
   SnapshotMessage,
+  SoundMessage,
   WrapperMessage,
 } from "@intraverse/se-client-shell/controller";
 
@@ -68,6 +69,7 @@ export const helloMessage = (capable = true): HelloMessage =>
             "turbo",
             "overlap",
             "reveal",
+            "sound",
           ] as const),
         }
       : {}),
@@ -93,6 +95,13 @@ export const actionMessage = (
  */
 export const revealedMessage = (roundId: string): RevealedMessage =>
   Object.freeze({ schema: SCHEMA, type: "revealed", roundId });
+
+/**
+ * The `sound` request (the `sound` capability, ADR-020): the player pressed the
+ * game's own button; the Wrapper answers with the `sound` to follow.
+ */
+export const soundMessage = (on: boolean): SoundMessage =>
+  Object.freeze({ schema: SCHEMA, type: "sound", on });
 
 const parseSnapshotMessage = (fields: Fields): SnapshotMessage | undefined => {
   if (!hasFields(fields, ["schema", "type", "snapshot"])) return undefined;
@@ -150,9 +159,21 @@ const parseRoundsMessage = (fields: Fields): RoundsMessage | undefined => {
 };
 
 /**
+ * The `sound` message (ADR-020): whether sound is audible now (`on`: the
+ * player's choice and the page being visible). The Wrapper sends it only to a
+ * game that declared the `sound` capability, as this game does.
+ */
+const parseSoundMessage = (fields: Fields): SoundMessage | undefined => {
+  if (!hasFields(fields, ["schema", "type", "on"])) return undefined;
+  const on = fields.get("on");
+  if (typeof on !== "boolean") return undefined;
+  return Object.freeze({ schema: SCHEMA, type: "sound", on });
+};
+
+/**
  * Parses a message from the Wrapper against `se.controller/1`: a `snapshot`, a
- * `reject`, a `layout`, a `settings`, or a `rounds` with exactly its fields,
- * each well formed, or `undefined`.
+ * `reject`, a `layout`, a `settings`, a `rounds`, or a `sound` with exactly its
+ * fields, each well formed, or `undefined`.
  */
 export const parseWrapperMessage = (
   data: unknown,
@@ -174,6 +195,9 @@ export const parseWrapperMessage = (
     }
     case "rounds": {
       return parseRoundsMessage(fields);
+    }
+    case "sound": {
+      return parseSoundMessage(fields);
     }
     default: {
       return undefined;

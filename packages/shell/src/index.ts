@@ -84,6 +84,7 @@ export {
   type RoundsMessage,
   type SettingsMessage,
   type SnapshotMessage,
+  type SoundMessage,
   type WrapperMessage,
 } from "./controller-protocol.ts";
 export { DEFAULT_PLAY_SETTINGS, type PlaySettings } from "./play-settings.ts";
@@ -138,11 +139,10 @@ export {
   type LaunchLocation,
 } from "./launch-code.ts";
 export { openPlaySession } from "./play-session.ts";
+export type { GameMount, GameMountOptions } from "./game-mount-types.ts";
 export type { PlaySessionOptions, SessionParts } from "./session-options.ts";
 export type {
   ChangeSource,
-  GameMount,
-  GameMountOptions,
   PlaySession,
   SessionRead,
 } from "./session-types.ts";

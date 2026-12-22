@@ -1456,7 +1456,7 @@ h2.se-heading {
   padding: 0 var(--ds-space-2);
 }
 
-/* A switch's track and thumb: the free-bet switch's and the Turbo switch's. */
+/* Shared track and thumb for the bar's switches. */
 .se-switch-track {
   display: inline-flex;
   flex: none;
@@ -1767,6 +1767,15 @@ h2.se-heading {
 .se-popover p {
   margin: 0 0 var(--ds-space-2-5);
   color: var(--se-muted);
+}
+
+.se-sound {
+  justify-content: start;
+  width: 100%;
+}
+
+.se-sound > .se-switch-track {
+  margin-inline-start: auto;
 }
 
 /* A popover's headings: the label style in the strong colour, so they stand

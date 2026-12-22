@@ -11,6 +11,7 @@ import type {
 import type { Connectivity } from "./connectivity.ts";
 import type { EarlierRound } from "./earlier-round-input.ts";
 import type { EnvironmentConfig } from "./environment-config.ts";
+import type { GameSound } from "./play-settings.ts";
 import type { SnapshotRead } from "./round-input.ts";
 import type { PollConfig } from "./snapshot-poller.ts";
 import type { Timers } from "./timers.ts";
@@ -126,6 +127,8 @@ export type WrapperApp = {
   readonly playSettings: () => PlaySettings;
   /** Called with every change of the play settings (RFC-010). */
   readonly onPlaySettings: (listener: (settings: PlaySettings) => void) => void;
+  /** The `sound` capability's state (ADR-020), for the mounted game. */
+  readonly sound: GameSound;
   /** The wallet delegation as the UI shows it (W-62 to W-71). */
   readonly delegation: (view: DelegationView) => void;
   /** The tab's kept evidence, for the verify links and the download (W-98). */

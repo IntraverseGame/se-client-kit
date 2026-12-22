@@ -26,6 +26,7 @@ export type {
   RoundStatus,
   SettingsMessage,
   SnapshotMessage,
+  SoundMessage,
   WrapperMessage,
 } from "./controller-protocol.ts";
 export type { PlaySettings } from "./play-settings.ts";

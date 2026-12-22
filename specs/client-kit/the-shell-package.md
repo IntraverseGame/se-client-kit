@@ -278,19 +278,22 @@ below). The Wrapper requirements each rule serves are in brackets.
     `ownOrigin` (the options, `GameMountOptions`, are only the frame, its
     message listener, the incompatible-game notice, the copy notice, and the
     `inset` capability's two hooks, `onCapabilities` and `insetBottom`, the
-    `turbo` capability's `playSettings`, and the `reveal` capability's
-    `onReveal`, told the round whose result the session's reveal hold holds, or
-    `undefined` when it ends, on every change and before the read that carries
-    the result reaches the UI; a list or an origin a caller adds is overridden,
-    and the bridge's own `onRevealing` and `onRevealed` are the session's).
+    `turbo` capability's `playSettings`, the `sound` capability's `soundEnabled`
+    and `onSoundRequest` (ADR-020), and the `reveal` capability's `onReveal`,
+    told the round whose result the session's reveal hold holds, or `undefined`
+    when it ends, on every change and before the read that carries the result
+    reaches the UI; a list or an origin a caller adds is overridden, and the
+    bridge's own `onRevealing` and `onRevealed` are the session's).
     `gameOrigin()` is D, unchecked (the bridge checks it at mount); an accepted
     `mountGame` also returns `gamePath`, the redeem answer's page path on D (`/`
     when the answer has none; W-37), and `layout(insetBottom)`, which sends a
     new band to a game that declared `inset` through the bridge's rules
     (RFC-005; nothing on a changed session's closed bridge), and
     `settings(playSettings)`, which sends the turbo setting to a game that
-    declared `turbo` the same way (RFC-010); `mountGame` refuses `session-ended`
-    once the session ended;
+    declared `turbo` the same way (RFC-010), `sound(on)`, which sends the
+    effective audibility to a game that declared `sound`, only when it changed,
+    and `answerSound(on)`, which answers the game's `onSoundRequest` and always
+    sends (ADR-020); `mountGame` refuses `session-ended` once the session ended;
   - `previousRound()` (W-40a): the redeem answer's `previousRound` as
     play-client read it (a frozen `roundId`, `status`, and `closeReason` and
     `payout` when present), or `undefined` when the answer had none or a
@@ -483,26 +486,31 @@ below). The Wrapper requirements each rule serves are in brackets.
   `HelloAsks`: the `controller` it named (ADR-022) and its `multiBet` (ADR-023),
   each if it gave one), `insetBottom` (the first `layout` value; RFC-005),
   `playSettings` (the first `settings` value, turbo off without it; RFC-010),
-  `depth` (the depth `rounds` carries, 1 without it; W-100), and `presented`
-  (whether the session already has its first validated Snapshot, for the
-  `rounds` due at the `hello`; W-100), and `onRounds` (called once `rounds`
-  went, or a depth the schema refuses sent nothing: the session gives the game
-  then the copies the fixed depth made due, so none goes before `rounds`;
-  W-100), and `onRevealing` and `onRevealed` (the `reveal` capability, W-38,
-  ADR-019: a reveal of a round's result begins when the bridge sends a `reveal`
-  game a `won`, `lost`, or `canceled` Snapshot with a `roundId`, once per round
-  and never for the Snapshot that answers the `hello`; several may run at once;
-  each ends on the game's `revealed` naming its round or naming none, `close()`,
-  the game found not compatible, or, for a game that did not declare `overlap`,
-  a Snapshot of another round sent). It touches no global. It returns
-  `{ ok: false, refusal }` without listening when D or the Wrapper's origin is
-  not a serialized origin as `event.origin` gives it (a malformed host, a port
-  above 65535, or an explicit default port included; `invalid-origin`), D is the
-  Wrapper's origin (`same-origin`), D's host shares its comparison key (its last
-  two labels; an IP literal or a single label is its own key) with the Wrapper's
-  (`same-site`, W-37's registrable-domain rule without a public suffix list,
-  ADR-007), except two loopback hosts when `environment` is `local`, or D is not
-  on the allow-list (`origin-not-allowed`). The session gives the bridge the
+  `soundEnabled` (the first `sound` value, false without it, or when it throws
+  or returns no boolean; ADR-020), `onSoundRequest` (called with `on` when a
+  game that declared `sound` sends the `sound` message to ask for a change; the
+  bridge knows no round, the shell answers with `answerSound`; a request from a
+  game without the capability, or malformed, is ignored; ADR-020), `depth` (the
+  depth `rounds` carries, 1 without it; W-100), and `presented` (whether the
+  session already has its first validated Snapshot, for the `rounds` due at the
+  `hello`; W-100), and `onRounds` (called once `rounds` went, or a depth the
+  schema refuses sent nothing: the session gives the game then the copies the
+  fixed depth made due, so none goes before `rounds`; W-100), and `onRevealing`
+  and `onRevealed` (the `reveal` capability, W-38, ADR-019: a reveal of a
+  round's result begins when the bridge sends a `reveal` game a `won`, `lost`,
+  or `canceled` Snapshot with a `roundId`, once per round and never for the
+  Snapshot that answers the `hello`; several may run at once; each ends on the
+  game's `revealed` naming its round or naming none, `close()`, the game found
+  not compatible, or, for a game that did not declare `overlap`, a Snapshot of
+  another round sent). It touches no global. It returns `{ ok: false, refusal }`
+  without listening when D or the Wrapper's origin is not a serialized origin as
+  `event.origin` gives it (a malformed host, a port above 65535, or an explicit
+  default port included; `invalid-origin`), D is the Wrapper's origin
+  (`same-origin`), D's host shares its comparison key (its last two labels; an
+  IP literal or a single label is its own key) with the Wrapper's (`same-site`,
+  W-37's registrable-domain rule without a public suffix list, ADR-007), except
+  two loopback hosts when `environment` is `local`, or D is not on the
+  allow-list (`origin-not-allowed`). The session gives the bridge the
   `environment` of the configuration it was opened with, beside the allow-list
   and its own origin; the UI's mount cannot. Otherwise it returns
   `{ ok: true, bridge }`: `sendSnapshot` takes a validated Snapshot (ignored
@@ -522,9 +530,16 @@ below). The Wrapper requirements each rule serves are in brackets.
   declared `turbo` (`controller-settings.ts`: exactly `turbo`, only once
   acknowledged, only on a change, a `turbo` that is not a boolean ignored; the
   same never-cases as `layout`; the acknowledgement is sent right after the
-  `hello` is accepted, after the `snapshot` and the `layout` due then; the types
-  `PlaySettings` and `SettingsMessage`, in `play-settings.ts` and
-  `controller-protocol.ts` (whose vocabulary, the schema name, the
+  `hello` is accepted, after the `snapshot` and the `layout` due then),
+  `sound(on)` sends `sound` (exactly `schema`, `type`, and `on`) to a game whose
+  accepted `hello` declared `sound` (`controller-settings.ts`: only once
+  acknowledged, only on a change, an `on` that is not a boolean ignored; the
+  same never-cases as `layout`; the acknowledgement is sent right after the
+  `hello` is accepted, after the `snapshot`, `layout`, and `settings` due then
+  and before `rounds`), and `answerSound(on)` sends it always, even with the
+  value last sent, as the answer to a request (ADR-020); the types
+  `PlaySettings`, `SettingsMessage`, and `SoundMessage`, in `play-settings.ts`
+  and `controller-protocol.ts` (whose vocabulary, the schema name, the
   presentations, the statuses, and the closed capability list, is in
   `controller-vocabulary.ts`, re-exported there), and the runtime value
   `DEFAULT_PLAY_SETTINGS`, the frozen `{ turbo: false }` sent when no
@@ -532,35 +547,36 @@ below). The Wrapper requirements each rule serves are in brackets.
   `presented()` (W-100, additive) is the session saying it validated its first
   Snapshot, given to the game or not: `rounds` goes once to a game whose
   accepted `hello` declared `overlap`, as soon as both came (at the `hello`,
-  after the `snapshot`, `layout`, and `settings` due then; a `snapshot` message
-  given says so too), and `close()` unsubscribes. The per-round `version` rule
-  of an `overlap` game remembers the latest 16 rounds given (`ROUNDS_KEPT`, two
-  of the deepest depth's worth). The `hello`'s optional `capabilities` is a
-  non-empty list, with no repeats, from a closed list (`inset`, `turbo`,
-  `overlap`, and `reveal`); an unknown one fails the `hello`. A `revealed`
-  (exactly `schema` and `type`, with or without a lowercase UUIDv7 `roundId`;
-  `RevealedMessage`) counts only from a game that declared `reveal`: with a
-  `roundId`, for that round if it is being revealed; without one, for every
-  round being revealed (the bridge's side is `controller-reveal.ts`). **The
-  reveal hold** (`reveal-hold.ts`, `createRevealHold`) is the session's, made by
-  its game mounting (`session-mount.ts`) on its clock: it holds each round the
-  bridge says is being revealed, several at once, each until the bridge's
-  `onRevealed` for it, the bridge's close, or its own deadline
-  (`REVEAL_HOLD_CAP_MS`, 10 000 ms from its hold, on the main entry); it tells
-  the mount's `onReveal` the held rounds, in the order their holds began, on
-  each change (an empty list when none is held; one call for a release of every
-  round), and gives autoplay `afterReveal`, which runs the next start once the
-  reveal of the run's own round ended (`autoplay-wait.ts`: the interval, then
-  the reveal): at once for a game that declared no `reveal` (the mounting tells
-  the hold from the accepted `hello`'s capabilities) or a reveal that already
-  ended; otherwise at its end, or, while it has not begun (the read that sends
-  the game the result lands later), at the deadline from the wait; another
-  round's hold neither ends nor starts it. A closed bridge or an incompatible
-  game ends every hold and every wait. It holds nothing of the round's checks, a
-  place of the depth, or money (W-101). A message counts only when its `source`
-  is the frame and its `origin` is D; the parser reads only own data properties
-  of a plain object, so no game code runs. The rules of the message set, the
-  allow-list, and the order of the pick checks are in
+  after the `snapshot`, `layout`, `settings`, and `sound` due then; a `snapshot`
+  message given says so too), and `close()` unsubscribes. The per-round
+  `version` rule of an `overlap` game remembers the latest 16 rounds given
+  (`ROUNDS_KEPT`, two of the deepest depth's worth). The `hello`'s optional
+  `capabilities` is a non-empty list, with no repeats, from a closed list
+  (`inset`, `turbo`, `overlap`, `reveal`, and `sound`); an unknown one fails the
+  `hello`. A `revealed` (exactly `schema` and `type`, with or without a
+  lowercase UUIDv7 `roundId`; `RevealedMessage`) counts only from a game that
+  declared `reveal`: with a `roundId`, for that round if it is being revealed;
+  without one, for every round being revealed (the bridge's side is
+  `controller-reveal.ts`). **The reveal hold** (`reveal-hold.ts`,
+  `createRevealHold`) is the session's, made by its game mounting
+  (`session-mount.ts`) on its clock: it holds each round the bridge says is
+  being revealed, several at once, each until the bridge's `onRevealed` for it,
+  the bridge's close, or its own deadline (`REVEAL_HOLD_CAP_MS`, 10 000 ms from
+  its hold, on the main entry); it tells the mount's `onReveal` the held rounds,
+  in the order their holds began, on each change (an empty list when none is
+  held; one call for a release of every round), and gives autoplay
+  `afterReveal`, which runs the next start once the reveal of the run's own
+  round ended (`autoplay-wait.ts`: the interval, then the reveal): at once for a
+  game that declared no `reveal` (the mounting tells the hold from the accepted
+  `hello`'s capabilities) or a reveal that already ended; otherwise at its end,
+  or, while it has not begun (the read that sends the game the result lands
+  later), at the deadline from the wait; another round's hold neither ends nor
+  starts it. A closed bridge or an incompatible game ends every hold and every
+  wait. It holds nothing of the round's checks, a place of the depth, or money
+  (W-101). A message counts only when its `source` is the frame and its `origin`
+  is D; the parser reads only own data properties of a plain object, so no game
+  code runs. The rules of the message set, the allow-list, and the order of the
+  pick checks are in
   [W-38](../wrapper/the-game-iframe-and-the-controller-boundary.md). The game's
   copy of a Snapshot is built field by field from the allow-list, never by
   removing fields. It posts only with `targetOrigin = D` (a frame that throws on
@@ -970,12 +986,16 @@ below). The Wrapper requirements each rule serves are in brackets.
     Snapshot for `checking`, `failed`, out of sync, no round, and another round,
     gives one for `ready` in `open`, `adopted`, or `unopened`, and gives every
     other status whatever the verdict. Each capability (`inset`, `turbo`,
-    `overlap`, `reveal`) is parsed from a closed list (unknown, repeated, empty,
-    miscased, malformed, or accessor-built entries refused or ignored) and its
-    message is sent right after the capable `hello` and the `snapshot` due, then
-    only on a change, and never before the `hello`, to a game without the
-    capability, to an incompatible game, or once closed; `reveal` also holds a
-    result until its own `revealed`, another round, the close, or its deadline.
+    `overlap`, `reveal`, `sound`) is parsed from a closed list (unknown,
+    repeated, empty, miscased, malformed, or accessor-built entries refused or
+    ignored) and its message is sent right after the capable `hello` and the
+    `snapshot` due, then only on a change, and never before the `hello`, to a
+    game without the capability, to an incompatible game, or once closed;
+    `reveal` also holds a result until its own `revealed`, another round, the
+    close, or its deadline; `sound` is sent as `{ on }`, a game's `sound`
+    request reaches `onSoundRequest` only with the capability and the exact
+    schema, and `answerSound` sends even a repeated value
+    (`controller-sound.test.ts`).
   - **Autoplay** (T-31's shell half, T-92's shell half): the count and interval,
     the bet copied from the latest Snapshot's `Amount`, one timer per result
     armed only by the round the start's own answer names, every refusal and stop

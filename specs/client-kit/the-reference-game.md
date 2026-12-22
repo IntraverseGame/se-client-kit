@@ -56,10 +56,11 @@ else.
     oxlint cannot catch without type information, fails
     `tools/type-re-exports.ts`, which runs over the whole repository in
     `pnpm test`.
-- **Known residue.** The declaration chunk the bundler shares between the two
-  entries keeps an unused `import` of the `snapshot` package's types (from
-  `toGameSnapshot` in the same source file). It is a type-level reference only.
-  Moving the protocol's types into a module with no import removes it.
+- **Declarations.** In the current build, only the main entry's declarations
+  import the `snapshot` package's types; the `./controller` subpath's
+  declarations, and the chunk they share with the main entry, import no other
+  package. No check holds this: `tools/build-output-type-only.ts` reads
+  `controller.d.ts` itself, not the chunks it imports.
 
 ## The game
 
@@ -134,34 +135,35 @@ else.
   the W-38 allow-listed fields, each well formed; a `reject` with an `id` of 1
   to 64 characters from `[A-Za-z0-9_-]` and a `reason` from the closed list; and
   a `layout` (RFC-005) with an `insetBottom` that is a whole number of at least
-  0; a `settings` (RFC-010) with exactly a boolean `turbo`; and a `rounds`
-  (RFC-011) with exactly a `depth` that is a whole number of at least 1.
-  Anything else is ignored.
+  0; a `settings` (RFC-010) with exactly a boolean `turbo`; a `rounds` (RFC-011)
+  with exactly a `depth` that is a whole number of at least 1; and `sound` with
+  exactly a boolean `on` (ADR-020). Anything else is ignored.
 - **The `inset` capability** (RFC-005, W-38; the reference game shows how). Its
-  `hello` declares `capabilities: ["inset", "turbo", "overlap", "reveal"]`
-  (`inset.ts`, `protocol.ts`'s `helloMessage()`). On each `layout` it keeps its
-  whole interface above `insetBottom`: the page sets one custom property through
-  the CSSOM, `--rg-inset` (and `data-inset` on its root, for tests), which the
+  `hello` declares
+  `capabilities: ["inset", "turbo", "overlap", "reveal", "sound"]` (`inset.ts`,
+  `protocol.ts`'s `helloMessage()`). On each `layout` it keeps its whole
+  interface above `insetBottom`: the page sets one custom property through the
+  CSSOM, `--rg-inset` (and `data-inset` on its root, for tests), which the
   stylesheet reads as the body's bottom padding, so its content ends above the
   band and only its background (the scenery) runs under the Wrapper's bar; no
   style attribute or element is built, so the Content Security Policy holds.
-  When a `layout`, a `settings`, or a `rounds` has not arrived within
+  When a `layout`, `settings`, `rounds`, or `sound` has not arrived within
   `LAYOUT_TIMEOUT_MS` (2 s; an older Wrapper ignores a `hello` with a capability
   it does not know), it sends a plain `hello` once (`helloMessage(false)`) and
   plays as a game without the capabilities: a band of 0 where no `layout` came,
-  turbo off where no `settings` came, and depth 1 where no `rounds` came; a
-  message that arrives later is still taken. It never falls back on a missing
-  `snapshot`. A `layout`, a `settings`, and a `rounds` that all come in time
-  stop the fallback's timer, and a closed game stops it too. The timers are
-  injected (`main.ts` gives the window's), so the tests fire them
-  (`inset.test.ts`). A copy with a lower `version` than the last one of its
-  round is ignored (W-29, ADR-018 decision 2; `round-versions.ts`,
-  `overlap.test.ts`); a copy with no round (`idle`) is ruled against the latest
-  version of any copy. The rule remembers the latest 16 rounds taken
-  (`ROUNDS_KEPT`), and so does the list of rounds played to their end: a read
-  shows only the newest round, so an older one's copy does not come again. A
-  copy of a round it no longer remembers is taken as a new round's: the
-  Wrapper's per-round order rule keeps an older round's copy from coming again.
+  turbo off where no `settings` came, depth 1 where no `rounds` came, and muted
+  where no `sound` came; a message that arrives later is still taken. It never
+  falls back on a missing `snapshot`. All four acknowledgements stop the
+  fallback's timer, and a closed game stops it too. The timers are injected
+  (`main.ts` gives the window's), so the tests fire them (`inset.test.ts`). A
+  copy with a lower `version` than the last one of its round is ignored (W-29,
+  ADR-018 decision 2; `round-versions.ts`, `overlap.test.ts`); a copy with no
+  round (`idle`) is ruled against the latest version of any copy. The rule
+  remembers the latest 16 rounds taken (`ROUNDS_KEPT`), and so does the list of
+  rounds played to their end: a read shows only the newest round, so an older
+  one's copy does not come again. A copy of a round it no longer remembers is
+  taken as a new round's: the Wrapper's per-round order rule keeps an older
+  round's copy from coming again.
 - **The `overlap` capability** (RFC-011, ADR-018 decision 2, W-100). From the
   `hello` that declared it, for the life of the page, whether or not a `rounds`
   came and also after its fallback's plain `hello`, the game keeps the
@@ -178,6 +180,31 @@ else.
   `MOTION_MS`, `{ off: 150, on: 0 }`, through `motionMs`), and sets `data-turbo`
   on its root. Under `prefers-reduced-motion` there is no transition either way.
   Turbo changes no round and no pick.
+- **The `sound` capability** (W-38, ADR-020). The game starts muted and takes
+  each `{ schema: "se.controller/1", type: "sound", on }` as whether sound is
+  audible now (the player's choice, with the page visible), gating its own Web
+  Audio cues (`sound.ts`); it sets `data-sound` (`"true"` or `"false"`) on its
+  root, `"false"` from the start, for tests. Muting silences current playback;
+  cues skipped while muted do not replay when sound returns. The context is made
+  and resumed when sound becomes audible, so the first cue finds it running; a
+  cue that finds it not running plays once resume resolves, only if still
+  audible and still the latest cue asked for. Playback is best effort under
+  browser audio policies and never gates a pick, a result, or `revealed`. A
+  result cues once per round, as its reveal begins (`reveal.ts`'s rule), so a
+  later copy of an ended round never cues again.
+
+  **Its own Sound button** (`render.ts`, `mount.ts`; ADR-020, RFC-012): a switch
+  (`role="switch"`, `aria-checked`) named "Sound", shown only while the copy's
+  status is `active` (Coin Flip and boards; a book round never shows it), when
+  the frame takes input (W-58). Its `aria-checked` and `data-sound` follow the
+  sound the game plays with. While the Wrapper answers `sound`, a press sends
+  `{ schema: "se.controller/1", type: "sound", on }` with the opposite of the
+  current value to the parent's origin and changes nothing: the button follows
+  only the `sound` the game then receives. If no `sound` arrives in time, the
+  fallback keeps the game's own default, muted, and the button is the game's own
+  control: a press flips its sound directly and sends nothing. A late `sound` is
+  still taken, and the Wrapper's control comes back.
+
 - **The `reveal` capability** (W-38, W-101, ADR-019). After it shows a result
   (`won`, `lost`, or `canceled`) of a round, the game plays its reveal, its
   motion (`motionMs`: 150 ms, 0 with turbo on), on the injected timers, and then

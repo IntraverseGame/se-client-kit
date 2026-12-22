@@ -117,6 +117,8 @@ describe("the open session", () => {
       gamePath: "/",
       layout: expect.any(Function),
       settings: expect.any(Function),
+      sound: expect.any(Function),
+      answerSound: expect.any(Function),
     });
     game.send(HELLO);
     expect(game.posted.at(-1)?.message).toMatchObject({ type: "snapshot" });

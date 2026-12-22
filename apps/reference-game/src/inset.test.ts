@@ -6,6 +6,8 @@
 // of 0 where no `layout` came, and still takes a late one; a `layout`, a
 // `settings`, and a `rounds` that came in time stop the fallback; a stopped
 // game sends nothing more. The timers are fakes the test fires. The settings themselves are turbo.test.ts's.
+// The same holds for `sound` (ADR-020): without one in time the game stays
+// muted, and a late one is still taken. The sound itself is sound.test.ts's.
 
 import { describe, expect, it } from "vitest";
 
@@ -71,6 +73,12 @@ const settings = (turbo: boolean): unknown => ({
   turbo,
 });
 
+const sound = (on: boolean): unknown => ({
+  schema: SCHEMA,
+  type: "sound",
+  on,
+});
+
 const inset = (): string | undefined =>
   document.documentElement.dataset["inset"];
 
@@ -95,6 +103,9 @@ describe("the inset capability (RFC-005)", () => {
     parent.send(settings(false));
     expect(timers.pending).toHaveLength(1);
     parent.send(rounds(1));
+    // And its `sound`.
+    expect(timers.pending).toHaveLength(1);
+    parent.send(sound(true));
     expect(timers.pending).toEqual([]);
     parent.send(layout(0));
     expect(inset()).toBe("0");
@@ -111,11 +122,12 @@ describe("the inset capability (RFC-005)", () => {
     expect(inset()).toBe("0");
   });
 
-  it("never falls back on a missing snapshot once layout, settings, and rounds came", () => {
+  it("never falls back on a missing snapshot once all acknowledgements came", () => {
     const { parent, timers } = mounted();
     parent.send(settings(true));
     parent.send(layout(88));
     parent.send(rounds(8));
+    parent.send(sound(false));
     expect(timers.pending).toEqual([]);
     expect(parent.posted).toHaveLength(1);
   });

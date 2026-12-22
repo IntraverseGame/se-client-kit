@@ -131,6 +131,8 @@ if (host !== null && scene !== undefined) {
     ...(controller === null ? {} : { controller }),
     ...(unit === null ? {} : { multiBet: { unit, counts: [1, 2, 5, 10] } }),
   };
+  // `sound` (ADR-020): the menu's Sound switch; the game mount tells it so.
+  if (scene.sound !== undefined) app.sound.capable(true);
   if (scene.overlap !== undefined) {
     showOverlap(app, scene.overlap, asks);
   } else if (scene.turbo !== undefined) {

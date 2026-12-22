@@ -136,6 +136,7 @@ export const createBarChrome = (
             ...(options.delegation === undefined
               ? {}
               : { delegation: options.delegation }),
+            ...(options.sound === undefined ? {} : { sound: options.sound }),
             // Every game takes a typed seed for the next bet (W-83).
             ...(options.intents.seed === undefined
               ? {}

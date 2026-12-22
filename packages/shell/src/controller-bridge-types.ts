@@ -66,6 +66,16 @@ export type ControllerBridgeOptions = RevealOptions & {
   readonly insetBottom?: () => number;
   /** The play settings, for the first `settings` (defaults without it). */
   readonly playSettings?: () => PlaySettings;
+  /**
+   * The effective audibility for the first `sound` (muted without it, or when
+   * it does not return a boolean).
+   */
+  readonly soundEnabled?: () => boolean;
+  /**
+   * A game that declared `sound` asked for audibility `on` (ADR-020). The
+   * bridge knows no round; the shell decides and answers with `answerSound`.
+   */
+  readonly onSoundRequest?: (on: boolean) => void;
   /** The depth the `rounds` message carries (1 without it); the shell's. */
   readonly depth?: () => number;
   /**
@@ -110,6 +120,16 @@ export type ControllerBridge = {
   readonly layout: (insetBottom: number) => void;
   /** New play settings: `settings` to a `turbo` game (RFC-010). */
   readonly settings: (settings: PlaySettings) => void;
+  /**
+   * New effective audibility: `sound` to a game that declared `sound`, only
+   * when it changed (ADR-020).
+   */
+  readonly sound: (on: boolean) => void;
+  /**
+   * The answer to a game's `onSoundRequest`: `sound` with the effective
+   * audibility, always sent, even with the value last sent (ADR-020).
+   */
+  readonly answerSound: (on: boolean) => void;
   /**
    * The session validated its first Snapshot (W-53), given to the game or not
    * (W-38): `rounds` goes to a game that declared `overlap` (ADR-018).

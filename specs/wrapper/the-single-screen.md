@@ -61,10 +61,14 @@ lifecycle events to the operator page beyond `roundFailed`.
      visible hint. Its slots:
      - the **menu**: a button whose popover holds "This session" (the time since
        the session opened, in whole minutes, and the rounds played, kept in
-       memory only, never stored, logged, or sent; no amount), then the lobby
-       and the deposit, each exactly when W-49f offers it, then the wallet
-       delegation's item, "Link a wallet" (or "Signing window open", or the line
-       "Wallet linked for this session"), exactly when W-64 offers it
+       memory only, never stored, logged, or sent; no amount), then the
+       **Sound** switch (`role="switch"`, `aria-checked`), only for a game whose
+       accepted `hello` declared `sound` (W-38, ADR-020): the player's choice,
+       on at every page load, kept in memory only, shown whatever the page's
+       visibility; then the lobby and the deposit, each exactly when W-49f
+       offers it, then the wallet delegation's item, "Link a wallet" (or
+       "Signing window open", or the line "Wallet linked for this session"),
+       exactly when W-64 offers it
        ([The wallet delegation](./the-wallet-delegation.md)), then "My seed",
        the player's typed seed for the next bet
        ([The signed start](./the-signed-start.md), W-83); choosing "Link a
@@ -871,9 +875,11 @@ the stage's ratio follows it.
     outlines stay visible when a step is disabled. A book round's start reads
     **Play**; other actions keep their labels. The receipt uses its existing
     glyph and full accessible name. The stepper omits the Min and Max shortcuts;
-    Home and End still select its bounds. It shows no sound control, payline
-    count, or retained last-win value: none is supplied by the controller
-    protocol or the Snapshot. No game rule, policy, check, or signature changes.
+    Home and End still select its bounds. It shows no payline count or retained
+    last-win value: none is supplied by the controller protocol or the Snapshot.
+    Its sound control is the menu's Sound switch (W-57), for a game that
+    declared `sound`, not a control of the bar. No game rule, policy, check, or
+    signature changes.
   - **The lines** (the alert, then the note) stand at the split bar's bottom, in
     the empty column between the ledger and the disc, not over the stage's
     middle; a taller alert rises from there, never cut short. While the game
@@ -929,11 +935,13 @@ the stage's ratio follows it.
   playback to the end with no player input, and MUST NOT need input outside an
   `active` round. A book round takes no input but the Wrapper's start (W-50),
   and a steps round's reveal is drawn from the copy's `selectedIndex` and
-  `losingIndex`, so the protocol needs none. What a game cannot offer while
-  inert (a sound or mute toggle, settings, a paytable or help panel, a skip or
-  replay control, a "click to continue", scrolling) is not available outside a
-  playable round, and a screen reader does not read the game's content there;
-  the bar carries the state and the result as text (W-31, W-39).
+  `losingIndex`, so the protocol needs none. What a game's own controls cannot
+  offer while inert (its own sound button, settings, a paytable or help panel, a
+  skip or replay control, a "click to continue", scrolling) is not available
+  outside a playable round, and a screen reader does not read the game's content
+  there; the bar carries the state and the result as text (W-31, W-39). Sound
+  stays controllable in every state through the menu's Sound switch (W-57), for
+  a game that declared `sound` (W-38, ADR-020).
 
   W-58 is defense in depth. The trust measure is W-38's hold: the untrusted game
   is never sent an `active` Snapshot that has no `ready` verdict. Neither

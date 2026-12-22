@@ -90,6 +90,7 @@ export type BarMessageKey =
   | "seed.invalid"
   | "seed.set"
   | "seed.clear"
+  | "sound.label"
   | "turbo.label"
   | "turbo.normal"
   | "turbo.fast"
@@ -192,6 +193,7 @@ export const EN_BAR: BarMessages = {
     "Enter 1 to 64 bytes of text. Some characters use more than one byte.",
   "seed.set": "Set seed",
   "seed.clear": "Clear seed",
+  "sound.label": "Sound",
   // The bar's Turbo switch, for a game that declared `turbo` (RFC-010).
   "turbo.label": "Turbo",
   "turbo.normal": "Normal",
