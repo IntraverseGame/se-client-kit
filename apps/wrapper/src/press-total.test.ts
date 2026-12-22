@@ -98,6 +98,42 @@ describe("a press's running total", () => {
     expect(alone.total).toBeUndefined();
   });
 
+  it("adds no canceled round, and has no total once a payout is unknown", () => {
+    const totals = createPressTotals();
+    const { payout: _payout, ...unpaid } = WON;
+    totals.add(released("a", "won", eur("50", "€0.50")), roundOf("a", "p"));
+    const canceled = totals.add(
+      {
+        roundId: "b",
+        snapshot: { ...unpaid, roundId: "b", status: "canceled" },
+        check: READY,
+      },
+      roundOf("b", "p"),
+    );
+    const afterCancel = totals.add(
+      released("c", "won", eur("194", "€1.94")),
+      roundOf("c", "p"),
+    );
+    expect(canceled.total).toBeUndefined();
+    expect(afterCancel.total?.payout.value).toBe("244");
+    expect(afterCancel.total?.stake.value).toBe("200");
+
+    // A won round with no payout: the press's sum is not known any more.
+    totals.add(
+      {
+        roundId: "d",
+        snapshot: { ...unpaid, roundId: "d", status: "won" },
+        check: READY,
+      },
+      roundOf("d", "p"),
+    );
+    const after = totals.add(
+      released("e", "won", eur("194", "€1.94")),
+      roundOf("e", "p"),
+    );
+    expect(after.total).toBeUndefined();
+  });
+
   it("shows no sum that a figure would have to round", () => {
     expect(sumParts([eur("100", "€1"), eur("150", "€1.50")])).toBeUndefined();
     // "€1" for 1.50: a figure the server cut, never summed as 2.

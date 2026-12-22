@@ -798,8 +798,12 @@ the stage's ratio follows it.
       exactly, and worded (heading, icon, colour) against the sum of those
       rounds' stakes by W-31's rule: "+2.44 EUR", "You won", after three balls
       of 1.00 EUR that paid 0.50, 0.00, and 1.94. Each result keeps its own
-      round id and verify link. A sum no reading writes exactly shows the
-      round's own payout, as does a round of no such press.
+      round id and verify link. A canceled round returns its stake and adds
+      neither payout nor stake. Once a round of the press ends with a payout the
+      page does not know (none shown, or ended at its receipt), the press's sum
+      is not known: that round and every later one of the press show their own.
+      A sum no reading writes exactly shows the round's own payout, as does a
+      round of no such press.
     - The chosen count is kept in memory for the page only.
     - The row is not shown while the free-bet switch is on (a free bet starts
       one round, W-74), and gives way in Auto (a run plays one round at a time):

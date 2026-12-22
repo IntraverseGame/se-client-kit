@@ -166,7 +166,7 @@ export const createPlaySession = (
       (delegation.refusesStart() ? refused("delegation-refused") : undefined);
     if (answer !== undefined) return Promise.resolve(answer);
     if (!overlap.on())
-      return oneAtATime(() => startOnce(bet, grantId), "start");
+      return oneAtATime(() => startOnce(bet, grantId, batch), "start");
     // Overlap (W-100): bets go in parallel up to the depth (a result not yet
     // shown holds its place); a free bet only with no round in flight.
     if (overlap.full(grantId !== undefined)) {

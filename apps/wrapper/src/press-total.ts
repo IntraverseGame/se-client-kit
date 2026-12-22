@@ -19,12 +19,16 @@ const KEPT = 8;
 type Press = {
   readonly payouts: ShownAmount[];
   stake: bigint;
+  /** False once one of its rounds ended with a payout not known here. */
+  known: boolean;
 };
 
 /**
  * `add` gives back a released result with its press's `total`, when its round
- * belongs to a press of several rounds and it has a payout to add; any other
- * result as it is.
+ * belongs to a press of several rounds and every one of that press's rounds so
+ * far has a payout to add; any other result as it is. A canceled round returns
+ * its stake and adds neither; a round whose payout is not known (none shown,
+ * ended at its receipt) leaves the press's total unknown from then on.
  */
 export const createPressTotals = (): {
   readonly add: (shown: OverlapResult, round: RoundState) => OverlapResult;
@@ -33,22 +37,33 @@ export const createPressTotals = (): {
   return {
     add: (shown, round) => {
       const { batch } = round;
-      const payout = shownPayout(shown.snapshot);
-      if (
-        batch === undefined ||
-        payout === undefined ||
-        payout.unit !== round.bet.unit ||
-        !/^\d+$/u.test(round.bet.value)
-      ) {
-        return shown;
-      }
-      const press = presses.get(batch) ?? { payouts: [], stake: 0n };
-      press.payouts.push(payout);
-      press.stake += BigInt(round.bet.value);
+      if (batch === undefined) return shown;
+      const press = presses.get(batch) ?? {
+        payouts: [],
+        stake: 0n,
+        known: true,
+      };
       presses.delete(batch);
       presses.set(batch, press);
       const [oldest] = presses.keys();
       if (presses.size > KEPT && oldest !== undefined) presses.delete(oldest);
+      if (
+        shown.snapshot.status === "canceled" &&
+        shown.endedAtReceipt !== true
+      ) {
+        return shown;
+      }
+      const payout = shownPayout(shown.snapshot);
+      if (
+        payout === undefined ||
+        payout.unit !== round.bet.unit ||
+        !/^\d+$/u.test(round.bet.value)
+      ) {
+        press.known = false;
+      }
+      if (!press.known || payout === undefined) return shown;
+      press.payouts.push(payout);
+      press.stake += BigInt(round.bet.value);
       const sum = sumParts(press.payouts);
       if (sum === undefined) return shown;
       const total = press.payouts.reduce(
