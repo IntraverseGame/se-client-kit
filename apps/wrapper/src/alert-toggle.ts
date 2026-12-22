@@ -1,6 +1,6 @@
 // The default bar's alert is an accordion (W-57): its heading first, its
 // detail and reference behind this disclosure. The alert line remembers the
-// heading of the error the player opened (`keepAlertOpen`, state-views.ts).
+// error the player opened, by its key (`keepAlertOpen`, state-views.ts).
 
 import type { Builder } from "./dom.ts";
 import { glyph } from "./icons.ts";
@@ -11,7 +11,7 @@ export const alertToggle = (
   el: Builder,
   doc: Document,
   m: Messages,
-  heading: string,
+  key: string,
 ): HTMLButtonElement => {
   const toggle = el(
     "button",
@@ -29,7 +29,7 @@ export const alertToggle = (
     toggle.setAttribute("aria-expanded", String(open));
     const line = toggle.closest<HTMLElement>(".se-alert");
     if (line === null) return;
-    if (open) line.dataset["openFor"] = heading;
+    if (open) line.dataset["openFor"] = key;
     else delete line.dataset["openFor"];
   });
   return toggle;

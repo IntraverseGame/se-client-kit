@@ -140,7 +140,7 @@ export const createBarView = (
             ),
     );
     alert.toggleAttribute("data-empty", error === undefined);
-    keepAlertOpen(alert, error?.heading);
+    keepAlertOpen(alert, error?.key);
     return changed;
   };
 

@@ -117,10 +117,11 @@ lifecycle events to the operator page beyond `roundFailed`.
        `align-items: center`), not set on a baseline, which the glyph has none
        of. What the heading says more of is the note line's (below). At `idle`
        the heading ("Place your bet") is for assistive technology only, since
-       the start control says it, and shows while it holds the focus; in the
-       pills the result heading is for assistive technology only too, even while
-       it holds the focus. The result heading shows W-31's payout with an
-       outcome icon, not a visible verdict (from the one-row result words);
+       the start control says it, and shows while it holds the focus (in a
+       controller the game named; in the default bar's pills the status slot is
+       unseen, so neither the idle nor the result heading shows, even while it
+       holds the focus). The result heading shows W-31's payout with an outcome
+       icon, not a visible verdict (from the one-row result words);
      - the **round receipt** (W-59), in a slot of its own, so it keeps one place
        whatever the status line says: in the pills, under the menu, at the start
        of the second ledger pill; in the vertical controller, right after the
@@ -132,32 +133,40 @@ lifecycle events to the operator page beyond `roundFailed`.
        ([The wallet delegation](./the-wallet-delegation.md), W-69), except when
        a cover state owns the region ("One `role="alert"` region at a time",
        below). **The alert sits above the bar:** an error is the one thing the
-       player must read in full, so the alert line is not in the status slot. It
-       is the first of the **lines above the bar** (the alert line, then the
-       note line), the bar's first child, so it comes first in the reading and
-       tab order, as it is seen first. The lines are positioned over the stage's
-       bottom edge, 0.5rem above the bar, centred, each at most 32rem wide (and
-       0.625rem from the bar's sides; under 40rem, where the bar docks across
-       the screen, each takes that whole width), 0.5rem apart, so the bar's
-       height never changes (`B`, above); beside their boxes a click reaches the
-       game. The alert's box (the error colours, an even hairline border, an
-       even 0.75rem padding, a shadow, above the frame) is compact: its icon and
-       heading, every line of its detail, and its request id in one column; its
-       controls in a column at its end, beside them, the first centred on the
-       words, each wrapping as it needs, except a link (the deposit of a balance
-       too low, W-42), which takes the whole row under the words; only an error
-       taller than 15rem scrolls inside the box (a tab stop while it overflows,
-       `markOverflow`). The status line keeps its slot whole while the alert
-       shows The game is not told about the lines: the `inset` band (ADR-014)
-       covers the bar alone, and the lines rise over the stage's bottom edge,
-       over a game that is live at `active` and `ready` too (W-58; keep this
-       placement). This holds because the lines are transient and the alert
-       never covers a control the game needs: the alert and the note take clicks
-       in their own boxes only (beside them a click reaches the game), and the
-       apron or the `inset` band keeps the game's controls above the bar, so no
-       game control sits under a line (T-16, e2e: at `active` with an alert
-       shown, no control of the reference game meets the alert's or the note's
-       box, and a point at each control's centre reaches the game's frame);
+       player must read, so the alert line is not in the status slot (in the
+       default bar's pills, from 62rem, it stands in the bar's empty middle, and
+       its detail folds behind a toggle: "The pills", below). It is the first of
+       the **lines above the bar** (the alert line, then the note line), the
+       bar's first child, so it comes first in the reading and tab order, as it
+       is seen first. The lines are positioned over the stage's bottom edge,
+       0.5rem above the bar, centred, each at most 32rem wide (and 0.625rem from
+       the bar's sides; under 40rem, where the bar docks across the screen, each
+       takes that whole width), 0.5rem apart, so the bar's height never changes
+       (`B`, above); beside their boxes a click reaches the game. The alert's
+       box (the error colours, an even hairline border, an even 0.75rem padding,
+       a shadow, above the frame) is compact: its icon and heading, every line
+       of its detail, and its request id in one column; its controls in a column
+       at its end, beside them, the first centred on the words, each wrapping as
+       it needs, except a link (the deposit of a balance too low, W-42), which
+       takes the whole row under the words; only an error taller than 15rem
+       scrolls inside the box (a tab stop while it overflows, `markOverflow`).
+       The status line keeps its slot whole while the alert shows The game is
+       not told about the lines: the `inset` band (ADR-014) covers the bar
+       alone, and the lines rise over the stage's bottom edge, over a game that
+       is live at `active` and `ready` too (W-58; keep this placement). This
+       holds because the lines are transient and the alert never covers a
+       control the game needs: the alert and the note take clicks in their own
+       boxes only (beside them a click reaches the game), and the apron or the
+       `inset` band keeps the game's controls above the bar, so no game control
+       sits under a line (T-16, e2e: at `active` with an alert shown, no control
+       of the reference game meets the alert's or the note's box, and a point at
+       each control's centre reaches the game's frame). The default bar's pills
+       change only where the lines stand from 62rem (in the bar's empty middle,
+       rising over the stage only when taller) and the alert's look (an
+       accordion, "The pills", below). Under 40rem a status pill of the pills
+       that stands over the stage's edge (an earlier page's round, a move not
+       confirmed) shows only while the game's frame is inert (`idle`, a move not
+       confirmed: W-58), so it too covers no control the game can take;
      - the **note line** (a detail the player needs is shown in full, and one
        that repeats the bar is not shown), under the alert line, nearest the
        bar: what the status heading says more of, each line in full: a canceled
@@ -610,11 +619,16 @@ the stage's ratio follows it.
 - **Overflow stays in the bar.** Text that does not fit its slot (a status
   detail too long, a result that cannot fit) wraps and scrolls within that slot:
   the status slot becomes a scrollable region, reachable by keyboard
-  (`tabindex="0"` while it overflows), inside the bar's height. A slot never
-  grows and never spills onto the stage; a floating bar overlaps only the inset
-  a game asked for, or the apron. The alert line is the one exception: it shows
-  over the stage's bottom edge, above the bar (above), and scrolls inside its
-  own box only past 15rem.
+  (`tabindex="0"` while it overflows), inside the bar's height; in the default
+  bar's pills, where the status slot is unseen, it is never a tab stop ("The
+  pills", above). A slot never grows and never spills onto the stage; a floating
+  bar overlaps only the inset a game asked for, or the apron. Two exceptions:
+  the alert line shows over the stage's bottom edge, above the bar (from 62rem
+  in the pills it stands in the bar's empty middle and rises over the stage only
+  when taller), and scrolls inside its own box only past 15rem; and under 40rem
+  in the pills a status pill that shows (an earlier page's round, a move not
+  confirmed) stands over the stage's bottom edge, above the bar, in states whose
+  game frame is inert, so it covers no control the game can take (below).
 - **Standalone** (not framed, W-49a), the viewport is the browser window and the
   same rules hold.
 - **No `vh` for the page's height.** In an iframe, `vh` and `dvh` resolve

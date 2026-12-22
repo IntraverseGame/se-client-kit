@@ -241,7 +241,6 @@ export const alertView = (
       "error",
       m["icon.error"],
     ),
-    folds && alertToggle(el, doc, m, error.heading),
     ...error.lines.map(line => el("p", { class: "se-detail" }, [line])),
     error.requestId !== undefined &&
       field(el, m["label.requestId"], error.requestId),
@@ -251,12 +250,14 @@ export const alertView = (
       retry !== undefined &&
       button(el, m[error.retryLabel ?? "action.retry"], "retry", retry),
     ...delegationActions(el, m, error.actions, options.delegation),
+    // Last in the focus order, as it is drawn: at the heading row's end.
+    folds && alertToggle(el, doc, m, error.key),
   ];
 };
 
 /**
  * The accordion the player opened stays open while its error shows, through a
- * change of its other lines; another error starts folded (W-57).
+ * re-render of the same error (its `key`); another error starts folded (W-57).
  */
 export const keepAlertOpen = (
   line: HTMLElement,

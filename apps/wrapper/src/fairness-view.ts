@@ -1,6 +1,6 @@
 // The round receipt (W-59, W-39, RFC-005):
-// one compact chip in a slot of its own (in the default bar's pills, at the
-// ledger pill's end), with a 44 px hit area and a chevron, whose popover lists
+// one compact chip in a slot of its own (in the default bar's pills, under the
+// menu, in the second ledger pill), with a 44 px hit area and a chevron, whose popover lists
 // what the shell checked (fairness.ts decides which) and, once the round has
 // ended, the full round id, its copy control, and the verify link. Its label
 // is short ("Fairness", "Checking…", "Checked", or "Not verified"), shown
