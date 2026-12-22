@@ -33,7 +33,7 @@ export type GameAsked = {
   /** `inset`: the game draws under the bar (RFC-005, W-38). */
   readonly gameInset?: true;
   /** The game's chosen controller, or hidden while waiting for `hello`. */
-  readonly controller?: "pending" | "vertical" | "split";
+  readonly controller?: "pending" | "vertical" | "vertical-overlay" | "split";
   /** The game's `multiBet`, as its accepted `hello` gave it. */
   readonly multiBet?: MultiOffer;
 };

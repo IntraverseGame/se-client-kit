@@ -229,14 +229,16 @@ Part of the [Wrapper spec](../wrapper.md), section
     controller, the bar of W-57, so a later Wrapper can add a name without
     breaking a game on this one. A value that is not a well-formed name (not a
     string, empty, longer, another character) fails the `hello`. The Wrapper
-    knows `vertical` and `split`
-    ([W-104](./the-single-screen.md#the-vertical-controller)), and hides its bar
-    until the `hello` is answered. It sends the game no message for the name.
-    The bridge passes it to the Wrapper with the capabilities (`onCapabilities`'
-    second argument), once. A Wrapper older than the field ignores a `hello`
-    that carries it, so the fallback below applies: the plain `hello` drops
-    `controller` too, and a game that names a controller SHOULD declare `inset`
-    with it, to have a message (`layout`) to wait for.
+    knows `vertical`, `vertical-overlay` (for a game that declared `inset`;
+    without it the name means `vertical`), and `split`
+    ([W-104](./the-single-screen.md#the-vertical-controller);
+    [ADR-025](../../decisions/ADR-025-the-vertical-overlay-controller.md)), and
+    hides its bar until the `hello` is answered. It sends the game no message
+    for the name. The bridge passes it to the Wrapper with the capabilities
+    (`onCapabilities`' second argument), once. A Wrapper older than the field
+    ignores a `hello` that carries it, so the fallback below applies: the plain
+    `hello` drops `controller` too, and a game that names a controller SHOULD
+    declare `inset` with it, to have a message (`layout`) to wait for.
   - **The `hello`'s `multiBet` (ADR-023).** Optional: the game's offer of
     several rounds from one press, an object with exactly `unit`, a name as
     `controller` is (what a round is in the game: the Wrapper shows its own word
@@ -264,14 +266,19 @@ Part of the [Wrapper spec](../wrapper.md), section
     value changes, never twice with one value. `insetBottom` is an integer of
     CSS pixels, rounded up, at least 0: 0 when the bar docks below; at most the
     frame's height less 200 CSS pixels, since the bar docks below rather than
-    cover more. It is derived by the Wrapper, sent only to D after a valid
-    `hello` (never before it, never to an incompatible or closed bridge), and
-    says nothing of the session; it does reveal the bar's height, which follows
-    the width and the player's text size, a minor fingerprinting signal like the
-    frame's own size. The bridge takes the first value from the Wrapper
-    (`insetBottom` of its options) and later ones through `layout(insetBottom)`,
-    and tells the Wrapper the declared capabilities right after the `hello` is
-    accepted (`onCapabilities`).
+    cover more. It is always the full-width band at the frame's bottom: under
+    the `vertical-overlay` column, which covers no such band, it is 0, no
+    lateral inset is sent, and the game keeps its interactive content clear of
+    the column
+    ([ADR-025](../../decisions/ADR-025-the-vertical-overlay-controller.md)). It
+    is derived by the Wrapper, sent only to D after a valid `hello` (never
+    before it, never to an incompatible or closed bridge), and says nothing of
+    the session; it does reveal the bar's height, which follows the width and
+    the player's text size, a minor fingerprinting signal like the frame's own
+    size. The bridge takes the first value from the Wrapper (`insetBottom` of
+    its options) and later ones through `layout(insetBottom)`, and tells the
+    Wrapper the declared capabilities right after the `hello` is accepted
+    (`onCapabilities`).
   - **The `turbo` capability and `settings` (RFC-010, ADR-017; it reverses
     RFC-005 section 10, "Turbo: the controller protocol does not change").** A
     game that declares `turbo` honours the player's turbo setting in its own

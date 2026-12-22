@@ -1,9 +1,7 @@
-// The controller the game asks for (W-104). The Wrapper knows `vertical` (a
-// side column) and `split` (two clusters below the game); any other
-// well-formed name means the default bar. The bar is hidden from the frame's
-// mount until the first valid `hello` is answered or the wait runs out, so it
-// is first drawn in the right place. The state's `controller` says which:
-// "pending" while it is hidden, "vertical" or "split", absent for the default.
+// The controller the game asks for (W-104). The Wrapper knows `vertical`
+// (side column), `vertical-overlay` (floating column) and `split` (below).
+// Any other well-formed name means the default bar. Until `hello` is answered
+// or the wait runs out, the bar is hidden so it first draws in the right place.
 
 import type { GameCapability, HelloAsks } from "@intraverse/se-client-shell";
 
@@ -49,7 +47,13 @@ const helloAnswered = (
     ...(capabilities.includes("inset") ? { gameInset: true as const } : {}),
     ...(controller === VERTICAL_CONTROLLER || controller === "split"
       ? { controller }
-      : {}),
+      : controller === "vertical-overlay"
+        ? {
+            controller: capabilities.includes("inset")
+              ? controller
+              : VERTICAL_CONTROLLER,
+          }
+        : {}),
     // Several rounds from one press need rounds that overlap.
     ...(asks.multiBet !== undefined && capabilities.includes("overlap")
       ? { multiBet: asks.multiBet }

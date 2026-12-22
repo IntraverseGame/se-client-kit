@@ -99,11 +99,18 @@ export const createStageLayout = (platform: LayoutPlatform): StageLayout => {
     const bar = doc.querySelector(".se-bar");
     const stage = doc.querySelector<HTMLElement>(".se-stage");
     if (main === null || bar === null || stage === null) return 0;
+    const height = main.getBoundingClientRect().height;
+    const sideOverlay = main.hasAttribute("data-vertical-overlay");
     const layout = layoutOf({
       wide: platform.floatable(bar),
       beside: platform.beside?.(bar) === true,
-      frame: stage.dataset["frame"] === "inset" ? "inset" : "apron",
-      mainHeight: main.getBoundingClientRect().height,
+      // The side column does not occlude a band across the bottom of the frame.
+      frame:
+        !sideOverlay && stage.dataset["frame"] === "inset" ? "inset" : "apron",
+      // The dock can grow the document; that extra height is not room to float.
+      mainHeight: sideOverlay
+        ? Math.min(height, doc.documentElement.clientHeight)
+        : height,
       barHeight: bar.getBoundingClientRect().height,
       gap: platform.gapOf(bar),
       stageMinimum: platform.minHeightOf(stage),

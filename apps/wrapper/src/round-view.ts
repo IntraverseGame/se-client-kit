@@ -174,11 +174,12 @@ export const roundView = (
         ? bar
         : { ...bar, options: { ...bar.options, calling: true } },
     );
-    // The split controller's ledger already says "Revealing" beside its
-    // spinning disc: no note repeats it (W-104); another detail still shows.
+    // Both custom controllers already show the reveal indicator.
     const revealNote =
       detail ??
-      (bar.options.split === true ? undefined : m["detail.revealing"]);
+      (bar.options.vertical === true || bar.options.split === true
+        ? undefined
+        : m["detail.revealing"]);
     return {
       status: [
         heading(

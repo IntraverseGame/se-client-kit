@@ -132,10 +132,11 @@ export const createView = (
   function update(state: WrapperState, cause: ChangeCause): void {
     last = state;
     const given = currentOptions();
+    const verticalOverlay = state.controller === "vertical-overlay";
     const options =
       wide?.matches === false
         ? given
-        : state.controller === "vertical"
+        : state.controller === "vertical" || verticalOverlay
           ? { ...given, vertical: true, troubled: troubleOf(state) }
           : state.controller === "split"
             ? { ...given, split: true }
@@ -169,12 +170,17 @@ export const createView = (
     // A frame of a game that draws under the bar spans the stage (RFC-005).
     stage.element.dataset["frame"] =
       state.gameInset === true ? "inset" : "apron";
-    // The bar hidden until the game's `hello`, or standing at the side: the
-    // stylesheet's, from this one attribute (W-104).
+    // Both vertical placements use the same controls and column styling.
+    main.toggleAttribute(
+      "data-vertical-overlay",
+      verticalOverlay && wide?.matches !== false,
+    );
     if (state.controller === undefined) {
       delete main.dataset["controller"];
     } else {
-      main.dataset["controller"] = state.controller;
+      main.dataset["controller"] = verticalOverlay
+        ? "vertical"
+        : state.controller;
     }
 
     // The polite announcement: the status line's heading, the slow notice, or

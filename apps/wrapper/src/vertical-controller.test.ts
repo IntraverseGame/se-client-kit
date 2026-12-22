@@ -5,8 +5,10 @@
 // attribute of the main element; and the stylesheet half: the bar hidden in
 // its box while pending, the column from 62rem only, and a bar there that
 // never floats and stands beside the stage, so the game's band is 0 and
-// `H_min` is the taller of the bar and the stage (`layoutOf`). The browser row
-// (`e2e/tests/t95-vertical-controller.spec.ts`) checks the layout.
+// `H_min` is the taller of the bar and the stage (`layoutOf`). A `hello` that
+// names `vertical-overlay` with `inset` keeps the column's controls over a
+// stage as wide as the page (ADR-025); without `inset` it is `vertical`. The
+// browser row (`e2e/tests/t95-vertical-controller.spec.ts`) checks the layout.
 
 import { readFileSync } from "node:fs";
 
@@ -21,6 +23,7 @@ const mounted = (): {
   readonly app: ReturnType<typeof createWrapperApp>;
   readonly timers: ReturnType<typeof manualTimers>;
   readonly controller: () => string | undefined;
+  readonly overlay: () => boolean;
   readonly frame: () => string | undefined;
 } => {
   globalThis.document.body.replaceChildren();
@@ -35,6 +38,7 @@ const mounted = (): {
     app,
     timers,
     controller: () => main.dataset["controller"],
+    overlay: () => main.hasAttribute("data-vertical-overlay"),
     frame: () => stage.dataset["frame"],
   };
 };
@@ -57,7 +61,47 @@ describe("the bar's wait for the game's hello (W-104)", () => {
     ui.app.gameAwaited();
     ui.app.gameCapable(["inset"], { controller: "vertical" });
     expect(ui.controller()).toBe("vertical");
+    expect(ui.overlay()).toBe(false);
     expect(ui.frame()).toBe("inset");
+  });
+
+  it("keeps the column's controls over the whole stage for `vertical-overlay` with `inset`", () => {
+    const ui = mounted();
+    ui.app.gameAwaited();
+    ui.app.gameCapable(["inset"], { controller: "vertical-overlay" });
+    // The vertical controller's rules, and the overlay's on top of them.
+    expect(ui.controller()).toBe("vertical");
+    expect(ui.overlay()).toBe(true);
+    expect(ui.frame()).toBe("inset");
+  });
+
+  it("takes `vertical-overlay` without `inset` as `vertical`", () => {
+    const ui = mounted();
+    ui.app.gameAwaited();
+    ui.app.gameCapable([], { controller: "vertical-overlay" });
+    expect(ui.controller()).toBe("vertical");
+    expect(ui.overlay()).toBe(false);
+    expect(ui.frame()).toBe("apron");
+  });
+
+  it("drops the overlay under 62rem, where the name changes nothing", () => {
+    const original = Object.getOwnPropertyDescriptor(window, "matchMedia");
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      value: (): unknown => ({ matches: false }),
+    });
+    try {
+      const ui = mounted();
+      ui.app.gameAwaited();
+      ui.app.gameCapable(["inset"], { controller: "vertical-overlay" });
+      expect(ui.overlay()).toBe(false);
+    } finally {
+      if (original === undefined) {
+        Reflect.deleteProperty(window, "matchMedia");
+      } else {
+        Object.defineProperty(window, "matchMedia", original);
+      }
+    }
   });
 
   it.each(["horizontal", "side-2", "verticals"])(
@@ -125,6 +169,11 @@ describe("the stylesheet (W-104)", () => {
   const turboStart = stylesheet.indexOf("/* The Turbo switch of the vertical");
   const turboEnd = stylesheet.indexOf("/* The split controller", turboStart);
   const turbo = stylesheet.slice(turboStart, turboEnd);
+  // The overlay's float, wider still, between the block and the Turbo look.
+  const floatStart = stylesheet.indexOf(
+    "@media (width >= 68rem) and (aspect-ratio >= 4/3) {",
+  );
+  const float = stylesheet.slice(floatStart, turboStart);
 
   it("hides the pending bar in its box, and not the lines above it", () => {
     expect(stylesheet).toMatch(
@@ -141,10 +190,15 @@ describe("the stylesheet (W-104)", () => {
 
   it("lays the column out from 62rem only", () => {
     expect(block.startsWith("@media (width >= 62rem) {")).toBe(true);
-    // Every rule naming the controller is in that block or the Turbo look.
+    // Every rule naming the controller is in that block, the overlay's float,
+    // or the Turbo look.
     expect(turboStart).toBeGreaterThan(-1);
+    expect(floatStart).toBeGreaterThan(stylesheet.indexOf(block));
     expect(stylesheet.split(SCOPE).length).toBe(
-      block.split(SCOPE).length + turbo.split(SCOPE).length - 1,
+      block.split(SCOPE).length +
+        float.split(SCOPE).length +
+        turbo.split(SCOPE).length -
+        2,
     );
   });
 
@@ -218,13 +272,20 @@ describe("the stylesheet (W-104)", () => {
     expect(block).not.toMatch(/\.se-quick-group(::before| \{[^}]*border)/u);
   });
 
-  it("centres the status and shows a win without its tick, a loss with its mark", () => {
+  it("centres the status and shows a result's amount without its win or loss mark", () => {
     expect(block).toMatch(/\.se-status \{[^}]*justify-content: center;/u);
-    // Only the status's tick: any other win mark keeps its place (W-47).
-    expect(block).toMatch(/\.se-status \.se-icon--win \{\s*display: none;/u);
-    expect(block).not.toMatch(
-      /\.se-icon--(?!win)[a-z-]+ \{[^}]*display: none/u,
-    );
+    // Only the result heading's marks: any other mark keeps its place (W-47).
+    const rules = block.matchAll(/([^{};/]+)\{\s*display: none;\s*\}/gu);
+    const hidden = [...rules]
+      .map(rule => String(rule[1]).replaceAll(/\s+/gu, " ").trim())
+      .filter(selector => selector.includes(".se-icon--"));
+    expect(hidden.length).toBeGreaterThan(0);
+    for (const selector of hidden) {
+      expect(selector).toContain(".se-result-heading");
+    }
+    expect(hidden.join(" ")).toContain(".se-icon--win");
+    expect(hidden.join(" ")).toContain(".se-icon--loss");
+    expect(hidden.join(" ")).not.toMatch(/\.se-icon--(?!(?:win|loss)\b)/u);
   });
 
   it("draws Turbo as the switch alone, and says the chosen speed in words only once pressed", () => {

@@ -7,6 +7,7 @@
 // before the game is sent the result: it waits for the read. Every browser
 // project.
 
+import { gameWithController } from "./harness/game-with-controller.ts";
 import { gameWithout } from "./harness/game-without-reveal.ts";
 import { expect, test } from "./harness/player-seed-play.ts";
 import { amountOf } from "./harness/player-seed-snapshot.ts";
@@ -44,6 +45,33 @@ test.describe("T-71: the bar waits for the game's reveal", () => {
     await expect(resultPayout(page)).toHaveText(
       `${TEXT.win} +${shownAmount(payout)}`,
     );
+  });
+
+  test("the vertical controller shows only the reveal indicator and then the loss amount", async ({
+    page,
+    context,
+    fakePlayApi,
+    engine,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await gameWithController(context, "vertical");
+    engine.loseTheRound();
+    await toPlay(page, fakePlayApi);
+    await expect(statusHeading(page)).toHaveText(TEXT.active);
+    const now = await page.evaluate(() => Date.now());
+    await page.clock.pauseAt(now + 100);
+    await callTails(page);
+    await expect(statusHeading(page)).toHaveText(TEXT.revealing);
+    await expect(
+      statusHeading(page).locator(".se-icon--progress"),
+    ).toBeVisible();
+    await expect(page.getByText("The game is showing the result.")).toHaveCount(
+      0,
+    );
+    await page.clock.runFor(500);
+    await expect(statusHeading(page)).toHaveText(TEXT.lost);
+    await expect(statusHeading(page).locator(".se-icon--loss")).toBeHidden();
+    await expect(resultPayout(page)).toBeVisible();
   });
 });
 

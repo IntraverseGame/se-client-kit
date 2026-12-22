@@ -138,6 +138,40 @@ test("the bar is hidden until the game's hello, then stands in a column at the l
   await expect.poll(async () => await game.evaluate(insetOf)).toBe("0");
 });
 
+test.describe("vertical overlay", () => {
+  test.use({ seedCaseName: "book-on-config" });
+
+  test("floats with the ball selector without reserving a bottom band", async ({
+    page,
+    context,
+    fakePlayApi,
+  }) => {
+    await gameWithController(context, "vertical-overlay", {
+      overlap: true,
+      multiBet: { unit: "balls", counts: [1, 2, 3, 5, 8] },
+    });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await launch(page, fakePlayApi);
+    await expect(page.locator('.se-main[data-bar="float"]')).toHaveCount(1);
+    const boxes = await answered(page);
+    const game = page.frames().find(frame => frame !== page.mainFrame());
+    if (game === undefined) throw new Error("no game frame");
+    expect(boxes.game.left).toBe(boxes.main.left);
+    expect(boxes.bar.left).toBeGreaterThan(boxes.game.left);
+    expect(boxes.bar.right).toBeLessThan(boxes.game.right);
+    expect(boxes.bar.bottom).toBeLessThan(boxes.game.bottom);
+    expect(boxes.bar.top).toBeGreaterThan(boxes.game.top);
+    await expect.poll(async () => await game.evaluate(insetOf)).toBe("0");
+    await expect(page.getByRole("button", { name: "8 Balls" })).toBeVisible();
+
+    await page.setViewportSize({ width: 1280, height: 390 });
+    await expect(page.locator('.se-main[data-bar="dock"]')).toHaveCount(1);
+    await expect.poll(async () => await game.evaluate(insetOf)).toBe("0");
+    const docked = await page.evaluate(boxesOf);
+    expect(docked.bar.top).toBeGreaterThanOrEqual(docked.game.bottom);
+  });
+});
+
 test("a page under 62rem: the name changes nothing, the bar is across the bottom", async ({
   page,
   context,
