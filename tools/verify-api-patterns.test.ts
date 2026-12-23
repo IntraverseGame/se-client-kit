@@ -33,6 +33,26 @@ const reader = (await import(
   pathToFileURL(join(root, "apps", "verify", "src", "verify-readers.ts")).href
 )) as Reader;
 
+const status: {
+  readonly INCIDENTS_LISTED_MAX: number;
+  readonly MISMATCHES_LISTED_MAX: number;
+} = await import(
+  pathToFileURL(join(root, "apps", "verify", "src", "status-body.ts")).href
+);
+const records: { readonly MAX_RECORDS: number; readonly MAX_PATH: number } =
+  await import(
+    pathToFileURL(join(root, "apps", "verify", "src", "verify-records.ts")).href
+  );
+
+/** `maxItems` of the list `property` of schema `name`. */
+const limitOf = (name: string, property: string): number =>
+  Number(
+    new RegExp(
+      `\\n {8}${property}:\\n {10}type: array\\n {10}maxItems: (\\d+)\\n`,
+      "u",
+    ).exec(schema(name))?.[1],
+  );
+
 /** The text of schema `name` under `components.schemas` (4-space indent). */
 const schema = (name: string): string => {
   const start = document.indexOf(`\n    ${name}:\n`);
@@ -149,6 +169,31 @@ describe("the verify page's reader against the vendored verify API document", ()
     expect(reader.BOOK_TABLE_MAX_ROWS).toBe(Number(limit));
     expect(schema("BookTableRow")).toMatch(
       /required: \[id, weight, multiplierMilli\]/u,
+    );
+  });
+
+  it("caps the status's lists and the records' at the document's limits (V-43, V-46, V-49)", () => {
+    expect(limitOf("VerifierStatus", "incidents")).toBe(
+      status.INCIDENTS_LISTED_MAX,
+    );
+    expect(limitOf("VerifierMismatches", "rounds")).toBe(
+      status.MISMATCHES_LISTED_MAX,
+    );
+    expect(limitOf("PlayerSeedRecords", "statements")).toBe(
+      records.MAX_RECORDS,
+    );
+    expect(limitOf("PlayerSeedRecords", "proofs")).toBe(records.MAX_RECORDS);
+    expect(limitOf("RecordProof", "path")).toBe(records.MAX_PATH);
+  });
+
+  it("knows every record kind, form and check result the document names (V-46)", () => {
+    expect(schema("RecordKind")).toContain(
+      "enum: [created, ready, closed, canceled]",
+    );
+    expect(schema("RecordForm")).toContain("enum: [per_round, batched]");
+    expect(schema("RecordIncident")).toContain("enum: [chain, pipeline]");
+    expect(schema("Check")).toContain(
+      "enum: [passed, failed, not_applicable, pending]",
     );
   });
 

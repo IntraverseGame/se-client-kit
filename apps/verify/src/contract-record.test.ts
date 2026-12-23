@@ -67,6 +67,12 @@ const closedHash = async () => {
   );
 };
 
+const withStatus = (status: string, more: Record<string, unknown> = {}) => ({
+  mutate: (body: Record<string, unknown>) => {
+    Object.assign(body, { status, ...more });
+  },
+});
+
 describe("check 20 (V-39)", () => {
   it("asks the registry the commitment's domain names, once, for the round", async () => {
     const net = rpc(NONE);
@@ -192,18 +198,65 @@ describe("check 20 (V-39)", () => {
     expect(result.note).toMatch(/^Record not checked/u);
   });
 
-  it("does not check a Canceled draw record: the page cannot build its hash, whatever the engine says", async () => {
-    const answer = drawAnswer(3, 0, `0x${"ab".repeat(32)}`);
-    for (const status of ["won", "canceled"]) {
-      // oxlint-disable-next-line no-await-in-loop -- two cases, one after the other
-      const { result } = await check(rpc(answer), inside, {
-        mutate: body => {
-          body["status"] = status;
-        },
-      });
+  const other = `0x${"ab".repeat(32)}`;
+
+  it("fails a Canceled draw record of a round the engine did not cancel", async () => {
+    for (const status of ["won", "lost", "active"]) {
+      // oxlint-disable-next-line no-await-in-loop -- one status after the other
+      const { result } = await check(
+        rpc(drawAnswer(3, 0, other)),
+        inside,
+        withStatus(status),
+      );
+      expect(result.status).toBe("mismatch");
+      expect(result.comparisons.map(c => c.name)).toEqual([
+        "record status (Canceled)",
+      ]);
+    }
+  });
+
+  it("fails a Canceled draw record of a win said to be settled off chain", async () => {
+    const { result } = await check(
+      rpc(drawAnswer(3, 0, other)),
+      inside,
+      withStatus("won", { settledOffChain: true }),
+    );
+    expect(result.status).toBe("mismatch");
+  });
+
+  it("does not check the hash of a Canceled draw record of a cancelled round", async () => {
+    for (const options of [
+      withStatus("canceled"),
+      withStatus("idle", { voidReason: "ROOT_LOST" }),
+      withStatus("idle", { rejectCode: "LIMIT" }),
+    ]) {
+      // oxlint-disable-next-line no-await-in-loop -- one status after the other
+      const { result } = await check(
+        rpc(drawAnswer(3, 0, other)),
+        inside,
+        options,
+      );
       expect(result.status).toBe("not-checked");
       expect(result.note).toMatch(/^Record not checked/u);
     }
+  });
+
+  it("fails a Closed draw record of a cancelled round", async () => {
+    const { result } = await check(
+      rpc(drawAnswer(2, 0, await closedHash())),
+      inside,
+      withStatus("canceled"),
+    );
+    expect(result.status).toBe("mismatch");
+  });
+
+  it("fails a Closed draw record when a published result leaves its hash unbuilt", async () => {
+    const answer = rpc(drawAnswer(2, 0, other));
+    const unpaid = { payout: undefined };
+    const won = await check(answer, inside, withStatus("won", unpaid));
+    expect(won.result.status).toBe("mismatch");
+    const active = await check(answer, inside, withStatus("active", unpaid));
+    expect(active.result.status).toBe("not-checked");
   });
 
   it("fails an opening record whose hash is not the commitment's, before any call", async () => {

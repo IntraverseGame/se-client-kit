@@ -3,6 +3,7 @@
 import { hashRoundSeed } from "@intraverse/se-client-signing";
 import { describe, expect, it } from "vitest";
 
+import { noRecords } from "./fixtures/batched-records.ts";
 import { HASH } from "./fixtures/player-seed-case.ts";
 import {
   seededBookBody,
@@ -259,5 +260,22 @@ describe("check 12 of a config round, over its opening record", () => {
       kind: "not-recomputable",
       reason: "actions-not-checked",
     });
+  });
+});
+
+const withRecordsSeedHash = (seedHash: string) =>
+  run(
+    seededConfigBody(b => {
+      seeded(b)["records"] = { ...noRecords("batched"), seedHash };
+    }),
+  );
+
+describe("the served records' seed hash (V-47)", () => {
+  it("is compared with the hash of the recomputed seed, under its own name", async () => {
+    const served = seededConfigBody()["seedHash"];
+    expect(failing(await withRecordsSeedHash(String(served)), 17)).toEqual([]);
+    expect(failing(await withRecordsSeedHash(HASH("12")), 17)).toEqual([
+      "records.seedHash",
+    ]);
   });
 });

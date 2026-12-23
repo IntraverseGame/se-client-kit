@@ -1,4 +1,4 @@
-# The verifier status page (V-42 to V-45)
+# The verifier status page (V-42 to V-45, V-49)
 
 Part of the [Verify page spec](../verify-page.md), section
 [Contract](../verify-page.md#contract).
@@ -62,6 +62,12 @@ says so: the round page is where a reader checks a round.
   A refresh that says the same announces nothing and moves no focus; when a
   rebuilt part held the focus, the focus stays on the same round's link, or goes
   to the heading. Focus follows the reader's own retry as in V-14.
+- **V-49. Declared incidents.** The answer may carry `incidents`, the delays in
+  writing records that the engine has declared and that have not ended, 50 at
+  most and several of one kind allowed: each has a `kind` (`chain` or
+  `pipeline`), `declaredAt`, and `endsAt`, and an `endsAt` before its
+  `declaredAt` does not validate. The page lists them. They change neither the
+  verdict nor a count ([V-48](./the-batched-record.md)).
 
 ## Test plan (VT-27, VT-28)
 

@@ -14,6 +14,7 @@ import {
   isRecord,
   overlaps,
   own,
+  readAddress,
   readApiBase,
   readOrigins,
   readRecordEndpoint,
@@ -45,6 +46,8 @@ export type VerifyConfig = PinPair & {
   readonly verifyApiBaseUrl: string;
   /** The contract record's endpoint and its chain (V-40); absent when unset. */
   readonly recordEndpoint?: RecordEndpoint;
+  /** The `RecordRootRegistry` on that endpoint's chain (V-40), lowercase. */
+  readonly recordRootRegistry?: `0x${string}`;
 };
 
 export type ConfigIssueCode =
@@ -61,6 +64,7 @@ export type ConfigIssueCode =
   | "overlapping-origins"
   | "invalid-autoplay"
   | "invalid-record-endpoint"
+  | "invalid-record-root-registry"
   | DelegationConfigIssueCode;
 
 export type ConfigIssue = {
@@ -85,6 +89,7 @@ export const CONFIG_FIELDS: readonly string[] = Object.freeze([
   "drawRegistryDomain",
   "earlierPins",
   "recordEndpoint",
+  "recordRootRegistry",
   "gameOrigins",
   "operatorOrigins",
   "autoplay",
@@ -167,6 +172,16 @@ export const validateEnvironmentConfig = (
   if (Object.hasOwn(fields, "recordEndpoint") && recordEndpoint === undefined) {
     issues.push({ code: "invalid-record-endpoint", field: "recordEndpoint" });
   }
+  const recordRootRegistry = readAddress(own(fields, "recordRootRegistry"));
+  if (
+    Object.hasOwn(fields, "recordRootRegistry") &&
+    recordRootRegistry === undefined
+  ) {
+    issues.push({
+      code: "invalid-record-root-registry",
+      field: "recordRootRegistry",
+    });
+  }
   issues.push(
     ...readDelegationConfig(fields, {
       ownOrigin,
@@ -197,6 +212,7 @@ export const validateEnvironmentConfig = (
       verifyBaseUrl,
       verifyApiBaseUrl,
       ...(recordEndpoint === undefined ? {} : { recordEndpoint }),
+      ...(recordRootRegistry === undefined ? {} : { recordRootRegistry }),
     }),
   });
 };

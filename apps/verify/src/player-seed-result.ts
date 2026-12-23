@@ -34,7 +34,7 @@ export type SeedResult = {
   readonly result: CheckResult;
   /** The round seed, when it was derived. */
   readonly seed?: Bytes32;
-  /** Its hash, or the hash the engine opened when no seed was derived. */
+  /** Its hash, or the hash the engine served when no seed was derived. */
   readonly seedHash?: string | undefined;
 };
 
@@ -97,6 +97,15 @@ const derive = async (
             evidence.playerSeed.openedSeedHash,
           ),
         ]),
+    ...(evidence.playerSeed?.records?.seedHash === undefined
+      ? []
+      : [
+          byBytes(
+            "records.seedHash",
+            hashRoundSeed(seed),
+            evidence.playerSeed.records.seedHash,
+          ),
+        ]),
   ];
   const withSeed = (r: CheckResult): SeedResult => ({
     result: adding(r, extras),
@@ -122,7 +131,8 @@ export const checkResult = async (
     ...r,
     seedHash:
       r.seed === undefined
-        ? f.evidence.playerSeed?.openedSeedHash
+        ? (f.evidence.playerSeed?.openedSeedHash ??
+          f.evidence.playerSeed?.records?.seedHash)
         : hashRoundSeed(r.seed),
   };
 };

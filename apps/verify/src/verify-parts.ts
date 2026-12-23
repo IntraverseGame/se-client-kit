@@ -31,7 +31,7 @@ const ACTION_KINDS: ReadonlySet<string> = new Set<Wire["SignedAction"]["kind"]>(
 const NAMES: ReadonlySet<string> = new Set(CHECK_NAMES);
 const RESULTS: ReadonlySet<string> = new Set<
   NonNullable<Wire["Check"]["result"]>
->(["passed", "failed", "not_applicable"]);
+>(["passed", "failed", "not_applicable", "pending"]);
 const REPLAY_KINDS: ReadonlySet<string> = new Set<
   Wire["Recomputation"]["kind"]
 >(["none", "lost", "won", "cashed_out"]);

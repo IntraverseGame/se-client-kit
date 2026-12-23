@@ -70,8 +70,12 @@ set it does not know is "not recomputable". The player's evidence comes in the
 link's fragment: it is read once, bounded and validated, removed from the
 address bar, kept in memory only, and never sent. Without it, checks 14 and 19
 run on the engine's data alone and a match says which checks could not be run.
-Check 20 makes one `eth_call` to the record endpoint the configuration names
-(`recordEndpoint`); without one it is "not checked". The page reads no other
+Check 20 reads the registry through the record endpoint the configuration names
+(`recordEndpoint`); without one it is "not checked". For a round the registry
+does not hold, and whose record is in a signed batch, it also checks the
+engine's signed statement, the Merkle path, and the signed batch head, and reads
+the root from the `RecordRootRegistry` contract the configuration names
+(`recordRootRegistry`). It makes at most three `eth_call`s and reads no other
 chain. A round started under a block is checked from the block value stored with
 it: check 6 says the page did not check that value against the chain and links
 the block in a public explorer.

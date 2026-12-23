@@ -1,4 +1,4 @@
-// The five recorded verify bodies `verify/v1/<case>` (vendored, test-only) are
+// The five recorded verify bodies `verify/v1/steps-*` (vendored, test-only) are
 // read by the page's body reader, closeAuthorization included (V-23). Their
 // `randomness_target` and `onchain_record` checks come from a local test stack
 // and cannot be reproduced against a cluster, so a recorded body is used only
@@ -7,6 +7,7 @@
 import { verifyBodies } from "@intraverse/se-client-contracts/testing";
 import { describe, expect, it } from "vitest";
 
+import { RECORDED_BATCHED } from "./fixtures/recorded-batched.ts";
 import { parseEvidence } from "./verify-body.ts";
 
 const CASES = [
@@ -18,9 +19,9 @@ const CASES = [
 ] as const;
 
 describe("the recorded steps bodies", () => {
-  it("are the five cases the backend published", () => {
+  it("are the five cases the backend published, beside the batched two", () => {
     expect(Object.keys(verifyBodies.v1).toSorted()).toEqual(
-      CASES.map(([name]) => name),
+      [...RECORDED_BATCHED, ...CASES.map(([name]) => name)].toSorted(),
     );
   });
 

@@ -276,9 +276,7 @@ string, not the backend's JSON number. Rules:
   (`tools/contracts-public-types.test.ts`).
 - The two Solana Snapshot vectors (`valid/coinflip-won-solana*`) stay with
   `se.snapshot/1`, which old rounds' evidence needs.
-- The five recorded verify bodies (`verify/v1/<case>`) are test data on the
-  test-only entry (`verifyBodies.v1`), read only by the verify page's tests. They
-  come from a local test stack, so their `randomness_target` and
+- The recorded verify bodies (`verify/v1/<case>`) are test data on the test-only entry (`verifyBodies.v1`), read only by the verify page's tests. They come from a local test stack. The two `batched-*` ones run through the whole page with the contracts' recorded answers (`apps/verify/src/fixtures/recorded-chain/`). The five `steps-*` ones have no such answers, so their `randomness_target` and
   `onchain_record` checks cannot be reproduced against a cluster: use a body only
   where a check's inputs are in it (no e2e row serves one). Check 3 matches
   under the body's own registry pair, never the page's.
@@ -328,8 +326,9 @@ is the verify page's alone.
   touches, under `se.evidence.v1.*` and `se.evidence.index.v1`; the key and the
   token never enter it.
 - `apps/verify`: `verify-rule-set.ts` picks the rule set; `player-seed-*.ts`
-  hold its checks; `contract-record.ts` the one chain read (the record
-  endpoint, V-40).
+  hold its checks; `contract-record.ts` reads the registry (the record
+  endpoint, V-40), and `batched-*.ts` check a record the registry does not hold
+  (V-46 to V-48): the registry's answer decides, never the served form.
 - The shell refuses a Snapshot of the old rule set (`old-rule-refused`, W-82),
   and the Wrapper refuses `se.snapshot/1`.
 

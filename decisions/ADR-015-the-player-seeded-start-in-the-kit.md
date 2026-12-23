@@ -87,8 +87,9 @@ W-99) and
    and vectors). The `contracts-drift` job must agree with the backend's
    manifest first.
 7. **No chain read in the browser.** The shell reads no chain and the Wrapper
-   needs no RPC origin; the verify page reads one record through one public
-   endpoint (the configuration field `recordEndpoint`, V-40).
+   needs no RPC origin; the verify page reads the round's record through one
+   public endpoint (the configuration field `recordEndpoint`, V-40), in at most
+   three calls ([ADR-026](./ADR-026-the-batched-record-check.md)).
 
 ## Consequences
 

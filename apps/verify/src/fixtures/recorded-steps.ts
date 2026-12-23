@@ -1,4 +1,4 @@
-// The five recorded verify bodies `verify/v1/<case>` (vendored, test-only) run
+// The five recorded verify bodies `verify/v1/steps-*` (vendored, test-only) run
 // through the page's own check functions: check 3's `created` under the body's
 // own registry pair (the bodies come from a local test stack, so their pair is
 // not the page's), check 5 and checks 7 and 10 over the body's reveals with its
@@ -26,9 +26,9 @@ type Body = {
   readonly entropy: { readonly value: string };
 };
 
-export const RECORDED_NAMES = Object.keys(
-  verifyBodies.v1,
-).toSorted() as RecordedName[];
+export const RECORDED_NAMES = Object.keys(verifyBodies.v1)
+  .filter(name => name.startsWith("steps-"))
+  .toSorted() as RecordedName[];
 const ZERO32 = `0x${"00".repeat(32)}`;
 const ZERO65 = `0x${"00".repeat(65)}`;
 

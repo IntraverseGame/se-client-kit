@@ -13,6 +13,18 @@ export type paths = {
      */
     get: operations["getRoundVerification"];
   };
+  "/verify/v1/status": {
+    /**
+     * Read the continuous verifier's status
+     * @description How many mismatches the continuous verifier has open, and how fresh and
+     * how complete the check behind that number is. The verifier is a separate
+     * process that reads rounds from the round registry, the record logs and
+     * this API, and recomputes each one. A count of 0 is a clean result only
+     * when `state` is `ok`. A `503` means the status could not be read, and says
+     * nothing of the count.
+     */
+    get: operations["getVerifierStatus"];
+  };
 };
 
 export type webhooks = Record<string, never>;
@@ -147,6 +159,11 @@ export type components = {
       startRule?: "block" | "player-seed";
       playerSeed?: components["schemas"]["PlayerSeedEvidence"];
       /**
+       * @description Set when the round started while a declared incident covered its
+       * record log: it was admitted before its opening record was on chain.
+       */
+      recordIncident?: components["schemas"]["RecordIncident"];
+      /**
        * @description Set (true) for a demo round: play money, signed by the demo key
        * under the demo domain, and never recorded on chain. Absent for a
        * real round.
@@ -157,7 +174,9 @@ export type components = {
        * `STAFF_CANCELLED`) of a `player-seed` config round whose opening
        * pair has landed: the round is `Ready` on chain, no call cancels
        * it, and the registry shows it running out the contract's time
-       * limit. Absent otherwise.
+       * limit. For a batched round, set only for such a void of a config
+       * round after its opening statements were signed: `ready` is then its
+       * last record. Absent otherwise, and so for every batched book round.
        */
       settledOffChain?: boolean;
     };
@@ -181,10 +200,161 @@ export type components = {
       starts?: components["schemas"]["PlayerSeedStartEvidence"][];
       /**
        * Format: date-time
-       * @description When the opening record landed; absent before.
+       * @description When the opening record landed, or for a batched round the root over
+       * it; absent before.
        */
       openingLandedAt?: string;
       openingMessages?: components["schemas"]["OpeningMessages"];
+      records?: components["schemas"]["PlayerSeedRecords"];
+    };
+    /**
+     * Format: int64
+     * @description A non-negative integer that a JSON number holds exactly.
+     */
+    SafeInteger: number;
+    /**
+     * @description A batched round's record: the engine's signed statements, and for each
+     * one whose batch is on chain the proof that ties it to a root there.
+     * Absent for a round recorded one by one on the round registry, and for a
+     * demo round. Only the statements, the heads and the paths are evidence;
+     * `endedAt` is not signed. A batched round never has
+     * `closeAuthorization`: the `closed` statement and `close` take its place.
+     */
+    PlayerSeedRecords: {
+      form: components["schemas"]["RecordForm"];
+      /**
+       * @description Every statement the engine signed for the round, in record order. A
+       * statement with no proof of its kind is pending.
+       */
+      statements: components["schemas"]["RecordStatement"][];
+      /** @description The proofs that exist, in record order, at most one per statement. */
+      proofs: components["schemas"]["RecordProof"][];
+      close?: components["schemas"]["RecordClose"];
+      /**
+       * @description A config round's seed hash: with `commitment.recordHash` it gives
+       * the evidence of `ready`. Set with that statement.
+       */
+      seedHash?: components["schemas"]["Hex32"];
+      /**
+       * Format: date-time
+       * @description When the round ended; absent while it is in play. Not signed.
+       */
+      endedAt?: string;
+    };
+    /**
+     * @description `batched`: the round's records are leaves of a batch, and only the
+     * batch's root is on chain. `per_round`: each record is a call to the
+     * round registry.
+     *
+     * @enum {string}
+     */
+    RecordForm: "per_round" | "batched";
+    /**
+     * @description What a record states. `closed` and `canceled` end the round. A round
+     * that staff voided after `ready` has no record that ends it.
+     *
+     * @enum {string}
+     */
+    RecordKind: "created" | "ready" | "closed" | "canceled";
+    /**
+     * @description The engine's signed `RecordStatement` typed data: `version` 1, `kind` as
+     * its number (created 1, ready 2, closed 3, canceled 4), `roundId` as the
+     * round's 16 bytes followed by 16 zero bytes, and `evidence`, under the
+     * round's registry domain.
+     */
+    RecordStatement: {
+      kind: components["schemas"]["RecordKind"];
+      /**
+       * @description The hash the round registry computes for the same record. `created`:
+       * `commitment.recordHash`. `ready`: `keccak256(abi.encode(created,
+       * seedHash))`. `closed` of a config round: `keccak256(abi.encode(
+       * ready, payout, expired, lastActionHash, resultHash))`; of a book
+       * round: `keccak256(abi.encode(created, drawnIndex, payout,
+       * resultHash))`. `canceled` of a config round the player canceled
+       * after `ready`: `keccak256(abi.encode(ready, cancelHash))`, where
+       * `cancelHash` is the struct hash of the player's signed cancel; of
+       * any other round: `created`. `payout` is in base units.
+       */
+      evidence: components["schemas"]["Hex32"];
+      signature: components["schemas"]["Signature"];
+    };
+    /**
+     * @description The record log a statement is in, named by the registry whose domain
+     * (name `SuperEngine`, version `1`) signs its statements and heads.
+     */
+    RecordLogRef: {
+      chainId: components["schemas"]["SafeInteger"];
+      verifyingContract: components["schemas"]["Address"];
+    };
+    /**
+     * @description The engine's signed `BatchHead` typed data of one batch of the log. The
+     * next head's `prevHead` is this head's hash:
+     * `keccak256(abi.encode(structHash, signer))`, with the EIP-712 struct hash
+     * of these values and the address that `signature` recovers to.
+     */
+    RecordHead: {
+      seq: components["schemas"]["SafeInteger"];
+      root: components["schemas"]["Hex32"];
+      leafCount: components["schemas"]["SafeInteger"];
+      prevHead: components["schemas"]["Hex32"];
+      /** @description Unix seconds. */
+      closedAt: components["schemas"]["SafeInteger"];
+      signature: components["schemas"]["Signature"];
+    };
+    /**
+     * @description Ties the statement of its kind to a root. Hash the record's leaf, hash
+     * up `path` with sorted pairs, compare with `root`, check the signature of
+     * `head`, then ask the root contract for `root` under the log's registry.
+     */
+    RecordProof: {
+      kind: components["schemas"]["RecordKind"];
+      log: components["schemas"]["RecordLogRef"];
+      /** @description The batch's position in the log, as `head.seq`. */
+      seq: components["schemas"]["SafeInteger"];
+      /** @description As `head.root`. */
+      root: components["schemas"]["Hex32"];
+      /** @description The leaf's 0-based place in the batch, below `head.leafCount`. */
+      leafIndex: components["schemas"]["SafeInteger"];
+      /** @description The sibling hashes from the leaf up; empty for a batch of one leaf. */
+      path: components["schemas"]["Hex32"][];
+      head: components["schemas"]["RecordHead"];
+      /** @description The transaction that stored the root, a pointer and not evidence. */
+      rootTransaction?: components["schemas"]["Hex32"];
+    };
+    /**
+     * @description The values the `closed` statement's evidence hashes. Set with that
+     * statement.
+     */
+    RecordClose: {
+      payout: components["schemas"]["Amount"];
+      /** @description A config round closed by its time limit. Absent for a book round. */
+      expired?: boolean;
+      resultHash: components["schemas"]["Hex32"];
+      /**
+       * @description The struct hash of a config round's last signed action, 32 zero
+       * bytes when it had none. Absent for a book round.
+       */
+      lastActionHash?: components["schemas"]["Hex32"];
+    };
+    /**
+     * @description A declared incident of the record logs. While it lasts, a round can start
+     * before its opening record is on chain.
+     */
+    RecordIncident: {
+      /**
+       * @description `chain`: the chain does not take the roots; every record is still
+       * signed and published. `pipeline`: no batch is signed.
+       *
+       * @enum {string}
+       */
+      kind: "chain" | "pipeline";
+      /** Format: date-time */
+      declaredAt: string;
+      /**
+       * Format: date-time
+       * @description When it ended or, while it lasts, when it ends unless it is renewed.
+       */
+      endsAt: string;
     };
     /**
      * @description The engine's signed `RoundCommitment`: the typed data, its EIP-712
@@ -596,7 +766,13 @@ export type components = {
        * `payout`: `floor(bet / cost × multiplierMilli / 1000)` is the
        * settled payout. A book round has no `newRound`, `seedHash`,
        * `readyHash` or actions, so the checks on them are `not_applicable`.
-       * `onchain_record` and `proofs` are not available yet.
+       * `onchain_record`: a batched round (`playerSeed.records`) has a
+       * proof for every record its last status owes, each statement
+       * recovers to the engine's key, and each path leads to the root of
+       * its signed head. It is `pending` while a proof is missing and no
+       * more than 25 hours have passed since the round's last record was
+       * signed, and `failed` after that. For every other round it is `not_applicable`: read the
+       * round registry. `proofs` is not available yet.
        * `key_delegation`: the round's `keyDelegation` names a notice of
        * the published notice list, `noticeHash` is the hash of its
        * `notice`, and its signature is canonical and recovers to `wallet`
@@ -631,10 +807,91 @@ export type components = {
        * second start receipt names the standing start.
        */
       name: string;
-      /** @enum {string} */
-      result: "passed" | "failed" | "not_applicable";
+      /**
+       * @description `pending`: what the check reads is not there yet and is not late.
+       * Read the round again later.
+       *
+       * @enum {string}
+       */
+      result: "passed" | "failed" | "not_applicable" | "pending";
       /** @description Why the check did not pass, in words. */
       detail?: string;
+    };
+    VerifierStatus: {
+      /** @description The record incidents that are active now; empty when there is none. */
+      incidents: components["schemas"]["RecordIncident"][];
+      /**
+       * @description The first that holds. `mismatch`: at least one check of one round
+       * fails. `starting`: no full sweep has completed since the verifier
+       * started. `stale`: the last full sweep is too old, or the verifier is
+       * behind the registry. `degraded`: some rounds cannot be checked now.
+       * `ok`: none of these.
+       *
+       * @enum {string}
+       */
+      state: "mismatch" | "starting" | "stale" | "degraded" | "ok";
+      mismatches: components["schemas"]["VerifierMismatches"];
+      coverage: components["schemas"]["VerifierCoverage"];
+      lastSweep: components["schemas"]["VerifierLastSweep"];
+      tail: components["schemas"]["VerifierTail"];
+      kernel: components["schemas"]["VerifierKernel"];
+    };
+    VerifierMismatches: {
+      /** @description The open mismatches, one per round and failed check. */
+      count: number;
+      /** @description The oldest open mismatches, at most 50. `count` counts them all. */
+      rounds: components["schemas"]["VerifierMismatch"][];
+    };
+    /**
+     * @description A round whose public evidence does not recompute. It says which check
+     * failed, not why.
+     */
+    VerifierMismatch: {
+      roundId: string;
+      /** @description The failed check. New names can be added; show an unknown one as it is. */
+      check: string;
+      /** Format: date-time */
+      firstSeenAt: string;
+    };
+    VerifierCoverage: {
+      /**
+       * Format: date-time
+       * @description When the first round in scope opened. Absent while no round is known.
+       */
+      scopeFrom?: string;
+      /**
+       * Format: date-time
+       * @description When the newest round in scope opened. Absent while no round is known.
+       * An old value means that no newer round has been covered.
+       */
+      scopeTo?: string;
+      roundsInScope: number;
+      roundsChecked: number;
+      roundsUnchecked: number;
+      /**
+       * @description How long the oldest round has gone unchecked for a reason that is not
+       * an expected wait, such as a round still in play.
+       */
+      oldestUncheckedSeconds: number;
+      /** @description What the verifier covers and what it does not, in words. */
+      scope: string;
+    };
+    /** @description The last complete read of every round in scope. Empty until one completes. */
+    VerifierLastSweep: {
+      /** Format: date-time */
+      completedAt?: string;
+      durationSeconds?: number;
+    };
+    /** @description The frequent pass over the newest rounds. */
+    VerifierTail: {
+      /** Format: date-time */
+      completedAt?: string;
+      /** @description How far the verifier is behind the registry. */
+      lagSeconds: number;
+    };
+    VerifierKernel: {
+      /** @description The fairness kernel version the verifier recomputes with. */
+      version: number;
     };
     /** @description RFC 9457 problem details with a typed `code` and a `retryable` hint. */
     Problem: {
@@ -752,9 +1009,35 @@ export type operations = {
       503: components["responses"]["Unavailable"];
     };
   };
+  /**
+   * Read the continuous verifier's status
+   * @description How many mismatches the continuous verifier has open, and how fresh and
+   * how complete the check behind that number is. The verifier is a separate
+   * process that reads rounds from the round registry, the record logs and
+   * this API, and recomputes each one. A count of 0 is a clean result only
+   * when `state` is `ok`. A `503` means the status could not be read, and says
+   * nothing of the count.
+   */
+  getVerifierStatus: {
+    responses: {
+      /** @description The verifier's status. */
+      200: {
+        headers: {
+          /** @description `public, max-age=30`. */
+          "Cache-Control"?: string;
+        };
+        content: {
+          "application/json": components["schemas"]["VerifierStatus"];
+        };
+      };
+      429: components["responses"]["TooManyRequests"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
 };
 
 /** Each operation's path and method, by `operationId`, read from `paths`. */
 export type operationRoutes = {
   getRoundVerification: { path: "/verify/v1/rounds/{roundId}"; method: "get" };
+  getVerifierStatus: { path: "/verify/v1/status"; method: "get" };
 };

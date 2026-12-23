@@ -53,6 +53,12 @@ export type SeedFacts = {
   readonly isBook: boolean;
 };
 
+export const PLAYED_OUT: ReadonlySet<string> = new Set(["won", "lost"]);
+
+/** The round ended with no result: canceled, voided, or refused. */
+export const isOff = ({ evidence }: SeedFacts): boolean =>
+  evidence.closure !== undefined || evidence.status === "canceled";
+
 /** Whether two hex values are the same bytes; false when either is absent. */
 export const same = (a: string | undefined, b: string | undefined): boolean =>
   a !== undefined && b !== undefined && sameHex(a, b);
@@ -126,6 +132,20 @@ const pairFor = (
   }
   return undefined;
 };
+
+/**
+ * The signers a batched record may be signed by (V-47): the pinned one of every
+ * pair with the round's registry domain, the current pair and the earlier
+ * ones.
+ */
+export const signerSet = (f: SeedFacts, { domain }: SeedPair): Address[] =>
+  [f.config, ...f.config.earlierPins].flatMap(pin => {
+    const d = f.isBook ? pin.drawRegistryDomain : pin.registryDomain;
+    return d?.chainId === domain.chainId &&
+      d.verifyingContract === domain.verifyingContract
+      ? [pin.runtimeSigner]
+      : [];
+  });
 
 export const factsOf = (
   config: VerifyConfig,

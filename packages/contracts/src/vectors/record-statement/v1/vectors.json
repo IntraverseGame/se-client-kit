@@ -1,0 +1,217 @@
+{
+  "name": "record-statement-v1",
+  "_comment": "Generated independently by viem (hashTypedData, signTypedData). A statement signs the four fields of a batch leaf; `leaf` is keccak256(0x00 || abi.encode(version, kind, roundId, evidence)). Signer: the runtime key (private key 2). A negative case fails as `expect` says.",
+  "encodeType": "RecordStatement(uint8 version,uint8 kind,bytes32 roundId,bytes32 evidence)",
+  "typeHash": "0x513b43e83dd18eb668996ed4de01706b7a4d388ccb0d48c0a422c29d111d60b9",
+  "signer": "0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF",
+  "positive": [
+    {
+      "name": "config-created",
+      "domain": {
+        "name": "SuperEngine",
+        "version": "1",
+        "chainId": 31337,
+        "verifyingContract": "0x1111111111111111111111111111111111111111"
+      },
+      "domainSeparator": "0x2bff285481e05972c979be936a54a42911acac52a91b5a2b51cde1e152780713",
+      "message": {
+        "version": 1,
+        "kind": 1,
+        "roundId": "0xed7c4e4cb9935113c3f0b368fd17da348da904d2b166bab546af6729274c8388",
+        "evidence": "0x1a071bd6f947cb53c1d23db6201abfd3e7b0ab54fda0959238dae6f88bea5f88"
+      },
+      "structHash": "0x324ad1ae2e166833fb46c032b767cb75ce54673713f77d336ec780aa0c3a5ba0",
+      "digest": "0x83bb20dfe24ec8881752b95a145919789655b1774b18e1e198272203e2f663d5",
+      "signature": "0x0770fe86d6e04a00ff1cd3789859f9b2f5cefce723a61aa76e0a8d8aa41d48f428f8db0f865e3afff5a36912c03aa75f25004b045db534c43ca6ed8b9dd633bc1b",
+      "leaf": "0xf2d2e9c6e9e492f9bb6f95cc55e52a8a069aac629bc65f9a43f0e66104ba5edd"
+    },
+    {
+      "name": "config-ready",
+      "domain": {
+        "name": "SuperEngine",
+        "version": "1",
+        "chainId": 31337,
+        "verifyingContract": "0x1111111111111111111111111111111111111111"
+      },
+      "domainSeparator": "0x2bff285481e05972c979be936a54a42911acac52a91b5a2b51cde1e152780713",
+      "message": {
+        "version": 1,
+        "kind": 2,
+        "roundId": "0xed7c4e4cb9935113c3f0b368fd17da348da904d2b166bab546af6729274c8388",
+        "evidence": "0xbc45e586d52758d3f30df3f058da2ae28c476d11f518518b2aabfe21ab476e2b"
+      },
+      "structHash": "0x3a17319eca8aff6fedc73a10d4f3683cac27afc23fa0a920bf35a519d4015371",
+      "digest": "0xc86574a0c71f983395ec65030e84cbf56130fb63d949367184dfca57b69a76e0",
+      "signature": "0xaab4dac6d03ac67cc354c9442bef0f7834583bae5f3010dff14f8c52e54a6f213a0b66fa511c7fbcc79721cc263e1cf7d19d9beae9337b58246f25bb2def8cf51b",
+      "leaf": "0x4610aee8d6dc4fca53bde8315d80b9058bc30964f973b84ee196c2ab1389ac34"
+    },
+    {
+      "name": "config-closed",
+      "domain": {
+        "name": "SuperEngine",
+        "version": "1",
+        "chainId": 31337,
+        "verifyingContract": "0x1111111111111111111111111111111111111111"
+      },
+      "domainSeparator": "0x2bff285481e05972c979be936a54a42911acac52a91b5a2b51cde1e152780713",
+      "message": {
+        "version": 1,
+        "kind": 3,
+        "roundId": "0xed7c4e4cb9935113c3f0b368fd17da348da904d2b166bab546af6729274c8388",
+        "evidence": "0x7abad2e5bdbd10f8a531a4fb471443650ae62ba2e034874d6d3f529144c447f3"
+      },
+      "structHash": "0x9fe10068dbc0e1788dd025c40c3d610f9e5356a34be065e36aff355ce33f1e69",
+      "digest": "0xdd2bd79800dcc774bd69c57efef272e7bb8c6225f93ffbe5f21443f9883b903c",
+      "signature": "0xea802a23f5ae426ff2b57fe2cc09409a5c09acf17e02eeb8706e4d66f0d76fc04f7613e8e79c1aca73343a340f72b3e7dc271ad0d51bbdecfe2f2cef6cfbb5331c",
+      "leaf": "0xdf78c550b3e1cef2beefd032f0591d8776e3048a67a455b0de4bc6aedb601a21"
+    },
+    {
+      "name": "config-canceled",
+      "domain": {
+        "name": "SuperEngine",
+        "version": "1",
+        "chainId": 31337,
+        "verifyingContract": "0x1111111111111111111111111111111111111111"
+      },
+      "domainSeparator": "0x2bff285481e05972c979be936a54a42911acac52a91b5a2b51cde1e152780713",
+      "message": {
+        "version": 1,
+        "kind": 4,
+        "roundId": "0xed7c4e4cb9935113c3f0b368fd17da348da904d2b166bab546af6729274c8388",
+        "evidence": "0x396b3735e96871b4bcf1ecac2e2f974fc9bbe2a2aca1ca6b6916cb5a31fb12ed"
+      },
+      "structHash": "0x048f33d5864a9888528580af14b382bb40f67df62cafdbd5b630c19393a949f3",
+      "digest": "0x7b479534c977f22b2da15cdbd918c78d97942099e2754a56d4443caf92c781d4",
+      "signature": "0xc21bb52628701a1b4b008d91823d289564a8d1a607f53e53b66dccf77402ca9e7b4537104973db6a79857e0cf6ecf8f0712edf4f41afc37a57ccb585516b26eb1c",
+      "leaf": "0x886b93bf4481f567b5d553ca01a303a7b3e867c352bdfcc0ef257cd43d631e5a"
+    },
+    {
+      "name": "book-created",
+      "domain": {
+        "name": "SuperEngine",
+        "version": "1",
+        "chainId": 31337,
+        "verifyingContract": "0x2222222222222222222222222222222222222222"
+      },
+      "domainSeparator": "0x1bc8b8097cb60c09d16f6a546299a488092ecba526ada46419bb8d0eef28a368",
+      "message": {
+        "version": 1,
+        "kind": 1,
+        "roundId": "0xfb1bad022709cb870867f3fa26d04ad797bba37deb4eae0db86703049b3dbb29",
+        "evidence": "0x1220010b069fdbf933a80882d01e7c702ec2c43728191ba698cec274b7f4712c"
+      },
+      "structHash": "0xc8ebef4aa896ac80938a786564fbcb6cb875122e41dbfeb300db892355775638",
+      "digest": "0xbc35dd3af385069a0e6b17e44118acc80e8a0a9f06a668c3ba8bb186a3ec830b",
+      "signature": "0xf8943897df464f1918542afe5d3421479d51c4a5ca031bbc08dcddcbb2870a2e2a55adf5ef9af9b1cfcc3fbb53918540589bfea4d39ed99caf6329da74f8ba241b",
+      "leaf": "0xd9a13ed9f83a3d4ef5d4a87acec4467281315d2a53648580aa81e42f09a3f0cd"
+    },
+    {
+      "name": "book-closed",
+      "domain": {
+        "name": "SuperEngine",
+        "version": "1",
+        "chainId": 31337,
+        "verifyingContract": "0x2222222222222222222222222222222222222222"
+      },
+      "domainSeparator": "0x1bc8b8097cb60c09d16f6a546299a488092ecba526ada46419bb8d0eef28a368",
+      "message": {
+        "version": 1,
+        "kind": 3,
+        "roundId": "0xfb1bad022709cb870867f3fa26d04ad797bba37deb4eae0db86703049b3dbb29",
+        "evidence": "0xcda78cb5489c03dcb41cee68da14fb2ba1f2678ad0933dd64ccb2e01209a4167"
+      },
+      "structHash": "0x1e18bb913f0c1026b33811bb699783c6e7bb637f6d1b1225a780d47f36f80544",
+      "digest": "0x15f2d69f4ffd315f3009f02d65411441ca1370ed734129278377aa377af37c2c",
+      "signature": "0x554e15f6115b30b94a71feac8a2a5ae3a3f738b841d3276ed15243ca3eddc4b4106d6debad6b024948edbe5f01884416930866aba5ba815a7ee0dfac3398503b1b",
+      "leaf": "0x6f783161556c5bd72bd752eeb75a3226a6a55f26ef1ab026926276a5326add8f"
+    },
+    {
+      "name": "book-canceled",
+      "domain": {
+        "name": "SuperEngine",
+        "version": "1",
+        "chainId": 31337,
+        "verifyingContract": "0x2222222222222222222222222222222222222222"
+      },
+      "domainSeparator": "0x1bc8b8097cb60c09d16f6a546299a488092ecba526ada46419bb8d0eef28a368",
+      "message": {
+        "version": 1,
+        "kind": 4,
+        "roundId": "0xfb1bad022709cb870867f3fa26d04ad797bba37deb4eae0db86703049b3dbb29",
+        "evidence": "0x1220010b069fdbf933a80882d01e7c702ec2c43728191ba698cec274b7f4712c"
+      },
+      "structHash": "0xfc3fde045afe60bf8734f1454f55439c847a87dd1a9690bcd74684d476f22070",
+      "digest": "0xe78a803e1a8b746ce834ce5472973b9c577848951ec4859daa5bf04fd162903d",
+      "signature": "0xc2e0a3d2d4dee5213034e5b088e7d716a09ca6609e4b8feef8fb793b7cdc39dc4ff42a17bfed92cea3d59c7f106fbce9e817843de86d195d6e6d34d721d398db1b",
+      "leaf": "0xe1c856ca7b7bdfc2e444f9f251eed3e0c879e6d8fb2515659ce9715fb808f877"
+    }
+  ],
+  "negative": [
+    {
+      "name": "wrong-domain",
+      "domain": {
+        "name": "SuperEngine",
+        "version": "1",
+        "chainId": 31337,
+        "verifyingContract": "0x2222222222222222222222222222222222222222"
+      },
+      "domainSeparator": "0x1bc8b8097cb60c09d16f6a546299a488092ecba526ada46419bb8d0eef28a368",
+      "message": {
+        "version": 1,
+        "kind": 1,
+        "roundId": "0xed7c4e4cb9935113c3f0b368fd17da348da904d2b166bab546af6729274c8388",
+        "evidence": "0x1a071bd6f947cb53c1d23db6201abfd3e7b0ab54fda0959238dae6f88bea5f88"
+      },
+      "structHash": "0x324ad1ae2e166833fb46c032b767cb75ce54673713f77d336ec780aa0c3a5ba0",
+      "digest": "0x9a86a1c5aa0028fb0b240c3cbbd1dffc52719e918425122902472d2e6c78d589",
+      "signature": "0xfdf93bf3f50d57291d42ed59b3dec9d4b5de936f00834d1f2ec0651136934b9e34e3e487559c962b326ca567e2f72a227b098547fab08345da82cf8b2269c3911c",
+      "leaf": "0xf2d2e9c6e9e492f9bb6f95cc55e52a8a069aac629bc65f9a43f0e66104ba5edd",
+      "correctDigest": "0x83bb20dfe24ec8881752b95a145919789655b1774b18e1e198272203e2f663d5",
+      "expect": "signed under another registry: recovers another address under correctDigest"
+    },
+    {
+      "name": "wrong-signer",
+      "domain": {
+        "name": "SuperEngine",
+        "version": "1",
+        "chainId": 31337,
+        "verifyingContract": "0x1111111111111111111111111111111111111111"
+      },
+      "domainSeparator": "0x2bff285481e05972c979be936a54a42911acac52a91b5a2b51cde1e152780713",
+      "message": {
+        "version": 1,
+        "kind": 1,
+        "roundId": "0xed7c4e4cb9935113c3f0b368fd17da348da904d2b166bab546af6729274c8388",
+        "evidence": "0x1a071bd6f947cb53c1d23db6201abfd3e7b0ab54fda0959238dae6f88bea5f88"
+      },
+      "structHash": "0x324ad1ae2e166833fb46c032b767cb75ce54673713f77d336ec780aa0c3a5ba0",
+      "digest": "0x83bb20dfe24ec8881752b95a145919789655b1774b18e1e198272203e2f663d5",
+      "signature": "0xca1927e9011ea9206f38ade8ffa9a8a20c85182e430d67c26d3506b64206fbe770724545b6397daac8456396601bd0451e3ab0145bdcacf4dde5687c1b771e461c",
+      "leaf": "0xf2d2e9c6e9e492f9bb6f95cc55e52a8a069aac629bc65f9a43f0e66104ba5edd",
+      "signedBy": "0x6813Eb9362372EEF6200f3b1dbC3f819671cBA69",
+      "expect": "recovers signedBy, not signer"
+    },
+    {
+      "name": "wrong-kind",
+      "domain": {
+        "name": "SuperEngine",
+        "version": "1",
+        "chainId": 31337,
+        "verifyingContract": "0x1111111111111111111111111111111111111111"
+      },
+      "domainSeparator": "0x2bff285481e05972c979be936a54a42911acac52a91b5a2b51cde1e152780713",
+      "message": {
+        "version": 1,
+        "kind": 4,
+        "roundId": "0xed7c4e4cb9935113c3f0b368fd17da348da904d2b166bab546af6729274c8388",
+        "evidence": "0x7abad2e5bdbd10f8a531a4fb471443650ae62ba2e034874d6d3f529144c447f3"
+      },
+      "structHash": "0x08b7ee34228653073a82a8dcdfdc94dd161d9ce4901b2213ec00c12a7cdbc7d2",
+      "digest": "0xf0e66c67909be8a5f1a0204460e43f149ae5654fd1bffb916b25009dce2e35dc",
+      "signature": "0xe86d1188ec7680caa62a2428cfc666f010f244da5da6fd2c728bcbc11dacb05c5ec64a0097945c59cb1df5265795196d4d1d64e69f7d7d100af60ce34da4dfba1c",
+      "leaf": "0xf6cbdd3a0eee5a9bb82cd46caa2cc632d511ec503a64fa0cc8c05cf6a672cb21",
+      "correctDigest": "0xdd2bd79800dcc774bd69c57efef272e7bb8c6225f93ffbe5f21443f9883b903c",
+      "expect": "signed as another kind: recovers another address under correctDigest"
+    }
+  ]
+}

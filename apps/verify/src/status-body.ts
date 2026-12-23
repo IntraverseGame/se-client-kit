@@ -4,34 +4,26 @@
 
 import {
   Bad,
+  dateTime,
   int,
   isRecord,
   list,
+  member,
   nested,
   optional,
   type Read,
   shape,
   text,
 } from "./verify-readers.ts";
+import { recordIncident } from "./verify-records.ts";
 
 const STATES = ["mismatch", "starting", "stale", "degraded", "ok"] as const;
 
 /** The document's `maxItems` of the listed mismatches. */
 export const MISMATCHES_LISTED_MAX = 50;
+/** The document's `maxItems` of the incidents. */
+export const INCIDENTS_LISTED_MAX = 50;
 
-const DATE_TIME =
-  /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:(\.\d{1,3})\d*)?(Z|[+-]\d{2}:\d{2})$/u;
-
-/** An RFC 3339 date and time, to the millisecond. */
-const dateTime = (v: unknown): Read<Date> => {
-  if (typeof v !== "string") return Bad;
-  const [, local = "", fraction = "", zone = ""] = DATE_TIME.exec(v) ?? [];
-  const date = new Date(local + fraction + zone);
-  const days = new Date(`${local}Z`);
-  if (Number.isNaN(date.getTime()) || Number.isNaN(days.getTime())) return Bad;
-  // A date that does not exist, such as 30 February, rolls into the next month.
-  return days.toISOString().startsWith(local) ? date : Bad;
-};
 const optionalDateTime = (v: unknown): Read<Date | undefined> =>
   optional(v, dateTime);
 const count = (v: unknown): Read<number> => int(v, 0);
@@ -68,13 +60,16 @@ export const STATUS_TAIL_FIELDS = {
 };
 export const STATUS_KERNEL_FIELDS = { version: count };
 export const VERIFIER_STATUS_FIELDS = {
-  state: (v: unknown): Read<(typeof STATES)[number]> =>
-    STATES.find(state => state === v) ?? Bad,
+  state: member(STATES),
   mismatches: nested(s => shape(s, STATUS_MISMATCHES_FIELDS)),
   coverage: nested(s => shape(s, STATUS_COVERAGE_FIELDS)),
   lastSweep: nested(s => shape(s, STATUS_LAST_SWEEP_FIELDS)),
   tail: nested(s => shape(s, STATUS_TAIL_FIELDS)),
   kernel: nested(s => shape(s, STATUS_KERNEL_FIELDS)),
+  // Optional here though the document requires it: an environment that has not
+  // deployed the incidents yet still answers a status worth showing.
+  incidents: (v: unknown) =>
+    optional(v, list(recordIncident, INCIDENTS_LISTED_MAX)),
 };
 
 const read = (body: unknown) =>

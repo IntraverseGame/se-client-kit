@@ -2,13 +2,12 @@
 // when what it says changed, so a refresh neither repeats an announcement nor
 // takes the reader's focus. Every value from the API is a text node.
 
-import { visibleText } from "./display-text.ts";
 import { type Child, nodes } from "./dom.ts";
 import { STATUS as S, STATUS_RESULT } from "./messages-status.ts";
 import { MESSAGES as M } from "./messages.ts";
-import { normalizeRoundId, roundUrl } from "./round-id.ts";
 import type { VerifierStatus } from "./status-body.ts";
 import { formatCount, formatDuration, formatTime } from "./status-format.ts";
+import { incidentList, mismatchList } from "./status-lists.ts";
 import type { StatusState, StatusView } from "./status-page.ts";
 import { mountVerdictFrame } from "./verdict-frame.ts";
 import {
@@ -64,39 +63,6 @@ const verdictOf = (state: StatusState): Verdict => {
     default:
       return resultOf(state.status);
   }
-};
-
-const roundName = (p: Parts, verifyBaseUrl: string, id: string): Child =>
-  normalizeRoundId(id) === id
-    ? p.el("a", { class: "vp-mono", href: roundUrl(verifyBaseUrl, id) }, [id])
-    : p.el("span", { class: "vp-mono" }, [visibleText(id)]);
-
-const mismatchList = (
-  p: Parts,
-  { count, rounds }: VerifierStatus["mismatches"],
-  verifyBaseUrl: string,
-): readonly Child[] => {
-  const hint = (label: string, value: string): Child =>
-    p.el("p", { class: "vp-hint" }, [`${label} ${visibleText(value)}`]);
-  return [
-    p.el("h2", {}, [S.open]),
-    paragraph(p, [S.listText]),
-    count > rounds.length &&
-      paragraph(p, [
-        `${S.listCut} ${formatCount(rounds.length)} ${S.of} ${formatCount(count)}.`,
-      ]),
-    p.el(
-      "ol",
-      { class: "vp-checks vp-card" },
-      rounds.map(({ roundId, check, firstSeenAt }) =>
-        p.el("li", { class: "vp-check vp-found" }, [
-          roundName(p, verifyBaseUrl, roundId),
-          hint(S.check, check),
-          hint(S.firstSeen, formatTime(firstSeenAt)),
-        ]),
-      ),
-    ),
-  ];
 };
 
 const timeOrNone = (at: Date | undefined): string =>
@@ -169,7 +135,9 @@ export const mountStatusPage = (
   const age = el("p", { class: "vp-text" });
   const list = el("div", { class: "vp-body" });
   const coverage = el("div", { class: "vp-body" });
-  body.append(el("p", {}, [S.about]), list, coverage);
+  const incidents = el("div", { class: "vp-body" });
+  body.append(el("p", {}, [S.about]), incidents, list, coverage);
+  const showIncidents = region(incidents);
   const showList = region(list);
   const showCoverage = region(coverage);
 
@@ -213,7 +181,10 @@ export const mountStatusPage = (
 
       if (state.kind === "answered") {
         const { status, verifyBaseUrl } = state;
-        const { mismatches } = status;
+        const { mismatches, incidents: declared = [] } = status;
+        showIncidents(declared, () =>
+          declared.length === 0 ? [] : incidentList(parts, declared),
+        );
         showList(mismatches, () =>
           mismatches.count === 0
             ? []
@@ -221,6 +192,7 @@ export const mountStatusPage = (
         );
         showCoverage(status, () => coverageCard(parts, status));
       } else {
+        showIncidents(null, () => []);
         showList(null, () => []);
         showCoverage(null, () => []);
       }

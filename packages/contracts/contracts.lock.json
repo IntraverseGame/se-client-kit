@@ -33,8 +33,29 @@
       "path": "src/schemas/verify.v1.openapi.yaml",
       "source": "backend",
       "sourceName": "verify/v1 OpenAPI document",
-      "sourceCommit": "86e4d53c3126b152c07763045c797ec473c87c5d",
-      "sha256": "ed4fa9ceb10e77efb3220c66116f35e75daae09e3eabfd327ca3cf56ccddfe70"
+      "sourceCommit": "a6b4462c2c0a85fdecb5f805eef988eb105a565f",
+      "sha256": "df0b9f1142d5cbd99f1ec558815e21b8af75b0ca7b5a7e87b9efcd70412b13ba"
+    },
+    {
+      "path": "src/vectors/anchoring/batch/v1/batch.json",
+      "source": "backend",
+      "sourceName": "anchoring/batch/v1/batch",
+      "sourceCommit": "39a55d89c0c45ba4601b3a750bb4c29c392d37ae",
+      "sha256": "2fed7a4884e48ac26a34cab7816179827cf40d3aa960d98362a0799177d78f0a"
+    },
+    {
+      "path": "src/vectors/anchoring/batch/v1/leaf.json",
+      "source": "backend",
+      "sourceName": "anchoring/batch/v1/leaf",
+      "sourceCommit": "39a55d89c0c45ba4601b3a750bb4c29c392d37ae",
+      "sha256": "2388a049fb4678859809a177a78ecd48b5ac90414fd50c67e34a3379443f24b7"
+    },
+    {
+      "path": "src/vectors/batch-head/v1/vectors.json",
+      "source": "backend",
+      "sourceName": "batch-head/v1 vectors",
+      "sourceCommit": "39a55d89c0c45ba4601b3a750bb4c29c392d37ae",
+      "sha256": "963b8cea7936af89ad7ee877ea10f366e58ffe9ecb6ac99f142f8ed8d0c73d8b"
     },
     {
       "path": "src/vectors/kernel/v1/book-draw.json",
@@ -154,6 +175,13 @@
       "sourceName": "player-start/v2 vectors",
       "sourceCommit": "42b65916c484227463f70604124478f781e003f9",
       "sha256": "c76b0671c23c875a89efb9d071f20e6b2362c23ecb9a9bc7eee9bac39cb71d6b"
+    },
+    {
+      "path": "src/vectors/record-statement/v1/vectors.json",
+      "source": "backend",
+      "sourceName": "record-statement/v1 vectors",
+      "sourceCommit": "39a55d89c0c45ba4601b3a750bb4c29c392d37ae",
+      "sha256": "3566ca6be914a473c60c744bb56ddc77f8ef6336e3217d30168857d7fc150559"
     },
     {
       "path": "src/vectors/round-commitment/v1/vectors.json",
@@ -1848,6 +1876,20 @@
       "sourceName": "se.snapshot/1 vectors/valid/steps-lost-expired-payout.json",
       "sourceCommit": "f8cc92b8efd38c79fe7bf0e524b9e84d2a9a568a",
       "sha256": "b883202575dc4ec8df3c32bbfcc13fc344f39d2c53a65ce624a12b1f6f289a81"
+    },
+    {
+      "path": "src/vectors/verify/v1/batched-book.json",
+      "source": "backend",
+      "sourceName": "verify/v1/batched-book",
+      "sourceCommit": "a6b4462c2c0a85fdecb5f805eef988eb105a565f",
+      "sha256": "790be3ec3b2faf56260fbcf0cba0a6a5192084af2c1f6db3918d054044747ff9"
+    },
+    {
+      "path": "src/vectors/verify/v1/batched-config.json",
+      "source": "backend",
+      "sourceName": "verify/v1/batched-config",
+      "sourceCommit": "a6b4462c2c0a85fdecb5f805eef988eb105a565f",
+      "sha256": "71fdb9f525ec934d1482510cba528fe2aad77f41d9dc412c924557621e3d9614"
     },
     {
       "path": "src/vectors/verify/v1/steps-cancel.json",
