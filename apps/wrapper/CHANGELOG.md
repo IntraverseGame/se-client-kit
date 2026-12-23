@@ -1,5 +1,13 @@
 # @intraverse/se-client-wrapper
 
+## 0.5.1
+
+### Patch Changes
+
+- [#468](https://github.com/IntraverseGame/se-client-kit/pull/468) [`b1af44e`](https://github.com/IntraverseGame/se-client-kit/commit/b1af44e05229053b7454ad7708ef06a8fa8f4188) Thanks [@mimshins](https://github.com/mimshins)! - The first published version with the changes listed under 0.5.0, which was versioned but never published.
+- Updated dependencies [[`b1af44e`](https://github.com/IntraverseGame/se-client-kit/commit/b1af44e05229053b7454ad7708ef06a8fa8f4188)]:
+  - @intraverse/se-client-shell@0.5.1
+
 ## 0.5.0
 
 ### Minor Changes
