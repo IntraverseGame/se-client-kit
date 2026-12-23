@@ -1,5 +1,11 @@
 # @intraverse/se-client-signing
 
+## 0.1.7
+
+### Patch Changes
+
+- [#468](https://github.com/IntraverseGame/se-client-kit/pull/468) [`b1af44e`](https://github.com/IntraverseGame/se-client-kit/commit/b1af44e05229053b7454ad7708ef06a8fa8f4188) Thanks [@mimshins](https://github.com/mimshins)! - Comments only: stale references are gone from the source, and so from the comments and source maps in `dist/`. No code or type changed.
+
 ## 0.1.6
 
 ### Patch Changes
