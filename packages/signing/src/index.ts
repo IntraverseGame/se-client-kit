@@ -1,5 +1,13 @@
 // The public API, listed by name: nothing else in `src/` is public.
 
+export {
+  type BatchHead,
+  hashBatchHead,
+  hashRecordStatement,
+  type RecordStatement,
+  recoverBatchHead,
+  recoverRecordStatement,
+} from "./batched-record.ts";
 export { typedDataDigest, type UintValue } from "./eip712.ts";
 export { SigningError, type SigningErrorCode } from "./errors.ts";
 export {

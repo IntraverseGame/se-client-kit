@@ -103,6 +103,14 @@ signer.destroy(); // at the end of the session
     `MAX_FRAGMENT_LENGTH`); with the types `PlayerSeedStart`, `RoundCommitment`,
     `StartReceipt`, `StartResult`, `CommitmentExpectation`, `Evidence`,
     `EvidenceFragment`, and `Signed`.
+  - The engine's two signed messages of a batched record: `RecordStatement` (one
+    record of a round) and `BatchHead` (the root of a batch), under the round's
+    registry domain. `hashRecordStatement` and `hashBatchHead` are their struct
+    hashes, which are what is signed. A head's own hash, the `prevHead` of the
+    next head, is `keccak256(abi.encode(structHash, signer))` with the signer of
+    that head. `recoverRecordStatement` and `recoverBatchHead` give the address
+    a canonical signature recovers to, for the caller to compare with the signer
+    it pins. The kit signs neither.
   - `sameHex`: whether two hex values hold the same bytes, in either case (an
     EIP-55 address and its lowercase spelling match); not constant-time, for
     public values only, never a secret.
