@@ -170,6 +170,20 @@ export const GROUPS: readonly Group[] = [
   // The recorded verify bodies `verify/v1/<case>`: one file per case, each
   // recorded under its manifest name, test-only like a vector.
   {
+    id: "verify-body-batched-book",
+    kind: "file",
+    destination: "src/vectors/verify/v1/batched-book.json",
+    sourceName: "verify/v1/batched-book",
+    vectors: true,
+  },
+  {
+    id: "verify-body-batched-config",
+    kind: "file",
+    destination: "src/vectors/verify/v1/batched-config.json",
+    sourceName: "verify/v1/batched-config",
+    vectors: true,
+  },
+  {
     id: "verify-body-steps-cancel",
     kind: "file",
     destination: "src/vectors/verify/v1/steps-cancel.json",

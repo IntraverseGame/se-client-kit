@@ -1,4 +1,6 @@
 export const VERIFY_BODY_CASES = [
+  "batched-book",
+  "batched-config",
   "steps-cancel",
   "steps-cash-out",
   "steps-expired",

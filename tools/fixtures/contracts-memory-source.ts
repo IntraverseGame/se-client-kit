@@ -131,6 +131,18 @@ export const SOURCES: Readonly<Record<string, GroupSource>> = {
     ref: "main",
     path: "k/steps-payout.json",
   },
+  "verify-body-batched-book": {
+    name: "backend",
+    repo: "r",
+    ref: "main",
+    path: "b/batched-book.json",
+  },
+  "verify-body-batched-config": {
+    name: "backend",
+    repo: "r",
+    ref: "main",
+    path: "b/batched-config.json",
+  },
   "verify-body-steps-cancel": {
     name: "backend",
     repo: "r",
@@ -242,6 +254,8 @@ export const memorySource = (): MemorySource => {
     ["k/book-table-commitment.json", '{"k":16}\n'],
     ["k/book-seed.json", '{"k":30}\n'],
     ["k/steps-payout.json", '{"k":22}\n'],
+    ["b/batched-book.json", '{"b":41}\n'],
+    ["b/batched-config.json", '{"b":42}\n'],
     ["b/steps-cancel.json", '{"b":23}\n'],
     ["b/steps-cash-out.json", '{"b":24}\n'],
     ["b/steps-expired.json", '{"b":25}\n'],

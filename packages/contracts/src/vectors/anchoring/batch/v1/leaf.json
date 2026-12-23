@@ -1,0 +1,226 @@
+{
+  "set": "anchoring/batch/v1/leaf",
+  "version": 1,
+  "description": "A batched record abi.encode(uint8 version, uint8 kind, bytes32 roundId, bytes32 evidence) and its leaf keccak256(0x00 || record); hex is lowercase without 0x",
+  "vectors": [
+    {
+      "vector": "anchoring/batch/v1/leaf/config-created",
+      "description": "A config round's created leaf: roundId and created (hashNewRound) of signing.json's top-level round",
+      "input": {
+        "version": 1,
+        "kind": 1,
+        "roundId": "ed7c4e4cb9935113c3f0b368fd17da348da904d2b166bab546af6729274c8388",
+        "evidence": "1a071bd6f947cb53c1d23db6201abfd3e7b0ab54fda0959238dae6f88bea5f88"
+      },
+      "expected": {
+        "record": "00000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000001ed7c4e4cb9935113c3f0b368fd17da348da904d2b166bab546af6729274c83881a071bd6f947cb53c1d23db6201abfd3e7b0ab54fda0959238dae6f88bea5f88",
+        "leaf": "f2d2e9c6e9e492f9bb6f95cc55e52a8a069aac629bc65f9a43f0e66104ba5edd"
+      }
+    },
+    {
+      "vector": "anchoring/batch/v1/leaf/config-ready",
+      "description": "The same round's ready leaf: ready = hashReady(created, seedHash)",
+      "input": {
+        "version": 1,
+        "kind": 2,
+        "roundId": "ed7c4e4cb9935113c3f0b368fd17da348da904d2b166bab546af6729274c8388",
+        "evidence": "bc45e586d52758d3f30df3f058da2ae28c476d11f518518b2aabfe21ab476e2b"
+      },
+      "expected": {
+        "record": "00000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000002ed7c4e4cb9935113c3f0b368fd17da348da904d2b166bab546af6729274c8388bc45e586d52758d3f30df3f058da2ae28c476d11f518518b2aabfe21ab476e2b",
+        "leaf": "4610aee8d6dc4fca53bde8315d80b9058bc30964f973b84ee196c2ab1389ac34"
+      }
+    },
+    {
+      "vector": "anchoring/batch/v1/leaf/config-closed",
+      "description": "The same round's closed leaf: closed = hashClosed(ready, payoutAmount, expired, lastActionHash, resultHash), a cash-out",
+      "input": {
+        "version": 1,
+        "kind": 3,
+        "roundId": "ed7c4e4cb9935113c3f0b368fd17da348da904d2b166bab546af6729274c8388",
+        "evidence": "7abad2e5bdbd10f8a531a4fb471443650ae62ba2e034874d6d3f529144c447f3"
+      },
+      "expected": {
+        "record": "00000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000003ed7c4e4cb9935113c3f0b368fd17da348da904d2b166bab546af6729274c83887abad2e5bdbd10f8a531a4fb471443650ae62ba2e034874d6d3f529144c447f3",
+        "leaf": "df78c550b3e1cef2beefd032f0591d8776e3048a67a455b0de4bc6aedb601a21"
+      }
+    },
+    {
+      "vector": "anchoring/batch/v1/leaf/config-proof",
+      "description": "The same round's proof leaf; the proofRef is an arbitrary bytes32 (0x01 to 0x20), as nothing sends attachRandomnessProof today",
+      "input": {
+        "version": 1,
+        "kind": 5,
+        "roundId": "ed7c4e4cb9935113c3f0b368fd17da348da904d2b166bab546af6729274c8388",
+        "evidence": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20"
+      },
+      "expected": {
+        "record": "00000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000005ed7c4e4cb9935113c3f0b368fd17da348da904d2b166bab546af6729274c83880102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+        "leaf": "dd3e287f93c5bb959c9aced384d886d07b9b29477e9c6c51a42928a3f921a391"
+      }
+    },
+    {
+      "vector": "anchoring/batch/v1/leaf/config-canceled-ready",
+      "description": "signing.json's player-cancel round: canceled = hashCanceled(ready, cancelHash)",
+      "input": {
+        "version": 1,
+        "kind": 4,
+        "roundId": "44472a680aba5695be25c57948519f5e22ac9730fb3763bb98d709f413685d67",
+        "evidence": "703c5e280420f4935104f3e5bdafef4a7106c150482de002cf7a0bb39bbb847c"
+      },
+      "expected": {
+        "record": "0000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000444472a680aba5695be25c57948519f5e22ac9730fb3763bb98d709f413685d67703c5e280420f4935104f3e5bdafef4a7106c150482de002cf7a0bb39bbb847c",
+        "leaf": "cf051bfc1dcc2c3986cd6b7b2edcd913b962d025570689c9f12f01f822068ded"
+      }
+    },
+    {
+      "vector": "anchoring/batch/v1/leaf/config-canceled-preparing",
+      "description": "A config round canceled while preparing has no ready hash: the cancel leaf's evidence is created (here the player-cancel round's)",
+      "input": {
+        "version": 1,
+        "kind": 4,
+        "roundId": "44472a680aba5695be25c57948519f5e22ac9730fb3763bb98d709f413685d67",
+        "evidence": "ac245c355379f4e500186f64414cb37fa591cae5440c3eba5cbe9acc1669e24e"
+      },
+      "expected": {
+        "record": "0000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000444472a680aba5695be25c57948519f5e22ac9730fb3763bb98d709f413685d67ac245c355379f4e500186f64414cb37fa591cae5440c3eba5cbe9acc1669e24e",
+        "leaf": "75847d9d961e842b6f98dcd07293a433c933631820253b8c00ccf1e5e19052c6"
+      }
+    },
+    {
+      "vector": "anchoring/batch/v1/leaf/book-created",
+      "description": "A book round's created leaf: roundId and created (hashNewDrawRound) of signing.json's draw round",
+      "input": {
+        "version": 1,
+        "kind": 1,
+        "roundId": "fb1bad022709cb870867f3fa26d04ad797bba37deb4eae0db86703049b3dbb29",
+        "evidence": "1220010b069fdbf933a80882d01e7c702ec2c43728191ba698cec274b7f4712c"
+      },
+      "expected": {
+        "record": "00000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000001fb1bad022709cb870867f3fa26d04ad797bba37deb4eae0db86703049b3dbb291220010b069fdbf933a80882d01e7c702ec2c43728191ba698cec274b7f4712c",
+        "leaf": "d9a13ed9f83a3d4ef5d4a87acec4467281315d2a53648580aa81e42f09a3f0cd"
+      }
+    },
+    {
+      "vector": "anchoring/batch/v1/leaf/book-closed",
+      "description": "The same book round's closed leaf: DrawTypes.hashClosed, recorded on RoundDrawReady",
+      "input": {
+        "version": 1,
+        "kind": 3,
+        "roundId": "fb1bad022709cb870867f3fa26d04ad797bba37deb4eae0db86703049b3dbb29",
+        "evidence": "cda78cb5489c03dcb41cee68da14fb2ba1f2678ad0933dd64ccb2e01209a4167"
+      },
+      "expected": {
+        "record": "00000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000003fb1bad022709cb870867f3fa26d04ad797bba37deb4eae0db86703049b3dbb29cda78cb5489c03dcb41cee68da14fb2ba1f2678ad0933dd64ccb2e01209a4167",
+        "leaf": "6f783161556c5bd72bd752eeb75a3226a6a55f26ef1ab026926276a5326add8f"
+      }
+    },
+    {
+      "vector": "anchoring/batch/v1/leaf/book-canceled",
+      "description": "A canceled book round's leaf: its evidence is created, as DrawRoundRegistry keeps it",
+      "input": {
+        "version": 1,
+        "kind": 4,
+        "roundId": "fb1bad022709cb870867f3fa26d04ad797bba37deb4eae0db86703049b3dbb29",
+        "evidence": "1220010b069fdbf933a80882d01e7c702ec2c43728191ba698cec274b7f4712c"
+      },
+      "expected": {
+        "record": "00000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000004fb1bad022709cb870867f3fa26d04ad797bba37deb4eae0db86703049b3dbb291220010b069fdbf933a80882d01e7c702ec2c43728191ba698cec274b7f4712c",
+        "leaf": "e1c856ca7b7bdfc2e444f9f251eed3e0c879e6d8fb2515659ce9715fb808f877"
+      }
+    },
+    {
+      "vector": "anchoring/batch/v1/leaf/uuid-round-id-zero-evidence",
+      "description": "A roundId in its bytes32 form (UUID 0192f3c1-0000-7000-8000-0000000000aa left-aligned, zero-padded) and an all-zero evidence word",
+      "input": {
+        "version": 1,
+        "kind": 1,
+        "roundId": "0192f3c10000700080000000000000aa00000000000000000000000000000000",
+        "evidence": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expected": {
+        "record": "000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000010192f3c10000700080000000000000aa000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "leaf": "359733828f1cd55aff7420d45967cd1ee4d0a8a8ac025c4d45233710faa79ef8"
+      }
+    },
+    {
+      "vector": "anchoring/batch/v1/leaf/all-ones",
+      "description": "Every bit of roundId and evidence set, kind 5: no sign or width surprises in the words",
+      "input": {
+        "version": 1,
+        "kind": 5,
+        "roundId": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "evidence": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "expected": {
+        "record": "00000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000005ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "leaf": "4cc414aa4a224bbc220adcdbf901a22476ffaf1c0af409b4a92d1260202b5274"
+      }
+    },
+    {
+      "vector": "anchoring/batch/v1/leaf/version-zero",
+      "description": "Version 0 is not defined: refused",
+      "input": {
+        "version": 0,
+        "kind": 1,
+        "roundId": "ed7c4e4cb9935113c3f0b368fd17da348da904d2b166bab546af6729274c8388",
+        "evidence": "1a071bd6f947cb53c1d23db6201abfd3e7b0ab54fda0959238dae6f88bea5f88"
+      },
+      "expected": {
+        "error": "version-unknown"
+      }
+    },
+    {
+      "vector": "anchoring/batch/v1/leaf/version-two",
+      "description": "Version 2 is not defined yet: refused, never encoded as version 1",
+      "input": {
+        "version": 2,
+        "kind": 1,
+        "roundId": "ed7c4e4cb9935113c3f0b368fd17da348da904d2b166bab546af6729274c8388",
+        "evidence": "1a071bd6f947cb53c1d23db6201abfd3e7b0ab54fda0959238dae6f88bea5f88"
+      },
+      "expected": {
+        "error": "version-unknown"
+      }
+    },
+    {
+      "vector": "anchoring/batch/v1/leaf/kind-zero",
+      "description": "A kind of 0 is refused",
+      "input": {
+        "version": 1,
+        "kind": 0,
+        "roundId": "ed7c4e4cb9935113c3f0b368fd17da348da904d2b166bab546af6729274c8388",
+        "evidence": "1a071bd6f947cb53c1d23db6201abfd3e7b0ab54fda0959238dae6f88bea5f88"
+      },
+      "expected": {
+        "error": "kind-zero"
+      }
+    },
+    {
+      "vector": "anchoring/batch/v1/leaf/kind-six",
+      "description": "Kind 6 is not defined: refused",
+      "input": {
+        "version": 1,
+        "kind": 6,
+        "roundId": "ed7c4e4cb9935113c3f0b368fd17da348da904d2b166bab546af6729274c8388",
+        "evidence": "1a071bd6f947cb53c1d23db6201abfd3e7b0ab54fda0959238dae6f88bea5f88"
+      },
+      "expected": {
+        "error": "kind-unknown"
+      }
+    },
+    {
+      "vector": "anchoring/batch/v1/leaf/kind-max",
+      "description": "Kind 255 is not defined: refused",
+      "input": {
+        "version": 1,
+        "kind": 255,
+        "roundId": "ed7c4e4cb9935113c3f0b368fd17da348da904d2b166bab546af6729274c8388",
+        "evidence": "1a071bd6f947cb53c1d23db6201abfd3e7b0ab54fda0959238dae6f88bea5f88"
+      },
+      "expected": {
+        "error": "kind-unknown"
+      }
+    }
+  ]
+}
