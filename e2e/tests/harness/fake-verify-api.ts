@@ -1,7 +1,7 @@
 // The e2e suite's fake of the verify API (specs/verify-page.md, "The e2e fake of
 // the verify API"): a Playwright route at the configured verify API base that
-// answers `GET <base>/rounds/{roundId}` as scripted, so no request leaves the
-// browser process. A round id with no scripted answer gets the not-found
+// answers `GET <base>/rounds/{roundId}` and `GET <base>/status` as scripted, so
+// no request leaves the browser process. A round id with no scripted answer gets the not-found
 // answer, like an unknown round.
 //
 // The answers follow the vendored verify API document (`GET
@@ -17,7 +17,7 @@ import type { BrowserContext, Route } from "@playwright/test";
 
 /** What the fake answers for a round id. */
 export type VerifyAnswer =
-  /** 200 with `body` as JSON (the verify API's read of a round). */
+  /** 200 with `body` as JSON. */
   | { readonly kind: "round"; readonly body: unknown }
   /** 404: no such round. */
   | { readonly kind: "not-found" }
@@ -44,6 +44,13 @@ export type FakeVerifyApi = {
   readonly answerEvery: (roundId: string, answer: VerifyAnswer) => void;
   /** Queues answers for `roundId`, each used once, before `answerEvery`'s. */
   readonly answer: (roundId: string, ...answers: VerifyAnswer[]) => void;
+  /**
+   * Answers every read of the verifier status (V-43); unscripted, it is a call
+   * the fake does not know.
+   */
+  readonly answerStatus: (answer: VerifyAnswer) => void;
+  /** How many status reads were answered. */
+  readonly statusReads: () => number;
   /** The reads answered so far, in order. */
   readonly reads: () => readonly VerifyRead[];
   /** The calls the fake does not know, as `METHOD path`. */
@@ -125,6 +132,8 @@ export const createFakeVerifyApi = (
   const standing = new Map<string, VerifyAnswer>();
   const reads: VerifyRead[] = [];
   const unexpected: string[] = [];
+  let status: VerifyAnswer | undefined;
+  let statusReads = 0;
 
   return {
     answerEvery: (roundId, answer) => {
@@ -133,12 +142,25 @@ export const createFakeVerifyApi = (
     answer: (roundId, ...answers) => {
       queued.set(roundId, [...(queued.get(roundId) ?? []), ...answers]);
     },
+    answerStatus: answer => {
+      status = answer;
+    },
+    statusReads: () => statusReads,
     reads: () => [...reads],
     unexpected: () => [...unexpected],
     install: async context => {
       await context.route(`${base.origin}${basePath}/**`, async route => {
         const request = route.request();
         const { pathname } = new URL(request.url());
+        if (
+          status !== undefined &&
+          request.method() === "GET" &&
+          pathname === `${basePath}/status`
+        ) {
+          statusReads += 1;
+          await respond(route, status);
+          return;
+        }
         const roundId =
           request.method() === "GET"
             ? roundIdOf(basePath, pathname)

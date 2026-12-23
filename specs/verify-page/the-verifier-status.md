@@ -1,0 +1,79 @@
+# The verifier status page (V-42 to V-45)
+
+Part of the [Verify page spec](../verify-page.md), section
+[Contract](../verify-page.md#contract).
+
+A separate process keeps recomputing settled rounds from their public data. This
+page shows what that process last reported. It recomputes nothing itself, and it
+says so: the round page is where a reader checks a round.
+
+## Requirements
+
+- **V-42. The address and the links.** The page is at `<verifyBaseUrl>/status`,
+  with no trailing slash. It is the same HTML file, bundle, and policy as the
+  round page; the script picks the page from the path. The round page ends with
+  a link to it, and it ends with a link to the round page's form; both are plain
+  links, built from the configuration's `verifyBaseUrl`, shown once the
+  configuration is read (V-3, whose error states apply here too). Its footer
+  reads "This page shows another process's report. Your browser recomputed
+  nothing here."
+- **V-43. What an answer says.** The page reads `GET <verifyApiBaseUrl>/status`
+  with no credential and the 15 s timeout of V-5. The body is read closed: a
+  missing field, a field the contract does not name, a wrong type, or an unknown
+  `state` does not validate. Neither does a body that contradicts itself: a
+  count above zero in a state other than `mismatch`, `mismatch` with a count of
+  zero, more listed rounds than counted, more rounds checked than in scope, `ok`
+  with no completed full check, `ok` with rounds checked and no `scopeFrom`,
+  `scopeFrom` or `scopeTo` without the other, or a `scopeTo` before `scopeFrom`.
+
+  | Answer                                                       | Verdict (V-28)                                                         |
+  | ------------------------------------------------------------ | ---------------------------------------------------------------------- |
+  | `ok`                                                         | ok: "No mismatch is open", with the zero                               |
+  | `ok` with no round checked                                   | info: "No round has been checked yet"; the zero is not shown           |
+  | `starting`, `stale`, `degraded`                              | info: why the result is not complete; the zero is not shown            |
+  | `mismatch`                                                   | bad: "Some public evidence does not recompute", with the count         |
+  | an error status, no answer, or a body that does not validate | bad: "Status unavailable", with a retry; no number of any answer shown |
+
+  A zero is presented as a clean result in the first row only.
+
+- **V-44. What the page shows.** For a mismatch, the list: each round's id, the
+  check's name as given, and when it was first seen. The text says that the
+  round's public evidence does not recompute and that the report does not say
+  why. A round id links to its page only when it is a `RoundId` exactly as given
+  (V-4); any other is text. When the count is above the number listed, the page
+  says the list is cut and gives both numbers. It always says that there can be
+  more, since `mismatch` hides whether the check is complete. For every valid
+  answer, the coverage: the scope sentence, when the first and the newest round
+  in scope opened (the page shows both dates and does not judge their age, so a
+  process that finds no new round is seen), the rounds in scope, checked, and
+  not checked, the longest wait that is not an expected one, the last full check
+  and how long it took, how far the process is behind the newest rounds, and the
+  kernel version. Every text of the answer is a text node, escaped for display
+  ([Security](../verify-page.md#security)).
+- **V-45. The refresh.** While the document is visible the page reads again
+  about every 30 s, with never more than one request in flight; hidden, it sets
+  no timer and sends nothing, and when shown again it reads if a read is due.
+  The age of the last answer is always shown and moves every 5 s. It counts from
+  the request, not the arrival, and leaves out the up to 30 s a shared cache may
+  have held the answer; an answer already 60 s old when it arrives is not shown,
+  and the page reads again. The first failed read takes the last answer down; so
+  does an age of 60 s (after the page was hidden or the machine slept, or when
+  the wall clock was set back to before the request), until a new answer comes.
+  A refresh that says the same announces nothing and moves no focus; when a
+  rebuilt part held the focus, the focus stays on the same round's link, or goes
+  to the heading. Focus follows the reader's own retry as in V-14.
+
+## Test plan (VT-27, VT-28)
+
+- **Unit and component (VT-27):** the body, every state and every refusal
+  (`status-body.test.ts`); the read's outcomes, the polling, visible and hidden,
+  overlap, expiry, and the retry, on an injected clock (`status-page.test.ts`);
+  each verdict, the list, its links and its cut, hostile text, the coverage, and
+  the focus over a refresh (`status-view.test.ts`); numbers and durations
+  (`status-format.test.ts`); the entry's choice of page, the footer, and the
+  links (`start-status-page.test.ts`).
+- **E2E (VT-28):** `verify-page-status.spec.ts`, under the built `headers.json`
+  policy: every state with axe in both color schemes, no horizontal scroll at
+  the narrow widths, no policy violation, the links both ways, the refresh, a
+  failure that takes the answer down, and the retry's focus. It is part of
+  `pnpm check:a11y`.

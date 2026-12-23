@@ -123,14 +123,16 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
     There is no "How it works".
   - **Footer:** one line (13, `muted`), exactly: "This page recomputes what it
     can in your browser and asks no one, SuperEngine included, whether the round
-    was fair."
+    was fair." On the verifier status page, which recomputes nothing, the page's
+    script replaces it (V-42).
   - **Column:** `main` is at most 760 px wide (47.5 rem), centered, with 32
     above and below and 28 at the sides, and a 20 gap between its blocks (20 and
     16 narrow, V-33). The header and footer are padded 28 at the sides (16
     narrow).
-  - The header and footer carry no value from the network, no script-set text,
-    and no state. They may be static HTML in `index.html` (present with scripts
-    off) or built with the page; either way V-14's live regions stay in `main`.
+  - The header and footer carry no value from the network, no script-set text
+    but the status page's footer line, and no state. They may be static HTML in
+    `index.html` (present with scripts off) or built with the page; either way
+    V-14's live regions stay in `main`.
 
 ### The verdict (V-28)
 

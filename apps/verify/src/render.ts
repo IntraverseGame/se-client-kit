@@ -7,27 +7,28 @@
 // action. Every value from the API is a text node; links from it are text,
 // never followed (V-13).
 
-import { elementBuilder, type IconName, nodes } from "./dom.ts";
+import { nodes } from "./dom.ts";
 import { MESSAGES as M } from "./messages.ts";
 import type { PageState, PageView } from "./page-state.ts";
 import { reportView } from "./report-view.ts";
 import { summaryCard } from "./summary-view.ts";
+import { mountVerdictFrame } from "./verdict-frame.ts";
 import {
   ERROR_ID,
   FIELD_ID,
-  HEADING_ID,
   HINT_ID,
   iconOf,
   type PageActions,
   type Parts,
   paragraph,
   retryButton,
-  type VerdictIcon,
   type View,
 } from "./view-parts.ts";
 
+type PageParts = Parts & { readonly actions: PageActions };
+
 /** The round id form (V-4), with its error tied to the field when `error`. */
-const form = (p: Parts, text: string, error: boolean): HTMLElement => {
+const form = (p: PageParts, text: string, error: boolean): HTMLElement => {
   const describedBy = error ? `${HINT_ID} ${ERROR_ID}` : HINT_ID;
   const input = p.el("input", {
     id: FIELD_ID,
@@ -65,7 +66,7 @@ const form = (p: Parts, text: string, error: boolean): HTMLElement => {
   return element;
 };
 
-const viewOf = (p: Parts, state: PageState): View => {
+const viewOf = (p: PageParts, state: PageState): View => {
   switch (state.kind) {
     case "starting":
       return {
@@ -132,18 +133,6 @@ const viewOf = (p: Parts, state: PageState): View => {
   }
 };
 
-// V-28: which of the five cards a state's glyph sits in.
-const TONE: Readonly<
-  Record<VerdictIcon, "ok" | "qualified" | "bad" | "info" | "busy">
-> = {
-  matches: "ok",
-  qualified: "qualified",
-  mismatch: "bad",
-  error: "bad",
-  info: "info",
-  progress: "busy",
-};
-
 /**
  * Mounts the page into `host` and returns its view. The live regions are
  * created once, here, and only their contents change.
@@ -153,50 +142,15 @@ export const mountPage = (
   host: Element,
   actions: PageActions,
 ): PageView => {
-  const el = elementBuilder(doc);
-  const mark = el("div", { class: "vp-mark" });
-  const head = el("div");
-  const alert = el("div", { role: "alert" });
-  const polite = el("p", {
-    "aria-live": "polite",
-    "aria-atomic": "true",
-    class: "vp-visually-hidden",
-  });
-  const lead = el("div");
-  const verdict = el("div", {}, [
-    mark,
-    el("div", {}, [head, alert, polite, lead]),
-  ]);
-  const body = el("div", { class: "vp-body" });
-  host.replaceChildren(verdict, body);
-  const announce = (text: string): void => {
-    polite.textContent = text;
-  };
-  const parts: Parts = { el, actions, announce };
-  const glyph = (name: IconName | undefined): readonly Node[] =>
-    name === undefined ? [] : [iconOf(parts, name)];
+  const { parts, body, showVerdict } = mountVerdictFrame(doc, host, actions);
 
   return {
     show: (state, focus) => {
       const hadFocus =
         doc.activeElement !== null && host.contains(doc.activeElement);
       const view = viewOf(parts, state);
-      const heading = el(
-        "h1",
-        { id: HEADING_ID, class: "vp-heading", tabindex: "-1" },
-        [view.heading],
-      );
-      verdict.className =
-        view.icon === undefined
-          ? "vp-verdict"
-          : `vp-verdict vp-card vp-verdict--${TONE[view.icon]}`;
-      mark.replaceChildren(...glyph(view.icon));
-      head.replaceChildren(heading);
-      alert.replaceChildren(...nodes(view.alert ?? []));
-      announce(view.alert === undefined ? (view.polite ?? view.heading) : "");
-      lead.replaceChildren(...nodes(view.lead ?? []));
+      const heading = showVerdict(view, M["page.title"]);
       body.replaceChildren(...nodes(view.body ?? []));
-      doc.title = `${view.heading} | ${M["page.title"]}`;
       if (focus) {
         heading.focus();
       } else if (state.kind === "form" && state.error && hadFocus) {
