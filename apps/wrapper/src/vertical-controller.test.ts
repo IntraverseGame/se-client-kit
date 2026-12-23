@@ -11,6 +11,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { manualTimers } from "./fixtures/manual-timers.ts";
+import { readOf } from "./fixtures/screen.ts";
 import { HELLO_WAIT_MS } from "./game-controller.ts";
 import { createWrapperApp } from "./wrapper-app.ts";
 
@@ -26,6 +27,8 @@ const mounted = (): {
   globalThis.document.body.append(host);
   const timers = manualTimers();
   const app = createWrapperApp({ doc: globalThis.document, host, timers });
+  // A session with no round: off the loading cover, which has no controller.
+  app.accept(readOf("coinflip-idle"), "poll");
   const main = host.querySelector<HTMLElement>(".se-main");
   const stage = host.querySelector<HTMLElement>(".se-stage");
   if (main === null || stage === null) throw new Error("no main element");
@@ -98,6 +101,23 @@ describe("the bar's wait for the game's hello (W-104)", () => {
       ui.app.gameAwaited();
       ui.app.gameCapable([], { controller: name });
       expect(ui.controller()).toBeUndefined();
+    },
+  );
+
+  it.each(["vertical", "vertical-overlay", "split"])(
+    "keeps %s on a cover over the game, and gives way to the default bar in a final state",
+    controller => {
+      const ui = mounted();
+      ui.app.gameCapable(["inset"], { controller });
+      const named = ui.controller();
+      const overlay = ui.overlay();
+      expect(named).toBeDefined();
+      ui.app.block("out-of-sync");
+      expect(ui.controller()).toBe(named);
+      expect(ui.overlay()).toBe(overlay);
+      ui.app.block("session-ended");
+      expect(ui.controller()).toBeUndefined();
+      expect(ui.overlay()).toBe(false);
     },
   );
 

@@ -1,4 +1,4 @@
-// The default bar's alert is an accordion (W-57): its heading first, its
+// The alert is an accordion (W-57): its heading first, its
 // detail and reference behind this disclosure. The alert line remembers the
 // error the player opened, by its key (`keepAlertOpen`, state-views.ts).
 

@@ -76,14 +76,17 @@
   /* The default bar's pills (W-57): a pill's height, round chips of a
      control's height inside it, and the start control's one width. */
   --se-pill-h: 3.5rem;
+  /* Corners nest: a part's inset from its pill's end is its inset from the
+     pill's top, so the pill's radius is the part's plus the inset. One for a
+     control's height, one for a small control's. */
+  --se-pill-inset: calc((var(--se-pill-h) - var(--ds-control-h)) / 2);
+  --se-pill-inset-sm: calc((var(--se-pill-h) - var(--ds-control-h-sm)) / 2);
   --se-pill-start-w: 9.5rem;
   /* The vertical controller's card (W-104): the design's width. */
   --se-side-w: 21.25rem;
   /* The bet stepper and its MIN and MAX: taller than a row, so its label, its
      value, and its rail each have room. */
   --se-stepper-h: 3.5rem;
-  /* An alert's indent: its heading's icon (1.125rem) and the gap after it. */
-  --se-alert-indent: calc(1.125rem + var(--ds-space-2));
 }
 
 /* stylelint-disable no-duplicate-selectors -- the shared block is its own :root, byte for byte */
@@ -487,32 +490,14 @@ body {
 
 /* From 40rem to 50rem the start control is at its narrowest. While busy it
    keeps 1.5rem at its end for its spinner, set 0.5rem from that end, so the
-   label wraps rather than run under it, beside the Turbo square too. The
-   autoplay segment takes its width from the start control, so the slot stays
-   11rem and the row fits the floating bar, inset by its gaps. With the Turbo
-   square and its margin (3.125rem) in the same slot, the segment narrows to
-   the 2.75rem target and the label is set at 0.75rem, so the control
-   (5.125rem) holds its longest word at rest and clear of the spinner while
-   busy, and the segment stays in the slot. */
+   label wraps rather than run under it. */
 @media (40rem <= width < 50rem) {
-  .se-bar[data-autoplay] .se-start-slot {
-    width: var(--se-start-w);
-  }
-
   .se-bar .se-start-slot .se-start[aria-busy="true"] {
     padding-inline-end: var(--ds-space-6);
   }
 
   .se-bar .se-spinner {
     right: var(--ds-space-2);
-  }
-
-  .se-bar[data-autoplay] .se-start-slot:has(.se-turbo) .se-autoplay {
-    width: 2.75rem;
-  }
-
-  .se-bar[data-autoplay] .se-start-slot:has(.se-turbo) .se-start {
-    font-size: var(--ds-text-xs);
   }
 }
 
@@ -970,6 +955,10 @@ h2.se-heading {
   order: 2;
 }
 
+.se-round :is(.se-button, .se-link) {
+  border-radius: var(--ds-radius-pill);
+}
+
 /* Compact where the words do not fit: a slot under 36rem (the three controls
    with their words take one row in a wide system face from there), or one row
    tall (under 62rem) at any width. */
@@ -1236,6 +1225,26 @@ h2.se-heading {
  * "Turbo"; `aria-checked` carries the state.
  */
 .se-turbo {
+  /* One chevron and two, drawn: a glyph sits where its face puts it, off the
+     centre of its chip. */
+  --se-mark-normal: polygon(0 0, 35% 0, 100% 50%, 35% 100%, 0 100%, 65% 50%);
+  --se-mark-fast: polygon(
+    0 0,
+    20% 0,
+    57% 50%,
+    20% 100%,
+    0 100%,
+    37% 50%,
+    0 0,
+    43% 0,
+    63% 0,
+    100% 50%,
+    63% 100%,
+    43% 100%,
+    80% 50%,
+    43% 0
+  );
+
   position: relative;
   display: inline-flex;
   flex: none;
@@ -1354,9 +1363,8 @@ h2.se-heading {
 
 /* From 50rem to 62rem the start slot widens by the Turbo switch, as the
    one-line bar's does; under 50rem the square comes out of it. Beside the
-   switch the autoplay segment narrows to the 2.75rem target, as from 40rem to
-   50rem, so the row fits a floating bar at 50rem beside a 15 px scroll bar
-   gutter (W-57). */
+   switch the autoplay segment narrows to the 2.75rem target, so the row fits a
+   floating bar at 50rem beside a 15 px scroll bar gutter (W-57). */
 @media (50rem <= width < 62rem) {
   .se-bar .se-start-slot:has(.se-turbo) {
     --se-autoplay-w: 2.75rem;
@@ -1406,6 +1414,7 @@ h2.se-heading {
   min-height: var(--ds-control-h);
   border: var(--ds-hairline) solid var(--se-line);
   border-radius: var(--ds-radius-md);
+  background: var(--se-control);
   color: var(--se-muted);
   font-size: var(--ds-text-base);
 }
@@ -2032,10 +2041,10 @@ h2.se-heading {
 }
 
 /*
- * The lines above the bar (W-57): what the player must read in full is not
- * squeezed into the bar. They sit over the stage's bottom edge (the bar's
- * height never changes), centred, each at most 32rem wide: the alert line,
- * then the note line nearest the bar, wrapping as they need. Beside their
+ * The lines (W-57), toasts of one look in every controller: what the player
+ * must read in full is not squeezed into the bar. They stand centred at the
+ * page's bottom, over the bar's controls and never on them (its height never
+ * changes): the alert line, then the note line nearest the bar. Beside their
  * boxes a click still reaches the game.
  */
 .se-lines {
@@ -2051,25 +2060,25 @@ h2.se-heading {
   pointer-events: none;
 }
 
-/* Under 40rem, where the bar docks across the screen, the lines take its
-   width. */
+/* Under 40rem, where the bar docks across the screen, the alert takes its
+   width; a note stays as wide as its words. */
 @media (width < 40rem) {
-  .se-lines {
-    align-items: stretch;
-  }
-
-  .se-lines > :is(.se-alert, .se-note) {
+  .se-lines > .se-alert {
+    align-self: stretch;
     max-width: none;
   }
 }
 
-/* The alert line: an error's heading, then every line of its detail, its
-   request id, and its controls. A very long one scrolls inside its box. */
+/* The alert line, an accordion: its icon and heading one row, a pill's height,
+   the action and the toggle at that row's end; opened, the detail and the
+   reference under them across its whole width. A very long one scrolls inside
+   its box. */
 .se-alert {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   gap: var(--ds-space-1) var(--ds-space-3);
   align-items: center;
+  min-width: min(20rem, 100%);
   max-width: min(32rem, 100%);
   max-height: 15rem;
   overflow-y: auto;
@@ -2081,53 +2090,99 @@ h2.se-heading {
 }
 
 .se-alert:not([data-empty]) {
-  padding: var(--ds-space-3);
+  padding: calc(var(--se-pill-inset-sm) - var(--ds-hairline));
+  padding-inline-start: var(--ds-space-5);
   border: var(--ds-hairline) solid var(--se-error);
-  border-radius: var(--ds-radius-md);
+  border-radius: calc(var(--se-pill-h) / 2);
   background: var(--se-error-bg);
   box-shadow: 0 0.5rem 1.5rem var(--se-shadow-strong);
 }
-/* The words in one column, under the heading's text; the controls in the
-   other, at the end, beside them. */
+
 .se-alert > * {
   grid-column: 1;
   margin: 0;
 }
 
 .se-alert > :is(.se-detail, .se-field) {
-  padding-inline-start: var(--se-alert-indent);
-}
-
-.se-alert > .se-button {
-  grid-column: 2;
-  min-height: var(--ds-control-h-sm);
-  padding-inline: var(--ds-space-3);
-  font-size: var(--ds-text-md);
-}
-
-/* A link (the deposit) is the alert's one action: the whole row under the
-   words. */
-.se-alert > .se-link {
   grid-column: 1 / -1;
 }
 
-/* One control centres beside the words; a second goes under it. */
-.se-alert > :where(.se-button:first-of-type) {
-  grid-row: 1 / span 3;
+/* Folded, they stay in the region for assistive technology only. */
+.se-alert:has(> .se-alert__toggle[aria-expanded="false"])
+  > :is(.se-detail, .se-field) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.se-alert > .se-alert__toggle {
+  display: inline-flex;
+  grid-row: 1;
+  grid-column: 3;
+  align-items: center;
+  justify-content: center;
+  width: var(--ds-control-h-sm);
+  height: var(--ds-control-h-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--ds-radius-pill);
+  background: transparent;
+  color: var(--se-strong);
+  cursor: pointer;
+}
+
+.se-alert > .se-alert__toggle[aria-expanded="true"] .se-glyph {
+  transform: rotate(180deg);
+}
+
+/* The alert's action ("Try again", the deposit) is a ghost: its words in the
+   strong colour, underlined, no box; hover and focus give it a faint fill.
+   Its hit area stays a small control's height. The first stands at the
+   heading's row's end; a second under it. */
+.se-alert > :is(.se-button, .se-link) {
+  grid-column: 2;
+  justify-self: end;
+  min-height: var(--ds-control-h-sm);
+  padding-inline: var(--ds-space-2);
+  border-color: transparent;
+  border-radius: var(--ds-radius-pill);
+  background: transparent;
+  color: var(--se-strong);
+  font-size: var(--ds-text-md);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: var(--ds-hairline);
+  text-underline-offset: 0.2em;
+}
+
+.se-alert > :nth-child(1 of .se-button, .se-link) {
+  grid-row: 1;
+}
+
+.se-alert
+  > :is(.se-button, .se-link, .se-alert__toggle):is(:hover, :focus-visible) {
+  background: var(--se-control-hover);
 }
 
 /* The note line: what the status heading says more of (the bet returned, the
-   time limit, a wait), in full, in the bar's own colours. */
+   time limit, a wait), in full; lower than a pill, and solid, so it does not
+   read as one of the bar's controls. */
 .se-note {
-  max-width: min(32rem, 100%);
-  padding: var(--ds-space-2) var(--ds-space-3);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: min(40rem, 100%);
+  min-height: var(--ds-control-h);
+  padding: var(--ds-space-2) var(--ds-space-5);
   border: var(--ds-hairline) solid var(--se-line);
-  border-radius: var(--ds-radius-md);
+  border-radius: calc(var(--ds-control-h) / 2);
   background: var(--se-popover);
   box-shadow: 0 0.5rem 1.5rem var(--se-shadow-strong);
   font-size: var(--ds-text-md);
   line-height: 1.4;
-  text-wrap: pretty;
 }
 
 .se-note[data-empty] {
@@ -2740,14 +2795,17 @@ h2.se-heading {
  * round receipt, over a rule; the Manual / Auto switch where autoplay is
  * offered; the bet's pill, with Max, and the counts of rounds; in Auto, the run's settings; the
  * Turbo switch; the start control, the column's one large control; and the
- * status under it. The balance stands at the column's foot. The lines above
- * the bar hang under the controls here, in the column, never over the game.
+ * status under it. The balance stands at the column's foot. The lines stand
+ * at the bottom of the page beside the column, never on its controls.
  * The bar never floats (--se-floatable is 0, --se-beside is 1, so
  * stage-layout.ts docks it with a band of 0 and a minimum of the taller of
  * the bar and the stage). Under 62rem the name changes nothing.
  */
 @media (width >= 62rem) {
   .se-main[data-controller="vertical"] {
+    /* The header's round controls' radius plus their inset from the card. */
+    --se-card-r: calc(1.0625rem + var(--ds-space-4) + var(--ds-hairline));
+
     grid-template-columns:
       calc(var(--se-side-w) + 2 * var(--ds-space-3))
       minmax(0, 1fr);
@@ -2766,7 +2824,7 @@ h2.se-heading {
     grid-area: 1 / 1;
     margin: var(--ds-space-3);
     border: var(--ds-hairline) solid var(--se-rail-past);
-    border-radius: var(--ds-radius-xl);
+    border-radius: var(--se-card-r);
     background: var(--se-bar);
     content: "";
   }
@@ -3049,7 +3107,8 @@ h2.se-heading {
     display: flex;
     flex: none;
     align-items: center;
-    gap: var(--ds-space-1);
+    /* Max is lower than a step, so it stands as far from the end as its top. */
+    margin-inline-end: var(--ds-space-0-5);
   }
 
   /* Max is a pill chip as in the default bar's pills, no rule before it:
@@ -3270,6 +3329,10 @@ h2.se-heading {
     justify-content: center;
   }
 
+  .se-main[data-controller="vertical"] .se-round {
+    justify-content: center;
+  }
+
   /* The amount is the visible result; the heading still names it to readers. */
   .se-main[data-controller="vertical"]
     .se-result-heading
@@ -3311,10 +3374,17 @@ h2.se-heading {
     min-width: 0;
     padding-block-start: var(--ds-space-3-5);
     border-block-start: var(--ds-hairline) solid var(--se-line);
+    border-end-start-radius: calc(var(--se-card-r) - var(--ds-space-4));
+    border-end-end-radius: calc(var(--se-card-r) - var(--ds-space-4));
     /* Solid, within the card: below the least height the controls scroll
        under the foot, never through it. */
     background: var(--se-bar);
     box-shadow: 0 0 0 var(--ds-space-3) var(--se-bar);
+  }
+
+  .se-main[data-controller="vertical"] .se-balance > .se-demo-badge {
+    order: 1;
+    margin-inline-start: auto;
   }
 
   .se-main[data-controller="vertical"] .se-balance .se-field__label {
@@ -3325,17 +3395,12 @@ h2.se-heading {
     font-size: var(--ds-text-lg);
   }
 
-  /* The lines hang under the controls, over the foot's room. */
+  /* The lines: centred at the bottom of the page the column leaves. */
   .se-main[data-controller="vertical"] .se-lines {
-    top: calc(100% - var(--se-foot) + var(--ds-space-2));
-    right: var(--ds-space-4);
-    bottom: auto;
-    left: var(--ds-space-4);
-    align-items: stretch;
-  }
-
-  .se-main[data-controller="vertical"] .se-lines > :is(.se-alert, .se-note) {
-    max-width: none;
+    position: fixed;
+    right: var(--ds-space-3);
+    bottom: var(--ds-space-3);
+    left: calc(var(--se-side-w) + 3 * var(--ds-space-3));
   }
 
   /* The opt-in overlay floats its column over a stage as wide as the page.
@@ -3375,8 +3440,19 @@ h2.se-heading {
     width: var(--se-side-w);
     margin: 0;
     border-color: var(--se-glass-line);
-    border-radius: var(--ds-radius-xl);
+    border-radius: var(--se-card-r);
     background: var(--se-glass);
+  }
+
+  /* The same place, measured from the column: its glass (`backdrop-filter`)
+     and its `translate` make it the box a fixed part is placed in. */
+  .se-main[data-controller="vertical"][data-vertical-overlay][data-bar="float"]
+    .se-lines {
+    position: absolute;
+    right: auto;
+    bottom: calc(50% - 50vh + var(--ds-space-3));
+    left: calc(100% + var(--se-gap));
+    width: calc(100vw - var(--se-side-w) - 3 * var(--se-gap));
   }
 
   /* Without `backdrop-filter` the floating column is solid (W-47). */
@@ -3416,7 +3492,10 @@ h2.se-heading {
    speed in words for a moment, then shows its mark again. */
 :is(.se-main[data-controller="vertical"], .se-main > .se-bar[data-pills])
   .se-turbo {
+  --se-turbo-inset: var(--ds-space-1);
+
   grid-area: turbo;
+  flex-direction: row;
   width: auto;
   height: 2.5rem;
   min-height: 0;
@@ -3452,12 +3531,11 @@ h2.se-heading {
   width: auto;
   height: 100%;
   margin: 0;
-  padding: 0;
+  /* The marks' halves are the thumb's two places. */
+  padding: 0 var(--se-turbo-inset);
   background: var(--se-control);
   box-shadow: inset 0 0 0 var(--ds-hairline) var(--se-rail-past);
   color: var(--se-muted);
-  font-size: 1.875rem;
-  font-weight: 700;
   line-height: 1;
 }
 
@@ -3465,24 +3543,32 @@ h2.se-heading {
   .se-turbo
   .se-switch-track::before {
   z-index: 1;
+  width: 0.5rem;
+  height: 0.75rem;
+  background: currentcolor;
+  clip-path: var(--se-mark-normal);
   color: var(--se-fg);
-  content: "\203A";
+  content: "";
 }
 
 :is(.se-main[data-controller="vertical"], .se-main > .se-bar[data-pills])
   .se-turbo
   .se-switch-track::after {
   z-index: 1;
-  content: "\BB";
+  width: 0.875rem;
+  height: 0.75rem;
+  background: currentcolor;
+  clip-path: var(--se-mark-fast);
+  content: "";
 }
 
 :is(.se-main[data-controller="vertical"], .se-main > .se-bar[data-pills])
   .se-turbo
   .se-switch-thumb {
   position: absolute;
-  inset-block: var(--ds-space-1);
-  inset-inline-start: var(--ds-space-1);
-  width: calc(50% - var(--ds-space-1));
+  inset-block: var(--se-turbo-inset);
+  inset-inline-start: var(--se-turbo-inset);
+  width: calc(50% - var(--se-turbo-inset));
   height: auto;
   border: var(--ds-hairline) solid var(--se-muted);
   border-radius: var(--ds-radius-pill);
@@ -3605,7 +3691,7 @@ h2.se-heading {
 @media (width >= 62rem) {
   .se-main[data-controller="split"] {
     --se-split-action: 7.75rem;
-    --se-split-ledger-row: 3.75rem;
+    --se-split-ledger-row: 4rem;
     --se-split-stake-row: 4rem;
     --se-split-ring: 0.125rem;
     --se-split-face: linear-gradient(var(--se-control), var(--se-bar));
@@ -3629,7 +3715,7 @@ h2.se-heading {
 
   .se-main[data-controller="split"] > .se-bar {
     grid-template-columns:
-      calc(var(--ds-control-h) + var(--ds-space-4)) minmax(0, 17rem)
+      var(--se-split-ledger-row) minmax(0, 17rem)
       minmax(var(--ds-space-4), 1fr) max-content;
     grid-template-rows:
       calc(var(--se-split-action) - var(--se-split-ledger-row))
@@ -3693,7 +3779,8 @@ h2.se-heading {
     grid-area: 2 / 1 / 4 / 3;
     align-self: stretch;
     border: var(--ds-hairline) solid var(--se-split-line);
-    border-radius: var(--ds-radius-xl);
+    /* Round about the menu and the receipt, each centred in a square cell. */
+    border-radius: calc(var(--se-split-ledger-row) / 2);
     background: var(--se-split-ledger);
     box-shadow: var(--se-split-lift);
     backdrop-filter: var(--se-split-ledger-blur);
@@ -3879,13 +3966,14 @@ h2.se-heading {
     border-radius: 50%;
     background: var(--se-control);
     box-shadow: none;
-    font-size: var(--ds-text-4xl);
-    font-weight: 700;
-    line-height: 1;
   }
 
   .se-main[data-controller="split"] .se-turbo .se-switch-track::before {
-    content: "\203A";
+    width: 0.5rem;
+    height: 0.75rem;
+    background: currentcolor;
+    clip-path: var(--se-mark-normal);
+    content: "";
   }
 
   .se-main[data-controller="split"]
@@ -3899,7 +3987,8 @@ h2.se-heading {
   .se-main[data-controller="split"]
     .se-turbo[aria-checked="true"]
     .se-switch-track::before {
-    content: "\BB";
+    width: 0.875rem;
+    clip-path: var(--se-mark-fast);
   }
 
   .se-main[data-controller="split"] .se-turbo :is(.se-glyph, .se-switch-thumb) {
@@ -3922,7 +4011,11 @@ h2.se-heading {
     gap: var(--ds-space-1-5);
     width: auto;
     min-width: var(--se-split-secondary);
-    padding-inline: var(--ds-space-1) var(--ds-space-2);
+    /* The chip's inset from the face's end is its inset from the face's top. */
+    padding-inline: calc(
+        (var(--ds-control-h) - var(--ds-space-8)) / 2 - var(--ds-hairline)
+      )
+      var(--ds-space-3);
     border: 0;
     border-radius: var(--ds-radius-pill);
     background: transparent;
@@ -3985,6 +4078,16 @@ h2.se-heading {
     padding: 0;
     border-radius: 50%;
     background: transparent;
+  }
+
+  /* The steps' boxes take in the stepper's edge, so their chips are as far
+     from its ends as from its top. */
+  .se-main[data-controller="split"] .se-stepper__step:first-child {
+    margin-inline-start: calc(-1 * var(--ds-hairline));
+  }
+
+  .se-main[data-controller="split"] .se-stepper__step:last-child {
+    margin-inline-end: calc(-1 * var(--ds-hairline));
   }
 
   .se-main[data-controller="split"] .se-stepper__step:disabled {
@@ -4107,6 +4210,20 @@ h2.se-heading {
   .se-main[data-controller="split"] .se-controls .se-start .se-spinner {
     display: none;
   }
+
+  /* Where the bar has the room, its lines are centred on the page too; under
+     80rem they keep the column between its two groups. */
+  @media (width >= 80rem) {
+    .se-main[data-controller="split"] > .se-bar > .se-lines {
+      position: absolute;
+      /* Placed in the bar, not in the cell it takes under 80rem. */
+      grid-area: auto;
+      /* Clear of the ledger (21rem) on one side, and as far from the other. */
+      inset-inline: 22.5rem;
+      bottom: var(--ds-space-3);
+      padding-inline: 0;
+    }
+  }
 }
 
 /*
@@ -4144,12 +4261,21 @@ h2.se-heading {
 /* The status: one height in every state (a size container), a pill only
    while it shows a line (below). */
 .se-main > .se-bar[data-pills] .se-status-slot {
+  --se-status-h: var(--ds-control-h);
+
   align-self: center;
   justify-self: stretch;
-  height: var(--ds-control-h);
+  height: var(--se-status-h);
   max-height: none;
-  padding: 0 var(--ds-space-4);
+  /* The round's controls are 2rem: as far from the pill's end as its top. */
+  padding: 0 calc((var(--se-status-h) - 2rem) / 2 - var(--ds-hairline)) 0
+    var(--ds-space-4);
   border: var(--ds-hairline) solid transparent;
+}
+
+/* The round at the pill's start, its controls together at the end. */
+.se-main > .se-bar[data-pills] .se-round > .se-field {
+  margin-inline-end: auto;
 }
 
 /* The default bar draws no status (W-57): the result is the ledger's win, the
@@ -4166,6 +4292,13 @@ h2.se-heading {
   inset-block-end: 0;
   opacity: 0;
   pointer-events: none;
+}
+
+/* The hidden heading leaves no gap over the round's line. */
+.se-main
+  > .se-bar[data-pills]
+  .se-status-slot:has(> .se-status > .se-heading--quiet) {
+  gap: 0;
 }
 
 /* Under 40rem the bar keeps its rows in every state off the cover (the
@@ -4204,8 +4337,6 @@ h2.se-heading {
 .se-main > .se-bar[data-pills] .se-ledger::after,
 .se-main > .se-bar[data-pills] .se-bet-slot,
 .se-main > .se-bar[data-pills] .se-start-slot,
-.se-main > .se-bar[data-pills] .se-note:not([data-empty]),
-.se-main > .se-bar[data-pills] .se-alert:not([data-empty]),
 .se-main
   > .se-bar[data-pills]
   .se-status-slot:is(
@@ -4220,121 +4351,19 @@ h2.se-heading {
     0 var(--ds-space-2) var(--ds-space-5) var(--se-shadow);
 }
 
-/* The lines above the bar wear the pills' look (W-57): the note is a pill of
-   the pills' height, the alert the same surface with its error edge, rounded
-   as the ledger's pills where it runs to several lines. */
-.se-main > .se-bar[data-pills] .se-note:not([data-empty]) {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: var(--se-pill-h);
-  padding: var(--ds-space-2) var(--ds-space-5);
-}
-
-/* The alert in the pills, an accordion: its icon and heading one row, the
-   action and the toggle at that row's end; opened, the detail and the
-   reference under them across its whole width, not indented. Folded, they
-   stay in the region for assistive technology only. */
-.se-main > .se-bar[data-pills] .se-alert:not([data-empty]) {
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  row-gap: var(--ds-space-1);
-  min-width: min(20rem, 100%);
-  padding: var(--ds-space-3) var(--ds-space-3) var(--ds-space-3)
-    var(--ds-space-5);
-  border-color: var(--se-error);
-  border-radius: calc(var(--se-pill-h) / 2);
-  background: var(--se-error-bg);
-}
-
-.se-main > .se-bar[data-pills] .se-alert > :is(.se-detail, .se-field) {
-  grid-column: 1 / -1;
-  padding-inline-start: 0;
-}
-
-.se-main
-  > .se-bar[data-pills]
-  .se-alert:has(> .se-alert__toggle[aria-expanded="false"])
-  > :is(.se-detail, .se-field) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.se-main > .se-bar[data-pills] .se-alert > .se-alert__toggle {
-  display: inline-flex;
-  grid-row: 1;
-  grid-column: 3;
-  align-items: center;
-  justify-content: center;
-  width: var(--ds-control-h-sm);
-  height: var(--ds-control-h-sm);
-  padding: 0;
-  border: 0;
-  border-radius: var(--ds-radius-pill);
-  background: transparent;
-  color: var(--se-strong);
-  cursor: pointer;
-}
-
-.se-main > .se-bar[data-pills] .se-alert > .se-alert__toggle:hover,
-.se-main > .se-bar[data-pills] .se-alert > .se-alert__toggle:focus-visible {
-  background: var(--se-control-hover);
-}
-
-.se-main
-  > .se-bar[data-pills]
-  .se-alert
-  > .se-alert__toggle[aria-expanded="true"]
-  .se-glyph {
-  transform: rotate(180deg);
-}
-
-/* The first action stands at the heading's row's end; a second under it. */
-.se-main
-  > .se-bar[data-pills]
-  .se-alert
-  > :nth-child(1 of .se-button, .se-link) {
-  grid-row: 1;
-}
-
-/* The alert's action ("Try again", the deposit) is a ghost: its words in the
-   strong colour, underlined, no box; hover and focus give it a faint fill.
-   Its hit area stays a small control's height. */
-.se-main > .se-bar[data-pills] .se-alert > :is(.se-button, .se-link) {
-  grid-row: auto;
-  grid-column: 2;
-  justify-self: end;
-  min-height: var(--ds-control-h-sm);
-  padding-inline: var(--ds-space-2);
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-  color: var(--se-strong);
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-thickness: var(--ds-hairline);
-  text-underline-offset: 0.2em;
-}
-
-.se-main
-  > .se-bar[data-pills]
-  .se-alert
-  > :is(.se-button, .se-link):is(:hover, :focus-visible) {
-  background: var(--se-control-hover);
-}
-
 /* The ledger is two pills, one over the other, each the pill's height: the
    menu and the balance, then the receipt and the win, the last result's payout
    in its colour (W-57). The ledger itself is no surface: its pills are drawn
    behind its slots, and the gap between them is no hit target. */
 .se-main > .se-bar[data-pills] .se-ledger {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  /* The menu's column is its own, so the balance beside it stands in one place
+     whatever the receipt under it says; the win ends its row. */
+  grid-template-columns:
+    calc(var(--se-pill-inset) + var(--ds-control-h)) auto
+    minmax(0, 1fr) auto;
   grid-template-rows: repeat(2, var(--se-pill-h));
-  grid-template-areas: "menu balance demo" "proof win win";
+  grid-template-areas: "menu balance balance demo" "proof proof win win";
   align-items: center;
   gap: var(--ds-space-2) var(--ds-space-2-5);
   grid-area: ledger;
@@ -4367,7 +4396,7 @@ h2.se-heading {
 .se-main > .se-bar[data-pills] .se-menu-slot {
   grid-area: menu;
   justify-self: start;
-  margin-inline-start: var(--ds-space-1-5);
+  margin-inline-start: var(--se-pill-inset);
 }
 
 .se-main > .se-bar[data-pills] .se-balance {
@@ -4379,21 +4408,28 @@ h2.se-heading {
   gap: var(--ds-space-0-5);
   flex-wrap: nowrap;
   min-width: 0;
+  margin-inline-end: var(--ds-space-4);
 }
 
 /* The play-money badge (W-102) stands after the balance, in its own column,
    so it never covers the figure. */
 .se-main > .se-bar[data-pills] .se-balance > .se-demo-badge {
   grid-area: demo;
+  /* The badge is 1.25rem tall: as far from the pill's end as its top. */
+  margin-inline-end: calc((var(--se-pill-h) - 1.25rem) / 2);
+}
+
+/* With no balance beside it (a state on the cover), the badge follows the menu,
+   as far from it as from the pill's end. */
+.se-main > .se-bar[data-pills] .se-balance > .se-demo-badge:only-child {
+  grid-column: 2 / -1;
+  justify-self: end;
+  margin-inline-start: var(--ds-space-2);
 }
 
 .se-main > .se-bar[data-pills] .se-balance > .se-win {
   grid-area: win;
-}
-
-/* Each pill's content stands inset from its rounded ends. */
-.se-main > .se-bar[data-pills] .se-balance > :is(.se-field, .se-demo-badge) {
-  margin-inline-end: var(--ds-space-4);
+  align-items: end;
 }
 
 .se-main > .se-bar[data-pills] .se-balance .se-field__label,
@@ -4461,18 +4497,19 @@ h2.se-heading {
   flex: none;
   grid-area: proof;
   justify-self: start;
-  margin-inline-start: var(--ds-space-1-5);
+  margin-inline-start: var(--se-pill-inset);
   padding: 0;
 }
 
-/* The receipt is the ledger's compact inner chip: the check state as its
+/* The receipt is the ledger's inner chip, as tall as the menu above it and its
+   glyph under the menu's: the check state as its
    glyph alone (its shape and colour; the words are its name and its
    popover's), then the return to player after a hairline, "RTP" before it
-   where the row has room (W-56). Its hit area stays 2.75rem tall. */
+   where the row has room (W-56). */
 .se-main > .se-bar[data-pills] .se-chip {
   gap: var(--ds-space-1-5);
-  min-height: var(--ds-control-h-sm);
-  padding-inline: var(--ds-space-2-5);
+  min-height: var(--ds-control-h);
+  padding-inline: calc((var(--ds-control-h) - 1rem) / 2 - var(--ds-hairline));
 }
 
 .se-main
@@ -4537,11 +4574,20 @@ h2.se-heading {
   justify-content: center;
   height: var(--se-pill-h);
   min-height: 0;
-  padding: 0 var(--ds-space-2) 0 var(--ds-space-1-5);
+  padding: 0 calc(var(--se-pill-inset) - var(--ds-hairline));
 }
 
 .se-main > .se-bar[data-pills] .se-bet {
   gap: var(--ds-space-1-5);
+}
+
+/* Min and Max are lower than a step, so they stand further from the end. */
+.se-main > .se-bar[data-pills] .se-quick-group {
+  margin-inline-end: calc(var(--se-pill-inset-sm) - var(--se-pill-inset));
+}
+
+.se-main > .se-bar[data-pills] :is(.se-freebet__switch, .se-freebet__select) {
+  border-radius: var(--ds-radius-pill);
 }
 
 .se-main > .se-bar[data-pills] .se-stepper {
@@ -4604,7 +4650,7 @@ h2.se-heading {
   width: auto;
   height: var(--se-pill-h);
   min-height: 0;
-  padding: 0 var(--ds-space-1-5) 0 var(--ds-space-2);
+  padding: 0 calc(var(--se-pill-inset) - var(--ds-hairline));
 }
 
 .se-main > .se-bar[data-pills] .se-controls {
@@ -4612,8 +4658,20 @@ h2.se-heading {
 }
 
 /* Turbo is the vertical controller's two-speed switch (above), sized to the
-   action pill: a control's height, the two marks side by side. */
+   action pill: a control's height, the two marks side by side. The pill is its
+   track: a track of its own would ring the thumb twice, so the chosen speed is
+   one round chip, as the other controls are. Forced colours keep the track's
+   canvas (above). */
+@media (forced-colors: none) {
+  .se-main > .se-bar[data-pills] .se-turbo .se-switch-track {
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
 .se-main > .se-bar[data-pills] .se-turbo {
+  --se-turbo-inset: 0rem;
+
   flex: none;
   flex-direction: row;
   width: 5.5rem;
@@ -4632,12 +4690,6 @@ h2.se-heading {
   min-height: var(--ds-control-h);
   padding-inline: var(--ds-space-4);
   border-radius: var(--ds-radius-pill);
-  font-size: var(--ds-text-md);
-}
-
-/* In the start slot, so the one-panel bar's narrow band (40rem to 50rem,
-   above) never sets the pill's label smaller beside Turbo and autoplay. */
-.se-main > .se-bar[data-pills][data-autoplay] .se-start-slot .se-start {
   font-size: var(--ds-text-md);
 }
 
@@ -4736,7 +4788,28 @@ h2.se-heading {
   }
 
   .se-main > .se-bar[data-pills] .se-status-slot {
-    height: var(--se-pill-h);
+    --se-status-h: var(--se-pill-h);
+
+    justify-self: end;
+    width: min(100%, 30rem);
+    padding-inline-start: var(--ds-space-5);
+  }
+
+  /* A round alone, with no heading, takes the width of its line (a size
+     container has none of its own): the id with its label, and two or three
+     controls. */
+  .se-main
+    > .se-bar[data-pills]
+    .se-status-slot:has(> .se-status > .se-heading--quiet) {
+    width: min(100%, 23.5rem);
+  }
+
+  .se-main
+    > .se-bar[data-pills]
+    .se-status-slot:has(> .se-status > .se-heading--quiet):has(
+      [data-focus-key="download-evidence"]
+    ) {
+    width: min(100%, 26rem);
   }
 }
 
@@ -4763,22 +4836,20 @@ h2.se-heading {
   .se-main > .se-bar[data-pills] .se-status-slot {
     align-self: end;
     justify-self: center;
-    width: min(100%, 30rem);
-    padding-inline: var(--ds-space-3);
   }
 
-  /* With no status pill, the lines (the alert, then the note) stand in the
-     bar's empty middle, their bottom on the pills' bottom row (W-57); taller
-     lines rise over the game, never clipped. */
-  .se-main
-    > .se-bar[data-pills]:not(
-      :has(.se-status-slot :is(a, button, .se-round-id))
-    )
-    > .se-lines {
-    position: static;
-    grid-area: status;
-    align-self: unsafe end;
-    min-width: 0;
+  /* The lines (the alert, then the note) are centred on the page, in the bar's
+     empty upper row, over its controls and never on them (W-57); taller lines
+     rise over the game, never clipped. */
+  .se-main > .se-bar[data-pills] > .se-lines {
+    bottom: calc(var(--ds-space-1-5) + var(--se-pill-h) + var(--ds-space-2));
+    /* Clear of the ledger, and as far from the other side. */
+    inset-inline: 15.5rem;
+  }
+
+  /* The play-money badge makes the ledger wider. */
+  .se-main > .se-bar[data-pills]:has([data-demo]) > .se-lines {
+    inset-inline: 17.5rem;
   }
 }
 
@@ -4792,10 +4863,6 @@ h2.se-heading {
 
   .se-main > .se-bar[data-pills] .se-ledger {
     column-gap: var(--ds-space-2);
-  }
-
-  .se-main > .se-bar[data-pills] .se-status-slot {
-    padding-inline: var(--ds-space-2);
   }
 }
 
@@ -4819,7 +4886,6 @@ h2.se-heading {
 .se-main[data-bar="float"] > .se-bar[data-pills] .se-ledger::after,
 .se-main[data-bar="float"] > .se-bar[data-pills] .se-bet-slot,
 .se-main[data-bar="float"] > .se-bar[data-pills] .se-start-slot,
-.se-main[data-bar="float"] > .se-bar[data-pills] .se-note:not([data-empty]),
 .se-main[data-bar="float"]
   > .se-bar[data-pills]
   .se-status-slot:is(
@@ -4837,7 +4903,6 @@ h2.se-heading {
   .se-main[data-bar="float"] > .se-bar[data-pills] .se-ledger::after,
   .se-main[data-bar="float"] > .se-bar[data-pills] .se-bet-slot,
   .se-main[data-bar="float"] > .se-bar[data-pills] .se-start-slot,
-  .se-main[data-bar="float"] > .se-bar[data-pills] .se-note:not([data-empty]),
   .se-main[data-bar="float"]
     > .se-bar[data-pills]
     .se-status-slot:is(
@@ -4854,7 +4919,7 @@ h2.se-heading {
   > .se-bar[data-pills]
   .se-ledger:not(:has(.se-win, .se-chip-anchor:not([hidden]))) {
   grid-template-rows: var(--se-pill-h);
-  grid-template-areas: "menu balance demo";
+  grid-template-areas: "menu balance balance demo";
 }
 
 .se-main
@@ -4864,6 +4929,15 @@ h2.se-heading {
   > .se-bar[data-pills]
   .se-ledger:not(:has(.se-win, .se-chip-anchor:not([hidden])))
   > .se-proof-slot {
+  display: none;
+}
+
+/* The menu alone is one round chip: a pill about it would ring it twice. */
+.se-main
+  > .se-bar[data-pills]
+  .se-ledger:not(
+    :has(.se-field, .se-demo-badge, .se-chip-anchor:not([hidden]))
+  )::before {
   display: none;
 }
 

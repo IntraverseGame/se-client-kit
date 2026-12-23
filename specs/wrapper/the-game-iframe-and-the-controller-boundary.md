@@ -238,7 +238,10 @@ Part of the [Wrapper spec](../wrapper.md), section
     (`onCapabilities`' second argument), once. A Wrapper older than the field
     ignores a `hello` that carries it, so the fallback below applies: the plain
     `hello` drops `controller` too, and a game that names a controller SHOULD
-    declare `inset` with it, to have a message (`layout`) to wait for.
+    declare `inset` with it, to have a message (`layout`) to wait for. Under
+    `vertical` and `vertical-overlay` the Wrapper's alert and notes stand over
+    the middle of the frame's bottom edge and no band is sent for them, so such
+    a game SHOULD keep its controls clear of it.
   - **The `hello`'s `multiBet` (ADR-023).** Optional: the game's offer of
     several rounds from one press, an object with exactly `unit`, a name as
     `controller` is (what a round is in the game: the Wrapper shows its own word
