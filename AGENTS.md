@@ -258,14 +258,19 @@ state at 1280, 1024, 768, and 360 CSS pixels.
   schema and vectors, the signing vectors, the public vector bundle of the
   SuperEngine fairness kernel, kernelVersion 1 (its sets `kernel/public/v1/*`),
   the key-delegation contract `key-delegation/v1` (its notices and their
-  vectors), the signed start's vectors `player-start/v1`, and the player-seeded
-  start's: the Snapshot schema `se.snapshot/2` and its vectors,
-  `round-commitment/v1`, and `player-start/v2` (its vectors and their receipt
-  vectors), are copied into the `contracts` package, not imported from another
-  repository. Each copy is pinned in a lock file with its source commit and a
-  content hash. No git submodules.
+  vectors), the signed start's vectors `player-start/v1`, the batched record's
+  vectors `record-statement/v1`, `batch-head/v1`, and `anchoring/batch/v1`, and
+  the player-seeded start's: the Snapshot schema `se.snapshot/2` and its
+  vectors, `round-commitment/v1`, and `player-start/v2` (its vectors and their
+  receipt vectors), are copied into the `contracts` package, not imported from
+  another repository. Each copy is pinned in a lock file with its source commit
+  and a content hash. No git submodules.
 - **Vectors are append-only.** A released version's vector files are never
   edited; a vendored vector file records the source commit it came from.
+- **One exception to the lock:** `apps/verify/src/fixtures/recorded-chain/`
+  holds the contracts' answers of the two recorded batched rounds, copied by
+  hand. The backend does not publish them, so they have no public name for the
+  lock. Copy them again only with the bodies they were recorded with.
 - Never write to `localStorage`, cookies, or any persistent storage from the
   Wrapper unless a spec says so (a key never persists past the session; the
   evidence store's named `sessionStorage` keys are the one case, ADR-015).
@@ -315,9 +320,11 @@ add, in any file, commit, issue, pull request, log, or agent output:
   specification, the signing vectors, the public vector bundle of the
   SuperEngine fairness kernel, kernelVersion 1, its sets `kernel/public/v1/*`,
   the key-delegation contract `key-delegation/v1`, its notices and their
-  vectors, the signed start's vectors `player-start/v1`, and the player-seeded
-  start's: the Snapshot schema `se.snapshot/2` and its vectors,
-  `round-commitment/v1`, and `player-start/v2`) are shared, and only as copies;
+  vectors, the signed start's vectors `player-start/v1`, the batched record's
+  vectors `record-statement/v1`, `batch-head/v1`, and `anchoring/batch/v1`, and
+  the player-seeded start's: the Snapshot schema `se.snapshot/2` and its
+  vectors, `round-commitment/v1`, and `player-start/v2`) are shared, and only as
+  copies;
 - personal data, or the names, emails, or handles of people unless they are
   already public as maintainers or authors;
 - attribution to an AI model or agent (a co-author trailer, a "Generated with"

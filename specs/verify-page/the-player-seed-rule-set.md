@@ -9,7 +9,8 @@ This page handles two **rule sets**
 `block`, whose checks 1 to 11 are for old rounds only, and `player-seed`, the
 rules of every round the engine starts under the player's seed. A round never
 changes rule set. The new rule set has no block read: nothing in this file reads
-a chain except the contract record, and the page's one chain read is V-39's.
+a chain except the contract record: V-39's one call, and at most two more for a
+batched record ([V-47](./the-batched-record.md)).
 
 The page's three sources: the verify API's data for the round (untrusted), the
 page's own configuration (V-3), and the **player's evidence**, carried in the
@@ -76,7 +77,7 @@ link (V-36).
   | 17    | Result        | the round seed is recomputed from the round id, `s`, and the player's seed, and the result from it: the whole board for a config game (the kernel's derivation, V-12a), the outcome and payout for a book game (V-19)                                                                                                         |
   | 18    | Refused round | for a refused or cancelled book round, what the round would have paid, computed from `s` (V-6a's wording), so that a refusal by outcome can be seen                                                                                                                                                                           |
   | 19    | Evidence      | every field the player's evidence and the engine's data both carry is equal, and the engine's data carries what the evidence implies; **any difference fails the round**. With no evidence the row says which of checks 12 to 18 could not be run from the player's side, by name, and the verdict is qualified (V-6a's form) |
-  | 20    | Record        | V-39 (a demo round: not checked, V-41)                                                                                                                                                                                                                                                                                        |
+  | 20    | Record        | V-39, or V-46 and V-47 for a batched record (a demo round: not checked, V-41)                                                                                                                                                                                                                                                 |
 
   **Sources.** The engine's verify data serves the commitment, the signed
   start(s) (which carry `fresh` and the typed text), the receipts, the revealed
@@ -106,18 +107,37 @@ link (V-36).
   answer is a failure the player can re-check later, not a trust anchor). The
   outcomes:
 
-  | Situation                                                                                               | Row says                            | Verdict                  |
-  | ------------------------------------------------------------------------------------------------------- | ----------------------------------- | ------------------------ |
-  | the record matches                                                                                      | "the record matches"                | passes                   |
-  | no record yet, and the round is inside the **25 hours** the engine's record signatures live             | "record not written yet"            | not a failure            |
-  | no record, after the 25 hours                                                                           | "no record was written"             | fails                    |
-  | no endpoint is configured, the endpoint's chain id is not the domain's, or the endpoint does not answer | "record not checked"                | not a failure, qualified |
-  | a record that differs                                                                                   | the differing field and both values | fails                    |
+  | Situation                                                                                               | Row says                                              | Verdict                  |
+  | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------ |
+  | the record matches                                                                                      | "the record matches"                                  | passes                   |
+  | no record yet, and the round is inside the **25 hours** the engine's record signatures live             | "record not written yet"                              | not a failure            |
+  | no record, after the 25 hours                                                                           | "no record was written"                               | fails                    |
+  | no endpoint is configured, the endpoint's chain id is not the domain's, or the endpoint does not answer | "record not checked"                                  | not a failure, qualified |
+  | a record that differs                                                                                   | the differing field and both values                   | fails                    |
+  | a commitment served without its opening record, or with one that is not well formed                     | that the opening record is missing                    | fails                    |
+  | a `Canceled` record of a round the body does not call canceled, voided, or refused                      | the record's status and the engine's                  | fails                    |
+  | a `Closed` record of a round the body calls canceled                                                    | the record's status and the engine's                  | fails                    |
+  | a `Closed` record of a won or lost round whose body does not hold what the closing hash is made from    | the record's hash, and that the body lacks its values | fails                    |
+  | any other record whose hash the page cannot build                                                       | "record not checked"                                  | not a failure, qualified |
+
+  The engine makes a commitment and its opening record together, so no honest
+  round has one without the other. The page fails such a body before it asks the
+  chain. A round with no commitment, which was refused before it, is "record not
+  checked".
+
+  The status is compared before the hash, for config and book rounds alike.
+  `settledOffChain` excuses no status: it is one unsigned flag. A voided or
+  unfinished round on a `Closed` record is not a failure: a player can close a
+  round without the engine.
 
   The 25 hours run from the receipt's `receivedAt` (the commitment's start
   deadline when there is no receipt). The page never retries the call in a loop;
   one read per visit, with V-3's timeout. The answer is untrusted like any other
   read: only an exact match passes.
+
+  A round the registry does not hold, and whose served `records.form` is
+  `batched`, is checked against the root its record is in:
+  [V-46 to V-48](./the-batched-record.md).
 
 - **V-40. Configuration for the record read.** The environment configuration
   document of the verify site gains an optional field naming the record endpoint
@@ -135,6 +155,13 @@ link (V-36).
   the fields live in the verify page's and the Wrapper's validators, the Pages
   configuration tool's `CHAIN_PIN_FIELDS`, and the config parity test, all with
   closed field lists.
+
+  The document may also carry **`recordRootRegistry`**, the non-zero address of
+  the `RecordRootRegistry` contract on the record endpoint's chain (V-47). A
+  malformed value refuses the document (`invalid-record-root-registry`, at the
+  field). It follows `recordEndpoint`'s rules: optional, the verifier's document
+  only, and a chain pin. It adds no origin. Without it a batched record is
+  "record not checked".
 
 ## A demo round
 

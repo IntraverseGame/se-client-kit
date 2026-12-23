@@ -177,27 +177,31 @@ A sync touches **one package**, `contracts` (`packages/contracts/`).
    `kernel-vectors-derive`, `kernel-vectors-round-secret-hash`,
    `kernel-vectors-coin-flip-payout`, `kernel-vectors-weighted-draw`,
    `kernel-vectors-book-draw`, `kernel-vectors-book-table-commitment`,
-   `kernel-vectors-steps-payout`, `verify-body-steps-cancel`,
+   `kernel-vectors-steps-payout`, `verify-body-batched-book`,
+   `verify-body-batched-config`, `verify-body-steps-cancel`,
    `verify-body-steps-cash-out`, `verify-body-steps-expired`,
    `verify-body-steps-full-depth-win`, `verify-body-steps-loss`,
    `key-delegation-notices`, `key-delegation-vectors`, `player-start-vectors`,
-   `player-start-receipt-vectors` (`tools/contracts-groups.ts` is the list).
-   Each has `name` (the repository, recorded in the lock), `repo` (your local
-   checkout), `ref` (for example the default branch on `origin`) and `path` (the
-   file or directory in that repository). The lock records only public names, so
-   the paths are not in this repository: the source's own documentation names
-   them, or ask its owners. Keep your sources file for the next sync. Copy only
-   the Play and verify OpenAPI documents, the Snapshot schema and vectors, the
-   signing vectors, the fairness kernel's public sets (`kernel/public/v1/*`),
-   `key-delegation/v1`'s notices and vectors, and the signed start's vectors
-   (`player-start/v1`); never another surface's document. The notices keep every
-   entry too, matched by id: the script refuses a notices file that removes or
-   renames an entry, changes an entry's text or hash, moves a status back, holds
-   an unknown status, or repeats an `id` or a hash, and no flag lifts that; a
-   new entry may appear anywhere, and the order does not matter. **A notice that
-   turns `approved`** reaches players only with a kit release that syncs it:
-   production offers the wallet delegation from that release's deploy on, where
-   `PAGES_SIGNER_ORIGIN` is set
+   `player-start-receipt-vectors`, `record-statement-vectors`,
+   `batch-head-vectors`, `record-leaf-vectors`, `record-tree-vectors`
+   (`tools/contracts-groups.ts` is the list). Each has `name` (the repository,
+   recorded in the lock), `repo` (your local checkout), `ref` (for example the
+   default branch on `origin`) and `path` (the file or directory in that
+   repository). The lock records only public names, so the paths are not in this
+   repository: the source's own documentation names them, or ask its owners.
+   Keep your sources file for the next sync. Copy only the Play and verify
+   OpenAPI documents, the Snapshot schema and vectors, the signing vectors, the
+   fairness kernel's public sets (`kernel/public/v1/*`), `key-delegation/v1`'s
+   notices and vectors, the signed start's vectors (`player-start/v1`), and the
+   batched record's (`record-statement/v1`, `batch-head/v1`,
+   `anchoring/batch/v1`); never another surface's document. The notices keep
+   every entry too, matched by id: the script refuses a notices file that
+   removes or renames an entry, changes an entry's text or hash, moves a status
+   back, holds an unknown status, or repeats an `id` or a hash, and no flag
+   lifts that; a new entry may appear anywhere, and the order does not matter.
+   **A notice that turns `approved`** reaches players only with a kit release
+   that syncs it: production offers the wallet delegation from that release's
+   deploy on, where `PAGES_SIGNER_ORIGIN` is set
    ([Turning on the wallet delegation](#turning-on-the-wallet-delegation)).
 3. Run `pnpm exec tsx tools/sync-contracts.ts --sources <file>`. It copies the
    files and rewrites `packages/contracts/contracts.lock.json` together. It
@@ -690,7 +694,8 @@ enter this repository, an issue, or a log):
    - **`PAGES_CHAIN_PINS`**: JSON with exactly `environment`, `runtimeSigner`,
      and `registryDomain` ([wrapper.md](../specs/wrapper.md#configuration)), and
      optionally `demoSigner` (**Setting `demoSigner`**, below),
-     `drawRegistryDomain`, `earlierPins` (below), and `recordEndpoint`
+     `drawRegistryDomain`, `earlierPins` (below), `recordRootRegistry`
+     (**Setting `recordRootRegistry`**, below), and `recordEndpoint`
      (`{ "url": "<https endpoint>", "chainId": <integer> }`, the contract
      record's endpoint, V-40; the verifier's document only, and its origin joins
      the verify page's CSP `connect-src`). Staging is `environment: "preview"`.
@@ -735,9 +740,9 @@ enter this repository, an issue, or a log):
        Build the new value from the verifier's served `environment-config.json`
        (**Rebuilding a list secret**, below), taking only the fields of
        `PAGES_CHAIN_PINS` (`environment`, `runtimeSigner`, `registryDomain`,
-       `drawRegistryDomain` when present, `earlierPins`, `recordEndpoint` when
-       present): the document's other fields fail the config job. No
-       `earlierPins` field means an empty list.
+       `drawRegistryDomain` when present, `earlierPins`, `recordEndpoint` and
+       `recordRootRegistry` when present): the document's other fields fail the
+       config job. No `earlierPins` field means an empty list.
      - **Never list a leaked or revoked key's pair.** Its rounds then fail check
        3 on purpose; the page has no other handling for them. A pair already
        listed whose key leaks or is revoked comes off the list as soon as that
@@ -1121,9 +1126,11 @@ backend team first.
 
 ### Setting the optional chain-pin fields
 
-`recordEndpoint` and `demoSigner`, two optional fields of `PAGES_CHAIN_PINS`
-([ADR-015](../decisions/ADR-015-the-player-seeded-start-in-the-kit.md)). The kit
-reads no chain.
+`recordEndpoint`, `recordRootRegistry`, and `demoSigner`, three optional fields
+of `PAGES_CHAIN_PINS`
+([ADR-015](../decisions/ADR-015-the-player-seeded-start-in-the-kit.md),
+[ADR-026](../decisions/ADR-026-the-batched-record-check.md)). The Wrapper reads
+no chain.
 
 **Setting `recordEndpoint`** (V-40): the verify page reads a contract record
 through one public endpoint, a field of `PAGES_CHAIN_PINS` written into the
@@ -1144,6 +1151,28 @@ The release's `config-check` reads the same secrets in production mode, so a
 malformed value stops the release before npm publishes
 (`PAGES_CHAIN_PINS: recordEndpoint is not a { url, chainId }`, or
 `not-https-origin at recordEndpoint.url`).
+
+**Setting `recordRootRegistry`** (ADR-026): the address of the
+`RecordRootRegistry` contract on the record endpoint's chain, written into the
+verifier's document only (optional; a non-zero address). Without it the verify
+page says "record not checked" for a round recorded in a batch.
+
+1. Get the address of each environment's contract from the backend team. Never
+   take it from a verify API answer.
+2. Set `PAGES_CHAIN_PINS` in the environment's secrets to its current value plus
+   `recordRootRegistry`, and nothing else changed. Do it only after the kit that
+   supports the field is on `main` (for production, in the release about to
+   deploy): before that the job refuses it
+   (`field recordRootRegistry is not a chain pin`). Then redeploy (**Redeploy**,
+   below).
+3. Verify the verifier's `<site>/environment-config.json` has the field and the
+   Wrapper's has not, every other value is what it was, and a batched round's
+   check 20 is no longer "record not checked".
+
+Set it before the backend starts to record rounds in batches in that
+environment. When the engine signer changes, append the outgoing pair to
+`earlierPins` in the same edit: statements signed before the change are still
+checked after it.
 
 **Setting `demoSigner`** (ADR-021): demo rounds (Fun Mode) are signed by a demo
 key, and the Wrapper and the verify page accept one only when the document pins

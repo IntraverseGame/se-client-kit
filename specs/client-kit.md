@@ -57,6 +57,9 @@ The kit is a repository of packages and apps. These are its ownership lines.
     ([RFC-006](../rfcs/archived/RFC-006-wallet-delegated-action-key.md));
   - the signed start's vectors `player-start/v1` (its `PlayerStart` vectors and
     the engine's receipt vectors);
+  - the batched record's vectors: `record-statement/v1` and `batch-head/v1`, the
+    two messages the engine signs for one, and `anchoring/batch/v1`, the leaf
+    and the tree of a batch ([V-46](./verify-page/the-batched-record.md));
   - the player-seeded start's vectors (RFC-009, ADR-015): `round-commitment/v1`,
     `player-start/v2` (its vectors and the engine's receipt vectors), and the
     kernel's `round-seed` file in `kernel/public/v1`; the retirement rule for
@@ -494,8 +497,8 @@ code, never a value.
 
 - `PAGES_CHAIN_PINS` holds the pins only (`environment`, `runtimeSigner`,
   `registryDomain`, and the optional `demoSigner`, `drawRegistryDomain`,
-  `earlierPins`, and `recordEndpoint`; `CHAIN_PIN_FIELDS` in
-  `apps/wrapper/pages-config.ts`). Any other field fails the job
+  `earlierPins`, `recordEndpoint`, and `recordRootRegistry`; `CHAIN_PIN_FIELDS`
+  in `apps/wrapper/pages-config.ts`). Any other field fails the job
   (`field ... is not a chain pin`).
 - `demoSigner` (ADR-021), when set, goes into both documents right after
   `runtimeSigner`, under the validators' rule for it (a non-zero address; a
@@ -521,6 +524,11 @@ code, never a value.
   pins were left unchanged. An issue names the entry by its index and, for a
   malformed signer or domain, that schema field; never a value, or a field name
   the entry supplies.
+- `recordRootRegistry` (V-40, ADR-026), a non-zero address, goes into the
+  verifier's document only, after `recordEndpoint`. Another value fails the job
+  (`recordRootRegistry is not a non-zero address`), and so does one with no
+  `recordEndpoint` to read it through. It adds no origin to a policy. Unset, the
+  document is what it is without it.
 - `playApiBaseUrl` is the Wrapper's origin plus `/play/v1` in both documents;
   `verifyApiBaseUrl` is each site's own origin plus `/verify/v1` (its own
   proxy); `verifyBaseUrl` is the verifier's origin plus `/verify` in both, so
@@ -761,12 +769,13 @@ request, workflow log, agent output, or release note:
   signing vectors, the public vector bundle of the SuperEngine fairness kernel,
   kernelVersion 1 (its sets `kernel/public/v1/*`), the key-delegation contract
   `key-delegation/v1`, its notices and their vectors, the signed start's vectors
-  `player-start/v1`, and the player-seeded start's: the Snapshot schema
-  `se.snapshot/2` and its vectors, `round-commitment/v1`, and `player-start/v2`)
-  are shared, and only as copies; no operator, wallet, or admin API document, no
-  internal module names or designs. That "wallet" names a backend API document;
-  `key-delegation/v1` is not one: it is the player-facing contract a player's
-  own browser wallet signs (RFC-006), and it may be copied;
+  `player-start/v1`, the batched record's vectors `record-statement/v1`,
+  `batch-head/v1`, and `anchoring/batch/v1`, and the player-seeded start's: the
+  Snapshot schema `se.snapshot/2` and its vectors, `round-commitment/v1`, and
+  `player-start/v2`) are shared, and only as copies; no operator, wallet, or
+  admin API document, no internal module names or designs. That "wallet" names a
+  backend API document; `key-delegation/v1` is not one: it is the player-facing
+  contract a player's own browser wallet signs (RFC-006), and it may be copied;
 - anything about an operator's credentials or contracts, or a player's data;
 - unreleased security findings (they go through `SECURITY.md`).
 
@@ -790,7 +799,8 @@ signing page has a configuration document of its own, with a schema of its own
 in `apps/signing-page`, built from the same inputs as the Wrapper's
 ([signing-page.md](./signing-page.md), SP-3, SP-15).
 
-The verifier's document carries the record endpoint and its chain id (V-40,
+The verifier's document carries the record endpoint and its chain id, and the
+address of the `RecordRootRegistry` contract on that chain (V-40,
 [the player-seed rule set](./verify-page/the-player-seed-rule-set.md)); the
 Wrapper's never does. Every field is in each closed list at once: the Wrapper's
 validator, the verifier's, the Pages configuration tool's `CHAIN_PIN_FIELDS`,
@@ -855,7 +865,8 @@ backend repository.
   and their bundles; the signed-action spec; the signing vectors; the
   key-delegation contract `key-delegation/v1`, its notices and their vectors;
   the signed start's vectors `player-start/v1`; the player-seeded start's:
-  `round-commitment/v1` and `player-start/v2`.
+  `round-commitment/v1` and `player-start/v2`; the batched record's vectors
+  `record-statement/v1`, `batch-head/v1`, and `anchoring/batch/v1`.
 - [signing-page.md](./signing-page.md) (the wallet signing page),
   [RFC-006](../rfcs/archived/RFC-006-wallet-delegated-action-key.md),
   [ADR-012](../decisions/ADR-012-the-signing-page-on-its-own-origin.md).

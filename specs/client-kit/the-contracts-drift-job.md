@@ -151,9 +151,9 @@ calls a change "additive" or "breaking" by its content.
 
 A name's contract and version are read from it: the contract is what precedes
 its version segment (`play`, `verify`, `se.snapshot`, `kernel/public`,
-`key-delegation`, `player-start`, `round-commitment`), the version is the
-segment itself (`v1`, `1`). A name without a version segment is `not-vendored`
-at most.
+`key-delegation`, `player-start`, `round-commitment`, `record-statement`,
+`batch-head`, `anchoring/batch`), the version is the segment itself (`v1`, `1`).
+A name without a version segment is `not-vendored` at most.
 
 - **`drift-document`** is a change within a version, additive by the backend's
   rule: the kit syncs it. It is also what the job sees when the kit synced first
@@ -307,11 +307,18 @@ lock unchanged.
 
 The list of compared files is the one the backend's manifest names: the Snapshot
 schemas, their vectors, `round-commitment/v1`, `player-start/v1` and
-`player-start/v2` with their receipt vectors, and the kernel's files. A set the
-kit retires leaves the list only when the backend has stopped publishing it. The
-job turns red if an environment publishes new names before the kit that vendors
-them has merged, and stays green the other way round, so the backend is told
-when the kit's change is ready to merge.
+`player-start/v2` with their receipt vectors, `record-statement/v1`,
+`batch-head/v1`, `anchoring/batch/v1`, and the kernel's files. A set the kit
+retires leaves the list only when the backend has stopped publishing it. The job
+turns red (`missing`) if the kit pins a name before every checked environment
+serves it. New names that an environment serves first are only warnings
+(`not-vendored`), as is a changed OpenAPI document (`drift-document`), so the
+backend deploys first and the kit's change merges after.
+
+The deploy order of batched records: the server deploys first, with batched
+records off; then the kit; then batched records are turned on. A page without
+this support refuses a body with `playerSeed.records`, `recordIncident`, or
+`incidents`.
 
 ## References
 
