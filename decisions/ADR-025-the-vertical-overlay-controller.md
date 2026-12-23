@@ -42,7 +42,7 @@ Relates to: [ADR-014](./ADR-014-controller-capabilities-and-layout.md) (the
    game is told `insetBottom: 0`, floating or beside.
 5. **The game keeps its interactive content clear of the left column**: the
    region at the frame's inline start, the column's width (21.25rem) and its
-   gap, up from the bottom by the column's height and its gap. It draws only
+   gap, centred vertically over the column's height and its gaps. It draws only
    scenery there, as under a floating bar.
 6. The column is one surface of the Wrapper's, on glass: the bound over the game
    holds for it as for the floating bar (ADR-024).
