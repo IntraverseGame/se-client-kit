@@ -135,8 +135,9 @@ export const expectResultFits = (box: Box, layout: Layout): void => {
  * inside the page and the bar's width, its text in full (or, past its own
  * height, scrolling as a tab stop). Under 62rem (992 CSS pixels) it stands
  * wholly above the bar, over the stage's bottom edge; from 62rem, in the
- * default bar's pills, in the bar's empty middle, its bottom on the pills'
- * bottom row, rising over the stage when taller.
+ * default bar's pills, over the pills' bottom row (62 CSS pixels: a pill and
+ * the bar's padding), rising over the stage when taller. It is centred on the
+ * bar at every width.
  */
 export const alertInPlace = (element: Element): boolean => {
   const bar = document.querySelector(".se-bar");
@@ -145,9 +146,10 @@ export const alertInPlace = (element: Element): boolean => {
   }
   const own = bar.getBoundingClientRect();
   const box = element.getBoundingClientRect();
-  const floor = globalThis.innerWidth >= 992 ? own.bottom : own.top;
+  const floor = globalThis.innerWidth >= 992 ? own.bottom - 62 : own.top;
   return (
     box.bottom <= floor + 0.5 &&
+    Math.abs(box.left + box.right - own.left - own.right) <= 1 &&
     box.top >= -0.5 &&
     box.left >= own.left - 0.5 &&
     box.right <= own.right + 0.5 &&

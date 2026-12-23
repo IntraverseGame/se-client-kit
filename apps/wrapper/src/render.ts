@@ -32,7 +32,7 @@ import type {
   OverlapResult,
   ViewOptions,
 } from "./view-options.ts";
-import type { WrapperState } from "./wrapper-state.ts";
+import { isFinal, type WrapperState } from "./wrapper-state.ts";
 
 export type View = {
   readonly root: HTMLElement;
@@ -132,13 +132,21 @@ export const createView = (
   function update(state: WrapperState, cause: ChangeCause): void {
     last = state;
     const given = currentOptions();
-    const verticalOverlay = state.controller === "vertical-overlay";
+    // Loading and the final states show no game to lay a controller out for:
+    // the default bar draws only what there is. Any other cover keeps the
+    // controller, so a status change never resizes the game's frame.
+    const controller =
+      (state.blocking === "loading" || isFinal(state)) &&
+      state.controller !== "pending"
+        ? undefined
+        : state.controller;
+    const verticalOverlay = controller === "vertical-overlay";
     const options =
       wide?.matches === false
         ? given
-        : state.controller === "vertical" || verticalOverlay
+        : controller === "vertical" || verticalOverlay
           ? { ...given, vertical: true, troubled: troubleOf(state) }
-          : state.controller === "split"
+          : controller === "split"
             ? { ...given, split: true }
             : given;
     const localized = languageOf(state);
@@ -175,12 +183,10 @@ export const createView = (
       "data-vertical-overlay",
       verticalOverlay && wide?.matches !== false,
     );
-    if (state.controller === undefined) {
+    if (controller === undefined) {
       delete main.dataset["controller"];
     } else {
-      main.dataset["controller"] = verticalOverlay
-        ? "vertical"
-        : state.controller;
+      main.dataset["controller"] = verticalOverlay ? "vertical" : controller;
     }
 
     // The polite announcement: the status line's heading, the slow notice, or

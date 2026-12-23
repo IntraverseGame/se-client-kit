@@ -206,7 +206,10 @@ hidden (`data-controller="pending"`) until the game's `hello` is answered, 5 s
 at most (`game-controller.ts`); a `hello` naming `vertical` puts it in a column
 at the inline start from 62rem, never floating (W-104); `split` groups the same
 ledger and controls at opposite ends of the bottom band from 62rem, with W-57's
-dock and inset rules and the book round's start labelled Play. A `hello` offering
+dock and inset rules and the book round's start labelled Play. Loading and the
+final states, which show no game, use the default bar whatever the name; any
+other cover keeps the controller, or the frame would resize (`render.ts`). A
+`hello` offering
 `multiBet` with `overlap` shows the counts the depth holds; one press starts that
 many rounds, 80 ms apart; the start control shows the total (`bigint` base units,
 `stake-total.ts`), and a count the balance cannot pay is disabled (`multi-bet.ts`;

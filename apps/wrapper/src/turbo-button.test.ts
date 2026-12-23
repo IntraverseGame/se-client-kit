@@ -242,10 +242,10 @@ describe("the Turbo switch's look (T-70, RFC-010)", () => {
       /grid-template-columns: 1fr 1fr;/u,
     );
     expect(shared(".se-turbo .se-switch-track::before")).toMatch(
-      /content: "\\203A";/u,
+      /clip-path: var\(--se-mark-normal\);/u,
     );
     expect(shared(".se-turbo .se-switch-track::after")).toMatch(
-      /content: "\\BB";/u,
+      /clip-path: var\(--se-mark-fast\);/u,
     );
   });
 

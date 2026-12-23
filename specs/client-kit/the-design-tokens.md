@@ -23,6 +23,12 @@ one look by contract, not by import:
   focus ring's width, a glyph box) stays an app token or a literal with the
   reason beside it. `0`, `50%`, `auto`, and `em` lengths tied to the text are
   allowed.
+- **Corners nest.** In the Wrapper's bar, a rounded part in the corner of a
+  rounded surface (within 1.25rem of its edges) is as far from the surface's end
+  as from its top or bottom, and the surface's radius is the part's radius plus
+  that distance. A part lower than its neighbours therefore stands further in.
+  One surface holds one ring: a part's own track or pill is not drawn again
+  inside another.
 
 ## The shared block
 

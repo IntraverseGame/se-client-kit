@@ -3,7 +3,7 @@
 // result and for a result with no payout to show, and the last payout stays
 // there until the next result replaces it. A controller the game named keeps
 // the payout in its status line, whichever bar first drew it (W-104). The
-// pills' alert is an accordion whose folded detail stays in the alert region.
+// alert is an accordion whose folded detail stays in the alert region.
 
 import { describe, expect, it } from "vitest";
 
@@ -95,7 +95,7 @@ const alerted = (controller?: "vertical") => {
   return ui;
 };
 
-describe("the pills' alert (W-57)", () => {
+describe("the alert (W-57)", () => {
   it("folds its detail behind a toggle that stays in the alert region", () => {
     const ui = alerted();
     const region = ui.host.querySelector('[role="alert"]');
@@ -108,9 +108,11 @@ describe("the pills' alert (W-57)", () => {
     expect(toggle?.getAttribute("aria-expanded")).toBe("true");
   });
 
-  it("has no toggle in a controller the game named", () => {
+  it("folds the same in a controller the game named", () => {
     const ui = alerted("vertical");
-    expect(ui.host.querySelector(".se-alert__toggle")).toBeNull();
+    expect(
+      ui.host.querySelector(".se-alert__toggle")?.getAttribute("aria-expanded"),
+    ).toBe("false");
   });
 
   it("starts another error folded, and draws the toggle last, after its action", () => {

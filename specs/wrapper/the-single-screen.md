@@ -138,39 +138,36 @@ lifecycle events to the operator page beyond `roundFailed`.
        a cover state owns the region ("One `role="alert"` region at a time",
        below). **The alert sits above the bar:** an error is the one thing the
        player must read, so the alert line is not in the status slot (in the
-       default bar's pills, from 62rem, it stands in the bar's empty middle, and
-       its detail folds behind a toggle: "The pills", below). It is the first of
-       the **lines above the bar** (the alert line, then the note line), the
-       bar's first child, so it comes first in the reading and tab order, as it
-       is seen first. The lines are positioned over the stage's bottom edge,
-       0.5rem above the bar, centred, each at most 32rem wide (and 0.625rem from
-       the bar's sides; under 40rem, where the bar docks across the screen, each
-       takes that whole width), 0.5rem apart, so the bar's height never changes
-       (`B`, above); beside their boxes a click reaches the game. The alert's
-       box (the error colours, an even hairline border, an even 0.75rem padding,
-       a shadow, above the frame) is compact: its icon and heading, every line
-       of its detail, and its request id in one column; its controls in a column
-       at its end, beside them, the first centred on the words, each wrapping as
-       it needs, except a link (the deposit of a balance too low, W-42), which
-       takes the whole row under the words; only an error taller than 15rem
-       scrolls inside the box (a tab stop while it overflows, `markOverflow`).
-       The status line keeps its slot whole while the alert shows The game is
-       not told about the lines: the `inset` band (ADR-014) covers the bar
-       alone, and the lines rise over the stage's bottom edge, over a game that
-       is live at `active` and `ready` too (W-58; keep this placement). This
-       holds because the lines are transient and the alert never covers a
-       control the game needs: the alert and the note take clicks in their own
-       boxes only (beside them a click reaches the game), and the apron or the
-       `inset` band keeps the game's controls above the bar, so no game control
-       sits under a line (T-16, e2e: at `active` with an alert shown, no control
-       of the reference game meets the alert's or the note's box, and a point at
-       each control's centre reaches the game's frame). The default bar's pills
-       change only where the lines stand from 62rem (in the bar's empty middle,
-       rising over the stage only when taller) and the alert's look (an
-       accordion, "The pills", below). Under 40rem a status pill of the pills
-       that stands over the stage's edge (an earlier page's round, a move not
-       confirmed) shows only while the game's frame is inert (`idle`, a move not
-       confirmed: W-58), so it too covers no control the game can take;
+       default bar's pills, from 62rem, it stands in the bar's empty upper row,
+       and its detail folds behind a toggle: "The pills", below). It is the
+       first of the **lines above the bar** (the alert line, then the note
+       line), the bar's first child, so it comes first in the reading and tab
+       order, as it is seen first. The lines are positioned over the stage's
+       bottom edge, 0.5rem above the bar, centred, the alert at most 32rem wide
+       (and 0.625rem from the bar's sides; under 40rem, where the bar docks
+       across the screen, it takes that whole width), 0.5rem apart, so the bar's
+       height never changes (`B`, above); beside their boxes a click reaches the
+       game. They look the same in every controller ("The pills", below); only
+       an opened alert taller than 15rem scrolls inside its box (a tab stop
+       while it overflows, `markOverflow`). The status line keeps its slot whole
+       while the alert shows The game is not told about the lines: the `inset`
+       band (ADR-014) covers the bar alone, and the lines rise over the stage's
+       bottom edge, over a game that is live at `active` and `ready` too (W-58;
+       keep this placement). This holds because the lines are transient and the
+       alert never covers a control the game needs: the alert takes clicks in
+       its own box only (beside it, and through the note, a click reaches the
+       game), and the apron or the `inset` band keeps the game's controls above
+       the bar, so no game control sits under a line, but in the vertical
+       controller, whose band is 0: a game there keeps its own controls clear of
+       its bottom edge's middle (T-16, e2e: at `active` with an alert shown, no
+       control of the reference game meets the alert's or the note's box, and a
+       point at each control's centre reaches the game's frame). The default
+       bar's pills change only where the lines stand from 62rem (in the bar's
+       empty upper row, rising over the stage only when taller) and the alert's
+       look (an accordion, "The pills", below). Under 40rem a status pill of the
+       pills that stands over the stage's edge (an earlier page's round, a move
+       not confirmed) shows only while the game's frame is inert (`idle`, a move
+       not confirmed: W-58), so it too covers no control the game can take;
      - the **note line** (a detail the player needs is shown in full, and one
        that repeats the bar is not shown), under the alert line, nearest the
        bar: what the status heading says more of, each line in full: a canceled
@@ -179,7 +176,7 @@ lifecycle events to the operator page beyond `roundFailed`.
        (W-40a), a move not confirmed (W-16), the waiting detail (below), the
        slow notice (W-35), and the limit that stopped a run of autoplay (W-61).
        Its box has the popover's colours, an even hairline border, a 0.5rem by
-       0.75rem padding, and a shadow; it holds no control and takes no click. It
+       1.25rem padding, and a shadow; it holds no control and takes no click. It
        describes the status heading (`aria-describedby`) and is no live region
        of its own (W-46's announcements are unchanged). Gone, as each repeated
        the bar: "The round is being prepared and checked." (the heading, its
@@ -254,28 +251,13 @@ lifecycle events to the operator page beyond `roundFailed`.
        said). While a round is in play with nothing to press, its place holds
        "Place bet", disabled and busy (its spinner), so the slot never empties.
        Its right end is the **autoplay segment** (W-61) when autoplay is
-       offered; the control's slot then keeps the segment's width for the
-       session, except from 40rem to 50rem, where the slot stays 11rem and the
-       segment takes its width from the control. From 40rem the control's label
-       has 0.5rem of padding on each side, so it most often takes one line; a
-       longer label wraps inside the control, never leaving its slot. From 40rem
-       to 50rem, while the control is busy, its end keeps room for the spinner,
-       so the label wraps rather than run under it, beside the Turbo button too;
-       the control's size does not change (and for every start control there):
-       1.5rem, the spinner 0.5rem from the end. When the Turbo button shares
-       that 11rem slot (its 3.125rem taken from the control), the autoplay
-       segment narrows to 2.75rem, the control keeps 5.125rem, and its label is
-       set at 0.75rem, so the label's longest word fits at rest and clear of the
-       spinner while busy, and the segment stays inside the slot. There, during
-       a run, a count left of three digits (100 to 999) and the stop square do
-       not fit the 2.75rem segment, so the stop square is clipped at its end;
-       the segment still stops the run and its name still gives the count. From
-       40rem up the empty column between the bet and the start control may
-       close, and from 50rem to 62rem, beside the Turbo switch, the segment
-       narrows to the same 2.75rem, so the row fits a floating bar at 50rem
-       beside a 15 px scroll bar gutter; the same clip applies there. The
-       segment wears the start control's paper fill, set off by a hairline, and
-       shows a loop glyph, not an arrow.
+       offered. During a run the segment is as wide as the count left and its
+       stop square, three digits too, and takes the room from the start control,
+       so the slot keeps its width. A label too long for one line wraps inside
+       the control, never leaving its slot; from 40rem to 50rem a busy control's
+       end keeps 1.5rem for the spinner, 0.5rem from the end, so the label wraps
+       rather than run under it. The segment wears the start control's paper
+       fill, set off by a hairline, and shows a loop glyph, not an arrow.
 
      **One composition in every state** every slot holds its control in its
      place whatever the state, the bet stepper locked and the start control
@@ -286,9 +268,11 @@ lifecycle events to the operator page beyond `roundFailed`.
      its plus at the highest it may reach (W-31). A state on the cover has no
      round: the bar drops its balance, its bet, and an empty status slot (and
      their dividers and rows), keeping the menu and what the state offers on one
-     row, the lobby's control as wide as its words, on one line. A cover's
-     heading and lines sit on one card centred on the stage (the bar's colour, a
-     hairline border, a 0.75rem radius, at most 26rem wide).
+     row, the lobby's control as wide as its words, on one line. While the page
+     loads and in the final states, where no game shows, that is the default bar
+     whichever controller the game named (W-104). A cover's heading and lines
+     sit on one card centred on the stage (the bar's colour, a hairline border,
+     a 0.75rem radius, at most 26rem wide).
 
      **The look** (RFC-005 section 1): one dark theme (the light theme of
      `prefers-color-scheme` is gone): page `#101318`, bar `#1C2128`, controls
@@ -338,28 +322,31 @@ lifecycle events to the operator page beyond `roundFailed`.
        0.5rem apart and of one width, the space between them no hit target, like
        the rest of the bar: first the menu as a round 2.75rem chip and the
        balance (its label at 0.6875rem over its figure at 1.125rem in bold, the
-       currency code after it); then the round receipt and, under the balance,
-       the **win field** in the same look ("Win" over the last result's payout
-       as `formatted`, shown as W-34 does, its figure in the result's colour:
-       the win, the loss, or the lost one; "–" before any result in the session,
-       and for a result whose payout is unknown, so the last round's figure
-       never reads as this one's). With neither a win field nor a receipt (a
-       state on the cover that keeps only the menu) the second pill is not
-       drawn. The menu and the receipt stand at the card's start; the receipt's
-       popover, opening above, clears the whole ledger, so it never covers the
-       menu over the receipt. The round receipt is the pill's compact inner
-       chip, 2.25rem tall with a 2.75rem hit area: its check state as its glyph
-       alone, in every state, a failure included: a shield before any round, a
-       dashed shield while the checks run, a shield with a check in the win
-       colour once they pass, and a warning mark in the problem colour after a
-       failed one; its words ("Fairness", "Checking…", "Checked", "Not
-       verified") kept for assistive technology only, in its name and its
-       popover; then, after a hairline, the return to player of a book game that
-       carries `config.rtp` ("96.00%", with "RTP" before it from 80rem), drawn
-       by the stylesheet from the chip's attributes and said at the end of its
-       name ("RTP 96.00%"), so what a player sees can be said (WCAG 2.5.3). The
-       round line's return to player stays in the page for assistive technology
-       only, as the receipt shows it (W-56);
+       currency code after it, right after the menu, so it stands in one place
+       in every state); then the round receipt and, at the row's far end, the
+       **win field** in the same look ("Win" over the last result's payout as
+       `formatted`, shown as W-34 does, its figure in the result's colour: the
+       win, the loss, or the lost one; "–" before any result in the session, and
+       for a result whose payout is unknown, so the last round's figure never
+       reads as this one's). With neither a win field nor a receipt (a state on
+       the cover that keeps only the menu) the second pill is not drawn; and a
+       menu with no balance and no badge beside it stands alone as its round
+       chip, with no pill about it. The menu and the receipt stand at the card's
+       start; the receipt's popover, opening above, clears the whole ledger, so
+       it never covers the menu over the receipt. The round receipt is the
+       pill's inner chip, 2.75rem tall at the menu's inset, so the two start on
+       one line, its glyph under the menu's: its check state as its glyph alone,
+       in every state, a failure included: a shield before any round, a dashed
+       shield while the checks run, a shield with a check in the win colour once
+       they pass, and a warning mark in the problem colour after a failed one;
+       its words ("Fairness", "Checking…", "Checked", "Not verified") kept for
+       assistive technology only, in its name and its popover; then, after a
+       hairline, the return to player of a book game that carries `config.rtp`
+       ("96.00%", with "RTP" before it from 80rem), drawn by the stylesheet from
+       the chip's attributes and said at the end of its name ("RTP 96.00%"), so
+       what a player sees can be said (WCAG 2.5.3). The round line's return to
+       player stays in the page for assistive technology only, as the receipt
+       shows it (W-56);
      - the **status**: no pill in a state the game shows. The result is the
        ledger's win field, and a round in play (its heading, its multiplier) is
        the game's to show. The status slot stays in the page, unseen and out of
@@ -368,17 +355,22 @@ lifecycle events to the operator page beyond `roundFailed`.
        line the player must read or reach keeps the pill (its content centred,
        one height: 2.75rem under 40rem, the pill's from 40rem): an earlier
        page's round (W-40a), whose copy and verify controls the player must
-       reach; a move or cash-out not confirmed (W-16), its heading and round id;
-       and a state on the cover that names a round. Under 40rem the bar keeps
-       its three rows (the ledger, the bet, the action) in every state off the
-       cover, so the docked bar never grows: a status pill stands over the bar,
-       under the lines, as the lines do; on the cover it keeps a row of its own,
-       between the ledger and the action, while the bet pill gives way;
-     - the **lines above the bar** in the pills' look: the note as a pill of the
-       pills' height (its words centred, 0.5rem above and below where they
-       wrap), the alert the same surface with its error edge and background, its
-       ends rounded as a pill's, at least 20rem wide (the bar's width where
-       narrower), its padding 0.75rem (1.25rem at its start); an accordion: its
+       reach (the id at the pill's start, the controls, as round 2rem chips,
+       together at its end; from 40rem the pill is 23.5rem wide, 26rem with the
+       download, 30rem with a heading); a move or cash-out not confirmed (W-16),
+       its heading and round id; and a state on the cover that names a round.
+       Under 40rem the bar keeps its three rows (the ledger, the bet, the
+       action) in every state off the cover, so the docked bar never grows: a
+       status pill stands over the bar, under the lines, as the lines do; on the
+       cover it keeps a row of its own, between the ledger and the action, while
+       the bet pill gives way;
+     - the **lines above the bar** as toasts, raised over the pills: the note on
+       the popover's solid colour, 2.75rem tall, lower than a pill so it does
+       not read as one (as wide as its words, at most 40rem; where they wrap,
+       each line fills the box, 0.5rem above and below), the alert with its
+       error edge and background, 3.5rem tall while folded, its ends rounded as
+       a pill's, at least 20rem wide (the bar's width where narrower), its
+       padding 0.625rem with its edge (1.25rem at its start); an accordion: its
        icon and heading one row with its action and a disclosure toggle
        ("Details", `aria-expanded`, a chevron that turns when open) at that
        row's end, folded at first, so the heading alone shows; opened, its
@@ -386,12 +378,14 @@ lifecycle events to the operator page beyond `roundFailed`.
        Folded, the detail and reference stay in the alert region for assistive
        technology only, so its announcement still reads them in full. Its action
        ("Try again", the deposit) is a ghost: its words bold and underlined, no
-       box, a faint fill on hover and focus, its hit area 2.25rem tall;
-       floating, the note is the pills' glass. From 62rem, while no status pill
-       shows, the lines stand in the bar's empty middle instead of over the
-       stage: centred there, their bottom on the pills' bottom row, and a taller
-       alert rises over the stage's bottom edge, never cut short. While the
-       earlier round's pill shows, it stands on the pills' bottom row too;
+       box, a faint fill on hover and focus, its hit area 2.25rem tall. The
+       lines are centred on the page at every width. From 62rem they stand in
+       the bar's empty upper row, 0.5rem over the pills' bottom row and at least
+       15.5rem in from the bar's sides (17.5rem with the play-money badge), so
+       they cover no control; near 62rem the widest line may meet the end of a
+       ledger that holds a long balance; two lines, or an opened alert, rise
+       over the stage's bottom edge, never cut short. They never leave on a
+       timer: each stays as long as its state;
      - the **bet pill**: the stepper's minus and plus as round 2.75rem chips
        either side of the stake (its label over the figure at 1.125rem in bold,
        the rail of dots under it: 0.25rem dots, the current one 0.75rem wide in
@@ -401,15 +395,17 @@ lifecycle events to the operator page beyond `roundFailed`.
        area, from 80rem, where the row has room for them;
      - the **action pill**: the Turbo switch as the vertical controller's
        (W-104): the two-speed switch alone, 5.5rem wide and a control's height,
-       its marks one chevron for normal and two for fast, the chosen half
-       raised, with no bolt, no word, and no box of its own; once pressed the
-       chosen half says its speed in words for a moment (none under reduced
-       motion); its name stays "Turbo"; the start control as a paper pill with a
-       drawn play mark before "Place bet" (never on a cash-out or a busy
-       control), of one width in every state (9.5rem, `--se-pill-start-w`, from
-       40rem; the pill's room under 40rem), and, apart from it, the autoplay
-       control as a round chip in the control colours (W-61), a run's count and
-       stop square in it, ringed in paper while the run goes.
+       its marks one chevron for normal and two for fast, each drawn at the
+       centre of its half, the chosen half raised as a round chip of a control's
+       height, with no bolt, no word, and no track or box of its own (the pill
+       is its track); once pressed the chosen half says its speed in words for a
+       moment (none under reduced motion); its name stays "Turbo"; the start
+       control as a paper pill with a drawn play mark before "Place bet" (never
+       on a cash-out or a busy control), of one width in every state (9.5rem,
+       `--se-pill-start-w`, from 40rem; the pill's room under 40rem), and, apart
+       from it, the autoplay control as a round chip in the control colours
+       (W-61), a run's count and stop square in it, ringed in paper while the
+       run goes.
 
      By width (the bar's rows hold one height in every state, W-57): **from
      62rem** the four stand in one row, the ledger at the inline start, the bet
@@ -492,7 +488,7 @@ Wrapper's current labels.
 | A book round's result whose `playback` copy failed closed (W-38, W-55)                                          | cover: "The game can't show this round."                                                                                                                                              | as `won` or `lost`                                                                                                                                                                                                                                                                                | as `won`                                                                                              | as `won`                                                                                                              | the status line                                      |
 | Connection problem (W-43)                                                                                       | as the round's state (at `active` and `ready` the frame stays interactive, W-58)                                                                                                      | as the round's state, and the alert line: "Connection problem", its detail, "Your device is offline." when it is; while a move or cash-out is pending, the note line **new** "Waiting for your move to be confirmed."; no lobby or deposit                                                        | as the round's state; game picks go to the shell's gate ([below](#a-pick-during-an-error-or-offline)) | after a control of the bar: the alert's heading; after a poll or a pick in the frame: not moved (W-46)                | alert (plain text when a cover state owns the alert) |
 | A typed error or the generic error during a round                                                               | as the round's state (at `active` and `ready` the frame stays interactive, W-58)                                                                                                      | as the round's state, and the alert line with its control (W-42); while a move or cash-out is pending, the note line "Waiting for your move to be confirmed."                                                                                                                                     | as the round's state, game picks through the shell's gate, and the alert's control                    | after the player's action in the bar: the alert's heading; after a pick in the frame: stays in the frame (W-46)       | alert (plain text when a cover state owns the alert) |
-| Round failed verification (W-88)                                                                                | frame inert; cover: "This round failed verification" and its detail, as the alert                                                                                                     | empty but the lobby (W-49f)                                                                                                                                                                                                                                                                       | lobby                                                                                                 | the cover's heading, after the player's action; the inert-frame rule (W-46)                                           | alert                                                |
+| Round failed verification (W-88)                                                                                | frame hidden; cover: "This round failed verification" and its detail, as the alert                                                                                                    | empty but the lobby (W-49f)                                                                                                                                                                                                                                                                       | lobby                                                                                                 | the cover's heading, after the player's action; the inert-frame rule (W-46)                                           | alert                                                |
 | Out of sync (W-19)                                                                                              | frame inert; cover: "This round is out of sync" and its detail, as the alert                                                                                                          | the round id and the verify link; the lobby                                                                                                                                                                                                                                                       | copy, verify link, lobby                                                                              | as above                                                                                                              | alert                                                |
 | Snapshot rejected (W-28)                                                                                        | frame inert; cover: "The game state could not be read" and its detail, as the alert                                                                                                   | the lobby (no retry, as today)                                                                                                                                                                                                                                                                    | lobby                                                                                                 | as above                                                                                                              | alert                                                |
 | "Game not compatible" (W-38)                                                                                    | frame inert; cover: "This game is not compatible with the player."                                                                                                                    | empty (W-49f: no link); no start control                                                                                                                                                                                                                                                          | none                                                                                                  | not moved (it follows the game's `hello`, not the player)                                                             | alert                                                |
@@ -506,9 +502,9 @@ Wrapper's current labels.
   control is busy beside each row's result and the status detail reads "Autoplay
   · n left"; after a run the player's limit stopped, it names that limit until
   the next start.
-- "Frame hidden" in the three final states keeps the rule that nothing more is
-  shown or forwarded to the game (W-53, and the session's end). The stage keeps
-  its size.
+- "Frame hidden" in the final states keeps the rule that nothing more is shown
+  or forwarded to the game (W-53, and the session's end). The stage keeps its
+  size, but for a game that names a controller, whose bar gives way (W-104).
 - **One `role="alert"` region at a time.** The page keeps one alert region and
   one polite live region (`render.ts`, W-46). Where the table says "as the
   alert", the cover's heading is the alert's heading and the cover owns the
@@ -597,9 +593,10 @@ the stage's ratio follows it.
   an attribute of the page's main element (`data-bar`, `float` or `dock`;
   `stage-layout.ts`), never a measured value written into a style. The frame
   resizes once after the `hello` (a capable game's frame grows to the whole
-  stage) and at a layout change, never on a status change. A game that declared
-  `inset` but draws its interface under the bar is that game's bug, which the
-  Wrapper cannot detect.
+  stage; a controller named while the page still loads takes its place with the
+  first Snapshot) and at a layout change, never on a status change. A game that
+  declared `inset` but draws its interface under the bar is that game's bug,
+  which the Wrapper cannot detect.
 
 - **The minimum the Wrapper supports:** 320 CSS pixels wide (the reflow width of
   WCAG 2.2, 1.4.10; narrower is not supported), and `H_min = ceil(B') + S` tall,
@@ -629,11 +626,11 @@ the stage's ratio follows it.
   pills", above). A slot never grows and never spills onto the stage; a floating
   bar overlaps only the inset a game asked for, or the apron. Two exceptions:
   the alert line shows over the stage's bottom edge, above the bar (from 62rem
-  in the pills it stands in the bar's empty middle and rises over the stage only
-  when taller), and scrolls inside its own box only past 15rem; and under 40rem
-  in the pills a status pill that shows (an earlier page's round, a move not
-  confirmed) stands over the stage's bottom edge, above the bar, in states whose
-  game frame is inert, so it covers no control the game can take (below).
+  in the pills it stands in the bar's empty upper row and rises over the stage
+  only when taller), and scrolls inside its own box only past 15rem; and under
+  40rem in the pills a status pill that shows (an earlier page's round, a move
+  not confirmed) stands over the stage's bottom edge, above the bar, in states
+  whose game frame is inert, so it covers no control the game can take (below).
 - **Standalone** (not framed, W-49a), the viewport is the browser window and the
   same rules hold.
 - **No `vh` for the page's height.** In an iframe, `vh` and `dvh` resolve
@@ -676,10 +673,11 @@ the stage's ratio follows it.
   - **From 62rem** (992 CSS pixels at the default text size) the page is two
     columns: at the inline start a **card** 21.25rem wide (340 CSS pixels,
     `--se-side-w`), the page's whole height, set 0.75rem in from the page's
-    edges, in the bar's colour with a hairline outline and a 0.875rem radius;
-    and the stage in the rest, at the page's whole height. The card is drawn
-    under the bar (the main element's `::before`), so the bar stays as tall as
-    its controls. The document's order is unchanged, the stage and then the bar.
+    edges, in the bar's colour with a hairline outline and a 2.125rem radius
+    (the header's round controls' radius plus their inset, `--se-card-r`); and
+    the stage in the rest, at the page's whole height. The card is drawn under
+    the bar (the main element's `::before`), so the bar stays as tall as its
+    controls. The document's order is unchanged, the stage and then the bar.
   - **The column reads top to bottom**, one control to a row at the column's
     width:
     1. the menu, round, and at the row's end the round receipt, 2.125rem tall;
@@ -720,10 +718,11 @@ the stage's ratio follows it.
        to player is shown in the receipt's chip, beside its label ("Fairness |
        96.00%", `ChipPlan.rtp`), its words kept in the round line for assistive
        technology only;
-    8. at the column's foot, over a rule, **the balance**. It is fixed to the
-       foot of the viewport, on the bar's colour, and the bar keeps its room
-       under the controls (`--se-foot`), so nothing is under it at the least
-       height; below that height the controls scroll under it.
+    8. at the column's foot, over a rule, **the balance**, with the play-money
+       badge (W-102) at the row's far end. It is fixed to the foot of the
+       viewport, on the bar's colour, and the bar keeps its room under the
+       controls (`--se-foot`), so nothing is under it at the least height; below
+       that height the controls scroll under it.
 
     The controls take these measures: a padding of 1rem and rows 1rem apart; the
     menu and the receipt 2.125rem tall; the mode switch 2.75rem with options of
@@ -841,13 +840,17 @@ the stage's ratio follows it.
     "One composition in every state" (W-57) holds within a mode: the bar is one
     height for a game in every state with a round (about 450 CSS pixels at the
     default text size with the Turbo switch, about 516 in a book game with the
-    mode switch). A state on the cover keeps the menu and what the state offers.
+    mode switch). While the page loads and in the final states no game shows, so
+    the bar is the default one (W-57) and no card is drawn. Any other state on
+    the cover keeps the column, with the menu and what the state offers, so the
+    game's frame keeps its size.
 
   - **The bar is as tall as its controls and the foot's room**, at the head of
-    the column; **the lines above the bar** (the alert line and the note line)
-    here hang **under** the status, at the column's width, over the room between
-    the controls and the foot. In this layout no line and no alert covers any
-    part of the frame.
+    the column; **the lines** (the alert line and the note line) are the default
+    bar's toasts ("The pills", above), centred at the bottom of the page beside
+    the column, 0.75rem from its edge, so they never cover the column's
+    controls. They stand over the frame's bottom edge, and the game is not told:
+    they take clicks in the alert's box only, and an alert is folded at first.
   - **A popover opens where it has more room**: above its button, as under the
     game, or under it when there is more room under it (`popover.ts`), as for
     the menu at the column's head; its height is then the room under the button.
@@ -918,9 +921,10 @@ the stage's ratio follows it.
     Its sound control is the menu's Sound switch (W-57), for a game that
     declared `sound`, not a control of the bar. No game rule, policy, check, or
     signature changes.
-  - **The lines** (the alert, then the note) stand at the split bar's bottom, in
-    the empty column between the ledger and the disc, not over the stage's
-    middle; a taller alert rises from there, never cut short. While the game
+  - **The lines** (the alert, then the note) stand at the split bar's bottom,
+    between the ledger and the disc, not over the stage's middle: centred on the
+    page from 80rem, in the empty column under it, where the page's centre has
+    no room; a taller alert rises from there, never cut short. While the game
     reveals a result (W-101) the ledger's status already reads "Revealing"
     beside the turning disc, so no note repeats it ("The game is showing the
     result." is not shown there); any other detail (the slow notice, a run's
