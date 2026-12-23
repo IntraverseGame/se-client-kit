@@ -1,5 +1,26 @@
 # @intraverse/se-client-shell
 
+## 0.5.0
+
+### Minor Changes
+
+- [#449](https://github.com/IntraverseGame/se-client-kit/pull/449) [`4187f6b`](https://github.com/IntraverseGame/se-client-kit/commit/4187f6b36592e7501877a6a981a1c1aff98057fe) Thanks [@amirosein-union](https://github.com/amirosein-union)! - The `sound` capability of `se.controller/1` (ADR-020): `{ type: "sound", on }`
+  in both directions. The shell's bridge sends a game that declared it whether it
+  may sound now (`soundEnabled`, `sound`), and hands the game's own button's
+  request to the Wrapper (`onSoundRequest`), which answers it (`answerSound`).
+  The Wrapper's menu gains a Sound switch right after "This session", on at every
+  page load and kept in memory only; the game may sound while it is on and the
+  page is visible, and the game frame gets `allow="autoplay"`. Games without the
+  capability are unchanged.
+  
+  The Wrapper's page gzip budget rises by 1 KiB, to 110592 bytes.
+
+- [#444](https://github.com/IntraverseGame/se-client-kit/pull/444) [`2c9ffcb`](https://github.com/IntraverseGame/se-client-kit/commit/2c9ffcb49b6ab005aca19f6b8fd5a9833ac704f2) Thanks [@amirosein-union](https://github.com/amirosein-union)! - `PlaySession.places()` (new, additive) returns the places of the overlap depth still free: the depth less the rounds in flight, the ended rounds queued behind an earlier one, and the released results not yet shown. The Wrapper takes the rounds a press of several offers and starts from it, so a press never starts more rounds than the shell accepts.
+
+- [#453](https://github.com/IntraverseGame/se-client-kit/pull/453) [`0fca4f1`](https://github.com/IntraverseGame/se-client-kit/commit/0fca4f12278ae01d1089955278542b9664b1cc72) Thanks [@amirosein-union](https://github.com/amirosein-union)! - Several rounds from one press (the vertical controller's number of rounds): the chosen count is no longer lowered when the balance or the free places do not hold it; the start control waits instead. Each result of such a press shows what the press's rounds have paid in all so far, worded against what they staked. The shell's `start` takes an optional `batch` label, given back with the round's result as `RoundState.batch`.
+
+- [#440](https://github.com/IntraverseGame/se-client-kit/pull/440) [`ff60753`](https://github.com/IntraverseGame/se-client-kit/commit/ff607538a0140a6e9e7fa9de68912bc274eb2d4c) Thanks [@amirosein-union](https://github.com/amirosein-union)! - A game can name the controller it is drawn for in the optional `controller` of its `hello` (`se.controller/1`): an open name, where one a Wrapper does not know means its default bar. For `vertical` the Wrapper's control bar stands in a column at the left of the game from 992 CSS pixels wide, and the game keeps the whole height. For `split`, from the same width, the menu, the balance, the receipt, and the round's status stand in a compact ledger at the left of the bottom, and the round's controls at the right: the start control as a ringed, see-through disc that shows a spin mark, Turbo and Autoplay as pills beside it, and the bet stepper below; over the game the ledger is the floating bar's glass and the round's controls a thinner one. In the vertical controller a Manual / Auto switch takes the autoplay segment's place, Max is offered without Min, and Turbo is a two-speed switch. In the vertical controller Max has no outline, only a hover fills it, and a short rule stands between the plus step and Max. The bar is hidden until the game's `hello` is answered, for 5 s at most. A popover of the bar now opens under its button where there is more room there. A game can also offer several rounds from one press in the optional `multiBet` of its `hello` (a unit name and its counts): with `overlap`, the vertical controller shows the counts the session can hold and one press starts that many rounds. The shell's `HelloMessage` has the optional `controller` and `multiBet`, and `onCapabilities` passes them as a second argument (`HelloAsks`). The default control bar is now a row of separate rounded pills (the menu, the balance, and the fairness receipt with the return to player; the bet with its step dots; Turbo, Place bet, and autoplay), in one row from 992 CSS pixels, two rows from 640, and one pill to a row under 640, in the kit's own colours and type. Floating pills leave the game's gaps between them undimmed (ADR-024), and the receipt shows its check state by its mark alone.
+
 ## 0.4.3
 
 ### Patch Changes
