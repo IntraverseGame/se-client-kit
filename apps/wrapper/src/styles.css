@@ -2295,11 +2295,24 @@ h2.se-heading {
   outline: 0.125rem solid var(--se-accent);
 }
 
+/* What `hidden-below.ts` watches: unseen strips that tile the viewport. */
+.se-view-strips {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-auto-rows: 1fr;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* For assistive technology only; the status heading at idle too, where the
-   start control says it, unless it holds the focus (W-57, W-46). */
+   start control says it, unless it holds the focus (W-57, W-46). The result
+   heading stays quiet in the pills even then: its amount is the win field's,
+   so the status pill shows nothing (W-57). */
 .se-visually-hidden,
 .se-result-heading > span,
-.se-heading--quiet:not(:focus) {
+.se-heading--quiet:not(:focus),
+.se-main > .se-bar[data-pills] .se-result-heading.se-heading--quiet:focus {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -3395,11 +3408,12 @@ h2.se-heading {
     font-size: var(--ds-text-lg);
   }
 
-  /* The lines: centred at the bottom of the page the column leaves. */
+  /* The lines: centred at the bottom of the page the column leaves, above any
+     part of it the operator's window does not show (`hidden-below.ts`). */
   .se-main[data-controller="vertical"] .se-lines {
     position: fixed;
     right: var(--ds-space-3);
-    bottom: var(--ds-space-3);
+    bottom: calc(var(--ds-space-3) + var(--se-hidden-below, 0rem));
     left: calc(var(--se-side-w) + 3 * var(--ds-space-3));
   }
 
@@ -3450,7 +3464,7 @@ h2.se-heading {
     .se-lines {
     position: absolute;
     right: auto;
-    bottom: calc(50% - 50vh + var(--ds-space-3));
+    bottom: calc(50% - 50vh + var(--ds-space-3) + var(--se-hidden-below, 0rem));
     left: calc(100% + var(--se-gap));
     width: calc(100vw - var(--se-side-w) - 3 * var(--se-gap));
   }
@@ -3911,7 +3925,9 @@ h2.se-heading {
     pointer-events: auto;
   }
 
-  /* The start shows its mark alone; its label stays its name. */
+  /* The start shows its mark alone, and the bet its amount; their labels stay
+     their names. */
+  .se-main[data-controller="split"] .se-stepper__field .se-label,
   .se-main[data-controller="split"] .se-start__label {
     position: absolute;
     width: 1px;
@@ -4136,14 +4152,6 @@ h2.se-heading {
     row-gap: var(--ds-space-0-5);
     padding-inline: var(--ds-space-1);
     border-inline: 0;
-  }
-
-  .se-main[data-controller="split"] .se-stepper__field .se-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
 
   /* What the disc does when it can be pressed, and when it cannot. */
@@ -4460,20 +4468,6 @@ h2.se-heading {
   color: var(--se-lost);
 }
 
-/* The result heading stays quiet in the pills even while it holds the focus:
-   its amount is the win field's, so the status pill shows nothing (W-57). */
-.se-main > .se-bar[data-pills] .se-result-heading.se-heading--quiet:focus {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
-}
-
 /* The round chips: the menu, the bet's steps, and autoplay. */
 .se-main > .se-bar[data-pills] .se-menu-button,
 .se-main > .se-bar[data-pills] .se-stepper__step,
@@ -4522,7 +4516,9 @@ h2.se-heading {
   color: var(--se-fg);
 }
 
-.se-main > .se-bar[data-pills] .se-receipt__label {
+/* The round line's return to player is the chip's: its words stay for
+   assistive technology, as the chip's label does (W-56). */
+.se-main > .se-bar[data-pills] :is(.se-receipt__label, .se-rtp) {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -4547,17 +4543,6 @@ h2.se-heading {
   .se-chip[data-kind="checking"]
   .se-glyph--shield {
   stroke-dasharray: 3 2.5;
-}
-
-/* The round line's return to player is the chip's: its words stay for
-   assistive technology (W-56). */
-.se-main > .se-bar[data-pills] .se-rtp {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 .se-main > .se-bar[data-pills] .se-status {
