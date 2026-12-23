@@ -469,7 +469,7 @@ offline installs read the store of the repository's own install
 
 ### Verify before and after
 
-Before publishing (in the version pull request's CI): all required jobs green,
+Before publishing (`main`'s CI on the commit to bump): all required jobs green,
 `release-dry-run` included, which shows each published package contains its
 `README.md` and `LICENSE` and no test-only entry and that the Wrapper digest is
 reproducible; the contract hashes match the lock; the bundle is the unmodified

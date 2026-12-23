@@ -871,15 +871,13 @@ the stage's ratio follows it.
     full-width band at the frame's bottom, so the `layout` message has
     `insetBottom: 0`, floating or beside, and no lateral inset is sent: the game
     keeps its interactive content clear of the left column, the column's width
-    and gap, up from the bottom by its tallest state and its gap. A game that
+    and gap, centred vertically over its tallest state and its gaps. A game that
     names `vertical-overlay` without declaring `inset` gets `vertical`.
   - **The height** the operator page is told is the taller of the bar and the
     stage's minimum, `H_min = max(ceil(B), S)`, since the bar takes no height
     from the stage here (W-49d; `layoutOf`'s `beside`, from the stylesheet's
     `--se-beside`). Below it the document scrolls as a whole; the bar is not
-    sticky. Under `vertical-overlay` the column does not stand beside the stage,
-    so `H_min` is that of a bar under it (W-49d): the column's height, with both
-    its gaps where the stylesheet lets it float, plus the stage's minimum.
+    sticky. `H_min` is the same under `vertical-overlay`, floating or beside.
   - **Under 62rem the name changes nothing**: the stage would be left too narrow
     beside the column, so the bar is W-57's, whole, docked or floating by its
     own rules. The column's own controls (the Manual / Auto switch, the run's
