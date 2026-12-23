@@ -25,6 +25,7 @@ import {
   observeHeight,
   stageMinimumOf,
 } from "./height-observer.ts";
+import { watchHiddenBelow } from "./hidden-below.ts";
 import { ENVIRONMENT_CONFIG_PATH } from "./load-environment-config.ts";
 import { createStageLayout, type StageLayout } from "./stage-layout.ts";
 import { platformTimers } from "./timers.ts";
@@ -203,8 +204,10 @@ if (host !== null) {
     },
   });
   // The UI is rendered: the bar floats or docks (RFC-005), it is sticky only
-  // while it takes at most half the viewport, and the alert line is reachable
-  // while it overflows (W-57).
+  // while it takes at most half the viewport, the alert line is reachable
+  // while it overflows (W-57), and the vertical controller's toasts stay in the
+  // operator's window (W-104).
+  watchHiddenBelow(document);
   stageLayout();
   followBarLayout({
     doc: document,

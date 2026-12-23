@@ -849,8 +849,13 @@ the stage's ratio follows it.
     the column; **the lines** (the alert line and the note line) are the default
     bar's toasts ("The pills", above), centred at the bottom of the page beside
     the column, 0.75rem from its edge, so they never cover the column's
-    controls. They stand over the frame's bottom edge, and the game is not told:
-    they take clicks in the alert's box only, and an alert is folded at first.
+    controls. Where the iframe's bottom is out of the operator's window they
+    stand at the bottom of the part the player sees, and follow it as the player
+    scrolls (`hidden-below.ts`, an intersection observer over strips of the
+    viewport), so an alert is in view and taking the focus scrolls nothing. They
+    stand over the frame's bottom edge, or there over the game above it, and the
+    game is not told: they take clicks in the alert's box only, and an alert is
+    folded at first.
   - **A popover opens where it has more room**: above its button, as under the
     game, or under it when there is more room under it (`popover.ts`), as for
     the menu at the column's head; its height is then the room under the button.

@@ -241,7 +241,10 @@ Part of the [Wrapper spec](../wrapper.md), section
     declare `inset` with it, to have a message (`layout`) to wait for. Under
     `vertical` and `vertical-overlay` the Wrapper's alert and notes stand over
     the middle of the frame's bottom edge and no band is sent for them, so such
-    a game SHOULD keep its controls clear of it.
+    a game SHOULD keep its controls clear of it. Where the operator's window
+    does not show the frame's bottom, they stand at the bottom of the part it
+    shows, over the game; the game is not told, so it cannot keep clear of them
+    there.
   - **The `hello`'s `multiBet` (ADR-023).** Optional: the game's offer of
     several rounds from one press, an object with exactly `unit`, a name as
     `controller` is (what a round is in the game: the Wrapper shows its own word
