@@ -1,6 +1,6 @@
 # ADR-025 — The `vertical-overlay` controller: the column over the game
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-22
 
 ## Context
