@@ -101,9 +101,10 @@ try {
       is). Make its transport with `verifyApiBaseUrl` as the `baseUrl`; the
       answer is `{ body, receivedAtMs, clockOffsetMs }` with `body: unknown`,
       for the caller to validate. The document's problems (`404 NOT_FOUND`,
-      `429 RATE_LIMITED`, ...) are `ProblemError`s. `VERIFY_ROUTES` is its
-      route, checked against the verify API document at compile time
-      (`verifyRoute`, `VerifyOperationId`, `VerifyRoute`).
+      `429 RATE_LIMITED`, ...) are `ProblemError`s. `VERIFY_ROUTES` holds this
+      route and the verifier status's (`getVerifierStatus`), checked against the
+      verify API document at compile time (`verifyRoute`, `VerifyOperationId`,
+      `VerifyRoute`).
   - `PLAY_ROUTES` is each operation's method and path below the base, checked
     against the document at compile time. The wire types are the document's
     generated types: `RedeemLaunchCodeRequest`, `RedeemLaunchCodeResponse`,

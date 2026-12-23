@@ -74,6 +74,10 @@ describe("the route", () => {
     expect(
       verifyRoute("getRoundVerification", "/verify/v1/rounds/{roundId}"),
     ).toEqual(VERIFY_ROUTES.getRoundVerification);
+    expect(VERIFY_ROUTES.getVerifierStatus).toEqual({
+      method: "GET",
+      path: "/status",
+    });
   });
 
   it("does not compile for a path the document does not serve", () => {
