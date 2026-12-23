@@ -171,3 +171,44 @@ describe("the verifier status body (V-43)", () => {
     expect(parseStatus(body)).toBeUndefined();
   });
 });
+
+describe("the declared incidents (V-49)", () => {
+  const incident = {
+    kind: "chain",
+    declaredAt: "2026-01-02T03:00:00Z",
+    endsAt: "2026-01-02T05:00:00Z",
+  };
+
+  it("are optional and read with their times", () => {
+    const { incidents, ...before } = statusBody();
+    expect(incidents).toEqual([]);
+    expect(parseStatus(before)?.incidents).toBeUndefined();
+    expect(parseStatus(statusBody())?.incidents).toEqual([]);
+    expect(
+      parseStatus(statusBody({ incidents: [incident] }))?.incidents,
+    ).toEqual([
+      {
+        kind: "chain",
+        declaredAt: new Date(incident.declaredAt),
+        endsAt: new Date(incident.endsAt),
+      },
+    ]);
+  });
+
+  it("are read to the document's limit, several of one kind too", () => {
+    const incidents = Array.from({ length: 50 }, () => incident);
+    expect(parseStatus(statusBody({ incidents }))?.incidents).toHaveLength(50);
+  });
+
+  it.each([
+    ["an unknown kind", [{ ...incident, kind: "other" }]],
+    [
+      "an end before its start",
+      [{ ...incident, endsAt: "2026-01-01T00:00:00Z" }],
+    ],
+    ["more than 50", Array.from({ length: 51 }, () => incident)],
+    ["no list", incident],
+  ])("refuse the body for %s", (_, incidents) => {
+    expect(parseStatus(statusBody({ incidents }))).toBeUndefined();
+  });
+});

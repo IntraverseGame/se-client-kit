@@ -25,6 +25,8 @@
 // - `recordEndpoint`: the verifier's only, and only when `PAGES_CHAIN_PINS` has
 //   the field (V-40; pages-record-endpoint.ts); its origin joins the
 //   verifier's CSP `connect-src` in the deploy's headers step.
+// - `recordRootRegistry`: the verifier's only, as `recordEndpoint` is (V-40;
+//   pages-record-root-registry.ts); an address, so no origin joins a policy.
 // - `signingPageOrigin` and `acceptPendingNotices`: the Wrapper's only, and
 //   only with `PAGES_SIGNER_ORIGIN`, which also builds a third document, the
 //   signing page's (pages-signer-config.ts; specs/signing-page.md, SP-15).
@@ -46,6 +48,7 @@ import {
 import { headersOriginIssues, productionIssues } from "./pages-config-rules.ts";
 import { earlierPinIssues } from "./pages-earlier-pins.ts";
 import { recordEndpointIssues } from "./pages-record-endpoint.ts";
+import { recordRootRegistryIssues } from "./pages-record-root-registry.ts";
 import {
   type SignerInputs,
   signerInputIssues,
@@ -79,6 +82,7 @@ export const CHAIN_PIN_FIELDS: readonly string[] = Object.freeze([
   "drawRegistryDomain",
   "earlierPins",
   "recordEndpoint",
+  "recordRootRegistry",
 ]);
 
 export type PagesConfigOptions = {
@@ -112,7 +116,12 @@ type Document = Record<string, unknown>;
 const ordered = (document: Document): string =>
   `${JSON.stringify(
     Object.fromEntries(
-      [...ENVIRONMENT_CONFIG_FIELDS, "earlierPins", "recordEndpoint"]
+      [
+        ...ENVIRONMENT_CONFIG_FIELDS,
+        "earlierPins",
+        "recordEndpoint",
+        "recordRootRegistry",
+      ]
         .filter(field => field in document)
         .map(field => [field, document[field]]),
     ),
@@ -162,7 +171,8 @@ export const buildPagesConfigs = (
   ) {
     return { ok: false, issues };
   }
-  const { earlierPins, recordEndpoint, ...currentPins } = pins;
+  const { earlierPins, recordEndpoint, recordRootRegistry, ...currentPins } =
+    pins;
   const shared: Document = {
     ...currentPins,
     gameOrigins: readList(inputs.PAGES_GAME_ORIGINS),
@@ -172,6 +182,7 @@ export const buildPagesConfigs = (
   };
   issues.push(
     ...recordEndpointIssues(recordEndpoint),
+    ...recordRootRegistryIssues(recordRootRegistry, recordEndpoint),
     ...(production ? productionIssues(shared) : []),
     ...headersOriginIssues({ ...shared, recordEndpoint }),
     ...earlierPinIssues(
@@ -187,6 +198,7 @@ export const buildPagesConfigs = (
       ? { earlierPins }
       : {}),
     ...(recordEndpoint === undefined ? {} : { recordEndpoint }),
+    ...(recordRootRegistry === undefined ? {} : { recordRootRegistry }),
   };
   const signer = signerPlan(inputs, {
     wrapperOrigin,

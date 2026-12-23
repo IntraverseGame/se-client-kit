@@ -15,8 +15,11 @@ import {
   schemaText,
 } from "../../../tools/verify-api-document.ts";
 import { BOOK_TABLE, bookBody } from "./fixtures/book-body.ts";
+import { MAXIMAL_PROOF, MAXIMAL_RECORDS } from "./fixtures/maximal-records.ts";
 import { playerSeedOf } from "./fixtures/player-seed-body.ts";
+import { statusBody } from "./fixtures/status.ts";
 import { asRecord, delegatedBody } from "./fixtures/verify-body.ts";
+import { parseStatus } from "./status-body.ts";
 import { parseEvidence } from "./verify-body.ts";
 import { CHECK_NAMES } from "./verify-readers.ts";
 
@@ -54,7 +57,12 @@ const withOptionals = (body: Json): Json => ({
   startRule: "player-seed",
   settledOffChain: true,
   demo: true,
-  playerSeed: playerSeedOf(),
+  playerSeed: { ...playerSeedOf(), records: MAXIMAL_RECORDS },
+  recordIncident: {
+    kind: "chain",
+    declaredAt: "2026-12-08T09:00:00Z",
+    endsAt: "2026-12-08T11:00:00Z",
+  },
   closeReason: "expired",
   voidReason: "ROOT_LOST",
   rejectCode: "INSUFFICIENT_FUNDS",
@@ -95,6 +103,13 @@ const NESTED: Readonly<Record<string, string>> = {
   playerSeed: "PlayerSeedEvidence",
 };
 
+/** The status body's objects that have an optional field (V-43). */
+const STATUS_SCHEMAS = [
+  ["coverage", "VerifierCoverage"],
+  ["lastSweep", "VerifierLastSweep"],
+  ["tail", "VerifierTail"],
+] as const;
+
 /** `schema`'s optional fields that `value` lacks, each prefixed with `at`. */
 const lacking = (value: unknown, schema: string, at: string): string[] =>
   optionalProperties(schema)
@@ -117,6 +132,17 @@ const missingOptionals = (body: Json, except: readonly string[]): string[] => {
       "PlayerSeedCommitment",
       "playerSeed.commitment.",
     ),
+    ...lacking(
+      asRecord(body["playerSeed"])["records"],
+      "PlayerSeedRecords",
+      "playerSeed.records.",
+    ),
+    ...lacking(
+      MAXIMAL_RECORDS.close,
+      "RecordClose",
+      "playerSeed.records.close.",
+    ),
+    ...lacking(MAXIMAL_PROOF, "RecordProof", "playerSeed.records.proofs[]."),
     ...(body["receivedStarts"] as readonly unknown[]).flatMap(start =>
       lacking(start, "ReceivedStart", "receivedStarts[]."),
     ),
@@ -232,6 +258,10 @@ describe("a body with every optional field the document defines", () => {
         ...Object.values(NESTED),
         "Check",
         "PlayerSeedCommitment",
+        "PlayerSeedRecords",
+        "RecordClose",
+        "RecordProof",
+        ...STATUS_SCHEMAS.map(([, schema]) => schema),
         "ReceivedStart",
         "BookVerification",
         "Problem",
@@ -242,6 +272,16 @@ describe("a body with every optional field the document defines", () => {
   it("carries every optional field the document defines, `book` apart", () => {
     const body = maximalConfigBody();
     expect(missingOptionals(body, ["book"])).toEqual([]);
+  });
+
+  it("is read whole in the verifier's status", () => {
+    const body = statusBody();
+    expect(
+      STATUS_SCHEMAS.flatMap(([field, schema]) =>
+        lacking(body[field], schema, `${field}.`),
+      ),
+    ).toEqual([]);
+    expect(parseStatus(body)).toBeDefined();
   });
 
   it("is read on a book round, its table's every field included", async () => {

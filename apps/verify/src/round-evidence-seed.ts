@@ -5,6 +5,11 @@
 // (hex text, integers as `number` for unix seconds and chain ids, the stake as
 // base-10 text), never an amount as a `number`.
 
+import type {
+  RecordIncidentEvidence,
+  RecordsEvidence,
+} from "./round-evidence-records.ts";
+
 /** The engine's signed `RoundCommitment` and the domain it names. */
 export type SeedCommitmentEvidence = {
   readonly round: string;
@@ -64,6 +69,8 @@ export type PlayerSeedEvidence = {
   readonly starts: readonly SeedStartWithReceipt[];
   /** `openingMessages.markReadyAuth.seedHash`, when the opening pair landed. */
   readonly openedSeedHash?: string | undefined;
+  /** The round's signed statements, proofs, and close (V-46). */
+  readonly records?: RecordsEvidence | undefined;
 };
 
 /** `reveal` of the body: the round secret `s`, the seed, the configuration. */
@@ -88,6 +95,8 @@ export type SeedRoundFields = {
   readonly playerSeed?: PlayerSeedEvidence | undefined;
   /** `reveal`: `s`, and what the engine published beside it. */
   readonly reveal?: RevealEvidence | undefined;
+  /** A declared delay in writing records (V-48). */
+  readonly recordIncident?: RecordIncidentEvidence | undefined;
   /** `game.gameId` and `game.gameVersion`, which the commitment names too. */
   readonly gameId?: number | undefined;
   readonly gameVersion?: number | undefined;

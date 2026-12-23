@@ -236,11 +236,11 @@ export type RoundEvidence = {
   readonly status: RoundStatus;
   readonly closeReason?: string | undefined;
   /**
-   * An `idle` round that will not be played: `voided` (it carries a
-   * `voidReason`) or `refused` (a `rejectCode`, refused before any money
-   * moved). The reason itself is not kept: the page does not show it.
+   * An `idle` round that will not be played: `voided` (a `voidReason`, staff's
+   * or another) or `refused` (a `rejectCode`, before any money moved).
    */
   readonly closure?: "voided" | "refused" | undefined;
+  readonly voidedByStaff?: boolean | undefined;
   readonly payout?: PayoutEvidence | undefined;
   /** `shape`: the config shape chosen at the start; empty when the terms fix it. */
   readonly shape: readonly number[];

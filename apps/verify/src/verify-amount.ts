@@ -51,13 +51,16 @@ export const bet = (v: unknown): Read<BetEvidence> => {
     : { value: read.amount, decimals: read.decimals, currency: read.currency };
 };
 
-export const payout = (v: unknown): Read<PayoutEvidence | undefined> => {
-  const read = optional(v, amount);
-  return read === Bad || read === undefined
-    ? read
+/** An `Amount` as a payout is shown and compared. */
+export const payoutOf = (v: unknown): Read<PayoutEvidence> => {
+  const read = amount(v);
+  return read === Bad
+    ? Bad
     : {
         formatted: formatAmount(read.amount, read.decimals, read.currency),
         value: read.amount,
         unit: read.currency,
       };
 };
+export const payout = (v: unknown): Read<PayoutEvidence | undefined> =>
+  optional(v, payoutOf);

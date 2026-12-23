@@ -227,10 +227,16 @@ export const recordAnswer = (
     word(0),
   ].join("")}`;
 
-/** Serves the record endpoint: every `eth_call` is answered with `result`. */
+const calldataOf = (body: unknown): string => {
+  const params = rec(body)["params"];
+  const [call]: readonly unknown[] = Array.isArray(params) ? params : [];
+  return String(rec(call)["data"]);
+};
+
+/** Serves the record endpoint: each `eth_call` is answered with `result`. */
 export const serveRecordEndpoint = async (
   context: BrowserContext,
-  result: string,
+  result: string | ((calldata: string) => string),
 ): Promise<{ readonly calls: () => readonly unknown[] }> => {
   const calls: unknown[] = [];
   const headers = {
@@ -247,7 +253,11 @@ export const serveRecordEndpoint = async (
     return route.fulfill({
       status: 200,
       headers: { ...headers, "content-type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: rec(body)["id"], result }),
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: rec(body)["id"],
+        result: typeof result === "string" ? result : result(calldataOf(body)),
+      }),
     });
   });
   return { calls: () => calls };

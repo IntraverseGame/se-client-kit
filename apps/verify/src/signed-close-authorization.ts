@@ -24,6 +24,7 @@ import {
 
 import { compare, type Comparison } from "./fairness-checks.ts";
 import { MESSAGES as M } from "./messages.ts";
+import type { ConfigCloseEvidence } from "./round-evidence-records.ts";
 import type { CloseAuthorizationEvidence } from "./round-evidence-start.ts";
 import type { BetEvidence } from "./round-evidence.ts";
 import { byBytes } from "./signed-hash.ts";
@@ -60,6 +61,9 @@ export type CloseItem = {
   readonly refusal: string | undefined;
 };
 
+/** Item 10 of a round whose close is a signed statement, over its `T_0`. */
+export type SignedCloseItem = (ready: string, input: CloseInputs) => CloseItem;
+
 const recovered = (
   auth: CloseAuthorizationEvidence,
   input: CloseInputs,
@@ -90,15 +94,61 @@ const recovered = (
 };
 
 /** The payout as signed: base units, read in the bet's decimals and currency. */
-const signedPayout = (
-  auth: CloseAuthorizationEvidence,
-  bet: BetEvidence,
-): string => {
+const signedPayout = (auth: ConfigCloseEvidence, bet: BetEvidence): string => {
   const read = formatAmount(auth.payout.value, bet.decimals, bet.currency);
   // The Amount's own decimals and currency are not signed: say when they differ.
   return read === auth.payout.formatted
     ? read
     : `${read} (${M["actions.closeAmountSays"]} ${auth.payout.formatted})`;
+};
+
+/** What each line of a signed close is called. */
+export type CloseNames = {
+  readonly last: string;
+  readonly payout: string;
+  readonly expired: string;
+  readonly states: string;
+};
+
+/** The signed values the page recomputed otherwise, whatever carries them. */
+export const statedFields = (
+  auth: ConfigCloseEvidence,
+  input: CloseInputs,
+  names: CloseNames,
+): {
+  readonly last: Comparison;
+  /** None when check 7 recomputed no payout. */
+  readonly paid: readonly Comparison[];
+  readonly expired: Comparison;
+} => {
+  const last: Comparison = {
+    ...byBytes(names.last, input.lastHash, auth.lastActionHash),
+    labels: {
+      recomputed: M["actions.lastHash"],
+      evidence: names.states,
+    },
+  };
+  const expired: Comparison = {
+    ...compare(names.expired, String(input.expired), String(auth.expired)),
+    labels: {
+      recomputed: M["actions.closeReason"],
+      evidence: names.states,
+    },
+  };
+  const { bet, payout } = input;
+  const paid: readonly Comparison[] =
+    payout === undefined || bet === undefined
+      ? []
+      : [
+          {
+            ...compare(names.payout, payout, signedPayout(auth, bet)),
+            labels: {
+              recomputed: M["actions.closePayoutRecomputed"],
+              evidence: names.states,
+            },
+          },
+        ];
+  return { last, paid, expired };
 };
 
 export const closeItem = (
@@ -113,41 +163,12 @@ export const closeItem = (
       evidence: M["actions.recovered"],
     },
   };
-  const last: Comparison = {
-    ...byBytes(M["actions.closeLast"], input.lastHash, auth.lastActionHash),
-    labels: {
-      recomputed: M["actions.lastHash"],
-      evidence: M["actions.closeStates"],
-    },
-  };
-  const expired: Comparison = {
-    ...compare(
-      M["actions.closeExpired"],
-      String(input.expired),
-      String(auth.expired),
-    ),
-    labels: {
-      recomputed: M["actions.closeReason"],
-      evidence: M["actions.closeStates"],
-    },
-  };
-  const { bet, payout } = input;
-  const paid: readonly Comparison[] =
-    payout === undefined || bet === undefined
-      ? []
-      : [
-          {
-            ...compare(
-              M["actions.closePayout"],
-              payout,
-              signedPayout(auth, bet),
-            ),
-            labels: {
-              recomputed: M["actions.closePayoutRecomputed"],
-              evidence: M["actions.closeStates"],
-            },
-          },
-        ];
+  const { last, paid, expired } = statedFields(auth, input, {
+    last: M["actions.closeLast"],
+    payout: M["actions.closePayout"],
+    expired: M["actions.closeExpired"],
+    states: M["actions.closeStates"],
+  });
   return {
     comparisons: [signature, last, ...paid, expired],
     complete: signature.matches && last.matches,
@@ -157,6 +178,21 @@ export const closeItem = (
     ],
     refusal,
   };
+};
+
+/** Both signed closes of a round as one item: each must hold. */
+export const joinedClose = (
+  closes: readonly (CloseItem | undefined)[],
+): CloseItem | undefined => {
+  const items = closes.filter(c => c !== undefined);
+  return items.length === 0
+    ? undefined
+    : {
+        comparisons: items.flatMap(c => c.comparisons),
+        complete: items.every(c => c.complete),
+        unchecked: items.flatMap(c => c.unchecked),
+        refusal: items.find(c => c.refusal !== undefined)?.refusal,
+      };
 };
 
 /**

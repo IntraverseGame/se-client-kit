@@ -6,6 +6,10 @@ import { configTranscriptRoot, keccak256 } from "@intraverse/se-client-signing";
 
 import { bytesFromHash, hashFromBytes } from "./hex.ts";
 import type { SeedFacts } from "./player-seed-facts.ts";
+import {
+  type ConfigCloseEvidence,
+  configCloseOf,
+} from "./round-evidence-records.ts";
 import { resultHashOf } from "./start-signature-check.ts";
 
 /** `getRound(bytes32)`'s selector: both registries have it. */
@@ -88,16 +92,56 @@ export const decodeRegistryRecord = (
   };
 };
 
-const uintWord = (value: bigint): string =>
+export const uintWord = (value: bigint): string =>
   value.toString(16).padStart(64, "0");
 
 /** Keccak256 of the ABI encoding of static words, each given as hex. */
-const hashWords = (...words: readonly string[]): string =>
+export const hashWords = (...words: readonly string[]): string =>
   hashFromBytes(
     keccak256(
       bytesFromHash(`0x${words.map(w => w.slice(2)).join("")}`) as Uint8Array,
     ),
   );
+
+/** A config round's `closed` hash, over its `ready` hash. */
+export const closedConfigHash = (
+  ready: string,
+  close: ConfigCloseEvidence,
+): string =>
+  hashWords(
+    ready,
+    `0x${uintWord(close.payout.value)}`,
+    `0x${uintWord(close.expired ? 1n : 0n)}`,
+    close.lastActionHash,
+    close.resultHash,
+  );
+
+/** A drawn book round's result hash: the body's, else the page's own. */
+export const bookResultHash = ({
+  evidence,
+  accepted,
+  commitment,
+}: SeedFacts): string | undefined => {
+  const { book, payout } = evidence;
+  const index = book?.drawn?.index;
+  return (
+    book?.resultHash ??
+    (book === undefined ||
+    index === undefined ||
+    payout === undefined ||
+    payout.value >> 128n !== 0n ||
+    accepted === undefined ||
+    commitment === undefined
+      ? undefined
+      : resultHashOf(
+          commitment.round,
+          book.packageHash,
+          index,
+          payout.value,
+          accepted.start.digest,
+        ))
+  );
+};
 
 /**
  * The evidence hashes the round's record may hold, from the evidence: what the
@@ -119,24 +163,8 @@ export const expectedHashes = (
   const { evidence } = f;
   if (f.isBook) {
     const { book, payout } = evidence;
-    const accepted = f.accepted;
     const index = book?.drawn?.index;
-    const result =
-      book?.resultHash ??
-      (book === undefined ||
-      index === undefined ||
-      payout === undefined ||
-      payout.value >> 128n !== 0n ||
-      accepted === undefined ||
-      f.commitment === undefined
-        ? undefined
-        : resultHashOf(
-            f.commitment.round,
-            book.packageHash,
-            index,
-            payout.value,
-            accepted.start.digest,
-          ));
+    const result = bookResultHash(f);
     return {
       created,
       ...(index === undefined || payout === undefined || result === undefined
@@ -158,21 +186,17 @@ export const expectedHashes = (
           created as `0x${string}`,
           seedHash as `0x${string}`,
         );
-  const close = evidence.closeAuthorization;
+  const records = evidence.playerSeed?.records;
+  // The engine never signs a close authorization for a batched round.
+  const close =
+    (records?.form === "batched" ? undefined : evidence.closeAuthorization) ??
+    configCloseOf(records);
   return {
     created,
     ...(ready === undefined ? {} : { ready }),
     ...(ready === undefined || close === undefined
       ? {}
-      : {
-          closed: hashWords(
-            ready,
-            `0x${uintWord(close.payout.value)}`,
-            `0x${uintWord(close.expired ? 1n : 0n)}`,
-            close.lastActionHash,
-            close.resultHash,
-          ),
-        }),
+      : { closed: closedConfigHash(ready, close) }),
     // `cancelReadyRound`'s hash is T_1, the player's cancel (the only action, so
     // the transcript's last hash); a record of any other cancel is not built.
     ...(ready === undefined ||

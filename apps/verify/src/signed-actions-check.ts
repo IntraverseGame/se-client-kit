@@ -9,10 +9,10 @@
 // 7 and 9 (`signed-grammar.ts`, `signed-path.ts`): the texts' grammar, the played
 // path, the picks inside the terms, and the replay's agreement. Item 8, the
 // closing rules (`signed-closing.ts`), reads the picks' losers, which check 7
-// derived for the signed path. Item 10, the engine's signed close statement
-// (`signed-close-authorization.ts`), when the body carries one, fixes the last
-// action. The check "matches" when items 1 to 9 and, when present, 10 match.
-// Hex values compare as bytes
+// derived for the signed path. Item 10, the engine's signed close
+// (`signed-close-authorization.ts`, and `batched-close.ts` for the record of
+// one), when the body carries one, fixes the last action. The check "matches"
+// when items 1 to 9 and, when present, 10 match. Hex values compare as bytes
 // (`sameHex`). A value `signing` refuses is a mismatch naming the action's
 // sequence, never an exception. Pure: no clock, no fetch.
 
@@ -38,7 +38,9 @@ import type {
 } from "./round-evidence.ts";
 import {
   type CloseItem,
+  type SignedCloseItem,
   closeItem,
+  joinedClose,
   refusedClose,
   UNREAD,
   uncheckedItems,
@@ -81,6 +83,8 @@ const rowOf = (
 export type SeededOpening = {
   readonly newRound: NewRoundEvidence;
   readonly seedHash: string | undefined;
+  /** The round's signed `closed` record, checked beside any authorization. */
+  readonly closeItem?: SignedCloseItem | undefined;
 };
 
 /**
@@ -142,18 +146,22 @@ export const checkSignedActions = (
   });
   const round = newRound.roundId as Bytes32;
   const { closeAuthorization: auth } = evidence;
-  const closeFor = (lastHash: string | undefined): CloseItem | undefined =>
-    auth === undefined
-      ? undefined
-      : closeItem(auth, {
-          round,
-          separator,
-          signer: pins.runtimeSigner,
-          lastHash,
-          expired: evidence.closeReason === "expired",
-          bet: evidence.bet,
-          payout,
-        });
+  const t0 = hashReady({ created, seedHash: seedHash as Bytes32 });
+  const closeFor = (lastHash: string | undefined): CloseItem | undefined => {
+    const input = {
+      round,
+      separator,
+      signer: pins.runtimeSigner,
+      lastHash,
+      expired: evidence.closeReason === "expired",
+      bet: evidence.bet,
+      payout,
+    };
+    return joinedClose([
+      auth && closeItem(auth, input),
+      opening?.closeItem?.(t0, input),
+    ]);
+  };
   if (actions.length === 0) {
     const unread = {
       unchecked: UNREAD,
@@ -182,7 +190,6 @@ export const checkSignedActions = (
     };
   }
 
-  const t0 = hashReady({ created, seedHash: seedHash as Bytes32 });
   const done = actions.map(a => recompute(a, round, separator));
 
   const order = actions.map((a, i): Comparison => ({
