@@ -3,9 +3,15 @@
 // the player's limit that stopped the last run of autoplay, W-61), and the
 // balance slot (W-34, W-57).
 
-import { balanceFigure, balanceLook, type PartsInput } from "./bar-parts.ts";
+import {
+  balanceFigure,
+  balanceHeld,
+  balanceLook,
+  type PartsInput,
+} from "./bar-parts.ts";
 import { balanceField, type Builder, type Child, demoBadge } from "./dom.ts";
 import type { Messages } from "./messages.ts";
+import type { ShownAmount } from "./round-input.ts";
 import type { AutoplayLimitStop, ViewOptions } from "./view-options.ts";
 import { type ShownWin, winField } from "./win-line.ts";
 import type { WrapperState } from "./wrapper-state.ts";
@@ -24,12 +30,15 @@ export type BalanceSlot = {
  * replaces it (`win`, the shown result's), kept in memory only. The balance
  * shows the latest figure read and derives none (W-34). It beats while a round
  * is in play, and is told as updating, still, after a book round's early result
- * (W-86) and beside a released result of an overlapping round (W-100); a held
- * result shows no figure (W-101) and gives no win. Its look is in its `key`:
- * autoplay starting or ending changes it.
+ * (W-86) and beside a released result of an overlapping round (W-100); beside a
+ * held result (W-101) it keeps the figure it showed before that result, which
+ * the new one would give away, and beats as while the round played; a held
+ * result gives no win. Its look is in its `key`: autoplay starting or ending
+ * changes it.
  */
 export const createBalanceSlot = (el: Builder) => {
   let last: ShownWin | undefined;
+  let lastFigure: Pick<ShownAmount, "formatted" | "unit"> | undefined;
   return (
     { state, options, localized }: PartsInput,
     showsRound: boolean,
@@ -40,7 +49,10 @@ export const createBalanceSlot = (el: Builder) => {
     const m = localized.messages;
     const { snapshot } = state;
     const look = balanceLook(state, options);
-    const figure = balanceFigure(state, options, m, snapshot);
+    const held = balanceHeld(state, options);
+    if (!held) lastFigure = balanceFigure(snapshot) ?? lastFigure;
+    // With no figure before the held result, a dash, never a word (W-101).
+    const figure = held ? (lastFigure ?? "–") : balanceFigure(snapshot);
     const demo = snapshot?.context.mode === "demo";
     const pills = options.vertical !== true && options.split !== true;
     const round = showsRound && snapshot !== undefined;

@@ -148,10 +148,10 @@ export type BalanceLook = "plain" | "updating" | "beating";
  * `updating` (a round's result came from its start's answer, W-86, or a round
  * ended with no read to show it over, W-100) assistive technology is told
  * "updating", in text only it reads; the figure stays still. While it is
- * `beating` (a round is in play) it beats slowly, like a heartbeat, in colour
- * alone (`.se-beat`, styles.css), and is told the same. Under reduced motion
- * the beat stops. The figure is the same text in every look, so the line never
- * changes size.
+ * `beating` (a round is in play, or its result is held, W-101) it beats slowly,
+ * like a heartbeat, in colour alone (`.se-beat`, styles.css), and is told the
+ * same. Under reduced motion the beat stops. The figure is the same text in
+ * every look, so the line never changes size.
  */
 export const balanceField = (
   el: Builder,
@@ -175,9 +175,7 @@ export const balanceField = (
         },
         amountNodes(el, figure),
       ),
-      // A held balance's figure already says it is updating (W-101).
       look !== "plain" &&
-        figure !== m["label.balanceUpdating"] &&
         el("span", { class: "se-visually-hidden" }, [
           ` ${m["label.balanceUpdating"]}`,
         ]),

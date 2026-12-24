@@ -799,14 +799,19 @@ the stage's ratio follows it.
       (`press-total.ts`): the payouts' `value`s summed as `bigint` base units,
       written in a reading of their figures that writes each of them back
       exactly, and worded (heading, icon, colour) against the sum of those
-      rounds' stakes by W-31's rule: "+2.44 EUR", "You won", after three balls
-      of 1.00 EUR that paid 0.50, 0.00, and 1.94. Each result keeps its own
-      round id and verify link. A canceled round returns its stake and adds
-      neither payout nor stake. Once a round of the press ends with a payout the
-      page does not know (none shown, or ended at its receipt), the press's sum
-      is not known: that round and every later one of the press show their own.
-      A sum no reading writes exactly shows the round's own payout, as does a
-      round of no such press.
+      rounds' stakes by W-31's rule: "+2.44 EUR", "Part of your bet returned",
+      after three balls of 1.00 EUR that paid 0.50, 0.00, and 1.94. Each result
+      keeps its own round id and verify link. The press's results do not wait
+      1.5 s each: the newest released shows at once (W-100). Once the press's
+      results have shown, the latest press keeps its total: while no released
+      result shows, the bar shows any round of that press (a later read of its
+      last round, say) with the press's total, never that round's own payout,
+      until a result of another press, or of no press, is released. A canceled
+      round returns its stake and adds neither payout nor stake. Once a round of
+      the press ends with a payout the page does not know (none shown, or ended
+      at its receipt), the press's sum is not known: that round and every later
+      one of the press show their own. A sum no reading writes exactly shows the
+      round's own payout, as does a round of no such press.
     - The chosen count is kept in memory for the page only.
     - The row is not shown while the free-bet switch is on (a free bet starts
       one round, W-74), and gives way in Auto (a run plays one round at a time):
@@ -1123,24 +1128,26 @@ second action is signed at the sequence.
   flight, so the bar's layout does not change (RFC-005), and during a run of
   autoplay its stop segment still stops the run (W-61); for a game that declared
   `overlap` the next bet stays open, as it is while a round plays (W-100); the
-  balance reads "Updating…" (`label.balanceUpdating`), since the new balance
-  would tell the outcome. The round receipt (W-59) stays. Several rounds may be
-  held at once, each until its own release or its own 10 s deadline (W-38); a
-  result of a round that is not held, a round that is not over, and a blocking
-  state are shown as without the hold. When the hold of the shown result's round
-  ends (the game's `revealed` naming it or naming no round, its deadline,
-  another round for a game without `overlap`, the bridge's close, or an
-  incompatible game, after which a result from a start's answer shows again,
-  W-86; W-38), the bar shows the result as W-31 gives it. The frame is inert at
-  a result anyway (W-58). Focus (W-46): a change the player's own action caused
-  (their start's result, the answer to their pick, or the book round's result
-  W-46 treats as theirs) moves no focus while the result is held, and moves it
-  to the result's status heading when the hold ends; a change of the hold itself
-  is otherwise a poll. The polite live region announces "Revealing", then the
-  result's heading. For a game that declared `reveal`, a book round's result
-  from its start's answer is not shown (W-86): the bar shows the round as the
-  Snapshot does until the read that the game is sent lands, and that result is
-  then held. The hold is the shell's, in memory only; the Wrapper only shows it.
+  balance keeps the figure it showed before that result, since the new balance
+  would tell the outcome, and beats as while the round played (W-34), never the
+  word "Updating…" in its place; with no figure before it, a dash. The round
+  receipt (W-59) stays. Several rounds may be held at once, each until its own
+  release or its own 10 s deadline (W-38); a result of a round that is not held,
+  a round that is not over, and a blocking state are shown as without the hold.
+  When the hold of the shown result's round ends (the game's `revealed` naming
+  it or naming no round, its deadline, another round for a game without
+  `overlap`, the bridge's close, or an incompatible game, after which a result
+  from a start's answer shows again, W-86; W-38), the bar shows the result as
+  W-31 gives it. The frame is inert at a result anyway (W-58). Focus (W-46): a
+  change the player's own action caused (their start's result, the answer to
+  their pick, or the book round's result W-46 treats as theirs) moves no focus
+  while the result is held, and moves it to the result's status heading when the
+  hold ends; a change of the hold itself is otherwise a poll. The polite live
+  region announces "Revealing", then the result's heading. For a game that
+  declared `reveal`, a book round's result from its start's answer is not shown
+  (W-86): the bar shows the round as the Snapshot does until the read that the
+  game is sent lands, and that result is then held. The hold is the shell's, in
+  memory only; the Wrapper only shows it.
 
 ## Autoplay
 

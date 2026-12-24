@@ -28,10 +28,22 @@ const READY: RoundCheck = {
 
 const won = (version = 3): SnapshotInput => ({ ...WON, version });
 
+/** The balance while the round plays, before its result is paid. */
+const BEFORE = { ...WON.bet.balance, value: "9900", formatted: "€99.00" };
+
 const starting = (version = 2): SnapshotInput => {
   const { payout: _payout, ...rest } = WON;
-  return { ...rest, status: "starting", version };
+  return {
+    ...rest,
+    bet: { ...WON.bet, balance: BEFORE },
+    status: "starting",
+    version,
+  };
 };
+
+/** The balance line's figure, as the eye reads it. */
+const balanceValue = (ui: ReturnType<typeof mount>): Element | null =>
+  ui.host.querySelector(".se-balance .se-field__value");
 
 /** The next bet's stepper, shown beside a result (W-31). */
 const stepper = (ui: ReturnType<typeof mount>): Element | null =>
@@ -75,8 +87,13 @@ describe("the bar during a reveal (W-38, W-57)", () => {
     expect(allText(ui.host)).toContain(m["detail.revealing"]);
     expect(allText(ui.host)).not.toContain("€1.94");
     expect(allText(ui.host)).not.toContain(amountText(WON.bet.balance));
-    // Said once, as the figure: no second, hidden "Updating…" (W-34, W-101).
-    expect(allText(ui.host).split(m["label.balanceUpdating"])).toHaveLength(2);
+    // The figure from before the result, beating as while the round played;
+    // "updating" is told to assistive technology only, never shown (W-101).
+    expect(balanceValue(ui)?.textContent).toBe(amountText(BEFORE));
+    expect(balanceValue(ui)?.classList.contains("se-beat")).toBe(true);
+    expect(balanceValue(ui)?.textContent).not.toContain(
+      m["label.balanceUpdating"],
+    );
     expect(stepper(ui)?.getAttribute("aria-disabled")).toBe("true");
 
     ui.app.gameRevealing([]);

@@ -218,10 +218,18 @@ export const roundView = (
   }
   const shownStatus = verifying ? "starting" : snapshot.status;
   // A round of a press of several rounds shows what the press paid in all so
-  // far, worded against what it staked (W-104, press-total.ts).
-  const released = bar.options.overlap?.result;
+  // far, worded against what it staked (W-104, press-total.ts): the released
+  // result's own total while it shows, then the latest press's.
+  const overlap = bar.options.overlap;
   const total =
-    released?.roundId === snapshot.roundId ? released?.total : undefined;
+    overlap?.result === undefined
+      ? snapshot.roundId !== undefined &&
+        overlap?.press?.roundIds.includes(snapshot.roundId) === true
+        ? overlap.press.total
+        : undefined
+      : overlap.result.roundId === snapshot.roundId
+        ? overlap.result.total
+        : undefined;
   const paid =
     total === undefined ? snapshot : { ...snapshot, payout: total.payout };
   const stake = total?.stake ?? check?.bet;

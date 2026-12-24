@@ -123,22 +123,31 @@ applies: the page plays one round at a time.
      receipt, or refused as late, with its heading, its note, and "Round" and
      its short id, never as a round's result), so two alike in a row are each
      read; with no result waiting the bar shows the last round's state again.
-     **A round that ended at its receipt** (part 3) has its own state, never a
-     faked `won`: its Snapshot keeps its real status, and the released result is
-     marked `endedAtReceipt`. The bar shows the heading "Round over" and the
-     detail "Result not shown here — open the verify link to check it.", with
-     its round id and verify link in the round receipt and no amount; the
-     balance shows as updating (W-34, as after W-86's early result): the latest
-     figure the page read, not a figure the Wrapper works out, still unless a
-     later round of the page is in play, when it beats (W-34); and the fairness
-     chip says how rounds are checked (`how`), never `checking`, as no reveal is
-     awaited for it on the page; a failed check still wins. **A round refused as
-     late** (W-86: its signed receipt refused the start, `late`, or `not open`
-     after the deadline), the newest or not, shows W-86's refused state when its
-     turn comes in bet order: canceled, with the line "The start did not arrive
-     in time; the round is cancelled and your stake is returned.", its round id
-     and verify link, no amount, and the balance as updating (RFC-011 section
-     F). **A round whose start deadline passed with no receipt** proves nothing
+     The rounds of one press of several rounds (W-104) do not wait for one
+     another when the newer one has a running total: it replaces the one shown
+     at once, and of those waiting together only the newest with a total shows,
+     its total covering the rest, which count as shown (their record may leave)
+     and are not announced one by one; a canceled round adds neither payout nor
+     stake, so a newer total covers it too. A round of the press with no total
+     (a canceled one, or any once a payout of the press is unknown) waits its
+     turn unless a newer round of the press with a total follows it, as does a
+     result of another press, or of no press, in bet order. **A round that ended
+     at its receipt** (part 3) has its own state, never a faked `won`: its
+     Snapshot keeps its real status, and the released result is marked
+     `endedAtReceipt`. The bar shows the heading "Round over" and the detail
+     "Result not shown here — open the verify link to check it.", with its round
+     id and verify link in the round receipt and no amount; the balance shows as
+     updating (W-34, as after W-86's early result): the latest figure the page
+     read, not a figure the Wrapper works out, still unless a later round of the
+     page is in play, when it beats (W-34); and the fairness chip says how
+     rounds are checked (`how`), never `checking`, as no reveal is awaited for
+     it on the page; a failed check still wins. **A round refused as late**
+     (W-86: its signed receipt refused the start, `late`, or `not open` after
+     the deadline), the newest or not, shows W-86's refused state when its turn
+     comes in bet order: canceled, with the line "The start did not arrive in
+     time; the round is cancelled and your stake is returned.", its round id and
+     verify link, no amount, and the balance as updating (RFC-011 section F).
+     **A round whose start deadline passed with no receipt** proves nothing
      about its outcome (the engine may have accepted the start and every answer
      been lost), so the page claims no refund: one that is not the newest at the
      deadline is marked `endedAtReceipt` at once, leaves flight unread (a read

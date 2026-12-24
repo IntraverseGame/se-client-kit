@@ -10,6 +10,7 @@ import type {
 import type { ColumnOptions, StartIntent } from "./column-options.ts";
 import type { LinkRules } from "./operator-links.ts";
 import type { SettingsView, SoundView } from "./play-settings.ts";
+import type { PressTotal, PressView } from "./press-view.ts";
 import type {
   ProblemInput,
   RoundCheck,
@@ -214,15 +215,8 @@ export type OverlapResult = {
    * W-86's line (the stake is returned), its round id, and its verify link.
    */
   readonly refusedLate?: true;
-  /**
-   * A round of a press of several rounds (W-104): what that press's rounds
-   * shown so far, this one's included, paid and staked in all (press-total.ts).
-   * The result shows the sum, worded against the stakes.
-   */
-  readonly total?: {
-    readonly payout: ShownAmount;
-    readonly stake: { readonly value: string; readonly unit: string };
-  };
+  /** A press of several rounds' total so far, this round's included (W-104). */
+  readonly total?: PressTotal;
 };
 
 /**
@@ -240,6 +234,8 @@ export type OverlapView = {
   readonly places?: number;
   readonly depth?: number;
   readonly result?: OverlapResult;
+  /** With no released result showing, a round of it shows its total (W-104). */
+  readonly press?: PressView;
   readonly recent: () => readonly string[];
 };
 
