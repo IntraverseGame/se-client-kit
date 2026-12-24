@@ -153,7 +153,7 @@ the layouts below.
   publish per planned tarball with provenance, then `changeset git-tag`) and the
   step "Create the GitHub releases" (`gh release create --verify-tag --target`,
   notes from the CHANGELOG section; fails on a missing or misplaced tag before
-  any release). `create-github-releases: false` because action v2.1.2's
+  any release). `create-github-releases: false` because action v2.2.0's
   `pushTag` swallows a failed `createRef`, after which a created release would
   tag the default branch's head. `changeset git-tag` tags every non-ignored
   package, so never-released workspaces (`e2e`, `reference-game`, `verify`,

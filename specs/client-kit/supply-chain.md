@@ -86,7 +86,7 @@ the attack surface a player cannot see. The rules:
   | `actions/upload-artifact`          | v7.0.2  | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` | ADR-005 |
   | `actions/download-artifact`        | v8.0.2  | `9000827ccba6bdab643e8b6fd33ac0654aef8333` | ADR-008 |
   | `actions/attest-build-provenance`  | v4.2.2  | `4d101475d8b20a2381f78447822ac1eab6504dd8` | ADR-005 |
-  | `changesets/action`                | v2.1.2  | `ae32849d5ba541f9ae29e40e22a623bc13562f51` | ADR-009 |
+  | `changesets/action`                | v2.2.0  | `8e7ff653316c02f4d48119ea3c54515d9625d65a` | ADR-009 |
 
   `actions/attest-build-provenance` v4.2.2 is a composite that runs
   `actions/attest` v4.2.1 (`508db95dd578ae2727ebd6217d5ba78e4fbda05d`), pinned
@@ -174,7 +174,7 @@ the attack surface a player cannot see. The rules:
     Wrapper, which is private and never on npm, and a library a failed run
     published without its tag). The action pushes those tags through the API on
     the run's commit and creates no GitHub release
-    (`create-github-releases: false`: v2.1.2 only warns when a tag push fails,
+    (`create-github-releases: false`: v2.2.0 only warns when a tag push fails,
     and a release created for a missing tag would tag the default branch's
     head). The job's last step requires every tag the action reported to exist
     on the run's commit (peeled when annotated), failing before any release
