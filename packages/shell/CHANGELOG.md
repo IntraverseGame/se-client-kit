@@ -1,5 +1,16 @@
 # @intraverse/se-client-shell
 
+## 0.5.2
+
+### Patch Changes
+
+- [#471](https://github.com/IntraverseGame/se-client-kit/pull/471) [`7006134`](https://github.com/IntraverseGame/se-client-kit/commit/700613474724bd217097e16adf3c9fb6a1736e9e) Thanks [@mimshins](https://github.com/mimshins)! - Rebuilt with tsdown 0.23.10: the published files differ in how some numbers are written and in the order and chunk names of type imports. No behavior change.
+- Updated dependencies [[`7006134`](https://github.com/IntraverseGame/se-client-kit/commit/700613474724bd217097e16adf3c9fb6a1736e9e)]:
+  - @intraverse/se-client-contracts@0.4.1
+  - @intraverse/se-client-signing@0.1.8
+  - @intraverse/se-client-play-client@0.2.2
+  - @intraverse/se-client-snapshot@0.3.2
+
 ## 0.5.1
 
 ### Patch Changes
