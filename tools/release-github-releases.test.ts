@@ -31,7 +31,7 @@ import {
 
 // The release workflow's `publish` job creates the GitHub releases itself
 // (.github/workflows/release.yml, step "Create the GitHub releases"; ADR-009,
-// the human): changesets/action v2.1.2 only warns when its tag
+// the human): changesets/action v2.2.0 only warns when its tag
 // push fails, and a release created for a missing tag would make GitHub tag
 // the default branch's head, not the released commit. So the action runs with
 // `create-github-releases: false`, and this step first requires every tag the
