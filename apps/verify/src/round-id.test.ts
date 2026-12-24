@@ -5,10 +5,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  isStatusPath,
   normalizeRoundId,
   parseRoute,
   roundIdBytes32,
   roundUrl,
+  statusUrl,
 } from "./round-id.ts";
 
 const ID = "01927c5e-8b3a-7f21-9c4d-5e6f7a8b9c0d";
@@ -137,5 +139,25 @@ describe("roundUrl", () => {
     expect(roundUrl("https://se.example/verify/", ID)).toBe(
       `https://se.example/verify/rounds/${ID}`,
     );
+  });
+});
+
+describe("the status page's address (V-42)", () => {
+  it.each(["https://se.example/verify", "https://se.example/verify/"])(
+    "is %s plus /status",
+    base => {
+      expect(statusUrl(base)).toBe("https://se.example/verify/status");
+    },
+  );
+
+  it.each([
+    ["/verify/status", true],
+    ["/verify/status/", false],
+    ["/verify/status/x", false],
+    ["/verify/statuses", false],
+    ["/verify/", false],
+    ["/status", false],
+  ])("judges %s as %s", (pathname, expected) => {
+    expect(isStatusPath(pathname, "/verify")).toBe(expected);
   });
 });

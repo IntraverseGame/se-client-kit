@@ -536,7 +536,7 @@ the specs, and the workflow call the projects by their role.
   configuration's `verifyBaseUrl`), and a round's page is that base plus
   `/rounds/{roundId}`: `https://<verifier host>/verify/rounds/{roundId}`, the
   URL the Wrapper's verify link opens. A link from elsewhere to a round uses the
-  same base and suffix;
+  same base and suffix. The verifier status page is that base plus `/status`;
 - `<game project>`: the reference game, at the root of its own Pages origin,
   `<game origin>` (no custom domain; deployment configuration, a secret's value
   like the others, set in the environment and never written in this repository),
@@ -965,7 +965,9 @@ own checks, step 5 of
    `Cross-Origin-Opener-Policy` (`same-origin-allow-popups` on the Wrapper's
    `/`, `same-origin` on `/verify/` and everywhere on the verifier's site). Two
    policies mean Pages merged the rules: stop deploying
-   (`gh workflow disable pages.yml`) and fix the headers step.
+   (`gh workflow disable pages.yml`) and fix the headers step. `/verify/status`
+   on the verifier's site answers the verify page's HTML with the same headers.
+   It says "Status unavailable" until the API serves `GET /verify/v1/status`.
 5. On the game's site, `/` answers the game page with one
    `Content-Security-Policy` whose `frame-ancestors` is the Wrapper's origin
    followed by the operator origins (the Wrapper's alone when there are none),

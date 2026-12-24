@@ -402,6 +402,10 @@ is the verify page's alone.
   no CORS headers, so `verifyApiBaseUrl` is always the page's own origin plus
   `/verify/v1`, and both validators refuse a field whose origin is not the
   page's own (V-3a).
+- **The verifier status page** (`/verify/status`, V-42 to V-45) is the same
+  bundle and document: `start-page.ts` picks the page from the path, and the two
+  link with plain links. `status-page.ts` polls, `status-body.ts` is a closed
+  reader of its own: the vendored verify document does not have the route yet.
 - **Served on the Wrapper's origin, the page is that origin's trusted code** and
   MUST NOT use `navigator.locks`, `BroadcastChannel`, storage, or workers
   (`tools/shared-origin.test.ts`). Derivations are keyed on the `kernel.version`

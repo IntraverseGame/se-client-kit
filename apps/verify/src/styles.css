@@ -257,6 +257,7 @@ main {
 
 .vp-text {
   margin: var(--ds-space-2) 0 0;
+  overflow-wrap: anywhere;
 }
 
 .vp-failed {
@@ -639,6 +640,24 @@ button.vp-check__row {
   background: var(--vp-bg);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+/* One mismatch of the verifier status page's list (V-44). */
+.vp-found {
+  padding: var(--ds-space-3) var(--ds-space-4);
+  overflow-wrap: anywhere;
+}
+
+.vp-found a,
+.vp-page-link a {
+  display: inline-block;
+  min-height: 1.5rem;
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+.vp-page-link {
+  margin: var(--ds-space-6) 0 0;
 }
 
 .vp-actions,
