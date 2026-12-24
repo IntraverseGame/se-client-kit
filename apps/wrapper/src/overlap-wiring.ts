@@ -105,12 +105,15 @@ export const wireOverlap = (
     // The shell's own count of free places: rounds in flight, ended rounds
     // queued behind an earlier one, and results not yet shown all hold one
     // (W-100), so a press never starts more than it takes.
+    const press = totals.last();
     port.show({
       full: session.full(),
       fullForFree: session.full(true),
       places: session.places(),
       depth: session.depth(),
       ...(shown === undefined ? {} : { result: shown }),
+      // Once its results have shown, a press keeps its total (W-104).
+      ...(press === undefined ? {} : { press }),
       recent,
     });
   };
