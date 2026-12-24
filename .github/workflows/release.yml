@@ -190,7 +190,7 @@ jobs:
       # `changeset version` and refuses anything it does not write
       # (tools/release-version-guard.sh); the action commits the result on
       # `changeset-release/main` and opens or updates the pull request.
-      - uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+      - uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
           version-script: bash tools/release-version.sh
           commit-message: "chore: bump versions"
@@ -333,7 +333,7 @@ jobs:
       - name: Publish and tag
         id: changesets
         if: steps.recheck.outputs.release == 'true'
-        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
           publish-script: >-
             pnpm exec tsx tools/release-publish.ts --publish --out ${{
