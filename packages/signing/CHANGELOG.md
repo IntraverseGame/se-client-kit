@@ -1,5 +1,11 @@
 # @intraverse/se-client-signing
 
+## 0.1.8
+
+### Patch Changes
+
+- [#471](https://github.com/IntraverseGame/se-client-kit/pull/471) [`7006134`](https://github.com/IntraverseGame/se-client-kit/commit/700613474724bd217097e16adf3c9fb6a1736e9e) Thanks [@mimshins](https://github.com/mimshins)! - Rebuilt with tsdown 0.23.10: the published files differ in how some numbers are written and in the order and chunk names of type imports. No behavior change.
+
 ## 0.1.7
 
 ### Patch Changes
