@@ -8,7 +8,7 @@
 import type { BalanceLook, Builder } from "./dom.ts";
 import { earlierRoundDetail, earlierRoundLine } from "./earlier-round-view.ts";
 import { endedAtReceiptView } from "./ended-at-receipt-view.ts";
-import type { Localized, Messages } from "./messages.ts";
+import type { Localized } from "./messages.ts";
 import {
   endedUnread,
   resultHeld,
@@ -39,9 +39,8 @@ export type PartsInput = {
 
 /**
  * Whether the balance shows as updating (W-34): a result from a start's answer
- * (W-86), released or shown, a result held while the game reveals it (W-101),
- * or a round that ended for the page with no result no read shows over (RFC-011
- * decision 21).
+ * (W-86), released or shown, or a round that ended for the page with no result
+ * no read shows over (RFC-011 decision 21). A held result (W-101) beats.
  */
 const balanceUpdating = (
   state: WrapperState,
@@ -49,10 +48,8 @@ const balanceUpdating = (
 ): boolean => {
   const released = options.overlap?.result;
   const check = released?.check ?? state.check;
-  // A held result's balance would tell it before the game does (W-101).
   return (
     check?.early === true ||
-    balanceHeld(state, options) ||
     (released === undefined && endedUnread(state.snapshot, state.check))
   );
 };
@@ -60,13 +57,14 @@ const balanceUpdating = (
 /**
  * Whether the balance beats (W-34): only while a round is in play, as the money
  * moves with it. The round the page shows has begun and has neither ended nor
- * shown its result (W-86, W-100), or a run of autoplay goes on. Never at idle,
- * and never beside a result or a round that ended with no read, even while the
- * shell still holds that round for its read or a start call is still open: the
- * balance there is `balanceUpdating`, told to assistive technology, and still.
- * Beside a released result of an earlier round it beats while a later round of
- * the page plays; beside the result of the round it shows, it does not
- * (W-100).
+ * shown its result (W-86, W-100), a run of autoplay goes on, or the game still
+ * reveals the shown result (W-101: the round is in play for the player). Never
+ * at idle, and never beside a result shown or a round that ended with no read,
+ * even while the shell still holds that round for its read or a start call is
+ * still open: the balance there is `balanceUpdating`, told to assistive
+ * technology, and still. Beside a released result of an earlier round it beats
+ * while a later round of the page plays; beside the result of the round it
+ * shows, it does not (W-100).
  */
 const balanceBeating = (state: WrapperState, options: ViewOptions): boolean => {
   const { snapshot, check } = state;
@@ -82,12 +80,17 @@ const balanceBeating = (state: WrapperState, options: ViewOptions): boolean => {
     !ownResult &&
     check?.early !== true &&
     check?.endedAtReceipt !== true;
-  return shownInPlay || options.autoplay?.run !== undefined;
+  // A held result's round is still in play for the player (W-101).
+  return (
+    shownInPlay ||
+    options.autoplay?.run !== undefined ||
+    balanceHeld(state, options)
+  );
 };
 
 /**
  * Whether the bar holds a result whose balance it would tell (W-101): the
- * balance then shows no figure, only that it is updating.
+ * balance then keeps the figure it showed before that result, beating.
  */
 export const balanceHeld = (
   state: WrapperState,
@@ -96,17 +99,12 @@ export const balanceHeld = (
   resultHeld(state, options.overlap?.result?.snapshot ?? state.snapshot);
 
 /**
- * What the balance line shows (W-34, W-101): "updating" while the bar holds a
- * result, else the latest read's balance, only the fields the line shows (never
+ * The latest read's balance (W-34), only the fields the line shows (never
  * `normalized`); none before any read.
  */
 export const balanceFigure = (
-  state: WrapperState,
-  options: ViewOptions,
-  m: Messages,
   snapshot: SnapshotInput | undefined,
-): Pick<ShownAmount, "formatted" | "unit"> | string | undefined => {
-  if (balanceHeld(state, options)) return m["label.balanceUpdating"];
+): Pick<ShownAmount, "formatted" | "unit"> | undefined => {
   const balance = snapshot?.bet.balance;
   return balance && { formatted: balance.formatted, unit: balance.unit };
 };

@@ -233,15 +233,16 @@ Part of the [Wrapper spec](../wrapper.md), section
   "Updating…" is not shown in its place. The figure beats only while a round is
   in play: the newest round the page shows has begun and has neither ended nor
   shown its result (beside a released result of an earlier round, W-100, it
-  beats while a later round plays), or a run of autoplay goes on. It beats
-  slowly, like a heartbeat, its colour alone moving (nothing grows or shifts),
-  and a beating line is told as updating too. With no round in play it never
-  beats: not at idle, and not beside a result, even while the shell still holds
-  that round for its read. The figure may lack the stake or the payout until the
-  read lands: the Snapshot document does not promise that a read taken at
-  `starting` is net of the stake, and the round and the balance are read
-  separately. Under reduced motion the beat stops and the figure is plain
-  (W-47).
+  beats while a later round plays), or a run of autoplay goes on, or while the
+  game reveals the shown result (W-101), when the line keeps the figure it
+  showed before that result. It beats slowly, like a heartbeat, its colour alone
+  moving (nothing grows or shifts), and a beating line is told as updating too.
+  With no round in play it never beats: not at idle, and not beside a result
+  shown, even while the shell still holds that round for its read. The figure
+  may lack the stake or the payout until the read lands: the Snapshot document
+  does not promise that a read taken at `starting` is net of the stake, and the
+  round and the balance are read separately. Under reduced motion the beat stops
+  and the figure is plain (W-47).
 - **W-35.** While the status is `starting` or `resolving`, the Wrapper MUST poll
   (but for a book round after W-86's early unlock, whose read the shell owns)
   the Snapshot read (no WebSocket) with bounded backoff (SHOULD: 500 ms rising

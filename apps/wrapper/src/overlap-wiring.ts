@@ -3,10 +3,12 @@
 // above 1), the rounds' results the shell releases in bet order show in the
 // bar's status slot one after another, each for at least `RESULT_SHOW_MS`, with
 // no new act of the player; with no result waiting the slot shows the last
-// round's state again. The Bet control waits while the rounds in flight hold
-// every place of the depth, and the menu lists the page's ended rounds from the
-// tab's evidence (ids only, no amount). Nothing here is stored, logged, or
-// sent; nothing holds a key or a token.
+// round's state again. The rounds of one press of several rounds (W-104) do not
+// wait for one another: the newest of them released replaces the one shown at
+// once, its running total covering the rest. The Bet control waits while the
+// rounds in flight hold every place of the depth, and the menu lists the
+// page's ended rounds from the tab's evidence (ids only, no amount). Nothing
+// here is stored, logged, or sent; nothing holds a key or a token.
 
 import type { PlaySession, SessionRead } from "@intraverse/se-client-shell";
 
@@ -80,10 +82,13 @@ export const wireOverlap = (
   port: OverlapPort,
 ): OverlapWiring => {
   const timers = injected ?? PLATFORM_TIMERS;
-  const waiting: OverlapResult[] = [];
+  // The results not yet shown, each with the label of its round's press.
+  const waiting: { readonly result: OverlapResult; readonly batch?: string }[] =
+    [];
   // A press of several rounds shows what its rounds paid in all (W-104).
   const totals = createPressTotals();
   let shown: OverlapResult | undefined;
+  let shownBatch: string | undefined;
   let timer: unknown;
   const on = (): boolean => session.depth() > 1;
 
@@ -119,10 +124,23 @@ export const wireOverlap = (
   };
 
   // The next waiting result replaces the one shown once its least time is
-  // over; with none waiting, the slot shows the last round's state again.
+  // over; with none waiting, the slot shows the last round's state again. Of
+  // the waiting rounds of one press only the newest shows (W-104): its total
+  // covers the others, which count as shown.
   const next = (): void => {
     timer = undefined;
-    shown = waiting.shift();
+    let head = waiting.shift();
+    // Only into a result whose running total covers the rounds it skips.
+    while (
+      head?.batch !== undefined &&
+      waiting[0]?.batch === head.batch &&
+      waiting[0].result.total !== undefined
+    ) {
+      session.resultShown(head.result.roundId);
+      head = waiting.shift();
+    }
+    shown = head?.result;
+    shownBatch = head?.batch;
     if (shown !== undefined) {
       // Shown with its verify link: its record may now leave (RFC-011 H).
       session.resultShown(shown.roundId);
@@ -149,8 +167,19 @@ export const wireOverlap = (
       publish();
       return;
     }
-    waiting.push(totals.add(overlapResultOf(result), round));
-    if (timer === undefined) next();
+    waiting.push({
+      result: totals.add(overlapResultOf(result), round),
+      ...(round.batch === undefined ? {} : { batch: round.batch }),
+    });
+    // A round of the press shown, with nothing of another waiting, replaces
+    // it at once when its running total covers it: a press's rounds do not
+    // wait for one another (W-104).
+    const sameRun =
+      shownBatch !== undefined &&
+      waiting.every(entry => entry.batch === shownBatch) &&
+      waiting.at(-1)?.result.total !== undefined;
+    if (timer !== undefined && sameRun) timers.clearTimeout(timer);
+    if (timer === undefined || sameRun) next();
   });
   // A bet sent before the game's `hello`: the Bet control follows the depth
   // as soon as the `hello` fixes it, with no read needed.

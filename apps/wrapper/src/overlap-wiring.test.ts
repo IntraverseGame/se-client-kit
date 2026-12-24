@@ -103,6 +103,37 @@ describe("the bar's result queue (W-100, RFC-011 section F)", () => {
     expect(fake.overlap.shown).toEqual(["round-a", "round-b"]);
   });
 
+  it("shows the newest of a press's rounds at once, the others counted as shown (W-104)", () => {
+    const { fake, timers, last } = wired();
+    fake.overlap.release(resultOf("ball-a", { batch: "p" }));
+    fake.overlap.release(resultOf("ball-b", { batch: "p" }));
+    fake.overlap.release(resultOf("ball-c", { batch: "p" }));
+    expect(last()?.result?.roundId).toBe("ball-c");
+    expect(fake.overlap.shown).toEqual(["ball-a", "ball-b", "ball-c"]);
+    // A round of no press still waits its turn, and keeps bet order.
+    fake.overlap.release(resultOf("single"));
+    fake.overlap.release(resultOf("ball-d", { batch: "p" }));
+    expect(last()?.result?.roundId).toBe("ball-c");
+    timers.advance(RESULT_SHOW_MS);
+    expect(last()?.result?.roundId).toBe("single");
+    timers.advance(RESULT_SHOW_MS);
+    expect(last()?.result?.roundId).toBe("ball-d");
+  });
+
+  it("lets a press's round wait its turn when the newer one has no total to cover it", () => {
+    const { fake, timers, last } = wired();
+    fake.overlap.release(resultOf("ball-a", { batch: "p" }));
+    // Given up: canceled, it adds nothing, so it covers nothing.
+    fake.overlap.release({
+      round: roundOf("ball-b", { batch: "p", over: false, givenUp: true }),
+      snapshot: snapshotOf("ball-b", STARTING),
+    });
+    expect(last()?.result?.roundId).toBe("ball-a");
+    expect(last()?.result?.total?.payout.value).toBe(WON.payout?.value);
+    timers.advance(RESULT_SHOW_MS);
+    expect(last()?.result?.roundId).toBe("ball-b");
+  });
+
   it("skips a round that failed a check, and one with nothing to show", () => {
     const { fake, last } = wired();
     fake.overlap.release(resultOf("round-failed", { verdict: "failed" }));
