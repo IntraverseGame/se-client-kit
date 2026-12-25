@@ -149,6 +149,20 @@ address, so a batched round still names the registry its commitment names.
 - The page does not check who signed the head stored on chain, and a registry's
   owner can block or void roots, which the page then shows as a missing or
   voided record.
+- The page does less than the document's steps for a `RecordProof` in three
+  places:
+  - It does not compare the head's hash with `headHashAt`: item 3 needs a pinned
+    signer on the head, and item 5 its root, sequence number, and leaf count on
+    chain.
+  - It reads one root, that of the last record owed (item 5). An earlier record
+    owed needs its statement and no proof. Any other proof served is checked as
+    items 2 and 3 say, and its root is not read. So a pass does not say that an
+    earlier record is in a batch, or that the root of its batch is on chain or
+    in force.
+  - Each of its calls (`getRound`, `rootOf`, and, for a config round,
+    `gameTerms`) reads the latest block when it is made, not a finalized one and
+    not one block for all. So a pass can come before the root is final, and the
+    answers can be of different blocks.
 - Signers come from the configuration only (V-3, V-3b). An address in the body
   is never used as one.
 - A demo round is not checked (V-41), whatever form it carries.

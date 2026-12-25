@@ -70,9 +70,10 @@ const timeOrNone = (at: Date | undefined): string =>
 
 const coverageCard = (
   p: Parts,
-  { coverage: c, lastSweep, tail, kernel }: VerifierStatus,
+  { asOf, coverage: c, lastSweep, tail, kernel }: VerifierStatus,
 ): readonly Child[] => {
   const facts: readonly (readonly [string, string | undefined])[] = [
+    [S.asOf, asOf === undefined ? undefined : formatTime(asOf)],
     [
       S.covered,
       c.scopeFrom === undefined || c.scopeTo === undefined
