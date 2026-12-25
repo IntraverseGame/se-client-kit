@@ -149,6 +149,11 @@ address, so a batched round still names the registry its commitment names.
 - The page does not check who signed the head stored on chain, and a registry's
   owner can block or void roots, which the page then shows as a missing or
   voided record.
+- The page does less than the document's steps for a `RecordProof` in two
+  places. It does not compare the head's hash with `headHashAt`: item 3 needs a
+  pinned signer on the head, and item 5 its root, sequence number, and leaf
+  count on chain. It reads the latest block, not a finalized one, so a pass can
+  come before the root is final.
 - Signers come from the configuration only (V-3, V-3b). An address in the body
   is never used as one.
 - A demo round is not checked (V-41), whatever form it carries.

@@ -62,7 +62,7 @@ export const STATUS_RESULT = {
   ],
   stale: [
     "The result is out of date",
-    "The result is not complete: the last full check is too old, or the process is behind the newest rounds.",
+    "The result is not complete: there is no recent full check, or the process is behind the newest rounds.",
   ],
   degraded: [
     "Some rounds cannot be checked now",
