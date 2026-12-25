@@ -172,6 +172,19 @@ describe("the verifier status body (V-43)", () => {
   });
 });
 
+describe("when the report was made (V-43)", () => {
+  it("is read, and may be absent", () => {
+    const { asOf, ...before } = statusBody();
+    expect(parseStatus(statusBody())?.asOf).toEqual(new Date(String(asOf)));
+    expect(parseStatus(before)?.state).toBe("ok");
+    expect(parseStatus(before)?.asOf).toBeUndefined();
+  });
+
+  it("refuses the body when it is no time", () => {
+    expect(parseStatus(statusBody({ asOf: "now" }))).toBeUndefined();
+  });
+});
+
 describe("the declared incidents (V-49)", () => {
   const incident = {
     kind: "chain",

@@ -30,6 +30,7 @@ export const STATUS = {
   firstSeen: "First seen:",
 
   coverage: "What is covered",
+  asOf: "Report made",
   covered: "Rounds covered",
   from: "from",
   to: "to",

@@ -185,6 +185,7 @@ describe("the coverage (V-44)", () => {
     const ui = mount();
     ui.show(answered(statusBody()));
     expect(ui.text()).toContain("book rounds are not covered.");
+    expect(ui.fact("Report made")).toContain("2026");
     expect(ui.fact("Rounds covered")).toMatch(
       /^from .*202[56].* to .*2026.*, the newest round it knows$/u,
     );
@@ -196,6 +197,13 @@ describe("the coverage (V-44)", () => {
     expect(ui.fact("Last full check took")).toBe("1 minute 1 second");
     expect(ui.fact("Behind the newest rounds by")).toBe("12 seconds");
     expect(ui.fact("Kernel version")).toBe("1");
+  });
+
+  it("leaves out the report's time when the answer has none", () => {
+    const ui = mount();
+    ui.show(answered(statusBody({ asOf: undefined })));
+    expect(ui.fact("Report made")).toBeUndefined();
+    expect(ui.fact("Rounds checked")).toBe("12,340");
   });
 
   it("says what has not happened yet", () => {

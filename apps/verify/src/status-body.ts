@@ -66,8 +66,9 @@ export const VERIFIER_STATUS_FIELDS = {
   lastSweep: nested(s => shape(s, STATUS_LAST_SWEEP_FIELDS)),
   tail: nested(s => shape(s, STATUS_TAIL_FIELDS)),
   kernel: nested(s => shape(s, STATUS_KERNEL_FIELDS)),
-  // Optional here though the document requires it: an environment that has not
-  // deployed the incidents yet still answers a status worth showing.
+  // Optional here though the document requires them: an environment that has not
+  // deployed these two yet still answers a status worth showing.
+  asOf: optionalDateTime,
   incidents: (v: unknown) =>
     optional(v, list(recordIncident, INCIDENTS_LISTED_MAX)),
 };

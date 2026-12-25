@@ -25,6 +25,8 @@ says so: the round page is where a reader checks a round.
   zero, more listed rounds than counted, more rounds checked than in scope, `ok`
   with no completed full check, `ok` with rounds checked and no `scopeFrom`,
   `scopeFrom` or `scopeTo` without the other, or a `scopeTo` before `scopeFrom`.
+  `asOf` and `incidents` may be absent, though the document requires them: an
+  environment that does not serve them yet still has a status worth showing.
 
   | Answer                                                       | Verdict (V-28)                                                         |
   | ------------------------------------------------------------ | ---------------------------------------------------------------------- |
@@ -43,25 +45,27 @@ says so: the round page is where a reader checks a round.
   (V-4); any other is text. When the count is above the number listed, the page
   says the list is cut and gives both numbers. It always says that there can be
   more, since `mismatch` hides whether the check is complete. For every valid
-  answer, the coverage: the scope sentence, when the first and the newest round
-  in scope opened (the page shows both dates and does not judge their age, so a
-  process that finds no new round is seen), the rounds in scope, checked, and
-  not checked, the longest wait that is not an expected one, the last full check
-  and how long it took, how far the process is behind the newest rounds, and the
-  kernel version. Every text of the answer is a text node, escaped for display
+  answer, the coverage: when the process made the report (`asOf`), the scope
+  sentence, when the first and the newest round in scope opened (the page shows
+  both dates and does not judge their age, so a process that finds no new round
+  is seen), the rounds in scope, checked, and not checked, the longest wait that
+  is not an expected one, the last full check and how long it took, how far the
+  process is behind the newest rounds, and the kernel version. Every text of the
+  answer is a text node, escaped for display
   ([Security](../verify-page.md#security)).
 - **V-45. The refresh.** While the document is visible the page reads again
   about every 30 s, with never more than one request in flight; hidden, it sets
   no timer and sends nothing, and when shown again it reads if a read is due.
   The age of the last answer is always shown and moves every 5 s. It counts from
-  the request, not the arrival, and leaves out the up to 30 s a shared cache may
-  have held the answer; an answer already 60 s old when it arrives is not shown,
-  and the page reads again. The first failed read takes the last answer down; so
-  does an age of 60 s (after the page was hidden or the machine slept, or when
-  the wall clock was set back to before the request), until a new answer comes.
-  A refresh that says the same announces nothing and moves no focus; when a
-  rebuilt part held the focus, the focus stays on the same round's link, or goes
-  to the heading. Focus follows the reader's own retry as in V-14.
+  the request, not the arrival. The answer is sent `no-cache`; one that a cache
+  held all the same is seen by its `asOf`, which the page shows and does not
+  judge. An answer already 60 s old when it arrives is not shown, and the page
+  reads again. The first failed read takes the last answer down; so does an age
+  of 60 s (after the page was hidden or the machine slept, or when the wall
+  clock was set back to before the request), until a new answer comes. A refresh
+  that says the same announces nothing and moves no focus; when a rebuilt part
+  held the focus, the focus stays on the same round's link, or goes to the
+  heading. Focus follows the reader's own retry as in V-14.
 - **V-49. Declared incidents.** The answer may carry `incidents`, the delays in
   writing records that the engine has declared and that have not ended, 50 at
   most and several of one kind allowed: each has a `kind` (`chain` or
