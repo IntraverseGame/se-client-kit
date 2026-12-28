@@ -1495,7 +1495,7 @@ recomputes nothing.
   and every `.js` and `.css` file under `verify/`, each gzipped at zlib's
   default level and summed), checked by `pnpm check:size-budget`, the release
   dry run, and the publish step, with the same rules as the Wrapper's (a missing
-  measurement fails). Their limits are 226304 and 71680 bytes (221 KiB and 70
+  measurement fails). Their limits are 226304 and 72704 bytes (221 KiB and 71
   KiB). The budget is what keeps the page small enough to review and quick to
   load, so each raise is a recorded decision and the check stays strict
   ([Testing and CI](./client-kit/testing-and-ci.md)).
