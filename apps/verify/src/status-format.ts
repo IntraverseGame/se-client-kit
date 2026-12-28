@@ -10,8 +10,13 @@ const UNITS = [
 export const formatCount = (count: number): string =>
   count.toLocaleString("en");
 
-export const formatTime = (date: Date): string =>
-  date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "long" });
+/** In English (V-14), in the reader's time zone unless one is given. */
+export const formatTime = (date: Date, timeZone?: string): string =>
+  date.toLocaleString("en", {
+    dateStyle: "medium",
+    timeStyle: "long",
+    ...(timeZone === undefined ? {} : { timeZone }),
+  });
 
 /** At most two units, so a wait of 90 minutes never reads as one hour. */
 export const formatDuration = (seconds: number): string => {

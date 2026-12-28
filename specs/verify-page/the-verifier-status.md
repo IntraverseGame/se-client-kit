@@ -52,8 +52,9 @@ says so: the round page is where a reader checks a round.
   process that finds no new round is seen), the rounds in scope, checked, and
   not checked, the longest wait that is not an expected one, the last full check
   and how long it took, how far the process is behind the newest rounds, and the
-  kernel version. Every text of the answer is a text node, escaped for display
-  ([Security](../verify-page.md#security)).
+  kernel version. A time is written in English, as the page is (V-14), in the
+  reader's time zone. Every text of the answer is a text node, escaped for
+  display ([Security](../verify-page.md#security)).
 - **V-45. The refresh.** While the document is visible the page reads again
   about every 30 s, with never more than one request in flight; hidden, it sets
   no timer and sends nothing, and when shown again it reads if a read is due.
