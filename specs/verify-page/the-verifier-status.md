@@ -12,11 +12,11 @@ says so: the round page is where a reader checks a round.
 - **V-42. The address and the links.** The page is at `<verifyBaseUrl>/status`,
   with no trailing slash. It is the same HTML file, bundle, and policy as the
   round page; the script picks the page from the path. The round page ends with
-  a link to it, and it ends with a link to the round page's form; both are plain
-  links, built from the configuration's `verifyBaseUrl`, shown once the
-  configuration is read (V-3, whose error states apply here too). Its footer
-  reads "This page shows another process's report. Your browser recomputed
-  nothing here."
+  a link to it, and it ends with a link to the round page's form,
+  `<verifyBaseUrl>/`; both are plain links, built from the configuration's
+  `verifyBaseUrl` with any trailing slash dropped, shown once the configuration
+  is read (V-3, whose error states apply here too). Its footer reads "This page
+  shows another process's report. Your browser recomputed nothing here."
 - **V-43. What an answer says.** The page reads `GET <verifyApiBaseUrl>/status`
   with no credential and the 15 s timeout of V-5. The body is read closed: a
   missing field, a field the contract does not name, a wrong type, or an unknown

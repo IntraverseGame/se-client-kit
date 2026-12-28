@@ -4,6 +4,7 @@
 import { browserPorts, copyText } from "./browser-ports.ts";
 import { STATUS } from "./messages-status.ts";
 import { appendPageLink } from "./page-link.ts";
+import { formUrl } from "./round-id.ts";
 import { createStatusPage, type StatusPage } from "./status-page.ts";
 import { mountStatusPage } from "./status-view.ts";
 
@@ -26,7 +27,7 @@ export const startStatusPage = (win: Window, host: Element): void => {
       now: () => Date.now(),
       isVisible: () => doc.visibilityState === "visible",
       onConfigured: verifyBaseUrl => {
-        appendPageLink(host, STATUS.back, `${verifyBaseUrl}/`);
+        appendPageLink(host, STATUS.back, formUrl(verifyBaseUrl));
       },
     },
     view,
