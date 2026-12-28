@@ -2,8 +2,8 @@
 // VT-27: the declared incidents on the status page (V-49).
 import { describe, expect, it } from "vitest";
 
-import { statusBody } from "./fixtures/status.ts";
 import { answered, mountStatusView } from "./fixtures/status-view.ts";
+import { statusBody } from "./fixtures/status.ts";
 import { RECORDS } from "./messages-records.ts";
 import { formatTime } from "./status-format.ts";
 
