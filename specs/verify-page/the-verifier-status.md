@@ -93,9 +93,11 @@ round page is where a reader checks a round without trusting the report.
   and the page reads again. The first failed read takes the last answer down; so
   does an age of 60 s (after the page was hidden or the machine slept, or when
   the wall clock was set back to before the request), until a new answer comes.
-  A refresh that says the same announces nothing and moves no focus; when a
-  rebuilt part held the focus, the focus stays on the same round's link, or goes
-  to the heading. Focus follows the reader's own retry as in V-14.
+  A refresh that says the same announces nothing and moves no focus, and one
+  that changes a number of the coverage replaces that row alone, so the reader's
+  place in the rest stays; when a rebuilt part held the focus, the focus stays
+  on the same round's link, or goes to the heading. Focus follows the reader's
+  own retry as in V-14.
 
 ## Test plan (VT-27, VT-28)
 

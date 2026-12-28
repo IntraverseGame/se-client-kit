@@ -31,6 +31,36 @@ export const elementBuilder = (doc: Document) => {
 
 export type Builder = ReturnType<typeof elementBuilder>;
 
+const withoutChildren = (node: Node): Node => node.cloneNode(false);
+
+/**
+ * Shows `next` in `parent`, keeping every child that did not change and every
+ * unchanged row of a definition list: the reader's place in them stays.
+ */
+export const replaceChanged = (
+  parent: Element,
+  next: readonly (Node | string)[],
+): void => {
+  const shown = [...parent.childNodes];
+  const built = next.filter(child => typeof child !== "string");
+  if (shown.length !== next.length || built.length !== next.length) {
+    parent.replaceChildren(...next);
+    return;
+  }
+  built.forEach((node, at) => {
+    const was = shown[at];
+    if (was === undefined || was.isEqualNode(node)) return;
+    if (
+      was instanceof HTMLDListElement &&
+      withoutChildren(was).isEqualNode(withoutChildren(node))
+    ) {
+      replaceChanged(was, [...node.childNodes]);
+    } else {
+      was.replaceWith(node);
+    }
+  });
+};
+
 export type IconName =
   | "matches"
   | "qualified"

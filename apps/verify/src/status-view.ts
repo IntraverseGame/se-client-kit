@@ -3,7 +3,7 @@
 // takes the reader's focus. Every value from the API is a text node.
 
 import { visibleText } from "./display-text.ts";
-import { type Child, nodes } from "./dom.ts";
+import { type Child, nodes, replaceChanged } from "./dom.ts";
 import { STATUS as S, STATUS_RESULT } from "./messages-status.ts";
 import { MESSAGES as M } from "./messages.ts";
 import { normalizeRoundId, roundUrl } from "./round-id.ts";
@@ -162,14 +162,14 @@ const coverageCard = (
   ];
 };
 
-/** Rebuilds `element` only when `key`, what it was built from, changed. */
+/** Updates `element` only when `key`, what it is built from, changed. */
 const region = (element: Element) => {
   let last: string | undefined;
   return (key: unknown, build: () => readonly Child[]): void => {
     const next = JSON.stringify(key);
     if (next === last) return;
     last = next;
-    element.replaceChildren(...nodes(build()));
+    replaceChanged(element, nodes(build()));
   };
 };
 

@@ -9,6 +9,7 @@ import {
   mismatchOf,
   OTHER_ROUND_ID,
   statusBody,
+  SWEPT_AT,
 } from "./fixtures/status.ts";
 
 describe("a refresh (V-45)", () => {
@@ -22,6 +23,24 @@ describe("a refresh (V-45)", () => {
     expect(ui.links()[0]).toBe(link);
     expect(ui.host.querySelector("h1")).toBe(heading);
     expect(document.activeElement).toBe(link);
+  });
+
+  it("replaces only the row of the coverage that changed", () => {
+    const ui = mount();
+    const rowOf = (label: string): Element | null | undefined =>
+      [...ui.host.querySelectorAll("dt")].find(dt => dt.textContent === label)
+        ?.parentElement;
+    ui.show(answered(statusBody()));
+    const checked = rowOf("Rounds checked");
+    const lag = rowOf("Behind the newest rounds by");
+    const title = ui.host.querySelector("h2");
+    ui.show(
+      answered(statusBody({ tail: { completedAt: SWEPT_AT, lagSeconds: 13 } })),
+    );
+    expect(ui.fact("Behind the newest rounds by")).toBe("13 seconds");
+    expect(rowOf("Behind the newest rounds by")).not.toBe(lag);
+    expect(rowOf("Rounds checked")).toBe(checked);
+    expect(ui.host.querySelector("h2")).toBe(title);
   });
 
   it("keeps the focus on the same round when the list changes", () => {
