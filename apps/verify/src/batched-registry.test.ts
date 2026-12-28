@@ -36,13 +36,25 @@ const saidOffChain = (more: Record<string, unknown>) =>
 describe("a config round the registry holds (V-39, V-46)", () => {
   const perRound = { extra: { form: "per_round" } };
 
-  it("compares a Closed record's hash with the served close, with no authorization", async () => {
-    const evidence = wonRound(winRecords(undefined, perRound));
+  it("builds no Closed hash from the served close, with or without its statement", async () => {
+    const signed = winRecords(undefined, perRound);
+    const unsigned = { ...signed, statements: [], proofs: [] };
+    const net = held("Closed", winClosed(WON));
+    const withStatement = await runBatched(wonRound(signed), net);
+    expect(failedChecks(withStatement)).toEqual([20]);
+    expect(check(withStatement, 20).note).toBe(RECORDS.closedUnbuilt);
+    const withNone = await runBatched(wonRound(unsigned), net);
+    expect(failedChecks(withNone)).toEqual([10, 20]);
+    expect(check(withNone, 20).note).toBe(RECORDS.closedUnbuilt);
+  });
+
+  it("ignores the served close beside an authorization", async () => {
+    const evidence = wonRound(winRecords("0", perRound), body => {
+      Object.assign(body, { closeAuthorization: winAuthorization() });
+    });
     const same = await runBatched(evidence, held("Closed", winClosed(WON)));
-    expect(same.verdict.kind).toBe("matches");
     expect(check(same, 20).status).toBe("matches");
     const other = await runBatched(evidence, held("Closed", winClosed("0")));
-    expect(failedChecks(other)).toEqual([20]);
     expect(failing(other, 20)).toEqual(["evidence hash (Closed)"]);
   });
 

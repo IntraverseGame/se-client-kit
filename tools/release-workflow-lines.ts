@@ -158,7 +158,7 @@ export const DOWNLOAD =
 export const ATTEST =
   "actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8";
 export const CHANGESETS =
-  "changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51";
+  "changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a";
 export const SETUP = "./.github/actions/setup";
 
 /**

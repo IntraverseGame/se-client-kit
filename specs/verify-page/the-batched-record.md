@@ -23,9 +23,9 @@ address, so a batched round still names the registry its commitment names.
     is created, and the engine signs no per-round authorization for a batched
     one;
   - **the registry holds a record, and the form is not `batched`:** V-39
-    applies, and the served statements and proofs are ignored. With no
-    `closeAuthorization` the closing hash of a `Closed` config round is built
-    from `records.close`, so a record over another payout fails;
+    applies, and the served statements, proofs, and `records.close` are ignored.
+    The closing hash of a `Closed` config round is built from the
+    `closeAuthorization` alone;
   - **the registry holds none, and the form is not `batched`:** V-39 applies
     unchanged;
   - **the registry holds none, and the form is `batched`:** V-47 applies;

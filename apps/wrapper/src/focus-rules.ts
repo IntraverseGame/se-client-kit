@@ -65,12 +65,8 @@ export const focusTarget = (input: FocusInput): HTMLElement | undefined => {
   if (input.frameHadFocus && plan.inert) {
     return bar.statusHeading ?? input.coverHeading;
   }
-  // The removed-control rule.
-  if (
-    input.barControl !== undefined &&
-    !input.barControl.isConnected &&
-    input.focusDropped
-  ) {
+  // The removed-control rule: gone from the page, or hidden in it.
+  if (input.barControl !== undefined && input.focusDropped) {
     return bar.statusHeading ?? input.coverHeading;
   }
   return undefined;

@@ -9,7 +9,7 @@
 // Below `H_min` its document scrolls inside the iframe, the bar (docked)
 // sticky only while it takes at most half the viewport, and the scroll bar
 // does not change the content's width or send a `resize`. A long alert sits
-// first in the bar, above it (from 62rem in its empty middle), inside the
+// first in the bar, above it (from 62rem in its empty upper row), inside the
 // page, its text in full, and leaves the bar's height as it was. At 200 % zoom
 // (a 640 by 360 box) every control stays usable. Every browser project.
 

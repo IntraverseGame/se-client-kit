@@ -67,7 +67,7 @@ test.describe("T-27: the floating bar with autoplay", () => {
     await serveListing(context, seededConfig(playApiBaseUrl, round));
     engine.shapeSnapshots(
       statingPolicy({
-        counts: [2, 5],
+        counts: [2, 101],
         minIntervalMs: 2000,
         requireLossLimit: false,
       }),
@@ -95,8 +95,15 @@ test.describe("T-27: the floating bar with autoplay", () => {
       await frame
         .getByRole("button", { name: "Autoplay", exact: true })
         .click();
-      await frame.getByRole("button", { name: "2 rounds" }).click();
-      await expect(frame.locator(".se-autoplay--running")).toHaveText("1");
+      await frame.getByRole("button", { name: "101 rounds" }).click();
+      const run = frame.locator(".se-autoplay--running");
+      await expect(run).toHaveText("100");
+      // Three digits and the stop square fit the segment.
+      expect(
+        await run.evaluate(
+          element => element.scrollWidth - element.clientWidth,
+        ),
+      ).toBeLessThanOrEqual(0);
       await expect(frame.locator('.se-start[aria-busy="true"]')).toHaveCount(1);
       const running = await layoutOf(frame);
       expect(running.scrollsX).toBe(false);

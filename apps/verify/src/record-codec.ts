@@ -187,10 +187,11 @@ export const expectedHashes = (
           seedHash as `0x${string}`,
         );
   const records = evidence.playerSeed?.records;
-  // The engine never signs a close authorization for a batched round.
+  // A batched round has no close authorization: `records.close` is its close.
   const close =
-    (records?.form === "batched" ? undefined : evidence.closeAuthorization) ??
-    configCloseOf(records);
+    records?.form === "batched"
+      ? configCloseOf(records)
+      : evidence.closeAuthorization;
   return {
     created,
     ...(ready === undefined ? {} : { ready }),

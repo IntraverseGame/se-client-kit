@@ -14,11 +14,12 @@ import {
   type PopoverArgs,
 } from "./autoplay-popover.ts";
 import type { Builder } from "./dom.ts";
-import { glyph } from "./icons.ts";
+import { glyph, icon } from "./icons.ts";
 import type { Messages } from "./messages.ts";
 import type { AutoplayView, ViewOptions } from "./view-options.ts";
 
 const FREE_REASON_ID = "se-mode-reason";
+const HINT_ID = "se-autoplay-hint";
 
 /** Whether the vertical controller offers the switch (W-104). */
 export const modeOffered = (options: ViewOptions, book: boolean): boolean =>
@@ -132,13 +133,32 @@ export const autoMode = (
     });
     return [each, choice] as const;
   });
+  // The stop conditions on hover or focus, beside the rounds' label: in the
+  // column a paragraph of them cost several rows.
+  const tip = el("span", { class: "se-autoplay-tip" }, [
+    el(
+      "button",
+      {
+        type: "button",
+        class: "se-autoplay-tip__button",
+        "aria-describedby": HINT_ID,
+      },
+      [icon(doc, "info", m["autoplay.heading"])],
+    ),
+    el(
+      "span",
+      { id: HINT_ID, role: "tooltip", class: "se-autoplay-tip__text" },
+      [m["autoplay.hint"]],
+    ),
+  ]);
+  const counts = countsGroup(
+    args,
+    choices.map(([, choice]) => choice),
+  );
+  // Beside the group, not in it: the group's buttons are the counts alone.
   const panel = el("div", { class: "se-auto-panel" }, [
     form.limits,
-    countsGroup(
-      args,
-      choices.map(([, choice]) => choice),
-    ),
-    el("p", { class: "se-autoplay-note" }, [m["autoplay.hint"]]),
+    el("div", { class: "se-autoplay-rounds" }, [tip, counts]),
   ]);
   // oxlint-disable-next-line func-style -- hoisted: the choices call it before it is defined
   function show(): void {

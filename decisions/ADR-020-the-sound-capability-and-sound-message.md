@@ -1,6 +1,6 @@
 # ADR-020 — The `sound` capability and the `sound` message, within `se.controller/1`
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-15
 
 ## Context
