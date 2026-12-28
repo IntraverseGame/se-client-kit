@@ -120,6 +120,7 @@ const coverageCard = (
   p: Parts,
   { coverage: c, lastSweep, tail, kernel }: VerifierStatus,
 ): readonly Child[] => {
+  const uncounted = c.roundsInScope - c.roundsChecked - c.roundsUnchecked;
   const facts: readonly (readonly [string, string | undefined])[] = [
     [
       S.covered,
@@ -130,6 +131,7 @@ const coverageCard = (
     [S.inScope, formatCount(c.roundsInScope)],
     [S.checked, formatCount(c.roundsChecked)],
     [S.unchecked, formatCount(c.roundsUnchecked)],
+    [S.uncounted, uncounted > 0 ? formatCount(uncounted) : undefined],
     [
       S.oldest,
       c.oldestUncheckedSeconds === 0

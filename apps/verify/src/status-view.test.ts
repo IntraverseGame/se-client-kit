@@ -22,7 +22,10 @@ describe("the result (V-43)", () => {
     expect(ui.icon()).toBe("Information");
     expect(ui.host.querySelector(".vp-verdict--ok")).toBeNull();
     expect(ui.host.querySelector(".vp-verdict--info")).not.toBeNull();
-    expect(ui.text()).toContain("Open mismatches: 0.");
+    expect(ui.text()).toContain(
+      "Open mismatches: 0. This is the process's own count: the report does not say how a mismatch is closed.",
+    );
+    expect(ui.text()).not.toContain("recomputes");
     expect(ui.text()).toContain("Last answer: 5 seconds ago.");
     expect(ui.alert()).toBe("");
     expect(ui.polite()).toBe("The verifier reports no open mismatch");
@@ -184,12 +187,27 @@ describe("the coverage (V-44)", () => {
     expect(ui.fact("Rounds in scope")).toBe("12,345");
     expect(ui.fact("Rounds checked")).toBe("12,340");
     expect(ui.fact("Rounds not checked")).toBe("5");
+    expect(ui.fact("Rounds in neither count")).toBeUndefined();
     expect(ui.fact("Longest unexpected wait")).toBe("1 hour 30 minutes");
     expect(ui.fact("Last full check")).toContain("2026");
     expect(ui.fact("Last full check took")).toBe("1 minute 1 second");
     expect(ui.fact("Newest rounds last checked")).toContain("2026");
     expect(ui.fact("Behind the newest rounds by")).toBe("12 seconds");
     expect(ui.fact("Kernel version")).toBe("1");
+  });
+
+  it("shows the rounds in scope that are in neither count", () => {
+    const ui = mount();
+    ui.show(
+      answered(
+        statusBody({
+          coverage: coverageOf({ roundsChecked: 1, roundsUnchecked: 0 }),
+        }),
+      ),
+    );
+    expect(ui.fact("Rounds checked")).toBe("1");
+    expect(ui.fact("Rounds not checked")).toBe("0");
+    expect(ui.fact("Rounds in neither count")).toBe("12,344");
   });
 
   it("says what has not happened yet", () => {

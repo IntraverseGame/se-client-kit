@@ -36,6 +36,7 @@ export const STATUS = {
   inScope: "Rounds in scope",
   checked: "Rounds checked",
   unchecked: "Rounds not checked",
+  uncounted: "Rounds in neither count",
   oldest: "Longest unexpected wait",
   sweep: "Last full check",
   sweepDuration: "Last full check took",
@@ -52,7 +53,7 @@ export const STATUS = {
 export const STATUS_RESULT = {
   ok: [
     "The verifier reports no open mismatch",
-    "Open mismatches: 0. The process reports that every round it has checked recomputes. Rounds not checked yet are counted below.",
+    "Open mismatches: 0. This is the process's own count: the report does not say how a mismatch is closed. The rounds it has checked and not checked are counted below.",
   ],
   empty: ["No round has been checked yet", "There is no result to show."],
   starting: [

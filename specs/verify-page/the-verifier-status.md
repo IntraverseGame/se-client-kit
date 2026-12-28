@@ -49,7 +49,10 @@ round page is where a reader checks a round without trusting the report.
   recomputed, and this page shows a report
   ([Security](../verify-page.md#security)). The process reports `stale` itself
   once its last full check is 48 hours old, so an `ok` behind an older one is a
-  stored answer, and the page does not show it as clean.
+  stored answer, and the page does not show it as clean. "Open" is the process's
+  word: the answer counts the open mismatches and does not say how one is
+  closed, so the page gives the count as the process's own and claims nothing
+  about the rounds behind it.
 
 - **V-44. What the page shows.** For a mismatch, the list: each round's id, the
   check's name as given, and when it was first seen. The text says that the
@@ -63,12 +66,13 @@ round page is where a reader checks a round without trusting the report.
   valid answer, the coverage: the scope sentence, when the first and the newest
   round in scope opened (the page shows both dates and does not judge their age,
   so a process that finds no new round is seen), the rounds in scope, checked,
-  and not checked, the longest wait that is not an expected one, the last full
-  check and how long it took, when the pass over the newest rounds last ended,
-  how far the process is behind the newest rounds, and the kernel version. A
-  time is written in English, as the page is (V-14), in the reader's time zone.
-  Every text of the answer is a text node, escaped for display
-  ([Security](../verify-page.md#security)).
+  and not checked, and the rounds in neither count when the two do not add up to
+  the rounds in scope (the answer does not say that they do), the longest wait
+  that is not an expected one, the last full check and how long it took, when
+  the pass over the newest rounds last ended, how far the process is behind the
+  newest rounds, and the kernel version. A time is written in English, as the
+  page is (V-14), in the reader's time zone. Every text of the answer is a text
+  node, escaped for display ([Security](../verify-page.md#security)).
 - **V-45. The refresh.** While the document is visible the page reads again
   about every 30 s, with never more than one request in flight; hidden, it sets
   no timer and sends nothing, and when shown again it reads if a read is due.
