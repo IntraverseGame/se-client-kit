@@ -3,8 +3,9 @@
 // It holds no key, no token, and no session, and it never imports `shell`. It
 // persists nothing: the round id lives only in the URL.
 
-import { appendPageLink, browserPorts, copyText } from "./browser-ports.ts";
+import { browserPorts, copyText } from "./browser-ports.ts";
 import { STATUS } from "./messages-status.ts";
+import { appendPageLink } from "./page-link.ts";
 import { createVerifyPage, type VerifyPage } from "./page-state.ts";
 import { mountPage } from "./render.ts";
 import { isStatusPath, statusUrl } from "./round-id.ts";

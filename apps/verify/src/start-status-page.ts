@@ -1,8 +1,9 @@
 // The verifier status page's browser entry (V-42). Like the round page it holds
 // no credential and persists nothing.
 
-import { appendPageLink, browserPorts, copyText } from "./browser-ports.ts";
+import { browserPorts, copyText } from "./browser-ports.ts";
 import { STATUS } from "./messages-status.ts";
+import { appendPageLink } from "./page-link.ts";
 import { createStatusPage, type StatusPage } from "./status-page.ts";
 import { mountStatusPage } from "./status-view.ts";
 
