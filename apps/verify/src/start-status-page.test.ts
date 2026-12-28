@@ -8,7 +8,7 @@ import { startVerifyPage } from "./start-page.ts";
 
 const { origin } = window.location;
 
-const open = async (path: string): Promise<readonly string[]> => {
+const start = (path: string, verifyBasePath = "/verify"): readonly string[] => {
   window.history.replaceState(null, "", path);
   document.body.innerHTML =
     '<main><div id="verify-root"></div></main><footer>static</footer>';
@@ -16,7 +16,7 @@ const open = async (path: string): Promise<readonly string[]> => {
   const config = configDocument({
     environment: "local",
     playApiBaseUrl: `${origin}/play/v1`,
-    verifyBaseUrl: `${origin}/verify`,
+    verifyBaseUrl: `${origin}${verifyBasePath}`,
     verifyApiBaseUrl: `${origin}/verify/v1`,
     gameOrigins: ["http://localhost:9000"],
   });
@@ -30,6 +30,11 @@ const open = async (path: string): Promise<readonly string[]> => {
     );
   });
   startVerifyPage(window);
+  return urls;
+};
+
+const open = async (path: string): Promise<readonly string[]> => {
+  const urls = start(path);
   await vi.waitFor(() => {
     expect(document.querySelector("main > p a")).not.toBeNull();
   });
@@ -72,4 +77,12 @@ describe("the entry's choice of page (V-42)", () => {
       expect(pageLink()).toBe(`${origin}/verify/status`);
     },
   );
+
+  it("links to no status page under a base whose path is not /verify", async () => {
+    const urls = start(`/rounds/${ROUND_ID}`, "/");
+    await vi.waitFor(() => {
+      expect(urls).toContain(`/verify/v1/rounds/${ROUND_ID}`);
+    });
+    expect(pageLink()).toBeUndefined();
+  });
 });
