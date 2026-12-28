@@ -143,9 +143,9 @@ Out of scope:
 
 - **The kit owns:** the page's source, its build and release, what it recomputes
   and how it shows the result, its tests, and the e2e fake of the verify API.
-- **The backend owns:** `GET /verify/v1/rounds/{roundId}`, a public,
-  unauthenticated read, and its response body (the verify API document). It
-  serves no HTML.
+- **The backend owns:** `GET /verify/v1/rounds/{roundId}` and
+  `GET /verify/v1/status`, public, unauthenticated reads, and their response
+  bodies (the verify API document). It serves no HTML.
 - **The deployment owns:** the Wrapper's hosting origin, so the page's
   production URL; and carrying out the edge rules of V-2.
 - **Consumes:** the verify API document (vendored into `contracts` with its
