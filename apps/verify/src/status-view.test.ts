@@ -190,9 +190,7 @@ describe("the coverage (V-44)", () => {
   it("shows what was checked, what waits, and the scope", () => {
     const ui = mount();
     ui.show(answered(statusBody()));
-    expect(ui.text()).toContain(
-      "In the process's own words: Settled config rounds; book rounds are not covered.",
-    );
+    expect(ui.text()).toContain("book rounds are not covered.");
     expect(ui.fact("Rounds covered")).toMatch(
       /^from .*202[56].* to .*2026.*, the newest round it knows$/u,
     );
@@ -208,20 +206,6 @@ describe("the coverage (V-44)", () => {
     expect(ui.fact("Newest rounds last checked")).toContain("2026");
     expect(ui.fact("Behind the newest rounds by")).toBe("12 seconds");
     expect(ui.fact("Kernel version")).toBe("1");
-  });
-
-  it("shows the rounds in scope that are in neither count", () => {
-    const ui = mount();
-    ui.show(
-      answered(
-        statusBody({
-          coverage: coverageOf({ roundsChecked: 1, roundsUnchecked: 0 }),
-        }),
-      ),
-    );
-    expect(ui.fact("Rounds checked")).toBe("1");
-    expect(ui.fact("Rounds not checked")).toBe("0");
-    expect(ui.fact("Rounds in neither count")).toBe("12,344");
   });
 
   it("says what has not happened yet", () => {
@@ -247,6 +231,28 @@ describe("the coverage (V-44)", () => {
     expect(ui.fact("Newest rounds last checked")).toBe("none yet");
     expect(ui.fact("Longest wait for a check, expected waits aside")).toBe(
       "none",
+    );
+  });
+
+  it("shows the rounds in scope that are in neither count", () => {
+    const ui = mount();
+    ui.show(
+      answered(
+        statusBody({
+          coverage: coverageOf({ roundsChecked: 1, roundsUnchecked: 0 }),
+        }),
+      ),
+    );
+    expect(ui.fact("Rounds checked")).toBe("1");
+    expect(ui.fact("Rounds not checked")).toBe("0");
+    expect(ui.fact("Rounds in neither count")).toBe("12,344");
+  });
+
+  it("labels the scope as the process's own words", () => {
+    const ui = mount();
+    ui.show(answered(statusBody()));
+    expect(ui.text()).toContain(
+      "In the process's own words: Settled config rounds; book rounds are not covered.",
     );
   });
 });
