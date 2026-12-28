@@ -52,18 +52,20 @@ const mount = () => {
   };
 };
 
-const CLEAN = /Open mismatches: 0|No mismatch is open/u;
+const CLEAN = /Open mismatches: 0|no open mismatch/u;
 
 describe("the result (V-43)", () => {
-  it("shows a zero as a clean result when the state is ok", () => {
+  it("shows the zero when the state is ok, as a report and not as a proof", () => {
     const ui = mount();
     ui.show(answered(statusBody()), 5_000);
-    expect(ui.heading()).toBe("No mismatch is open");
-    expect(ui.icon()).toBe("No open mismatch");
+    expect(ui.heading()).toBe("The verifier reports no open mismatch");
+    expect(ui.icon()).toBe("Information");
+    expect(ui.host.querySelector(".vp-verdict--ok")).toBeNull();
+    expect(ui.host.querySelector(".vp-verdict--info")).not.toBeNull();
     expect(ui.text()).toContain("Open mismatches: 0.");
     expect(ui.text()).toContain("Last answer: 5 seconds ago.");
     expect(ui.alert()).toBe("");
-    expect(ui.polite()).toBe("No mismatch is open");
+    expect(ui.polite()).toBe("The verifier reports no open mismatch");
   });
 
   it.each(["starting", "stale", "degraded"])(

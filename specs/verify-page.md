@@ -1546,6 +1546,12 @@ it shows (V-44), and its refresh (V-45). It recomputes nothing.
 - **No credential.** The page holds no key, no play token, and no launch code,
   and it touches none: it never imports `shell` and never reads the Wrapper's
   session. The round id is public.
+- **The verifier status page shows a report, not a result.** It is the one place
+  that shows a statement of the API as given
+  ([V-42 to V-45](./verify-page/the-verifier-status.md)). Its text names
+  SuperEngine as the one that runs the process and makes the statement, it never
+  takes the proof's ✓ or green (V-28), and it changes no round's result: a
+  round's result is still the round page's own checks.
 - **It shares the Wrapper's origin** where it is served there (preview; on
   staging it is on its own site, V-1, and the rules below hold all the same).
   The page is served under `/verify/` on the Wrapper's origin, so it shares that

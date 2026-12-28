@@ -57,13 +57,18 @@ describe("the entry's choice of page (V-42)", () => {
     const urls = await open("/verify/status");
     await vi.waitFor(() => {
       expect(document.querySelector("h1")?.textContent).toBe(
-        "No mismatch is open",
+        "The verifier reports no open mismatch",
       );
     });
-    expect(document.title).toBe("No mismatch is open | Verifier status");
+    expect(document.title).toBe(
+      "The verifier reports no open mismatch | Verifier status",
+    );
     expect(urls).toEqual(["/environment-config.json", "/verify/v1/status"]);
-    expect(document.querySelector("footer")?.textContent).toContain(
-      "Your browser recomputed nothing here.",
+    expect(document.querySelector("footer")?.textContent).toBe(
+      "This page shows SuperEngine's own report. Your browser recomputed nothing here.",
+    );
+    expect(document.querySelector("main")?.textContent).toContain(
+      "SuperEngine runs a process",
     );
     expect(pageLink()).toBe(`${origin}/verify/`);
   });

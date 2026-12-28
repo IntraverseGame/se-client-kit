@@ -248,10 +248,13 @@ public vectors.
 
 ## The verifier status page
 
-At `/verify/status` the page shows what a separate process reports. That process
-keeps recomputing settled rounds from their public data; the browser recomputes
-nothing on this page, and the page says so. It reads `GET /verify/v1/status`
-about every 30 seconds while it is visible.
+At `/verify/status` the page shows a report by SuperEngine. SuperEngine runs a
+process that keeps recomputing settled rounds from their public data, and this
+is that process's own report: the browser recomputes nothing on this page, and
+the page says so. To check a round without trusting the report, open the round's
+page. The status page reads `GET /verify/v1/status` about every 30 seconds while
+it is visible. It never shows the round page's green "matches" look: a reported
+result is not a result of your browser.
 
 - A count of zero is a clean result only while the process reports `ok`: a
   recent full check ended and no round waits longer than it should. The rounds

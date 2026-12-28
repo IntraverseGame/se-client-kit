@@ -40,7 +40,8 @@ const resultOf = ({ state, mismatches, coverage }: VerifierStatus): Verdict => {
   const shown =
     state === "ok" && coverage.roundsChecked === 0 ? "empty" : state;
   const [heading, text] = STATUS_RESULT[shown];
-  return { heading, icon: shown === "ok" ? "matches" : "info", text };
+  // Never the proof's look: a reported `ok` is not this browser's result (V-43).
+  return { heading, icon: "info", text };
 };
 
 const verdictOf = (state: StatusState): Verdict => {
@@ -199,7 +200,6 @@ export const mountStatusPage = (
           {
             heading: verdict.heading,
             icon,
-            iconLabel: icon === "matches" ? S.okIcon : undefined,
             alert: alert ? said : undefined,
             lead: [
               ...(alert ? [] : said),

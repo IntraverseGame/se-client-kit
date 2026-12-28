@@ -3,9 +3,10 @@
 Part of the [Verify page spec](../verify-page.md), section
 [Contract](../verify-page.md#contract).
 
-A separate process keeps recomputing settled rounds from their public data. This
-page shows what that process last reported. It recomputes nothing itself, and it
-says so: the round page is where a reader checks a round.
+SuperEngine runs a separate process that keeps recomputing settled rounds from
+their public data. This page shows what that process last reported, as
+SuperEngine's own statement. It recomputes nothing itself, and it says so: the
+round page is where a reader checks a round without trusting the report.
 
 ## Requirements
 
@@ -19,8 +20,12 @@ says so: the round page is where a reader checks a round.
   is read (V-3, whose error states apply here too). A document whose
   `verifyBaseUrl` has another path than `/verify` gets no link to the status
   page: the address it would name is not the status page's. Its footer reads
-  "This page shows another process's report. Your browser recomputed nothing
-  here."
+  "This page shows SuperEngine's own report. Your browser recomputed nothing
+  here." Above the report the page says who runs the process and what the reader
+  trusts: "SuperEngine runs a process that keeps recomputing settled rounds from
+  their public data. This page shows that process's latest report: it is
+  SuperEngine's own statement, and your browser checked none of it. To check a
+  round without trusting SuperEngine, open the round's page."
 - **V-43. What an answer says.** The page reads `GET <verifyApiBaseUrl>/status`
   with no credential and the 15 s timeout of V-5. The body is read closed: a
   missing field, a field the contract does not name, a wrong type, or an unknown
@@ -32,13 +37,16 @@ says so: the round page is where a reader checks a round.
 
   | Answer                                                       | Verdict (V-28)                                                         |
   | ------------------------------------------------------------ | ---------------------------------------------------------------------- |
-  | `ok`                                                         | ok: "No mismatch is open", with the zero                               |
+  | `ok`                                                         | info: "The verifier reports no open mismatch", with the zero           |
   | `ok` with no round checked                                   | info: "No round has been checked yet"; the zero is not shown           |
   | `starting`, `stale`, `degraded`                              | info: why the result is not complete; the zero is not shown            |
   | `mismatch`                                                   | bad: "Some public evidence does not recompute", with the count         |
   | an error status, no answer, or a body that does not validate | bad: "Status unavailable", with a retry; no number of any answer shown |
 
-  A zero is presented as a clean result in the first row only.
+  A zero is presented as a clean result in the first row only. No row takes
+  V-28's ok kind, its ✓, or its green: those say what the reader's browser
+  recomputed, and this page shows a report
+  ([Security](../verify-page.md#security)).
 
 - **V-44. What the page shows.** For a mismatch, the list: each round's id, the
   check's name as given, and when it was first seen. The text says that the
