@@ -6,6 +6,9 @@ type Body = Readonly<Record<string, unknown>>;
 
 const SWEPT_AT = "2026-01-02T03:04:05Z";
 
+/** A clock at which the bodies' last full check is recent (V-43). */
+export const REPORTED_AT = new Date("2026-01-02T03:10:00Z");
+
 const statusBody = (state: string, mismatches: Body): Body => ({
   state,
   mismatches,

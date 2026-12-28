@@ -256,11 +256,12 @@ page. The status page reads `GET /verify/v1/status` about every 30 seconds while
 it is visible. It never shows the round page's green "matches" look: a reported
 result is not a result of your browser.
 
-- A count of zero is a clean result only while the process reports `ok`: a
-  recent full check ended and no round waits longer than it should. The rounds
-  not checked yet are counted beside it. While its first full check runs, when
-  it is behind, or when some rounds cannot be checked, the page says the result
-  is not complete.
+- A count of zero is shown as a clean result only while the process reports
+  `ok`, at least one round was checked, and its last full check ended no more
+  than 48 hours ago by your clock. The page shows when that check ended next to
+  the result, and the counts of rounds checked and not checked below it. While
+  its first full check runs, when it is behind, or when some rounds cannot be
+  checked, the page says the result is not complete.
 - A mismatch says that a round's public evidence does not recompute, not why.
   Each listed round with a well-formed id links to its own page, which
   recomputes it in the browser; any other id is plain text.

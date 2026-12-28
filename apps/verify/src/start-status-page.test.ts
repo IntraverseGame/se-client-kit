@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { configDocument, ROUND_ID } from "./fixtures/page.ts";
-import { statusBody } from "./fixtures/status.ts";
+import { statusBody, SWEPT_AT } from "./fixtures/status.ts";
 import { startVerifyPage } from "./start-page.ts";
 
 const { origin } = window.location;
@@ -46,9 +46,11 @@ const pageLink = (): string | undefined =>
 
 describe("the entry's choice of page (V-42)", () => {
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(SWEPT_AT) });
     vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
   });
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });

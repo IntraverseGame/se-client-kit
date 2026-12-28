@@ -35,18 +35,21 @@ round page is where a reader checks a round without trusting the report.
   with no completed full check, `ok` with rounds checked and no `scopeFrom`,
   `scopeFrom` or `scopeTo` without the other, or a `scopeTo` before `scopeFrom`.
 
-  | Answer                                                       | Verdict (V-28)                                                         |
-  | ------------------------------------------------------------ | ---------------------------------------------------------------------- |
-  | `ok`                                                         | info: "The verifier reports no open mismatch", with the zero           |
-  | `ok` with no round checked                                   | info: "No round has been checked yet"; the zero is not shown           |
-  | `starting`, `stale`, `degraded`                              | info: why the result is not complete; the zero is not shown            |
-  | `mismatch`                                                   | bad: "Some public evidence does not recompute", with the count         |
-  | an error status, no answer, or a body that does not validate | bad: "Status unavailable", with a retry; no number of any answer shown |
+  | Answer                                                                        | Verdict (V-28)                                                           |
+  | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+  | `ok`                                                                          | info: "The verifier reports no open mismatch", with the zero             |
+  | `ok` with no round checked                                                    | info: "No round has been checked yet"; the zero is not shown             |
+  | `ok` whose last full check ended more than 48 hours before the reader's clock | info: "The result is out of date", as for `stale`; the zero is not shown |
+  | `starting`, `stale`, `degraded`                                               | info: why the result is not complete; the zero is not shown              |
+  | `mismatch`                                                                    | bad: "Some public evidence does not recompute", with the count           |
+  | an error status, no answer, or a body that does not validate                  | bad: "Status unavailable", with a retry; no number of any answer shown   |
 
   A zero is presented as a clean result in the first row only. No row takes
   V-28's ok kind, its ✓, or its green: those say what the reader's browser
   recomputed, and this page shows a report
-  ([Security](../verify-page.md#security)).
+  ([Security](../verify-page.md#security)). The process reports `stale` itself
+  once its last full check is 48 hours old, so an `ok` behind an older one is a
+  stored answer, and the page does not show it as clean.
 
 - **V-44. What the page shows.** For a mismatch, the list: each round's id, the
   check's name as given, and when it was first seen. The text says that the
@@ -55,14 +58,17 @@ round page is where a reader checks a round without trusting the report.
   (V-4); any other is text. When the count is above the number listed, the page
   says the list is cut and gives both numbers. It always says that there can be
   more, since `mismatch` hides whether the check is complete. For every valid
-  answer, the coverage: the scope sentence, when the first and the newest round
-  in scope opened (the page shows both dates and does not judge their age, so a
-  process that finds no new round is seen), the rounds in scope, checked, and
-  not checked, the longest wait that is not an expected one, the last full check
-  and how long it took, how far the process is behind the newest rounds, and the
-  kernel version. A time is written in English, as the page is (V-14), in the
-  reader's time zone. Every text of the answer is a text node, escaped for
-  display ([Security](../verify-page.md#security)).
+  answer, next to the verdict, when the last full check ended, or "none yet":
+  the report's own time, apart from the age of the answer (V-45). For every
+  valid answer, the coverage: the scope sentence, when the first and the newest
+  round in scope opened (the page shows both dates and does not judge their age,
+  so a process that finds no new round is seen), the rounds in scope, checked,
+  and not checked, the longest wait that is not an expected one, the last full
+  check and how long it took, when the pass over the newest rounds last ended,
+  how far the process is behind the newest rounds, and the kernel version. A
+  time is written in English, as the page is (V-14), in the reader's time zone.
+  Every text of the answer is a text node, escaped for display
+  ([Security](../verify-page.md#security)).
 - **V-45. The refresh.** While the document is visible the page reads again
   about every 30 s, with never more than one request in flight; hidden, it sets
   no timer and sends nothing, and when shown again it reads if a read is due.

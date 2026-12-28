@@ -9,10 +9,15 @@ import { mountStatusPage } from "../status-view.ts";
 import { ORIGIN } from "./page.ts";
 import type { Body } from "./status.ts";
 
-export const answered = (body: Body): StatusState => {
+export const answered = (body: Body, outdated = false): StatusState => {
   const status = parseStatus(body);
   if (status === undefined) throw new TypeError("not a valid status body");
-  return { kind: "answered", status, verifyBaseUrl: `${ORIGIN}/verify` };
+  return {
+    kind: "answered",
+    status,
+    verifyBaseUrl: `${ORIGIN}/verify`,
+    outdated,
+  };
 };
 
 export const mountStatusView = () => {

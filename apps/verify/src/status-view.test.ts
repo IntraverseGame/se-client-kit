@@ -39,6 +39,37 @@ describe("the result (V-43)", () => {
     },
   );
 
+  it("is out of date, and not clean, when the last full check is too old for ok", () => {
+    const ui = mount();
+    ui.show(answered(statusBody(), true));
+    expect(ui.heading()).toBe("The result is out of date");
+    expect(ui.text()).not.toMatch(CLEAN);
+    expect(ui.icon()).toBe("Information");
+  });
+
+  it.each([
+    ["ok", statusBody()],
+    ["stale", statusBody({ state: "stale" })],
+    ["mismatch", mismatchBody()],
+  ])(
+    "shows when the last full check ended next to the verdict of %s",
+    (_, body) => {
+      const ui = mount();
+      ui.show(answered(body));
+      expect(ui.host.querySelector(".vp-verdict")?.textContent).toMatch(
+        /Last full check: Jan [12], 2026, .*\./u,
+      );
+    },
+  );
+
+  it("says next to the verdict that no full check has ended yet", () => {
+    const ui = mount();
+    ui.show(answered(statusBody({ state: "starting", lastSweep: {} })));
+    expect(ui.host.querySelector(".vp-verdict")?.textContent).toContain(
+      "Last full check: none yet.",
+    );
+  });
+
   it("is not clean when no round was checked", () => {
     const ui = mount();
     ui.show(
@@ -156,6 +187,7 @@ describe("the coverage (V-44)", () => {
     expect(ui.fact("Longest unexpected wait")).toBe("1 hour 30 minutes");
     expect(ui.fact("Last full check")).toContain("2026");
     expect(ui.fact("Last full check took")).toBe("1 minute 1 second");
+    expect(ui.fact("Newest rounds last checked")).toContain("2026");
     expect(ui.fact("Behind the newest rounds by")).toBe("12 seconds");
     expect(ui.fact("Kernel version")).toBe("1");
   });
@@ -167,6 +199,7 @@ describe("the coverage (V-44)", () => {
         statusBody({
           state: "starting",
           lastSweep: {},
+          tail: { lagSeconds: 0 },
           coverage: coverageOf({
             scopeFrom: undefined,
             scopeTo: undefined,
@@ -179,6 +212,7 @@ describe("the coverage (V-44)", () => {
     expect(ui.fact("Rounds covered")).toBe("none yet");
     expect(ui.fact("Last full check")).toBe("none yet");
     expect(ui.fact("Last full check took")).toBeUndefined();
+    expect(ui.fact("Newest rounds last checked")).toBe("none yet");
     expect(ui.fact("Longest unexpected wait")).toBe("none");
   });
 });

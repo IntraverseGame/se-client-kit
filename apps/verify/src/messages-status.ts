@@ -39,6 +39,7 @@ export const STATUS = {
   oldest: "Longest unexpected wait",
   sweep: "Last full check",
   sweepDuration: "Last full check took",
+  tail: "Newest rounds last checked",
   lag: "Behind the newest rounds by",
   none: "none yet",
   noneWaiting: "none",

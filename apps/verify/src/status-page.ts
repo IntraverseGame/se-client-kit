@@ -5,7 +5,7 @@
 import type { ChainReadClock } from "./chain-read.ts";
 import { loadEnvironmentConfig } from "./load-config.ts";
 import { createStatusApi, type StatusApi } from "./status-api.ts";
-import type { VerifierStatus } from "./status-body.ts";
+import { isOutdated, type VerifierStatus } from "./status-body.ts";
 
 export const STATUS_POLL_MS = 30_000;
 /** How often the shown age moves. */
@@ -21,6 +21,8 @@ export type StatusState =
       readonly kind: "answered";
       readonly status: VerifierStatus;
       readonly verifyBaseUrl: string;
+      /** The last full check is older than an `ok` allows (V-43). */
+      readonly outdated: boolean;
     };
 
 export type StatusView = {
@@ -91,7 +93,13 @@ export const createStatusPage = (
     const focus = focusNext;
     focusNext = false;
     show(
-      result.kind === "answered" ? { ...result, verifyBaseUrl } : result,
+      result.kind === "answered"
+        ? {
+            ...result,
+            verifyBaseUrl,
+            outdated: isOutdated(result.status, deps.now()),
+          }
+        : result,
       focus,
     );
   };

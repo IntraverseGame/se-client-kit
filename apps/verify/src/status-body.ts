@@ -109,3 +109,14 @@ export const parseStatus = (body: unknown): VerifierStatus | undefined => {
   const status = read(body);
   return status !== Bad && agrees(status) ? status : undefined;
 };
+
+/** The process reports `stale` itself once its last full check is this old. */
+export const SWEEP_MAX_AGE_MS = 48 * 60 * 60 * 1000;
+
+/** Whether the last full check is older, at `nowMs`, than an `ok` allows. */
+export const isOutdated = (
+  { lastSweep }: VerifierStatus,
+  nowMs: number,
+): boolean =>
+  lastSweep.completedAt !== undefined &&
+  nowMs - lastSweep.completedAt.getTime() > SWEEP_MAX_AGE_MS;

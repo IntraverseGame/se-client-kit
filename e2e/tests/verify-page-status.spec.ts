@@ -8,7 +8,11 @@ import type { Page } from "@playwright/test";
 import { auditAccessibility } from "./harness/accessibility.ts";
 import { recordViolations } from "./harness/csp-violations.ts";
 import type { VerifyAnswer } from "./harness/fake-verify-api.ts";
-import { mismatchStatus, statusIn } from "./harness/verifier-status.ts";
+import {
+  mismatchStatus,
+  REPORTED_AT,
+  statusIn,
+} from "./harness/verifier-status.ts";
 import {
   expect,
   test,
@@ -74,6 +78,7 @@ test.describe("the verifier status page (VT-28)", () => {
     }) => {
       const violations = await recordViolations(page);
       fakeVerifyApi.answerStatus(answer);
+      await page.clock.setFixedTime(REPORTED_AT);
       await page.goto(VERIFY_STATUS_URL);
       await expect(h1(page)).toHaveText(heading);
       for (const colorScheme of ["light", "dark"] as const) {
@@ -124,7 +129,7 @@ test.describe("the verifier status page (VT-28)", () => {
     fakeVerifyApi,
     verifyPage: _page,
   }) => {
-    await page.clock.install();
+    await page.clock.install({ time: REPORTED_AT });
     fakeVerifyApi.answerStatus({ kind: "round", body: statusIn("ok") });
     await page.goto(VERIFY_STATUS_URL);
     await expect(h1(page)).toHaveText("The verifier reports no open mismatch");
