@@ -406,6 +406,10 @@ is the verify page's alone.
   bundle and document: `start-page.ts` picks the page from the path, and the two
   link with plain links. `status-page.ts` polls, `status-body.ts` is a closed
   reader of its own: the vendored verify document does not have the route yet.
+  It shows SuperEngine's report, never a result of the browser: a reported `ok`
+  takes the information look, not the proof's, and is shown as out of date once
+  its last full check is 48 hours old by the reader's clock (V-43), so a test of
+  an `ok` pins its clock.
 - **Served on the Wrapper's origin, the page is that origin's trusted code** and
   MUST NOT use `navigator.locks`, `BroadcastChannel`, storage, or workers
   (`tools/shared-origin.test.ts`). Derivations are keyed on the `kernel.version`
