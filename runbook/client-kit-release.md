@@ -514,6 +514,14 @@ After publishing:
    code), and check there is no console error, the address bar no longer shows
    the code once the page has loaded, and a reload shows "Your session has
    ended" (the code is single use).
+6. **The status page's route, on an origin that is not Pages:** where an edge
+   serves the verify page from the Wrapper artifact
+   ([verify-page.md](../specs/verify-page.md), V-2), its rules must rewrite
+   `/verify/status` to `/verify/index.html`, as they do `/verify/rounds/*`,
+   before a release that has the status page is promoted there: every round page
+   links to it. Ask the owners of that origin to add the rule, then check that
+   `<origin>/verify/status` answers the verify page's HTML with the verify
+   page's headers, not a 404 or the Wrapper's page.
 
 ### Deploy to Cloudflare Pages
 
@@ -940,8 +948,9 @@ hostname is the intended origin.
 
 **After the first deploy** (the real test: zone-wide settings can still answer
 with a 403 or a challenge page), checks 1 to 4 on the Wrapper's and the
-verifier's sites and check 5 on the game's site (the signing page's site has its
-own checks, step 5 of
+verifier's sites, check 5 on the game's site, and check 6 on the verifier's site
+once the API serves the verifier status (the signing page's site has its own
+checks, step 5 of
 [Turning on the wallet delegation](#turning-on-the-wallet-delegation)):
 
 1. A `/play/v1` call through the proxy on the Wrapper's site, and a `/verify/v1`
@@ -968,6 +977,8 @@ own checks, step 5 of
    (`gh workflow disable pages.yml`) and fix the headers step. `/verify/status`
    on the verifier's site answers the verify page's HTML with the same headers.
    It says "Status unavailable" until the API serves `GET /verify/v1/status`.
+   That text does not tell a route the API does not serve yet from a broken one:
+   check 6 does.
 5. On the game's site, `/` answers the game page with one
    `Content-Security-Policy` whose `frame-ancestors` is the Wrapper's origin
    followed by the operator origins (the Wrapper's alone when there are none),
@@ -977,6 +988,16 @@ own checks, step 5 of
    `frame-ancestors` or `frame-src` violation in the browser console (the frame
    shows from its mount, inert until a round is ready, W-57, W-58). On staging,
    a started round plays: the game takes input.
+6. After the API release that serves the verifier status, on the verifier's
+   site: `curl -s -i <the verifier's site>/verify/v1/status` answers `200` with
+   `Content-Type: application/json` and a body that has a `state` (not an HTML
+   page, a 404, or the proxy's bare 502). Then
+   `<the verifier's site>/verify/status` shows one of the five reported states:
+   no open mismatch, a mismatch, the first full check still running, out of
+   date, or some rounds cannot be checked now. "Status unavailable" beside a
+   `200` means the page cannot read the body: the API serves a field or a value
+   this release of the page does not know. Deploy the release of the page that
+   reads it.
 
 Check them again after any change to `headers.json`, the proxy, the
 configuration, the reference game, or the projects' settings.
