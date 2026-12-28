@@ -63,16 +63,21 @@ round page is where a reader checks a round without trusting the report.
   more, since `mismatch` hides whether the check is complete. For every valid
   answer, next to the verdict, when the last full check ended, or "none yet":
   the report's own time, apart from the age of the answer (V-45). For every
-  valid answer, the coverage: the scope sentence, when the first and the newest
-  round in scope opened (the page shows both dates and does not judge their age,
-  so a process that finds no new round is seen), the rounds in scope, checked,
-  and not checked, and the rounds in neither count when the two do not add up to
-  the rounds in scope (the answer does not say that they do), the longest wait
-  that is not an expected one, the last full check and how long it took, when
-  the pass over the newest rounds last ended, how far the process is behind the
-  newest rounds, and the kernel version. A time is written in English, as the
-  page is (V-14), in the reader's time zone. Every text of the answer is a text
-  node, escaped for display ([Security](../verify-page.md#security)).
+  valid answer, the coverage: the scope sentence, labeled as the process's own
+  words (the page does not know which kinds of round the process covers, and
+  says nothing of its own about them), when the first and the newest round in
+  scope opened (the page shows both dates and does not judge their age, so a
+  process that finds no new round is seen), the rounds in scope, checked, and
+  not checked, and the rounds in neither count when the two do not add up to the
+  rounds in scope (the answer does not say that they do), the longest time a
+  round has gone unchecked for a reason other than an expected wait (the
+  answer's example of an expected wait is a round still in play; it gives no
+  limit for `ok`, so the page shows the time in every state and judges nothing
+  by it), the last full check and how long it took, when the pass over the
+  newest rounds last ended, how far the process is behind the newest rounds, and
+  the kernel version. A time is written in English, as the page is (V-14), in
+  the reader's time zone. Every text of the answer is a text node, escaped for
+  display ([Security](../verify-page.md#security)).
 - **V-45. The refresh.** While the document is visible the page reads again
   about every 30 s, with never more than one request in flight; hidden, it sets
   no timer and sends nothing, and when shown again it reads if a read is due.

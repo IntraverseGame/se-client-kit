@@ -29,6 +29,7 @@ export const STATUS = {
   firstSeen: "First seen:",
 
   coverage: "What is covered",
+  scope: "In the process's own words:",
   covered: "Rounds covered",
   from: "from",
   to: "to",
@@ -37,7 +38,7 @@ export const STATUS = {
   checked: "Rounds checked",
   unchecked: "Rounds not checked",
   uncounted: "Rounds in neither count",
-  oldest: "Longest unexpected wait",
+  oldest: "Longest wait for a check, expected waits aside",
   sweep: "Last full check",
   sweepDuration: "Last full check took",
   tail: "Newest rounds last checked",

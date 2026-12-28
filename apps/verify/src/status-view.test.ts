@@ -180,7 +180,9 @@ describe("the coverage (V-44)", () => {
   it("shows what was checked, what waits, and the scope", () => {
     const ui = mount();
     ui.show(answered(statusBody()));
-    expect(ui.text()).toContain("book rounds are not covered.");
+    expect(ui.text()).toContain(
+      "In the process's own words: Settled config rounds; book rounds are not covered.",
+    );
     expect(ui.fact("Rounds covered")).toMatch(
       /^from .*202[56].* to .*2026.*, the newest round it knows$/u,
     );
@@ -188,7 +190,9 @@ describe("the coverage (V-44)", () => {
     expect(ui.fact("Rounds checked")).toBe("12,340");
     expect(ui.fact("Rounds not checked")).toBe("5");
     expect(ui.fact("Rounds in neither count")).toBeUndefined();
-    expect(ui.fact("Longest unexpected wait")).toBe("1 hour 30 minutes");
+    expect(ui.fact("Longest wait for a check, expected waits aside")).toBe(
+      "1 hour 30 minutes",
+    );
     expect(ui.fact("Last full check")).toContain("2026");
     expect(ui.fact("Last full check took")).toBe("1 minute 1 second");
     expect(ui.fact("Newest rounds last checked")).toContain("2026");
@@ -231,6 +235,8 @@ describe("the coverage (V-44)", () => {
     expect(ui.fact("Last full check")).toBe("none yet");
     expect(ui.fact("Last full check took")).toBeUndefined();
     expect(ui.fact("Newest rounds last checked")).toBe("none yet");
-    expect(ui.fact("Longest unexpected wait")).toBe("none");
+    expect(ui.fact("Longest wait for a check, expected waits aside")).toBe(
+      "none",
+    );
   });
 });

@@ -264,6 +264,10 @@ result is not a result of your browser.
   checked and not checked below it. While its first full check runs, when it is
   behind, or when some rounds cannot be checked, the page says the result is not
   complete.
+- What the process covers is shown as its own sentence, labeled as its own
+  words. The page does not know which kinds of round the process covers, so a
+  result says nothing about a kind that sentence leaves out. The longest wait
+  for a check is shown in every state, and the page judges nothing by it.
 - A mismatch says that a round's public evidence does not recompute, not why.
   Each listed round with a well-formed id links to its own page, which
   recomputes it in the browser; any other id is plain text.

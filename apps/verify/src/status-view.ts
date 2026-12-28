@@ -151,7 +151,7 @@ const coverageCard = (
   ];
   return [
     p.el("h2", {}, [S.coverage]),
-    paragraph(p, [c.scope]),
+    paragraph(p, [`${S.scope} ${c.scope}`]),
     rows(
       p,
       facts.flatMap(([label, value]) =>
