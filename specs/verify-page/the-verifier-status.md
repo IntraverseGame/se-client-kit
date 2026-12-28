@@ -117,7 +117,9 @@ round page is where a reader checks a round without trusting the report.
   (`status-view.test.ts`); the focus over a refresh
   (`status-view-refresh.test.ts`); numbers and durations
   (`status-format.test.ts`); the entry's choice of page, the footer, the links,
-  and the read that waits until the page is shown (`start-status-page.test.ts`).
+  and the read that waits until the page is shown (`start-status-page.test.ts`);
+  the 48 hours of V-43 against the age the vendored document allows an `ok`
+  (`tools/verify-api-patterns.test.ts`).
 - **E2E (VT-28):** `verify-page-status.spec.ts`, under the built `headers.json`
   policy: every state with axe in both color schemes, no horizontal scroll at
   the narrow widths, no policy violation, the links both ways, the refresh, a

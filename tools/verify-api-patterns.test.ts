@@ -36,6 +36,7 @@ const reader = (await import(
 const status: {
   readonly INCIDENTS_LISTED_MAX: number;
   readonly MISMATCHES_LISTED_MAX: number;
+  readonly SWEEP_MAX_AGE_MS: number;
 } = await import(
   pathToFileURL(join(root, "apps", "verify", "src", "status-body.ts")).href
 );
@@ -184,6 +185,15 @@ describe("the verify page's reader against the vendored verify API document", ()
     );
     expect(limitOf("PlayerSeedRecords", "proofs")).toBe(records.MAX_RECORDS);
     expect(limitOf("RecordProof", "path")).toBe(records.MAX_PATH);
+  });
+
+  it("allows an `ok` the age the document allows its last full sweep (V-43)", () => {
+    const hours =
+      /`ok`: none of these, so the last full sweep can be up to (\d+) hours old/u.exec(
+        schema("VerifierStatus").replaceAll(/\s+/gu, " "),
+      )?.[1];
+    expect(hours).toBeDefined();
+    expect(status.SWEEP_MAX_AGE_MS).toBe(Number(hours) * 60 * 60 * 1000);
   });
 
   it("knows every record kind, form and check result the document names (V-46)", () => {
