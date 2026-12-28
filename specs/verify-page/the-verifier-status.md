@@ -83,7 +83,9 @@ round page is where a reader checks a round without trusting the report.
   process is behind the newest rounds, and the kernel version. A time is written
   in English, as the page is (V-14), in the reader's time zone. Every text of
   the answer is a text node, escaped for display
-  ([Security](../verify-page.md#security)).
+  ([Security](../verify-page.md#security)). A refresh that changes one number of
+  the coverage replaces that row alone, so the reader's place in the rest stays
+  (V-45).
 - **V-45. The refresh.** While the document is visible the page reads again
   about every 30 s, with never more than one request in flight; hidden, it sets
   no timer and sends nothing, and when shown again it reads if a read is due.
@@ -93,11 +95,9 @@ round page is where a reader checks a round without trusting the report.
   and the page reads again. The first failed read takes the last answer down; so
   does an age of 60 s (after the page was hidden or the machine slept, or when
   the wall clock was set back to before the request), until a new answer comes.
-  A refresh that says the same announces nothing and moves no focus, and one
-  that changes a number of the coverage replaces that row alone, so the reader's
-  place in the rest stays; when a rebuilt part held the focus, the focus stays
-  on the same round's link, or goes to the heading. Focus follows the reader's
-  own retry as in V-14.
+  A refresh that says the same announces nothing and moves no focus; when a
+  rebuilt part held the focus, the focus stays on the same round's link, or goes
+  to the heading. Focus follows the reader's own retry as in V-14.
 
 ## Test plan (VT-27, VT-28)
 
