@@ -149,14 +149,18 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
   neutral, between a proof and a failure: its glyph is `fg` on `chip` as the
   information icon's, and its card has a hairline `line` outline, no amber:
 
-  | Kind      | States                                  | Glyph (label)           | Look                                                                    |
-  | --------- | --------------------------------------- | ----------------------- | ----------------------------------------------------------------------- |
-  | ok        | V-6 with every applicable check run     | ✓ Matches               | `proof` on `proof-bg`, 3 px `proof` ring, 2 px `proof` card outline     |
-  | qualified | V-6 with a check not run, V-6a          | ! Matches, qualified    | `fg` on `chip`, 3 px `line` ring, card `card`, hairline `line` outline  |
-  | bad       | V-7 mismatch                            | ✕ Does not match        | `warn` on `card`, 3 px `warn` ring, card `warn-bg`, 2 px `warn` outline |
-  | bad       | V-10; V-11; V-3 (both)                  | ! Error                 | the same                                                                |
-  | info      | V-8 (every reason); V-9                 | i Information           | `fg` on `chip`                                                          |
-  | busy      | V-5; the start (the configuration read) | a spinner (In progress) | 3 px ring, 38 px, `muted` on `chip`                                     |
+  | Kind      | States                                                                               | Glyph (label)           | Look                                                                    |
+  | --------- | ------------------------------------------------------------------------------------ | ----------------------- | ----------------------------------------------------------------------- |
+  | ok        | V-6 with every applicable check run                                                  | ✓ Matches               | `proof` on `proof-bg`, 3 px `proof` ring, 2 px `proof` card outline     |
+  | qualified | V-6 with a check not run, V-6a                                                       | ! Matches, qualified    | `fg` on `chip`, 3 px `line` ring, card `card`, hairline `line` outline  |
+  | bad       | V-7 mismatch; a reported mismatch (V-43)                                             | ✕ Does not match        | `warn` on `card`, 3 px `warn` ring, card `warn-bg`, 2 px `warn` outline |
+  | bad       | V-10; V-11; V-3 (both); "Status unavailable" (V-43)                                  | ! Error                 | the same                                                                |
+  | info      | V-8 (every reason); V-9; every reported state with no mismatch, `ok` included (V-43) | i Information           | `fg` on `chip`                                                          |
+  | busy      | V-5; the start (the configuration read); the status read (V-43)                      | a spinner (In progress) | 3 px ring, 38 px, `muted` on `chip`                                     |
+
+  The verifier status page (V-43) never takes the ok or the qualified kind: both
+  say what the reader's browser recomputed, and that page shows SuperEngine's
+  report.
 
   The glyph is the page's existing icon for the state (the labels are the
   catalogue's `icon.*`); the design does not say which glyph a service error

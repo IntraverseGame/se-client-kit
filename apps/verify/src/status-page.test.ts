@@ -12,7 +12,8 @@ import {
   problem,
   setup,
 } from "./fixtures/status-page.ts";
-import { statusBody } from "./fixtures/status.ts";
+import { statusBody, SWEPT_AT } from "./fixtures/status.ts";
+import { SWEEP_MAX_AGE_MS } from "./status-body.ts";
 import { STATUS_CURRENT_MS, STATUS_POLL_MS } from "./status-page.ts";
 
 describe("the status read (V-43)", () => {
@@ -39,6 +40,16 @@ describe("the status read (V-43)", () => {
     await s.begin();
     expect(s.shown.at(-1)?.state).toEqual({ kind: "unavailable" });
     expect(s.age()).toBeUndefined();
+  });
+
+  it.each([
+    ["within 48 hours of the last full check", 0, false],
+    ["past 48 hours of the last full check", 1, true],
+  ])("judges an answer read %s", async (_name, past, outdated) => {
+    const s = setup();
+    s.time.jump(Date.parse(SWEPT_AT) + SWEEP_MAX_AGE_MS + past - s.time.now());
+    await s.begin();
+    expect(s.shown.at(-1)?.state).toMatchObject({ kind: "answered", outdated });
   });
 
   it("is unavailable when no answer comes in time", async () => {

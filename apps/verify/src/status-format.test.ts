@@ -1,10 +1,20 @@
-// VT-27: the status page's numbers and durations (V-44).
+// VT-27: the status page's numbers, times, and durations (V-44).
 
 import { describe, expect, it } from "vitest";
 
-import { formatCount, formatDuration } from "./status-format.ts";
+import { formatCount, formatDuration, formatTime } from "./status-format.ts";
 
-describe("the status page's numbers and durations (V-44)", () => {
+describe("the status page's numbers, times, and durations (V-44)", () => {
+  it.each([
+    ["UTC", /^Jan 2, 2026, 3:04:05\sAM UTC$/u],
+    ["Asia/Tokyo", /^Jan 2, 2026, 12:04:05\sPM GMT\+9$/u],
+    ["America/New_York", /^Jan 1, 2026, 10:04:05\sPM EST$/u],
+  ])("writes a time in English, in the zone %s", (timeZone, text) => {
+    expect(formatTime(new Date("2026-01-02T03:04:05Z"), timeZone)).toMatch(
+      text,
+    );
+  });
+
   it.each([
     [0, "0 seconds"],
     [0.9, "0 seconds"],

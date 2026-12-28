@@ -4,9 +4,9 @@
 export const STATUS = {
   title: "Verifier status",
   footer:
-    "This page shows another process's report. Your browser recomputed nothing here.",
+    "This page shows SuperEngine's own report. Your browser recomputed nothing here.",
   about:
-    "A separate process keeps recomputing settled rounds from their public data. This page shows its latest report.",
+    "SuperEngine runs a process that keeps recomputing settled rounds from their public data. This page shows that process's latest report: it is SuperEngine's own statement, and your browser checked none of it. To check a round without trusting SuperEngine, open the round's page.",
 
   readingHeading: "Reading the verifier status",
   unavailableHeading: "Status unavailable",
@@ -15,7 +15,6 @@ export const STATUS = {
   mismatchHeading: "Some public evidence does not recompute",
   open: "Open mismatches",
   mismatchText: "There can be more: this counts the rounds checked so far.",
-  okIcon: "No open mismatch",
 
   age: "Last answer:",
   ago: "ago",
@@ -23,8 +22,8 @@ export const STATUS = {
   notShown: "It is not shown, because it may no longer hold.",
 
   listText:
-    "For each round below: this round's public evidence does not recompute. The report does not say why. Open a round to recompute it in your browser.",
-  listCut: "This list is cut. Shown, oldest first:",
+    "For each round below: this round's public evidence does not recompute. The report does not say why. Open a round to recompute it in your browser. The round's page runs its own checks, so it can come to another result: the process may check something that page does not, or this report may be out of date. A check's name here is the process's own.",
+  listCut: "This list is cut. Shown:",
   of: "of",
   check: "Check:",
   firstSeen: "First seen:",
@@ -34,12 +33,15 @@ export const STATUS = {
   from: "from",
   to: "to",
   newest: "the newest round it knows",
+  scope: "In the process's own words:",
   inScope: "Rounds in scope",
   checked: "Rounds checked",
   unchecked: "Rounds not checked",
-  oldest: "Longest unexpected wait",
+  uncounted: "Rounds in neither count",
+  oldest: "Longest wait for a check, expected waits aside",
   sweep: "Last full check",
   sweepDuration: "Last full check took",
+  tail: "Newest rounds last checked",
   lag: "Behind the newest rounds by",
   none: "none yet",
   noneWaiting: "none",
@@ -48,11 +50,11 @@ export const STATUS = {
   back: "Verify a round",
 } as const;
 
-/** What each state without a mismatch says: only `ok` is a clean result. */
+/** What each state without a mismatch says: only `ok` shows the zero. */
 export const STATUS_RESULT = {
   ok: [
-    "No mismatch is open",
-    "Open mismatches: 0. The process reports that every round it has checked recomputes. Rounds not checked yet are counted below.",
+    "The verifier reports no open mismatch",
+    "Open mismatches: 0. This is the process's own count: the report does not say how a mismatch is closed. The rounds it has checked and not checked are counted below.",
   ],
   empty: ["No round has been checked yet", "There is no result to show."],
   starting: [
