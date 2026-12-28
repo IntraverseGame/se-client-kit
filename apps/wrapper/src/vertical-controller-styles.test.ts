@@ -64,7 +64,7 @@ describe("the stylesheet (W-104)", () => {
       /grid-template-columns:\s*calc\(var\(--se-side-w\) \+ 2 \* var\(--ds-space-3\)\)\s*minmax\(0, 1fr\);/u,
     );
     expect(block).toMatch(
-      /\[data-controller="vertical"\]::before \{[^}]*border-radius: var\(--ds-radius-xl\);/u,
+      /\[data-controller="vertical"\]::before \{[^}]*border-radius: var\(--se-card-r\);/u,
     );
   });
 
@@ -103,9 +103,9 @@ describe("the stylesheet (W-104)", () => {
     expect(rule).toContain("background: var(--se-bar);");
   });
 
-  it("hangs the lines under the controls, not over the stage", () => {
+  it("stands the lines at the page's bottom beside the column, not on its controls", () => {
     expect(block).toMatch(
-      /\.se-lines \{[^}]*top: calc\(100% - var\(--se-foot\)[^}]*bottom: auto;/u,
+      /\.se-lines \{\s*position: fixed;[^}]*left: calc\(var\(--se-side-w\) \+ 3 \* var\(--ds-space-3\)\);/u,
     );
   });
 
@@ -176,9 +176,11 @@ describe("the stylesheet (W-104)", () => {
   it("gives Turbo a row of its own, with a switch of two speeds whose thumb is the chosen half", () => {
     expect(block).toMatch(/"turbo turbo"\s*"start start"/u);
     expect(turbo).toMatch(
-      /\.se-switch-track::before \{[^}]*content: "\\203A";/u,
+      /\.se-switch-track::before \{[^}]*clip-path: var\(--se-mark-normal\);/u,
     );
-    expect(turbo).toMatch(/\.se-switch-track::after \{[^}]*content: "\\BB";/u);
+    expect(turbo).toMatch(
+      /\.se-switch-track::after \{[^}]*clip-path: var\(--se-mark-fast\);/u,
+    );
     expect(turbo).toMatch(
       /\.se-turbo\[aria-checked="true"\]\s+\.se-switch-thumb \{\s*inset-inline-start: 50%;/u,
     );

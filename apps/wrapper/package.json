@@ -1,6 +1,6 @@
 {
   "name": "@intraverse/se-client-wrapper",
-  "version": "0.4.3",
+  "version": "0.5.1",
   "private": true,
   "description": "The Wrapper UI, built by Vite into a release bundle.",
   "type": "module",
@@ -115,6 +115,6 @@
   },
   "devDependencies": {
     "@intraverse/se-client-contracts": "workspace:*",
-    "vite": "8.3.8"
+    "vite": "8.4.4"
   }
 }

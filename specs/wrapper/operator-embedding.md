@@ -240,7 +240,9 @@ where the list is missing, the handshake is required.
     frame, and never with the same value twice in a row; never when only the
     iframe's height changes. It may be sent in every state after `welcome`,
     error states included, and in no state before it; it does not change with
-    the state.
+    the state, but for a game that names a controller (W-104): the default bar's
+    minimum holds before the first Snapshot and in a final state, and the side
+    column's is lower on a cover, where the column holds fewer controls.
   - No width: the operator page lays out the width, and the Wrapper's layout
     follows it (W-47's 200 % zoom rule).
   - It is the only message the Wrapper sends on its own. No game message and no
@@ -606,9 +608,9 @@ Wrapper):
    `gameOrigins` entry, or a `gameOrigins` holding the SE origin, is refused.
 8. **`resize`.** Only after `welcome`, only to the fixed origin, an integer
    within the bound, coalesced, never the same value twice in a row; the value
-   is `H_min`, the same in every state and for every iframe height at one width;
-   an iframe height or scroll bar change alone sends nothing; a width or
-   text-size change sends the new minimum.
+   is `H_min`, the same in every state (but for a named controller, W-49d) and
+   for every iframe height at one width; an iframe height or scroll bar change
+   alone sends nothing; a width or text-size change sends the new minimum.
 9. **Lobby and deposit.** Each control only in the states W-49f allows and only
    with its link in the latest validated Snapshot; the lobby only on a listed
    origin; none for a link failing `new URL`, not `https:`, or with credentials;

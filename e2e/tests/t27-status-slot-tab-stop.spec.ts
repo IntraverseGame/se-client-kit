@@ -16,9 +16,9 @@ import { gameWithController } from "./harness/game-with-controller.ts";
 import { embedWrapper, serveListing } from "./harness/operator-page.ts";
 import type { SeededEngine } from "./harness/player-seed-engine-types.ts";
 import { expect, seededConfig, test } from "./harness/player-seed-play.ts";
-import type { SeedCase } from "./harness/player-seed-round.ts";
 import { checkMove } from "./harness/player-seed-ui.ts";
 import { advanceUntil } from "./harness/round-play.ts";
+import { barHeight } from "./harness/turbo-bar.ts";
 import { TEXT, WRAPPER_PAGE } from "./harness/wrapper-page.ts";
 
 /**
@@ -43,7 +43,7 @@ type Played = {
   readonly fakePlayApi: FakePlayApi;
   readonly playApiBaseUrl: string;
   readonly engine: SeededEngine;
-  readonly round: SeedCase;
+  readonly round: Parameters<typeof checkMove>[2];
 };
 
 /** A loss shown in a box of `box`, its game's `hello` naming `controller`. */
@@ -104,11 +104,10 @@ test("the pills' unseen status slot takes no tab stop, and the bar's height stay
   await expect(slot).not.toHaveAttribute("tabindex");
   await frame.evaluate(tripleText);
   await expect(slot).not.toHaveAttribute("tabindex");
-  const bar = frame.locator(".se-bar");
-  const before = await bar.boundingBox();
+  const before = await barHeight(frame);
   await refuseNext(frame, fakePlayApi);
   await expect(slot).not.toHaveAttribute("tabindex");
-  expect((await bar.boundingBox())?.height).toBe(before?.height);
+  expect(await barHeight(frame)).toBe(before);
 });
 
 test("in a controller the game names, the status slot takes its tab stop while it overflows, and the bar's height stays", async ({
@@ -133,9 +132,8 @@ test("in a controller the game names, the status slot takes its tab stop while i
   // Three times the size of its words: the result no longer fits.
   await frame.evaluate(tripleText);
   await expect(slot).toHaveAttribute("tabindex", "0");
-  const bar = frame.locator(".se-bar");
-  const before = await bar.boundingBox();
+  const before = await barHeight(frame);
   await refuseNext(frame, fakePlayApi);
   await expect(slot).toHaveAttribute("tabindex", "0");
-  expect((await bar.boundingBox())?.height).toBe(before?.height);
+  expect(await barHeight(frame)).toBe(before);
 });

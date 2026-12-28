@@ -138,6 +138,8 @@ body.ds-page {
 
 .ds-frame iframe {
   display: block;
+  /* The width picked is the page's in the frame, its border beside it. */
+  box-sizing: content-box;
   max-width: 100%;
   border: var(--ds-hairline) solid var(--se-line);
   border-radius: var(--ds-radius-lg);
