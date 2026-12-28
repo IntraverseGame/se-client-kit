@@ -62,7 +62,11 @@ address, so a batched round still names the registry its commitment names.
      `records.close` has neither: its payout and result hash must be the
      round's. The seed hash is the one check 17 derived; before that it is the
      served `records.seedHash`, which check 17 compares with its own. A `ready`
-     statement with neither fails.
+     statement with neither fails. The signed cancel is the round's only action:
+     first in sequence, over `ready`, with a signature that recovers, strictly,
+     to the opening record's action key. The page hashes it itself, and builds
+     no `canceled` hash from any other cancel: in this form no contract call
+     checks the player's signature.
 
   2. **Paths.** The leaf is
      `keccak256(0x00 || abi.encode(uint8 version, uint8 kind, bytes32 roundId, bytes32 evidence))`

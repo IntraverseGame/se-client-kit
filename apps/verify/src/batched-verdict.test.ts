@@ -2,6 +2,11 @@
 // and put on chain but that say something else than the round (V-23, V-46,
 // V-47).
 
+import {
+  domainSeparator,
+  hashPlayerCancel,
+  typedDataDigest,
+} from "@intraverse/se-client-signing";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -16,16 +21,26 @@ import {
   WON,
   wonRound,
 } from "./fixtures/batched-plays.ts";
-import { NO_ROOT, rootAnswer } from "./fixtures/batched-records.ts";
+import {
+  keccakWords,
+  NO_ROOT,
+  rootAnswer,
+} from "./fixtures/batched-records.ts";
 import {
   batchedConfigRound,
   configChain,
   configHashes,
 } from "./fixtures/batched-rounds.ts";
+import {
+  ACTION_KEY,
+  RUNTIME_KEY,
+  seedCase,
+} from "./fixtures/player-seed-case.ts";
 import { check, failing } from "./fixtures/player-seed-run.ts";
+import { asRecord } from "./fixtures/verify-body.ts";
 import { RECORDS } from "./messages-records.ts";
 
-const { created, ready } = configHashes();
+const { created, ready, round } = configHashes();
 
 const withAuthorization = (records: unknown) =>
   wonRound(records, body => {
@@ -47,6 +62,28 @@ const uncancelled = (records: unknown) =>
   canceledRound(records, body => {
     Object.assign(body, { actions: [], transcriptHash: undefined });
   });
+
+const cancelWith = (
+  change: Record<string, unknown>,
+  more: Record<string, unknown> = {},
+) =>
+  canceledRound(cancelRecords(), body => {
+    const [cancel]: readonly unknown[] = Array.isArray(body["actions"])
+      ? body["actions"]
+      : [];
+    Object.assign(body, {
+      ...more,
+      actions: [{ ...asRecord(cancel), ...change }],
+    });
+  });
+
+const cancelOver = (previous: `0x${string}`) => {
+  const message = { action: "cancel", path: [], sequence: 1, previous };
+  const hash = hashPlayerCancel({ ...message, round });
+  const separator = domainSeparator(seedCase("config").domain);
+  const signature = ACTION_KEY.sign(typedDataDigest(separator, hash));
+  return { hash, served: { ...message, kind: "cancel", signature } };
+};
 
 const inPlay = (records: unknown) =>
   batchedConfigRound(records, body => {
@@ -172,6 +209,36 @@ describe("a hash the page cannot build (V-47)", () => {
     expect(check(await runBatched(evidence, voided), 20).note).toBe(
       RECORDS.isVoid,
     );
+  });
+
+  it.each([
+    ["cancelled", {}],
+    ["voided", { status: "idle", voidReason: "expired" }],
+    ["refused", { status: "idle", rejectCode: "LIMIT" }],
+  ])(
+    "builds the canceled hash of a %s round only from a cancel its action key signed",
+    async (_, more) => {
+      const honest = await runBatched(cancelWith({}, more));
+      expect(check(honest, 20).status).toBe("matches");
+      const other = await runBatched(
+        cancelWith({ signature: RUNTIME_KEY.sign(ready) }, more),
+      );
+      expect(check(other, 20).status).toBe("not-checked");
+      expect(check(other, 20).note).toContain(RECORDS.notBuilt);
+    },
+  );
+
+  it("builds no canceled hash from a cancel signed over another transcript", async () => {
+    const { hash, served } = cancelOver(created);
+    const records = cancelRecords({
+      hashes: { created, ready, canceled: keccakWords(ready, hash) },
+    });
+    const evidence = canceledRound(records, body => {
+      Object.assign(body, { actions: [served], transcriptHash: hash });
+    });
+    const read = check(await runBatched(evidence), 20);
+    expect(read.status).toBe("not-checked");
+    expect(read.note).toContain(RECORDS.notBuilt);
   });
 
   it("fails a ready statement served without its seed hash", async () => {

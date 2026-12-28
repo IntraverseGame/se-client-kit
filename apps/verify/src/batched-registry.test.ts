@@ -133,6 +133,26 @@ describe("a config round the registry holds (V-39, V-46)", () => {
     }
   });
 
+  it.each([
+    ["voided", { status: "idle", voidReason: "ROOT_LOST" }],
+    ["refused", { status: "idle", rejectCode: "LIMIT" }],
+    ["unfinished", { status: "active" }],
+  ])(
+    "does not check a %s round held as Closed that serves a close",
+    async (_, more) => {
+      const records = {
+        ...winRecords(undefined, perRound),
+        statements: [],
+        proofs: [],
+      };
+      const evidence = batchedConfigRound(records, body => {
+        Object.assign(body, more);
+      });
+      const report = await runBatched(evidence, held("Closed", winClosed(WON)));
+      expect(check(report, 20).status).toBe("not-checked");
+    },
+  );
+
   it("fails a batched round in any status, and not for want of an answer", async () => {
     for (const net of [
       held("Ready", ready),
