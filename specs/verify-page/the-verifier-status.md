@@ -74,8 +74,8 @@ says so: the round page is where a reader checks a round.
   overlap, expiry, and the retry, on an injected clock (`status-page.test.ts`);
   each verdict, the list, its links and its cut, hostile text, the coverage, and
   the focus over a refresh (`status-view.test.ts`); numbers and durations
-  (`status-format.test.ts`); the entry's choice of page, the footer, and the
-  links (`start-status-page.test.ts`).
+  (`status-format.test.ts`); the entry's choice of page, the footer, the links,
+  and the read that waits until the page is shown (`start-status-page.test.ts`).
 - **E2E (VT-28):** `verify-page-status.spec.ts`, under the built `headers.json`
   policy: every state with axe in both color schemes, no horizontal scroll at
   the narrow widths, no policy violation, the links both ways, the refresh, a

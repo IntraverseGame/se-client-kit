@@ -68,6 +68,20 @@ describe("the entry's choice of page (V-42)", () => {
     expect(pageLink()).toBe(`${origin}/verify/`);
   });
 
+  it("reads no status while hidden, and reads once it is shown (V-45)", async () => {
+    const visibility = vi
+      .spyOn(document, "visibilityState", "get")
+      .mockReturnValue("hidden");
+    const urls = await open("/verify/status");
+    expect(urls).toEqual(["/environment-config.json"]);
+    visibility.mockReturnValue("visible");
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.waitFor(() => {
+      expect(document.querySelector("dl")).not.toBeNull();
+    });
+    expect(urls).toEqual(["/environment-config.json", "/verify/v1/status"]);
+  });
+
   it.each(["/verify/", `/verify/rounds/${ROUND_ID}`])(
     "shows the round page at %s, with a link to the status",
     async path => {
