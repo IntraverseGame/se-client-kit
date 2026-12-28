@@ -224,13 +224,10 @@ export const alertView = (
   plain = false,
 ): Child[] => {
   const { retry } = options.intents;
-  // In the default bar's pills the alert is an accordion (W-57): its heading
-  // first, its detail and reference behind a toggle; they stay in the region,
-  // so an announcement still reads them in full.
-  const folds =
-    options.vertical !== true &&
-    options.split !== true &&
-    (error.lines.length > 0 || error.requestId !== undefined);
+  // The alert is an accordion (W-57): its heading first, its detail and
+  // reference behind a toggle; they stay in the region, so an announcement
+  // still reads them in full.
+  const folds = error.lines.length > 0 || error.requestId !== undefined;
   const actions = [
     error.deposit !== undefined &&
       externalLink(el, m, error.deposit, "action.deposit", "deposit-alert"),

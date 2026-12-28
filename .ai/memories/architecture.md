@@ -197,7 +197,9 @@ them and holds only boundaries and traps. Flag any divergence from it.
 The frame is mounted once and never hidden or moved by a state (only final
 states hide it); what changes is `inert` (W-58, `stage-plan.ts`'s `playable`)
 and the overlay over it. Do not hide the frame, write a measured height into a
-style, or let a state change a slot's height. The page keeps exactly one
+style, or let a state change a slot's height (`--se-hidden-below`, the page's
+bottom out of the operator's window, only moves the vertical controller's
+toasts). The page keeps exactly one
 `role="alert"`. No text in the bar is cut short. The bar floats over the stage
 from 62rem (and from 40rem over an `inset` game); `stage-layout.ts` sets
 `data-bar` and computes the `inset` band and `H_min` per capability; `resize`
@@ -206,7 +208,10 @@ hidden (`data-controller="pending"`) until the game's `hello` is answered, 5 s
 at most (`game-controller.ts`); a `hello` naming `vertical` puts it in a column
 at the inline start from 62rem, never floating (W-104); `split` groups the same
 ledger and controls at opposite ends of the bottom band from 62rem, with W-57's
-dock and inset rules and the book round's start labelled Play. A `hello` offering
+dock and inset rules and the book round's start labelled Play. Loading and the
+final states, which show no game, use the default bar whatever the name; any
+other cover keeps the controller, or the frame would resize (`render.ts`). A
+`hello` offering
 `multiBet` with `overlap` shows the counts the depth holds; one press starts that
 many rounds, 80 ms apart; the start control shows the total (`bigint` base units,
 `stake-total.ts`), and a count the balance cannot pay is disabled (`multi-bet.ts`;

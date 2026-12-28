@@ -124,8 +124,6 @@ export const createBarView = (
         error,
         coverOwnsAlert,
         options.intents.retry !== undefined,
-        // The pills fold the alert's detail; the other controllers do not.
-        options.vertical === true || options.split === true,
       ]),
       () =>
         error === undefined

@@ -81,11 +81,11 @@ describe("the split controller in the stylesheet (W-104)", () => {
 
   it("shows Turbo's speed as the vertical controller's mark, never the bolt", () => {
     expect(rule(".se-turbo .se-switch-track::before")).toMatch(
-      /content: "\\203A";/u,
+      /clip-path: var\(--se-mark-normal\);/u,
     );
     expect(
       rule('.se-turbo[aria-checked="true"]\n    .se-switch-track::before'),
-    ).toMatch(/content: "\\BB";/u);
+    ).toMatch(/clip-path: var\(--se-mark-fast\);/u);
     expect(rule(".se-turbo :is(.se-glyph, .se-switch-thumb)")).toMatch(
       /display: none;/u,
     );
