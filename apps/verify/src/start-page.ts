@@ -3,8 +3,9 @@
 // It holds no key, no token, and no session, and it never imports `shell`. It
 // persists nothing: the round id lives only in the URL.
 
-import { appendPageLink, browserPorts, copyText } from "./browser-ports.ts";
+import { browserPorts, copyText } from "./browser-ports.ts";
 import { STATUS } from "./messages-status.ts";
+import { appendPageLink } from "./page-link.ts";
 import { createVerifyPage, type VerifyPage } from "./page-state.ts";
 import { mountPage } from "./render.ts";
 import { isStatusPath, statusUrl } from "./round-id.ts";
@@ -12,6 +13,12 @@ import { startStatusPage } from "./start-status-page.ts";
 
 /** Where the build serves the page (V-1). */
 const BASE_PATH = "/verify";
+
+/** The status page's address, when it is one this entry shows the status at. */
+const servedStatusUrl = (verifyBaseUrl: string): string | undefined => {
+  const url = statusUrl(verifyBaseUrl);
+  return isStatusPath(new URL(url).pathname, BASE_PATH) ? url : undefined;
+};
 
 export const startVerifyPage = (win: Window): void => {
   const doc = win.document;
@@ -55,7 +62,8 @@ export const startVerifyPage = (win: Window): void => {
       },
       isOffline: () => !win.navigator.onLine,
       onConfigured: ({ verifyBaseUrl }) => {
-        appendPageLink(host, STATUS.link, statusUrl(verifyBaseUrl));
+        const url = servedStatusUrl(verifyBaseUrl);
+        if (url !== undefined) appendPageLink(host, STATUS.link, url);
       },
     },
     view,

@@ -59,6 +59,10 @@ export const parseRoute = (pathname: string, basePath: string): Route => {
 export const roundUrl = (verifyBaseUrl: string, roundId: string): string =>
   `${verifyBaseUrl.replace(/\/+$/u, "")}${ROUNDS}/${roundId}`;
 
+/** The form's address: `<verifyBaseUrl>/` (V-42). */
+export const formUrl = (verifyBaseUrl: string): string =>
+  `${verifyBaseUrl.replace(/\/+$/u, "")}/`;
+
 /** The verifier status page's address: `<verifyBaseUrl>/status` (V-42). */
 export const statusUrl = (verifyBaseUrl: string): string =>
   `${verifyBaseUrl.replace(/\/+$/u, "")}${STATUS}`;

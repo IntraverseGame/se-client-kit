@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  formUrl,
   isStatusPath,
   normalizeRoundId,
   parseRoute,
@@ -140,6 +141,15 @@ describe("roundUrl", () => {
       `https://se.example/verify/rounds/${ID}`,
     );
   });
+});
+
+describe("the form's address (V-42)", () => {
+  it.each(["https://se.example/verify", "https://se.example/verify/"])(
+    "is %s with one trailing slash",
+    base => {
+      expect(formUrl(base)).toBe("https://se.example/verify/");
+    },
+  );
 });
 
 describe("the status page's address (V-42)", () => {

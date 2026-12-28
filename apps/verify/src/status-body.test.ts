@@ -9,11 +9,40 @@ import {
   mismatchBody,
   mismatchOf,
   statusBody,
+  SWEPT_AT,
 } from "./fixtures/status.ts";
-import { parseStatus } from "./status-body.ts";
+import {
+  isOutdated,
+  parseStatus,
+  SWEEP_MAX_AGE_MS,
+  type VerifierStatus,
+} from "./status-body.ts";
+
+const read = (body: Body): VerifierStatus => {
+  const status = parseStatus(body);
+  if (status === undefined) throw new TypeError("not a valid status body");
+  return status;
+};
 
 const without = (body: Body, key: string): Body =>
   Object.fromEntries(Object.entries(body).filter(([name]) => name !== key));
+
+describe("the age of the last full check (V-43)", () => {
+  const sweptAt = Date.parse(SWEPT_AT);
+
+  it.each([
+    ["before the check ended", -1, false],
+    ["at 48 hours", SWEEP_MAX_AGE_MS, false],
+    ["past 48 hours", SWEEP_MAX_AGE_MS + 1, true],
+  ])("judges a clock %s", (_name, age, outdated) => {
+    expect(isOutdated(read(statusBody()), sweptAt + age)).toBe(outdated);
+  });
+
+  it("judges no age where no full check has ended", () => {
+    const starting = read(statusBody({ state: "starting", lastSweep: {} }));
+    expect(isOutdated(starting, sweptAt + SWEEP_MAX_AGE_MS * 2)).toBe(false);
+  });
+});
 
 describe("the verifier status body (V-43)", () => {
   it.each(["ok", "starting", "stale", "degraded"])("reads %s", state => {

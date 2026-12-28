@@ -252,19 +252,33 @@ public vectors.
 
 ## The verifier status page
 
-At `/verify/status` the page shows what a separate process reports. That process
-keeps recomputing settled rounds from their public data; the browser recomputes
-nothing on this page, and the page says so. It reads `GET /verify/v1/status`
-about every 30 seconds while it is visible.
+At `/verify/status` the page shows a report by SuperEngine. SuperEngine runs a
+process that keeps recomputing settled rounds from their public data, and this
+is that process's own report: the browser recomputes nothing on this page, and
+the page says so. To check a round without trusting the report, open the round's
+page. The status page reads `GET /verify/v1/status` about every 30 seconds while
+it is visible. It never shows the round page's green "matches" look: a reported
+result is not a result of your browser.
 
-- A count of zero is a clean result only while the process reports `ok`: a
-  recent full check ended and no round waits longer than it should. The rounds
-  not checked yet are counted beside it. While its first full check runs, when
-  it is behind, or when some rounds cannot be checked, the page says the result
-  is not complete.
+- A count of zero is shown as a clean result only while the process reports
+  `ok`, at least one round was checked, and its last full check ended no more
+  than 48 hours ago by your clock. The zero is the process's own count of open
+  mismatches, and its report does not say how a mismatch is closed. The page
+  shows when that check ended next to the result, and the counts of rounds
+  checked and not checked below it. While its first full check runs, when it is
+  behind, or when some rounds cannot be checked, the page says the result is not
+  complete.
+- What the process covers is shown as its own sentence, labeled as its own
+  words. The page does not know which kinds of round the process covers, so a
+  result says nothing about a kind that sentence leaves out. The longest wait
+  for a check is shown in every state, and the page judges nothing by it.
 - A mismatch says that a round's public evidence does not recompute, not why.
-  Each listed round with a well-formed id links to its own page, which
-  recomputes it in the browser; any other id is plain text.
+  Each listed round links to its own page, which recomputes it in the browser,
+  only when its id is a round id in its canonical form, lowercase and exactly as
+  given; any other id, an uppercase or padded one included, is plain text. The
+  round's page runs its own checks, so it can come to another result than the
+  report: the process may check something that page does not, or the report may
+  be out of date.
 - An error, no answer, or an answer the page cannot read is "Status
   unavailable", never a number, and the last answer is taken down.
 

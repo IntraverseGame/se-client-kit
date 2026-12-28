@@ -29,18 +29,3 @@ export const copyText =
   async (text: string): Promise<void> => {
     await win.navigator.clipboard.writeText(text);
   };
-
-/** The one link between the round page and the status page, after `host` (V-42). */
-export const appendPageLink = (
-  host: Element,
-  text: string,
-  href: string,
-): void => {
-  const link = host.ownerDocument.createElement("a");
-  link.setAttribute("href", href);
-  link.textContent = text;
-  const line = host.ownerDocument.createElement("p");
-  line.className = "vp-page-link";
-  line.append(link);
-  host.after(line);
-};

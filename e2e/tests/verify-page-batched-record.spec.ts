@@ -7,7 +7,7 @@ import type { BrowserContext, Page } from "@playwright/test";
 import { auditAccessibility } from "./harness/accessibility.ts";
 import { serveEnvironmentConfig } from "./harness/environment-config.ts";
 import type { FakeVerifyApi } from "./harness/fake-verify-api.ts";
-import { statusIn } from "./harness/verifier-status.ts";
+import { REPORTED_AT, statusIn } from "./harness/verifier-status.ts";
 import {
   batchedBody,
   FORGED_STATEMENTS,
@@ -167,8 +167,11 @@ test.describe("VT-30: a batched record on the verify page", () => {
       kind: "round",
       body: { ...statusIn("ok"), incidents: [INCIDENT] },
     });
+    await page.clock.setFixedTime(REPORTED_AT);
     await page.goto(VERIFY_STATUS_URL);
-    await expect(page.locator("h1")).toHaveText("No mismatch is open");
+    await expect(page.locator("h1")).toHaveText(
+      "The verifier reports no open mismatch",
+    );
     await expect(
       page.getByRole("heading", { name: "Declared delays" }),
     ).toBeVisible();

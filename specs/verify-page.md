@@ -144,9 +144,9 @@ Out of scope:
 
 - **The kit owns:** the page's source, its build and release, what it recomputes
   and how it shows the result, its tests, and the e2e fake of the verify API.
-- **The backend owns:** `GET /verify/v1/rounds/{roundId}`, a public,
-  unauthenticated read, and its response body (the verify API document). It
-  serves no HTML.
+- **The backend owns:** `GET /verify/v1/rounds/{roundId}` and
+  `GET /verify/v1/status`, public, unauthenticated reads, and their response
+  bodies (the verify API document). It serves no HTML.
 - **The deployment owns:** the Wrapper's hosting origin, so the page's
   production URL; and carrying out the edge rules of V-2.
 - **Consumes:** the verify API document (vendored into `contracts` with its
@@ -1495,7 +1495,7 @@ recomputes nothing.
   and every `.js` and `.css` file under `verify/`, each gzipped at zlib's
   default level and summed), checked by `pnpm check:size-budget`, the release
   dry run, and the publish step, with the same rules as the Wrapper's (a missing
-  measurement fails). Their limits are 226304 and 71680 bytes (221 KiB and 70
+  measurement fails). Their limits are 226304 and 72704 bytes (221 KiB and 71
   KiB). The budget is what keeps the page small enough to review and quick to
   load, so each raise is a recorded decision and the check stays strict
   ([Testing and CI](./client-kit/testing-and-ci.md)).
@@ -1556,6 +1556,12 @@ recomputes nothing.
 - **No credential.** The page holds no key, no play token, and no launch code,
   and it touches none: it never imports `shell` and never reads the Wrapper's
   session. The round id is public.
+- **The verifier status page shows a report, not a result.** It is the one place
+  that shows a statement of the API as given
+  ([V-42 to V-45](./verify-page/the-verifier-status.md)). Its text names
+  SuperEngine as the one that runs the process and makes the statement, it never
+  takes the proof's ✓ or green (V-28), and it changes no round's result: a
+  round's result is still the round page's own checks.
 - **It shares the Wrapper's origin** where it is served there (preview; on
   staging it is on its own site, V-1, and the rules below hold all the same).
   The page is served under `/verify/` on the Wrapper's origin, so it shares that

@@ -24,22 +24,36 @@ type Verdict = {
   readonly heading: string;
   readonly icon: VerdictIcon;
   readonly text?: string;
+  /** The report's own time, apart from the answer's age (V-44). */
+  readonly reported?: string;
   readonly retry?: boolean;
 };
 
-const resultOf = ({ state, mismatches, coverage }: VerifierStatus): Verdict => {
-  if (state === "mismatch") {
+// Not clean: a zero over no round, or over a full check older than `ok` allows.
+const shownState = (
+  { state, coverage }: VerifierStatus,
+  outdated: boolean,
+): keyof typeof STATUS_RESULT | "mismatch" => {
+  if (state !== "ok") return state;
+  if (coverage.roundsChecked === 0) return "empty";
+  return outdated ? "stale" : "ok";
+};
+
+const resultOf = (status: VerifierStatus, outdated: boolean): Verdict => {
+  const { mismatches, lastSweep } = status;
+  const reported = `${S.sweep}: ${timeOrNone(lastSweep.completedAt)}.`;
+  const shown = shownState(status, outdated);
+  if (shown === "mismatch") {
     return {
       heading: S.mismatchHeading,
       icon: "mismatch",
       text: `${S.open}: ${formatCount(mismatches.count)}. ${S.mismatchText}`,
+      reported,
     };
   }
-  // A zero over no round is not a clean result.
-  const shown =
-    state === "ok" && coverage.roundsChecked === 0 ? "empty" : state;
   const [heading, text] = STATUS_RESULT[shown];
-  return { heading, icon: shown === "ok" ? "matches" : "info", text };
+  // Never the proof's look: a reported `ok` is not this browser's result (V-43).
+  return { heading, icon: "info", text, reported };
 };
 
 const verdictOf = (state: StatusState): Verdict => {
@@ -61,7 +75,7 @@ const verdictOf = (state: StatusState): Verdict => {
         retry: true,
       };
     default:
-      return resultOf(state.status);
+      return resultOf(state.status, state.outdated);
   }
 };
 
@@ -72,6 +86,7 @@ const coverageCard = (
   p: Parts,
   { asOf, coverage: c, lastSweep, tail, kernel }: VerifierStatus,
 ): readonly Child[] => {
+  const uncounted = c.roundsInScope - c.roundsChecked - c.roundsUnchecked;
   const facts: readonly (readonly [string, string | undefined])[] = [
     [S.asOf, asOf === undefined ? undefined : formatTime(asOf)],
     [
@@ -83,6 +98,7 @@ const coverageCard = (
     [S.inScope, formatCount(c.roundsInScope)],
     [S.checked, formatCount(c.roundsChecked)],
     [S.unchecked, formatCount(c.roundsUnchecked)],
+    [S.uncounted, uncounted > 0 ? formatCount(uncounted) : undefined],
     [
       S.oldest,
       c.oldestUncheckedSeconds === 0
@@ -96,12 +112,13 @@ const coverageCard = (
         ? undefined
         : formatDuration(lastSweep.durationSeconds),
     ],
+    [S.tail, timeOrNone(tail.completedAt)],
     [S.lag, formatDuration(tail.lagSeconds)],
     [M["round.kernelVersion"], String(kernel.version)],
   ];
   return [
     p.el("h2", {}, [S.coverage]),
-    paragraph(p, [c.scope]),
+    paragraph(p, [`${S.scope} ${c.scope}`]),
     rows(
       p,
       facts.flatMap(([label, value]) =>
@@ -112,14 +129,44 @@ const coverageCard = (
   ];
 };
 
-/** Rebuilds `element` only when `key`, what it was built from, changed. */
+const withoutChildren = (node: Node): Node => node.cloneNode(false);
+
+/**
+ * Shows `next` in `parent`, keeping every child that did not change and every
+ * unchanged row of a definition list: the reader's place in them stays.
+ */
+const replaceChanged = (
+  parent: Element,
+  next: readonly (Node | string)[],
+): void => {
+  const shown = [...parent.childNodes];
+  const built = next.filter(child => typeof child !== "string");
+  if (shown.length !== next.length || built.length !== next.length) {
+    parent.replaceChildren(...next);
+    return;
+  }
+  built.forEach((node, at) => {
+    const was = shown[at];
+    if (was === undefined || was.isEqualNode(node)) return;
+    if (
+      was instanceof HTMLDListElement &&
+      withoutChildren(was).isEqualNode(withoutChildren(node))
+    ) {
+      replaceChanged(was, [...node.childNodes]);
+    } else {
+      was.replaceWith(node);
+    }
+  });
+};
+
+/** Updates `element` only when `key`, what it is built from, changed. */
 const region = (element: Element) => {
   let last: string | undefined;
   return (key: unknown, build: () => readonly Child[]): void => {
     const next = JSON.stringify(key);
     if (next === last) return;
     last = next;
-    element.replaceChildren(...nodes(build()));
+    replaceChanged(element, nodes(build()));
   };
 };
 
@@ -161,17 +208,17 @@ export const mountStatusPage = (
       const key = JSON.stringify(verdict);
       if (key !== verdictKey) {
         verdictKey = key;
-        const { text, icon, retry } = verdict;
+        const { text, icon, retry, reported } = verdict;
         const said = text === undefined ? [] : [paragraph(parts, [text])];
         const alert = icon === "mismatch" || icon === "error";
         heading = showVerdict(
           {
             heading: verdict.heading,
             icon,
-            iconLabel: icon === "matches" ? S.okIcon : undefined,
             alert: alert ? said : undefined,
             lead: [
               ...(alert ? [] : said),
+              reported !== undefined && paragraph(parts, [reported]),
               age,
               retry === true && retryButton(parts, "action.tryAgain"),
             ],
@@ -187,7 +234,7 @@ export const mountStatusPage = (
           declared.length === 0 ? [] : incidentList(parts, declared),
         );
         showList(mismatches, () =>
-          mismatches.count === 0
+          mismatches.rounds.length === 0
             ? []
             : mismatchList(parts, mismatches, verifyBaseUrl),
         );

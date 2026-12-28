@@ -8,7 +8,11 @@ import type { Page } from "@playwright/test";
 import { auditAccessibility } from "./harness/accessibility.ts";
 import { recordViolations } from "./harness/csp-violations.ts";
 import type { VerifyAnswer } from "./harness/fake-verify-api.ts";
-import { mismatchStatus, statusIn } from "./harness/verifier-status.ts";
+import {
+  mismatchStatus,
+  REPORTED_AT,
+  statusIn,
+} from "./harness/verifier-status.ts";
 import {
   expect,
   test,
@@ -29,7 +33,11 @@ const overflow = (page: Page): Promise<number> =>
   );
 
 const STATES: readonly (readonly [string, VerifyAnswer, string])[] = [
-  ["ok", { kind: "round", body: statusIn("ok") }, "No mismatch is open"],
+  [
+    "ok",
+    { kind: "round", body: statusIn("ok") },
+    "The verifier reports no open mismatch",
+  ],
   [
     "mismatch",
     { kind: "round", body: mismatchStatus(73) },
@@ -70,6 +78,7 @@ test.describe("the verifier status page (VT-28)", () => {
     }) => {
       const violations = await recordViolations(page);
       fakeVerifyApi.answerStatus(answer);
+      await page.clock.setFixedTime(REPORTED_AT);
       await page.goto(VERIFY_STATUS_URL);
       await expect(h1(page)).toHaveText(heading);
       for (const colorScheme of ["light", "dark"] as const) {
@@ -120,10 +129,10 @@ test.describe("the verifier status page (VT-28)", () => {
     fakeVerifyApi,
     verifyPage: _page,
   }) => {
-    await page.clock.install();
+    await page.clock.install({ time: REPORTED_AT });
     fakeVerifyApi.answerStatus({ kind: "round", body: statusIn("ok") });
     await page.goto(VERIFY_STATUS_URL);
-    await expect(h1(page)).toHaveText("No mismatch is open");
+    await expect(h1(page)).toHaveText("The verifier reports no open mismatch");
     await expect(page.getByText("the newest round it knows")).toBeVisible();
     expect(fakeVerifyApi.statusReads()).toBe(1);
     await page.clock.runFor(20_000);
@@ -139,7 +148,7 @@ test.describe("the verifier status page (VT-28)", () => {
 
     fakeVerifyApi.answerStatus({ kind: "round", body: statusIn("ok") });
     await page.getByRole("button", { name: "Try again" }).click();
-    await expect(h1(page)).toHaveText("No mismatch is open");
+    await expect(h1(page)).toHaveText("The verifier reports no open mismatch");
     await expect(h1(page)).toBeFocused();
   });
 });
