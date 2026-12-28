@@ -81,8 +81,9 @@ round page is where a reader checks a round without trusting the report.
 - **Unit and component (VT-27):** the body, every state and every refusal
   (`status-body.test.ts`); the read's outcomes, the polling, visible and hidden,
   overlap, expiry, and the retry, on an injected clock (`status-page.test.ts`);
-  each verdict, the list, its links and its cut, hostile text, the coverage, and
-  the focus over a refresh (`status-view.test.ts`); numbers and durations
+  each verdict, the list, its links and its cut, hostile text, and the coverage
+  (`status-view.test.ts`); the focus over a refresh
+  (`status-view-refresh.test.ts`); numbers and durations
   (`status-format.test.ts`); the entry's choice of page, the footer, the links,
   and the read that waits until the page is shown (`start-status-page.test.ts`).
 - **E2E (VT-28):** `verify-page-status.spec.ts`, under the built `headers.json`
