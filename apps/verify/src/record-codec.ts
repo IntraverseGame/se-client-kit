@@ -2,14 +2,20 @@
 // `getRound(bytes32)`, its answer decoded, and the hashes a record may hold for
 // a round, rebuilt from the page's evidence. Pure.
 
-import { configTranscriptRoot, keccak256 } from "@intraverse/se-client-signing";
+import {
+  configTranscriptRoot,
+  domainSeparator,
+  keccak256,
+} from "@intraverse/se-client-signing";
 
 import { bytesFromHash, hashFromBytes } from "./hex.ts";
-import type { SeedFacts } from "./player-seed-facts.ts";
+import { hx, same, type SeedFacts } from "./player-seed-facts.ts";
 import {
   type ConfigCloseEvidence,
   configCloseOf,
 } from "./round-evidence-records.ts";
+import type { RoundEvidence } from "./round-evidence.ts";
+import { recompute } from "./signed-hash.ts";
 import { resultHashOf } from "./start-signature-check.ts";
 
 /** `getRound(bytes32)`'s selector: both registries have it. */
@@ -143,6 +149,41 @@ export const bookResultHash = ({
   );
 };
 
+/** `T_1` as served, of a round whose only action is a cancel. */
+const servedCancelHash = ({
+  actions,
+  transcriptHash,
+}: RoundEvidence): string | undefined =>
+  actions.length === 1 && actions[0]?.kind === "cancel"
+    ? transcriptHash
+    : undefined;
+
+/**
+ * `T_1` as the page hashes it, of a round whose only action is the player's
+ * cancel: first in sequence, over `ready`, signed by the opening record's
+ * action key.
+ */
+const signedCancelHash = (f: SeedFacts, ready: string): string | undefined => {
+  const { pair, record, evidence } = f;
+  const [cancel, ...later] = evidence.actions;
+  if (
+    pair === undefined ||
+    record === undefined ||
+    cancel?.kind !== "cancel" ||
+    later.length > 0 ||
+    cancel.sequence !== 1 ||
+    !same(cancel.previous, ready)
+  ) {
+    return undefined;
+  }
+  const { structHash, recovered } = recompute(
+    cancel,
+    hx(record.roundId),
+    domainSeparator(pair.domain),
+  );
+  return same(recovered, record.actionKey) ? structHash : undefined;
+};
+
 /**
  * The evidence hashes the round's record may hold, from the evidence: what the
  * opening record hashes to (`created`), `ready` (`keccak256(created, seedHash)`
@@ -192,6 +233,13 @@ export const expectedHashes = (
     records?.form === "batched"
       ? configCloseOf(records)
       : evidence.closeAuthorization;
+  // A registry checks a cancel's signature on chain; a batch has no such call.
+  const cancel =
+    ready === undefined
+      ? undefined
+      : records?.form === "batched"
+        ? signedCancelHash(f, ready)
+        : servedCancelHash(evidence);
   return {
     created,
     ...(ready === undefined ? {} : { ready }),
@@ -200,11 +248,8 @@ export const expectedHashes = (
       : { closed: closedConfigHash(ready, close) }),
     // `cancelReadyRound`'s hash is T_1, the player's cancel (the only action, so
     // the transcript's last hash); a record of any other cancel is not built.
-    ...(ready === undefined ||
-    evidence.transcriptHash === undefined ||
-    evidence.actions.length !== 1 ||
-    evidence.actions[0]?.kind !== "cancel"
+    ...(ready === undefined || cancel === undefined
       ? {}
-      : { canceled: hashWords(ready, evidence.transcriptHash) }),
+      : { canceled: hashWords(ready, cancel) }),
   };
 };
