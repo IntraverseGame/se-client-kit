@@ -3,7 +3,7 @@
 // takes the reader's focus. Every value from the API is a text node.
 
 import { visibleText } from "./display-text.ts";
-import { type Child, nodes, replaceChanged } from "./dom.ts";
+import { type Child, nodes } from "./dom.ts";
 import { STATUS as S, STATUS_RESULT } from "./messages-status.ts";
 import { MESSAGES as M } from "./messages.ts";
 import { normalizeRoundId, roundUrl } from "./round-id.ts";
@@ -160,6 +160,36 @@ const coverageCard = (
       "vp-card vp-summary",
     ),
   ];
+};
+
+const withoutChildren = (node: Node): Node => node.cloneNode(false);
+
+/**
+ * Shows `next` in `parent`, keeping every child that did not change and every
+ * unchanged row of a definition list: the reader's place in them stays.
+ */
+const replaceChanged = (
+  parent: Element,
+  next: readonly (Node | string)[],
+): void => {
+  const shown = [...parent.childNodes];
+  const built = next.filter(child => typeof child !== "string");
+  if (shown.length !== next.length || built.length !== next.length) {
+    parent.replaceChildren(...next);
+    return;
+  }
+  built.forEach((node, at) => {
+    const was = shown[at];
+    if (was === undefined || was.isEqualNode(node)) return;
+    if (
+      was instanceof HTMLDListElement &&
+      withoutChildren(was).isEqualNode(withoutChildren(node))
+    ) {
+      replaceChanged(was, [...node.childNodes]);
+    } else {
+      was.replaceWith(node);
+    }
+  });
 };
 
 /** Updates `element` only when `key`, what it is built from, changed. */
