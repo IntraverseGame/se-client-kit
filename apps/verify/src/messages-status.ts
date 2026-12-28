@@ -29,11 +29,11 @@ export const STATUS = {
   firstSeen: "First seen:",
 
   coverage: "What is covered",
-  scope: "In the process's own words:",
   covered: "Rounds covered",
   from: "from",
   to: "to",
   newest: "the newest round it knows",
+  scope: "In the process's own words:",
   inScope: "Rounds in scope",
   checked: "Rounds checked",
   unchecked: "Rounds not checked",
