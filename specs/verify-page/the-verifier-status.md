@@ -57,27 +57,33 @@ round page is where a reader checks a round without trusting the report.
 - **V-44. What the page shows.** For a mismatch, the list: each round's id, the
   check's name as given, and when it was first seen. The text says that the
   round's public evidence does not recompute and that the report does not say
-  why. A round id links to its page only when it is a `RoundId` exactly as given
-  (V-4); any other is text. When the count is above the number listed, the page
-  says the list is cut and gives both numbers. It always says that there can be
-  more, since `mismatch` hides whether the check is complete. For every valid
-  answer, next to the verdict, when the last full check ended, or "none yet":
-  the report's own time, apart from the age of the answer (V-45). For every
-  valid answer, the coverage: the scope sentence, labeled as the process's own
-  words (the page does not know which kinds of round the process covers, and
-  says nothing of its own about them), when the first and the newest round in
-  scope opened (the page shows both dates and does not judge their age, so a
-  process that finds no new round is seen), the rounds in scope, checked, and
-  not checked, and the rounds in neither count when the two do not add up to the
-  rounds in scope (the answer does not say that they do), the longest time a
-  round has gone unchecked for a reason other than an expected wait (the
-  answer's example of an expected wait is a round still in play; it gives no
-  limit for `ok`, so the page shows the time in every state and judges nothing
-  by it), the last full check and how long it took, when the pass over the
-  newest rounds last ended, how far the process is behind the newest rounds, and
-  the kernel version. A time is written in English, as the page is (V-14), in
-  the reader's time zone. Every text of the answer is a text node, escaped for
-  display ([Security](../verify-page.md#security)).
+  why. It also says that the round's page can come to another result, and why:
+  that page runs its own checks in the reader's browser, the process may check
+  something it does not, and the report may be out of date. A check's name is
+  the process's own, shown as given: the page maps it to none of the round
+  page's checks. A round id links to its page only when it is a `RoundId`
+  exactly as given (V-4); any other is text. When the count is above the number
+  listed, the page says the list is cut and gives both numbers; it claims no
+  order of the list. When no round is listed, it shows the count alone, with no
+  list and no text about one. It always says that there can be more, since
+  `mismatch` hides whether the check is complete. For every valid answer, next
+  to the verdict, when the last full check ended, or "none yet": the report's
+  own time, apart from the age of the answer (V-45). For every valid answer, the
+  coverage: the scope sentence, labeled as the process's own words (the page
+  does not know which kinds of round the process covers, and says nothing of its
+  own about them), when the first and the newest round in scope opened (the page
+  shows both dates and does not judge their age, so a process that finds no new
+  round is seen), the rounds in scope, checked, and not checked, and the rounds
+  in neither count when the two do not add up to the rounds in scope (the answer
+  does not say that they do), the longest time a round has gone unchecked for a
+  reason other than an expected wait (the answer's example of an expected wait
+  is a round still in play; it gives no limit for `ok`, so the page shows the
+  time in every state and judges nothing by it), the last full check and how
+  long it took, when the pass over the newest rounds last ended, how far the
+  process is behind the newest rounds, and the kernel version. A time is written
+  in English, as the page is (V-14), in the reader's time zone. Every text of
+  the answer is a text node, escaped for display
+  ([Security](../verify-page.md#security)).
 - **V-45. The refresh.** While the document is visible the page reads again
   about every 30 s, with never more than one request in flight; hidden, it sets
   no timer and sends nothing, and when shown again it reads if a read is due.

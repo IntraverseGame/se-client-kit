@@ -269,8 +269,12 @@ result is not a result of your browser.
   result says nothing about a kind that sentence leaves out. The longest wait
   for a check is shown in every state, and the page judges nothing by it.
 - A mismatch says that a round's public evidence does not recompute, not why.
-  Each listed round with a well-formed id links to its own page, which
-  recomputes it in the browser; any other id is plain text.
+  Each listed round links to its own page, which recomputes it in the browser,
+  only when its id is a round id in its canonical form, lowercase and exactly as
+  given; any other id, an uppercase or padded one included, is plain text. The
+  round's page runs its own checks, so it can come to another result than the
+  report: the process may check something that page does not, or the report may
+  be out of date.
 - An error, no answer, or an answer the page cannot read is "Status
   unavailable", never a number, and the last answer is taken down.
 

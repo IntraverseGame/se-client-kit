@@ -133,6 +133,9 @@ describe("the mismatches (V-44)", () => {
     expect(ui.text()).toContain(
       "this round's public evidence does not recompute. The report does not say why.",
     );
+    expect(ui.text()).toContain(
+      "The round's page runs its own checks, so it can come to another result",
+    );
     expect(ui.text()).toContain("Check: a_new_check");
     expect(ui.host.querySelectorAll("li")[0]?.textContent).toMatch(
       /First seen: .*202[56]/u,
@@ -143,9 +146,16 @@ describe("the mismatches (V-44)", () => {
   it("says when the list is cut", () => {
     const ui = mount();
     ui.show(answered(mismatchBody(1_200)));
-    expect(ui.text()).toContain(
-      "This list is cut. Shown, oldest first: 1 of 1,200.",
-    );
+    expect(ui.text()).toContain("This list is cut. Shown: 1 of 1,200.");
+  });
+
+  it("shows the count alone when no round is listed", () => {
+    const ui = mount();
+    ui.show(answered(mismatchBody(3, [])));
+    expect(ui.alert()).toContain("Open mismatches: 3.");
+    expect(ui.host.querySelector("ol")).toBeNull();
+    expect(ui.text()).not.toContain("For each round below");
+    expect(ui.text()).not.toContain("This list is cut");
   });
 
   it.each([

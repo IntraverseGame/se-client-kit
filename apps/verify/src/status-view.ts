@@ -232,7 +232,7 @@ export const mountStatusPage = (
         const { status, verifyBaseUrl } = state;
         const { mismatches } = status;
         showList(mismatches, () =>
-          mismatches.count === 0
+          mismatches.rounds.length === 0
             ? []
             : mismatchList(parts, mismatches, verifyBaseUrl),
         );

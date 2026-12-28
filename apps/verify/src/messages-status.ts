@@ -22,8 +22,8 @@ export const STATUS = {
   notShown: "It is not shown, because it may no longer hold.",
 
   listText:
-    "For each round below: this round's public evidence does not recompute. The report does not say why. Open a round to recompute it in your browser.",
-  listCut: "This list is cut. Shown, oldest first:",
+    "For each round below: this round's public evidence does not recompute. The report does not say why. Open a round to recompute it in your browser. The round's page runs its own checks, so it can come to another result: the process may check something that page does not, or this report may be out of date. A check's name here is the process's own.",
+  listCut: "This list is cut. Shown:",
   of: "of",
   check: "Check:",
   firstSeen: "First seen:",
