@@ -111,11 +111,12 @@ link (V-36).
   | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------ |
   | the record matches                                                                                      | "the record matches"                                  | passes                   |
   | no record yet, and the round is inside the **25 hours** the engine's record signatures live             | "record not written yet"                              | not a failure            |
-  | no record, after the 25 hours                                                                           | "no record was written"                               | fails                    |
+  | no record, after the 25 hours                                                                           | "no record reached the chain"                         | fails                    |
   | no record of a config round voided or refused with no accepted start, at any time                       | the engine says that nothing was recorded             | not a failure            |
   | no endpoint is configured, the endpoint's chain id is not the domain's, or the endpoint does not answer | "record not checked"                                  | not a failure, qualified |
   | a record that differs                                                                                   | the differing field and both values                   | fails                    |
   | a commitment served without its opening record, or with one that is not well formed                     | that the opening record is missing                    | fails                    |
+  | a book round the body calls canceled: only a player cancels a round, and a book round has no cancel     | the round's status                                    | fails                    |
   | a `Canceled` record of a round the body does not call canceled, voided, or refused                      | the record's status and the engine's                  | fails                    |
   | a `Closed` record of a round the body calls canceled, unless it expired before its first move           | the record's status and the engine's                  | fails                    |
   | a `Closed` record of a won or lost round whose body does not hold what the closing hash is made from    | the record's hash, and that the body lacks its values | fails                    |

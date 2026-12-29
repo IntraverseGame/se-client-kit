@@ -131,10 +131,10 @@ describe("check 20 (V-39)", () => {
     expect(result.note).toMatch(/^Record not written yet/u);
   });
 
-  it("fails 'no record was written' after the 25 hours", async () => {
+  it("fails 'no record on chain' after the 25 hours", async () => {
     const { result } = await check(rpc(NONE), after);
     expect(result.status).toBe("mismatch");
-    expect(result.comparisons[0]?.evidence).toBe("no record was written");
+    expect(result.comparisons[0]?.evidence).toBe("no record on chain");
   });
 
   it("counts the 25 hours from the receipt's receivedAt", async () => {
@@ -224,9 +224,8 @@ describe("check 20 (V-39)", () => {
     expect(result.status).toBe("mismatch");
   });
 
-  it("does not check the hash of a Canceled draw record of a cancelled round", async () => {
+  it("does not check the hash of a Canceled draw record of a voided or refused round", async () => {
     for (const options of [
-      withStatus("canceled"),
       withStatus("idle", { voidReason: "ROOT_LOST" }),
       withStatus("idle", { rejectCode: "LIMIT" }),
     ]) {
@@ -241,13 +240,20 @@ describe("check 20 (V-39)", () => {
     }
   });
 
-  it("fails a Closed draw record of a cancelled round", async () => {
-    const { result } = await check(
-      rpc(drawAnswer(2, 0, await closedHash())),
-      inside,
-      withStatus("canceled"),
-    );
-    expect(result.status).toBe("mismatch");
+  it("fails a cancelled draw round, whatever the registry holds", async () => {
+    for (const answer of [
+      drawAnswer(2, 0, await closedHash()),
+      drawAnswer(3, 0, other),
+    ]) {
+      // oxlint-disable-next-line no-await-in-loop -- one record after the other
+      const { result } = await check(
+        rpc(answer),
+        inside,
+        withStatus("canceled"),
+      );
+      expect(result.status).toBe("mismatch");
+      expect(result.comparisons.map(c => c.name)).toEqual(["round status"]);
+    }
   });
 
   it("fails a Closed draw record when a published result leaves its hash unbuilt", async () => {

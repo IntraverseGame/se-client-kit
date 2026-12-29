@@ -199,20 +199,28 @@ describe("the last record of each state (V-47, item 4)", () => {
     expect(drawn.status).toBe("mismatch");
   });
 
-  it("reads a cancelled book round as created", async () => {
+  it("reads the canceled record of a voided book round as created, and fails a cancelled one", async () => {
     const hashes = await bookHashes();
+    const records = recordsOf({
+      domain: seedCase("book").domain,
+      round: hashes.round,
+      hashes: { created: hashes.created, canceled: hashes.created },
+    });
+    const voided = setStatus("idle", { voidReason: "STAFF_CANCELLED" });
     const result = await check20(
-      await batchedBookRound(
-        recordsOf({
-          domain: seedCase("book").domain,
-          round: hashes.round,
-          hashes: { created: hashes.created, canceled: hashes.created },
-        }),
-        setStatus("canceled"),
-      ),
+      await batchedBookRound(records, voided),
       chain(),
     );
     expect(result.status).toBe("matches");
+    for (const served of [records, noRecords("batched")]) {
+      // oxlint-disable-next-line no-await-in-loop -- two rounds, one after the other
+      const canceled = await check20(
+        // oxlint-disable-next-line no-await-in-loop -- two rounds, one after the other
+        await batchedBookRound(served, setStatus("canceled")),
+        chain(),
+      );
+      expect(canceled.status).toBe("mismatch");
+    }
   });
 });
 
