@@ -53,11 +53,34 @@ export type SeedFacts = {
   readonly isBook: boolean;
 };
 
-export const PLAYED_OUT: ReadonlySet<string> = new Set(["won", "lost"]);
+const PLAYED_OUT: ReadonlySet<string> = new Set(["won", "lost"]);
 
-/** The round ended with no result: canceled, voided, or refused. */
-export const isOff = ({ evidence }: SeedFacts): boolean =>
-  evidence.closure !== undefined || evidence.status === "canceled";
+/**
+ * A config round its time limit ended before the first move: the body calls it
+ * canceled and gives no payout, and its record is a close that pays the bet
+ * back.
+ */
+export const isUnplayedExpiry = ({ evidence, isBook }: SeedFacts): boolean =>
+  !isBook &&
+  evidence.status === "canceled" &&
+  evidence.closeReason === "expired" &&
+  evidence.actions.length === 0;
+
+/** The round's last record is `closed`. */
+export const endsClosed = (f: SeedFacts): boolean =>
+  PLAYED_OUT.has(f.evidence.status) || isUnplayedExpiry(f);
+
+/** The round ended with no close: canceled, voided, or refused. */
+export const isOff = (f: SeedFacts): boolean =>
+  f.evidence.closure !== undefined ||
+  (f.evidence.status === "canceled" && !isUnplayedExpiry(f));
+
+/**
+ * A config round voided or refused with no accepted start: the engine signs its
+ * records only after one, so it has none.
+ */
+export const neverStarted = (f: SeedFacts): boolean =>
+  !f.isBook && f.evidence.closure !== undefined && f.accepted === undefined;
 
 /** Whether two hex values are the same bytes; false when either is absent. */
 export const same = (a: string | undefined, b: string | undefined): boolean =>

@@ -8,14 +8,20 @@ import {
   keccak256,
 } from "@intraverse/se-client-signing";
 
+import { compare, type Comparison } from "./fairness-checks.ts";
 import { bytesFromHash, hashFromBytes } from "./hex.ts";
-import { hx, same, type SeedFacts } from "./player-seed-facts.ts";
+import {
+  hx,
+  isUnplayedExpiry,
+  same,
+  type SeedFacts,
+} from "./player-seed-facts.ts";
 import {
   type ConfigCloseEvidence,
   configCloseOf,
 } from "./round-evidence-records.ts";
 import type { RoundEvidence } from "./round-evidence.ts";
-import { recompute } from "./signed-hash.ts";
+import { byBytes, recompute } from "./signed-hash.ts";
 import { resultHashOf } from "./start-signature-check.ts";
 
 /** `getRound(bytes32)`'s selector: both registries have it. */
@@ -121,6 +127,26 @@ export const closedConfigHash = (
     close.lastActionHash,
     close.resultHash,
   );
+
+/**
+ * What the close of a round that ended before its first move must say, beside
+ * its hash: the page recomputes no payout for such a round.
+ */
+export const unplayedClose = (
+  f: SeedFacts,
+  close: ConfigCloseEvidence | undefined,
+): readonly Comparison[] =>
+  close === undefined || !isUnplayedExpiry(f)
+    ? []
+    : [
+        compare("close, expired", "true", String(close.expired)),
+        byBytes("close, last action", ZERO_WORD, close.lastActionHash),
+        compare(
+          "close, payout (the bet, in base units)",
+          f.evidence.bet?.value.toString(),
+          close.payout.value.toString(),
+        ),
+      ];
 
 /** A drawn book round's result hash: the body's, else the page's own. */
 export const bookResultHash = ({

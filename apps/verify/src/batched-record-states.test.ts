@@ -20,6 +20,7 @@ import {
   configHashes,
   configRecords,
   setStatus,
+  setUnstarted,
 } from "./fixtures/batched-rounds.ts";
 import { seedCase } from "./fixtures/player-seed-case.ts";
 import { after, inside, RECEIVED, word } from "./fixtures/record-rpc.ts";
@@ -89,21 +90,43 @@ describe("the last record of each state (V-47, item 4)", () => {
   });
 
   it.each([
-    ["voided", { voidReason: "expired" }],
-    ["refused", { rejectCode: "LIMIT" }],
+    ["never started", setUnstarted({ voidReason: "PREPARATION_DEADLINE" })],
+    ["refused", setUnstarted({ rejectCode: "LIMIT" })],
+    [
+      "started and staff-voided",
+      setStatus("idle", { voidReason: "STAFF_CANCELLED" }),
+    ],
   ])(
     "neither passes nor fails a %s round that never had a record",
-    async (_, more) => {
+    async (_, mutate) => {
       for (const now of [inside, after]) {
         // oxlint-disable-next-line no-await-in-loop -- two clocks, one after the other
         const result = await check20(
-          batchedConfigRound(noRecords("batched"), setStatus("idle", more)),
+          batchedConfigRound(noRecords("batched"), mutate),
           configChain(),
           { now },
         );
         expect(result.status).toBe("not-checked");
         expect(result.note).toBe(RECORDS.nothing);
       }
+    },
+  );
+
+  it.each([
+    ["voided", { voidReason: "PREPARATION_DEADLINE" }],
+    ["refused", { rejectCode: "LIMIT" }],
+  ])(
+    "fails a %s round with an accepted start and no record, once late",
+    async (_, more) => {
+      const evidence = batchedConfigRound(
+        noRecords("batched"),
+        setStatus("idle", more),
+      );
+      const early = await check20(evidence, configChain(), { now: inside });
+      expect(early.note).toBe(RECORDS.notWritten);
+      const late = await check20(evidence, configChain(), { now: after });
+      expect(late.status).toBe("mismatch");
+      expect(late.note).toBe(RECORDS.late);
     },
   );
 

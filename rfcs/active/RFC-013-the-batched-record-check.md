@@ -19,8 +19,10 @@ hours.
 1. **The chain decides.** The page asks the registry first. A round the registry
    holds is checked as today, and fails when the verify data says `batched`.
    Only when the registry holds none, and the verify data says `batched`, does
-   the page look for the root. The served form alone never makes a check pass or
-   a rule weaker. (V-46)
+   the page look for the root. The served form alone never makes a check pass.
+   It makes one rule weaker: a config round that staff voided after its start,
+   with no statement, is "not checked", where the per-round form fails it after
+   25 hours. (V-46, V-47)
 2. **The page recomputes the whole path**: the evidence hash of each statement,
    the engine's signature on it, the leaf, the Merkle path, the signed batch
    head, and then the root on chain, with its sequence number and leaf count.

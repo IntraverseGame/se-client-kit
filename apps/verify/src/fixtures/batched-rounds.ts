@@ -100,6 +100,14 @@ export const setStatus =
     Object.assign(body, { status, ...more });
   };
 
+/** The same, of a round whose start the engine never accepted. */
+export const setUnstarted =
+  (more: Record<string, unknown>) =>
+  (body: Record<string, unknown>): void => {
+    setStatus("idle", more)(body);
+    Object.assign(body["playerSeed"] as object, { starts: [] });
+  };
+
 /** The records a won or lost config round is served with. */
 export const configRecords = (
   input: Partial<RecordsInput> = {},

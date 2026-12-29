@@ -31,8 +31,9 @@ round page is where a reader checks a round without trusting the report.
   missing field, a field the contract does not name, a wrong type, or an unknown
   `state` does not validate. Neither does a body that contradicts itself: a
   count above zero in a state other than `mismatch`, `mismatch` with a count of
-  zero, more listed rounds than counted, more rounds checked than in scope, `ok`
-  with no completed full check, `ok` with rounds checked and no `scopeFrom`,
+  zero, more listed rounds than counted, more rounds checked and not checked
+  than in scope, `ok` with no completed full check, `ok` more than 15 minutes
+  behind the newest rounds, `ok` with rounds checked and no `scopeFrom`,
   `scopeFrom` or `scopeTo` without the other, or a `scopeTo` before `scopeFrom`.
   `asOf` and `incidents` may be absent, though the document requires them: an
   environment that does not serve them yet still has a status worth showing.

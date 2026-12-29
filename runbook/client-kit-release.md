@@ -1187,13 +1187,24 @@ page says "record not checked" for a round recorded in a batch.
    (`field recordRootRegistry is not a chain pin`). Then redeploy (**Redeploy**,
    below).
 3. Verify the verifier's `<site>/environment-config.json` has the field and the
-   Wrapper's has not, every other value is what it was, and a batched round's
-   check 20 is no longer "record not checked".
+   Wrapper's has not, every other value is what it was, and the address equals
+   the one in the backend's deployment record. The page cannot tell a wrong
+   address from a record that is late: it fails every batched round after 25
+   hours.
+4. After the first batched round in that environment, open its page and require
+   check 20 to say that the record matches. "Not on chain yet" is no proof that
+   the address is right.
 
 Set it before the backend starts to record rounds in batches in that
 environment. When the engine signer changes, append the outgoing pair to
 `earlierPins` in the same edit: statements signed before the change are still
 checked after it.
+
+Once a round is recorded in a batch, never roll the verifier back to a release
+that does not support batched records: that page refuses the round's verify
+data, so no batched round can be checked. Fix forward. A redeploy of such a
+release also stops in its config job while the field is set
+(`field recordRootRegistry is not a chain pin`).
 
 **Setting `demoSigner`** (ADR-021): demo rounds (Fun Mode) are signed by a demo
 key, and the Wrapper and the verify page accept one only when the document pins
