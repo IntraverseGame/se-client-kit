@@ -43,6 +43,7 @@ round page is where a reader checks a round without trusting the report.
   | `ok`                                                                          | info: "The verifier reports no open mismatch", with the zero             |
   | `ok` with no round checked                                                    | info: "No round has been checked yet"; the zero is not shown             |
   | `ok` whose last full check ended more than 48 hours before the reader's clock | info: "The result is out of date", as for `stale`; the zero is not shown |
+  | `ok` made (`asOf`) more than 15 minutes before the reader's clock             | info: "The result is out of date", as for `stale`; the zero is not shown |
   | `starting`, `stale`, `degraded`                                               | info: why the result is not complete; the zero is not shown              |
   | `mismatch`                                                                    | bad: "Some public evidence does not recompute", with the count           |
   | an error status, no answer, or a body that does not validate                  | bad: "Status unavailable", with a retry; no number of any answer shown   |
@@ -52,9 +53,11 @@ round page is where a reader checks a round without trusting the report.
   recomputed, and this page shows a report
   ([Security](../verify-page.md#security)). The process reports `stale` itself
   once its last full check is 48 hours old, so an `ok` behind an older one is a
-  stored answer, and the page does not show it as clean. "Open" is the process's
-  word: the answer counts the open mismatches and does not say how one is
-  closed, so the page gives the count as the process's own and claims nothing
+  stored answer, and the page does not show it as clean. So is a report more
+  than 15 minutes old: a reader whose clock is that much ahead sees a good
+  result as out of date, which hides a result and claims none. "Open" is the
+  process's word: the answer counts the open mismatches and does not say how one
+  is closed, so the page gives the count as the process's own and claims nothing
   about the rounds behind it.
 
 - **V-44. What the page shows.** For a mismatch, the list: each round's id, the
@@ -94,14 +97,14 @@ round page is where a reader checks a round without trusting the report.
   no timer and sends nothing, and when shown again it reads if a read is due.
   The age of the last answer is always shown and moves every 5 s. It counts from
   the request, not the arrival. The answer is sent `no-cache`; one that a cache
-  held all the same is seen by its `asOf`, which the page shows and does not
-  judge. An answer already 60 s old when it arrives is not shown, and the page
-  reads again. The first failed read takes the last answer down; so does an age
-  of 60 s (after the page was hidden or the machine slept, or when the wall
-  clock was set back to before the request), until a new answer comes. A refresh
-  that says the same announces nothing and moves no focus; when a rebuilt part
-  held the focus, the focus stays on the same round's link, or goes to the
-  heading. Focus follows the reader's own retry as in V-14.
+  held all the same is seen by its `asOf` (V-43). An answer already 60 s old
+  when it arrives is not shown, and the page reads again. The first failed read
+  takes the last answer down; so does an age of 60 s (after the page was hidden
+  or the machine slept, or when the wall clock was set back to before the
+  request), until a new answer comes. A refresh that says the same announces
+  nothing and moves no focus; when a rebuilt part held the focus, the focus
+  stays on the same round's link, or goes to the heading. Focus follows the
+  reader's own retry as in V-14.
 - **V-49. Declared incidents.** The answer may carry `incidents`, the delays in
   writing records that the engine has declared and that have not ended, 50 at
   most and several of one kind allowed: each has a `kind` (`chain` or
