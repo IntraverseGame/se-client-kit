@@ -11,6 +11,7 @@ export const REPORTED_AT = new Date("2026-01-02T03:10:00Z");
 
 const statusBody = (state: string, mismatches: Body): Body => ({
   state,
+  asOf: "2026-01-02T03:10:00Z",
   mismatches,
   coverage: {
     scopeFrom: "2025-12-01T00:00:00Z",

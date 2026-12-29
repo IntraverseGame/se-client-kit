@@ -48,6 +48,8 @@ describe("the status read (V-43)", () => {
   ])("judges an answer read %s", async (_name, past, outdated) => {
     const s = setup();
     s.time.jump(Date.parse(SWEPT_AT) + SWEEP_MAX_AGE_MS + past - s.time.now());
+    const asOf = new Date(s.time.now()).toISOString();
+    s.answerWith(json(statusBody({ asOf })));
     await s.begin();
     expect(s.shown.at(-1)?.state).toMatchObject({ kind: "answered", outdated });
   });

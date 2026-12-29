@@ -29,6 +29,7 @@ export const coverageOf = (overrides: Body = {}): Body => ({
 
 export const statusBody = (overrides: Body = {}): Body => ({
   state: "ok",
+  asOf: "2026-01-02T03:10:00Z",
   mismatches: { count: 0, rounds: [] },
   coverage: coverageOf(),
   lastSweep: { completedAt: SWEPT_AT, durationSeconds: 61 },

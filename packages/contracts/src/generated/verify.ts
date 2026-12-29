@@ -20,8 +20,9 @@ export type paths = {
      * how complete the check behind that number is. The verifier is a separate
      * process that reads rounds from the round registry, the record logs and
      * this API, and recomputes each one. A count of 0 is a clean result only
-     * when `state` is `ok`. A `503` means the status could not be read, and says
-     * nothing of the count.
+     * when `state` is `ok`. The verifier's part of the answer is at most a few
+     * seconds old; `asOf` says of when it is. A `503` means the status could
+     * not be read, and says nothing of the count.
      */
     get: operations["getVerifierStatus"];
   };
@@ -244,7 +245,8 @@ export type components = {
     /**
      * @description `batched`: the round's records are leaves of a batch, and only the
      * batch's root is on chain. `per_round`: each record is a call to the
-     * round registry.
+     * round registry. This is the server's claim: read the registry's
+     * `getRound` first, and a round it holds is `per_round`.
      *
      * @enum {string}
      */
@@ -302,9 +304,27 @@ export type components = {
       signature: components["schemas"]["Signature"];
     };
     /**
-     * @description Ties the statement of its kind to a root. Hash the record's leaf, hash
-     * up `path` with sorted pairs, compare with `root`, check the signature of
-     * `head`, then ask the root contract for `root` under the log's registry.
+     * @description Ties the statement of its kind to a root on chain. Check it in this
+     * order, with every chain read at one finalized block:
+     *
+     * 1. `log` is the registry that the round's commitment names. Read its
+     *    `getRound` for the round. A record there is the round's record and is
+     *    checked there, whatever `records.form` says: the form is only the
+     *    server's claim. With none there, this proof is needed.
+     * 2. Hash the record's leaf, hash up `path` with sorted pairs, and compare
+     *    with `root`, which is `head.root`.
+     * 3. `head.signature` recovers to an engine key that you have pinned, the
+     *    keys from before a rotation included. If you pin none, step 5 stands
+     *    for this one and proves less: the root contract takes a head from any
+     *    signer that the registry's owner allows at that time, and the owner
+     *    may be the operator. The head's hash names the signer. Do not refuse
+     *    a head because `isSigner` is false. It answers for now, and a head
+     *    stays valid after its key is removed.
+     * 4. `rootOf(registry, root)` of the root contract is not void, and its
+     *    `seq` and `leafCount` are the head's. A `seq` of 0 is a root that is
+     *    not on chain yet; a void root was taken back by a restart of the log.
+     * 5. `headHashAt(registry, seq)` of the root contract is the hash of
+     *    `head`.
      */
     RecordProof: {
       kind: components["schemas"]["RecordKind"];
@@ -771,8 +791,11 @@ export type components = {
        * recovers to the engine's key, and each path leads to the root of
        * its signed head. It is `pending` while a proof is missing and no
        * more than 25 hours have passed since the round's last record was
-       * signed, and `failed` after that. For every other round it is `not_applicable`: read the
-       * round registry. `proofs` is not available yet.
+       * signed, and `failed` after that. For every other round it is
+       * `not_applicable`. This check reads no chain: read the round
+       * registry's `getRound` yourself, whichever form the answer has, and
+       * with no record there follow `RecordProof`. `proofs` is not
+       * available yet.
        * `key_delegation`: the round's `keyDelegation` names a notice of
        * the published notice list, `noticeHash` is the hash of its
        * `notice`, and its signature is canonical and recovers to `wallet`
@@ -823,13 +846,23 @@ export type components = {
       /**
        * @description The first that holds. `mismatch`: at least one check of one round
        * fails. `starting`: no full sweep has completed since the verifier
-       * started. `stale`: the last full sweep is too old, or the verifier is
-       * behind the registry. `degraded`: some rounds cannot be checked now.
-       * `ok`: none of these.
+       * started, less than 24 hours ago. `stale`: the last full sweep
+       * completed more than 48 hours ago, or none has 24 hours after the
+       * start, or the verifier is more than 15 minutes behind the registry.
+       * `degraded`: some rounds cannot be checked now. `ok`: none of these, so
+       * the last full sweep can be up to 48 hours old:
+       * `lastSweep.completedAt` says when it completed.
        *
        * @enum {string}
        */
       state: "mismatch" | "starting" | "stale" | "degraded" | "ok";
+      /**
+       * Format: date-time
+       * @description When the verifier gave this answer. `tail.lagSeconds` and
+       * `coverage.oldestUncheckedSeconds` are of this moment. An old value is
+       * a stored answer, which says nothing of now.
+       */
+      asOf: string;
       mismatches: components["schemas"]["VerifierMismatches"];
       coverage: components["schemas"]["VerifierCoverage"];
       lastSweep: components["schemas"]["VerifierLastSweep"];
@@ -1015,15 +1048,16 @@ export type operations = {
    * how complete the check behind that number is. The verifier is a separate
    * process that reads rounds from the round registry, the record logs and
    * this API, and recomputes each one. A count of 0 is a clean result only
-   * when `state` is `ok`. A `503` means the status could not be read, and says
-   * nothing of the count.
+   * when `state` is `ok`. The verifier's part of the answer is at most a few
+   * seconds old; `asOf` says of when it is. A `503` means the status could
+   * not be read, and says nothing of the count.
    */
   getVerifierStatus: {
     responses: {
       /** @description The verifier's status. */
       200: {
         headers: {
-          /** @description `public, max-age=30`. */
+          /** @description `no-cache`: a stored answer is never used without asking again. */
           "Cache-Control"?: string;
         };
         content: {

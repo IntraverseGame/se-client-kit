@@ -261,13 +261,16 @@ it is visible. It never shows the round page's green "matches" look: a reported
 result is not a result of your browser.
 
 - A count of zero is shown as a clean result only while the process reports
-  `ok`, at least one round was checked, and its last full check ended no more
-  than 48 hours ago by your clock. The zero is the process's own count of open
+  `ok`, at least one round was checked, its last full check ended no more than
+  48 hours ago by your clock, and it made the report ("Report made") no more
+  than 15 minutes ago by your clock. The zero is the process's own count of open
   mismatches, and its report does not say how a mismatch is closed. The page
   shows when that check ended next to the result, and the counts of rounds
   checked and not checked below it. While its first full check runs, when it is
   behind, or when some rounds cannot be checked, the page says the result is not
   complete.
+- The delays the engine declared in writing records are listed too, and change
+  no result.
 - What the process covers is shown as its own sentence, labeled as its own
   words. The page does not know which kinds of round the process covers, so a
   result says nothing about a kind that sentence leaves out. The longest wait
@@ -290,10 +293,9 @@ payout on a round that did not end `won` or `lost`, the round's player key
 (`newRound.actionKey`, which the page has no player key to compare with), a
 wallet link's acceptance time (the engine's statement) and session (the page has
 no session to compare it with), and, when the evidence carries them, the
-on-chain record, a ZK proof's status, and links from the evidence, which are
-shown as text. The vendored verify API document has no field for the on-chain
-record, the proofs, or such links today: its checks for the record and the
-proofs are "not available yet".
+record's transaction, a ZK proof's status, and links from the evidence, which
+are shown as text. The vendored verify API document has no field for the proofs
+or such links today: its check for the proofs is "not available yet".
 
 The page holds no key, no token, and no session, and it never loads the code
 that holds the player's key.

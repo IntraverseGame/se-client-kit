@@ -68,8 +68,9 @@ export const VERIFIER_STATUS_FIELDS = {
   lastSweep: nested(s => shape(s, STATUS_LAST_SWEEP_FIELDS)),
   tail: nested(s => shape(s, STATUS_TAIL_FIELDS)),
   kernel: nested(s => shape(s, STATUS_KERNEL_FIELDS)),
+  asOf: dateTime,
   // Optional here though the document requires it: an environment that has not
-  // deployed the incidents yet still answers a status worth showing.
+  // deployed it yet still answers a status worth showing.
   incidents: (v: unknown) =>
     optional(v, list(recordIncident, INCIDENTS_LISTED_MAX)),
 };
@@ -112,10 +113,14 @@ export const parseStatus = (body: unknown): VerifierStatus | undefined => {
 /** The process reports `stale` itself once its last full check is this old. */
 export const SWEEP_MAX_AGE_MS = 48 * 60 * 60 * 1000;
 
-/** Whether the last full check is older, at `nowMs`, than an `ok` allows. */
+/** The process answers with a report seconds old, so an older one is stored. */
+export const REPORT_MAX_AGE_MS = 15 * 60 * 1000;
+
+/** Whether the report or its last full check is too old, at `nowMs`, for `ok`. */
 export const isOutdated = (
-  { lastSweep }: VerifierStatus,
+  { asOf, lastSweep }: VerifierStatus,
   nowMs: number,
 ): boolean =>
-  lastSweep.completedAt !== undefined &&
-  nowMs - lastSweep.completedAt.getTime() > SWEEP_MAX_AGE_MS;
+  nowMs - asOf.getTime() > REPORT_MAX_AGE_MS ||
+  (lastSweep.completedAt !== undefined &&
+    nowMs - lastSweep.completedAt.getTime() > SWEEP_MAX_AGE_MS);

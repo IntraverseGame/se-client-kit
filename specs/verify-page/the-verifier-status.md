@@ -35,12 +35,15 @@ round page is where a reader checks a round without trusting the report.
   than in scope, `ok` with no completed full check, `ok` more than 15 minutes
   behind the newest rounds, `ok` with rounds checked and no `scopeFrom`,
   `scopeFrom` or `scopeTo` without the other, or a `scopeTo` before `scopeFrom`.
+  `incidents` may be absent, though the document requires it: an environment
+  that does not serve it yet still has a status worth showing.
 
   | Answer                                                                        | Verdict (V-28)                                                           |
   | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
   | `ok`                                                                          | info: "The verifier reports no open mismatch", with the zero             |
   | `ok` with no round checked                                                    | info: "No round has been checked yet"; the zero is not shown             |
   | `ok` whose last full check ended more than 48 hours before the reader's clock | info: "The result is out of date", as for `stale`; the zero is not shown |
+  | `ok` made (`asOf`) more than 15 minutes before the reader's clock             | info: "The result is out of date", as for `stale`; the zero is not shown |
   | `starting`, `stale`, `degraded`                                               | info: why the result is not complete; the zero is not shown              |
   | `mismatch`                                                                    | bad: "Some public evidence does not recompute", with the count           |
   | an error status, no answer, or a body that does not validate                  | bad: "Status unavailable", with a retry; no number of any answer shown   |
@@ -50,9 +53,11 @@ round page is where a reader checks a round without trusting the report.
   recomputed, and this page shows a report
   ([Security](../verify-page.md#security)). The process reports `stale` itself
   once its last full check is 48 hours old, so an `ok` behind an older one is a
-  stored answer, and the page does not show it as clean. "Open" is the process's
-  word: the answer counts the open mismatches and does not say how one is
-  closed, so the page gives the count as the process's own and claims nothing
+  stored answer, and the page does not show it as clean. So is a report more
+  than 15 minutes old: a reader whose clock is that much ahead sees a good
+  result as out of date, which hides a result and claims none. "Open" is the
+  process's word: the answer counts the open mismatches and does not say how one
+  is closed, so the page gives the count as the process's own and claims nothing
   about the rounds behind it.
 
 - **V-44. What the page shows.** For a mismatch, the list: each round's id, the
@@ -70,35 +75,36 @@ round page is where a reader checks a round without trusting the report.
   `mismatch` hides whether the check is complete. For every valid answer, next
   to the verdict, when the last full check ended, or "none yet": the report's
   own time, apart from the age of the answer (V-45). For every valid answer, the
-  coverage: the scope sentence, labeled as the process's own words (the page
-  does not know which kinds of round the process covers, and says nothing of its
-  own about them), when the first and the newest round in scope opened (the page
-  shows both dates and does not judge their age, so a process that finds no new
-  round is seen), the rounds in scope, checked, and not checked, and the rounds
-  in neither count when the two do not add up to the rounds in scope (the answer
-  does not say that they do), the longest time a round has gone unchecked for a
-  reason other than an expected wait (the answer's example of an expected wait
-  is a round still in play; it gives no limit for `ok`, so the page shows the
-  time in every state and judges nothing by it), the last full check and how
-  long it took, when the pass over the newest rounds last ended, how far the
-  process is behind the newest rounds, and the kernel version. A time is written
-  in English, as the page is (V-14), in the reader's time zone. Every text of
-  the answer is a text node, escaped for display
-  ([Security](../verify-page.md#security)). A refresh that changes one number of
-  the coverage replaces that row alone, so the reader's place in the rest stays
-  (V-45).
+  coverage: when the process made the report (`asOf`), the scope sentence,
+  labeled as the process's own words (the page does not know which kinds of
+  round the process covers, and says nothing of its own about them), when the
+  first and the newest round in scope opened (the page shows both dates and does
+  not judge their age, so a process that finds no new round is seen), the rounds
+  in scope, checked, and not checked, and the rounds in neither count when the
+  two do not add up to the rounds in scope (the answer does not say that they
+  do), the longest time a round has gone unchecked for a reason other than an
+  expected wait (the answer's example of an expected wait is a round still in
+  play; it gives no limit for `ok`, so the page shows the time in every state
+  and judges nothing by it), the last full check and how long it took, when the
+  pass over the newest rounds last ended, how far the process is behind the
+  newest rounds, and the kernel version. A time is written in English, as the
+  page is (V-14), in the reader's time zone. Every text of the answer is a text
+  node, escaped for display ([Security](../verify-page.md#security)). A refresh
+  that changes one number of the coverage replaces that row alone, so the
+  reader's place in the rest stays (V-45).
 - **V-45. The refresh.** While the document is visible the page reads again
   about every 30 s, with never more than one request in flight; hidden, it sets
   no timer and sends nothing, and when shown again it reads if a read is due.
   The age of the last answer is always shown and moves every 5 s. It counts from
-  the request, not the arrival, and leaves out the up to 30 s a shared cache may
-  have held the answer; an answer already 60 s old when it arrives is not shown,
-  and the page reads again. The first failed read takes the last answer down; so
-  does an age of 60 s (after the page was hidden or the machine slept, or when
-  the wall clock was set back to before the request), until a new answer comes.
-  A refresh that says the same announces nothing and moves no focus; when a
-  rebuilt part held the focus, the focus stays on the same round's link, or goes
-  to the heading. Focus follows the reader's own retry as in V-14.
+  the request, not the arrival. The answer is sent `no-cache`; one that a cache
+  held all the same is seen by its `asOf` (V-43). An answer already 60 s old
+  when it arrives is not shown, and the page reads again. The first failed read
+  takes the last answer down; so does an age of 60 s (after the page was hidden
+  or the machine slept, or when the wall clock was set back to before the
+  request), until a new answer comes. A refresh that says the same announces
+  nothing and moves no focus; when a rebuilt part held the focus, the focus
+  stays on the same round's link, or goes to the heading. Focus follows the
+  reader's own retry as in V-14.
 - **V-49. Declared incidents.** The answer may carry `incidents`, the delays in
   writing records that the engine has declared and that have not ended, 50 at
   most and several of one kind allowed: each has a `kind` (`chain` or
@@ -115,7 +121,9 @@ round page is where a reader checks a round without trusting the report.
   (`status-view.test.ts`); the focus over a refresh
   (`status-view-refresh.test.ts`); numbers and durations
   (`status-format.test.ts`); the entry's choice of page, the footer, the links,
-  and the read that waits until the page is shown (`start-status-page.test.ts`).
+  and the read that waits until the page is shown (`start-status-page.test.ts`);
+  the 48 hours of V-43 against the age the vendored document allows an `ok`
+  (`tools/verify-api-patterns.test.ts`).
 - **E2E (VT-28):** `verify-page-status.spec.ts`, under the built `headers.json`
   policy: every state with axe in both color schemes, no horizontal scroll at
   the narrow widths, no policy violation, the links both ways, the refresh, a

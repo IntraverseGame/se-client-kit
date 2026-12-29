@@ -191,6 +191,7 @@ describe("the coverage (V-44)", () => {
     const ui = mount();
     ui.show(answered(statusBody()));
     expect(ui.text()).toContain("book rounds are not covered.");
+    expect(ui.fact("Report made")).toContain("2026");
     expect(ui.fact("Rounds covered")).toMatch(
       /^from .*202[56].* to .*2026.*, the newest round it knows$/u,
     );

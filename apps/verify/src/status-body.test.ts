@@ -14,6 +14,7 @@ import {
 import {
   isOutdated,
   parseStatus,
+  REPORT_MAX_AGE_MS,
   SWEEP_MAX_AGE_MS,
   type VerifierStatus,
 } from "./status-body.ts";
@@ -35,12 +36,25 @@ describe("the age of the last full check (V-43)", () => {
     ["at 48 hours", SWEEP_MAX_AGE_MS, false],
     ["past 48 hours", SWEEP_MAX_AGE_MS + 1, true],
   ])("judges a clock %s", (_name, age, outdated) => {
-    expect(isOutdated(read(statusBody()), sweptAt + age)).toBe(outdated);
+    const asOf = new Date(sweptAt + age).toISOString();
+    const status = read(statusBody({ asOf }));
+    expect(isOutdated(status, sweptAt + age)).toBe(outdated);
   });
 
   it("judges no age where no full check has ended", () => {
-    const starting = read(statusBody({ state: "starting", lastSweep: {} }));
-    expect(isOutdated(starting, sweptAt + SWEEP_MAX_AGE_MS * 2)).toBe(false);
+    const status = read(statusBody({ state: "starting", lastSweep: {} }));
+    expect(isOutdated(status, status.asOf.getTime())).toBe(false);
+  });
+});
+
+describe("the age of the report (V-43)", () => {
+  it.each([
+    ["behind the report", -REPORT_MAX_AGE_MS * 2, false],
+    ["15 minutes after it", REPORT_MAX_AGE_MS, false],
+    ["later than that", REPORT_MAX_AGE_MS + 1, true],
+  ])("judges a clock %s", (_name, age, outdated) => {
+    const status = read(statusBody());
+    expect(isOutdated(status, status.asOf.getTime() + age)).toBe(outdated);
   });
 });
 
@@ -214,6 +228,21 @@ describe("the verifier status body (V-43)", () => {
     ],
   ])("refuses a body that contradicts itself: %s", (_name, body) => {
     expect(parseStatus(body)).toBeUndefined();
+  });
+});
+
+describe("when the report was made (V-43)", () => {
+  it("is read", () => {
+    const { asOf } = statusBody();
+    expect(parseStatus(statusBody())?.asOf).toEqual(new Date(String(asOf)));
+  });
+
+  it("refuses the body without it", () => {
+    expect(parseStatus(without(statusBody(), "asOf"))).toBeUndefined();
+  });
+
+  it("refuses the body when it is no time", () => {
+    expect(parseStatus(statusBody({ asOf: "now" }))).toBeUndefined();
   });
 });
 
