@@ -32,9 +32,10 @@ hermetic ones.
   downloaded, `SE_E2E_BROWSER_CHANNEL=chrome` runs the project on an installed
   Chrome (development only).
 - A stack that serves the Wrapper at its origin root (`/`) and the environment
-  document, with `environment: "preview"`, and a stack that declares Coin Flip
-  and Cash or Crash `[3,3,4]` (T-12 fails at the launch otherwise, which is the
-  signal).
+  document, with `environment: "preview"` (or `"local"` when the preview origin
+  is loopback: the Wrapper reads loopback `http:` URLs in a `local` document
+  only), and a stack that declares Coin Flip and Cash or Crash `[3,3,4]` (T-12
+  fails at the launch otherwise, which is the signal).
 - The stack and this project run the **same pin**. The suite also compares, best
   effort, the served page's hashed asset names with its own `apps/wrapper/dist`
   and prints one line on a mismatch; that never fails the run.
@@ -107,9 +108,9 @@ the runner's.
 
 - Before any browser starts, a missing or malformed variable fails with its name
   and a reason (`PreviewEnvironmentError`), and an environment document that is
-  not `preview`, names an origin off the allow-list, or does not list the game
-  origin fails in the global setup (`PreviewSafetyError`, or an error naming the
-  origin only).
+  not `preview` (or `local` on loopback), names an origin off the allow-list, or
+  does not list the game origin fails in the global setup (`PreviewSafetyError`,
+  or an error naming the origin only).
 - `pnpm test:e2e:preview` exits 0 with three specs passed, and the secret scan
   at the end of each is clean. W-29's version helper runs with each: a Snapshot
   `version` never goes down among responses that did not overlap.
@@ -178,8 +179,9 @@ never moves because of a dependency update in the kit alone.
   `fetch`: the document could not be fetched (an error status, a redirect, no
   answer in 15 s), at `/environment-config.json` of the preview origin.
   `document`: it is not the shape the suite reads. `environment`: it is not
-  `preview`; the mode refuses a `production` or `local` stack. `game-origin`:
-  `gameOrigins` does not list `SE_E2E_PREVIEW_GAME_ORIGIN`.
+  `preview`, nor `local` from a loopback preview origin; the mode always refuses
+  a `production` stack. `game-origin`: `gameOrigins` does not list
+  `SE_E2E_PREVIEW_GAME_ORIGIN`.
 - **`refused an origin that is not on the allow-list: <origin>`.** The document
   names an origin (an API base), or the browser reached one, that is not the
   preview origin or listed in `SE_E2E_PREVIEW_ALLOWED_ORIGINS`. Only the origin

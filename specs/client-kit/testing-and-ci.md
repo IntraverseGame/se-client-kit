@@ -606,15 +606,16 @@ backend repository.
   its first URL is checked.
 - **The environment document check** (global setup, and again in each test's
   fixture): the document is fetched as the Wrapper fetches it (no credentials,
-  no cache, no redirect, 15 s). `environment` other than `preview` stops the
-  run; `playApiBaseUrl` and `verifyApiBaseUrl` are read from the document, never
-  derived from the preview origin; every origin the browser would reach (the two
-  API bases) must be on the allow-list, and `gameOrigins` must list the shared
-  game origin; a failure names the check or the origin only. The Wrapper's own
-  rules (the `preview` boot rule) are not relaxed. A best-effort comparison of
-  the served page's hashed asset names with `apps/wrapper/dist` is reported on a
-  mismatch and never fails the run; the primary check is that the runner hands
-  the stack and this project the same pin.
+  no cache, no redirect, 15 s). `environment` other than `preview`, or `local`
+  from a loopback preview origin, stops the run; `playApiBaseUrl` and
+  `verifyApiBaseUrl` are read from the document, never derived from the preview
+  origin; every origin the browser would reach (the two API bases) must be on
+  the allow-list, and `gameOrigins` must list the shared game origin; a failure
+  names the check or the origin only. The Wrapper's own rules (its boot rule)
+  are not relaxed. A best-effort comparison of the served page's hashed asset
+  names with `apps/wrapper/dist` is reported on a mismatch and never fails the
+  run; the primary check is that the runner hands the stack and this project the
+  same pin.
 - **The rows in preview mode** assert properties the contracts promise, read
   from the Snapshots the browser received (in memory, never logged), not vector
   bytes. T-10 and T-11 play Coin Flip rounds until a win (T-10) or a loss (T-11)

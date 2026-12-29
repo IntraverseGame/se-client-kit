@@ -3,9 +3,10 @@
 // origin the way the Wrapper does (W-43: no credentials, no cache, no redirect,
 // 15 s) in the global setup and again in each test's fixture, and:
 //
-// - refuses `environment` other than `preview` (a `production` or `local`
-//   document stops the run: the control against pointing the money-moving mode
-//   at the wrong stack);
+// - refuses `environment` other than `preview`, or `local` when the preview
+//   origin the document is fetched from is loopback (a `production` document,
+//   or a `local` one from another host, stops the run: the control against
+//   pointing the money-moving mode at the wrong stack);
 // - reads `playApiBaseUrl` and `verifyApiBaseUrl` from the document, and does
 //   not derive them from the preview origin;
 // - checks that every origin the browser would reach (the two API bases, each
@@ -18,7 +19,10 @@
 
 import { ENVIRONMENT_CONFIG_PATH } from "../harness/environment-config.ts";
 import { OriginRefusedError } from "./guard-preview.ts";
-import type { PreviewEnvironment } from "./preview-environment.ts";
+import {
+  LOOPBACK_HOSTS,
+  type PreviewEnvironment,
+} from "./preview-environment.ts";
 
 /** The Wrapper's timeout for the document (W-43). */
 export const DOCUMENT_TIMEOUT_MS = 15_000;
@@ -90,7 +94,12 @@ export const checkEnvironmentDocument = (
   document: unknown,
 ): PreviewDocument => {
   if (!isRecord(document)) throw new PreviewSafetyError("document");
-  if (document["environment"] !== "preview") {
+  // A loopback stack serves loopback `http:` URLs, which the Wrapper reads in a
+  // `local` document only.
+  const local =
+    document["environment"] === "local" &&
+    LOOPBACK_HOSTS.has(new URL(environment.origin).hostname);
+  if (document["environment"] !== "preview" && !local) {
     throw new PreviewSafetyError("environment");
   }
   const playApiBaseUrl = stringField(document, "playApiBaseUrl");

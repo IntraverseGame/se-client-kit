@@ -65,7 +65,7 @@ export type PreviewEnvironment = {
   readonly allowedOrigins: readonly string[];
 };
 
-const LOOPBACK_HOSTS: ReadonlySet<string> = new Set([
+export const LOOPBACK_HOSTS: ReadonlySet<string> = new Set([
   "localhost",
   "127.0.0.1",
   "[::1]",
