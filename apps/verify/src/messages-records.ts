@@ -9,7 +9,7 @@ export const RECORDS = {
     "Record signed, not in a batch yet: the engine has 25 hours to write it.",
   notOnChain:
     "Record in a batch, not on chain yet: the engine has 25 hours to write it.",
-  late: "No record was written, and the 25 hours have passed.",
+  late: "No record reached the chain in the 25 hours.",
   nothing:
     "The engine says that nothing was recorded for this round: that it ended before a record was signed.",
   closedUnbuilt:

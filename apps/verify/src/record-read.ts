@@ -60,6 +60,6 @@ export const overdueAfter = (
 ): CheckResult =>
   (deps.now ?? Date.now)() / 1000 < windowEnd(since)
     ? notChecked(20, pending)
-    : settled(20, [compare("record", "written", "no record was written")], {
+    : settled(20, [compare("record", "on chain", "no record on chain")], {
         note: RECORDS.late,
       });

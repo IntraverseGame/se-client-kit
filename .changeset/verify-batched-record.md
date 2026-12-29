@@ -14,7 +14,7 @@ config round, the registered terms. A pass needs the root on chain; a served
 statement alone never passes. A declared delay is shown and changes no result.
 
 Check 20 no longer fails a config round that never started: such a round has no
-record.
+record. It fails a book round served as `canceled`: a book round has no cancel.
 
 The verify page's configuration gains the optional `recordRootRegistry`, the
 contract's address. Without it a batched record is "not checked". Set it only in

@@ -92,7 +92,7 @@ address, so a batched round still names the registry its commitment names.
      | config, voided or refused with no accepted start, or voided by staff, with no statement and not settled off chain | none                                       |
      | config, not ended                                                                                                 | `created`, and `ready` once it has started |
      | book, won or lost                                                                                                 | `created`, `closed`                        |
-     | book, canceled, voided, or refused                                                                                | `created`, `canceled`                      |
+     | book, voided or refused                                                                                           | `created`, `canceled`                      |
      | book, not ended                                                                                                   | `created`                                  |
 
      A round that owes none is not checked, and the page words it as what the
@@ -106,6 +106,9 @@ address, so a batched round still names the registry its commitment names.
      with the close reason `expired`, no action, and no payout. Its `closed`
      statement must have the expired flag, no last action, and the bet as its
      payout, and a `canceled` one fails.
+
+     A book round has no cancel, so one served as `canceled` fails, in both
+     forms and before any chain read.
 
      `settledOffChain` belongs to a config round that staff voided (the void
      reasons `ROOT_LOST` and `STAFF_CANCELLED`) and that has no `canceled`
@@ -128,7 +131,7 @@ address, so a batched round still names the registry its commitment names.
   | a record owed has no statement, inside its window                                                                                              | "record not written yet"                  | not a failure                  |
   | the last has a statement and no proof, inside the window                                                                                       | "record signed, not in a batch yet"       | not a failure                  |
   | it has a proof whose root is not on chain, inside the window                                                                                   | "record in a batch, not on chain yet"     | not a failure                  |
-  | any of these three after the window                                                                                                            | "no record was written"                   | fails                          |
+  | any of these three after the window                                                                                                            | "no record reached the chain"             | fails                          |
   | a statement, path, head, root, sequence number, leaf count or index, or terms hash that differs, or `settledOffChain` where item 4 allows none | the differing field and both values       | fails                          |
   | the root is void                                                                                                                               | "the root was voided"                     | fails, in or out of the window |
   | no `recordRootRegistry`, a call with no usable answer, or a hash the page cannot build                                                         | "record not checked"                      | not a failure, qualified       |

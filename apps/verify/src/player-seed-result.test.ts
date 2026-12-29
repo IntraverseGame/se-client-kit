@@ -69,7 +69,7 @@ const original18 = async () => {
   return rec(body["payout"])["amount"] as string;
 };
 
-describe("check 18, a refused or cancelled drawn round", () => {
+describe("check 18, a refused or voided drawn round", () => {
   it.each([
     [
       "refused",
@@ -79,9 +79,10 @@ describe("check 18, a refused or cancelled drawn round", () => {
       },
     ],
     [
-      "cancelled",
+      "voided",
       (b: Json) => {
-        b["status"] = "canceled";
+        b["status"] = "idle";
+        b["voidReason"] = "STAFF_CANCELLED";
       },
     ],
   ])(
@@ -103,7 +104,7 @@ describe("check 18, a refused or cancelled drawn round", () => {
         shown.details?.find(d => d.label === "would have paid")?.value,
       ).toBe(`${Number(paid) / 1e6} USD`);
       expect(shown.comparisons).toEqual([]);
-      // Nothing is failed: a refusal is not recomputed, a cancel is the engine's alone.
+      // Nothing is failed: a refusal and a void are the engine's alone.
       expect(report.verdict.kind).not.toBe("mismatch");
     },
   );

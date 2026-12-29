@@ -1,6 +1,6 @@
 # ADR-026 — The batched record check: the chain decides the form, and the root registry is pinned
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-23
 
 ## Context

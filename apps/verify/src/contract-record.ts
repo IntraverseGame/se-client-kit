@@ -103,6 +103,17 @@ const checkForm = async (
     c.recordHash,
   );
   if (!recordHash.matches) return settled(20, [recordHash]);
+  // Only a player cancels a round, and a book round has no cancel: the engine
+  // draws it, voids it, or refuses it.
+  if (
+    f.isBook &&
+    f.evidence.status === "canceled" &&
+    f.evidence.closure === undefined
+  ) {
+    return settled(20, [
+      compare("round status", "a drawn, voided or refused round", "canceled"),
+    ]);
+  }
   const batched: BatchedRecord | undefined = batchedRecord(
     f,
     f.pair,

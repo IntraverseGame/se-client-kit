@@ -386,7 +386,8 @@ what happened, and, where the player can act, one control.
   picks, or cancel (V-23), and its headline is V-6's plain "This round matches
   its evidence" (qualified by the checks not run, V-6, when any). The mark of a
   V-6a verdict is the warning one, as for any qualified match. A failed check is
-  V-7 before any of this, and V-8's reasons stay as they are.
+  V-7 before any of this, and V-8's reasons stay as they are. A `player-seed`
+  book round served as `canceled` fails check 20 (V-39).
 - **V-7. Mismatch.** At least one check failed. The page says "this round does
   not match its evidence", names every failed check with the two values it
   compared, and shows no result as established. A mismatch is a result, not an
