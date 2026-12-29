@@ -209,13 +209,6 @@ describe("the coverage (V-44)", () => {
     expect(ui.fact("Kernel version")).toBe("1");
   });
 
-  it("leaves out the report's time when the answer has none", () => {
-    const ui = mount();
-    ui.show(answered(statusBody({ asOf: undefined })));
-    expect(ui.fact("Report made")).toBeUndefined();
-    expect(ui.fact("Rounds checked")).toBe("12,340");
-  });
-
   it("says what has not happened yet", () => {
     const ui = mount();
     ui.show(

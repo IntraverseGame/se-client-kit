@@ -175,6 +175,9 @@ address, so a batched round still names the registry its commitment names.
     `gameTerms`) reads the latest block when it is made, not a finalized one and
     not one block for all. So a pass can come before the root is final, and the
     answers can be of different blocks.
+- The page is stricter than the document's step for a round the registry holds:
+  the document checks its record there whatever `records.form` says, and the
+  page fails one whose form is `batched` (V-46).
 - Signers come from the configuration only (V-3, V-3b). An address in the body
   is never used as one.
 - A demo round is not checked (V-41), whatever form it carries.

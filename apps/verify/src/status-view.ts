@@ -88,7 +88,7 @@ const coverageCard = (
 ): readonly Child[] => {
   const uncounted = c.roundsInScope - c.roundsChecked - c.roundsUnchecked;
   const facts: readonly (readonly [string, string | undefined])[] = [
-    [S.asOf, asOf === undefined ? undefined : formatTime(asOf)],
+    [S.asOf, formatTime(asOf)],
     [
       S.covered,
       c.scopeFrom === undefined || c.scopeTo === undefined

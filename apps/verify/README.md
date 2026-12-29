@@ -268,6 +268,9 @@ result is not a result of your browser.
   checked and not checked below it. While its first full check runs, when it is
   behind, or when some rounds cannot be checked, the page says the result is not
   complete.
+- "Report made" is when the process made the report. The page shows it and does
+  not judge its age. The delays the engine declared in writing records are
+  listed too, and change no result.
 - What the process covers is shown as its own sentence, labeled as its own
   words. The page does not know which kinds of round the process covers, so a
   result says nothing about a kind that sentence leaves out. The longest wait
@@ -290,10 +293,9 @@ payout on a round that did not end `won` or `lost`, the round's player key
 (`newRound.actionKey`, which the page has no player key to compare with), a
 wallet link's acceptance time (the engine's statement) and session (the page has
 no session to compare it with), and, when the evidence carries them, the
-on-chain record, a ZK proof's status, and links from the evidence, which are
-shown as text. The vendored verify API document has no field for the on-chain
-record, the proofs, or such links today: its checks for the record and the
-proofs are "not available yet".
+record's transaction, a ZK proof's status, and links from the evidence, which
+are shown as text. The vendored verify API document has no field for the proofs
+or such links today: its check for the proofs is "not available yet".
 
 The page holds no key, no token, and no session, and it never loads the code
 that holds the player's key.

@@ -35,8 +35,8 @@ round page is where a reader checks a round without trusting the report.
   than in scope, `ok` with no completed full check, `ok` more than 15 minutes
   behind the newest rounds, `ok` with rounds checked and no `scopeFrom`,
   `scopeFrom` or `scopeTo` without the other, or a `scopeTo` before `scopeFrom`.
-  `asOf` and `incidents` may be absent, though the document requires them: an
-  environment that does not serve them yet still has a status worth showing.
+  `incidents` may be absent, though the document requires it: an environment
+  that does not serve it yet still has a status worth showing.
 
   | Answer                                                                        | Verdict (V-28)                                                           |
   | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------ |

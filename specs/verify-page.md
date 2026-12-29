@@ -16,9 +16,8 @@ modules; the page's HTML and module entry (`index.html`, `src/main.ts`, mounting
 at `#verify-root`); the build and release (V-15 to V-17); and the e2e fake of
 the verify API with its browser rows (the Test plan). The verify API document is
 vendored into `contracts` (`schemas/verify.v1.openapi.yaml`, with its generated
-types). It carries no on-chain record or proofs, so the page shows those checks
-as "not available yet" (V-13). The request is `play-client`'s
-`getRoundVerification`.
+types). It carries no proofs, so the page shows that check as "not available
+yet" (V-13). The request is `play-client`'s `getRoundVerification`.
 
 The page also holds: **book rounds** ([Book rounds](#book-rounds-v-18-to-v-21),
 V-18 to V-21: check 8 redraws the row from the seed over the mode's table and
@@ -829,17 +828,17 @@ recomputed by check 7.
   rules the vendored document states, no more), the on-chain record
   (`record.txHash`, `chainId`), and a ZK proof's `status` and `verifiedBy`
   (`record` and `zkProof` are optional and shown only when present; the verify
-  API document has no field for them, its `onchain_record` and `proofs` checks
-  being "not available yet", so today none is present); and, for a `canceled`
-  round without reveals, checks 5 and 7; and `newRound.actionKey` (the page has
-  no player key to compare it with). For a book round (V-20), also: the drawn
-  row and its multiplier (check 8), the mode's table (`merkleRoot`,
-  `entryCount`, `totalWeight`), its `cost`, the game's `packageHash`, the
-  payout, and that the round's commitment and block N were fixed before block N
-  existed (a book round has no signed authorization in the document, so the
-  binding of checks 2 and 3 does not apply). Links from the evidence
-  (`blockExplorerUrl`, `explorerUrl`, `proofLink`) are shown as text, not as
-  links: they come from the API the page does not trust.
+  API document has no field for either, and its `proofs` check is "not available
+  yet", so today none is present); and, for a `canceled` round without reveals,
+  checks 5 and 7; and `newRound.actionKey` (the page has no player key to
+  compare it with). For a book round (V-20), also: the drawn row and its
+  multiplier (check 8), the mode's table (`merkleRoot`, `entryCount`,
+  `totalWeight`), its `cost`, the game's `packageHash`, the payout, and that the
+  round's commitment and block N were fixed before block N existed (a book round
+  has no signed authorization in the document, so the binding of checks 2 and 3
+  does not apply). Links from the evidence (`blockExplorerUrl`, `explorerUrl`,
+  `proofLink`) are shown as text, not as links: they come from the API the page
+  does not trust.
 - **Which package does what.** `signing` for every keccak256 hash and the
   signature recovery (it has no kit dependency at run time); Web Crypto for
   SHA-256; `apps/verify` for StepsDerive and the kernel's rules; the vendored
