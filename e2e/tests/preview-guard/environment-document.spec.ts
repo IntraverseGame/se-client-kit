@@ -1,10 +1,11 @@
 // The environment document check (RFC-002, "Safety"): the document is fetched
 // as the Wrapper fetches it (no credentials, no cache, no redirect, 15 s); it is
-// refused when `environment` is not `preview`; the API bases are read from the
-// document and not derived from the preview origin; an origin off the list is
-// refused naming the origin only; and `gameOrigins` must list the shared game
-// origin. The pure checks run in every project; the ones that fetch run against
-// a local loopback test server, in the Chromium project only.
+// refused when `environment` is neither `preview` nor, from a loopback preview
+// origin, `local`; the API bases are read from the document and not derived from
+// the preview origin; an origin off the list is refused naming the origin only;
+// and `gameOrigins` must list the shared game origin. The pure checks run in
+// every project; the ones that fetch run against a local loopback test server,
+// in the Chromium project only.
 
 import { ENVIRONMENT_CONFIG_PATH } from "../harness/environment-config.ts";
 import { expect, test } from "../harness/worker-browser.ts";
@@ -69,6 +70,24 @@ test.describe("the environment document check", () => {
       const error = refusal({ ...documentAt(ORIGIN), environment: value });
       expect(error).toBeInstanceOf(PreviewSafetyError);
       expect(error).toMatchObject({ check: "environment" });
+    });
+  }
+
+  for (const origin of [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://[::1]:3000",
+  ]) {
+    test(`accepts a local document from ${origin}, never a production one`, () => {
+      const document = { ...documentAt(origin), environment: "local" };
+      const read = checkEnvironmentDocument(environmentAt(origin), document);
+      expect(read.playApiBaseUrl).toBe(`${origin}/play/v1`);
+      expect(() =>
+        checkEnvironmentDocument(environmentAt(origin), {
+          ...document,
+          environment: "production",
+        }),
+      ).toThrow(PreviewSafetyError);
     });
   }
 

@@ -1,9 +1,8 @@
 // The bounded loop of the preview specs (RFC-002): play rounds until the target
 // outcome is seen, at most 40. The bound is a test-design choice asked for by
 // the backend, not a probability argument: a run that does not see the outcome
-// fails, which is the intended signal. The loop plays the default bet the
-// Wrapper offers and never chooses an amount. The outcome source is injected, so
-// the logic is tested without a browser.
+// fails, which is the intended signal. The outcome source is injected, so the
+// logic is tested without a browser.
 
 /** The most rounds a loop plays. */
 export const MAX_ROUNDS = 40;

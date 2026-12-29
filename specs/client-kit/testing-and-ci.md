@@ -606,32 +606,36 @@ backend repository.
   its first URL is checked.
 - **The environment document check** (global setup, and again in each test's
   fixture): the document is fetched as the Wrapper fetches it (no credentials,
-  no cache, no redirect, 15 s). `environment` other than `preview` stops the
-  run; `playApiBaseUrl` and `verifyApiBaseUrl` are read from the document, never
-  derived from the preview origin; every origin the browser would reach (the two
-  API bases) must be on the allow-list, and `gameOrigins` must list the shared
-  game origin; a failure names the check or the origin only. The Wrapper's own
-  rules (the `preview` boot rule) are not relaxed. A best-effort comparison of
-  the served page's hashed asset names with `apps/wrapper/dist` is reported on a
-  mismatch and never fails the run; the primary check is that the runner hands
-  the stack and this project the same pin.
+  no cache, no redirect, 15 s). `environment` other than `preview`, or `local`
+  from a loopback preview origin, stops the run; `playApiBaseUrl` and
+  `verifyApiBaseUrl` are read from the document, never derived from the preview
+  origin; every origin the browser would reach (the two API bases) must be on
+  the allow-list, and `gameOrigins` must list the shared game origin; a failure
+  names the check or the origin only. The Wrapper's own rules (its boot rule)
+  are not relaxed. A best-effort comparison of the served page's hashed asset
+  names with `apps/wrapper/dist` is reported on a mismatch and never fails the
+  run; the primary check is that the runner hands the stack and this project the
+  same pin.
 - **The rows in preview mode** assert properties the contracts promise, read
   from the Snapshots the browser received (in memory, never logged), not vector
   bytes. T-10 and T-11 play Coin Flip rounds until a win (T-10) or a loss (T-11)
-  is seen, at most 40; for every round that ends: the Wrapper reached `active`,
-  the heading agrees with the Snapshot, the round id shown is the Snapshot's,
-  the verify link is present, and the verify API answers 200 with a `status` and
-  a `payout` that agree (as `bigint`); the payout line shows `payout.formatted`
-  whenever the payout is present, a payout of 0 included, led by "+" when it is
-  above 0 (W-31, W-34). T-12 launches Cash or Crash `[3,3,4]`, picks the first
-  tile of row 0 until a pick survives (at most 40 rounds), cashes out with the
-  Wrapper's control (W-24), and asserts `won`, the payout line, the verify API's
-  agreement, and that nothing is offered after the close; the
-  last-surviving-move half is not played against the stack. T-12 depends on the
-  stack certifying Cash or Crash `[3,3,4]`. The accessibility audit runs on the
-  result state. W-29 is not a row: a helper records the `version` of every
-  Snapshot response of a session and, among responses that did not overlap
-  another Snapshot response in time, asserts it never decreases.
+  is seen, at most 40; each round's stake is the fourth bet option the Wrapper
+  offers, since a payout is floored to the currency's base unit and at the
+  smallest one a win can pay back exactly the stake; for every round that ends:
+  the Wrapper reached `active`, the heading agrees with the Snapshot, the round
+  id shown is the Snapshot's, the verify link is present, and the verify API
+  answers 200 with a `status` and a `payout` that agree (as `bigint`); the
+  payout line shows `payout.formatted` whenever the payout is present, a payout
+  of 0 included, led by "+" when it is above 0 (W-31, W-34). T-12 launches Cash
+  or Crash `[3,3,4]`, picks the first tile of row 0 until a pick survives (at
+  most 40 rounds), cashes out with the Wrapper's control (W-24), and asserts
+  `won`, the payout line, the verify API's agreement, and that nothing is
+  offered after the close; the last-surviving-move half is not played against
+  the stack. T-12 depends on the stack certifying Cash or Crash `[3,3,4]`. The
+  accessibility audit runs on the result state. W-29 is not a row: a helper
+  records the `version` of every Snapshot response of a session and, among
+  responses that did not overlap another Snapshot response in time, asserts it
+  never decreases.
 - **The secret scan stays on** in every preview test, over every channel it
   reads, with no weaker needle set. The launch code is registered before the
   navigation, the play token when the `sessions:redeem` response is read, and
@@ -639,6 +643,8 @@ backend repository.
   script with **one key per test generated in Node** (`crypto.randomBytes(32)`),
   never the public vector key; tracing must be off (the scripted bytes are an
   init-script argument), and the bytes are never logged, attached, or written.
+  The draws after the key's are the seed made before each bet (W-83), public and
+  stored by design, so they are scripted too and are not secrets of the scan.
   Every failure message goes through `redactSecrets`; the hook's output, the
   launch URL, the token, and the key are never in a test title, annotation,
   attachment, or the report. A navigation failure is rethrown redacted, since

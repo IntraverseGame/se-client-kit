@@ -54,7 +54,8 @@ surface (T-10, T-11, T-12 of the Wrapper's test plan).
   generalized to any `steps` configuration, by a route at the one shared game
   origin, for both Coin Flip and Cash or Crash `[3,3,4]`.
 - **Hermetic blocks lifted only for allowed hosts**; the secret scan stays on;
-  the mode refuses a production environment document.
+  the mode refuses a production environment document, and a `local` one unless
+  the preview origin is loopback.
 - **Layout.** `e2e/tests/preview/` holds only the preview specs (the fake
   projects ignore it by an anchored regular expression); `preview-support/`
   holds the modules the specs share and no harness module imports it;

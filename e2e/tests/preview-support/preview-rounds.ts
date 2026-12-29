@@ -31,20 +31,34 @@ export const STACK_STEP_TIMEOUT_MS = 30_000;
 
 const stack = { timeout: STACK_STEP_TIMEOUT_MS } as const;
 
+/** The index of the stake among the bet options the Wrapper offers: the fourth. */
+const STAKE_OPTION = 3;
+
 /** The game frame. */
 export const gameFrame = (page: Page): FrameLocator =>
   page.frameLocator("iframe");
 
 /**
- * Starts a round with the bet the Wrapper offers (it never chooses one): "Place
- * bet" at `idle`, or "Play again" beside the last round's result (W-57).
+ * Raises the bet to the stake option and starts a round: "Place bet" at `idle`,
+ * or "Play again" beside the last round's result (W-57).
  */
 export const startRound = async (page: Page): Promise<void> => {
-  await page
-    .getByRole("button", {
-      name: new RegExp(`^(${TEXT.placeBet}|${TEXT.playAgain})$`, "u"),
-    })
-    .click(stack);
+  const start = page.getByRole("button", {
+    name: new RegExp(`^(${TEXT.placeBet}|${TEXT.playAgain})$`, "u"),
+  });
+  await expect(start).toBeVisible(stack);
+  // A payout is floored to the currency's base unit: at the smallest stake a
+  // win can pay back exactly the stake, which the Wrapper calls "Bet returned".
+  const bet = page.getByRole("spinbutton", { name: "Bet" });
+  for (
+    let option = Number(await bet.getAttribute("aria-valuenow"));
+    option < STAKE_OPTION;
+    option += 1
+  ) {
+    // oxlint-disable-next-line no-await-in-loop -- one press moves one option
+    await page.getByRole("button", { name: TEXT.raiseBet }).click(stack);
+  }
+  await start.click(stack);
 };
 
 /**
