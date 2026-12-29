@@ -1,7 +1,7 @@
 // The verify page's harness (VT-5 to VT-8, specs/verify-page.md): the page from
 // the Wrapper's release bundle (`apps/wrapper/dist/verify/`, unmodified) at
-// `<wrapper origin>/verify/`, with the host's rewrite of `/verify/rounds/*` to
-// `verify/index.html` (V-2), the environment configuration the page reads (the
+// `<wrapper origin>/verify/`, with the host's rewrite of `/verify/rounds/*` and
+// `/verify/status` to `verify/index.html` (V-2), the environment configuration the page reads (the
 // round tests' pins, with `verifyBaseUrl` the Wrapper's origin plus `/verify`
 // and `verifyApiBaseUrl` the fake verify API's, on the same origin as in
 // preview), the fake verify API (fake-verify-api.ts). Every
@@ -58,6 +58,9 @@ export const verifyUrl = (roundId?: string): string =>
     ? `${VERIFY_BASE_URL}/`
     : `${VERIFY_BASE_URL}/rounds/${encodeURIComponent(roundId)}`;
 
+/** The verifier status page's URL (V-42). */
+export const VERIFY_STATUS_URL = `${VERIFY_BASE_URL}/status`;
+
 /** The configuration document the page reads, for `verifyApiBaseUrl`. */
 export const verifyEnvironmentConfig = (
   playApiBaseUrl: string,
@@ -99,10 +102,10 @@ export const verifyPolicyHeaders = (
 };
 
 /**
- * Serves `verify/index.html` for `/verify/` and every path under
- * `/verify/rounds/` (V-2), with `headers` as its response headers if given; any
- * other path is the static origin's. Registered after the shared origins, so it
- * takes these paths first.
+ * Serves `verify/index.html` for `/verify/`, `/verify/status`, and every path
+ * under `/verify/rounds/` (V-2), with `headers` as its response headers if
+ * given; any other path is the static origin's. Registered after the shared
+ * origins, so it takes these paths first.
  */
 export const serveVerifyPage = async (
   context: BrowserContext,
@@ -110,7 +113,11 @@ export const serveVerifyPage = async (
 ): Promise<void> => {
   await context.route(`${WRAPPER_ORIGIN}/verify/**`, async route => {
     const { pathname } = new URL(route.request().url());
-    if (pathname !== "/verify/" && !pathname.startsWith("/verify/rounds/")) {
+    if (
+      pathname !== "/verify/" &&
+      pathname !== "/verify/status" &&
+      !pathname.startsWith("/verify/rounds/")
+    ) {
       await route.fallback();
       return;
     }

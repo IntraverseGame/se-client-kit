@@ -123,14 +123,16 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
     There is no "How it works".
   - **Footer:** one line (13, `muted`), exactly: "This page recomputes what it
     can in your browser and asks no one, SuperEngine included, whether the round
-    was fair."
+    was fair." On the verifier status page, which recomputes nothing, the page's
+    script replaces it (V-42).
   - **Column:** `main` is at most 760 px wide (47.5 rem), centered, with 32
     above and below and 28 at the sides, and a 20 gap between its blocks (20 and
     16 narrow, V-33). The header and footer are padded 28 at the sides (16
     narrow).
-  - The header and footer carry no value from the network, no script-set text,
-    and no state. They may be static HTML in `index.html` (present with scripts
-    off) or built with the page; either way V-14's live regions stay in `main`.
+  - The header and footer carry no value from the network, no script-set text
+    but the status page's footer line, and no state. They may be static HTML in
+    `index.html` (present with scripts off) or built with the page; either way
+    V-14's live regions stay in `main`.
 
 ### The verdict (V-28)
 
@@ -147,14 +149,18 @@ page's message catalogue (`apps/verify/src/messages.ts`) except the few texts
   neutral, between a proof and a failure: its glyph is `fg` on `chip` as the
   information icon's, and its card has a hairline `line` outline, no amber:
 
-  | Kind      | States                                  | Glyph (label)           | Look                                                                    |
-  | --------- | --------------------------------------- | ----------------------- | ----------------------------------------------------------------------- |
-  | ok        | V-6 with every applicable check run     | ✓ Matches               | `proof` on `proof-bg`, 3 px `proof` ring, 2 px `proof` card outline     |
-  | qualified | V-6 with a check not run, V-6a          | ! Matches, qualified    | `fg` on `chip`, 3 px `line` ring, card `card`, hairline `line` outline  |
-  | bad       | V-7 mismatch                            | ✕ Does not match        | `warn` on `card`, 3 px `warn` ring, card `warn-bg`, 2 px `warn` outline |
-  | bad       | V-10; V-11; V-3 (both)                  | ! Error                 | the same                                                                |
-  | info      | V-8 (every reason); V-9                 | i Information           | `fg` on `chip`                                                          |
-  | busy      | V-5; the start (the configuration read) | a spinner (In progress) | 3 px ring, 38 px, `muted` on `chip`                                     |
+  | Kind      | States                                                                               | Glyph (label)           | Look                                                                    |
+  | --------- | ------------------------------------------------------------------------------------ | ----------------------- | ----------------------------------------------------------------------- |
+  | ok        | V-6 with every applicable check run                                                  | ✓ Matches               | `proof` on `proof-bg`, 3 px `proof` ring, 2 px `proof` card outline     |
+  | qualified | V-6 with a check not run, V-6a                                                       | ! Matches, qualified    | `fg` on `chip`, 3 px `line` ring, card `card`, hairline `line` outline  |
+  | bad       | V-7 mismatch; a reported mismatch (V-43)                                             | ✕ Does not match        | `warn` on `card`, 3 px `warn` ring, card `warn-bg`, 2 px `warn` outline |
+  | bad       | V-10; V-11; V-3 (both); "Status unavailable" (V-43)                                  | ! Error                 | the same                                                                |
+  | info      | V-8 (every reason); V-9; every reported state with no mismatch, `ok` included (V-43) | i Information           | `fg` on `chip`                                                          |
+  | busy      | V-5; the start (the configuration read); the status read (V-43)                      | a spinner (In progress) | 3 px ring, 38 px, `muted` on `chip`                                     |
+
+  The verifier status page (V-43) never takes the ok or the qualified kind: both
+  say what the reader's browser recomputed, and that page shows SuperEngine's
+  report.
 
   The glyph is the page's existing icon for the state (the labels are the
   catalogue's `icon.*`); the design does not say which glyph a service error

@@ -174,6 +174,8 @@ the specs' headings.
     to V-41 (RFC-009; ADR-015): the link's evidence, the rule-set table, the
     checks of a `player-seed` round, the contract record, and the record
     endpoint's configuration
+  - [The verifier status page](./verify-page/the-verifier-status.md) — V-42 to
+    V-45
   - [Coverage at launch](./verify-page.md#coverage-at-launch)
 
   - [Accessibility](./verify-page.md#accessibility-v-14) — V-14

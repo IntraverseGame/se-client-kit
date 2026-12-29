@@ -86,6 +86,25 @@ describe("the verify page's reader against the vendored verify API document", ()
     expect(reader.PATTERNS[key]).toBe(patternIn(schema(name)));
   });
 
+  it("spells roundId as the Snapshot schema's RoundId (V-4)", () => {
+    const snapshot: unknown = JSON.parse(
+      readFileSync(
+        join(
+          root,
+          "packages",
+          "contracts",
+          "src",
+          "schemas",
+          "se.snapshot.v1.schema.json",
+        ),
+        "utf8",
+      ),
+    );
+    expect(snapshot).toMatchObject({
+      $defs: { RoundId: { pattern: reader.PATTERNS["roundId"] } },
+    });
+  });
+
   it.each([
     ["amount", "DrawnRow", "multiplierMilli"],
     ["cost", "BookVerification", "cost"],

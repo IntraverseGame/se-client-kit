@@ -31,7 +31,7 @@
       ]
     },
     "a11y": {
-      "command": "tsx ../tools/check-kit-dist.ts a11y ../apps/wrapper/dist/index.html ../apps/reference-game/dist/index.html && playwright test --project=\"${SE_E2E_PROJECT:-chromium}\" accessibility.spec.ts hud-accessibility.spec.ts hud-accessibility-overlap.spec.ts hud-accessibility-controllers.spec.ts t14-every-state.spec.ts verify-page-accessibility.spec.ts verify-page-keyboard.spec.ts t50-signing-page.spec.ts",
+      "command": "tsx ../tools/check-kit-dist.ts a11y ../apps/wrapper/dist/index.html ../apps/reference-game/dist/index.html && playwright test --project=\"${SE_E2E_PROJECT:-chromium}\" accessibility.spec.ts hud-accessibility.spec.ts hud-accessibility-overlap.spec.ts hud-accessibility-controllers.spec.ts t14-every-state.spec.ts verify-page-accessibility.spec.ts verify-page-keyboard.spec.ts verify-page-status.spec.ts t50-signing-page.spec.ts",
       "env": {
         "SE_E2E_PROJECT": {
           "external": true

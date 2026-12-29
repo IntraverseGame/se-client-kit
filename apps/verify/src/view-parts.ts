@@ -7,12 +7,16 @@ import { visibleText } from "./display-text.ts";
 import { type Builder, type Child, icon, type IconName } from "./dom.ts";
 import { MESSAGES as M, type MessageKey } from "./messages.ts";
 
-/** The player's actions, wired by the entry point to the controller. */
-export type PageActions = {
-  readonly submit: (text: string) => void;
+/** The actions the shared building blocks call. */
+export type PartActions = {
   readonly retry: () => void;
   /** Writes `text` to the clipboard. */
   readonly copy: (text: string) => Promise<void>;
+};
+
+/** The player's actions, wired by the entry point to the controller. */
+export type PageActions = PartActions & {
+  readonly submit: (text: string) => void;
 };
 
 export const HEADING_ID = "vp-heading";
@@ -33,6 +37,8 @@ export type View = {
   readonly polite?: string | undefined;
   /** The state's text and its one control, in the verdict (V-28). */
   readonly lead?: readonly Child[] | undefined;
+  /** The icon's name, where its own does not say what the state means. */
+  readonly iconLabel?: string | undefined;
   /** What follows the verdict. */
   readonly body?: readonly Child[] | undefined;
 };
@@ -61,12 +67,15 @@ export const STATUS_TEXT: Readonly<Record<CheckStatus, MessageKey>> = {
 
 export type Parts = {
   readonly el: Builder;
-  readonly actions: PageActions;
+  readonly actions: PartActions;
   readonly announce: (text: string) => void;
 };
 
-export const iconOf = (p: Parts, name: IconName): HTMLElement =>
-  icon(p.el, name, M[ICON_LABEL[name]]);
+export const iconOf = (
+  p: Parts,
+  name: IconName,
+  label: string = M[ICON_LABEL[name]],
+): HTMLElement => icon(p.el, name, label);
 
 /** A status as a pill: glyph, then word (V-31). */
 export const badge = (

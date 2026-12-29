@@ -473,9 +473,11 @@ import the test-only entry of `contracts`.
   `kernel.vectorSets`), the vendored book round `won` and `lost` with a tampered
   copy per check 5 to 8 (`verify-book-rounds.ts`), and two recorded rounds
   (`recorded-rounds/`, a `won` and a `lost` one, each with a tampered copy); and
-  the host's rewrite of `/verify/rounds/*` to the bundle's `verify/index.html`.
-  Its tests are `fake-verify-api.spec.ts` and `fake-verify-book-rounds.spec.ts`.
-  VT-5 is `verify-page.spec.ts`, `verify-page-recorded.spec.ts`, and
+  the host's rewrite of `/verify/rounds/*` and `/verify/status` to the bundle's
+  `verify/index.html`. It also answers the verifier status as scripted
+  (`answerStatus`, bodies in `verifier-status.ts`). Its tests are
+  `fake-verify-api.spec.ts` and `fake-verify-book-rounds.spec.ts`. VT-5 is
+  `verify-page.spec.ts`, `verify-page-recorded.spec.ts`, and
   `verify-page-book.spec.ts`, which fail, never skip, if the bundle lacks the
   page. The catch-all route still refuses and records any other request (VT-8's
   last clause).
@@ -490,6 +492,8 @@ import the test-only entry of `contracts`.
     `securitypolicyviolation`, the policy enforced, `integrity` on every script
     and stylesheet and enforced by the browser, no request outside the
     configured origins.
+  - VT-28 (`verify-page-status.spec.ts`): the verifier status page under the
+    built policy: axe on every state, narrow widths, links, refresh, and retry.
 - **The Wrapper page's scripts** (`wrapper-page-integrity.spec.ts`): the built
   page has exactly one script, a module script with `integrity`, and the entry
   served with changed bytes never runs (the launch code stays in the fragment,

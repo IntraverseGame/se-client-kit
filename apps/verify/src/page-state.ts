@@ -80,6 +80,8 @@ export type PageDeps = {
   readonly location: PageLocation;
   /** `navigator.onLine === false` (V-11). */
   readonly isOffline: () => boolean;
+  /** Called once, when the configuration was read. */
+  readonly onConfigured?: (config: VerifyConfig) => void;
   /** The verify API port; defaults to `createVerifyApi` (tests inject one). */
   readonly api?: (config: VerifyConfig) => VerifyApi;
   /**
@@ -246,6 +248,7 @@ export const createVerifyPage = (
       return;
     }
     config = loaded.config;
+    deps.onConfigured?.(config);
     api = (deps.api ?? defaultApi(deps))(loaded.config);
     await route(focus);
   };

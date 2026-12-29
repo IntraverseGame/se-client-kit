@@ -1,5 +1,5 @@
-// The verify API port: the ONLY module that fetches or parses the verify API's
-// response (specs/verify-page.md, V-9 to V-11, VT-3). The page reads a round
+// The verify API port: the ONLY module that fetches or parses a round's verify
+// API response (specs/verify-page.md, V-9 to V-11, VT-3). The page reads a round
 // through `VerifyApi.readRound` and never sees a response, a status, or a raw
 // body; everything past this file works on the `RoundEvidence` type.
 //
@@ -22,6 +22,7 @@ import {
   ProblemError,
   ProtocolError,
   type FetchLike,
+  type Transport,
 } from "@intraverse/se-client-play-client";
 
 import type { ChainReadClock } from "./chain-read.ts";
@@ -63,13 +64,13 @@ export const VERIFY_API_TIMEOUT_MS = 15_000;
 /** One attempt only: the player's "try again" (V-10, V-11) is the retry. */
 const ONE_ATTEMPT = { maxAttempts: 1, initialDelayMs: 0, maxDelayMs: 0 };
 
-/** A verify API read over an injected `fetch` and clock. */
-export const createVerifyApi = (options: VerifyApiOptions): VerifyApi => {
+/** The request layer of every verify API read: one attempt, no credential. */
+export const createVerifyTransport = (options: VerifyApiOptions): Transport => {
   const { fetch: request } = options;
   // Called unbound: a `fetch` taken off `window` must not get another `this`.
   const send: FetchLike = (url, init) =>
     request(url, init as unknown as RequestInit);
-  const transport = createTransport({
+  return createTransport({
     baseUrl: options.baseUrl,
     fetch: send,
     clock: {
@@ -80,6 +81,11 @@ export const createVerifyApi = (options: VerifyApiOptions): VerifyApi => {
     timeoutMs: VERIFY_API_TIMEOUT_MS,
     retry: ONE_ATTEMPT,
   });
+};
+
+/** A verify API read over an injected `fetch` and clock. */
+export const createVerifyApi = (options: VerifyApiOptions): VerifyApi => {
+  const transport = createVerifyTransport(options);
   return {
     readRound: async (roundId, signal) => {
       try {
